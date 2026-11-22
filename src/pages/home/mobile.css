@@ -1,0 +1,40 @@
+/* ---------- mobile polish (Contreal-style: flat rows, dashed rules, swipe cards) ---------- */
+@media (max-width: 640px) {
+  :root { --section-y: 60px; }
+
+  /* how it works: number inline with the title */
+  .h3c { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; padding: 20px 18px 22px; }
+  .h3c__n { min-width: 44px; height: 44px; font-size: 22px; }
+  .h3c h3 { margin-top: 0; font-size: 20px; }
+  .h3c p { grid-column: 1 / -1; margin-top: 12px; }
+
+  /* tools: flat rows with dashed dividers */
+  .tools__list { display: block; border-top: 1px dashed var(--line); }
+  .tcard { padding: 20px 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px dashed var(--line); transform: none !important; }
+  .tcard:hover { box-shadow: none; }
+  .tcard h3 { padding-bottom: 0; border-bottom: 0; font-size: 20px; }
+  .tcard h3::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-inline-end: 10px; border-radius: 3px; background: var(--spark); }
+  .tcard p { margin-top: 8px; }
+  .tools__note { margin-top: 22px; }
+
+  /* audiences: flat dashed list, tighter */
+  .aud { padding-block: 110px 120px; }
+  .aud__phone { margin-top: 8px; }
+  .aud__list { gap: 0; margin-top: 8px; border-top: 1px dashed rgba(255,255,255,.28); }
+  .aud .aud__item { padding: 16px 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 1px dashed rgba(255,255,255,.28); }
+  .aud__foot { margin-top: 40px; }
+
+  /* participants / managers */
+  .dash__side { padding: 24px 20px; }
+  .dash__foot { text-align: start; }
+}
+
+/* swipeable campaign cards only on touch screens (a mouse wheel would get trapped in the carousel) */
+@media (max-width: 640px) and (pointer: coarse) {
+  /* showcase: swipeable cards */
+  .show__grid { display: flex; max-width: none; margin-inline: -20px; padding: 4px 20px 10px; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .show__grid::-webkit-scrollbar { display: none; }
+  .show__grid .scard { flex: 0 0 80%; scroll-snap-align: center; }
+  .show__grid .scard__cover { height: 170px; }
+  .show__grid .scard__big { font-size: 64px; }
+}

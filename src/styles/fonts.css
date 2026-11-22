@@ -1,0 +1,18 @@
+/*
+  Polin — Hafontia (הפונטיה). TRIAL FILES: evaluation and sketches only.
+  Not allowed on a live site, in a repo, or at a client until a web licence is bought.
+  The whole site reads the family from --font-sans in tokens.css, so swapping the
+  font later is a one-line change here + there.
+*/
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Extralight.otf') format('opentype'); font-weight: 200; font-display: swap; }
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Light.otf') format('opentype'); font-weight: 300; font-display: swap; }
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Regular.otf') format('opentype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Medium.otf') format('opentype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Semibold.otf') format('opentype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Extrabold.otf') format('opentype'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Black.otf') format('opentype'); font-weight: 900; font-display: swap; }
+@font-face { font-family: 'Polin Condensed'; src: url('../assets/fonts/polin/Polin-CondensedBold.otf') format('opentype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Polin Condensed'; src: url('../assets/fonts/polin/Polin-CondensedBlack.otf') format('opentype'); font-weight: 900; font-display: swap; }
+/* Bingo — logo wordmark only. Check the licence before launch. */
+@font-face { font-family: 'Bingo'; src: url('../assets/fonts/bingo/Bingo-Regular.otf') format('opentype'); font-weight: 400; font-display: block; }
