@@ -88,6 +88,25 @@ function Ticker({ items, example }: { items: Snapshot['feed']; example: boolean 
   )
 }
 
+const FLOATERS: Record<string, string[]> = {
+  branch: ['🏆', '⭐', '🔥', '🚩', '🎉', '💫'],
+  happy: ['🎈', '🎉', '⭐', '🍕', '🔥', '🎊'],
+  night: ['✨', '🌟', '🕯️', '💫', '⭐', '🌙'],
+  luxury: ['✨', '🏆', '✨', '👑', '✨', '🥇'],
+  garden: ['🌿', '🌼', '🍃', '🐝', '🌸', '☀️'],
+  blank: ['🎉', '⭐', '🏆', '🔥', '✨', '🎈'],
+}
+/** Playful side layer: emoji that float and bounce at the edges, plus a soft confetti drift. Decorative only. */
+function Floaters({ template }: { template: string }) {
+  const set = FLOATERS[template] ?? FLOATERS.branch
+  return (
+    <div className="flt" aria-hidden="true">
+      {set.map((e, i) => <span key={i} className={`flt__e flt__e--${i}`}>{e}</span>)}
+      {Array.from({ length: 14 }, (_, i) => <i key={i} className="flt__c" style={{ ['--i' as string]: i }} />)}
+    </div>
+  )
+}
+
 function GoalStrip({ goal, value }: { goal: NonNullable<Campaign['goal']>; value: number }) {
   const pct = Math.round((value / goal.target) * 100)
   const top = goal.bonus && goal.bonus > goal.target ? goal.bonus : goal.target
@@ -333,6 +352,7 @@ function Live({ c }: { c: Campaign }) {
       {s && live && <LivePops items={s.feed} example={isExample} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+        <Floaters template={c.template} />
         <div className="container cp__heroin">
           <div className="cp__top">
             <a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a>
