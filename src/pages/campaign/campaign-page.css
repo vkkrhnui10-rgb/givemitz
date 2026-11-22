@@ -593,3 +593,13 @@
 .gs__pct b { font-size: 16px; } .gs__pct small { font-size: 11px; }
 @media (max-width: 640px) { .gs__in { padding-block: 8px 16px; } .gs__pct { width: auto; height: 26px; } .gs__pct b { font-size: 14px; } }
 @media (max-width: 640px) { .gs__now em { display: none; } }
+/* cover photo: visible behind the arena, faded into the style colour */
+.cp__hero.has-cover::before { background: linear-gradient(180deg, color-mix(in srgb, var(--hero-bg) 78%, transparent) 0%, color-mix(in srgb, var(--hero-bg) 50%, transparent) 38%, color-mix(in srgb, var(--hero-bg) 62%, transparent) 70%, var(--hero-bg) 100%), var(--cover) center 35% / cover no-repeat; }
+.cp__hero.has-cover .cp__decor { opacity: .35; }
+.cp__hero.has-cover .cp__arena h1 { text-shadow: 0 4px 30px color-mix(in srgb, var(--hero-bg) 70%, transparent); }
+.cp__hero.has-cover .cp__desc, .cp__hero.has-cover .cp__welcome { text-shadow: 0 2px 12px color-mix(in srgb, var(--hero-bg) 90%, transparent); }
+.tpl-luxury .cp__hero.has-cover .cp__arena h1 { text-shadow: none; filter: drop-shadow(0 4px 24px rgba(0,0,0,.6)); }
+.cp__hero.has-cover { --ov-top: 80%; --ov-mid: 58%; --ov-low: 68%; }
+.tpl-happy .cp__hero.has-cover, .tpl-blank .cp__hero.has-cover, .tpl-garden .cp__hero.has-cover { --ov-top: 86%; --ov-mid: 76%; --ov-low: 82%; }
+.cp__hero.has-cover::before { background: linear-gradient(180deg, color-mix(in srgb, var(--hero-bg) var(--ov-top), transparent) 0%, color-mix(in srgb, var(--hero-bg) var(--ov-mid), transparent) 38%, color-mix(in srgb, var(--hero-bg) var(--ov-low), transparent) 70%, var(--hero-bg) 100%), var(--cover) center 35% / cover no-repeat; }
+.tpl-happy .cp__hero.has-cover .cp__welcome { color: #b3243a; }

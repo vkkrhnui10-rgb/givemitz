@@ -8,6 +8,7 @@ import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile,
 import { planById } from '../config/plans'
 import type { Account, CampaignInput, GiveMitzApi, ParticipantRow } from './contracts'
 import { NetworkError } from './contracts'
+import branchPhoto from '../assets/img/ariel-photo.jpg'
 
 const KEY = 'givemitz:db:v1'
 type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]> }
@@ -48,6 +49,7 @@ function seed(): DB {
     entitlement: { plan: 'regular', maxParticipants: 80, hours: 720, activatedAt: new Date(t - 3 * 864e5).toISOString(), expiresAt: new Date(t + 27 * 864e5).toISOString() },
     announcement: 'מחר בשמונה בערב: פעולה מיוחדת בסניף. מי שמגיע מקבל בונוס לקבוצה!',
     prizes: DEMO_PRIZES,
+    coverUrl: branchPhoto,
     createdAt: new Date(t - 5 * 864e5).toISOString(), demo: true,
   }
   return { account: null, campaigns: [demo], reports: [], profiles: {}, features: { demo: DEFAULT_FEATURES.map((f) => ({ ...f, enabled: f.enabled || ['surprise-button', 'hall-of-fame', 'flash', 'prizes'].includes(f.id) })) } }
@@ -57,6 +59,7 @@ function load(): DB {
   try {
     const r = localStorage.getItem(KEY)
     if (r) { const d: DB = JSON.parse(r); const demo = d.campaigns.find((c) => c.id === 'demo'); if (demo && demo.goal && !demo.goal.bonus) { demo.goal.bonus = 2500; save(d) }
+    if (demo && !demo.coverUrl) { demo.coverUrl = branchPhoto; save(d) }
     if (demo && !demo.prizes) { demo.prizes = DEMO_PRIZES; const f = d.features.demo?.find((x) => x.id === 'prizes'); if (f) f.enabled = true; save(d) } return d }
   } catch { /* ignore */ }
   const d = seed(); save(d); return d
