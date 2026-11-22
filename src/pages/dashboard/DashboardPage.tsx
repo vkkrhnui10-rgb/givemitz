@@ -67,7 +67,7 @@ function Dashboard({ id, tab }: { id: string; tab: TabId }) {
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   const go = (t: string) => { window.location.hash = link.dashboard(c.id, t === 'overview' ? undefined : t) }
   const url = `https://${link.publicUrl(c.slug)}`
-  const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => setShareOpen(true), go }
+  const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
 
   const hl = hoursLeft(c)
   const participants = Math.max(people.data?.length ?? 0, isExample(c) ? snap.data?.participants ?? 0 : 0)
@@ -80,7 +80,7 @@ function Dashboard({ id, tab }: { id: string; tab: TabId }) {
         <AppBar home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
           <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
           <Btn size="sm" variant="ghost" href={link.campaign(c.slug)}><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
-          <span data-tour="share"><Btn size="sm" variant="primary" onClick={() => setShareOpen(true)}><Share2 /> שיתוף</Btn></span>
+          <span data-tour="share"><Btn size="sm" variant="primary" onClick={ctx.share}><Share2 /> שיתוף</Btn></span>
         </AppBar>
 
         <div className="container dsh__wrap">
@@ -120,6 +120,13 @@ function Dashboard({ id, tab }: { id: string; tab: TabId }) {
           </main>
         </div>
 
+        <nav className="dsh__bnav" aria-label="ניווט ראשי">
+          {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות', ListChecks], ['people', 'משתתפים', Users], ['features', 'הפתעות', Sparkles], ['settings', 'הגדרות', Palette]] as const).map(([id, l, I]) => (
+            <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}>
+              <span><I />{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</span>{l}
+            </a>
+          ))}
+        </nav>
         <NetPill online={online} />
 
         <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="שיתוף הקמפיין" sub="מי שנכנס לקישור רואה את הקמפיין מיד. כדי לדווח הוא בוחר שם, בלי סיסמה.">

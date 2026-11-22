@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
 import { api } from '../../../api'
 import type { Campaign, Competition, TemplateId } from '../../../domain/app'
-import { STATE_LABEL, TEMPLATE_LABEL } from '../../../domain/app'
+import { STATE_LABEL, TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
 import { hoursLabel, planById } from '../../../config/plans'
 import { CampaignPreview, tplClass } from '../../../components/app/common'
 import { PlanCards } from '../../../components/app/Billing'
@@ -13,7 +13,7 @@ import { fmtDate, useDash } from '../ctx'
 
 type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug'>
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug })
-const TPL: TemplateId[] = ['branch', 'happy', 'luxury', 'blank']
+const TPL: TemplateId[] = TEMPLATES
 
 export function SettingsTab({ onActivate }: { onActivate: () => void }) {
   const { c, save } = useDash()

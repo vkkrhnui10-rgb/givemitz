@@ -43,8 +43,10 @@ const orgs: { id: OrgKind; glyph: keyof typeof Glyph; c: string }[] = [
 const templates: { id: TemplateId; d: string }[] = [
   { id: 'branch', d: 'נקי ומסודר, בצבעי הסניף' },
   { id: 'happy', d: 'צבעוני ושמח, לילדים ולמשפחות' },
-  { id: 'luxury', d: 'כהה ומוזהב, לאירוע חגיגי' },
-  { id: 'blank', d: 'דף לבן, מעצבים אחר כך' },
+  { id: 'night', d: 'כחול לילה וכוכבים, לחנוכה ולערבים' },
+  { id: 'luxury', d: 'שחור וזהב, לאירוע חגיגי' },
+  { id: 'garden', d: 'ירוק ורך, לקהילה ולמשפחה' },
+  { id: 'blank', d: 'לבן ונקי, בלי הסחות' },
 ]
 const KINDS = Object.keys(TASK_LABEL) as TaskKind[]
 const titles = ['איזה קמפיין פותחים?', 'מה המשתתפים יעשו?', 'איך ייראה המבצע?', 'מתי מתחילים?']

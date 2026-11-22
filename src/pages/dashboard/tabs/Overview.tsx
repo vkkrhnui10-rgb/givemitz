@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Activity, BellRing, Check, ChevronLeft, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Trophy, X } from 'lucide-react'
+import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X } from 'lucide-react'
 import { api } from '../../../api'
 import { planById, hoursLabel } from '../../../config/plans'
 import { KindIcon } from '../../../components/app/common'
@@ -44,15 +44,20 @@ export function Overview({ participants, onActivate }: { participants: number; o
         </section>
       )}
 
+      <Welcome participants={participants} pending={pend.length} onActivate={onActivate} />
+      <Setup participants={participants} />
+
       <section className="ov__stats" data-tour="stats" aria-label="נתונים מרכזיים">
-        <div className="ui-card ui-stat">
+        <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--sky)' }}>
+          <span className="ov__sti" aria-hidden="true"><Users /></span>
           <span className="ui-stat__v num">{num(participants)}<small> / {num(c.entitlement.maxParticipants)}</small></span>
           <span className="ui-stat__l">משתתפים</span>
           <Progress value={participants} max={c.entitlement.maxParticipants} label="משתתפים מתוך המכסה" />
         </div>
-        <div className="ui-card ui-stat">{s ? <span className="ui-stat__v num">{num(s.approvedPoints)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">נקודות מאושרות</span></div>
-        <div className="ui-card ui-stat">{s ? <span className="ui-stat__v num">{num(s.approvedReports)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">משימות שבוצעו</span></div>
-        <button className={`ui-card ui-stat ov__pend ${pend.length ? 'is-hot' : ''}`} onClick={() => go('tasks?v=reports')} data-tour="pending">
+        <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--sun)' }}><span className="ov__sti" aria-hidden="true"><Star /></span>{s ? <span className="ui-stat__v num">{num(s.approvedPoints)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">נקודות מאושרות</span></div>
+        <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--spark)' }}><span className="ov__sti" aria-hidden="true"><Sparkles /></span>{s ? <span className="ui-stat__v num">{num(s.approvedReports)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">מעשים טובים שבוצעו</span></div>
+        <button className={`ui-card ui-stat ov__st ov__pend ${pend.length ? 'is-hot' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }} onClick={() => go('tasks?v=reports')} data-tour="pending">
+          <span className="ov__sti" aria-hidden="true"><Inbox /></span>
           <span className="ui-stat__v num">{reports.loading ? '–' : pend.length}</span><span className="ui-stat__l">ממתינים לאישור <ChevronLeft size={14} /></span>
         </button>
       </section>
@@ -164,5 +169,71 @@ export function Overview({ participants, onActivate }: { participants: number; o
         </div>
       </div>
     </div>
+  )
+}
+
+
+function greet() {
+  const h = new Date().getHours()
+  return h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב'
+}
+
+/** One sentence about where things stand, and the single most useful next step. */
+function Welcome({ participants, pending, onActivate }: { participants: number; pending: number; onActivate: () => void }) {
+  const { c, share, go } = useDash()
+  const hl = hoursLeft(c)
+  let line: string, cta: { label: string; icon: React.ReactNode; on: () => void }
+  if (c.state === 'ready' && c.tasks.length === 0) { line = 'הקמפיין כמעט מוכן. חסרות רק משימות שהמשתתפים יוכלו לדווח עליהן.'; cta = { label: 'הוספת משימה ראשונה', icon: <ListPlus />, on: () => go('tasks') } }
+  else if (c.state === 'ready') { line = 'הכול מוכן! ברגע שתפעילו, המשתתפים יוכלו להתחיל לדווח.'; cta = { label: 'הפעלת הקמפיין', icon: <Rocket />, on: onActivate } }
+  else if (c.state === 'active' && pending > 0) { line = `יש ${pending === 1 ? 'דיווח אחד שמחכה' : `${pending} דיווחים שמחכים`} לאישור שלכם. זה לוקח שניות.`; cta = { label: 'לאישור הדיווחים', icon: <Check />, on: () => go('tasks?v=reports') } }
+  else if (c.state === 'active' && participants === 0) { line = 'הקמפיין פעיל, ועכשיו צריך משתתפים. שלחו את הקישור לקבוצה.'; cta = { label: 'שיתוף הקישור', icon: <Share2 />, on: share } }
+  else if (c.state === 'active') { line = `${participants} משתתפים כבר בפנים${hl !== null && hl > 0 ? `, ונשארו ${hl < 48 ? `${Math.round(hl)} שעות` : `${Math.round(hl / 24)} ימים`}` : ''}. הכול זורם.`; cta = { label: 'הזמנת עוד משתתפים', icon: <Share2 />, on: share } }
+  else if (c.state === 'results') { line = 'הקמפיין הסתיים. אפשר לראות את התוצאות ולשתף אותן.'; cta = { label: 'לדף התוצאות', icon: <Trophy />, on: () => { window.location.hash = link.campaign(c.slug) } } }
+  else { line = 'הקמפיין לא פעיל.'; cta = { label: 'לקמפיינים שלי', icon: <ChevronLeft />, on: () => { window.location.hash = '#/campaigns' } } }
+  return (
+    <section className="ov__hi">
+      <div>
+        <p className="ov__hello">{greet()} 👋</p>
+        <p className="ov__line">{line}</p>
+      </div>
+      <button className="ov__next" onClick={cta.on}>{cta.icon}{cta.label}</button>
+    </section>
+  )
+}
+
+const SETUP_KEY = (id: string) => `givemitz:setup-hide:${id}`
+function Setup({ participants }: { participants: number }) {
+  const { c, reports, go, share } = useDash()
+  const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(SETUP_KEY(c.id)) } catch { return false } })
+  const shared = (() => { try { return !!localStorage.getItem(`givemitz:shared:${c.id}`) } catch { return false } })()
+  const steps = [
+    { t: 'נותנים שם ובוחרים עיצוב', ok: true, act: () => go('settings') },
+    { t: 'מוסיפים משימות', ok: c.tasks.length > 0, act: () => go('tasks') },
+    { t: 'מפעילים את הקמפיין', ok: c.state === 'active' || c.state === 'results', act: () => go('settings') },
+    { t: 'שולחים את הקישור', ok: shared || participants > 0, act: share },
+    { t: 'מקבלים את הדיווח הראשון', ok: (reports.data?.length ?? 0) > 0, act: () => go('tasks?v=reports') },
+  ]
+  const done = steps.filter((x) => x.ok).length
+  if (hidden || c.id === 'demo') return null
+  const all = done === steps.length
+  return (
+    <section className={`ui-card ov__setup ${all ? 'is-done' : ''}`} aria-labelledby="ov-setup">
+      <div className="ui-card__head">
+        <div><h2 id="ov-setup" className="ui-card__title">{all ? 'הקמפיין באוויר! 🎉' : 'חמישה צעדים לקמפיין מצליח'}</h2><p className="ui-card__sub"><span className="num">{done}</span> מתוך <span className="num">{steps.length}</span> הושלמו</p></div>
+        <button className="ov__hide" onClick={() => { try { localStorage.setItem(SETUP_KEY(c.id), '1') } catch { /* ignore */ } setHidden(true) }}>{all ? 'סגירה' : 'הסתרה'}</button>
+      </div>
+      <Progress value={done} max={steps.length} label="התקדמות בהקמה" />
+      <ol className="ov__steps">
+        {steps.map((x, i) => (
+          <li key={i} className={x.ok ? 'is-ok' : ''}>
+            <button onClick={x.act} disabled={x.ok}>
+              {x.ok ? <CheckCircle2 aria-hidden="true" /> : <CircleDot aria-hidden="true" />}
+              <span>{x.t}</span>
+              {!x.ok && <ChevronLeft size={16} aria-hidden="true" />}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }

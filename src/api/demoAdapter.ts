@@ -22,6 +22,12 @@ const DEFAULT_FEATURES: FeatureState[] = (
   ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals'] as FeatureId[]
 ).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
 
+const DEMO_PRIZES = [
+  { title: 'הפרס לשבט המנצח', desc: 'ערב שבט עם צ׳יפס ונקניקיות' },
+  { title: 'למוביל/ה האישי/ת', desc: 'ספר במתנה ותעודת הוקרה' },
+  { title: 'בחצי הדרך ליעד', desc: 'פעולת הפתעה לכל הסניף' },
+]
+
 function seed(): DB {
   const t = now()
   const tasks: Task[] = [
@@ -36,18 +42,23 @@ function seed(): DB {
     id: 'demo', slug: 'demo', name: 'סיירת עם כלביא', orgKind: 'youth', template: 'branch',
     description: 'קמפיין לדוגמה של סניף. הנתונים בעמוד הזה להמחשה בלבד.',
     taskKinds: ['tehillim', 'good-deed', 'torah', 'volunteer', 'quiz', 'group'], tasks,
-    goal: { label: 'מעשים טובים', target: 2000 },
+    goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 },
     groups: [{ id: 'g1', name: 'ארזים', color: 'spark' }, { id: 'g2', name: 'אלונים', color: 'sky' }, { id: 'g3', name: 'תמרים', color: 'coral' }, { id: 'g4', name: 'זיתים', color: 'sun' }],
     competition: 'both', startsAt: new Date(t - 3 * 864e5).toISOString(), durationHours: 30 * 24, state: 'active',
     entitlement: { plan: 'regular', maxParticipants: 80, hours: 720, activatedAt: new Date(t - 3 * 864e5).toISOString(), expiresAt: new Date(t + 27 * 864e5).toISOString() },
     announcement: 'מחר בשמונה בערב: פעולה מיוחדת בסניף. מי שמגיע מקבל בונוס לקבוצה!',
+    prizes: DEMO_PRIZES,
     createdAt: new Date(t - 5 * 864e5).toISOString(), demo: true,
   }
-  return { account: null, campaigns: [demo], reports: [], profiles: {}, features: { demo: DEFAULT_FEATURES.map((f) => ({ ...f, enabled: f.enabled || ['surprise-button', 'hall-of-fame', 'flash'].includes(f.id) })) } }
+  return { account: null, campaigns: [demo], reports: [], profiles: {}, features: { demo: DEFAULT_FEATURES.map((f) => ({ ...f, enabled: f.enabled || ['surprise-button', 'hall-of-fame', 'flash', 'prizes'].includes(f.id) })) } }
 }
 
 function load(): DB {
-  try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r) } catch { /* ignore */ }
+  try {
+    const r = localStorage.getItem(KEY)
+    if (r) { const d: DB = JSON.parse(r); const demo = d.campaigns.find((c) => c.id === 'demo'); if (demo && demo.goal && !demo.goal.bonus) { demo.goal.bonus = 2500; save(d) }
+    if (demo && !demo.prizes) { demo.prizes = DEMO_PRIZES; const f = d.features.demo?.find((x) => x.id === 'prizes'); if (f) f.enabled = true; save(d) } return d }
+  } catch { /* ignore */ }
   const d = seed(); save(d); return d
 }
 function save(d: DB) { try { localStorage.setItem(KEY, JSON.stringify(d)) } catch { /* ignore */ } }

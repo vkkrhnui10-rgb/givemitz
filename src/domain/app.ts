@@ -5,7 +5,7 @@
  */
 
 export type OrgKind = 'youth' | 'school' | 'nonprofit' | 'community' | 'family' | 'other'
-export type TemplateId = 'branch' | 'happy' | 'luxury' | 'blank'
+export type TemplateId = 'branch' | 'happy' | 'luxury' | 'night' | 'garden' | 'blank'
 export type TaskKind = 'tehillim' | 'torah' | 'good-deed' | 'volunteer' | 'quiz' | 'group' | 'event' | 'custom'
 export type Competition = 'none' | 'group' | 'personal' | 'both'
 export type PlanId = 'free' | 'regular' | 'extended' | 'org'
@@ -50,7 +50,7 @@ export interface Campaign {
   description: string
   taskKinds: TaskKind[]
   tasks: Task[]
-  goal?: { label: string; target: number }
+  goal?: { label: string; target: number; /** optional stretch goal past 100% */ bonus?: number }
   groups: Group[]
   competition: Competition
   startsAt: string
@@ -63,6 +63,8 @@ export interface Campaign {
   coverUrl?: string
   logoUrl?: string
   rules?: string
+  /** what the winners get; shown on the public page when the 'prizes' feature is on */
+  prizes?: { title: string; desc: string }[]
   createdAt: string
   /** true when this object came from the demo adapter, not a real backend */
   demo: true | false
@@ -105,6 +107,7 @@ export interface FeatureState { id: FeatureId; enabled: boolean; /** set by the 
 
 export const ORG_LABEL: Record<OrgKind, string> = { youth: 'תנועת נוער', school: 'בית ספר', nonprofit: 'עמותה', community: 'קהילה', family: 'משפחה וחברים', other: 'אחר' }
 export const TASK_LABEL: Record<TaskKind, string> = { tehillim: 'אמירת תהילים', torah: 'לימוד תורה', 'good-deed': 'מעשים טובים', volunteer: 'התנדבות', quiz: 'חידונים ושאלונים', group: 'משימות קבוצתיות', event: 'השתתפות באירועים', custom: 'משימה משלכם' }
-export const TEMPLATE_LABEL: Record<TemplateId, string> = { branch: 'סניף', happy: 'שמח', luxury: 'יוקרתי', blank: 'קמפיין ריק' }
+export const TEMPLATE_LABEL: Record<TemplateId, string> = { branch: 'סניף', happy: 'שמח', luxury: 'יוקרתי', night: 'לילה', garden: 'טבע', blank: 'נקי' }
+export const TEMPLATES: TemplateId[] = ['branch', 'happy', 'night', 'luxury', 'garden', 'blank']
 export const STATE_LABEL: Record<CampaignState, string> = { draft: 'טיוטה', ready: 'מוכן להפעלה', active: 'פעיל', results: 'תצוגת תוצאות', cancelled: 'בוטל' }
 export const COLORS: Color[] = ['spark', 'sky', 'coral', 'sun']

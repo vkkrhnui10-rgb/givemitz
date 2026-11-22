@@ -8,11 +8,18 @@
 
 .kind-ico { flex: none; display: grid; place-items: center; border-radius: 30%; background: color-mix(in srgb, var(--c) 16%, #fff); color: color-mix(in srgb, var(--c) 82%, black); }
 
-/* ---------- template themes (public page + preview) ---------- */
-.tpl-branch { --hero-bg: var(--ink); --hero-fg: #fff; --hero-sub: #b4bcc9; --accent: var(--spark); --tpl-r: 14px; --cell: rgba(255,255,255,.1); }
-.tpl-happy { --hero-bg: var(--sun); --hero-fg: #1f2530; --hero-sub: #5a4300; --accent: var(--coral); --tpl-r: 22px; --cell: rgba(31,37,48,.1); }
-.tpl-luxury { --hero-bg: #16181d; --hero-fg: #efe4c8; --hero-sub: #b9ab86; --accent: #d6b25e; --tpl-r: 6px; --cell: rgba(214,178,94,.12); }
-.tpl-blank { --hero-bg: #fff; --hero-fg: var(--ink); --hero-sub: var(--muted); --accent: var(--spark); --tpl-r: 16px; --cell: var(--paper); }
+/* ---------- template themes (public page + preview + wizard swatches) ----------
+ * One token set per style. The whole public page reads these, not just the hero.
+ *  --hero-bg/--hero-fg/--hero-sub  hero          --pg  page background
+ *  --sf/--sf2  card surfaces  --tx/--tx2 text     --ln  hairlines
+ *  --accent/--on-accent  CTA   --tpl-r radius     --disp-w/--disp-ls display type */
+.tpl { --pg: var(--paper); --sf: #fff; --sf2: var(--paper); --tx: var(--ink); --tx2: var(--text-2); --ln: var(--line); --on-accent: #1f2530; --disp-w: 700; --disp-ls: -0.01em; --card-sh: var(--sh-1); --card-bd: transparent; }
+.tpl-branch { --hero-bg: #2c3544; --hero-fg: #fff; --hero-sub: #b4bcc9; --accent: var(--spark); --tpl-r: 16px; --cell: rgba(255,255,255,.09); --pg: #f2f4f7; }
+.tpl-happy { --hero-bg: var(--sun); --hero-fg: #1f2530; --hero-sub: #5a4300; --accent: var(--coral); --on-accent: #1f2530; --tpl-r: 22px; --cell: rgba(31,37,48,.1); --pg: #fff8e4; --sf2: #fff3cf; --card-sh: 4px 4px 0 #1f2530; --card-bd: #1f2530; --disp-w: 800; }
+.tpl-luxury { --hero-bg: #121418; --hero-fg: #efe4c8; --hero-sub: #b9ab86; --accent: #d6b25e; --on-accent: #16181d; --tpl-r: 6px; --cell: rgba(214,178,94,.1); --pg: #0f1114; --sf: #191c21; --sf2: #20242a; --tx: #efe4c8; --tx2: #a99c7c; --ln: rgba(214,178,94,.22); --card-sh: none; --card-bd: rgba(214,178,94,.25); --disp-w: 300; --disp-ls: .02em; }
+.tpl-night { --hero-bg: #101a3d; --hero-fg: #f3f5ff; --hero-sub: #a9b4dd; --accent: #ffc933; --on-accent: #1a1400; --tpl-r: 20px; --cell: rgba(255,255,255,.08); --pg: #0b1431; --sf: #15214a; --sf2: #1c2a5a; --tx: #eef1ff; --tx2: #a3aed6; --ln: rgba(255,255,255,.1); --card-sh: 0 10px 30px rgba(0,0,0,.25); --card-bd: rgba(255,255,255,.06); }
+.tpl-garden { --hero-bg: #2f5d50; --hero-fg: #f6f3e8; --hero-sub: #c7d8c9; --accent: #f2a541; --on-accent: #1f2a20; --tpl-r: 26px; --cell: rgba(255,255,255,.12); --pg: #f4f1e7; --sf: #fffdf7; --sf2: #ebe6d6; --tx: #24372f; --tx2: #5a6b61; --ln: #e2dccb; --card-sh: 0 2px 10px rgba(47,93,80,.08); }
+.tpl-blank { --hero-bg: #fff; --hero-fg: var(--ink); --hero-sub: var(--muted); --accent: var(--spark); --tpl-r: 14px; --cell: var(--paper); --pg: #fff; --sf: #fff; --card-sh: none; --card-bd: var(--line); --disp-w: 700; --disp-ls: -0.02em; }
 
 /* ---------- mini preview phone ---------- */
 .pv { position: relative; width: 100%; max-width: 300px; margin-inline: auto; border-radius: 34px; padding: 10px; background: #1f2530; box-shadow: var(--sh-3); }
@@ -22,20 +29,20 @@
 .pv__live { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: var(--fw-ui); color: var(--hero-sub); }
 .pv__live .ui-dot { width: 6px; height: 6px; background: var(--accent); }
 .pv__name { font-size: 21px; line-height: 1.15; font-weight: var(--fw-head); word-break: break-word; }
-.tpl-luxury .pv__name { font-weight: var(--fw-light); letter-spacing: .02em; }
+.pv__name { font-weight: var(--disp-w); letter-spacing: var(--disp-ls); }
 .pv__cd { display: flex; gap: 4px; }
 .pv__cd i { display: grid; place-items: center; width: 34px; height: 30px; border-radius: calc(var(--tpl-r) / 2); background: var(--cell); font-style: normal; font-size: 14px; font-weight: 700; }
-.pv__body { display: grid; gap: 10px; padding: 14px 12px 16px; border-radius: 0 0 26px 26px; background: var(--paper); min-height: 250px; align-content: start; }
-.pv__goal { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--tpl-r); background: #fff; font-size: 11px; color: var(--muted); }
-.pv__goal b { color: var(--ink); font-size: 15px; }
-.pv__goal i { height: 6px; border-radius: 6px; background: var(--line-2); overflow: hidden; }
+.pv__body { display: grid; gap: 10px; padding: 14px 12px 16px; border-radius: 0 0 26px 26px; background: var(--pg); min-height: 250px; align-content: start; }
+.pv__goal { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--tpl-r); background: var(--sf); border: 1px solid var(--card-bd); font-size: 11px; color: var(--tx2); }
+.pv__goal b { color: var(--tx); font-size: 15px; }
+.pv__goal i { height: 6px; border-radius: 6px; background: var(--ln); overflow: hidden; }
 .pv__goal u { display: block; width: 3%; height: 100%; background: var(--accent); }
 .pv__tasks { display: grid; gap: 6px; }
-.pv__task { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 8px; border-radius: var(--tpl-r); background: #fff; font-size: 12px; font-weight: var(--fw-ui); color: var(--ink); animation: pv-in .45s var(--ease-out) both; }
-.pv__task em { margin-inline-start: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--spark-ink); }
+.pv__task { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 8px; border-radius: var(--tpl-r); background: var(--sf); border: 1px solid var(--card-bd); font-size: 12px; font-weight: var(--fw-ui); color: var(--tx); animation: pv-in .45s var(--ease-out) both; }
+.pv__task em { margin-inline-start: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--accent); }
 @keyframes pv-in { from { opacity: 0; transform: translateY(-6px); } }
 .pv__groups { display: flex; flex-wrap: wrap; gap: 6px; }
-.pv__groups span { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding-inline: 9px; border-radius: 999px; background: #fff; font-size: 11px; font-weight: var(--fw-ui); }
+.pv__groups span { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding-inline: 9px; border-radius: 999px; background: var(--sf); color: var(--tx); font-size: 11px; font-weight: var(--fw-ui); }
 .pv__groups i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 @media (prefers-reduced-motion: reduce) { .pv__task { animation: none; } }
 

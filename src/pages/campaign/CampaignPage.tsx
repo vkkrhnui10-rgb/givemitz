@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Ban, CalendarClock, Check, ChevronLeft, Clock, Flag, Gift, History, Link2Off, Megaphone, RefreshCw, Sparkles, Star, Trophy, UserRound, Users, WifiOff } from 'lucide-react'
+import { Award, Ban, CalendarClock, Check, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
 import { api } from '../../api'
 import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
-import { KindIcon, tplClass } from '../../components/app/common'
+import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
-import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Seg, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { WordMark } from '../../components/ui/Logo'
 import { useParticipant } from '../../features/participant/useParticipant'
 import { useAsync } from '../../lib/useAsync'
@@ -30,8 +30,8 @@ export function CampaignPage({ slug }: { slug: string }) {
 
 function PageSkeleton() {
   return (
-    <div className="cp" aria-busy="true" aria-label="טוען את הקמפיין">
-      <div className="cp__hero tpl tpl-blank"><div className="container cp__heroin"><Skel w={120} h={14} /><Skel w="60%" h={44} /><Skel w={280} h={56} r={14} /></div></div>
+    <div className="cp tpl tpl-blank" aria-busy="true" aria-label="טוען את הקמפיין">
+      <div className="cp__hero"><div className="container cp__heroin"><Skel w={120} h={14} /><Skel w="60%" h={44} /><Skel w={280} h={56} r={14} /></div></div>
       <div className="container cp__grid"><div className="ui-stack"><Skel h={160} r={20} /><Skel h={240} r={20} /></div><div className="ui-stack"><Skel h={220} r={20} /><Skel h={260} r={20} /></div></div>
     </div>
   )
@@ -45,6 +45,218 @@ function useEndsIn(iso?: string) {
   return { s, d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), sec: s % 60 }
 }
 
+function GoalRing({ value, max, label, ms }: { value: number; max: number; label: string; ms: boolean }) {
+  const R = 84, C = 2 * Math.PI * R
+  const p = max > 0 ? Math.min(1, value / max) : 0
+  const [shown, setShown] = useState(0)
+  useEffect(() => { const t = setTimeout(() => setShown(p), 120); return () => clearTimeout(t) }, [p])
+  return (
+    <div className="ring" role="progressbar" aria-label={`התקדמות ליעד: ${Math.round(p * 100)}%`} aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle className="ring__track" cx="100" cy="100" r={R} />
+        <circle className="ring__bar" cx="100" cy="100" r={R} strokeDasharray={C} strokeDashoffset={C * (1 - shown)} />
+        {ms && [0.25, 0.5, 0.75].map((m) => {
+          const a = -Math.PI / 2 + m * 2 * Math.PI
+          return <circle key={m} className={`ring__ms ${p >= m ? 'on' : ''}`} cx={100 + R * Math.cos(a)} cy={100 + R * Math.sin(a)} r="5" />
+        })}
+      </svg>
+      <div className="ring__in">
+        <b className="num">{num(value)}</b>
+        <span>מתוך <span className="num">{num(max)}</span></span>
+        <small>{label}</small>
+      </div>
+    </div>
+  )
+}
+
+function Ticker({ items, example }: { items: Snapshot['feed']; example: boolean }) {
+  if (items.length < 2) return null
+  const row = items.slice(0, 10)
+  return (
+    <div className="tick" aria-label="פעילות אחרונה">
+      <span className="tick__lbl"><i className="ui-dot ui-dot--live" /> {example ? 'לדוגמה' : 'עכשיו בקמפיין'}</span>
+      <div className="tick__vp">
+        <div className="tick__track">
+          {[0, 1].map((k) => (
+            <ul key={k} aria-hidden={k === 1 || undefined}>
+              {row.map((f) => <li key={f.id}><b>{f.name}</b> {f.task} <em className="num">+{f.points}</em> <small>{ago(f.at)}</small></li>)}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function GoalStrip({ goal, value }: { goal: NonNullable<Campaign['goal']>; value: number }) {
+  const pct = Math.round((value / goal.target) * 100)
+  const top = goal.bonus && goal.bonus > goal.target ? goal.bonus : goal.target
+  const fill = Math.min(1, value / top)
+  const mark = goal.bonus && goal.bonus > goal.target ? goal.target / goal.bonus : null
+  return (
+    <div className="gs" role="region" aria-label="התקדמות ליעד">
+      <div className="container gs__in">
+        <span className="gs__t"><small>יעד הקמפיין</small><b className="num">{num(goal.target)}</b></span>
+        <span className="gs__now"><small>הושג עד כה</small><b className="num">{num(value)}</b><em>{goal.label}</em></span>
+        {goal.bonus && goal.bonus > goal.target ? <span className="gs__bonus"><small><Gem size={13} /> יעד בונוס</small><b className="num">{num(goal.bonus)}</b></span> : <span />}
+      </div>
+      <div className="gs__bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% מהיעד`}>
+        <i style={{ transform: `scaleX(${Math.max(0.005, fill)})` }} />
+        {mark && <u style={{ insetInlineStart: `${mark * 100}%` }} title="היעד" />}
+        <span className={`gs__pct ${pct >= 100 ? 'is-over' : ''}`} style={{ insetInlineStart: `clamp(34px, ${fill * 100}%, calc(100% - 34px))` }}><b className="num">{pct}</b><small>%</small></span>
+      </div>
+    </div>
+  )
+}
+
+/** Pops up the most recent REAL approved events, each with its real time. Never invents activity. */
+function LivePops({ items, example }: { items: Snapshot['feed']; example: boolean }) {
+  const [i, setI] = useState(-1)
+  const [off, setOff] = useState(() => { try { return sessionStorage.getItem('givemitz:pops') === 'off' } catch { return false } })
+  const list = items.slice(0, 6)
+  useEffect(() => {
+    if (off || list.length === 0) return
+    let n = 0
+    const show = () => { if (document.hidden) return; setI(n % list.length); n++; window.setTimeout(() => setI(-1), 4800) }
+    const first = window.setTimeout(show, 2500)
+    const t = window.setInterval(show, 9000)
+    return () => { window.clearTimeout(first); window.clearInterval(t) }
+  }, [off, list.length])
+  if (off || i < 0 || !list[i]) return null
+  const f = list[i]
+  return (
+    <div className="pop" role="status" key={f.id + i}>
+      <span className="pop__av">{f.name.slice(0, 1)}</span>
+      <span className="pop__t"><span className="pop__new">{example ? 'לדוגמה' : 'חדש!'}</span><b>{f.name}</b><small>{f.task} · {ago(f.at)}</small></span>
+      <em className="num">+{f.points}</em>
+      <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={14} /></button>
+    </div>
+  )
+}
+
+function Scoreboard({ rows, updated }: { rows: { id: string; name: string; color: string; points: number }[]; updated?: number }) {
+  const sorted = [...rows].sort((a, b) => b.points - a.points)
+  const max = Math.max(1, sorted[0]?.points ?? 1)
+  const [lead, second] = sorted
+  const gap = lead && second ? lead.points - second.points : 0
+  return (
+    <section className="sb" aria-labelledby="sb-t">
+      <div className="sb__head">
+        <h2 id="sb-t"><Trophy /> לוח התוצאות</h2>
+        {updated && <span className="sb__upd"><i className="ui-dot ui-dot--live" /> עודכן {ago(updated)}</span>}
+      </div>
+      <ol className="sb__list">
+        {sorted.map((r, i) => (
+          <li key={r.id} className={i === 0 && r.points > 0 ? 'is-lead' : ''} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.03, r.points / max), ['--i' as string]: i }}>
+            <span className="sb__pos num">{i + 1}</span>
+            <span className="sb__name">{r.name}{i === 0 && r.points > 0 && <><Crown className="sb__crown" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
+            <span className="sb__bar" aria-hidden="true"><i /></span>
+            <b className="sb__pts num">{num(r.points)}<small> נק׳</small></b>
+          </li>
+        ))}
+      </ol>
+      {second && lead.points > 0 && (
+        <p className="sb__gap">{gap === 0 ? <><Swords size={18} /> תיקו בצמרת! הדיווח הבא מכריע.</> : <><Swords size={18} /> הפער בצמרת: <b className="num">{num(gap)}</b> נקודות. {second.name}, זה הזמן לעקוף!</>}</p>
+      )}
+    </section>
+  )
+}
+
+function Leaders({ people, groupOf, podium }: { people: Snapshot['people']; groupOf: (id?: string) => { color: string; name: string } | undefined; podium: boolean }) {
+  const usePod = podium && people.length >= 3
+  return (
+    <section className="sb sb--people" aria-labelledby="ld-t">
+      <div className="sb__head"><h2 id="ld-t"><Star /> המובילים</h2></div>
+      {people.length === 0 ? <Empty icon={<Users />} title="המקום הראשון עוד פנוי">הדיווח המאושר הראשון שם אותך כאן.</Empty> : (
+        <>
+          {usePod && <Podium people={people} groupOf={groupOf} />}
+          <ol className="cp__people">
+            {people.slice(usePod ? 3 : 0, usePod ? 7 : 6).map((p, i) => (
+              <li key={p.name + i}><span className="cp__rank num">{(usePod ? 4 : 1) + i}</span><span className="ui-ellipsis">{p.name}</span>{groupOf(p.groupId) && <i style={{ background: `var(--${groupOf(p.groupId)!.color})` }} title={groupOf(p.groupId)!.name} />}<b className="num">{num(p.points)}</b></li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  )
+}
+
+const PRIZE_ICONS = [Trophy, Medal, Gift, PartyPopper]
+function Prizes({ prizes }: { prizes: { title: string; desc: string }[] }) {
+  return (
+    <section className="pz" aria-labelledby="pz-t">
+      <h2 id="pz-t"><Gift /> על מה מתחרים?</h2>
+      <div className="pz__grid">
+        {prizes.map((p, i) => {
+          const I = PRIZE_ICONS[i % PRIZE_ICONS.length]
+          return <div key={i} className="pz__card" style={{ ['--i' as string]: i }}><span className="pz__ico"><I /></span><b>{p.title}</b><p>{p.desc}</p></div>
+        })}
+      </div>
+    </section>
+  )
+}
+
+function Rules({ c, tasks }: { c: Campaign; tasks: Task[] }) {
+  const win = c.competition === 'group' ? 'הקבוצה עם הכי הרבה נקודות מאושרות בסוף הקמפיין מנצחת.'
+    : c.competition === 'personal' ? 'המשתתף/ת עם הכי הרבה נקודות מאושרות בסוף הקמפיין מנצח/ת.'
+      : c.competition === 'both' ? 'יש שני מנצחים: הקבוצה המובילה, והמשתתף/ת המוביל/ה.' : 'אין כאן מנצחים. כולנו מתקדמים יחד ליעד אחד.'
+  return (
+    <section className="rl" aria-labelledby="rl-t">
+      <h2 id="rl-t"><ScrollText /> חוקי המשחק</h2>
+      <div className="rl__grid">
+        <div className="rl__card" style={{ ['--c' as string]: 'var(--sun)' }}>
+          <h3><Star /> איך צוברים נקודות?</h3>
+          <ul>{tasks.slice(0, 6).map((t) => <li key={t.id}><span>{t.title}</span><b className="num">+{t.points}</b></li>)}</ul>
+        </div>
+        <div className="rl__card" style={{ ['--c' as string]: 'var(--coral)' }}>
+          <h3><Trophy /> איך מנצחים?</h3>
+          <p>{win}</p>
+          <p className="rl__fine">נקודה נספרת רק אחרי שהדיווח מאושר. דיווח שמחכה לאישור מסומן כממתין.</p>
+        </div>
+        <div className="rl__card" style={{ ['--c' as string]: 'var(--sky)' }}>
+          <h3><HeartHandshake /> הכי חשוב</h3>
+          <p>{c.rules || 'מדווחים רק על מה שעשיתם באמת. התחרות היא בשביל הכיף והאחדות. בהצלחה לכולם!'}</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Clock({ ends, compete }: { ends: NonNullable<ReturnType<typeof useEndsIn>>; compete: boolean }) {
+  const final = ends.s < 86400
+  return (
+    <div className={`clk ${final ? 'is-final' : ''}`} role="timer" aria-label="זמן שנותר">
+      <span className="clk__lbl"><Timer size={18} /> {compete ? 'הזמן שנותר לתחרות' : 'הזמן שנותר למבצע'}</span>
+      <div className="clk__cells">
+        {[[ends.d, 'ימים'], [ends.h, 'שעות'], [ends.m, 'דקות'], [ends.sec, 'שניות']].map(([v, l]) => (
+          <span key={l}><b className="num">{String(v).padStart(2, '0')}</b><small>{l}</small></span>
+        ))}
+      </div>
+      <span className="clk__msg">{final ? 'הישורת האחרונה! כל נקודה קובעת' : compete ? 'התחרות בעיצומה. עוד הכול פתוח' : 'כל מעשה טוב מקרב אותנו ליעד'}</span>
+    </div>
+  )
+}
+
+function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?: string) => { color: string } | undefined }) {
+  const top = people.slice(0, 3)
+  const order = [top[1], top[0], top[2]].filter(Boolean)
+  return (
+    <div className="pod" aria-label="שלושת המובילים">
+      {order.map((p) => {
+        const i = top.indexOf(p)
+        return (
+          <div key={p.name + i} className={`pod__col pod__col--${i}`} style={{ ['--c' as string]: `var(--${groupOf(p.groupId)?.color ?? 'spark'})` }}>
+            <span className="pod__av">{p.name.slice(0, 1)}{i === 0 && <Crown />}</span>
+            <b className="ui-ellipsis">{p.name}</b>
+            <em className="num">{num(p.points)}</em>
+            <span className="pod__step num">{i + 1}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function Live({ c }: { c: Campaign }) {
   const toast = useToast()
   const online = useOnline()
@@ -56,7 +268,8 @@ function Live({ c }: { c: Campaign }) {
   const [done, setDone] = useState<{ r: Report; task: Task } | null>(null)
   const [fire, setFire] = useState(0)
   const [surprise, setSurprise] = useState(false)
-  const [tab, setTab] = useState<'groups' | 'people'>(c.groups.length ? 'groups' : 'people')
+  const [quick, setQuick] = useState(false)
+  const [burst, setBurst] = useState<{ id: string; t: string; k: number } | null>(null)
   const ends = useEndsIn(c.entitlement.expiresAt)
   const on = (id: FeatureId) => !!feats.data?.find((f) => f.id === id && f.enabled)
   const live = c.state === 'active'
@@ -65,7 +278,6 @@ function Live({ c }: { c: Campaign }) {
   // periodic snapshot (CDN), not a socket
   useEffect(() => { const i = window.setInterval(() => snap.reload(), 30000); return () => window.clearInterval(i) }, [snap])
 
-  // milestone celebration, once per milestone per device
   const s = snap.data
   const pct = c.goal && s ? Math.min(100, Math.floor((s.approvedReports / c.goal.target) * 100)) : 0
   const lastMs = useRef<number | null>(null)
@@ -80,32 +292,47 @@ function Live({ c }: { c: Campaign }) {
 
   const doReport = async (taskId: string) => {
     if (!live) return
+    setQuick(false)
     if (!me.active) { setPendingTask(taskId); setSheet(me.profiles.length ? 'pick' : 'new'); return }
     const task = c.tasks.find((t) => t.id === taskId)!
     const r = await me.report(taskId)
     if (!r) return
+    setBurst({ id: taskId, t: r.status === 'approved' ? `+${task.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
     setDone({ r, task })
     if (r.status === 'approved') setFire((f) => f + 1)
     if (r.status === 'approved' || r.status === 'pending') snap.reload()
   }
   const afterProfile = () => { setSheet(false); if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } }
+  const shareLink = async () => {
+    const url = `https://givemitz.app/c/${c.slug}`
+    try { if (navigator.share) { await navigator.share({ title: c.name, url }); return } } catch { return }
+    try { await navigator.clipboard.writeText(url); toast('הקישור הועתק') } catch { toast('לא הצלחנו להעתיק', 'err') }
+  }
+  const toTasks = () => document.getElementById('cp-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   const groupRows = useMemo(() => {
     if (!s) return []
     const sorted = [...s.groups].sort((a, b) => b.points - a.points)
     return c.groups.map((g) => ({ id: g.id, name: g.name, color: g.color, points: s.groups.find((x) => x.id === g.id)?.points ?? 0, rank: sorted.findIndex((x) => x.id === g.id), delta: 0 }))
   }, [s, c.groups])
-  const tasks = c.tasks.filter((t) => t.active)
+  const tasks = c.tasks.filter((t) => t.active && (!t.scheduledFrom || Date.parse(t.scheduledFrom) <= Date.now()))
   const special = tasks.find((t) => t.special) ?? tasks[0]
   const group = (id?: string) => c.groups.find((g) => g.id === id)
+  const showGroups = c.groups.length > 0 && (c.competition === 'group' || c.competition === 'both')
+  const showPeople = c.competition === 'personal' || c.competition === 'both'
+  const compete = showGroups || showPeople
+  const prizes = on('prizes') ? c.prizes ?? [] : []
 
   if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} />
 
   return (
-    <div className="cp">
+    <div className={`cp ${tplClass(c.template)} ${compete ? 'is-compete' : ''}`}>
       <NetPill online={online} />
       <Confetti fire={fire} />
-      <header className={`cp__hero ${tplClass(c.template)}`}>
+      {c.goal && <GoalStrip goal={c.goal} value={s?.approvedReports ?? 0} />}
+      {s && live && <LivePops items={s.feed} example={isExample} />}
+      <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
+        <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <div className="container cp__heroin">
           <div className="cp__top">
             <a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a>
@@ -113,29 +340,38 @@ function Live({ c }: { c: Campaign }) {
               <UserRound size={18} />{me.active ? me.active.name : 'כניסה למשתתפים'}
             </button>
           </div>
-          <div className="cp__title">
-            <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> קמפיין פעיל</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
+          <div className="cp__arena">
+            {c.logoUrl && <img className="cp__logo" src={c.logoUrl} alt="" />}
+            <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> {compete ? 'התחרות בעיצומה' : 'המבצע פעיל'}</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
+            <p className="cp__welcome">ברוכים הבאים</p>
             <h1>{c.name}</h1>
-            {c.description && <p>{c.description}</p>}
-          </div>
-          <div className="cp__heroRow">
-            {ends && live && (
-              <div className="cp__cd" role="timer" aria-label="זמן שנותר לקמפיין">
-                {[[ends.d, 'ימים'], [ends.h, 'שעות'], [ends.m, 'דקות'], [ends.sec, 'שניות']].map(([v, l]) => (
-                  <span key={l}><b className="num">{String(v).padStart(2, '0')}</b><small>{l}</small></span>
-                ))}
-              </div>
-            )}
-            <div className="cp__heroStats">
-              <span><b className="num">{s ? num(s.participants) : '–'}</b> משתתפים</span>
-              <span><b className="num">{s ? num(s.approvedReports) : '–'}</b> דיווחים מאושרים</span>
+            {c.description && <p className="cp__desc">{c.description}</p>}
+            {ends && live && <Clock ends={ends} compete={compete} />}
+            <div className="cp__ctas">
+              <button className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
+              <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>
             </div>
           </div>
         </div>
       </header>
 
+      <div className="container cp__board">
+        {showGroups && s && <Scoreboard rows={groupRows} updated={s.generatedAt} />}
+        {showPeople && s && <Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} />}
+        {!compete && c.goal && (
+          <section className="sb sb--goal">
+            <GoalRing value={s?.approvedReports ?? 0} max={c.goal.target} label={c.goal.label} ms={on('milestones')} />
+            <div className="cp__heroStats"><span><b className="num">{s ? num(s.participants) : '–'}</b> משתתפים</span><span><b className="num">{s ? num(s.approvedPoints) : '–'}</b> נקודות</span></div>
+          </section>
+        )}
+        {!s && (compete || c.goal) && <Skel h={260} r={24} />}
+        {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
+      </div>
+
+      {s && <Ticker items={s.feed} example={isExample} />}
+
       <main className="container cp__grid">
-        <div className="ui-stack">
+        <div className="cp__col">
           {isExample ? (
             <Banner tone="demo"><b>קמפיין לדוגמה.</b> השמות, הדירוגים והפעילות בעמוד הזה להמחשה בלבד. דיווחים שתשלחו כאן נשמרים רק בדפדפן שלכם.</Banner>
           ) : (
@@ -143,84 +379,55 @@ function Live({ c }: { c: Campaign }) {
           )}
           {!live && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
           {c.announcement && on('announcements') && (
-            <div className="cp__ann"><Megaphone /><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
-          )}
-
-          {c.goal && (
-            <section className="ui-card cp__goal" aria-labelledby="cp-goal">
-              <div className="ui-card__head"><h2 id="cp-goal" className="ui-card__title">היעד המשותף</h2>{s && <span className="cp__upd"><Clock size={13} /> עודכן {ago(s.generatedAt)}</span>}</div>
-              <div className="cp__goalnum"><b className="num">{s ? num(s.approvedReports) : '–'}</b><span>מתוך <span className="num">{num(c.goal.target)}</span> {c.goal.label}</span><em className="num">{pct}%</em></div>
-              <div className="cp__track" role="progressbar" aria-label="התקדמות ליעד" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <span style={{ transform: `scaleX(${pct / 100})` }} />
-                {on('milestones') && [25, 50, 75].map((m) => <i key={m} className={pct >= m ? 'on' : ''} style={{ insetInlineStart: `${m}%` }} />)}
-              </div>
-              {on('milestones') && (
-                <ol className="cp__ms">
-                  {[25, 50, 75, 100].map((m) => <li key={m} className={pct >= m ? 'on' : ''}><Flag size={14} />{m}%</li>)}
-                </ol>
-              )}
-            </section>
+            <div className="cp__ann"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
           )}
 
           {special && on('daily-challenge') && (
             <section className="cp__daily" aria-labelledby="cp-daily">
-              <span className="cp__dailyico"><Star /></span>
+              <span className="cp__dailyico"><Zap /></span>
               <div>
                 <small id="cp-daily">האתגר של היום</small>
                 <b>{special.title}</b>
                 <span>+{special.points} נקודות לכל מי שמשלים היום</span>
               </div>
-              <Btn variant="dark" disabled={!live} onClick={() => doReport(special.id)}>עשיתי!</Btn>
+              <button className="cp__dailybtn" disabled={!live} onClick={() => doReport(special.id)}>עשיתי!</button>
             </section>
           )}
 
-          <section aria-labelledby="cp-tasks">
-            <div className="cp__sech"><h2 id="cp-tasks">המשימות</h2>{on('surprise-button') && live && <button className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
+          <section aria-labelledby="cp-tasks" className="cp__sec" >
+            <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && live && <button className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
             <div className="cp__tasks">
-              {tasks.map((t) => {
+              {tasks.map((t, i) => {
                 const last = me.mine.find((r) => r.taskId === t.id)
+                const m = TASK_META[t.kind]
                 return (
-                  <article key={t.id} className={`cp__task${t.special ? ' is-special' : ''}`}>
-                    <KindIcon kind={t.kind} size={48} />
-                    <div className="cp__taskt">
-                      <h3>{t.title}</h3>
-                      <p><span className="num">+{t.points}</span> נקודות · {t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? `${t.dailyLimit ?? 1} ביום` : 'ללא הגבלה'}{t.approval === 'manual' && ' · באישור מארגן'}</p>
+                  <article key={t.id} className={`cp__task${t.special ? ' is-special' : ''}`} style={{ ['--c' as string]: `var(--${m.color})`, ['--i' as string]: i }}>
+                    <div className="cp__taskhead">
+                      <KindIcon kind={t.kind} size={52} />
+                      <span className="cp__pts num">+{t.points}</span>
+                    </div>
+                    <h3>{t.title}</h3>
+                    <p>{t.description ?? m.hint}</p>
+                    <div className="cp__taskfoot">
+                      <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? `עד ${t.dailyLimit ?? 1} ביום` : 'כמה שרוצים'}{t.approval === 'manual' && ' · באישור'}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
-                    <Btn disabled={!live} onClick={() => doReport(t.id)} aria-label={`דיווח: ${t.title}`}>דיווח</Btn>
+                    <button className="cp__do" disabled={!live} onClick={() => doReport(t.id)} aria-label={`דיווח: ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>
+                    {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )
               })}
             </div>
           </section>
-        </div>
 
-        <aside className="ui-stack">
-          {me.active && <MyProgress me={me} c={c} onOpen={() => setSheet('pick')} />}
+          {prizes.length > 0 && <Prizes prizes={prizes} />}
 
-          {(c.groups.length > 0 || (s && s.people.length > 0)) && (
-            <section className="ui-card" aria-labelledby="cp-lb">
-              <div className="ui-card__head"><h2 id="cp-lb" className="ui-card__title"><Trophy size={18} /> הדירוג</h2>
-                {c.groups.length > 0 && c.competition === 'both' && <Seg label="סוג דירוג" value={tab} onChange={setTab} items={[{ id: 'groups', label: 'קבוצות' }, { id: 'people', label: 'אישי' }]} />}
-              </div>
-              {!s ? <Skel h={180} /> : tab === 'groups' && c.groups.length ? (
-                groupRows.some((r) => r.points > 0) ? <Leaderboard rows={groupRows} /> : <Empty icon={<Trophy />} title="הדירוג יתחיל עם הדיווח הראשון">מי יהיה הראשון?</Empty>
-              ) : s.people.length ? (
-                <ol className="cp__people">
-                  {s.people.slice(0, 5).map((p, i) => (
-                    <li key={p.name + i}><span className="cp__rank num">{i + 1}</span><span className="ui-ellipsis">{p.name}</span>{group(p.groupId) && <i style={{ background: `var(--${group(p.groupId)!.color})` }} />}<b className="num">{num(p.points)}</b></li>
-                  ))}
-                </ol>
-              ) : <Empty icon={<Users />} title="עוד אין דירוג אישי">הדירוג מתעדכן אחרי שדיווחים מאושרים.</Empty>}
-            </section>
-          )}
-
-          <section className="ui-card" aria-labelledby="cp-feed">
-            <div className="ui-card__head"><h2 id="cp-feed" className="ui-card__title"><span className="cp__pulse" aria-hidden="true" /> פעילות אחרונה</h2>{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
+          <section className="cp__card" aria-labelledby="cp-feed">
+            <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : s.feed.length ? (
               <ul className="cp__feed" aria-live="polite">
-                {s.feed.slice(0, 8).map((f) => (
-                  <li key={f.id}>
+                {s.feed.slice(0, 8).map((f, i) => (
+                  <li key={f.id} style={{ ['--i' as string]: i }}>
                     <span className="cp__av" style={{ ['--c' as string]: `var(--${group(f.groupId)?.color ?? 'spark'})` }}>{f.name.slice(0, 1)}</span>
                     <span className="cp__ft"><b className="ui-ellipsis">{f.name}{group(f.groupId) && <em> · {group(f.groupId)!.name}</em>}</b><small className="ui-ellipsis">{f.task}</small></span>
                     <span className="cp__fm"><b className="num">+{f.points}</b><small>{ago(f.at)}</small></span>
@@ -229,14 +436,52 @@ function Live({ c }: { c: Campaign }) {
               </ul>
             ) : <Empty icon={<Sparkles />} title="עוד שקט כאן">כל דיווח מאושר יופיע כאן, עם השעה שבה קרה.</Empty>}
           </section>
+        </div>
 
-          {on('hall-of-fame') && s && s.people.length > 0 && (
-            <section className="ui-card cp__fame"><Award /><div><small>היכל התהילה</small><b>{s.people[0].name}</b><span>מוביל/ה עם <span className="num">{num(s.people[0].points)}</span> נקודות</span></div></section>
+        <aside className="cp__col">
+          {me.active && <MyProgress me={me} c={c} onOpen={() => setSheet('pick')} />}
+
+          {c.goal && on('milestones') && (
+            <section className="cp__card" aria-labelledby="cp-ms">
+              <div className="cp__cardh"><h2 id="cp-ms"><Flag size={18} /> אבני דרך</h2></div>
+              <ol className="cp__road">
+                {[25, 50, 75, 100].map((m) => <li key={m} className={pct >= m ? 'on' : ''}><span className="num">{m}%</span><small><span className="num">{num(Math.round((c.goal!.target * m) / 100))}</span> {c.goal!.label}</small>{pct >= m && <Check size={16} strokeWidth={3} />}</li>)}
+              </ol>
+            </section>
+          )}
+
+          {on('hall-of-fame') && s && s.people.length > 0 && !showPeople && (
+            <section className="cp__fame"><Award /><div><small>היכל התהילה</small><b>{s.people[0].name}</b><span>מוביל/ה עם <span className="num">{num(s.people[0].points)}</span> נקודות</span></div></section>
           )}
         </aside>
       </main>
 
+      <div className="container"><Rules c={c} tasks={tasks} /></div>
+
+      {live && (
+        <section className="container cp__final">
+          <div className="cp__finalin">
+            <h2>{compete ? 'מוכנים לצבור נקודות?' : 'מוכנים לעשות טוב?'}</h2>
+            <p>{compete ? 'כל משימה שתעשו מקרבת אתכם, ואת הקבוצה שלכם, לניצחון.' : 'כל מעשה קטן מקרב את כולנו ליעד.'}</p>
+            <button className="cp__go" onClick={() => setQuick(true)}><Sparkles size={19} /> דיווח על משימה</button>
+          </div>
+        </section>
+      )}
+
       <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
+
+      {live && tasks.length > 0 && (
+        <div className="cp__dock">
+          <button onClick={() => setQuick(true)}><Sparkles size={19} /> {compete ? 'דיווח וצבירת נקודות' : 'דיווח על מעשה טוב'}</button>
+          {me.active && <span className="cp__dockme"><b className="num">{num(me.approved)}</b> נק׳{me.waiting > 0 && <> · <span className="num">{me.waiting}</span> ממתינות</>}</span>}
+        </div>
+      )}
+
+      <Modal open={quick} onClose={() => setQuick(false)} title="על מה מדווחים?" sub={me.active ? `מדווח/ת: ${me.active.name}` : 'אחרי הבחירה נשאל רק איך קוראים לך.'} width={460}>
+        <ul className="cp__qlist">
+          {tasks.map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}</small></span><em className="num">+{t.points}</em></button></li>)}
+        </ul>
+      </Modal>
 
       <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} />
 
@@ -369,8 +614,9 @@ function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone }: { open: b
 function Results({ c, s, groupRows }: { c: Campaign; s?: Snapshot; groupRows: { id: string; name: string; color: string; points: number; rank: number; delta: number }[] }) {
   const winner = [...groupRows].sort((a, b) => b.points - a.points)[0]
   return (
-    <div className="cp">
-      <header className={`cp__hero ${tplClass(c.template)}`}>
+    <div className={`cp ${tplClass(c.template)}`}>
+      <header className="cp__hero">
+        <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <div className="container cp__heroin">
           <div className="cp__top"><a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a></div>
           <div className="cp__title"><span className="cp__live"><Flag size={14} /> הקמפיין הסתיים</span><h1>{c.name}</h1><p>תודה לכל מי שלקח חלק. הנה מה שעשינו יחד.</p></div>
