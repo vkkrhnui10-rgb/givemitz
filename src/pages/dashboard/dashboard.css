@@ -193,7 +193,7 @@
 @media (max-width: 560px) { .st2__tpls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st2__imgs { grid-template-columns: 1fr; } .st2__save > span { font-size: 13.5px; } }
 @media (prefers-reduced-motion: reduce) { .dsh__main, .st2__save, .rp__bulk { animation: none; } .ft__ico, .ov__groups u { transition: none; } }
 @media (max-width: 560px) { .dsh__crumb { display: none; } }
-@media (max-width: 1000px) { .ov__grid { display: flex; flex-direction: column; } .ov__col { display: contents; } .ov__status { order: -1; } }
+@media (max-width: 1000px) { .ov__grid { display: flex; flex-direction: column; align-items: stretch; } .ov__col { display: contents; } .ov__status { order: -1; } }
 .dsh .ui-subtabs { justify-self: start; max-width: 100%; overflow-x: auto; }
 
 /* ===== friendlier overview ===== */

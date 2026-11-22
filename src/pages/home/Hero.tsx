@@ -117,53 +117,70 @@ export function Hero() {
         </div>
 
         <figure className="phone rv" style={{ ['--i' as string]: 2 }} aria-label="הדגמה: דף קמפיין חי בנייד, עם נתונים לדוגמה">
+          <span className="phone__btn phone__btn--a" aria-hidden="true" />
+          <span className="phone__btn phone__btn--b" aria-hidden="true" />
+          <span className="phone__btn phone__btn--c" aria-hidden="true" />
           <div className="phone__screen">
             <div className="phone__notch" aria-hidden="true" />
-            <div className="pc__goal">
-              <p className="pc__goal-k">בזכותכם הגענו ליעד הראשון</p>
-              <p className="pc__goal-v">
-                <b>{sim.completed.toLocaleString('en-US')}</b>
-                <span>מעשים טובים עד כה</span>
-              </p>
-              <div className="pc__goal-row">
-                <span className="pc__goal-pill">יעד: {sim.goal.toLocaleString('en-US')}</span>
+            <div className="phone__status" aria-hidden="true">
+              <span>9:41</span>
+              <span className="phone__sig"><i /><i /><i /><i /></span>
+            </div>
+            <div className="phone__scroll">
+              <div className="pc__goal">
+                <p className="pc__goal-k">בזכותכם הגענו ליעד הראשון</p>
+                <p className="pc__goal-v">
+                  <b>{sim.completed.toLocaleString('en-US')}</b>
+                  <span>מעשים טובים עד כה</span>
+                </p>
+                <div className="pc__goal-bar" role="img" aria-label="התקדמות ליעד">
+                  <span style={{ width: `${Math.min(100, (sim.completed / sim.goal) * 100)}%` }} />
+                  <em>{Math.round((sim.completed / sim.goal) * 100)}%</em>
+                  <u>יעד {sim.goal.toLocaleString('en-US')}</u>
+                </div>
               </div>
-              <div className="pc__goal-bar" role="img" aria-label="התקדמות ליעד">
-                <span style={{ width: `${Math.min(100, (sim.completed / sim.goal) * 100)}%` }} />
-                <em>{Math.round((sim.completed / sim.goal) * 100)}%</em>
+              <div className="pc__banner">
+                <img className="pc__cover" src={coverImg} alt="" aria-hidden="true" />
+                <div className="pc__banner-top">
+                  <span className="pc__org">{demoCampaign.orgName}</span>
+                  <span className="demo-badge">
+                    <span className="demo-badge__dot" />
+                    הדגמה
+                  </span>
+                </div>
+                <p className="pc__title">{demoCampaign.title}</p>
+                <Countdown tone="light" active={inView} />
+              </div>
+              <div className="pc__body">
+                <div className="pc__card">
+                  <p className="pc__h">🏆 דירוג קבוצות</p>
+                  <Leaderboard rows={sim.rows} rowH={38} lastGroup={sim.lastGroup} compact />
+                </div>
+                <p className="pc__h pc__h--tasks">משימות להיום</p>
+                <div className="pc__tiles">
+                  {demoTasks.slice(0, 4).map((t, i) => (
+                    <div key={t.id} className="pc__tile" style={{ ['--c' as string]: `var(--${['spark', 'sun', 'sky', 'coral'][i]})` }}>
+                      <b>+{t.points}</b>
+                      <span>{t.title}</span>
+                      <em>עשיתי!</em>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-            <div className="pc__banner">
-              <img className="pc__cover" src={coverImg} alt="" aria-hidden="true" />
-              <div className="pc__banner-top">
-                <span className="pc__org">{demoCampaign.orgName}</span>
-                <span className="demo-badge">
-                  <span className="demo-badge__dot" />
-                  הדגמה
-                </span>
-              </div>
-              <p className="pc__title">{demoCampaign.title}</p>
-              <Countdown tone="light" active={inView} />
-            </div>
-            <div className="pc__body">
-              <div className="pc__card">
-                <p className="pc__h">דירוג קבוצות</p>
-                <Leaderboard rows={sim.rows} rowH={40} lastGroup={sim.lastGroup} compact />
-              </div>
-              <ul className="pc__feed" aria-live="off">
-                {last ? (
-                  <FeedItem key={last.id} ev={last} participant={sim.participantById[last.participantId]} group={sim.groupById[last.groupId]} />
-                ) : (
-                  <li className="feed__item pc__feed-empty">הפעילות תופיע כאן</li>
-                )}
-              </ul>
-            </div>
+            <ul className="pc__feed pc__pop" aria-live="off">
+              {last ? (
+                <FeedItem key={last.id} ev={last} participant={sim.participantById[last.participantId]} group={sim.groupById[last.groupId]} />
+              ) : null}
+            </ul>
             <div className="pc__tab">
               <span className="pc__report">
                 <Plus aria-hidden="true" />
                 דיווח על משימה
               </span>
             </div>
+            <span className="phone__home" aria-hidden="true" />
+            <span className="phone__glare" aria-hidden="true" />
           </div>
         </figure>
       </div>
