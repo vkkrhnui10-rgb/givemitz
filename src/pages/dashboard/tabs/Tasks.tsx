@@ -1,0 +1,205 @@
+import { useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import { api } from '../../../api'
+import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
+import { TASK_LABEL } from '../../../domain/app'
+import { KindIcon, TASK_META } from '../../../components/app/common'
+import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, num, useToast } from '../../../components/ui/kit'
+import { fmtDate, useDash } from '../ctx'
+
+const REPEAT = { once: 'פעם אחת', daily: 'פעם ביום', unlimited: 'ללא הגבלה' } as const
+const STATUS: Record<ReportStatus, { l: string; t: 'neutral' | 'spark' | 'sun' | 'coral' | 'sky' }> = {
+  queued: { l: 'ממתין לסנכרון', t: 'neutral' }, sending: { l: 'נשלח', t: 'sky' }, pending: { l: 'ממתין לאישור', t: 'sun' },
+  approved: { l: 'אושר', t: 'spark' }, rejected: { l: 'נדחה', t: 'coral' }, failed: { l: 'נכשל', t: 'coral' },
+}
+
+export function TasksTab() {
+  const [sub, setSub] = useState<'tasks' | 'reports' | 'history'>(() => (new URLSearchParams(window.location.hash.split('?')[1]).get('v') === 'reports' ? 'reports' : 'tasks'))
+  const { reports } = useDash()
+  const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
+  return (
+    <div className="ui-stack">
+      <SubTabs label="משימות ודיווחים" value={sub} onChange={setSub} items={[{ id: 'tasks', label: 'משימות' }, { id: 'reports', label: pending ? `דיווחים (${pending})` : 'דיווחים' }, { id: 'history', label: 'היסטוריה' }]} />
+      {sub === 'tasks' && <TaskList />}
+      {sub === 'reports' && <Reports />}
+      {sub === 'history' && <HistoryList />}
+    </div>
+  )
+}
+
+function TaskList() {
+  const { c, save } = useDash()
+  const [edit, setEdit] = useState<Task | 'new' | null>(null)
+  const tasks = c.tasks
+  const put = (next: Task[], msg?: string) => save({ tasks: next }, msg)
+  const move = (i: number, d: -1 | 1) => { const n = [...tasks]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; put(n, 'הסדר עודכן') }
+
+  return (
+    <section className="ui-card">
+      <div className="ui-card__head">
+        <div><h2 className="ui-card__title">משימות הקמפיין</h2><p className="ui-card__sub">הסדר כאן הוא הסדר שהמשתתפים רואים.</p></div>
+        <Btn variant="dark" onClick={() => setEdit('new')}><Plus /> משימה חדשה</Btn>
+      </div>
+      {tasks.length === 0 ? (
+        <Empty icon={<ClipboardList />} title="עוד אין משימות" action={<Btn variant="primary" onClick={() => setEdit('new')}><Plus /> הוספת משימה ראשונה</Btn>}>משימה היא מה שהמשתתפים מדווחים עליו: פרק תהילים, מעשה טוב, הגעה לפעולה.</Empty>
+      ) : (
+        <ul className="tk">
+          {tasks.map((t, i) => (
+            <li key={t.id} className={t.active ? '' : 'is-off'}>
+              <span className="tk__ord">
+                <IconBtn label="הזזה למעלה" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></IconBtn>
+                <IconBtn label="הזזה למטה" disabled={i === tasks.length - 1} onClick={() => move(i, 1)}><ArrowDown /></IconBtn>
+              </span>
+              <KindIcon kind={t.kind} size={40} />
+              <span className="tk__t">
+                <b className="ui-ellipsis">{t.title}{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>
+                <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''} · {t.approval === 'manual' ? 'אישור ידני' : 'אישור אוטומטי'}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
+              </span>
+              <span className="tk__end">
+                <Toggle checked={t.active} label={`${t.title} ${t.active ? 'פעילה' : 'כבויה'}`} onChange={(v) => put(tasks.map((x) => (x.id === t.id ? { ...x, active: v } : x)), v ? 'המשימה הופעלה' : 'המשימה הוסתרה')} />
+                <IconBtn label={`עריכת ${t.title}`} onClick={() => setEdit(t)}><Pencil /></IconBtn>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {edit && (
+        <TaskModal task={edit === 'new' ? null : edit} onClose={() => setEdit(null)}
+          onSave={(t) => { put(edit === 'new' ? [...tasks, t] : tasks.map((x) => (x.id === t.id ? t : x)), edit === 'new' ? 'המשימה נוספה' : 'המשימה עודכנה'); setEdit(null) }}
+          onDelete={edit === 'new' ? undefined : () => { put(tasks.filter((x) => x.id !== (edit as Task).id), 'המשימה נמחקה'); setEdit(null) }} />
+      )}
+    </section>
+  )
+}
+
+function TaskModal({ task, onClose, onSave, onDelete }: { task: Task | null; onClose: () => void; onSave: (t: Task) => void; onDelete?: () => void }) {
+  const [t, setT] = useState<Task>(() => task ?? { id: Math.random().toString(36).slice(2, 9), kind: 'good-deed', title: '', points: 15, repeat: 'daily', approval: 'auto', active: true })
+  const [del, setDel] = useState(false)
+  const set = (p: Partial<Task>) => setT((x) => ({ ...x, ...p }))
+  const pickKind = (k: TaskKind) => set({ kind: k, title: t.title || TASK_META[k].title, points: task ? t.points : TASK_META[k].points })
+  const ok = t.title.trim().length > 1 && t.points > 0
+  return (
+    <Modal open onClose={onClose} title={task ? 'עריכת משימה' : 'משימה חדשה'} width={620}
+      foot={<>
+        {onDelete && (del ? <Btn variant="danger" onClick={onDelete}><Trash2 /> כן, למחוק</Btn> : <Btn variant="ghost" onClick={() => setDel(true)}><Trash2 /> מחיקה</Btn>)}
+        <span style={{ flex: 1 }} />
+        <Btn variant="ghost" onClick={onClose}>ביטול</Btn>
+        <Btn variant="dark" disabled={!ok} onClick={() => onSave({ ...t, title: t.title.trim() })}>{task ? 'שמירה' : 'הוספה'}</Btn>
+      </>}>
+      <div className="ui-stack">
+        <div className="tk__kinds" role="radiogroup" aria-label="סוג משימה">
+          {(Object.keys(TASK_LABEL) as TaskKind[]).map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={t.kind === k} onClick={() => pickKind(k)}><KindIcon kind={k} size={30} /><span>{TASK_LABEL[k]}</span></button>
+          ))}
+        </div>
+        <Field label="שם המשימה">{(id) => <input id={id} className="ui-input" value={t.title} maxLength={50} onChange={(e) => set({ title: e.target.value })} placeholder="למשל: פרק תהילים" />}</Field>
+        <Field label="הסבר קצר (לא חובה)">{(id) => <input id={id} className="ui-input" value={t.description ?? ''} maxLength={120} onChange={(e) => set({ description: e.target.value || undefined })} placeholder="מה בדיוק עושים, ואיך מדווחים" />}</Field>
+        <div className="ui-grid-2">
+          <Field label="נקודות">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Number(e.target.value)) })} />}</Field>
+          <Field label="נפתחת בתאריך (לא חובה)" hint="ריק = זמינה מיד">{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" value={t.scheduledFrom?.slice(0, 16) ?? ''} onChange={(e) => set({ scheduledFrom: e.target.value ? new Date(e.target.value).toISOString() : undefined })} />}</Field>
+        </div>
+        <div className="ui-field"><span className="ui-field__label">כמה פעמים אפשר לדווח</span><Seg label="תדירות" value={t.repeat} onChange={(v) => set({ repeat: v, dailyLimit: v === 'daily' ? t.dailyLimit ?? 1 : undefined })} items={[{ id: 'once', label: REPEAT.once }, { id: 'daily', label: 'כל יום' }, { id: 'unlimited', label: REPEAT.unlimited }]} /></div>
+        {t.repeat === 'daily' && <Field label="מכסה יומית למשתתף">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={50} value={t.dailyLimit ?? 1} onChange={(e) => set({ dailyLimit: Math.max(1, Number(e.target.value)) })} />}</Field>}
+        <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><Seg label="אישור" value={t.approval} onChange={(v) => set({ approval: v })} items={[{ id: 'auto', label: 'אוטומטי' }, { id: 'manual', label: 'ידני, על ידי המארגנים' }]} /><span className="ui-field__hint">{t.approval === 'manual' ? 'הנקודות נספרות רק אחרי שאתם מאשרים.' : 'הנקודות נספרות מיד אחרי שהשרת קולט את הדיווח.'}</span></div>
+        <label className="tk__chk"><input type="checkbox" checked={!!t.special} onChange={(e) => set({ special: e.target.checked || undefined })} /> משימה מיוחדת (מודגשת בדף הקמפיין)</label>
+      </div>
+    </Modal>
+  )
+}
+
+function Reports() {
+  const { c, reports, snap, people } = useDash()
+  const toast = useToast()
+  const [f, setF] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending')
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [reject, setReject] = useState<string[] | null>(null)
+  const [reason, setReason] = useState('')
+  const all = reports.data ?? []
+  const rows = useMemo(() => all.filter((r) => (f === 'all' || r.status === f) && (!q || r.profileName.includes(q) || (c.tasks.find((t) => t.id === r.taskId)?.title ?? '').includes(q))), [all, f, q, c.tasks])
+  const count = (s: string) => all.filter((r) => s === 'all' || r.status === s).length
+  const pendRows = rows.filter((r) => r.status === 'pending')
+  const allSel = pendRows.length > 0 && pendRows.every((r) => sel.includes(r.id))
+  const decide = async (ids: string[], d: 'approved' | 'rejected', why?: string) => {
+    setBusy(true)
+    await api.reports.decide(ids, d, why)
+    toast(d === 'approved' ? `${ids.length > 1 ? `${ids.length} דיווחים אושרו` : 'הדיווח אושר'}` : 'נדחה, והמשתתף יראה את הסיבה')
+    setSel([]); setReject(null); setReason(''); setBusy(false)
+    reports.reload(); snap.reload(); people.reload()
+  }
+  const g = (id?: string) => c.groups.find((x) => x.id === id)
+
+  return (
+    <section className="ui-card">
+      <div className="rp__bar">
+        <Seg label="סינון לפי מצב" value={f} onChange={(v) => { setF(v); setSel([]) }} items={[{ id: 'pending', label: `ממתינים (${count('pending')})` }, { id: 'approved', label: `אושרו (${count('approved')})` }, { id: 'rejected', label: `נדחו (${count('rejected')})` }, { id: 'all', label: 'הכול' }]} />
+        <label className="rp__search"><Search aria-hidden="true" /><input className="ui-input" type="search" placeholder="חיפוש לפי שם או משימה" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש דיווחים" /></label>
+      </div>
+      {sel.length > 0 && (
+        <div className="rp__bulk" role="region" aria-label="פעולות על הנבחרים">
+          <b><span className="num">{sel.length}</span> נבחרו</b>
+          <Btn size="sm" variant="ghost" onClick={() => setReject(sel)} disabled={busy}><X /> דחייה</Btn>
+          <Btn size="sm" variant="dark" busy={busy} onClick={() => decide(sel, 'approved')}><Check /> אישור הכול</Btn>
+        </div>
+      )}
+      {reports.loading && !reports.data ? <div className="ui-stack"><Skel h={48} /><Skel h={48} /><Skel h={48} /></div> : rows.length === 0 ? (
+        <Empty icon={f === 'pending' ? <Check /> : <ClipboardList />} title={f === 'pending' ? 'הכול מאושר, אין דיווחים שמחכים' : q ? 'לא נמצאו דיווחים' : 'אין דיווחים להצגה'}>{f === 'pending' ? 'דיווחים על משימות עם אישור ידני יופיעו כאן.' : 'כשמשתתפים ידווחו, תראו את זה כאן.'}</Empty>
+      ) : (
+        <div className="ui-scroll-x">
+          <table className="ui-table rp__table">
+            <thead><tr>
+              <th style={{ width: 36 }}>{f !== 'approved' && f !== 'rejected' && pendRows.length > 0 && <input type="checkbox" aria-label="בחירת כל הממתינים" checked={allSel} onChange={() => setSel(allSel ? [] : pendRows.map((r) => r.id))} />}</th>
+              <th>משתתף</th><th>משימה</th><th>נק׳</th><th>מתי</th><th>מצב</th><th><span className="sr-only">פעולות</span></th>
+            </tr></thead>
+            <tbody>
+              {rows.map((r) => {
+                const t = c.tasks.find((x) => x.id === r.taskId)
+                return (
+                  <tr key={r.id} className={sel.includes(r.id) ? 'is-sel' : ''}>
+                    <td>{r.status === 'pending' && <input type="checkbox" aria-label={`בחירת הדיווח של ${r.profileName}`} checked={sel.includes(r.id)} onChange={() => setSel((s) => (s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id]))} />}</td>
+                    <td><b>{r.profileName}</b>{g(r.groupId) && <small className="rp__g" style={{ ['--c' as string]: `var(--${g(r.groupId)!.color})` }}>{g(r.groupId)!.name}</small>}</td>
+                    <td className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? 'משימה שנמחקה'}</span></td>
+                    <td className="num">{r.points}</td>
+                    <td className="rp__when">{ago(r.createdAt)}</td>
+                    <td><Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>{r.reason && <small className="rp__why">{r.reason}</small>}</td>
+                    <td className="rp__act">{r.status === 'pending' && <>
+                      <button className="ov__no" aria-label="דחייה" disabled={busy} onClick={() => setReject([r.id])}><X /></button>
+                      <button className="ov__yes" aria-label="אישור" disabled={busy} onClick={() => decide([r.id], 'approved')}><Check /></button>
+                    </>}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Modal open={!!reject} onClose={() => setReject(null)} title={reject && reject.length > 1 ? `לדחות ${reject.length} דיווחים?` : 'לדחות את הדיווח?'} sub="המשתתף יראה שהדיווח נדחה. סיבה קצרה עוזרת לו לתקן."
+        foot={<><Btn variant="ghost" onClick={() => setReject(null)}>ביטול</Btn><Btn variant="danger" busy={busy} onClick={() => decide(reject!, 'rejected', reason.trim() || undefined)}>דחייה</Btn></>}>
+        <Field label="סיבה (לא חובה)">{(id) => <input id={id} className="ui-input" value={reason} maxLength={80} onChange={(e) => setReason(e.target.value)} placeholder="למשל: דווח פעמיים" />}</Field>
+      </Modal>
+    </section>
+  )
+}
+
+function HistoryList() {
+  const { c, reports } = useDash()
+  const rows = (reports.data ?? []).slice(0, 60)
+  return (
+    <section className="ui-card">
+      <div className="ui-card__head"><h2 className="ui-card__title"><History size={18} /> היסטוריית פעולות</h2><span className="ui-muted" style={{ fontSize: 14 }}><span className="num">{num(reports.data?.length ?? 0)}</span> דיווחים</span></div>
+      {rows.length === 0 ? <Empty icon={<History />} title="עוד אין היסטוריה">כל דיווח, אישור ודחייה יירשמו כאן.</Empty> : (
+        <ol className="hs">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <i className={`hs__dot hs__dot--${r.status}`} aria-hidden="true" />
+              <span><b>{r.profileName}</b> דיווח/ה על <b>{c.tasks.find((t) => t.id === r.taskId)?.title ?? 'משימה'}</b></span>
+              <Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>
+              <time dateTime={new Date(r.createdAt).toISOString()}>{fmtDate(new Date(r.createdAt).toISOString())}</time>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}

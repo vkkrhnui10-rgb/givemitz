@@ -1,0 +1,237 @@
+/* GiveMitz app UI kit. Styles live in src/styles/system.css (.ui-*). */
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { AlertTriangle, Check, CircleAlert, Info, WifiOff, X } from 'lucide-react'
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+
+/* ---------- button ---------- */
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'dark' | 'ghost' | 'soft' | 'danger' | 'wa'
+  size?: 'sm' | 'md' | 'lg'
+  block?: boolean
+  busy?: boolean
+  href?: string
+}
+export function Btn({ variant = 'primary', size = 'md', block, busy, href, className, children, ...rest }: BtnProps) {
+  const cls = cx('ui-btn', `ui-btn--${variant}`, size !== 'md' && `ui-btn--${size}`, block && 'ui-btn--block', busy && 'is-busy', className)
+  if (href) return <a href={href} className={cls} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}>{children}</a>
+  return <button type="button" className={cls} aria-busy={busy || undefined} {...rest}>{children}</button>
+}
+
+export function IconBtn({ label, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return <button type="button" className="ui-icon-btn" aria-label={label} title={label} {...rest}>{children}</button>
+}
+
+/* ---------- field ---------- */
+export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string; children: (id: string, describedBy?: string) => ReactNode }) {
+  const id = useId()
+  const hid = hint || error ? `${id}-h` : undefined
+  return (
+    <div className="ui-field">
+      <label className="ui-field__label" htmlFor={id}>{label}</label>
+      {children(id, hid)}
+      {error ? <span id={hid} className="ui-field__err" role="alert">{error}</span> : hint ? <span id={hid} className="ui-field__hint">{hint}</span> : null}
+    </div>
+  )
+}
+
+/* ---------- badge / banner ---------- */
+export function Badge({ tone = 'neutral', children, live }: { tone?: 'neutral' | 'spark' | 'sun' | 'sky' | 'coral' | 'ink' | 'demo'; children: ReactNode; live?: boolean }) {
+  return <span className={cx('ui-badge', tone !== 'neutral' && `ui-badge--${tone}`)}>{live && <i className="ui-dot ui-dot--live" />}{children}</span>
+}
+export const DemoBadge = ({ children = 'הדגמה' }: { children?: ReactNode }) => <Badge tone="demo"><i className="ui-dot" />{children}</Badge>
+
+const bannerIcon = { demo: Info, warn: AlertTriangle, danger: CircleAlert, info: Info, ok: Check }
+export function Banner({ tone = 'info', children, action }: { tone?: keyof typeof bannerIcon; children: ReactNode; action?: ReactNode }) {
+  const I = bannerIcon[tone]
+  return (
+    <div className={`ui-banner ui-banner--${tone}`} role={tone === 'danger' ? 'alert' : 'status'}>
+      <I aria-hidden="true" />
+      <div>{children}</div>
+      {action && <div className="ui-banner__act">{action}</div>}
+    </div>
+  )
+}
+
+/* ---------- toggle ---------- */
+export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className="ui-toggle" disabled={disabled} onClick={() => onChange(!checked)} />
+}
+
+/* ---------- tabs ---------- */
+export function Tabs<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string; icon?: ReactNode; count?: number; href?: string }[]; value: T; onChange?: (v: T) => void; label: string }) {
+  return (
+    <div className="ui-tabs" role="tablist" aria-label={label}>
+      {items.map((t) =>
+        t.href ? (
+          <a key={t.id} href={t.href} role="tab" aria-selected={value === t.id} className="ui-tab">{t.icon}{t.label}{!!t.count && <span className="ui-tab__n num">{t.count}</span>}</a>
+        ) : (
+          <button key={t.id} type="button" role="tab" aria-selected={value === t.id} className="ui-tab" onClick={() => onChange?.(t.id)}>{t.icon}{t.label}{!!t.count && <span className="ui-tab__n num">{t.count}</span>}</button>
+        ),
+      )}
+    </div>
+  )
+}
+export function SubTabs<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className="ui-subtabs" role="tablist" aria-label={label}>
+      {items.map((t) => <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}>{t.label}</button>)}
+    </div>
+  )
+}
+
+export function Seg<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className="ui-seg" role="group" aria-label={label}>
+      {items.map((t) => <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}>{t.label}</button>)}
+    </div>
+  )
+}
+
+/* ---------- progress ---------- */
+export function Progress({ value, max, label }: { value: number; max: number; label: string }) {
+  const p = max > 0 ? Math.min(1, value / max) : 0
+  return (
+    <div className={cx('ui-progress', p >= 1 ? 'ui-progress--full' : p >= 0.8 && 'ui-progress--warn')} role="progressbar" aria-label={label} aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <span style={{ transform: `scaleX(${Math.max(p, 0.001)})` }} />
+    </div>
+  )
+}
+
+/* ---------- modal ---------- */
+export function Modal({ open, onClose, title, sub, children, foot, width }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; children?: ReactNode; foot?: ReactNode; width?: number }) {
+  const box = useRef<HTMLDivElement>(null)
+  const tid = useId()
+  useEffect(() => {
+    if (!open) return
+    const prev = document.activeElement as HTMLElement | null
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'Tab' && box.current) {
+        const f = box.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')
+        if (!f.length) return
+        const first = f[0], last = f[f.length - 1]
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      }
+    }
+    document.addEventListener('keydown', k)
+    document.body.style.overflow = 'hidden'
+    setTimeout(() => box.current?.querySelector<HTMLElement>('input,button:not(.ui-modal__x),a[href]')?.focus(), 30)
+    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
+  }, [open, onClose])
+  if (!open) return null
+  return (
+    <div className="ui-modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} className="ui-modal__box" role="dialog" aria-modal="true" aria-labelledby={tid} style={width ? ({ ['--w' as string]: `${width}px` }) : undefined}>
+        <span className="ui-modal__x"><IconBtn label="סגירה" onClick={onClose}><X /></IconBtn></span>
+        <h2 id={tid} className="ui-modal__title">{title}</h2>
+        {sub && <p className="ui-modal__sub">{sub}</p>}
+        {children && <div style={{ marginTop: 18 }}>{children}</div>}
+        {foot && <div className="ui-modal__foot">{foot}</div>}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- skeleton / empty / state ---------- */
+export const Skel = ({ w = '100%', h = 16, r }: { w?: number | string; h?: number; r?: number }) => <span className="ui-skel" style={{ width: w, height: h, borderRadius: r }} aria-hidden="true" />
+
+export function Empty({ icon, title, children, action }: { icon: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="ui-empty">
+      <span className="ui-empty__ico" aria-hidden="true">{icon}</span>
+      <p className="ui-empty__t">{title}</p>
+      {children && <p className="ui-empty__d">{children}</p>}
+      {action}
+    </div>
+  )
+}
+
+export function StateScreen({ icon, color = 'sun', title, children, actions }: { icon: ReactNode; color?: string; title: string; children?: ReactNode; actions?: ReactNode }) {
+  return (
+    <main className="ui-state">
+      <div className="ui-state__box">
+        <span className="ui-state__ico" style={{ ['--c' as string]: `var(--${color})` }} aria-hidden="true">{icon}</span>
+        <h1>{title}</h1>
+        {children && <p>{children}</p>}
+        {actions && <div className="ui-row" style={{ justifyContent: 'center', marginTop: 8 }}>{actions}</div>}
+      </div>
+    </main>
+  )
+}
+
+/* ---------- confetti ---------- */
+const CONF = ['var(--spark)', 'var(--sun)', 'var(--coral)', 'var(--sky)']
+export function Confetti({ fire }: { fire: number }) {
+  const bits = useMemo(() => Array.from({ length: 46 }, (_, i) => ({ l: Math.random() * 100, d: Math.random() * 0.4, s: 6 + Math.random() * 6, x: (Math.random() - 0.5) * 220, r: (Math.random() - 0.5) * 720, c: CONF[i % 4], round: i % 3 === 0 })), [fire])
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    if (!fire) return
+    setShow(true)
+    const t = setTimeout(() => setShow(false), 2600)
+    return () => clearTimeout(t)
+  }, [fire])
+  if (!show) return null
+  return (
+    <div className="ui-confetti" aria-hidden="true">
+      {bits.map((b, i) => <i key={i} style={{ left: `${b.l}%`, animationDelay: `${b.d}s`, width: b.s, height: b.round ? b.s : b.s * 0.5, background: b.c, borderRadius: b.round ? '50%' : 2, ['--x' as string]: `${b.x}px`, ['--r' as string]: `${b.r}deg` }} />)}
+    </div>
+  )
+}
+
+/* ---------- toasts ---------- */
+type Toast = { id: number; text: string; tone: 'ok' | 'err' | 'info' }
+const ToastCtx = createContext<(text: string, tone?: Toast['tone']) => void>(() => {})
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [list, setList] = useState<Toast[]>([])
+  const push = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
+    const id = Date.now() + Math.random()
+    setList((l) => [...l.slice(-2), { id, text, tone }])
+    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), 3200)
+  }, [])
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="ui-toasts" aria-live="polite">
+        {list.map((t) => <div key={t.id} className={`ui-toast ui-toast--${t.tone}`}>{t.tone === 'ok' ? <Check /> : t.tone === 'err' ? <CircleAlert /> : <Info />}{t.text}</div>)}
+      </div>
+    </ToastCtx.Provider>
+  )
+}
+export const useToast = () => useContext(ToastCtx)
+
+/* ---------- network ---------- */
+export function useOnline() {
+  const [on, setOn] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine))
+  useEffect(() => {
+    const a = () => setOn(true), b = () => setOn(false)
+    window.addEventListener('online', a); window.addEventListener('offline', b)
+    return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) }
+  }, [])
+  return on
+}
+export function NetPill({ online }: { online: boolean }) {
+  if (online) return null
+  return <div className="ui-net" role="status"><span><WifiOff aria-hidden="true" /> אין חיבור. הדיווחים יישמרו וישלחו כשהרשת תחזור.</span></div>
+}
+
+/* ---------- misc helpers ---------- */
+const nf = new Intl.NumberFormat('he-IL')
+export const num = (v: number) => nf.format(v)
+export function ago(ts: number, now = Date.now()) {
+  const s = Math.max(0, Math.round((now - ts) / 1000))
+  if (s < 45) return 'עכשיו'
+  const m = Math.round(s / 60)
+  if (m < 60) return m === 1 ? 'לפני דקה' : `לפני ${m} דק׳`
+  const h = Math.round(m / 60)
+  if (h < 24) return h === 1 ? 'לפני שעה' : `לפני ${h} שעות`
+  const d = Math.round(h / 24)
+  return d === 1 ? 'אתמול' : `לפני ${d} ימים`
+}
+export async function copyText(t: string) {
+  try { await navigator.clipboard.writeText(t); return true } catch { return false }
+}
+export const waHref = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
+export { cx }

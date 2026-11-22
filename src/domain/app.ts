@@ -1,0 +1,110 @@
+/**
+ * App data model (wizard, public campaign page, participant, dashboard).
+ * Shapes are server-shaped: anything authoritative (approved points, entitlement,
+ * permissions, draw results) is READ from the API, never computed in the UI.
+ */
+
+export type OrgKind = 'youth' | 'school' | 'nonprofit' | 'community' | 'family' | 'other'
+export type TemplateId = 'branch' | 'happy' | 'luxury' | 'blank'
+export type TaskKind = 'tehillim' | 'torah' | 'good-deed' | 'volunteer' | 'quiz' | 'group' | 'event' | 'custom'
+export type Competition = 'none' | 'group' | 'personal' | 'both'
+export type PlanId = 'free' | 'regular' | 'extended' | 'org'
+export type CampaignState = 'draft' | 'ready' | 'active' | 'results' | 'cancelled'
+export type ApprovalMode = 'auto' | 'manual'
+export type Color = 'spark' | 'sky' | 'coral' | 'sun'
+
+/** Local life-cycle of a report on this device. Only `approved` counts as points. */
+export type ReportStatus = 'queued' | 'sending' | 'pending' | 'approved' | 'rejected' | 'failed'
+
+export interface Group { id: string; name: string; color: Color }
+
+export interface Task {
+  id: string
+  kind: TaskKind
+  title: string
+  description?: string
+  points: number
+  repeat: 'once' | 'daily' | 'unlimited'
+  dailyLimit?: number
+  approval: ApprovalMode
+  scheduledFrom?: string
+  active: boolean
+  special?: boolean
+}
+
+export interface Entitlement {
+  plan: PlanId
+  maxParticipants: number
+  /** hours of activity included */
+  hours: number
+  activatedAt?: string
+  expiresAt?: string
+}
+
+export interface Campaign {
+  id: string
+  slug: string
+  name: string
+  orgKind: OrgKind
+  template: TemplateId
+  description: string
+  taskKinds: TaskKind[]
+  tasks: Task[]
+  goal?: { label: string; target: number }
+  groups: Group[]
+  competition: Competition
+  startsAt: string
+  durationHours: number
+  state: CampaignState
+  entitlement: Entitlement
+  announcement?: string
+  /** how names appear on public boards */
+  privacy?: 'full' | 'initials' | 'hidden'
+  coverUrl?: string
+  logoUrl?: string
+  rules?: string
+  createdAt: string
+  /** true when this object came from the demo adapter, not a real backend */
+  demo: true | false
+}
+
+export interface Profile { id: string; name: string; groupId?: string; color: Color; restoreCode: string }
+
+export interface Report {
+  id: string
+  campaignId: string
+  taskId: string
+  profileId: string
+  profileName: string
+  groupId?: string
+  createdAt: number
+  status: ReportStatus
+  /** points the task is worth; counted only once status === 'approved' */
+  points: number
+  reason?: string
+}
+
+/** Periodic public snapshot (CDN). Feed items are real events with their real time. */
+export interface Snapshot {
+  campaignId: string
+  generatedAt: number
+  participants: number
+  approvedPoints: number
+  approvedReports: number
+  groups: { id: string; points: number }[]
+  people: { name: string; groupId?: string; points: number }[]
+  feed: { id: string; name: string; groupId?: string; task: string; points: number; at: number }[]
+  demo: boolean
+}
+
+export type FeatureId =
+  | 'daily-challenge' | 'surprise-button' | 'bonus' | 'flash' | 'quiz' | 'achievements' | 'milestones'
+  | 'prizes' | 'raffle-tickets' | 'wheel' | 'draw' | 'hall-of-fame' | 'group-alerts' | 'announcements' | 'goals'
+
+export interface FeatureState { id: FeatureId; enabled: boolean; /** set by the server only */ legalApproved?: boolean }
+
+export const ORG_LABEL: Record<OrgKind, string> = { youth: 'תנועת נוער', school: 'בית ספר', nonprofit: 'עמותה', community: 'קהילה', family: 'משפחה וחברים', other: 'אחר' }
+export const TASK_LABEL: Record<TaskKind, string> = { tehillim: 'אמירת תהילים', torah: 'לימוד תורה', 'good-deed': 'מעשים טובים', volunteer: 'התנדבות', quiz: 'חידונים ושאלונים', group: 'משימות קבוצתיות', event: 'השתתפות באירועים', custom: 'משימה משלכם' }
+export const TEMPLATE_LABEL: Record<TemplateId, string> = { branch: 'סניף', happy: 'שמח', luxury: 'יוקרתי', blank: 'קמפיין ריק' }
+export const STATE_LABEL: Record<CampaignState, string> = { draft: 'טיוטה', ready: 'מוכן להפעלה', active: 'פעיל', results: 'תצוגת תוצאות', cancelled: 'בוטל' }
+export const COLORS: Color[] = ['spark', 'sky', 'coral', 'sun']

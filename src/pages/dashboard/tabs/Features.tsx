@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react'
+import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { api } from '../../../api'
+import type { FeatureId, FeatureState } from '../../../domain/app'
+import { Badge, Banner, Skel, Toggle, useToast } from '../../../components/ui/kit'
+import { useDash } from '../ctx'
+
+type Meta = { t: string; d: string; icon: LucideIcon; c: string; pv: string }
+const META: Record<FeatureId, Meta> = {
+  'daily-challenge': { t: 'אתגר יומי', d: 'משימה אחת מודגשת שמתחלפת כל יום, עם נקודות כפולות.', icon: CalendarDays, c: 'sky', pv: 'אתגר היום: 3 פרקים לפני השינה · x2' },
+  'surprise-button': { t: 'כפתור הפתעה יומי', d: 'פעם ביום כל משתתף פותח הפתעה: בונוס, משימת בזק או מילה טובה.', icon: Gift, c: 'coral', pv: '🎁 הפתעה יומית' },
+  bonus: { t: 'בונוסים', d: 'נקודות נוספות לקבוצה או למשתתף, על ידי המארגנים, עם הסבר.', icon: Sparkles, c: 'sun', pv: '+50 לאלונים · על הגעה לפעולה' },
+  flash: { t: 'משימות בזק', d: 'משימה עם שעון עצר. מי שמספיק בזמן מקבל יותר.', icon: Zap, c: 'sun', pv: '⚡ 00:14:32 נשארו' },
+  quiz: { t: 'חידונים', d: 'שאלות עם תשובה נכונה, נבדקות בשרת.', icon: Lightbulb, c: 'sun', pv: 'מי בנה את המשכן?' },
+  achievements: { t: 'הישגים ותגים', d: 'תגים אישיים על רצף, כמות וגיוון. מגיעים מהשרת.', icon: Medal, c: 'spark', pv: '🏅 רצף 3 ימים' },
+  milestones: { t: 'אבני דרך', d: 'רגע חגיגה כשהקמפיין עובר 25%, 50%, 75% ו-100% מהיעד.', icon: Flag, c: 'spark', pv: '🎉 עברנו חצי מהיעד!' },
+  goals: { t: 'יעדים אישיים וקבוצתיים', d: 'כל קבוצה רואה כמה נשאר לה עד היעד שלה.', icon: Target, c: 'sky', pv: 'ארזים: עוד 120 לבונוס' },
+  'hall-of-fame': { t: 'היכל תהילה', d: 'מציג את המובילים של היום ושל כל הקמפיין.', icon: Crown, c: 'sun', pv: '👑 יוסף מ. מוביל היום' },
+  announcements: { t: 'הודעות מנהל', d: 'הודעה בראש דף הקמפיין. עורכים אותה בלשונית הסקירה.', icon: Megaphone, c: 'ink-3', pv: 'מחר בשמונה: פעולה מיוחדת' },
+  'group-alerts': { t: 'התראות על פעילות קבוצות', d: 'עדכון קצר כשקבוצה עוקפת אחרת או מגיעה ליעד.', icon: Bell, c: 'coral', pv: 'התמרים עקפו את הזיתים!' },
+  prizes: { t: 'פרסים', d: 'מציגים מה מחכה למנצחים. החלוקה עצמה אצלכם.', icon: Trophy, c: 'coral', pv: 'פרס לקבוצה המנצחת: פיצה' },
+  'raffle-tickets': { t: 'כרטיסי הגרלה', d: 'כל משימה מזכה בכרטיס.', icon: Ticket, c: 'sky', pv: '3 כרטיסים' },
+  wheel: { t: 'גלגל מזל', d: 'סיבוב יומי עם פרסים קטנים.', icon: Dices, c: 'coral', pv: '' },
+  draw: { t: 'הגרלות', d: 'הגרלה בין המשתתפים בסוף הקמפיין.', icon: Award, c: 'sun', pv: '' },
+}
+const GROUPS: { t: string; ids: FeatureId[] }[] = [
+  { t: 'אתגרים ומשחק', ids: ['daily-challenge', 'surprise-button', 'flash', 'quiz', 'bonus'] },
+  { t: 'הישגים ויעדים', ids: ['achievements', 'milestones', 'goals', 'hall-of-fame'] },
+  { t: 'תקשורת', ids: ['announcements', 'group-alerts'] },
+  { t: 'פרסים והגרלות', ids: ['prizes', 'raffle-tickets', 'wheel', 'draw'] },
+]
+
+export function FeaturesTab() {
+  const { c } = useDash()
+  const toast = useToast()
+  const [list, setList] = useState<FeatureState[] | null>(null)
+  const [busy, setBusy] = useState<FeatureId | null>(null)
+  useEffect(() => { let live = true; api.features.list(c.id).then((l) => live && setList(l)); return () => { live = false } }, [c.id])
+  const set = async (id: FeatureId, v: boolean) => {
+    setBusy(id)
+    setList((l) => l!.map((f) => (f.id === id ? { ...f, enabled: v } : f)))
+    const f = await api.features.set(c.id, id, v)
+    setList((l) => l!.map((x) => (x.id === id ? f : x)))
+    setBusy(null)
+    toast(f.enabled ? `${META[id].t} הופעל` : `${META[id].t} כובה`, 'info')
+  }
+  const on = list?.filter((f) => f.enabled).length ?? 0
+
+  return (
+    <div className="ui-stack">
+      <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
+      {GROUPS.map((g) => (
+        <section key={g.t} aria-labelledby={`ft-${g.t}`}>
+          <h2 id={`ft-${g.t}`} className="ft__h">{g.t}</h2>
+          {g.t === 'פרסים והגרלות' && <Banner tone="info">הגרלות וגלגל מזל דורשים בדיקה משפטית. הם נעולים עד שהאישור יגיע מאיתנו, ואי אפשר להפעיל אותם מכאן.</Banner>}
+          <div className="ft__grid">
+            {g.ids.map((id) => {
+              const m = META[id]; const f = list?.find((x) => x.id === id); const locked = f?.legalApproved === false
+              const I = m.icon
+              return (
+                <article key={id} className={`ui-card ft ${f?.enabled ? 'is-on' : ''} ${locked ? 'is-locked' : ''}`} style={{ ['--c' as string]: `var(--${m.c})` }}>
+                  <div className="ft__top">
+                    <span className="ft__ico" aria-hidden="true"><I /></span>
+                    {!list ? <Skel w={44} h={26} r={99} /> : locked ? <Badge><Lock size={12} /> ממתין לאישור</Badge> : <Toggle checked={!!f?.enabled} disabled={busy === id} label={m.t} onChange={(v) => set(id, v)} />}
+                  </div>
+                  <h3>{m.t}</h3>
+                  <p>{m.d}</p>
+                  {m.pv && !locked && <div className="ft__pv" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
+                </article>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}

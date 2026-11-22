@@ -1,189 +1,155 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BookOpen, Check, Copy, Gift, HandHeart, HelpCircle, LifeBuoy, ListChecks, Medal, Palette, Plus, Settings, SlidersHorizontal, Trophy, User, Users, Zap } from 'lucide-react'
-import { WordMark } from '../../components/ui/Logo'
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowRight, Eye, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users } from 'lucide-react'
+import { api } from '../../api'
+import type { Campaign } from '../../domain/app'
+import { STATE_LABEL } from '../../domain/app'
+import { planById } from '../../config/plans'
+import { AppBar } from '../../components/app/common'
+import { Tour } from '../../components/app/Tour'
+import { UpgradeModal } from '../../components/app/Billing'
+import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScreen, Tabs, copyText, num, useOnline, useToast, waHref } from '../../components/ui/kit'
+import { link } from '../../lib/router'
+import { useAsync } from '../../lib/useAsync'
+import { Ctx, hoursLeft, isExample } from './ctx'
+import type { DashCtx, UpgradeReason } from './ctx'
+import { Overview } from './tabs/Overview'
+import { TasksTab } from './tabs/Tasks'
+import { PeopleTab } from './tabs/People'
+import { FeaturesTab } from './tabs/Features'
+import { SettingsTab } from './tabs/Settings'
 import './dashboard.css'
 
-type Camp = { name: string; slug: string; dur: string; design: string; tribes: string[] }
-const KEY = 'givemitz:campaign'
-const SEEN = 'givemitz:tour-done'
+type TabId = 'overview' | 'tasks' | 'people' | 'features' | 'settings'
+const TABS: TabId[] = ['overview', 'tasks', 'people', 'features', 'settings']
+const TOUR_KEY = 'givemitz:dash-tour'
 
-function load(): Camp {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
-  } catch { /* ignore */ }
-  return { name: 'הקמפיין שלי', slug: 'my-campaign', dur: 'חודש', design: 'branch', tribes: [] }
+const tourSteps = [
+  { id: 'tabs', t: 'חמש לשוניות, זה הכול', d: 'סקירה, משימות ודיווחים, משתתפים, הפתעות והגדרות. כל מה שצריך לניהול הקמפיין נמצא כאן.' },
+  { id: 'share', t: 'שתפו את הקישור', d: 'שולחים את הקישור בקבוצת WhatsApp, ומי שנכנס מצטרף. בלי הרשמה ובלי סיסמה.' },
+  { id: 'stats', t: 'המספרים החשובים', d: 'משתתפים מתוך המכסה, נקודות מאושרות ודיווחים. רק דיווח מאושר נספר.' },
+  { id: 'pending', t: 'דיווחים שמחכים לכם', d: 'משימות עם אישור ידני מגיעות לכאן. מאשרים בלחיצה, או כמה יחד.' },
+  { id: 'status', t: 'הפעלה וחבילה', d: 'הזכאות מתחילה רק כשמפעילים. מכאן גם משדרגים, בלי לשנות קישור ובלי לאבד נתונים.' },
+]
+
+export function DashboardPage({ id, tab }: { id?: string; tab?: string }) {
+  const acc = useAsync(() => api.auth.current(), [])
+  if (acc.loading) return <ShellSkeleton />
+  if (!acc.data) return <StateScreen icon={<Lock />} color="sky" title="אין לכם הרשאה לדף הזה" actions={<><Btn variant="dark" href="#/login">התחברות</Btn><Btn variant="ghost" href="#">לדף הבית</Btn></>}>ניהול קמפיין פתוח רק למארגנים שלו. התחברו עם החשבון שפתח את הקמפיין.</StateScreen>
+  if (!id) { window.location.replace('#/campaigns'); return null }
+  return <Dashboard key={id} id={id} tab={(TABS.includes(tab as TabId) ? tab : 'overview') as TabId} />
 }
 
-const side = [
-  { i: Settings, t: 'כללי' },
-  { i: Palette, t: 'עיצוב ומראה' },
-  { i: ListChecks, t: 'משימות' },
-  { i: Trophy, t: 'ניקוד ומנצחים' },
-  { i: SlidersHorizontal, t: 'הגדרות מתקדמות' },
-]
+function Dashboard({ id, tab }: { id: string; tab: TabId }) {
+  const toast = useToast()
+  const online = useOnline()
+  const camp = useAsync(() => api.campaigns.get(id), [id])
+  const reports = useAsync(() => api.reports.list(id), [id])
+  const snap = useAsync(() => api.snapshot(id), [id])
+  const people = useAsync(() => api.participants(id), [id])
+  const [up, setUp] = useState<UpgradeReason | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [confirmGo, setConfirmGo] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [tour, setTour] = useState(false)
 
-const kinds = [
-  { i: BookOpen, t: 'לימוד', c: 'sky' },
-  { i: HandHeart, t: 'מעשה טוב', c: 'spark' },
-  { i: ListChecks, t: 'משימה', c: 'sun' },
-  { i: HelpCircle, t: 'חידה', c: 'coral' },
-  { i: Zap, t: 'משימת בזק', c: 'sun' },
-  { i: Gift, t: 'הגרלה', c: 'coral' },
-]
+  const c = camp.data
+  useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
+  const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
 
-const steps = [
-  { id: 'new', t: 'כאן מתחילים', d: '"קמפיין חדש" פותח קמפיין נוסף. אפשר לנהל כמה קמפיינים במקביל, כל אחד עם קישור וצוות משלו.' },
-  { id: 'link', t: 'הקישור שלכם', d: 'זה הקישור להזמנה. שולחים אותו בקבוצה, ומי שנכנס מצטרף לקמפיין. אפשר לערוך את הכתובת בכל שלב.' },
-  { id: 'kinds', t: 'הוספת משימה', d: 'לחיצה על סוג משימה מוסיפה אותה לרשימה ופותחת אותה לעריכה. קריאת תהילים, לימוד, מעשה טוב, חידה או הגרלה.' },
-  { id: 'side', t: 'הגדרות הקמפיין', d: 'כאן שולטים בכל הקמפיין: עיצוב וצבעים, ניקוד ומנצחים, שבטים והגדרות מתקדמות. שינויים נשמרים בכפתור "שמור".' },
-  { id: 'people', t: 'המשתתפים', d: 'המונה מראה כמה הצטרפו מתוך המכסה החינמית. כשתרצו להרחיב, אפשר לשדרג בלחיצה.' },
-  { id: 'launch', t: 'הפעלת הקמפיין', d: 'מכאן רואים תצוגה מקדימה כמו שהמשתתפים יראו אותה, ומפעילים את הקמפיין. בינתיים הכול חינם.' },
-]
+  if (camp.loading && !c) return <ShellSkeleton />
+  if (camp.error) return <StateScreen icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
+  if (!c) return <StateScreen icon={<SearchX />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>ייתכן שהקישור שגוי, או שהקמפיין שייך לחשבון אחר.</StateScreen>
 
-function Tour({ onClose }: { onClose: () => void }) {
-  const [n, setN] = useState(0)
-  const [rect, setRect] = useState<DOMRect | null>(null)
-  const pop = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState({ top: 0, left: 0, arrow: 'top' as 'top' | 'bottom' })
-  const s = steps[n]
+  const setC = (x: Campaign) => camp.set(x)
+  const save: DashCtx['save'] = async (patch, msg = 'נשמר') => {
+    try { setC(await api.campaigns.update(c.id, patch)); toast(msg) } catch { toast('השמירה נכשלה. נסו שוב.', 'err') }
+  }
+  const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
+  const go = (t: string) => { window.location.hash = link.dashboard(c.id, t === 'overview' ? undefined : t) }
+  const url = `https://${link.publicUrl(c.slug)}`
+  const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => setShareOpen(true), go }
 
-  useLayoutEffect(() => {
-    const el = document.querySelector<HTMLElement>(`[data-tour="${s.id}"]`)
-    if (!el) return
-    el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior })
-    const calc = () => {
-      const r = el.getBoundingClientRect()
-      setRect(r)
-      const w = Math.min(360, window.innerWidth - 24)
-      const h = pop.current?.offsetHeight ?? 220
-      let left = r.left + r.width / 2 - w / 2
-      left = Math.max(12, Math.min(left, window.innerWidth - w - 12))
-      const below = r.bottom + 16 + h < window.innerHeight
-      setPos({ top: below ? r.bottom + 16 : Math.max(12, r.top - 16 - h), left, arrow: below ? 'top' : 'bottom' })
-    }
-    calc()
-    const t = setTimeout(calc, 60)
-    window.addEventListener('resize', calc)
-    window.addEventListener('scroll', calc, true)
-    return () => { clearTimeout(t); window.removeEventListener('resize', calc); window.removeEventListener('scroll', calc, true) }
-  }, [n, s.id])
+  const hl = hoursLeft(c)
+  const participants = Math.max(people.data?.length ?? 0, isExample(c) ? snap.data?.participants ?? 0 : 0)
+  const max = c.entitlement.maxParticipants
+  const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active')); toast('הקמפיין פעיל! 🎉') } finally { setBusy(false); setConfirmGo(false) } }
 
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onClose])
-
-  const last = n === steps.length - 1
-  const pad = 8
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label="סיור היכרות">
-      {rect && <i className="tour__hole" style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />}
-      <div ref={pop} className={`tour__pop is-${pos.arrow}`} style={{ top: pos.top, left: pos.left, width: Math.min(360, window.innerWidth - 24) }}>
-        <div className="tour__top">
-          <button className="tour__x" onClick={onClose} aria-label="סגירה">✕</button>
-          <span>{n + 1} / {steps.length}</span>
+    <Ctx.Provider value={ctx}>
+      <div className="dsh">
+        <AppBar home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
+          <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
+          <Btn size="sm" variant="ghost" href={link.campaign(c.slug)}><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
+          <span data-tour="share"><Btn size="sm" variant="primary" onClick={() => setShareOpen(true)}><Share2 /> שיתוף</Btn></span>
+        </AppBar>
+
+        <div className="container dsh__wrap">
+          <header className="dsh__head">
+            <div className="dsh__title">
+              <h1>{c.name}</h1>
+              <span className="ui-row"><Badge tone={c.state === 'active' ? 'spark' : c.state === 'ready' ? 'sun' : c.state === 'cancelled' ? 'coral' : 'ink'} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge><Badge>{planById(c.entitlement.plan).name}</Badge>{isExample(c) && <DemoBadge>קמפיין לדוגמה</DemoBadge>}</span>
+            </div>
+          </header>
+
+          <div className="dsh__tabs" data-tour="tabs">
+            <Tabs label="אזורי ניהול" value={tab} items={[
+              { id: 'overview', label: 'סקירה', icon: <LayoutGrid />, href: link.dashboard(c.id) },
+              { id: 'tasks', label: 'משימות ודיווחים', icon: <ListChecks />, count: pending, href: link.dashboard(c.id, 'tasks') },
+              { id: 'people', label: 'משתתפים וקבוצות', icon: <Users />, href: link.dashboard(c.id, 'people') },
+              { id: 'features', label: 'פיצ׳רים והפתעות', icon: <Sparkles />, href: link.dashboard(c.id, 'features') },
+              { id: 'settings', label: 'עיצוב והגדרות', icon: <Palette />, href: link.dashboard(c.id, 'settings') },
+            ]} />
+          </div>
+
+          <div className="dsh__banners">
+            {isExample(c) && <Banner tone="demo">זה קמפיין לדוגמה. חלק מהמספרים והפעילות בדף הציבורי הם להמחשה בלבד, ומסומנים ככאלה.</Banner>}
+            {c.state === 'ready' && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלת הקמפיין</Btn>}><b>הקמפיין מוכן.</b> הזכאות ({planById(c.entitlement.plan).name}) מתחילה לרוץ רק מרגע ההפעלה.</Banner>}
+            {c.state === 'active' && hl !== null && hl < 48 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b className="num">{Math.max(1, Math.round(hl))}</b> שעות. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
+            {c.state === 'results' && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setUp('expired')}>רכישת תקופה נוספת</Btn>}><b>הזכאות הסתיימה.</b> הקמפיין מוצג כתוצאות. כל הנתונים שמורים, ואפשר להחזיר אותו לפעילות.</Banner>}
+            {c.state === 'cancelled' && <Banner tone="danger">הקמפיין בוטל. הדף הציבורי מציג הודעה שהקמפיין לא פעיל.</Banner>}
+            {c.state === 'active' && !isExample(c) && participants >= max && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('limit')}>שדרוג</Btn>}>הגעתם ל-<span className="num">{max}</span> משתתפים, המקסימום בחבילה. משתתפים חדשים לא יוכלו להצטרף עד שדרוג.</Banner>}
+            {c.state === 'active' && !isExample(c) && participants < max && participants >= max * 0.8 && <Banner tone="info" action={<Btn size="sm" variant="ghost" onClick={() => setUp('limit')}>לחבילות</Btn>}>עוד <span className="num">{max - participants}</span> מקומות פנויים בחבילה.</Banner>}
+          </div>
+
+          <main className="dsh__main" role="tabpanel">
+            {tab === 'overview' && <Overview participants={participants} onActivate={() => setConfirmGo(true)} />}
+            {tab === 'tasks' && <TasksTab />}
+            {tab === 'people' && <PeopleTab />}
+            {tab === 'features' && <FeaturesTab />}
+            {tab === 'settings' && <SettingsTab onActivate={() => setConfirmGo(true)} />}
+          </main>
         </div>
-        <h3>{s.t}</h3>
-        <p>{s.d}</p>
-        <div className="tour__foot">
-          <button className="tour__next" onClick={() => (last ? onClose() : setN(n + 1))}>{last ? 'סיימתי' : 'הבא'}</button>
-          {!last && <button className="tour__skip" onClick={onClose}>דילוג על הסיור</button>}
-        </div>
+
+        <NetPill online={online} />
+
+        <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="שיתוף הקמפיין" sub="מי שנכנס לקישור רואה את הקמפיין מיד. כדי לדווח הוא בוחר שם, בלי סיסמה.">
+          <div className="ui-stack">
+            <div className="dsh__link"><code dir="ltr">{link.publicUrl(c.slug)}</code><Btn size="sm" variant="dark" onClick={async () => toast((await copyText(url)) ? 'הקישור הועתק' : 'לא הצלחנו להעתיק', 'ok')}>העתקה</Btn></div>
+            <Btn variant="wa" size="lg" block href={waHref(`הצטרפו לקמפיין "${c.name}" 🙌\n${url}`)}><Share2 /> שליחה ב-WhatsApp</Btn>
+            {c.state !== 'active' && <p className="ui-field__hint">שימו לב: הקמפיין עוד לא פעיל. אפשר לשתף כבר עכשיו, והמשתתפים יראו מתי הוא מתחיל.</p>}
+          </div>
+        </Modal>
+
+        <Modal open={confirmGo} onClose={() => setConfirmGo(false)} title="להפעיל את הקמפיין?" sub={<>מרגע ההפעלה מתחילה הזכאות: {c.entitlement.plan === 'free' ? '72 שעות' : `${Math.round(c.entitlement.hours / 24)} ימים`}, עד <span className="num">{num(max)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</>}
+          foot={<><Btn variant="ghost" onClick={() => setConfirmGo(false)}>עוד לא</Btn><Btn variant="dark" busy={busy} onClick={activate}>כן, להפעיל</Btn></>} />
+
+        {up && <UpgradeModal open c={c} reason={up} onClose={() => setUp(null)} onDone={(x) => { setC(x); people.reload() }} />}
+        {tour && <Tour steps={tourSteps} onClose={closeTour} />}
       </div>
-    </div>
+    </Ctx.Provider>
   )
 }
 
-export function DashboardPage() {
-  const camp = load()
-  const [tour, setTour] = useState(() => !localStorage.getItem(SEEN))
-  const [copied, setCopied] = useState(false)
-  const [tasks, setTasks] = useState<string[]>([])
-  const link = `givemitz.app/c/${camp.slug}`
-  const close = () => { try { localStorage.setItem(SEEN, '1') } catch { /* ignore */ } setTour(false) }
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(`https://${link}`) } catch { /* ignore */ }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1800)
-  }
-
+function ShellSkeleton() {
   return (
-    <div className="db">
-      <header className="db__top">
-        <a href="#" className="db__logo" aria-label="GiveMitz"><WordMark /></a>
-        <div className="db__tools">
-          <a href="#/start" className="db__new" data-tour="new"><Plus size={18} /> קמפיין חדש</a>
-          <button className="db__round" aria-label="עזרה" onClick={() => { try { localStorage.removeItem(SEEN) } catch { /* ignore */ } setTour(true) }}><LifeBuoy size={19} /></button>
-          <button className="db__round" aria-label="חשבון"><User size={19} /></button>
-        </div>
-      </header>
-
-      <div className="db__body">
-        <aside className="db__side" data-tour="side">
-          <nav>
-            {side.map(({ i: Icon, t }, k) => (
-              <button key={t} className={k === 0 ? 'is-on' : ''}><Icon size={19} />{t}</button>
-            ))}
-          </nav>
-          <button className="db__save">שמור הגדרות</button>
-          <button className="db__people"><Users size={18} /> ניהול משתתפים</button>
-        </aside>
-
-        <main className="db__main">
-          <p className="db__crumb">הקמפיינים שלי ›</p>
-          <h1>{camp.name}</h1>
-
-          <section className="db__card db__invite" data-tour="link">
-            <div>
-              <h2>קישור ההזמנה</h2>
-              <p>שלחו אותו, וכל מי שנכנס מצטרף.</p>
-            </div>
-            <div className="db__linkbox">
-              <code dir="ltr">{link}</code>
-              <button onClick={copy}>{copied ? <><Check size={16} /> הועתק</> : <><Copy size={16} /> העתק</>}</button>
-            </div>
-          </section>
-
-          <section className="db__stats">
-            <div className="db__card" data-tour="people">
-              <b>0<small> / 10</small></b>
-              <span>משתתפים</span>
-              <i className="db__bar"><u style={{ width: '0%' }} /></i>
-            </div>
-            <div className="db__card"><b>{tasks.length}</b><span>משימות</span></div>
-            <div className="db__card"><b>{camp.dur}</b><span>משך הקמפיין</span></div>
-            <div className="db__card"><b>{camp.tribes.length || '–'}</b><span>שבטים</span></div>
-          </section>
-
-          <section className="db__card">
-            <h2>משימות הקמפיין</h2>
-            <div className="db__kinds" data-tour="kinds">
-              {kinds.map(({ i: Icon, t, c }) => (
-                <button key={t} style={{ ['--c' as string]: `var(--${c})` }} onClick={() => setTasks((a) => [...a, t])}>
-                  <span><Icon size={19} /></span>{t}
-                  <em><Plus size={14} /></em>
-                </button>
-              ))}
-            </div>
-            {tasks.length === 0 ? (
-              <p className="db__empty">עוד אין משימות. בחרו סוג משימה מלמעלה כדי להתחיל.</p>
-            ) : (
-              <ul className="db__tasks">
-                {tasks.map((t, k) => <li key={k}><Medal size={17} /> {t} חדש/ה <small>טיוטה</small></li>)}
-              </ul>
-            )}
-          </section>
-        </main>
+    <div className="dsh" aria-busy="true" aria-label="טוען">
+      <AppBar />
+      <div className="container dsh__wrap">
+        <div className="dsh__head"><Skel w={260} h={36} /></div>
+        <Skel h={46} />
+        <div className="ui-grid-4" style={{ marginTop: 8 }}>{[0, 1, 2, 3].map((i) => <div key={i} className="ui-card"><Skel w={60} h={28} /><div style={{ height: 8 }} /><Skel w={90} h={14} /></div>)}</div>
+        <div className="ui-card"><Skel h={140} r={12} /></div>
       </div>
-
-      <footer className="db__bar" data-tour="launch">
-        <button className="db__ghost">תצוגה מקדימה</button>
-        <button className="db__go">הפעלת הקמפיין</button>
-      </footer>
-
-      {tour && <Tour onClose={close} />}
     </div>
   )
 }

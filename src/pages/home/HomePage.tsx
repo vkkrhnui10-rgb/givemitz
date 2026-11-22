@@ -9,6 +9,7 @@ import { Advanced } from './Advanced'
 import { Tools } from './Tools'
 import { DashboardTeaser } from './DashboardTeaser'
 import { Faq, FinalCta, Footer } from './Closing'
+import { Pricing } from './Pricing'
 import { Audiences } from './Audiences'
 import './mobile.css'
 
@@ -28,6 +29,7 @@ export function HomePage() {
         <Advanced />
         <Audiences />
         <DashboardTeaser />
+        <Pricing />
         <Faq />
         <FinalCta />
       </main>

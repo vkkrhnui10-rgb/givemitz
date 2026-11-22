@@ -1,0 +1,201 @@
+/**
+ * DEMO ADAPTER — stands in for the backend until Supabase is connected.
+ * Everything it returns is flagged `demo: true`, and all of it lives in this
+ * browser only. It emulates server rules (approval, entitlement, limits) so the
+ * UI can be built against real states; the UI itself never computes them.
+ */
+import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
+import { planById } from '../config/plans'
+import type { Account, CampaignInput, GiveMitzApi, ParticipantRow } from './contracts'
+import { NetworkError } from './contracts'
+
+const KEY = 'givemitz:db:v1'
+type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]> }
+
+const wait = (ms = 250 + Math.random() * 350) => new Promise((r) => setTimeout(r, ms))
+const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine)
+const uid = () => Math.random().toString(36).slice(2, 10)
+const now = () => Date.now()
+
+const LEGAL_LOCKED: FeatureId[] = ['raffle-tickets', 'wheel', 'draw']
+const DEFAULT_FEATURES: FeatureState[] = (
+  ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals'] as FeatureId[]
+).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
+
+function seed(): DB {
+  const t = now()
+  const tasks: Task[] = [
+    { id: 'd1', kind: 'tehillim', title: 'פרק תהילים', points: 10, repeat: 'unlimited', approval: 'auto', active: true },
+    { id: 'd2', kind: 'good-deed', title: 'עזרה לשכן', points: 15, repeat: 'daily', dailyLimit: 3, approval: 'auto', active: true },
+    { id: 'd3', kind: 'torah', title: 'חצי שעה לימוד', points: 20, repeat: 'daily', approval: 'auto', active: true },
+    { id: 'd4', kind: 'volunteer', title: 'ביקור אצל קשיש', points: 30, repeat: 'once', approval: 'manual', active: true },
+    { id: 'd5', kind: 'quiz', title: 'חידת השבוע', points: 25, repeat: 'once', approval: 'auto', active: true, special: true },
+    { id: 'd6', kind: 'group', title: 'הכנת כריכים לחיילים', points: 40, repeat: 'once', approval: 'manual', active: true },
+  ]
+  const demo: Campaign = {
+    id: 'demo', slug: 'demo', name: 'סיירת עם כלביא', orgKind: 'youth', template: 'branch',
+    description: 'קמפיין לדוגמה של סניף. הנתונים בעמוד הזה להמחשה בלבד.',
+    taskKinds: ['tehillim', 'good-deed', 'torah', 'volunteer', 'quiz', 'group'], tasks,
+    goal: { label: 'מעשים טובים', target: 2000 },
+    groups: [{ id: 'g1', name: 'ארזים', color: 'spark' }, { id: 'g2', name: 'אלונים', color: 'sky' }, { id: 'g3', name: 'תמרים', color: 'coral' }, { id: 'g4', name: 'זיתים', color: 'sun' }],
+    competition: 'both', startsAt: new Date(t - 3 * 864e5).toISOString(), durationHours: 30 * 24, state: 'active',
+    entitlement: { plan: 'regular', maxParticipants: 80, hours: 720, activatedAt: new Date(t - 3 * 864e5).toISOString(), expiresAt: new Date(t + 27 * 864e5).toISOString() },
+    announcement: 'מחר בשמונה בערב: פעולה מיוחדת בסניף. מי שמגיע מקבל בונוס לקבוצה!',
+    createdAt: new Date(t - 5 * 864e5).toISOString(), demo: true,
+  }
+  return { account: null, campaigns: [demo], reports: [], profiles: {}, features: { demo: DEFAULT_FEATURES.map((f) => ({ ...f, enabled: f.enabled || ['surprise-button', 'hall-of-fame', 'flash'].includes(f.id) })) } }
+}
+
+function load(): DB {
+  try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r) } catch { /* ignore */ }
+  const d = seed(); save(d); return d
+}
+function save(d: DB) { try { localStorage.setItem(KEY, JSON.stringify(d)) } catch { /* ignore */ } }
+
+/** server rule: entitlement ends → results view */
+function settle(c: Campaign): Campaign {
+  if (c.state === 'active' && c.entitlement.expiresAt && Date.parse(c.entitlement.expiresAt) < now()) return { ...c, state: 'results' }
+  return c
+}
+
+/** Example-only snapshot for the demo campaign. Labeled demo in the UI. */
+function demoSnapshot(c: Campaign, db: DB): Snapshot {
+  const t = now()
+  const names = ['יוסף מ.', 'אריאל ש.', 'נועם ק.', 'איתי ל.', 'דוד ר.', 'אורי ב.', 'שמואל ג.', 'משפחת כהן', 'הראל ט.', 'עידו פ.']
+  const feed = [
+    [0, 'g1', 0, 3], [1, 'g2', 1, 7], [7, 'g3', 3, 12], [2, 'g4', 2, 19], [4, 'g1', 0, 26], [5, 'g2', 4, 41], [3, 'g4', 1, 58], [6, 'g3', 5, 74],
+  ].map(([n, g, k, m], i) => ({ id: `ex${i}`, name: names[n as number], groupId: g as string, task: c.tasks[k as number].title, points: c.tasks[k as number].points, at: t - (m as number) * 60000 }))
+  const mine = db.reports.filter((r) => r.campaignId === c.id && r.status === 'approved')
+  const add = (g: string) => mine.filter((r) => r.groupId === g).reduce((s, r) => s + r.points, 0)
+  return {
+    campaignId: c.id, generatedAt: t - 40000, participants: 46 + new Set(mine.map((r) => r.profileId)).size,
+    approvedPoints: 4470 + mine.reduce((s, r) => s + r.points, 0), approvedReports: 1248 + mine.length,
+    groups: [{ id: 'g1', points: 1180 + add('g1') }, { id: 'g2', points: 1240 + add('g2') }, { id: 'g3', points: 1090 + add('g3') }, { id: 'g4', points: 960 + add('g4') }],
+    people: [{ name: 'יוסף מ.', groupId: 'g1', points: 310 }, { name: 'משפחת כהן', groupId: 'g3', points: 285 }, { name: 'אריאל ש.', groupId: 'g2', points: 260 }, { name: 'נועם ק.', groupId: 'g3', points: 230 }, { name: 'איתי ל.', groupId: 'g4', points: 205 }],
+    feed: [...mine.map((r) => ({ id: r.id, name: r.profileName, groupId: r.groupId, task: c.tasks.find((x) => x.id === r.taskId)?.title ?? '', points: r.points, at: r.createdAt })), ...feed].sort((a, b) => b.at - a.at).slice(0, 12),
+    demo: true,
+  }
+}
+
+function realSnapshot(c: Campaign, db: DB): Snapshot {
+  const ok = db.reports.filter((r) => r.campaignId === c.id && r.status === 'approved')
+  const byPerson = new Map<string, { name: string; groupId?: string; points: number }>()
+  ok.forEach((r) => { const p = byPerson.get(r.profileId) ?? { name: r.profileName, groupId: r.groupId, points: 0 }; p.points += r.points; byPerson.set(r.profileId, p) })
+  return {
+    campaignId: c.id, generatedAt: now(), participants: (db.profiles[c.id] ?? []).length,
+    approvedPoints: ok.reduce((s, r) => s + r.points, 0), approvedReports: ok.length,
+    groups: c.groups.map((g) => ({ id: g.id, points: ok.filter((r) => r.groupId === g.id).reduce((s, r) => s + r.points, 0) })),
+    people: [...byPerson.values()].sort((a, b) => b.points - a.points).slice(0, 10),
+    feed: ok.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 12).map((r) => ({ id: r.id, name: r.profileName, groupId: r.groupId, task: c.tasks.find((x) => x.id === r.taskId)?.title ?? '', points: r.points, at: r.createdAt })),
+    demo: true,
+  }
+}
+
+export const demoAdapter: GiveMitzApi = {
+  mode: 'demo',
+  auth: {
+    async current() { return load().account },
+    async signInWithGoogle() { await wait(); const d = load(); d.account = { id: 'me', name: 'מנהל הדגמה', email: 'demo@givemitz.app' }; save(d); return d.account },
+    async signInWithEmail(email) { await wait(); const d = load(); d.account = { id: 'me', name: email.split('@')[0], email }; save(d); return d.account },
+    async signOut() { const d = load(); d.account = null; save(d) },
+  },
+  campaigns: {
+    async list() { await wait(400); return load().campaigns.map(settle) },
+    async get(id) { await wait(200); const c = load().campaigns.find((x) => x.id === id); return c ? settle(c) : null },
+    async bySlug(slug) { await wait(250); const c = load().campaigns.find((x) => x.slug === slug); return c ? settle(c) : null },
+    async slugAvailable(slug, exceptId) { await wait(150); return !['admin', 'app', 'givemitz', 'test', 'api'].includes(slug) && !load().campaigns.some((c) => c.slug === slug && c.id !== exceptId) },
+    async create(input: CampaignInput) {
+      await wait(700)
+      const d = load(); const p = planById(input.plan)
+      const { plan: _p, ...rest } = input; void _p
+      const c: Campaign = { ...rest, tasks: input.tasks ?? [], id: uid(), state: 'ready', createdAt: new Date().toISOString(), demo: true, entitlement: { plan: p.id, maxParticipants: p.participants ?? 1000, hours: p.hours ?? 720 } }
+      d.campaigns.unshift(c); d.features[c.id] = DEFAULT_FEATURES.map((f) => ({ ...f })); d.profiles[c.id] = []; save(d); return c
+    },
+    async update(id, patch) { await wait(300); const d = load(); const i = d.campaigns.findIndex((c) => c.id === id); d.campaigns[i] = { ...d.campaigns[i], ...patch, id }; save(d); return settle(d.campaigns[i]) },
+    async setState(id, state: CampaignState) {
+      await wait(400); const d = load(); const c = d.campaigns.find((x) => x.id === id)!
+      if (state === 'active' && !c.entitlement.activatedAt) {
+        const a = new Date(); c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + c.entitlement.hours * 36e5).toISOString() }
+      }
+      c.state = state; save(d); return settle(c)
+    },
+  },
+  async snapshot(campaignId) {
+    await wait(300); const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!
+    return c.id === 'demo' ? demoSnapshot(c, d) : realSnapshot(c, d)
+  },
+  reports: {
+    async submit(r) {
+      await wait(500)
+      if (!online()) throw new NetworkError()
+      const d = load(); const c = d.campaigns.find((x) => x.id === r.campaignId)!
+      const task = c.tasks.find((t) => t.id === r.taskId)
+      const rep: Report = { ...r, status: task?.approval === 'manual' ? 'pending' : 'approved' }
+      d.reports.push(rep); save(d); return rep
+    },
+    async forProfile(campaignId, profileId) { await wait(150); return load().reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId) },
+    async list(campaignId) { await wait(350); return load().reports.filter((r) => r.campaignId === campaignId).sort((a, b) => b.createdAt - a.createdAt) },
+    async decide(ids, decision, reason) { await wait(400); const d = load(); d.reports.forEach((r) => { if (ids.includes(r.id)) { r.status = decision; r.reason = reason } }); save(d) },
+  },
+  async participants(campaignId) {
+    await wait(350); const d = load()
+    return (d.profiles[campaignId] ?? []).map((p) => {
+      const rs = d.reports.filter((r) => r.campaignId === campaignId && r.profileId === p.id)
+      return { profileId: p.id, name: p.name, groupId: p.groupId, reports: rs.length, approvedPoints: rs.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0), lastAt: rs.length ? Math.max(...rs.map((r) => r.createdAt)) : undefined }
+    }) satisfies ParticipantRow[]
+  },
+  profiles: {
+    async restore(campaignId, code) { await wait(400); return (load().profiles[campaignId] ?? []).find((p) => p.restoreCode === code.trim().toUpperCase()) ?? null },
+    async register(campaignId, p) {
+      await wait(300); const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!
+      const list = d.profiles[campaignId] ?? (d.profiles[campaignId] = [])
+      const i = list.findIndex((x) => x.id === p.id)
+      if (i < 0 && campaignId !== 'demo' && list.length >= c.entitlement.maxParticipants) throw new Error('limit')
+      if (i < 0) list.push(p); else list[i] = p
+      save(d); return p
+    },
+    async assign(campaignId, profileId, groupId) {
+      await wait(200); const d = load(); const p = (d.profiles[campaignId] ?? []).find((x) => x.id === profileId); if (p) p.groupId = groupId
+      d.reports.forEach((r) => { if (r.campaignId === campaignId && r.profileId === profileId) r.groupId = groupId }); save(d)
+    },
+  },
+  features: {
+    async list(campaignId) { await wait(250); return load().features[campaignId] ?? DEFAULT_FEATURES },
+    async set(campaignId, id, enabled) {
+      await wait(250); const d = load(); const list = d.features[campaignId] ?? (d.features[campaignId] = DEFAULT_FEATURES.map((f) => ({ ...f })))
+      const f = list.find((x) => x.id === id)!
+      if (f.legalApproved === false) return f // server refuses: cannot be enabled from the UI
+      f.enabled = enabled; save(d); return f
+    },
+  },
+  billing: {
+    async checkout(campaignId, plan: PlanId, outcome = 'success') {
+      await wait(1400)
+      if (outcome === 'failed') return { status: 'failed', reason: 'התשלום לא אושר על ידי חברת האשראי. לא חויבתם.' }
+      const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!; const p = planById(plan)
+      const hours = p.hours ?? 720
+      const base = c.entitlement.activatedAt ? new Date() : null
+      c.entitlement = { plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: base?.toISOString(), expiresAt: base ? new Date(base.getTime() + hours * 36e5).toISOString() : undefined }
+      if (c.state === 'results') c.state = 'active'
+      save(d); return { status: 'success', entitlementHours: hours }
+    },
+  },
+}
+
+/** Demo-only helpers for showing edge states. Never present in a live adapter. */
+export const demoTools = {
+  reset() { localStorage.removeItem(KEY) },
+  expireIn(campaignId: string, hours: number) {
+    const d = load(); const c = d.campaigns.find((x) => x.id === campaignId); if (!c) return
+    const a = c.entitlement.activatedAt ? new Date(c.entitlement.activatedAt) : new Date()
+    c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(now() + hours * 36e5).toISOString() }
+    if (c.state !== 'cancelled') c.state = 'active'
+    save(d)
+  },
+  fillParticipants(campaignId: string) {
+    const d = load(); const c = d.campaigns.find((x) => x.id === campaignId); if (!c) return
+    const list = d.profiles[campaignId] ?? (d.profiles[campaignId] = [])
+    while (list.length < c.entitlement.maxParticipants) list.push({ id: uid(), name: `משתתף הדגמה ${list.length + 1}`, color: 'sky', restoreCode: uid().toUpperCase(), groupId: c.groups[list.length % Math.max(1, c.groups.length)]?.id })
+    save(d)
+  },
+}

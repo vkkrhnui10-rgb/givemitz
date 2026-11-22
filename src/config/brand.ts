@@ -5,5 +5,5 @@ export const brand = {
   primaryCta: 'פתחו קמפיין',
   /** Where "פתחו קמפיין" leads. The login + wizard flow is the next sprint. */
   startHref: '#/start',
-  loginHref: '/login',
+  loginHref: '#/login',
 } as const

@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
+import { api } from '../../../api'
+import type { Campaign, Competition, TemplateId } from '../../../domain/app'
+import { STATE_LABEL, TEMPLATE_LABEL } from '../../../domain/app'
+import { hoursLabel, planById } from '../../../config/plans'
+import { CampaignPreview, tplClass } from '../../../components/app/common'
+import { PlanCards } from '../../../components/app/Billing'
+import { Badge, Btn, Field, Modal, Seg, SubTabs, Toggle, num, useToast } from '../../../components/ui/kit'
+import { link } from '../../../lib/router'
+import { slugify } from '../../../lib/slug'
+import { fmtDate, useDash } from '../ctx'
+
+type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug'>
+const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug })
+const TPL: TemplateId[] = ['branch', 'happy', 'luxury', 'blank']
+
+export function SettingsTab({ onActivate }: { onActivate: () => void }) {
+  const { c, save } = useDash()
+  const [sub, setSub] = useState<'design' | 'rules' | 'publish'>('design')
+  const [d, setD] = useState<Draft>(() => pick(c))
+  useEffect(() => setD(pick(c)), [c])
+  const dirty = JSON.stringify(d) !== JSON.stringify(pick(c))
+  const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }))
+  const [slugOk, setSlugOk] = useState<boolean | null>(true)
+  useEffect(() => {
+    if (d.slug === c.slug) { setSlugOk(true); return }
+    if (d.slug.length < 3) { setSlugOk(false); return }
+    setSlugOk(null)
+    const t = setTimeout(() => api.campaigns.slugAvailable(d.slug, c.id).then(setSlugOk), 350)
+    return () => clearTimeout(t)
+  }, [d.slug, c.slug, c.id])
+  const valid = d.name.trim().length > 1 && slugOk === true && (!d.goal || d.goal.target > 0)
+
+  return (
+    <div className="st2">
+      <div className="st2__main ui-stack">
+        <SubTabs label="הגדרות" value={sub} onChange={setSub} items={[{ id: 'design', label: 'עיצוב' }, { id: 'rules', label: 'כללים ותאריכים' }, { id: 'publish', label: 'פרסום וחבילה' }]} />
+        {sub === 'design' && <Design d={d} set={set} />}
+        {sub === 'rules' && <Rules d={d} set={set} />}
+        {sub === 'publish' && <Publish d={d} set={set} slugOk={slugOk} onActivate={onActivate} />}
+      </div>
+      <aside className="st2__side" aria-label="תצוגה מקדימה חיה">
+        <div className="st2__pv">
+          <p className="st2__pvh">כך זה ייראה <a href={link.campaign(c.slug)}>לדף המלא</a></p>
+          <CampaignPreview c={{ ...c, ...d, name: d.name, description: d.description }} />
+        </div>
+      </aside>
+      {dirty && (
+        <div className="st2__save" role="region" aria-label="שינויים שלא נשמרו">
+          <span><AlertTriangle size={17} /> יש שינויים שלא נשמרו</span>
+          <Btn variant="ghost" size="sm" onClick={() => setD(pick(c))}>ביטול</Btn>
+          <Btn variant="primary" size="sm" disabled={!valid} onClick={() => save({ ...d, name: d.name.trim() }, 'ההגדרות נשמרו')}><Check /> שמירה</Btn>
+        </div>
+      )}
+    </div>
+  )
+}
+
+type P = { d: Draft; set: (p: Partial<Draft>) => void }
+
+function ImagePick({ label, value, onChange, wide }: { label: string; value?: string; onChange: (v?: string) => void; wide?: boolean }) {
+  const toast = useToast()
+  const read = (f?: File) => {
+    if (!f) return
+    if (!f.type.startsWith('image/')) return toast('צריך לבחור קובץ תמונה', 'err')
+    if (f.size > 700_000) return toast('התמונה גדולה מדי. עד 700KB, בבקשה.', 'err')
+    const r = new FileReader(); r.onload = () => onChange(String(r.result)); r.readAsDataURL(f)
+  }
+  return (
+    <div className="ui-field">
+      <span className="ui-field__label">{label}</span>
+      <div className={`img ${wide ? 'img--wide' : ''}`}>
+        {value ? <img src={value} alt="" /> : <ImagePlus aria-hidden="true" />}
+        <label className="img__btn">{value ? 'החלפה' : 'העלאה'}<input type="file" accept="image/*" className="sr-only" onChange={(e) => read(e.target.files?.[0])} /></label>
+        {value && <button type="button" className="img__rm" aria-label={`הסרת ${label}`} onClick={() => onChange(undefined)}><X /></button>}
+      </div>
+    </div>
+  )
+}
+
+function Design({ d, set }: P) {
+  return (
+    <section className="ui-card ui-stack">
+      <Field label="שם הקמפיין">{(id) => <input id={id} className="ui-input" value={d.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} />}</Field>
+      <Field label="תיאור קצר" hint="מופיע מתחת לכותרת בדף הקמפיין">{(id, h) => <textarea id={id} aria-describedby={h} className="ui-textarea" rows={2} maxLength={160} value={d.description} onChange={(e) => set({ description: e.target.value })} />}</Field>
+      <div className="ui-field">
+        <span className="ui-field__label">תבנית עיצוב</span>
+        <div className="st2__tpls" role="radiogroup" aria-label="תבנית עיצוב">
+          {TPL.map((t) => (
+            <button key={t} type="button" role="radio" aria-checked={d.template === t} onClick={() => set({ template: t })}>
+              <span className={`st2__sw ${tplClass(t)}`}><i /><i /></span>{TEMPLATE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="st2__imgs">
+        <ImagePick wide label="תמונת שער" value={d.coverUrl} onChange={(v) => set({ coverUrl: v })} />
+        <ImagePick label="לוגו" value={d.logoUrl} onChange={(v) => set({ logoUrl: v })} />
+      </div>
+    </section>
+  )
+}
+
+function Rules({ d, set }: P) {
+  const { c } = useDash()
+  const max = c.entitlement.hours
+  const opts = useMemo(() => [24, 48, 72, 7 * 24, 14 * 24, 30 * 24].filter((h) => h <= max), [max])
+  return (
+    <section className="ui-card ui-stack">
+      <div className="st2__row">
+        <div><b>יעד משותף</b><small>כולם מתקדמים יחד למספר אחד</small></div>
+        <Toggle checked={!!d.goal} label="יעד משותף" onChange={(v) => set({ goal: v ? { label: 'מעשים טובים', target: 1000 } : undefined })} />
+      </div>
+      {d.goal && (
+        <div className="ui-grid-2">
+          <Field label="מה סופרים">{(id) => <input id={id} className="ui-input" value={d.goal!.label} maxLength={24} onChange={(e) => set({ goal: { ...d.goal!, label: e.target.value } })} />}</Field>
+          <Field label="כמה">{(id) => <input id={id} className="ui-input num" type="number" min={1} value={d.goal!.target} onChange={(e) => set({ goal: { ...d.goal!, target: Math.max(1, Number(e.target.value)) } })} />}</Field>
+        </div>
+      )}
+      <div className="ui-field"><span className="ui-field__label">תחרות</span>
+        <Seg<Competition> label="סוג תחרות" value={d.competition} onChange={(v) => set({ competition: v })} items={[{ id: 'none', label: 'בלי תחרות' }, { id: 'group', label: 'בין קבוצות' }, { id: 'personal', label: 'אישית' }, { id: 'both', label: 'שתיהן' }]} />
+      </div>
+      <div className="ui-grid-2">
+        <Field label="מועד התחלה" hint={c.entitlement.activatedAt ? 'הקמפיין כבר הופעל' : undefined}>{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" disabled={!!c.entitlement.activatedAt} value={d.startsAt.slice(0, 16)} onChange={(e) => e.target.value && set({ startsAt: new Date(e.target.value).toISOString() })} />}</Field>
+        <Field label="משך הפעילות" hint={`בחבילה: עד ${hoursLabel(max)}`}>{(id, h) => <select id={id} aria-describedby={h} className="ui-input ui-select" value={d.durationHours} onChange={(e) => set({ durationHours: Number(e.target.value) })}>{opts.map((o) => <option key={o} value={o}>{hoursLabel(o)}</option>)}</select>}</Field>
+      </div>
+      <Field label="כללי הקמפיין (לא חובה)" hint="מופיע בדף הקמפיין תחת 'איך זה עובד'">{(id, h) => <textarea id={id} aria-describedby={h} className="ui-textarea" rows={3} maxLength={400} value={d.rules ?? ''} onChange={(e) => set({ rules: e.target.value || undefined })} placeholder="למשל: מדווחים רק על מה שעשיתם היום. דיווח כפול יידחה." />}</Field>
+    </section>
+  )
+}
+
+function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; onActivate: () => void }) {
+  const { c, setC, upgrade } = useDash()
+  const toast = useToast()
+  const [end, setEnd] = useState<'results' | 'cancelled' | null>(null)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const p = planById(c.entitlement.plan)
+  const doEnd = async () => { setBusy(true); setC(await api.campaigns.setState(c.id, end!)); toast(end === 'results' ? 'הקמפיין הסתיים' : 'הקמפיין בוטל', 'info'); setBusy(false); setEnd(null); setTyped('') }
+
+  return (
+    <div className="ui-stack">
+      <section className="ui-card ui-stack">
+        <div className="st2__row"><div><b>מצב פרסום</b><small>{STATE_LABEL[c.state]}{c.entitlement.activatedAt ? ` · הופעל ${fmtDate(c.entitlement.activatedAt)}` : ''}</small></div>{c.state === 'ready' && <Btn variant="primary" onClick={onActivate}><Rocket /> הפעלה</Btn>}</div>
+        <Field label="כתובת הקמפיין" error={slugOk === false ? (d.slug.length < 3 ? 'לפחות 3 תווים' : 'הכתובת תפוסה') : undefined} hint={slugOk === null ? 'בודקים…' : c.state === 'active' && d.slug !== c.slug ? 'שימו לב: הקישור הישן יפסיק לעבוד.' : 'אותיות באנגלית, ספרות ומקפים'}>
+          {(id, h) => <div className="st2__slug" dir="ltr"><span>givemitz.app/c/</span><input id={id} aria-describedby={h} value={d.slug} maxLength={30} spellCheck={false} onChange={(e) => set({ slug: slugify(e.target.value) })} /></div>}
+        </Field>
+      </section>
+
+      <section className="ui-card ui-stack">
+        <div className="st2__row">
+          <div><b>חבילה: {p.name}</b><small>עד <span className="num">{num(c.entitlement.maxParticipants)}</span> משתתפים · {c.entitlement.expiresAt ? `זכאות עד ${fmtDate(c.entitlement.expiresAt)}` : `${hoursLabel(c.entitlement.hours)} מרגע ההפעלה`}</small></div>
+          {c.state !== 'cancelled' && c.entitlement.plan !== 'extended' && <Btn variant="dark" onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'תקופה נוספת' : 'שדרוג'}</Btn>}
+        </div>
+        <PlanCards compact current={c.entitlement.plan} />
+        <p className="ui-field__hint">כל רכישה היא לקמפיין הזה בלבד, בלי חידוש אוטומטי. שדרוג לא משנה את הקישור ולא מוחק נתונים.</p>
+      </section>
+
+      {c.state !== 'cancelled' && c.state !== 'results' && (
+        <section className="ui-card ui-card--line st2__danger">
+          <h2 className="ui-card__title">סיום או ביטול</h2>
+          <div className="st2__row"><div><b>סיום הקמפיין עכשיו</b><small>הדף יעבור לתצוגת תוצאות. הנתונים נשמרים.</small></div><Btn variant="ghost" onClick={() => setEnd('results')}>סיום</Btn></div>
+          <div className="st2__row"><div><b>ביטול הקמפיין</b><small>הדף יציג שהקמפיין בוטל. אין החזר על זכאות שנוצלה.</small></div><Btn variant="danger" onClick={() => setEnd('cancelled')}><Trash2 /> ביטול</Btn></div>
+        </section>
+      )}
+
+      <Modal open={!!end} onClose={() => setEnd(null)} title={end === 'cancelled' ? 'לבטל את הקמפיין?' : 'לסיים את הקמפיין?'} sub={<>כדי לאשר, הקלידו את שם הקמפיין: <b>{c.name}</b></>}
+        foot={<><Btn variant="ghost" onClick={() => setEnd(null)}>חזרה</Btn><Btn variant={end === 'cancelled' ? 'danger' : 'dark'} busy={busy} disabled={typed.trim() !== c.name} onClick={doEnd}>{end === 'cancelled' ? 'כן, לבטל' : 'כן, לסיים'}</Btn></>}>
+        <input className="ui-input" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="שם הקמפיין לאישור" />
+        {end === 'cancelled' && <p style={{ marginTop: 10 }}><Badge tone="coral">פעולה שאי אפשר לבטל</Badge></p>}
+      </Modal>
+    </div>
+  )
+}

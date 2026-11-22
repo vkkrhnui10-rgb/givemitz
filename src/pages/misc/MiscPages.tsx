@@ -1,0 +1,60 @@
+import { useState } from 'react'
+import { ArrowLeft, BookOpen, Compass, LifeBuoy, Mail, MessageCircle } from 'lucide-react'
+import { api } from '../../api'
+import { AppBar } from '../../components/app/common'
+import { Btn, StateScreen } from '../../components/ui/kit'
+import './misc.css'
+
+export function NotFoundPage() {
+  return <StateScreen icon={<Compass />} title="הדף הזה לא קיים" actions={<><Btn variant="dark" href="#">לדף הבית</Btn><Btn variant="ghost" href="#/help">מרכז העזרה</Btn></>}>אולי הקישור שגוי או שהדף הועבר. בואו נחזור למקום מוכר.</StateScreen>
+}
+
+export function LoginPage() {
+  const [busy, setBusy] = useState(false)
+  const done = () => { window.location.hash = '#/campaigns' }
+  return (
+    <div className="mx">
+      <AppBar><Btn size="sm" variant="ghost" href="#/start">פתיחת קמפיין</Btn></AppBar>
+      <main className="mx__auth">
+        <div className="ui-card mx__card">
+          <h1>שמחים שחזרתם</h1>
+          <p className="mx__sub">התחברו כדי לנהל את הקמפיינים שלכם.</p>
+          <Btn variant="ghost" size="lg" block onClick={async () => { await api.auth.signInWithGoogle(); done() }}>התחברות עם Google</Btn>
+          <div className="st__or">או</div>
+          <form className="ui-stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const f = new FormData(e.currentTarget); await api.auth.signInWithEmail(String(f.get('email')), String(f.get('pw'))); done() }}>
+            <label className="ui-field"><span className="ui-field__label">אימייל</span><input className="ui-input ui-input--ltr" name="email" type="email" required autoComplete="email" /></label>
+            <label className="ui-field"><span className="ui-field__label">סיסמה</span><input className="ui-input ui-input--ltr" name="pw" type="password" required autoComplete="current-password" /></label>
+            <Btn type="submit" size="lg" block busy={busy}>התחברות <ArrowLeft /></Btn>
+          </form>
+          <p className="mx__fine">עוד אין לכם חשבון? <a href="#/start">פותחים קמפיין בחינם</a></p>
+        </div>
+      </main>
+    </div>
+  )
+}
+
+const help = [
+  { t: 'איך פותחים קמפיין?', d: 'לוחצים "פתחו קמפיין", עונים על ארבע שאלות ומקבלים קישור. כל ההגדרות המתקדמות מחכות בדשבורד.' },
+  { t: 'איך משתתפים מצטרפים?', d: 'נכנסים לקישור, בוחרים שם וקבוצה. אין צורך בהרשמה או בסיסמה. כל משתתף מקבל קוד שחזור.' },
+  { t: 'מתי נספרות הנקודות?', d: 'רק אחרי שהדיווח מאושר, אוטומטית או על ידי המארגנים. עד אז הוא מסומן "ממתין לאישור".' },
+  { t: 'מה קורה כשנגמרת הזכאות?', d: 'הקמפיין עובר לתצוגת תוצאות. אפשר לרכוש תקופה נוספת, והקישור והנתונים נשמרים.' },
+  { t: 'למה הגרלות לא זמינות?', d: 'הגרלות וגלגל מזל דורשים בדיקה משפטית. הן ייפתחו רק אחרי אישור, ולא ניתן להפעיל אותן מהממשק.' },
+]
+export function HelpPage() {
+  return (
+    <div className="mx">
+      <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
+      <main className="container mx__help">
+        <header><span className="mx__ico"><LifeBuoy /></span><h1>מרכז העזרה</h1><p className="mx__sub">תשובות קצרות לשאלות שעולות הכי הרבה.</p></header>
+        <div className="mx__qs">
+          {help.map((h) => <details key={h.t} className="ui-card"><summary>{h.t}</summary><p>{h.d}</p></details>)}
+        </div>
+        <div className="ui-grid-3">
+          <a className="ui-card mx__ch" href="#/start"><BookOpen /><b>מדריך התחלה</b><span>חמש דקות מאפס לקמפיין</span></a>
+          <a className="ui-card mx__ch" href="https://wa.me/972527926282" target="_blank" rel="noopener noreferrer"><MessageCircle /><b>WhatsApp</b><span>מענה בשעות הפעילות</span></a>
+          <a className="ui-card mx__ch" href="mailto:hello@givemitz.app"><Mail /><b>אימייל</b><span>hello@givemitz.app</span></a>
+        </div>
+      </main>
+    </div>
+  )
+}
