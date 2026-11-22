@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, Eye, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, Bell, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users } from 'lucide-react'
 import { api } from '../../api'
 import type { Campaign } from '../../domain/app'
 import { STATE_LABEL } from '../../domain/app'
 import { planById } from '../../config/plans'
 import { AppBar } from '../../components/app/common'
+import { WordMark } from '../../components/ui/Logo'
 import { Tour } from '../../components/app/Tour'
 import { UpgradeModal } from '../../components/app/Billing'
 import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScreen, Tabs, copyText, num, useOnline, useToast, waHref } from '../../components/ui/kit'
@@ -36,10 +37,10 @@ export function DashboardPage({ id, tab }: { id?: string; tab?: string }) {
   if (acc.loading) return <ShellSkeleton />
   if (!acc.data) return <StateScreen icon={<Lock />} color="sky" title="אין לכם הרשאה לדף הזה" actions={<><Btn variant="dark" href="#/login">התחברות</Btn><Btn variant="ghost" href="#">לדף הבית</Btn></>}>ניהול קמפיין פתוח רק למארגנים שלו. התחברו עם החשבון שפתח את הקמפיין.</StateScreen>
   if (!id) { window.location.replace('#/campaigns'); return null }
-  return <Dashboard key={id} id={id} tab={(TABS.includes(tab as TabId) ? tab : 'overview') as TabId} />
+  return <Dashboard key={id} id={id} acc={acc.data} tab={(TABS.includes(tab as TabId) ? tab : 'overview') as TabId} />
 }
 
-function Dashboard({ id, tab }: { id: string; tab: TabId }) {
+function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: string; email: string } | null }) {
   const toast = useToast()
   const online = useOnline()
   const camp = useAsync(() => api.campaigns.get(id), [id])
@@ -77,6 +78,25 @@ function Dashboard({ id, tab }: { id: string; tab: TabId }) {
   return (
     <Ctx.Provider value={ctx}>
       <div className="dsh">
+        <aside className="dsh__side" aria-label="תפריט ניהול">
+          <a href="#/campaigns" className="dsh__slogo" aria-label="GiveMitz, הקמפיינים שלי"><WordMark /></a>
+          <div className="dsh__scamp">
+            <small>הקמפיין</small>
+            <b>{c.name}</b>
+            <Badge tone={c.state === 'active' ? 'spark' : c.state === 'ready' ? 'sun' : c.state === 'cancelled' ? 'coral' : 'ink'} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge>
+          </div>
+          <nav className="dsh__snav" data-tour="tabs">
+            {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות ודיווחים', ListChecks], ['people', 'משתתפים וקבוצות', Users], ['features', 'פיצ׳רים והפתעות', Sparkles], ['settings', 'עיצוב והגדרות', Palette]] as const).map(([id, l, I]) => (
+              <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}><I />{l}{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</a>
+            ))}
+          </nav>
+          <div className="dsh__sfoot">
+            <a href={link.campaign(c.slug)}><Eye /> צפייה בדף הקמפיין</a>
+            <a href="#/campaigns"><FolderOpen /> הקמפיינים שלי</a>
+            <button onClick={() => setTour(true)}><HelpCircle /> צריכים עזרה?</button>
+          </div>
+        </aside>
+        <div className="dsh__body">
         <AppBar home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
           <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
           <Btn size="sm" variant="ghost" href={link.campaign(c.slug)}><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
@@ -84,6 +104,15 @@ function Dashboard({ id, tab }: { id: string; tab: TabId }) {
         </AppBar>
 
         <div className="container dsh__wrap">
+          <div className="dsh__top">
+            <div><p className="dsh__hello">שלום{acc ? `, ${acc.name}` : ''} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
+            <div className="dsh__topend">
+              <button className="dsh__bell" aria-label={pending ? `${pending} דיווחים ממתינים` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
+              <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>
+              <span data-tour="share"><Btn variant="primary" onClick={ctx.share}><Share2 /> שיתוף הקמפיין</Btn></span>
+              {acc && <span className="dsh__av" title={acc.email}>{acc.name.slice(0, 1)}</span>}
+            </div>
+          </div>
           <header className="dsh__head">
             <div className="dsh__title">
               <h1>{c.name}</h1>
@@ -118,6 +147,7 @@ function Dashboard({ id, tab }: { id: string; tab: TabId }) {
             {tab === 'features' && <FeaturesTab />}
             {tab === 'settings' && <SettingsTab onActivate={() => setConfirmGo(true)} />}
           </main>
+        </div>
         </div>
 
         <nav className="dsh__bnav" aria-label="ניווט ראשי">

@@ -9,7 +9,7 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
   const s = steps[n]
 
   useLayoutEffect(() => {
-    const el = document.querySelector<HTMLElement>(`[data-tour="${s.id}"]`)
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.id}"]`)].find((x) => x.getClientRects().length > 0)
     if (!el) { if (n < steps.length - 1) setN(n + 1); else onClose(); return }
     el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior })
     const calc = () => {

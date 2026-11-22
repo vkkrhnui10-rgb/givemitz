@@ -637,3 +637,55 @@
 @media (prefers-reduced-motion: reduce) { .flt__c { display: none; } }
 .flt__e--5 { top: 66%; inset-inline-start: 3%; }
 @media (max-width: 640px) { .flt__e--0 { top: 22%; inset-inline-start: auto; inset-inline-end: 4%; } }
+
+/* ===== my profile card ===== */
+.cp__mewrap { margin-top: clamp(16px, 2vw, 24px); }
+.me { display: grid; gap: 12px; padding: 12px; border-radius: calc(var(--tpl-r) + 12px); background: var(--sf); border: 1.5px solid var(--card-bd); box-shadow: var(--card-sh); color: var(--tx); animation: cp-rise .6s var(--ease-out) both; }
+.me__card { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; padding: clamp(18px, 2.4vw, 26px) clamp(18px, 2.6vw, 30px); border-radius: calc(var(--tpl-r) + 6px); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 80%, #000)); color: #fff; }
+.me__card::after { content: ''; position: absolute; inset-inline-end: -40px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: rgba(255,255,255,.12); pointer-events: none; }
+.me__who { display: grid; justify-items: start; gap: 8px; }
+.me__who h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 800; line-height: 1.05; text-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.me__grp { padding: 5px 14px; border-radius: 99px; background: rgba(255,255,255,.22); font-size: 15px; font-weight: var(--fw-ui); backdrop-filter: blur(4px); }
+.me__nums { display: flex; align-items: center; gap: clamp(18px, 4vw, 56px); }
+.me__nums > div { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.me__nums b { font-family: var(--font-num); font-size: clamp(34px, 4vw, 48px); line-height: 1; font-weight: 800; }
+.me__nums span { font-size: 14px; font-weight: var(--fw-ui); opacity: .92; }
+.me__nums .is-wait b { opacity: .85; }
+.me__lvl b { font-family: inherit !important; font-size: 20px !important; }
+.me__lvlico { font-size: 42px; line-height: 1; animation: cp-wiggle 4s ease-in-out infinite; filter: drop-shadow(0 4px 8px rgba(0,0,0,.2)); }
+.me__next { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; font-weight: var(--fw-ui); }
+.me__bar { grid-column: 1 / -1; height: 12px; margin-top: -6px; border-radius: 99px; background: rgba(255,255,255,.3); overflow: hidden; }
+.me__bar i { display: block; height: 100%; background: #fff; border-radius: inherit; transform-origin: right; transition: transform 1.2s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px rgba(255,255,255,.7); }
+.me__foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; padding: 2px 6px 4px; }
+.me__acts { display: grid; gap: 8px; }
+.me__acts .cp__histbtn { margin: 0; padding: 0; border: 0; }
+.me__switch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13.5px; color: var(--tx2); }
+.me__switch button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 6px 12px; border: 1px solid var(--ln); border-radius: 99px; background: var(--sf2); color: var(--tx); font: inherit; font-size: 13.5px; font-weight: var(--fw-ui); cursor: pointer; }
+.me__switch button i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #1f2530; font-style: normal; font-size: 12px; font-weight: 800; }
+.me__switch .me__add { padding-inline: 12px; border-style: dashed; background: transparent; }
+@media (max-width: 760px) {
+  .me__card { grid-template-columns: 1fr; }
+  .me__nums { justify-content: space-between; }
+  .me__foot { grid-template-columns: 1fr; }
+}
+.tpl-luxury .me__card { background: linear-gradient(135deg, #2a2620, #1b1e24); border: 1px solid rgba(214,178,94,.45); color: #f1e3bd; }
+.tpl-luxury .me__bar i { background: linear-gradient(90deg, #e6c879, #c49a3f); box-shadow: none; }
+.tpl-happy .me__card { border: 2.5px solid #1f2530; box-shadow: 4px 4px 0 #1f2530; }
+.me__nums .me__lvlico { font-size: 46px; opacity: 1; } .me__acts .cp__histbtn { justify-content: flex-start; } .me__acts .cp__histbtn svg:last-child { margin-inline-start: 0; }
+
+/* ===== phone: tasks as a 2-up tile grid, big number first (preset-amount style) ===== */
+@media (max-width: 640px) {
+  .cp__tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cp__task { padding: 14px 12px 12px; gap: 4px; text-align: center; align-items: center; }
+  .cp__task::before { height: 100%; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, transparent), transparent 70%); }
+  .cp__taskhead { flex-direction: column; align-items: center; gap: 6px; }
+  .cp__task .kind-ico { width: 40px !important; height: 40px !important; }
+  .cp__pts { order: -1; padding: 0; background: none; font-family: var(--font-num); font-size: 34px; line-height: 1; font-weight: 800; color: var(--tx); }
+  .cp__task h3 { margin-top: 2px; font-size: 15.5px; }
+  .cp__task p { display: none; }
+  .cp__taskfoot { justify-content: center; padding-top: 2px; }
+  .cp__taskfoot small { font-size: 12px; }
+  .cp__do { width: 100%; height: 44px; font-size: 15px; margin-top: 8px; }
+  .cp__task.is-special::after { inset-inline-end: 50%; translate: 50% 0; }
+  .tpl-happy .cp__task { transform: none; }
+}

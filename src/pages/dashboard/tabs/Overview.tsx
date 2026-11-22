@@ -6,6 +6,7 @@ import { KindIcon } from '../../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
 import { fmtDate, hoursLeft, isExample, useDash } from '../ctx'
+import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
 
 export function Overview({ participants, onActivate }: { participants: number; onActivate: () => void }) {
   const { c, snap, reports, people, upgrade, share, go, save } = useDash()
@@ -61,6 +62,12 @@ export function Overview({ participants, onActivate }: { participants: number; o
           <span className="ui-stat__v num">{reports.loading ? '–' : pend.length}</span><span className="ui-stat__l">ממתינים לאישור <ChevronLeft size={14} /></span>
         </button>
       </section>
+
+      <div className="ov__charts">
+        <WeekChart />
+        <KindDonut />
+        <CampaignCalendar />
+      </div>
 
       <div className="ov__grid">
         <div className="ov__col">

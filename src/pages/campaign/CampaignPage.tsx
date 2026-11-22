@@ -388,6 +388,7 @@ function Live({ c }: { c: Campaign }) {
         {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
       </div>
 
+      {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} /></div>}
       {s && <Ticker items={s.feed} example={isExample} />}
 
       <main className="container cp__grid">
@@ -459,7 +460,6 @@ function Live({ c }: { c: Campaign }) {
         </div>
 
         <aside className="cp__col">
-          {me.active && <MyProgress me={me} c={c} onOpen={() => setSheet('pick')} />}
 
           {c.goal && on('milestones') && (
             <section className="cp__card" aria-labelledby="cp-ms">
@@ -514,7 +514,16 @@ function Live({ c }: { c: Campaign }) {
   )
 }
 
-function MyProgress({ me, c, onOpen }: { me: ReturnType<typeof useParticipant>; c: Campaign; onOpen: () => void }) {
+/** Display levels from server-approved points. Thresholds are config, not scoring. */
+const LEVELS = [
+  { at: 0, name: 'מתחיל', icon: '🌱' },
+  { at: 50, name: 'ארד', icon: '🥉' },
+  { at: 150, name: 'כסף', icon: '🥈' },
+  { at: 300, name: 'זהב', icon: '🥇' },
+  { at: 600, name: 'יהלום', icon: '💎' },
+]
+
+function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof useParticipant>; c: Campaign; onOpen: () => void; onNew: () => void }) {
   const [hist, setHist] = useState(false)
   const approvedList = me.mine.filter((r) => r.status === 'approved')
   const kinds = new Set(approvedList.map((r) => r.taskId)).size
@@ -527,21 +536,45 @@ function MyProgress({ me, c, onOpen }: { me: ReturnType<typeof useParticipant>; 
   ]
   const stuck = me.mine.filter((r) => r.status === 'queued' || r.status === 'failed')
   const g = c.groups.find((x) => x.id === me.active?.groupId)
+  const pts = me.approved
+  const li = LEVELS.reduce((k, l, i) => (pts >= l.at ? i : k), 0)
+  const lvl = LEVELS[li], next = LEVELS[li + 1]
+  const others = me.profiles.filter((p) => p.id !== me.active?.id)
   return (
-    <section className="ui-card cp__mine" aria-labelledby="cp-mine">
-      <div className="ui-card__head">
-        <div><h2 id="cp-mine" className="ui-card__title">ההתקדמות שלי</h2><p className="ui-card__sub">{me.active!.name}{g && ` · ${g.name}`}</p></div>
-        <button className="wz__link" onClick={onOpen}>החלפה</button>
-      </div>
-      <div className="cp__minenums">
-        <div><b className="num">{num(me.approved)}</b><span>נקודות מאושרות</span></div>
-        <div className="is-wait"><b className="num">{num(me.waiting)}</b><span>ממתינות לאישור</span></div>
+    <section className="me" aria-labelledby="me-t" style={{ ['--c' as string]: `var(--${g?.color ?? me.active!.color})` }}>
+      <div className="me__card">
+        <div className="me__who">
+          <h2 id="me-t">{me.active!.name}</h2>
+          {g && <span className="me__grp">{g.name}</span>}
+        </div>
+        <div className="me__nums">
+          <div><b className="num">{num(pts)}</b><span>נקודות</span></div>
+          <div className={me.waiting ? 'is-wait' : ''}><b className="num">{num(me.waiting)}</b><span>ממתינות לאישור</span></div>
+          <div className="me__lvl"><span className="me__lvlico" aria-hidden="true">{lvl.icon}</span><b>{lvl.name}</b></div>
+        </div>
+        <div className="me__next">
+          <span>{next ? <>לדרגה הבאה: {next.name} {next.icon}</> : <>הגעת לדרגה הגבוהה ביותר! 💎</>}</span>
+          {next && <span className="num">{num(pts)} / {num(next.at)}</span>}
+        </div>
+        <div className="me__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={next ? Math.round(((pts - lvl.at) / (next.at - lvl.at)) * 100) : 100} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ transform: `scaleX(${next ? Math.max(0.02, (pts - lvl.at) / (next.at - lvl.at)) : 1})` }} />
+        </div>
       </div>
       {stuck.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={me.retry}><RefreshCw /> נסו שוב</Btn>}>{stuck.length} דיווחים עוד לא נשלחו.</Banner>}
-      <ul className="cp__badges" aria-label="הישגים">
-        {badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} /><span>{b.t}</span></li>)}
-      </ul>
-      <button className="cp__histbtn" onClick={() => setHist(true)}><History size={17} /> היסטוריית הפעולות שלי <ChevronLeft size={16} /></button>
+      <div className="me__foot">
+        <ul className="cp__badges" aria-label="הישגים">
+          {badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} /><span>{b.t}</span></li>)}
+        </ul>
+        <div className="me__acts">
+          <button className="cp__histbtn" onClick={() => setHist(true)}><History size={17} /> ההיסטוריה שלי <ChevronLeft size={16} /></button>
+          <div className="me__switch">
+            <span>במכשיר הזה:</span>
+            {others.map((p) => <button key={p.id} onClick={() => me.switchTo(p.id)} title={`מעבר ל${p.name}`}><i style={{ background: `var(--${p.color})` }}>{p.name.slice(0, 1)}</i>{p.name}</button>)}
+            <button className="me__add" onClick={onNew}>+ משתתף נוסף</button>
+            {others.length > 2 && <button className="me__add" onClick={onOpen}>כולם</button>}
+          </div>
+        </div>
+      </div>
       <Modal open={hist} onClose={() => setHist(false)} title="ההיסטוריה שלי">
         {me.mine.length ? (
           <ul className="ui-list">
