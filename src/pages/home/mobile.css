@@ -32,7 +32,7 @@
 /* swipeable campaign cards only on touch screens (a mouse wheel would get trapped in the carousel) */
 @media (max-width: 640px) and (pointer: coarse) {
   /* showcase: swipeable cards */
-  .show__grid { display: flex; max-width: none; margin-inline: -20px; padding: 4px 20px 10px; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .show__grid { display: flex; max-width: none; margin-inline: -20px; padding: 4px 20px 10px; gap: 12px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .show__grid::-webkit-scrollbar { display: none; }
   .show__grid .scard { flex: 0 0 80%; scroll-snap-align: center; }
   .show__grid .scard__cover { height: 170px; }

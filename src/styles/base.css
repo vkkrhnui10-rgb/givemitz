@@ -90,3 +90,10 @@ html.anim .rv.in .scard__tags li { opacity: 1; transform: none; transition: tran
 html.anim .aud__phone .ph__bar i { transform: scaleX(0); transform-origin: 100% 50%; transition: transform 1.4s var(--ease-out) .6s; }
 html.anim .aud__phone.in .ph__bar i { transform: none; }
 @media (prefers-reduced-motion: reduce) { html.anim .scard__tags li, html.anim .h3c__n, html.anim .aud__phone .ph__bar i { opacity: 1; transform: none; } }
+
+/* touch: never let decorative layers or animations capture a swipe */
+@media (pointer: coarse) {
+  html { scroll-behavior: auto; overscroll-behavior-y: auto; }
+  .phone, .phone__screen, .phone__scroll, .hero__orbit, .hero__orbit * { touch-action: pan-y; }
+  .phone__scroll { animation: none; }
+}
