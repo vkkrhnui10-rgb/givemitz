@@ -449,3 +449,15 @@ describe('participants paging', () => {
     expect(r.map((x) => x.name)).toEqual(['p1', 'p2'])
   })
 })
+
+describe('owner review queue paging', () => {
+  it('pages by created_at+id while a full page of 50 comes back, bounded', async () => {
+    const cursors: any[] = []
+    const mk = (n: number) => ({ id: U(1000 + n), status: 'PENDING', mission_title: 'פרק תהילים', participant_alias: `p${n}`, group_id: null, created_at: new Date(Date.UTC(2026, 11, 4, 8, 0, 0) - n * 1000).toISOString() })
+    const h = harness({ 'team-queue': (b) => { cursors.push(b.before_id ?? null); return json(b.before_id ? [mk(50), mk(51)] : Array.from({ length: 50 }, (_, i) => mk(i))) } })
+    const r = await h.api.reports.list(CAMPAIGN)
+    expect(r).toHaveLength(52)
+    expect(cursors).toEqual([null, U(1049)])
+    expect(h.calls.find((c) => c.body?.before_id)?.body).toMatchObject({ before_at: mk(49).created_at, before_id: U(1049), campaign_id: CAMPAIGN })
+  })
+})

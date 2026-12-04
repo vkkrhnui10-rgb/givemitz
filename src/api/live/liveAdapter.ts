@@ -332,10 +332,19 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         }))
       }),
       list: (campaignId) => run('read', async () => {
-        const rows = await (await scopeFor(campaignId)).api.queue()
+        // Pending queue pages of 50 (server cursor: created_at + id), bounded to 4 pages per explicit view.
+        const sc = await scopeFor(campaignId)
+        const rows: Record<string, unknown>[] = []
+        for (let page = 0; page < 4; page++) {
+          const last = rows[rows.length - 1]
+          const res: any = await sc.api.queue(last ? { before_at: last.created_at, before_id: last.id } : undefined)
+          const batch: Record<string, unknown>[] = Array.isArray(res) ? res : res?.queue ?? []
+          rows.push(...batch)
+          if (batch.length < 50) break
+        }
         // The queue projection carries the mission title only; the owner's mission list gives id and points (display only).
         const tasks = ownerCache.get(campaignId)?.campaign.tasks ?? []
-        return (Array.isArray(rows) ? rows : rows?.queue ?? []).map((x: Record<string, unknown>): Report => {
+        return rows.map((x: Record<string, unknown>): Report => {
           const t = tasks.filter((m) => m.title === String(x.mission_title ?? ''))
           const one = t.length === 1 ? t[0] : undefined
           return {
