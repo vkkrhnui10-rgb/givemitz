@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, NetworkError, UncertainError } from '../../api'
+import { errorText } from '../../lib/errors'
 import { findProfile, forgetProfile, readStore, writeStore } from '../../api/live/credentials'
 import type { Campaign, Profile, Report } from '../../domain/app'
 import { COLORS } from '../../domain/app'
@@ -61,9 +62,16 @@ export function useParticipant(c: Campaign | null | undefined) {
   }
   // Live: a profile's unresolved report must settle before another profile reports (the runtime enforces it).
   // Switching is an explicit action, so it is the moment to retry that profile's unsent reports (same ids).
-  const switchTo = async (id: string) => {
-    if (live && store.activeId && store.activeId !== id && read<Report[]>(okey(cid), []).some((r) => r.profileId === store.activeId && r.status !== 'failed')) await flushRef.current()
+  const switchTo = async (id: string): Promise<boolean> => {
+    const open = read<Report[]>(okey(cid), []).filter((r) => r.profileId === store.activeId && r.status !== 'failed')
+    if (live && store.activeId && store.activeId !== id && open.length) {
+      let unknown = false
+      for (const r of open) if ((await send(r)) === null) unknown = true
+      // Still unknown: stay on this profile (the server outcome must be known before another profile reports).
+      if (unknown) return false
+    }
     setStore((s) => ({ ...s, activeId: id }))
+    return true
   }
   const restore = async (code: string) => {
     const p = await api.profiles.restore(cid, code)
@@ -85,8 +93,9 @@ export function useParticipant(c: Campaign | null | undefined) {
     } catch (e) {
       // Unknown outcome: keep the SAME id for an explicit retry. A refusal is final and is shown as such.
       const unsure = e instanceof NetworkError || e instanceof UncertainError
-      setOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: unsure ? 'queued' : 'failed' } : x)))
-      return null
+      const reason = unsure ? undefined : errorText(e)
+      setOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: unsure ? 'queued' : 'failed', reason } : x)))
+      return unsure ? null : { ...r, status: 'failed' as const, reason }
     }
   }, [])
 
@@ -100,19 +109,17 @@ export function useParticipant(c: Campaign | null | undefined) {
     const saved = await send(r)
     // In live, the runtime's flush already carried earlier unsent reports (same ids) with this one.
     // Settle them now so the "not sent yet" banner does not linger for reports that landed.
-    if (saved && live) for (const q of read<Report[]>(okey(cid), [])) if (q.id !== r.id && (q.status === 'queued' || q.status === 'sending')) await send(q)
+    if (saved && saved.status !== 'failed' && live) for (const q of read<Report[]>(okey(cid), [])) if (q.id !== r.id && (q.status === 'queued' || q.status === 'sending')) await send(q)
     return saved ?? { ...r, status: 'queued' as const }
   }
 
-  const flushRef = useRef<() => Promise<void>>(async () => {})
   /** Explicit retry of unsent/uncertain reports with their original ids. */
   const flush = useCallback(async () => {
     if (flushing.current) return
     flushing.current = true
-    try { for (const r of read<Report[]>(okey(cid), [])) if (r.status === 'queued' || r.status === 'failed' || r.status === 'sending') await send(r) }
+    try { for (const r of read<Report[]>(okey(cid), [])) if (r.status === 'queued' || r.status === 'sending') await send(r) }
     finally { flushing.current = false }
   }, [cid, send])
-  flushRef.current = flush
   useEffect(() => {
     if (live) return // live: never resend without the person asking
     const on = () => flush()

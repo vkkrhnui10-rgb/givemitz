@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Award, Ban, CalendarClock, Check, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
-import { api, capsFor, UncertainError, type PublicView } from '../../api'
-import { errorText } from '../../lib/errors'
+import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
+import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
 import { usePublicView } from '../../features/live/usePublicView'
 import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
@@ -16,15 +16,16 @@ import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../featur
 import './campaign-page.css'
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
+const SWITCH_BLOCKED = 'יש דיווח של הפרופיל הנוכחי שעוד לא ברור אם נקלט. נסו שוב כשיש חיבור, ואז אפשר להחליף פרופיל.'
 const REFRESH_MS = api.mode === 'live' ? 90_000 : 30_000
 
 const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 'sky' | 'spark' | 'coral' }> = {
-  queued: { label: 'ממתין לרשת', tone: 'sun' },
+  queued: { label: 'עוד לא נשלח', tone: 'sun' },
   sending: { label: 'שולח…', tone: 'neutral' },
   pending: { label: 'ממתין לאישור', tone: 'sky' },
   approved: { label: 'אושר', tone: 'spark' },
   rejected: { label: 'לא אושר', tone: 'coral' },
-  failed: { label: 'השליחה נכשלה', tone: 'coral' },
+  failed: { label: 'לא התקבל', tone: 'coral' },
 }
 
 export function CampaignPage({ slug }: { slug: string }) {
@@ -374,6 +375,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     const task = c.tasks.find((t) => t.id === taskId)!
     const r = await me.report(taskId)
     if (!r) return
+    // A refusal is final and shown as such (with the server's reason), never as "sent" or "not sure".
+    if (r.status === 'failed') { toast(r.reason ?? 'הדיווח לא התקבל.', 'err'); return }
+    if (r.status === 'rejected') { toast(errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
     setBurst({ id: taskId, t: r.status === 'approved' ? `+${task.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
     setDone({ r, task })
     if (r.status === 'approved') setFire((f) => f + 1)
@@ -599,6 +603,7 @@ const LEVELS = [
 
 function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof useParticipant>; c: Campaign; onOpen: () => void; onNew: () => void }) {
   const [hist, setHist] = useState(false)
+  const toast = useToast()
   const [cert, setCert] = useState(false)
   const approvedList = me.mine.filter((r) => r.status === 'approved')
   const kinds = new Set(approvedList.map((r) => r.taskId)).size
@@ -609,7 +614,8 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
     { t: 'רב גוני', ok: kinds >= 3 },
     { t: 'מתמיד', ok: days >= 3 },
   ]
-  const stuck = me.mine.filter((r) => r.status === 'queued' || r.status === 'failed')
+  // Refused reports are final (shown in history with the reason); only unknown outcomes are retried.
+  const stuck = me.mine.filter((r) => r.status === 'queued')
   const g = c.groups.find((x) => x.id === me.active?.groupId)
   const pts = me.approved
   const li = LEVELS.reduce((k, l, i) => (pts >= l.at ? i : k), 0)
@@ -647,7 +653,7 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
           </span>
           <div className="me__switch">
             <span>במכשיר הזה:</span>
-            {others.map((p) => <button key={p.id} onClick={() => me.switchTo(p.id)} title={`מעבר ל${p.name}`}><i style={{ background: `var(--${p.color})` }}>{p.name.slice(0, 1)}</i>{p.name}</button>)}
+            {others.map((p) => <button key={p.id} onClick={async () => { if (!(await me.switchTo(p.id))) toast(SWITCH_BLOCKED, 'err') }} title={`מעבר ל${p.name}`}><i style={{ background: `var(--${p.color})` }}>{p.name.slice(0, 1)}</i>{p.name}</button>)}
             <button className="me__add" onClick={onNew}>+ משתתף נוסף</button>
             {others.length > 2 && <button className="me__add" onClick={onOpen}>כולם</button>}
           </div>
@@ -661,7 +667,7 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
           <ul className="ui-list">
             {me.mine.map((r) => (
               <li key={r.id}>
-                <span className="ui-ellipsis" style={{ flex: 1 }}><b>{c.tasks.find((t) => t.id === r.taskId)?.title}</b><br /><small className="ui-muted">{ago(r.createdAt)}{r.reason && ` · ${r.reason}`}</small></span>
+                <span className="ui-ellipsis" style={{ flex: 1 }}><b>{c.tasks.find((t) => t.id === r.taskId)?.title}</b><br /><small className="ui-muted">{ago(r.createdAt)}{r.reason && ` · ${reasonText(r.reason)}`}</small></span>
                 <span className="num" style={{ fontWeight: 700, opacity: r.status === 'approved' ? 1 : 0.45 }}>+{r.points}</span>
                 <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
               </li>
@@ -703,7 +709,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           <ul className="cp__plist">
             {me.profiles.map((p) => (
               <li key={p.id}>
-                <button className="ui-opt" aria-pressed={me.active?.id === p.id} onClick={() => { me.switchTo(p.id); onDone() }}>
+                <button className="ui-opt" aria-pressed={me.active?.id === p.id} onClick={async () => { if (await me.switchTo(p.id)) onDone(); else toast(SWITCH_BLOCKED, 'err') }}>
                   <span className="cp__av" style={{ ['--c' as string]: `var(--${p.color})` }}>{p.name.slice(0, 1)}</span>
                   <span className="ui-opt__text"><b>{p.name}</b><small>{c.groups.find((g) => g.id === p.groupId)?.name ?? 'משתתף/ת'}</small></span>
                   <span className="ui-opt__tick">{me.active?.id === p.id && <Check strokeWidth={3.4} />}</span>

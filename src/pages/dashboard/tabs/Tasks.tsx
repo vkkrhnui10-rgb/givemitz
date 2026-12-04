@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
 import { api, capsFor } from '../../../api'
-import { errorText } from '../../../lib/errors'
+import { errorText, reasonText } from '../../../lib/errors'
 import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
 import { TASK_LABEL } from '../../../domain/app'
 import { KindIcon, TASK_META } from '../../../components/app/common'
@@ -179,7 +179,7 @@ function Reports() {
                     <td className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? r.taskTitle ?? 'משימה שנמחקה'}</span></td>
                     <td className="num">{r.points}</td>
                     <td className="rp__when">{ago(r.createdAt)}</td>
-                    <td><Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>{r.reason && <small className="rp__why">{r.reason}</small>}</td>
+                    <td><Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>{r.reason && <small className="rp__why">{reasonText(r.reason)}</small>}</td>
                     <td className="rp__act">{r.status === 'pending' && <>
                       <button className="ov__no" aria-label="דחייה" disabled={busy} onClick={() => setReject([r.id])}><X /></button>
                       <button className="ov__yes" aria-label="אישור" disabled={busy} onClick={() => decide([r.id], 'approved')}><Check /></button>

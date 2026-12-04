@@ -39,6 +39,12 @@ const UNAVAILABLE: Record<string, string> = {
   STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',
 }
 
+/** A report's reason: a stable server code becomes its Hebrew text; free text (an organiser's note) is kept. */
+export function reasonText(reason?: string): string | undefined {
+  if (!reason) return undefined
+  return /^[A-Z][A-Z0-9_]+$/.test(reason) ? errorText(new RejectedError(reason)) : reason
+}
+
 export function errorText(e: unknown): string {
   if (e instanceof UncertainError) return 'לא בטוח שהפעולה נקלטה. בדקו את החיבור ונסו שוב. זה בטוח: היא לא תיספר פעמיים.'
   if (e instanceof NetworkError) return 'אין חיבור לשרת כרגע. נסו שוב בעוד רגע.'

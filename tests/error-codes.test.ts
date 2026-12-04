@@ -18,3 +18,12 @@ describe('every error code the app throws has its own Hebrew text', () => {
     expect(missing).toEqual([])
   })
 })
+
+describe('report reasons', () => {
+  it('server codes become Hebrew text; an organiser note stays as written', async () => {
+    const { reasonText } = await import('../src/lib/errors')
+    expect(reasonText('DAILY_LIMIT_REACHED')).toContain('מכסה היומית')
+    expect(reasonText('לא רלוונטי לקמפיין')).toBe('לא רלוונטי לקמפיין')
+    expect(reasonText(undefined)).toBeUndefined()
+  })
+})
