@@ -44,7 +44,7 @@ async def m():
       await pg.screenshot(path=f'/tmp/shots/control_{w}.png', full_page=True)
       out[w]={'gate_shown':gate>0,'control_calls_before_mfa':before_console,'wrong_code_error':wrong_err>0,'verify_codes':st['verify_codes'],
               'console':await pg.get_by_role('heading',name='Control').count()>0,'tiles':await pg.locator('.ctl__tile b').all_inner_texts(),
-              'control_aal':st['control_aal'],'health_warning':await pg.get_by_text('עדכוני דף ציבורי נכשלו').count()>0,'errors':errs}
+              'control_aal':st['control_aal'],'health_warning':await pg.get_by_text('עדכון אחד של דף ציבורי נכשל').count()>0,'errors':errs}
       await ctx.close()
     await b.close(); print(json.dumps(out,ensure_ascii=False,indent=1))
     ok=all(v['gate_shown'] and not v['control_calls_before_mfa'] and v['wrong_code_error'] and v['console'] and v['control_aal'] and set(v['control_aal'])=={'aal2'} and v['health_warning'] and not v['errors'] for v in out.values())

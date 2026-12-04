@@ -103,9 +103,9 @@ function Overview() {
     ['דיווחים ממתינים', o.data?.pendingReports, Megaphone], ['הכנסות מאומתות', o.data ? shekel(o.data.verifiedAgorot) : undefined, Coins],
   ]
   const warn = h.data ? [
-    h.data.snapshotFailures > 0 && `${h.data.snapshotFailures} עדכוני דף ציבורי נכשלו`,
-    h.data.verifiedUnapplied > 0 && `${h.data.verifiedUnapplied} תשלומים מאומתים שעוד לא הופעלו`,
-    h.data.snapshotDue > 20 && `${h.data.snapshotDue} עדכוני דף ציבורי ממתינים`,
+    h.data.snapshotFailures > 0 && (h.data.snapshotFailures === 1 ? 'עדכון אחד של דף ציבורי נכשל' : `${h.data.snapshotFailures} עדכונים של דפים ציבוריים נכשלו`),
+    h.data.verifiedUnapplied > 0 && (h.data.verifiedUnapplied === 1 ? 'תשלום מאומת אחד עוד לא הופעל' : `${h.data.verifiedUnapplied} תשלומים מאומתים עוד לא הופעלו`),
+    h.data.snapshotDue > 20 && `${h.data.snapshotDue} עדכונים של דפים ציבוריים ממתינים בתור`,
   ].filter(Boolean) as string[] : []
   return (
     <>
