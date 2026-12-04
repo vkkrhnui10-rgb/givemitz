@@ -203,3 +203,22 @@ export function canonical(v: unknown): string {
   if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical((v as J)[k])}`).join(',')}}`
   return JSON.stringify(v)
 }
+
+/** R21 results ACK (already validated by the vendored client) → UI view. */
+export function resultsFromServer(x: J): import('../contracts').ResultsView {
+  const snap = (x.snapshot ?? null) as J | null
+  const cert = (x.certificate ?? null) as J | null
+  return {
+    eligible: x.eligible === true,
+    pending: snap ? num(snap.pending) : 0,
+    approved: snap ? num(snap.approved) : 0,
+    participants: snap ? num(snap.participants) : 0,
+    points: snap ? Number(snap.points) || 0 : 0,
+    groups: snap && Array.isArray(snap.groups) ? (snap.groups as J[]).map((g) => ({ id: str(g.id), name: str(g.name), points: num(g.points), participants: num(g.participants) })) : [],
+    leaders: snap && Array.isArray(snap.group_score_leaders) ? (snap.group_score_leaders as string[]) : [],
+    version: num(x.version),
+    digest: typeof x.digest === 'string' ? x.digest : null,
+    certificate: cert ? { version: num(cert.version), digest: str(cert.digest), approvedAt: str(cert.approved_at) } : null,
+    currentMatches: x.current_matches_certificate === true,
+  }
+}

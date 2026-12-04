@@ -39,7 +39,7 @@ export interface GiveMitzApi {
   /** Subscribe to the public page of a campaign. Returns unsubscribe; call it on unmount. */
   watchPublic(slug: string, listener: (v: PublicView) => void): () => void
   /** Deployment facts the UI needs to stay honest (no secrets). */
-  capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean }
+  capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean; results: boolean }
   reports: {
     submit(r: Omit<Report, 'status' | 'id'> & { id: string }): Promise<Report>
     forProfile(campaignId: string, profileId: string): Promise<Report[]>
@@ -55,6 +55,11 @@ export interface GiveMitzApi {
   features: {
     list(campaignId: string): Promise<FeatureState[]>
     set(campaignId: string, id: FeatureId, enabled: boolean): Promise<FeatureState>
+  }
+  results: {
+    preview(campaignId: string): Promise<ResultsView>
+    /** Approves exactly the previewed digest+version. A retry after an uncertain answer reuses the same request id. */
+    approve(campaignId: string, v: { digest: string; version: number }): Promise<ResultsView>
   }
   media: {
     /** Public campaign cover/logo. Live: re-encoded to PNG in the browser (drops EXIF/GPS), uploaded via the media service. Returns the public URL to save. */
@@ -80,5 +85,22 @@ export type PublicView =
   | { status: 'loading' }
   | { status: 'ready'; campaign: Campaign; snapshot: Snapshot; features: FeatureState[]; generatedAt: number; delayed: boolean; provisional: boolean }
   | { status: 'unavailable'; code: string }
+
+/** Server-certified historical summary of a finished campaign (R21). Never "final winners" (public_final is always false). */
+export interface ResultsView {
+  eligible: boolean
+  pending: number
+  approved: number
+  participants: number
+  points: number
+  groups: { id: string; name: string; points: number; participants: number }[]
+  /** group ids tied at the top score (more than one = a tie, shown as such) */
+  leaders: string[]
+  version: number
+  digest: string | null
+  certificate: { version: number; digest: string; approvedAt: string } | null
+  /** true when the current data is exactly what was approved */
+  currentMatches: boolean
+}
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }

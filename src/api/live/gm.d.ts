@@ -13,6 +13,7 @@ declare module 'gm/integration/product-runtime.mjs' {
   }
   export interface CampaignScope {
     campaignId: string
+    results: { preview(): Promise<any>; approve(o: { confirmed: true; requestId: string; digest: string; version: number }): Promise<any> }
     api: { dashboard(): Promise<any>; queue(cursor?: Record<string, unknown>): Promise<any>; participants(cursor?: Record<string, unknown>): Promise<any>; missions(): Promise<any>; workspace(action: string, fields?: Record<string, unknown>): Promise<any>; campaign(action: string, fields?: Record<string, unknown>): Promise<any> }
     close(): void
   }
@@ -54,4 +55,7 @@ declare module 'gm/integration/workspace-client.mjs' {
 declare module 'gm/integration/campaign-media-client.mjs' {
   export function prepareCampaignMedia(file: Blob, kind: 'cover' | 'logo'): Promise<Blob>
   export function uploadCampaignMedia(o: { supabaseUrl: string; publishableKey: string; getAccessToken: () => Promise<string | null>; campaignId: string; kind: 'cover' | 'logo'; file: Blob; requestId: string; fetcher?: typeof fetch }): Promise<{ provider: 'r2'; public_url: string; path: string }>
+}
+declare module 'gm/integration/results-control-client.mjs' {
+  export function createResultsClient(o: { campaignId: string; call: (action: string, fields: Record<string, unknown>) => Promise<unknown> }): { preview(): Promise<any>; approve(o: { confirmed: true; requestId: string; digest: string; version: number }): Promise<any> }
 }

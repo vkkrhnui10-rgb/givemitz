@@ -332,3 +332,19 @@
   .tk__appr .ui-seg button { padding-inline: 6px; white-space: nowrap; }
 }
 .img__soon { position: absolute; inset-inline: 10px; bottom: 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.92); color: var(--text-2); font-size: 12.5px; font-weight: 600; text-align: center; }
+
+/* Results certification */
+.rc { display: grid; gap: 14px; }
+.rc__head { display: flex; align-items: flex-start; gap: 12px; }
+.rc__head > div { flex: 1; min-width: 0; }
+.rc__ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: color-mix(in srgb, var(--spark) 16%, #fff); color: color-mix(in srgb, var(--spark) 75%, #000); flex: none; }
+.rc__nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0; }
+.rc__nums div { padding: 10px 12px; border-radius: 14px; background: var(--paper); }
+.rc__nums dt { font-size: 12.5px; color: var(--text-2); }
+.rc__nums dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; }
+.rc__ok { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--spark) 10%, #fff); line-height: 1.55; }
+.rc__go { display: grid; gap: 10px; justify-items: start; }
+.rc__muted { margin: 0; color: var(--text-2); font-size: 14px; }
+.rc__chk { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.rc__chk input { width: 18px; height: 18px; accent-color: var(--ink); }
+.rc__sk { display: grid; gap: 8px; }

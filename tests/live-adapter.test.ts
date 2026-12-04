@@ -28,7 +28,7 @@ class MemStorage implements Storage {
 }
 
 type Handler = (body: Record<string, any>, url: string, init: RequestInit) => Response | Promise<Response>
-function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean; auto?: boolean } = {}) {
+function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean; auto?: boolean; results?: boolean } = {}) {
   const calls: { url: string; body: Record<string, any> | null; headers: Record<string, string> }[] = []
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input)
@@ -41,7 +41,7 @@ function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean;
   }) as unknown as typeof fetch
   let session: any = { userId: USER, sessionId: SESSION, accessToken: 'header.payload.sig', email: 'a@b.co', emailVerified: true, name: 'מנהלת' }
   const local = new MemStorage(), tab = new MemStorage()
-  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null, accepted: { autoApproval: !!opts.auto } }, {
+  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null, accepted: { autoApproval: !!opts.auto, results: !!opts.results } }, {
     fetchImpl, local, tab,
     session: { read: async () => session, signInWithGoogle: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn() } as any,
   })
@@ -69,7 +69,7 @@ describe('deployment config', () => {
   it('the synchronous capability facts match the adapter (no drift between the two)', () => {
     for (const turnstile of [true, false]) {
       const h = harness({}, { turnstile })
-      expect(liveCapabilities({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: turnstile ? '0x4AAAAAAAtestsitekey' : null, publicOrigin: null, accepted: { autoApproval: false, publicMedia: false } })).toEqual(h.api.capabilities)
+      expect(liveCapabilities({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: turnstile ? '0x4AAAAAAAtestsitekey' : null, publicOrigin: null, accepted: { autoApproval: false, publicMedia: false, results: false } })).toEqual(h.api.capabilities)
     }
   })
   it('reads the session id from the JWT claim, not a fresh UUID', () => {
@@ -228,6 +228,38 @@ describe('settings that live in the campaign story and groups', () => {
     const v = fromSnapshotV2(snap({ story: { version: 1, rules: 'כללים', announcements: [{ text: 'עכשיו', starts_at: new Date(Date.now() - 1000).toISOString(), ends_at: new Date(Date.now() + 864e5).toISOString() }, { text: 'עבר', starts_at: '2020-01-01T00:00:00Z', ends_at: '2020-01-02T00:00:00Z' }], prizes: [{ title: 'פרס', description: 'תיאור' }] } }))
     expect(v.campaign).toMatchObject({ rules: 'כללים', announcement: 'עכשיו', prizes: [{ title: 'פרס', desc: 'תיאור' }] })
     expect(fromSnapshotV2(snap()).campaign.announcement).toBeUndefined()
+  })
+})
+
+describe('results certification (R21)', () => {
+  const D = 'a'.repeat(64)
+  const snapR = { schema: 1, campaign_id: CAMPAIGN, run_id: RUN, ends_at: '2026-12-03T20:00:00Z', competition: 'group', config_revision: 3, points: '120', pending: 0, approved: 30, rejected: 1, participants: 7, score_entries: 30, impact: {}, groups: [{ id: U(20), name: 'אש', color: 'spark', points: 80, participants: 4, impact_by_unit: [] }, { id: U(21), name: 'מים', color: 'sky', points: 80, participants: 3, impact_by_unit: [] }], group_score_leaders: [U(20), U(21)] }
+  const preview = { version: 0, eligible: true, current_matches_certificate: false, replayed: false, public_final: false, approved_request_version: null, digest: D, certificate: null, snapshot: snapR }
+  const approved = { version: 1, eligible: true, current_matches_certificate: true, replayed: false, public_final: false, approved_request_version: 1, digest: D, certificate: { version: 1, digest: D, approved_at: '2026-12-04T05:00:00Z', payload: snapR }, snapshot: snapR }
+  it('closed until accepted for the deployment', async () => {
+    const h = harness({})
+    expect(h.api.capabilities.results).toBe(false)
+    await expect(h.api.results.preview(CAMPAIGN)).rejects.toBeInstanceOf(UnavailableError)
+  })
+  it('preview maps a tie honestly; approve retries with the SAME request id after an uncertain answer', async () => {
+    const ids: string[] = []
+    let n = 0
+    const h = harness({
+      'results-preview': (b) => { expect(b.campaign_id).toBe(CAMPAIGN); return json(preview) },
+      'results-approve': (b) => { ids.push(b.request_id); expect(b).toMatchObject({ confirmed: true, digest: D, version: 0 }); if (++n === 1) return json({ error: 'busy' }, 503); return json(approved) },
+    }, { results: true })
+    const v = await h.api.results.preview(CAMPAIGN)
+    expect(v).toMatchObject({ eligible: true, pending: 0, points: 120, leaders: [U(20), U(21)], certificate: null })
+    await expect(h.api.results.approve(CAMPAIGN, { digest: D, version: 0 })).rejects.toBeInstanceOf(UncertainError)
+    const done = await h.api.results.approve(CAMPAIGN, { digest: D, version: 0 })
+    expect(ids[0]).toBe(ids[1])
+    expect(done.certificate?.version).toBe(1)
+    expect(done.currentMatches).toBe(true)
+    expect(h.calls.some((c) => c.url.endsWith('/functions/v1/campaign-workspace'))).toBe(true)
+  })
+  it('an ACK claiming public_final is rejected by the vendored client, never shown', async () => {
+    const h = harness({ 'results-preview': () => json({ ...preview, public_final: true }) }, { results: true })
+    await expect(h.api.results.preview(CAMPAIGN)).rejects.toBeTruthy()
   })
 })
 

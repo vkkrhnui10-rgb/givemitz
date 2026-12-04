@@ -8,6 +8,7 @@ import { Badge, Btn, DemoBadge, Empty, Progress, Skel, ago, num, useToast } from
 import { link } from '../../../lib/router'
 import { fmtDate, hoursLeft, isExample, useDash } from '../ctx'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
+import { ResultsCertify } from '../parts/ResultsCertify'
 
 export function Overview({ participants, onActivate }: { participants: number; onActivate: () => void }) {
   const { c, snap, reports, people, upgrade, share, go, save } = useDash()
@@ -47,6 +48,8 @@ export function Overview({ participants, onActivate }: { participants: number; o
           <Btn variant="dark" href={link.campaign(c.slug)}>לדף התוצאות</Btn>
         </section>
       )}
+
+      <ResultsCertify />
 
       <Welcome participants={participants} pending={pend.length} onActivate={onActivate} />
       <Setup participants={participants} />

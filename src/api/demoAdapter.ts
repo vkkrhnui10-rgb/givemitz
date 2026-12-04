@@ -6,7 +6,7 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import { planById } from '../config/plans'
-import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView } from './contracts'
+import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, ResultsView } from './contracts'
 import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
 
@@ -105,6 +105,18 @@ function realSnapshot(c: Campaign, db: DB): Snapshot {
   }
 }
 
+/** Demo results: same shape as the server's certified summary, computed from the local demo store. */
+async function demoResults(cid: string): Promise<ResultsView> {
+  const [c, s, rs] = await Promise.all([demoAdapter.campaigns.get(cid), demoAdapter.snapshot(cid), demoAdapter.reports.list(cid)])
+  const pending = rs.filter((r) => r.status === 'pending').length
+  const groups = (c?.groups ?? []).map((g) => ({ id: g.id, name: g.name, points: s.groups.find((x) => x.id === g.id)?.points ?? 0, participants: s.people.filter((p) => p.groupId === g.id).length }))
+  const top = Math.max(0, ...groups.map((g) => g.points))
+  const digest = `demo-${s.approvedPoints}-${s.approvedReports}-${pending}`
+  let cert: ResultsView['certificate'] = null
+  try { cert = JSON.parse(localStorage.getItem(`givemitz:demo:cert:${cid}`) ?? 'null') } catch { cert = null }
+  return { eligible: c?.state === 'results' && pending === 0, pending, approved: s.approvedReports, participants: s.participants, points: s.approvedPoints, groups, leaders: top > 0 ? groups.filter((g) => g.points === top).map((g) => g.id) : [], version: cert?.version ?? 0, digest, certificate: cert, currentMatches: !!cert && cert.digest === digest }
+}
+
 /** Demo public view: polls the local store. Never used for a live campaign. */
 function watchDemo(slug: string, listener: (v: PublicView) => void) {
   let stop = false
@@ -125,7 +137,16 @@ function watchDemo(slug: string, listener: (v: PublicView) => void) {
 
 export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
-  capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true },
+  capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true, results: true },
+  results: {
+    preview: (cid) => demoResults(cid),
+    async approve(cid, v) {
+      const cur = await demoResults(cid)
+      if (!cur.eligible || cur.digest !== v.digest || cur.version !== v.version) throw new Error('stale')
+      try { localStorage.setItem(`givemitz:demo:cert:${cid}`, JSON.stringify({ version: cur.version + 1, digest: cur.digest, approvedAt: new Date().toISOString() })) } catch { /* ignore */ }
+      return demoResults(cid)
+    },
+  },
   media: { upload: (_cid, _kind, file) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(new Error('read')); r.readAsDataURL(file) }) },
   watchPublic: (slug, listener) => watchDemo(slug, listener),
   auth: {

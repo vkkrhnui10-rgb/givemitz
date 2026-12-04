@@ -14,7 +14,7 @@ import { COLORS } from '../../domain/app'
 import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView } from '../contracts'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 import * as creds from './credentials'
-import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, storyFields, storyPatch, taskFromMission } from './mappers'
+import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -60,7 +60,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     readSession: async () => { const s = await deps.session.read(); return s && { userId: s.userId, sessionId: s.sessionId, accessToken: s.accessToken } },
     // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
     confirmExport: async () => false,
-    acceptedFeatures: {},
+    // Only features accepted for THIS deployment open a runtime gate; everything else stays closed.
+    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results },
   })
   const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
 
@@ -146,7 +147,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   const api: GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } = {
     mode: 'live',
     signUpFirst: true,
-    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia }, // keep in sync with liveCapabilities()
+    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null
       if (account && account.key !== key) { runtime.resetAccount(); account = null; campaignScope = null; ownerCache.clear() }
@@ -326,10 +327,16 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
       list: (campaignId) => run('read', async () => {
         const rows = await (await scopeFor(campaignId)).api.queue()
-        return (Array.isArray(rows) ? rows : rows?.queue ?? []).map((x: Record<string, unknown>): Report => ({
-          id: String(x.id), campaignId, taskId: '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
-          createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: 0,
-        }))
+        // The queue projection carries the mission title only; the owner's mission list gives id and points (display only).
+        const tasks = ownerCache.get(campaignId)?.campaign.tasks ?? []
+        return (Array.isArray(rows) ? rows : rows?.queue ?? []).map((x: Record<string, unknown>): Report => {
+          const t = tasks.filter((m) => m.title === String(x.mission_title ?? ''))
+          const one = t.length === 1 ? t[0] : undefined
+          return {
+            id: String(x.id), campaignId, taskId: one?.id ?? '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
+            createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: one?.points ?? 0,
+          }
+        })
       }),
       decide: (campaignId, ids, decision, reason) => run('write', async () => {
         const sc = await scopeFor(campaignId)
@@ -398,6 +405,22 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
     },
 
+    results: {
+      preview: (campaignId) => run('read', async () => {
+        if (!cfg.accepted?.results) throw new UnavailableError('RESULTS_NOT_ACCEPTED')
+        return resultsFromServer(await (await scopeFor(campaignId)).results.preview())
+      }),
+      approve: (campaignId, v) => run('write', async () => {
+        if (!cfg.accepted?.results) throw new UnavailableError('RESULTS_NOT_ACCEPTED')
+        // One request id per (campaign, digest, version): an explicit retry after an uncertain answer is the same request.
+        const k = `gm:live:results:v1:${campaignId}:${v.digest}:${v.version}`
+        const requestId = tab.getItem(k) ?? crypto.randomUUID()
+        tab.setItem(k, requestId)
+        const res = resultsFromServer(await (await scopeFor(campaignId)).results.approve({ confirmed: true, requestId, digest: v.digest, version: v.version }))
+        tab.removeItem(k)
+        return res
+      }),
+    },
     media: {
       upload: (campaignId, kind, file) => run('write', async () => {
         if (!cfg.accepted?.publicMedia) throw new UnavailableError('MEDIA_NOT_ACCEPTED')
