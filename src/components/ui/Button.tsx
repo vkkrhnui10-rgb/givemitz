@@ -2,7 +2,7 @@ import type { ReactNode, MouseEventHandler } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import './ui.css'
 
-type Variant = 'primary' | 'dark' | 'ghost' | 'ghost-light'
+type Variant = 'primary' | 'dark' | 'ghost' | 'ghost-light' | 'white'
 
 interface Props {
   children: ReactNode

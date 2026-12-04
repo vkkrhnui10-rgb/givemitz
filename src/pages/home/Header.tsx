@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronLeft, Menu, X } from 'lucide-react'
+import { ArrowLeft, Menu, User, X } from 'lucide-react'
 import { Logo } from '../../components/ui/Logo'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -33,9 +33,21 @@ export function Header() {
   }, [open])
 
   return (
+    <>
+    <div className="hdr__top">
+      <div className="hdr__acc">
+        <a href={brand.loginHref} className="hdr__tl"><User aria-hidden="true" /><span>כניסה</span></a>
+        <a href={brand.startHref} className="hdr__tl"><span>הרשמה</span></a>
+      </div>
+      <a href={brand.startHref} className="hdr__tblock">פתחו קמפיין בחינם</a>
+    </div>
     <header className={`hdr ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
       <div className="hdr__inner">
-        <Logo />
+        <a href={brand.startHref} className="hdr__block">פתחו קמפיין בחינם</a>
+        <a href={brand.loginHref} className="hdr__login"><User aria-hidden="true" /><span>כניסה</span></a>
+        <button className="hdr__burger" aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} aria-expanded={open} aria-controls="mnav" onClick={() => setOpen((o) => !o)}>
+          {open ? <X /> : <Menu />}
+        </button>
         <nav className="hdr__nav" aria-label="ניווט ראשי">
           {links.map((l) => (
             <a key={l.href} href={l.href}>
@@ -43,18 +55,7 @@ export function Header() {
             </a>
           ))}
         </nav>
-        <div className="hdr__actions">
-          <a href={brand.loginHref} className="hdr__login">
-            כניסה
-          </a>
-          <a href={brand.startHref} className="hdr__cta">
-            {brand.primaryCta}
-            <ChevronLeft aria-hidden="true" />
-          </a>
-          <button className="hdr__burger" aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} aria-expanded={open} aria-controls="mnav" onClick={() => setOpen((o) => !o)}>
-            {open ? <X /> : <Menu />}
-          </button>
-        </div>
+        <Logo />
       </div>
 
       <div id="mnav" className="mnav" hidden={!open}>
@@ -75,5 +76,6 @@ export function Header() {
         </div>
       </div>
     </header>
+    </>
   )
 }

@@ -7,18 +7,19 @@ export type Route =
   | { name: 'campaigns' }
   | { name: 'dashboard'; id?: string; tab?: string }
   | { name: 'campaign'; slug: string }
+  | { name: 'group'; slug: string; group: string }
   | { name: 'help' }
   | { name: 'notfound' }
 
 export function parse(hash: string): Route {
   if (!hash.startsWith('#/')) return { name: 'home' }
-  const [a, b, c] = hash.slice(2).split('?')[0].split('/').map(decodeURIComponent)
+  const [a, b, c, d] = hash.slice(2).split('?')[0].split('/').map(decodeURIComponent)
   switch (a) {
     case 'start': return { name: 'start' }
     case 'login': return { name: 'login' }
     case 'campaigns': return { name: 'campaigns' }
     case 'dashboard': return { name: 'dashboard', id: b || undefined, tab: c || undefined }
-    case 'c': return b ? { name: 'campaign', slug: b } : { name: 'notfound' }
+    case 'c': return b && c === 'g' && d ? { name: 'group', slug: b, group: d } : b ? { name: 'campaign', slug: b } : { name: 'notfound' }
     case 'help': return { name: 'help' }
     default: return { name: 'notfound' }
   }
@@ -43,6 +44,7 @@ export function useRoute() {
 export const go = (h: string) => { window.location.hash = h }
 export const link = {
   campaign: (slug: string) => `#/c/${slug}`,
+  group: (slug: string, groupId: string) => `#/c/${slug}/g/${groupId}`,
   dashboard: (id: string, tab?: string) => `#/dashboard/${id}${tab ? `/${tab}` : ''}`,
   publicUrl: (slug: string) => `givemitz.app/c/${slug}`,
 }

@@ -1,0 +1,37 @@
+/**
+ * Deployment configuration for the live product. Public values only: project URL, publishable key,
+ * Turnstile SITE key and the approved public origin. Never a secret, service role or API key.
+ * When any required value is missing the app runs as the clearly-marked demo, never a half-live mix.
+ */
+const env = import.meta.env as Record<string, string | undefined>
+
+export interface LiveConfig {
+  projectUrl: string
+  publishableKey: string
+  /** Cloudflare Turnstile site key (public). Without it, joining a live campaign is unavailable. */
+  turnstileSiteKey: string | null
+  /** Approved public origin for share links/QR, e.g. https://givemitz.co.il. Never guessed from location. */
+  publicOrigin: string | null
+}
+
+function validUrl(u: string | undefined) {
+  if (!u) return null
+  try {
+    const x = new URL(u)
+    return x.protocol === 'https:' && x.hostname.endsWith('.supabase.co') && !x.port && !x.username && !x.password && x.pathname === '/' && !x.search && !x.hash ? x.origin + '/' : null
+  } catch { return null }
+}
+function validOrigin(u: string | undefined) {
+  if (!u) return null
+  try { const x = new URL(u); return x.protocol === 'https:' && x.pathname === '/' && !x.search && !x.hash ? x.origin : null } catch { return null }
+}
+
+export function readLiveConfig(e: Record<string, string | undefined> = env): LiveConfig | null {
+  const projectUrl = validUrl(e.VITE_GM_SUPABASE_URL)
+  const publishableKey = e.VITE_GM_PUBLISHABLE_KEY?.startsWith('sb_publishable_') ? e.VITE_GM_PUBLISHABLE_KEY : null
+  if (!projectUrl || !publishableKey) return null
+  const site = e.VITE_GM_TURNSTILE_SITE_KEY?.trim()
+  return { projectUrl, publishableKey, turnstileSiteKey: site && /^[0-9A-Za-z_-]{10,100}$/.test(site) ? site : null, publicOrigin: validOrigin(e.VITE_GM_PUBLIC_ORIGIN) }
+}
+
+export const LIVE = readLiveConfig()

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
-import { api } from '../../../api'
+import { api, capsFor } from '../../../api'
+import { errorText } from '../../../lib/errors'
 import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
 import { TASK_LABEL } from '../../../domain/app'
 import { KindIcon, TASK_META } from '../../../components/app/common'
@@ -73,7 +74,8 @@ function TaskList() {
 }
 
 function TaskModal({ task, onClose, onSave, onDelete }: { task: Task | null; onClose: () => void; onSave: (t: Task) => void; onDelete?: () => void }) {
-  const [t, setT] = useState<Task>(() => task ?? { id: Math.random().toString(36).slice(2, 9), kind: 'good-deed', title: '', points: 15, repeat: 'daily', approval: 'auto', active: true })
+  const dash = useDash()
+  const [t, setT] = useState<Task>(() => task ?? { id: Math.random().toString(36).slice(2, 9), kind: 'good-deed', title: '', points: 15, repeat: 'daily', approval: capsFor(dash.c.id).autoApproval ? 'auto' : 'manual', active: true })
   const [del, setDel] = useState(false)
   const set = (p: Partial<Task>) => setT((x) => ({ ...x, ...p }))
   const pickKind = (k: TaskKind) => set({ kind: k, title: t.title || TASK_META[k].title, points: task ? t.points : TASK_META[k].points })
@@ -100,7 +102,9 @@ function TaskModal({ task, onClose, onSave, onDelete }: { task: Task | null; onC
         </div>
         <div className="ui-field"><span className="ui-field__label">כמה פעמים אפשר לדווח</span><Seg label="תדירות" value={t.repeat} onChange={(v) => set({ repeat: v, dailyLimit: v === 'daily' ? t.dailyLimit ?? 1 : undefined })} items={[{ id: 'once', label: REPEAT.once }, { id: 'daily', label: 'כל יום' }, { id: 'unlimited', label: REPEAT.unlimited }]} /></div>
         {t.repeat === 'daily' && <Field label="מכסה יומית למשתתף">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={50} value={t.dailyLimit ?? 1} onChange={(e) => set({ dailyLimit: Math.max(1, Number(e.target.value)) })} />}</Field>}
-        <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><Seg label="אישור" value={t.approval} onChange={(v) => set({ approval: v })} items={[{ id: 'auto', label: 'אוטומטי' }, { id: 'manual', label: 'ידני, על ידי המארגנים' }]} /><span className="ui-field__hint">{t.approval === 'manual' ? 'הנקודות נספרות רק אחרי שאתם מאשרים.' : 'הנקודות נספרות מיד אחרי שהשרת קולט את הדיווח.'}</span></div>
+        {capsFor(dash.c.id).autoApproval
+          ? <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><Seg label="אישור" value={t.approval} onChange={(v) => set({ approval: v })} items={[{ id: 'auto', label: 'אוטומטי' }, { id: 'manual', label: 'ידני, על ידי המארגנים' }]} /><span className="ui-field__hint">{t.approval === 'manual' ? 'הנקודות נספרות רק אחרי שאתם מאשרים.' : 'הנקודות נספרות מיד אחרי שהשרת קולט את הדיווח.'}</span></div>
+          : <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><span className="ui-field__hint">כל דיווח מחכה לאישור שלכם, והנקודות נספרות רק אחרי האישור. אפשר לאשר כמה דיווחים בלחיצה אחת.</span></div>}
         <label className="tk__chk"><input type="checkbox" checked={!!t.special} onChange={(e) => set({ special: e.target.checked || undefined })} /> משימה מיוחדת (מודגשת בדף הקמפיין)</label>
       </div>
     </Modal>
@@ -123,9 +127,11 @@ function Reports() {
   const allSel = pendRows.length > 0 && pendRows.every((r) => sel.includes(r.id))
   const decide = async (ids: string[], d: 'approved' | 'rejected', why?: string) => {
     setBusy(true)
-    await api.reports.decide(ids, d, why)
-    toast(d === 'approved' ? `${ids.length > 1 ? `${ids.length} דיווחים אושרו` : 'הדיווח אושר'}` : 'נדחה, והמשתתף יראה את הסיבה')
-    setSel([]); setReject(null); setReason(''); setBusy(false)
+    try {
+      await api.reports.decide(c.id, ids, d, why)
+      toast(d === 'approved' ? `${ids.length > 1 ? `${ids.length} דיווחים אושרו` : 'הדיווח אושר'}` : 'נדחה, והמשתתף יראה את הסיבה')
+      setSel([]); setReject(null); setReason('')
+    } catch (e) { toast(errorText(e)) } finally { setBusy(false) }
     reports.reload(); snap.reload(); people.reload()
   }
   const g = (id?: string) => c.groups.find((x) => x.id === id)
@@ -159,7 +165,7 @@ function Reports() {
                   <tr key={r.id} className={sel.includes(r.id) ? 'is-sel' : ''}>
                     <td>{r.status === 'pending' && <input type="checkbox" aria-label={`בחירת הדיווח של ${r.profileName}`} checked={sel.includes(r.id)} onChange={() => setSel((s) => (s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id]))} />}</td>
                     <td><b>{r.profileName}</b>{g(r.groupId) && <small className="rp__g" style={{ ['--c' as string]: `var(--${g(r.groupId)!.color})` }}>{g(r.groupId)!.name}</small>}</td>
-                    <td className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? 'משימה שנמחקה'}</span></td>
+                    <td className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? r.taskTitle ?? 'משימה שנמחקה'}</span></td>
                     <td className="num">{r.points}</td>
                     <td className="rp__when">{ago(r.createdAt)}</td>
                     <td><Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>{r.reason && <small className="rp__why">{r.reason}</small>}</td>
@@ -193,7 +199,7 @@ function HistoryList() {
           {rows.map((r) => (
             <li key={r.id}>
               <i className={`hs__dot hs__dot--${r.status}`} aria-hidden="true" />
-              <span><b>{r.profileName}</b> דיווח/ה על <b>{c.tasks.find((t) => t.id === r.taskId)?.title ?? 'משימה'}</b></span>
+              <span><b>{r.profileName}</b> דיווח/ה על <b>{c.tasks.find((t) => t.id === r.taskId)?.title ?? r.taskTitle ?? 'משימה'}</b></span>
               <Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>
               <time dateTime={new Date(r.createdAt).toISOString()}>{fmtDate(new Date(r.createdAt).toISOString())}</time>
             </li>

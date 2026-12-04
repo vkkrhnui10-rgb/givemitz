@@ -6,7 +6,7 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import { planById } from '../config/plans'
-import type { Account, CampaignInput, GiveMitzApi, ParticipantRow } from './contracts'
+import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView } from './contracts'
 import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
 
@@ -21,7 +21,7 @@ const now = () => Date.now()
 const LEGAL_LOCKED: FeatureId[] = ['raffle-tickets', 'wheel', 'draw']
 const DEFAULT_FEATURES: FeatureState[] = (
   ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals'] as FeatureId[]
-).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
+).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge', 'group-alerts'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
 
 const DEMO_PRIZES = [
   { title: 'הפרס לשבט המנצח', desc: 'ערב שבט עם צ׳יפס ונקניקיות' },
@@ -105,8 +105,28 @@ function realSnapshot(c: Campaign, db: DB): Snapshot {
   }
 }
 
+/** Demo public view: polls the local store. Never used for a live campaign. */
+function watchDemo(slug: string, listener: (v: PublicView) => void) {
+  let stop = false
+  const tick = async () => {
+    try {
+      const c = await demoAdapter.campaigns.bySlug(slug)
+      if (stop) return
+      if (!c) { listener({ status: 'unavailable', code: 'NOT_AVAILABLE' }); return }
+      const [snapshot, features] = await Promise.all([demoAdapter.snapshot(c.id), demoAdapter.features.list(c.id)])
+      if (!stop) listener({ status: 'ready', campaign: c, snapshot, features, generatedAt: snapshot.generatedAt, delayed: false, provisional: c.state !== 'results' })
+    } catch { if (!stop) listener({ status: 'unavailable', code: 'TEMPORARY' }) }
+  }
+  listener({ status: 'loading' })
+  void tick()
+  const i = setInterval(tick, 30_000)
+  return () => { stop = true; clearInterval(i) }
+}
+
 export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
+  capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true },
+  watchPublic: (slug, listener) => watchDemo(slug, listener),
   auth: {
     async current() { return load().account },
     async signInWithGoogle() { await wait(); const d = load(); d.account = { id: 'me', name: 'מנהל הדגמה', email: 'demo@givemitz.app' }; save(d); return d.account },
@@ -149,7 +169,7 @@ export const demoAdapter: GiveMitzApi = {
     },
     async forProfile(campaignId, profileId) { await wait(150); return load().reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId) },
     async list(campaignId) { await wait(350); return load().reports.filter((r) => r.campaignId === campaignId).sort((a, b) => b.createdAt - a.createdAt) },
-    async decide(ids, decision, reason) { await wait(400); const d = load(); d.reports.forEach((r) => { if (ids.includes(r.id)) { r.status = decision; r.reason = reason } }); save(d) },
+    async decide(_campaignId, ids, decision, reason) { await wait(400); const d = load(); d.reports.forEach((r) => { if (ids.includes(r.id)) { r.status = decision; r.reason = reason } }); save(d) },
   },
   async participants(campaignId) {
     await wait(350); const d = load()

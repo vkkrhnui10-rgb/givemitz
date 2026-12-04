@@ -1,0 +1,9 @@
+import {raffleUUID,rafflePrize,raffleAwards} from '../_shared/raffle-awards.mjs';
+const invalid=()=>{throw Error('INVALID_FINAL_RAFFLE');};
+const digest=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+export function finalPrizes(x){if(!Array.isArray(x)||x.length<2||x.length>50||!Array.from(x).every(rafflePrize)||new TextEncoder().encode(JSON.stringify(x)).length>8000)invalid();return [...x];}
+export function finalInput(prizes,terms){const p=finalPrizes(prizes);if(typeof terms!=='string'||terms.trim().length<40||Array.from(terms.trim()).length>1800||new TextEncoder().encode(terms.trim()).length>4000||!terms.trim().replace(/\r\n/g,'\n').split('\n').includes('FINAL: '+p.join(' | ')))invalid();return {prizes:p,terms_text:terms.trim()};}
+const awards=(x,p)=>raffleAwards(x,{expected:p,max:50,onePerProfile:false,invalid});
+export function finalApproval(x,c,p,h){if(x?.campaign_id!==c||x.approved!==true||!digest(h)||x.terms_sha256!==h||JSON.stringify(finalPrizes(x.prizes))!==JSON.stringify(p))invalid();return {campaign_id:c,prizes:[...p],terms_sha256:h,approved:true};}
+export function finalReceipt(x,c,r,q){if(x?.campaign_id!==c||x.run_id!==r||x.request_id!==q||!raffleUUID(q)||!digest(x.terms_sha256)||typeof x.already_drawn!=='boolean')invalid();const prizes=finalPrizes(x.prizes);return {campaign_id:c,run_id:r,request_id:q,prizes,terms_sha256:x.terms_sha256,awards:awards(x.awards,prizes),already_drawn:x.already_drawn};}
+export function finalStatus(x,c,r){if(x?.campaign_id!==c||x.run_id!==r||typeof x.closed!=='boolean')invalid();const p=x.prizes===null?null:finalPrizes(x.prizes);if(p?!digest(x.terms_sha256):x.terms_sha256!==null||x.result!==null)invalid();let result=null;if(x.result!==null){if(!p||!raffleUUID(x.result?.request_id))invalid();result={request_id:x.result.request_id,awards:awards(x.result.awards,p)};}return {campaign_id:c,run_id:r,prizes:p,terms_sha256:x.terms_sha256,closed:x.closed,result};}

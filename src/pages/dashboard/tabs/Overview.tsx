@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X } from 'lucide-react'
 import { api } from '../../../api'
+import { errorText } from '../../../lib/errors'
 import { planById, hoursLabel } from '../../../config/plans'
 import { KindIcon } from '../../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
@@ -26,11 +27,13 @@ export function Overview({ participants, onActivate }: { participants: number; o
   }, [rs, c.tasks])
   const decide = async (ids: string[], d: 'approved' | 'rejected') => {
     setBusyIds(ids)
-    await api.reports.decide(ids, d)
-    toast(d === 'approved' ? 'הדיווח אושר והנקודות נספרו' : 'הדיווח נדחה')
+    try {
+      await api.reports.decide(c.id, ids, d)
+      toast(d === 'approved' ? 'הדיווח אושר והנקודות נספרו' : 'הדיווח נדחה')
+    } catch (e) { toast(errorText(e)) }
     reports.reload(); snap.reload(); people.reload(); setBusyIds([])
   }
-  const pct = c.goal && s ? Math.min(100, Math.round((s.approvedReports / c.goal.target) * 100)) : 0
+  const pct = c.goal && s ? Math.min(100, Math.round(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
   const hl = hoursLeft(c)
   const plan = planById(c.entitlement.plan)
   const ex = isExample(c)
@@ -74,8 +77,8 @@ export function Overview({ participants, onActivate }: { participants: number; o
           {c.goal && (
             <section className="ui-card">
               <div className="ui-card__head"><h2 className="ui-card__title">היעד המשותף</h2>{ex && <DemoBadge>כולל נתוני דוגמה</DemoBadge>}</div>
-              <div className="ov__goal"><b className="num">{s ? num(s.approvedReports) : '–'}</b><span>מתוך <span className="num">{num(c.goal.target)}</span> {c.goal.label}</span><em className="num">{pct}%</em></div>
-              <Progress value={s?.approvedReports ?? 0} max={c.goal.target} label="התקדמות ליעד" />
+              <div className="ov__goal"><b className="num">{s ? num(s.goalValue ?? s.approvedReports) : '–'}</b><span>מתוך <span className="num">{num(c.goal.target)}</span> {c.goal.label}</span><em className="num">{pct}%</em></div>
+              <Progress value={s ? s.goalValue ?? s.approvedReports : 0} max={c.goal.target} label="התקדמות ליעד" />
             </section>
           )}
 
@@ -90,7 +93,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
                   return (
                     <li key={r.id}>
                       {t && <KindIcon kind={t.kind} size={34} />}
-                      <span className="ov__rt"><b className="ui-ellipsis">{r.profileName}</b><small className="ui-ellipsis">{t?.title} · {ago(r.createdAt)}</small></span>
+                      <span className="ov__rt"><b className="ui-ellipsis">{r.profileName}</b><small className="ui-ellipsis">{t?.title ?? r.taskTitle} · {ago(r.createdAt)}</small></span>
                       <span className="ov__ra">
                         <button className="ov__no" aria-label={`דחיית הדיווח של ${r.profileName}`} disabled={busyIds.includes(r.id)} onClick={() => decide([r.id], 'rejected')}><X /></button>
                         <button className="ov__yes" aria-label={`אישור הדיווח של ${r.profileName}`} disabled={busyIds.includes(r.id)} onClick={() => decide([r.id], 'approved')}><Check /></button>

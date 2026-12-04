@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
 import { api } from '../../../api'
+import { errorText } from '../../../lib/errors'
 import type { Campaign, Competition, TemplateId } from '../../../domain/app'
 import { STATE_LABEL, TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
 import { hoursLabel, planById } from '../../../config/plans'
@@ -137,7 +138,11 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; o
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const p = planById(c.entitlement.plan)
-  const doEnd = async () => { setBusy(true); setC(await api.campaigns.setState(c.id, end!)); toast(end === 'results' ? 'הקמפיין הסתיים' : 'הקמפיין בוטל', 'info'); setBusy(false); setEnd(null); setTyped('') }
+  const doEnd = async () => {
+    setBusy(true)
+    try { setC(await api.campaigns.setState(c.id, end!)); toast(end === 'results' ? 'הקמפיין הסתיים' : 'הקמפיין בוטל', 'info'); setEnd(null); setTyped('') }
+    catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+  }
 
   return (
     <div className="ui-stack">

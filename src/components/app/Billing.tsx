@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Check, CircleAlert, CreditCard, Loader2, PartyPopper } from 'lucide-react'
 import type { Campaign, PlanId } from '../../domain/app'
 import { api } from '../../api'
+import { errorText } from '../../lib/errors'
 import { PLANS, hoursLabel, planById, priceLabel } from '../../config/plans'
 import { Badge, Btn, Confetti, Modal } from '../ui/kit'
 import './billing.css'
@@ -48,9 +49,11 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
   const close = () => { if (phase === 'paying') return; setPhase('pick'); onClose() }
   const pay = async () => {
     setPhase('paying')
-    const r = await api.billing.checkout(c.id, plan, simFail ? 'failed' : 'success')
-    if (r.status === 'success') { setPhase('ok'); const fresh = await api.campaigns.get(c.id); if (fresh) onDone(fresh) }
-    else { setErr(r.reason); setPhase('failed') }
+    try {
+      const r = await api.billing.checkout(c.id, plan, simFail ? 'failed' : 'success')
+      if (r.status === 'success') { setPhase('ok'); const fresh = await api.campaigns.get(c.id); if (fresh) onDone(fresh) }
+      else { setErr(r.reason); setPhase('failed') }
+    } catch (x) { setErr(errorText(x)); setPhase('failed') }
   }
 
   const title = phase === 'ok' ? 'הקמפיין שודרג!' : phase === 'failed' ? 'התשלום לא עבר' : phase === 'paying' ? 'מעבירים לתשלום מאובטח…' : renew ? 'רכישת תקופה נוספת' : reason === 'limit' ? 'הגעתם למגבלת המשתתפים' : 'שדרוג הקמפיין'

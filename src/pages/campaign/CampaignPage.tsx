@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Award, Ban, CalendarClock, Check, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
-import { api } from '../../api'
+import { api, capsFor, UncertainError, type PublicView } from '../../api'
+import { errorText } from '../../lib/errors'
+import { Turnstile } from '../../components/app/Turnstile'
+import { usePublicView } from '../../features/live/usePublicView'
 import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { WordMark } from '../../components/ui/Logo'
 import { useParticipant } from '../../features/participant/useParticipant'
-import { useAsync } from '../../lib/useAsync'
+import { link } from '../../lib/router'
+import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import './campaign-page.css'
+
+/** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
+const REFRESH_MS = api.mode === 'live' ? 90_000 : 30_000
 
 const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 'sky' | 'spark' | 'coral' }> = {
   queued: { label: 'ממתין לרשת', tone: 'sun' },
@@ -20,12 +27,14 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
 }
 
 export function CampaignPage({ slug }: { slug: string }) {
-  const c = useAsync(() => api.campaigns.bySlug(slug), [slug])
-  if (c.loading && !c.data) return <PageSkeleton />
-  if (c.error) return <StateScreen icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={c.reload}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
-  if (!c.data) return <StateScreen icon={<Link2Off />} title="הקישור לא תקין" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>לא מצאנו קמפיין בכתובת הזאת. אולי הכתובת שונתה? בקשו ממי ששלח לכם קישור עדכני.</StateScreen>
-  if (c.data.state === 'cancelled') return <StateScreen icon={<Ban />} color="coral" title="הקמפיין בוטל" actions={<Btn variant="dark" href="#">מה זה GiveMitz?</Btn>}>המארגנים סגרו את הקמפיין "{c.data.name}". תודה לכל מי שלקח חלק.</StateScreen>
-  return <Live c={c.data} />
+  const { view, retry } = usePublicView(slug)
+  if (view.status === 'loading') return <PageSkeleton />
+  if (view.status === 'unavailable') {
+    if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="הקישור לא תקין" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת. אולי הכתובת שונתה, או שהקמפיין עוד לא יצא לדרך? בקשו ממי ששלח לכם קישור עדכני.</StateScreen>
+    return <StateScreen icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
+  }
+  if (view.campaign.state === 'cancelled') return <StateScreen icon={<Ban />} color="coral" title="הקמפיין בוטל" actions={<Btn variant="dark" href="#">מה זה GiveMitz?</Btn>}>המארגנים סגרו את הקמפיין "{view.campaign.name}". תודה לכל מי שלקח חלק.</StateScreen>
+  return <Live c={view.campaign} view={view} refresh={retry} />
 }
 
 function PageSkeleton() {
@@ -61,7 +70,7 @@ function GoalRing({ value, max, label, ms }: { value: number; max: number; label
         })}
       </svg>
       <div className="ring__in">
-        <b className="num">{num(value)}</b>
+        <b className="num"><CountNum value={value} /></b>
         <span>מתוך <span className="num">{num(max)}</span></span>
         <small>{label}</small>
       </div>
@@ -93,6 +102,7 @@ const FLOATERS: Record<string, string[]> = {
   happy: ['🎈', '🎉', '⭐', '🍕', '🔥', '🎊'],
   night: ['✨', '🌟', '🕯️', '💫', '⭐', '🌙'],
   luxury: ['✨', '🏆', '✨', '👑', '✨', '🥇'],
+  goodday: ['💗', '🤝', '🌟', '🎁', '😊', '✨'],
   garden: ['🌿', '🌼', '🍃', '🐝', '🌸', '☀️'],
   blank: ['🎉', '⭐', '🏆', '🔥', '✨', '🎈'],
 }
@@ -107,7 +117,23 @@ function Floaters({ template }: { template: string }) {
   )
 }
 
-function GoalStrip({ goal, value }: { goal: NonNullable<Campaign['goal']>; value: number }) {
+const STAMP_CHARS = Array.from('חושבים טוב • מדברים טוב • עושים טוב • ')
+function GoodDayStamp() {
+  return (
+    <svg className="gd-stamp" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="gdg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffd23f" /><stop offset=".5" stopColor="#ff7a3c" /><stop offset="1" stopColor="#ff3d7f" /></linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r="96" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.55)" strokeWidth="2" />
+      <circle cx="100" cy="100" r="58" fill="none" stroke="rgba(255,255,255,.4)" strokeWidth="1.5" strokeDasharray="3 6" />
+      <g className="gd-stamp__ring">{STAMP_CHARS.map((ch, i) => <text key={i} x="100" y="26" textAnchor="middle" fontSize="16" fontWeight="800" fill="#fff" transform={`rotate(${-(i * 360) / STAMP_CHARS.length + 4} 100 100)`}>{ch}</text>)}</g>
+      <path d="M100 138 C58 108 66 70 90 70 C98 70 100 78 100 80 C100 78 102 70 110 70 C134 70 142 108 100 138Z" fill="url(#gdg)" />
+    </svg>
+  )
+}
+
+function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']>; value: number }) {
+  const value = useCountUp(target, 1400)
   const pct = Math.round((value / goal.target) * 100)
   const top = goal.bonus && goal.bonus > goal.target ? goal.bonus : goal.target
   const fill = Math.min(1, value / top)
@@ -128,32 +154,48 @@ function GoalStrip({ goal, value }: { goal: NonNullable<Campaign['goal']>; value
   )
 }
 
-/** Pops up the most recent REAL approved events, each with its real time. Never invents activity. */
-function LivePops({ items, example }: { items: Snapshot['feed']; example: boolean }) {
-  const [i, setI] = useState(-1)
+/**
+ * Pops up REAL approved events, each with its real time. A newly released event pops
+ * right away; when nothing new arrives for a while, recent events are replayed slowly.
+ */
+function LivePops({ latest, recent, example }: { latest: Snapshot['feed'][number] | null; recent: Snapshot['feed']; example: boolean }) {
+  const [cur, setCur] = useState<{ f: Snapshot['feed'][number]; fresh: boolean; k: number } | null>(null)
   const [off, setOff] = useState(() => { try { return sessionStorage.getItem('givemitz:pops') === 'off' } catch { return false } })
-  const list = items.slice(0, 6)
+  const lastNew = useRef(0)
+  const list = recent.slice(0, 6)
+  useEffect(() => {
+    if (off || !latest || document.hidden) return
+    lastNew.current = Date.now()
+    setCur({ f: latest, fresh: true, k: Date.now() })
+    const t = window.setTimeout(() => setCur(null), 4800)
+    return () => window.clearTimeout(t)
+  }, [latest, off])
   useEffect(() => {
     if (off || list.length === 0) return
     let n = 0
-    const show = () => { if (document.hidden) return; setI(n % list.length); n++; window.setTimeout(() => setI(-1), 4800) }
-    const first = window.setTimeout(show, 2500)
-    const t = window.setInterval(show, 9000)
-    return () => { window.clearTimeout(first); window.clearInterval(t) }
-  }, [off, list.length])
-  if (off || i < 0 || !list[i]) return null
-  const f = list[i]
+    let hide: number | undefined
+    const replay = () => {
+      if (document.hidden || Date.now() - lastNew.current < 15000) return
+      setCur({ f: list[n % list.length], fresh: false, k: Date.now() }); n++
+      hide = window.setTimeout(() => setCur(null), 4800)
+    }
+    const first = window.setTimeout(replay, 2500)
+    const t = window.setInterval(replay, 16000)
+    return () => { window.clearTimeout(first); window.clearInterval(t); window.clearTimeout(hide) }
+  }, [off, list.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (off || !cur) return null
+  const f = cur.f
   return (
-    <div className="pop" role="status" key={f.id + i}>
+    <div className="pop" role="status" key={f.id + cur.k}>
       <span className="pop__av">{f.name.slice(0, 1)}</span>
-      <span className="pop__t"><span className="pop__new">{example ? 'לדוגמה' : 'חדש!'}</span><b>{f.name}</b><small>{f.task} · {ago(f.at)}</small></span>
+      <span className="pop__t"><span className="pop__new">{example ? 'לדוגמה' : cur.fresh ? 'חדש!' : 'לאחרונה'}</span><b>{f.name}</b><small>{f.task} · {ago(f.at)}</small></span>
       <em className="num">+{f.points}</em>
       <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={14} /></button>
     </div>
   )
 }
 
-function Scoreboard({ rows, updated }: { rows: { id: string; name: string; color: string; points: number }[]; updated?: number }) {
+function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id: string; name: string; color: string; points: number }[]; updated?: number; newLead?: { id: string; k: number } | null }) {
   const sorted = [...rows].sort((a, b) => b.points - a.points)
   const max = Math.max(1, sorted[0]?.points ?? 1)
   const [lead, second] = sorted
@@ -166,16 +208,16 @@ function Scoreboard({ rows, updated }: { rows: { id: string; name: string; color
       </div>
       <ol className="sb__list">
         {sorted.map((r, i) => (
-          <li key={r.id} className={i === 0 && r.points > 0 ? 'is-lead' : ''} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.03, r.points / max), ['--i' as string]: i }}>
+          <li key={r.id + (newLead?.id === r.id ? newLead.k : '')} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.03, r.points / max), ['--i' as string]: i }}>
             <span className="sb__pos num">{i + 1}</span>
-            <span className="sb__name">{r.name}{i === 0 && r.points > 0 && <><Crown className="sb__crown" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
+            <span className="sb__name"><a className="sb__link" href={link.group(slug, r.id)}>{r.name}</a>{i === 0 && r.points > 0 && <><Crown className="sb__crown" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
             <span className="sb__bar" aria-hidden="true"><i /></span>
-            <b className="sb__pts num">{num(r.points)}<small> נק׳</small></b>
+            <b className="sb__pts num"><CountNum value={r.points} /><small> נק׳</small></b>
           </li>
         ))}
       </ol>
       {second && lead.points > 0 && (
-        <p className="sb__gap">{gap === 0 ? <><Swords size={18} /> תיקו בצמרת! הדיווח הבא מכריע.</> : <><Swords size={18} /> הפער בצמרת: <b className="num">{num(gap)}</b> נקודות. {second.name}, זה הזמן לעקוף!</>}</p>
+        <p className="sb__gap">{gap === 0 ? <><Swords size={18} /> תיקו בצמרת! הדיווח הבא מכריע.</> : <><Swords size={18} /> הפער בצמרת: <b className="num"><CountNum value={gap} /></b> נקודות. {second.name}, זה הזמן לעקוף!</>}</p>
       )}
     </section>
   )
@@ -191,7 +233,7 @@ function Leaders({ people, groupOf, podium }: { people: Snapshot['people']; grou
           {usePod && <Podium people={people} groupOf={groupOf} />}
           <ol className="cp__people">
             {people.slice(usePod ? 3 : 0, usePod ? 7 : 6).map((p, i) => (
-              <li key={p.name + i}><span className="cp__rank num">{(usePod ? 4 : 1) + i}</span><span className="ui-ellipsis">{p.name}</span>{groupOf(p.groupId) && <i style={{ background: `var(--${groupOf(p.groupId)!.color})` }} title={groupOf(p.groupId)!.name} />}<b className="num">{num(p.points)}</b></li>
+              <li key={p.name + i}><span className="cp__rank num">{(usePod ? 4 : 1) + i}</span><span className="ui-ellipsis">{p.name}</span>{groupOf(p.groupId) && <i style={{ background: `var(--${groupOf(p.groupId)!.color})` }} title={groupOf(p.groupId)!.name} />}<b className="num"><CountNum value={p.points} /></b></li>
             ))}
           </ol>
         </>
@@ -267,7 +309,7 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
           <div key={p.name + i} className={`pod__col pod__col--${i}`} style={{ ['--c' as string]: `var(--${groupOf(p.groupId)?.color ?? 'spark'})` }}>
             <span className="pod__av">{p.name.slice(0, 1)}{i === 0 && <Crown />}</span>
             <b className="ui-ellipsis">{p.name}</b>
-            <em className="num">{num(p.points)}</em>
+            <em className="num"><CountNum value={p.points} /></em>
             <span className="pod__step num">{i + 1}</span>
           </div>
         )
@@ -276,11 +318,12 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
   )
 }
 
-function Live({ c }: { c: Campaign }) {
+function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void }) {
   const toast = useToast()
   const online = useOnline()
-  const snap = useAsync(() => api.snapshot(c.id), [c.id])
-  const feats = useAsync(() => api.features.list(c.id), [c.id])
+  // Live: the CDN snapshot republishes on its own schedule; a report never changes it instantly. Demo: re-read now.
+  const snap = { data: view.snapshot, reload: () => { if (c.demo) refresh() } }
+  const feats = { data: view.features }
   const me = useParticipant(c)
   const [sheet, setSheet] = useState<false | 'pick' | 'new' | 'restore'>(false)
   const [pendingTask, setPendingTask] = useState<string | null>(null)
@@ -294,11 +337,11 @@ function Live({ c }: { c: Campaign }) {
   const live = c.state === 'active'
   const isExample = c.id === 'demo'
 
-  // periodic snapshot (CDN), not a socket
-  useEffect(() => { const i = window.setInterval(() => snap.reload(), 30000); return () => window.clearInterval(i) }, [snap])
 
   const s = snap.data
-  const pct = c.goal && s ? Math.min(100, Math.floor((s.approvedReports / c.goal.target) * 100)) : 0
+  const stream = useFeedStream(s?.feed, REFRESH_MS)
+  const newLead = useLeadChange(s?.groups)
+  const pct = c.goal && s ? Math.min(100, Math.floor(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
   const lastMs = useRef<number | null>(null)
   useEffect(() => {
     if (!c.goal || !s) return
@@ -308,6 +351,20 @@ function Live({ c }: { c: Campaign }) {
     if (lastMs.current !== null && reached > seen) { setFire((f) => f + 1); toast(`אבן דרך! הגענו ל-${reached}% מהיעד`) }
     localStorage.setItem(k, String(reached)); lastMs.current = reached
   }, [pct, c, s, toast])
+
+  // moments computed from data already on the page
+  useEffect(() => {
+    if (!newLead || !on('group-alerts')) return
+    const g = c.groups.find((x) => x.id === newLead.id)
+    if (g) toast(`🔥 ${g.name} עקפה ועלתה למקום הראשון!`)
+  }, [newLead]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lastHour = !!ends && live && ends.s > 0 && ends.s <= 3600
+  useEffect(() => {
+    if (!lastHour) return
+    const k = `givemitz:lasthour:${c.id}`
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch { /* ignore */ }
+    toast('⏰ שעה אחרונה! כל דיווח עכשיו יכול להכריע')
+  }, [lastHour, c.id, toast])
 
   const doReport = async (taskId: string) => {
     if (!live) return
@@ -334,6 +391,8 @@ function Live({ c }: { c: Campaign }) {
     const sorted = [...s.groups].sort((a, b) => b.points - a.points)
     return c.groups.map((g) => ({ id: g.id, name: g.name, color: g.color, points: s.groups.find((x) => x.id === g.id)?.points ?? 0, rank: sorted.findIndex((x) => x.id === g.id), delta: 0 }))
   }, [s, c.groups])
+  // the participant's own reports that are not decided yet: shown at once, only to them
+  const mineOpen = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && (r.status === 'queued' || r.status === 'sending' || r.status === 'pending') && Date.now() - r.createdAt < 6 * 3600_000).slice(0, 3) : []
   const tasks = c.tasks.filter((t) => t.active && (!t.scheduledFrom || Date.parse(t.scheduledFrom) <= Date.now()))
   const special = tasks.find((t) => t.special) ?? tasks[0]
   const group = (id?: string) => c.groups.find((g) => g.id === id)
@@ -348,12 +407,13 @@ function Live({ c }: { c: Campaign }) {
     <div className={`cp ${tplClass(c.template)} ${compete ? 'is-compete' : ''}`}>
       <NetPill online={online} />
       <Confetti fire={fire} />
-      {c.goal && <GoalStrip goal={c.goal} value={s?.approvedReports ?? 0} />}
-      {s && live && <LivePops items={s.feed} example={isExample} />}
+      {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
+      {s && live && <LivePops latest={stream.latest} recent={stream.shown} example={isExample} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <Floaters template={c.template} />
         <div className="container cp__heroin">
+          {c.template === 'goodday' && <GoodDayStamp />}
           <div className="cp__top">
             <a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a>
             <button className="cp__me" onClick={() => setSheet(me.profiles.length ? 'pick' : 'new')}>
@@ -376,12 +436,12 @@ function Live({ c }: { c: Campaign }) {
       </header>
 
       <div className="container cp__board">
-        {showGroups && s && <Scoreboard rows={groupRows} updated={s.generatedAt} />}
+        {showGroups && s && <Scoreboard slug={c.slug} rows={groupRows} updated={s.generatedAt} newLead={on('group-alerts') ? newLead : null} />}
         {showPeople && s && <Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} />}
         {!compete && c.goal && (
           <section className="sb sb--goal">
-            <GoalRing value={s?.approvedReports ?? 0} max={c.goal.target} label={c.goal.label} ms={on('milestones')} />
-            <div className="cp__heroStats"><span><b className="num">{s ? num(s.participants) : '–'}</b> משתתפים</span><span><b className="num">{s ? num(s.approvedPoints) : '–'}</b> נקודות</span></div>
+            <GoalRing value={s ? s.goalValue ?? s.approvedReports : 0} max={c.goal.target} label={c.goal.label} ms={on('milestones')} />
+            <div className="cp__heroStats"><span><b className="num">{s ? <CountNum value={s.participants} /> : '–'}</b> משתתפים</span><span><b className="num">{s ? <CountNum value={s.approvedPoints} /> : '–'}</b> נקודות</span></div>
           </section>
         )}
         {!s && (compete || c.goal) && <Skel h={260} r={24} />}
@@ -389,7 +449,7 @@ function Live({ c }: { c: Campaign }) {
       </div>
 
       {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} /></div>}
-      {s && <Ticker items={s.feed} example={isExample} />}
+      {s && <Ticker items={stream.shown} example={isExample} />}
 
       <main className="container cp__grid">
         <div className="cp__col">
@@ -445,10 +505,17 @@ function Live({ c }: { c: Campaign }) {
 
           <section className="cp__card" aria-labelledby="cp-feed">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
-            {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : s.feed.length ? (
+            {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (
               <ul className="cp__feed" aria-live="polite">
-                {s.feed.slice(0, 8).map((f, i) => (
-                  <li key={f.id} style={{ ['--i' as string]: i }}>
+                {mineOpen.map((r) => (
+                  <li key={'me' + r.id} className="is-mine">
+                    <span className="cp__av" style={{ ['--c' as string]: `var(--${group(me.active?.groupId)?.color ?? me.active?.color ?? 'spark'})` }}>{(me.active?.name ?? '?').slice(0, 1)}</span>
+                    <span className="cp__ft"><b className="ui-ellipsis">{me.active?.name} <em>· את/ה</em></b><small className="ui-ellipsis">{c.tasks.find((t) => t.id === r.taskId)?.title}</small></span>
+                    <span className="cp__fm"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge><small>{ago(r.createdAt)}</small></span>
+                  </li>
+                ))}
+                {stream.shown.slice(0, 8).map((f, i) => (
+                  <li key={f.id} className={f.id === stream.latest?.id ? 'is-new' : ''} style={{ ['--i' as string]: i }}>
                     <span className="cp__av" style={{ ['--c' as string]: `var(--${group(f.groupId)?.color ?? 'spark'})` }}>{f.name.slice(0, 1)}</span>
                     <span className="cp__ft"><b className="ui-ellipsis">{f.name}{group(f.groupId) && <em> · {group(f.groupId)!.name}</em>}</b><small className="ui-ellipsis">{f.task}</small></span>
                     <span className="cp__fm"><b className="num">+{f.points}</b><small>{ago(f.at)}</small></span>
@@ -592,14 +659,19 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
   )
 }
 
-function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone }: { open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
+export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixedGroup }: { fixedGroup?: string; open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
   const toast = useToast()
   const [name, setName] = useState('')
-  const [gid, setGid] = useState<string | undefined>()
+  const [pickGid, setGid] = useState<string | undefined>()
+  const gid = fixedGroup ?? pickGid
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [made, setMade] = useState<string | null>(null)
+  const [human, setHuman] = useState<string | null>(null)
+  const [nonce, setNonce] = useState(0)
+  const live = me.live
+  const joinable = !live || capsFor(c.id).enrollment
   useEffect(() => { if (open) { setErr(''); setMade(null) } }, [open, mode])
   const title = mode === 'new' ? 'מי משתתף?' : mode === 'restore' ? 'שחזור פרופיל' : 'מי מדווח עכשיו?'
   const sub = mode === 'new' ? 'בלי הרשמה ובלי סיסמה. רק שם, כדי שנדע למי לרשום את המעשה הטוב.' : mode === 'restore' ? 'הזינו את קוד השחזור שקיבלתם כשנוצר הפרופיל.' : 'במכשיר משותף? כל אחד בוחר את עצמו.'
@@ -607,8 +679,9 @@ function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone }: { open: b
     <Modal open={open} onClose={onClose} title={made ? 'הפרופיל מוכן' : title} sub={made ? undefined : sub} width={460}>
       {made ? (
         <div className="ui-stack">
-          <p>שמרו את קוד השחזור. בעזרתו תוכלו להמשיך מכל מכשיר אחר:</p>
-          <p className="cp__code num" dir="ltr">{made}</p>
+          <p>שמרו את קוד השחזור. בעזרתו תוכלו להמשיך מכל מכשיר אחר{live ? ' (הוא סודי, אל תשתפו אותו)' : ''}:</p>
+          <p className={`cp__code num${made.length > 12 ? ' cp__code--long' : ''}`} dir="ltr">{made}</p>
+          {made.length > 12 && <Btn variant="ghost" block onClick={() => { void navigator.clipboard?.writeText(made).then(() => toast('קוד השחזור הועתק'), () => {}) }}>העתקת הקוד</Btn>}
           <Btn size="lg" block onClick={onDone}>המשך</Btn>
         </div>
       ) : mode === 'pick' ? (
@@ -630,20 +703,24 @@ function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone }: { open: b
       ) : mode === 'new' ? (
         <form className="ui-stack" onSubmit={async (e) => {
           e.preventDefault(); setBusy(true); setErr('')
-          try { const p = await me.createProfile(name, gid); setName(''); setMade(p.restoreCode); toast(`ברוכים הבאים, ${p.name}!`) }
-          catch (x) { setErr((x as Error).message === 'limit' ? 'הקמפיין הגיע למספר המשתתפים המקסימלי. בקשו מהמארגנים להרחיב את החבילה.' : 'לא הצלחנו ליצור פרופיל. נסו שוב.') }
-          finally { setBusy(false) }
+          try { const p = await me.createProfile(name, gid, human ?? undefined); setName(''); setMade(p.restoreCode); toast(`ברוכים הבאים, ${p.name}!`) }
+          catch (x) {
+            setErr((x as Error).message === 'limit' ? 'הקמפיין הגיע למספר המשתתפים המקסימלי. בקשו מהמארגנים להרחיב את החבילה.' : x instanceof UncertainError ? 'לא בטוח שההצטרפות נקלטה. לחצו שוב על "יצירת פרופיל": זה בטוח ולא ייצור פרופיל כפול.' : live ? errorText(x) : 'לא הצלחנו ליצור פרופיל. נסו שוב.')
+          }
+          finally { setBusy(false); if (live) setNonce((n) => n + 1) }
         }}>
           <label className="ui-field"><span className="ui-field__label">שם שיוצג בקמפיין</span><input className="ui-input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={24} placeholder="למשל: יוסי כ. או משפחת לוי" autoComplete="nickname" /></label>
-          {c.groups.length > 0 && (
+          {c.groups.length > 0 && !fixedGroup && (
             <fieldset className="wz__fs"><legend>לאיזו קבוצה?</legend>
               <div className="cp__gpick">
                 {c.groups.map((g) => <button type="button" key={g.id} aria-pressed={gid === g.id} onClick={() => setGid(g.id)} style={{ ['--c' as string]: `var(--${g.color})` }}><i />{g.name}</button>)}
               </div>
             </fieldset>
           )}
+          {live && joinable && <Turnstile onToken={setHuman} nonce={nonce} />}
+          {!joinable && <Banner tone="warn">ההצטרפות לקמפיין הזה עוד לא פתוחה. נסו שוב מאוחר יותר.</Banner>}
           {err && <Banner tone="danger">{err}</Banner>}
-          <Btn type="submit" size="lg" block busy={busy} disabled={name.trim().length < 2 || (c.groups.length > 0 && !gid)}>יצירת פרופיל</Btn>
+          <Btn type="submit" size="lg" block busy={busy} disabled={!joinable || name.trim().length < 2 || (c.groups.length > 0 && !gid) || (live && !human)}>יצירת פרופיל</Btn>
           <p className="ui-field__hint">השם יופיע בדירוג ובפעילות. אין צורך בשם מלא.</p>
           {me.profiles.length > 0 && <button type="button" className="wz__link" onClick={() => setMode('pick')}>חזרה לבחירת פרופיל</button>}
           <button type="button" className="wz__link" onClick={() => setMode('restore')}>יש לי קוד שחזור</button>
@@ -651,10 +728,13 @@ function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone }: { open: b
       ) : (
         <form className="ui-stack" onSubmit={async (e) => {
           e.preventDefault(); setBusy(true); setErr('')
-          const p = await me.restore(code); setBusy(false)
-          if (p) { toast(`שמחים שחזרת, ${p.name}`); onDone() } else setErr('לא מצאנו פרופיל עם הקוד הזה בקמפיין.')
+          try {
+            const p = await me.restore(code)
+            if (p) { toast(`שמחים שחזרת, ${p.name}`); if (live && p.restoreCode !== code.trim()) setMade(p.restoreCode); else onDone() } else setErr('לא מצאנו פרופיל עם הקוד הזה בקמפיין.')
+          } catch (x) { setErr(x instanceof UncertainError ? 'לא בטוח שהשחזור הושלם. נסו שוב עם אותו קוד.' : errorText(x)) }
+          finally { setBusy(false) }
         }}>
-          <label className="ui-field"><span className="ui-field__label">קוד שחזור</span><input className="ui-input ui-input--ltr num" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} placeholder="ABC123" required /></label>
+          <label className="ui-field"><span className="ui-field__label">קוד שחזור</span><input className="ui-input ui-input--ltr num" value={code} onChange={(e) => setCode(live ? e.target.value.trim() : e.target.value.toUpperCase())} maxLength={live ? 140 : 8} placeholder={live ? 'הדביקו כאן את קוד השחזור' : 'ABC123'} autoComplete="off" spellCheck={false} required /></label>
           {err && <Banner tone="danger">{err}</Banner>}
           <Btn type="submit" size="lg" block busy={busy}>שחזור</Btn>
           <button type="button" className="wz__link" onClick={() => setMode(me.profiles.length ? 'pick' : 'new')}>חזרה</button>
@@ -677,7 +757,7 @@ function Results({ c, s, groupRows }: { c: Campaign; s?: Snapshot; groupRows: { 
       </header>
       <main className="container cp__grid cp__grid--results">
         <section className="ui-card cp__resnums">
-          <div><b className="num">{s ? num(s.approvedReports) : '–'}</b><span>{c.goal?.label ?? 'מעשים טובים'}</span></div>
+          <div><b className="num">{s ? num(s.goalValue ?? s.approvedReports) : '–'}</b><span>{c.goal?.label ?? 'מעשים טובים'}</span></div>
           <div><b className="num">{s ? num(s.participants) : '–'}</b><span>משתתפים</span></div>
           <div><b className="num">{s ? num(s.approvedPoints) : '–'}</b><span>נקודות</span></div>
         </section>

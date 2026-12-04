@@ -1,0 +1,180 @@
+/**
+ * Pure translation between server projections (R37 contracts) and the UI domain.
+ * No scoring, no permissions, no defaults that pretend to be server facts.
+ */
+import type { Campaign, CampaignState, Competition, FeatureId, FeatureState, Group, OrgKind, PlanId, Snapshot, Task, TaskKind, TemplateId, Color } from '../../domain/app'
+import { TEMPLATES } from '../../domain/app'
+import type { CampaignInput } from '../contracts'
+
+type J = Record<string, unknown>
+const str = (v: unknown) => (typeof v === 'string' ? v : '')
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
+const KINDS: TaskKind[] = ['tehillim', 'torah', 'good-deed', 'volunteer', 'quiz', 'group', 'event', 'custom']
+const COLORS: Color[] = ['spark', 'sky', 'coral', 'sun']
+const ORGS: OrgKind[] = ['youth', 'school', 'nonprofit', 'community', 'family', 'other']
+
+export function templateFromServer(theme: unknown): TemplateId {
+  const t = str(theme)
+  const legacy: Record<string, TemplateId> = { midnight: 'night', mint: 'garden', sunrise: 'happy' }
+  return legacy[t] ?? ((TEMPLATES as string[]).includes(t) ? (t as TemplateId) : 'branch')
+}
+
+export function stateFromServer(status: unknown): CampaignState {
+  switch (str(status)) {
+    case 'DRAFT': return 'draft'
+    case 'PAID_READY': case 'UPCOMING': return 'ready'
+    case 'TRIAL': case 'FREE_ACTIVE': case 'LIVE': case 'RUNNING': return 'active'
+    case 'TRIAL_ENDED': case 'ENDED': return 'results'
+    case 'CANCELLED': return 'cancelled'
+    default: return 'draft'
+  }
+}
+
+export function planFromServer(code: unknown): PlanId {
+  const c = str(code).toLowerCase()
+  return c === 'regular' || c === 'extended' ? c : c === 'enterprise' ? 'org' : 'free'
+}
+
+export function taskFromMission(m: J): Task {
+  const repeat = str(m.repeat_mode).toLowerCase()
+  return {
+    id: str(m.id),
+    kind: (KINDS as string[]).includes(str(m.task_kind)) ? (m.task_kind as TaskKind) : 'custom',
+    title: str(m.title),
+    description: str(m.description) || undefined,
+    points: num(m.points_per_step),
+    repeat: repeat === 'once' || repeat === 'daily' ? repeat : 'unlimited',
+    dailyLimit: typeof m.daily_limit === 'number' ? m.daily_limit : undefined,
+    // Only an explicit server mode counts as automatic; everything else is reviewed by a person.
+    approval: m.verify_mode === 'AUTO_TRUSTED' ? 'auto' : 'manual',
+    scheduledFrom: str(m.scheduled_from) || undefined,
+    active: m.is_active !== false,
+    special: m.is_special === true,
+  }
+}
+
+function groupsFrom(list: unknown): Group[] {
+  return Array.isArray(list) ? list.map((g: J, i) => ({ id: str(g.id), name: str(g.name), color: (COLORS as string[]).includes(str(g.color)) ? (g.color as Color) : COLORS[i % 4] })) : []
+}
+
+/** Owner projection: get-admin-campaign (+ optional mission catalog). */
+export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
+  const e = (rec.entitlement ?? {}) as J
+  const tasks = missions.map(taskFromMission)
+  const start = str(e.starts_at) || str(rec.requested_start_date) || str(rec.created_at)
+  const end = str(e.ends_at)
+  const hours = typeof rec.duration_hours === 'number' ? rec.duration_hours : end && start ? Math.round((Date.parse(end) - Date.parse(start)) / 3_600_000) : 72
+  return {
+    id: str(rec.id),
+    slug: str(rec.slug),
+    name: str(rec.name),
+    orgKind: (ORGS as string[]).includes(str(rec.org_kind)) ? (rec.org_kind as OrgKind) : 'other',
+    template: templateFromServer(rec.theme_key),
+    description: str(rec.description),
+    taskKinds: [...new Set(tasks.map((t) => t.kind))],
+    tasks,
+    goal: typeof rec.goal_amount === 'number' ? { label: str(rec.goal_unit) || 'מעשים טובים', target: rec.goal_amount } : undefined,
+    groups: groupsFrom(rec.groups),
+    competition: (['none', 'group', 'personal', 'both'] as Competition[]).includes(rec.competition as Competition) ? (rec.competition as Competition) : 'none',
+    startsAt: start,
+    durationHours: hours,
+    state: stateFromServer(rec.status),
+    entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: num(e.participant_limit), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined },
+    privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === rec.name_privacy) ?? 'hidden',
+    coverUrl: str(rec.cover_url) || undefined,
+    logoUrl: str(rec.logo_url) || undefined,
+    createdAt: str(rec.created_at),
+    demo: false,
+    serverVersion: typeof rec.version === 'number' ? rec.version : undefined,
+    runId: str(e.run_id) || str(rec.run_id) || undefined,
+    source: 'owner',
+  }
+}
+
+/** Server modules → product features. Features with no server module stay off and are shown as unavailable. */
+const MODULE_OF: Partial<Record<FeatureId, string>> = {
+  'surprise-button': 'daily_surprise_button', achievements: 'personal_levels', milestones: 'goal_progress', goals: 'goal_progress',
+  prizes: 'prize_gallery', 'raffle-tickets': 'raffle_tickets', draw: 'random_raffle', 'hall-of-fame': 'individual_leaderboard',
+  'group-alerts': 'leader_change_alert', announcements: 'campaign_notifications',
+}
+const ALL_FEATURES: FeatureId[] = ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals']
+export const featureModule = (id: FeatureId) => MODULE_OF[id] ?? null
+export function featuresFromModules(mods: unknown): FeatureState[] {
+  const m = (mods && typeof mods === 'object' ? mods : {}) as J
+  return ALL_FEATURES.map((id) => {
+    const key = MODULE_OF[id]
+    return { id, enabled: key ? m[key] === true : false, legalApproved: id === 'raffle-tickets' || id === 'draw' || id === 'wheel' ? false : undefined }
+  })
+}
+
+function competitionFrom(mods: J, groups: number): Competition {
+  const g = mods.group_leaderboard === true && groups >= 2, p = mods.individual_leaderboard === true
+  return g && p ? 'both' : g ? 'group' : p ? 'personal' : 'none'
+}
+
+/** Public projection: the shared CDN snapshot v2. Carries no private field and no plan details. */
+export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; features: FeatureState[] } {
+  const c = (d.campaign ?? {}) as J
+  const totals = (d.totals ?? {}) as J
+  const mods = (d.modules ?? {}) as J
+  const rawGroups = Array.isArray(d.groups) ? (d.groups as J[]) : []
+  const tasks = (Array.isArray(d.missions) ? (d.missions as J[]) : []).map(taskFromMission)
+  const start = str(c.starts_at), end = str(c.end_at)
+  const hours = start && end ? Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / 3_600_000)) : 0
+  const generatedAt = Date.parse(str(d.generated_at))
+  const campaign: Campaign = {
+    id: str(c.id), slug: str(d.slug), name: str(c.name), orgKind: (ORGS as string[]).includes(str(c.org_kind)) ? (c.org_kind as OrgKind) : 'other',
+    template: templateFromServer(c.theme_key), description: str(c.description), taskKinds: [...new Set(tasks.map((t) => t.kind))], tasks,
+    goal: typeof c.goal === 'number' && mods.goal_progress === true ? { label: str(c.goal_unit) || 'מעשים טובים', target: c.goal } : undefined,
+    groups: groupsFrom(rawGroups), competition: competitionFrom(mods, rawGroups.length), startsAt: start, durationHours: hours,
+    state: stateFromServer(c.status),
+    // Public view: only the dates are known. Plan and limits are private and not shown.
+    entitlement: { plan: 'free', maxParticipants: 0, hours, activatedAt: start || undefined, expiresAt: end || undefined },
+    privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === c.name_privacy) ?? 'hidden',
+    coverUrl: str(c.cover_url) || undefined, logoUrl: str(c.logo_url) || undefined,
+    createdAt: start, demo: false, source: 'public',
+  }
+  const snapshot: Snapshot = {
+    campaignId: campaign.id,
+    generatedAt: Number.isFinite(generatedAt) ? generatedAt : 0,
+    participants: num(totals.participants),
+    approvedPoints: num(totals.points),
+    approvedReports: num(totals.approved_reports),
+    goalValue: typeof totals.goal_impact === 'number' ? totals.goal_impact : undefined,
+    groups: rawGroups.map((g) => ({ id: str(g.id), points: num(g.points) })),
+    people: (Array.isArray(d.people) ? (d.people as J[]) : []).map((p) => ({ name: str(p.name), groupId: str(p.group_id) || undefined, points: num(p.points) })),
+    feed: (Array.isArray(d.feed) ? (d.feed as J[]) : []).map((f, i) => ({ id: `${str(f.minute)}:${i}`, name: str(f.name) || 'משתתף/ת', groupId: str(f.group_id) || undefined, task: str(f.mission), points: num(f.points), at: Date.parse(str(f.minute)) })),
+    demo: false,
+  }
+  return { campaign, snapshot, features: featuresFromModules(mods) }
+}
+
+/**
+ * Wizard input → R35 creation draft (gm_create_campaign_s39 envelope).
+ * Approval is always MANUAL at creation: the server refuses anything else (no auto approval path exists yet).
+ */
+export function draftFromInput(input: CampaignInput) {
+  const comp = input.competition
+  const groups = comp === 'group' || comp === 'both' ? input.groups.filter((g) => g.name.trim()).map((g) => ({ name: g.name.trim(), color: g.color })) : []
+  const tasks = (input.tasks ?? []).filter((t) => t.active).slice(0, 12).map((t) => ({
+    kind: t.kind, title: t.title.trim().slice(0, 120), description: (t.description ?? '').trim().slice(0, 400), points: Math.max(0, Math.min(100000, Math.round(t.points))),
+    repeat: t.repeat, ...(t.repeat === 'daily' ? { daily_limit: Math.max(1, Math.min(50, t.dailyLimit ?? 1)) } : {}), approval: 'MANUAL', special: !!t.special,
+    ...(t.scheduledFrom ? { scheduled_from: new Date(t.scheduledFrom).toISOString() } : {}),
+  }))
+  const hours = [24, 48, 72].includes(input.durationHours) ? input.durationHours : 72
+  const today = new Date().toISOString().slice(0, 10)
+  const startDay = input.startsAt ? input.startsAt.slice(0, 10) : today
+  return {
+    name: input.name.trim(), org_kind: input.orgKind, competition: comp, theme_key: input.template, duration_hours: hours,
+    start_mode: startDay <= today ? 'now' : startDay,
+    goal: input.goal ? { label: input.goal.label.trim().slice(0, 60), target: Math.round(input.goal.target) } : null,
+    groups, tasks, description: input.description.trim().slice(0, 600), name_privacy: input.privacy ?? 'hidden',
+  }
+}
+
+/** Canonical JSON (sorted keys) so a retried draft is byte-identical to the first attempt. */
+export function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical((v as J)[k])}`).join(',')}}`
+  return JSON.stringify(v)
+}

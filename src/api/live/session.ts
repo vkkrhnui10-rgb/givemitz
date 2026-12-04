@@ -1,0 +1,66 @@
+/**
+ * The ONE auth/session source for the live product (Supabase Auth of the same project).
+ * Only the auth client is shipped (no table/RPC/storage client in the browser).
+ * All product calls go through the R14+ runtime with a token read from this cache.
+ */
+import { AuthClient, type Session } from '@supabase/auth-js'
+import type { LiveConfig } from '../../config/live'
+
+export interface VerifiedSession { userId: string; sessionId: string; accessToken: string; email: string; emailVerified: boolean; name: string }
+
+/** session_id claim of the access token. Not a security check: the server verifies the JWT. */
+export function jwtSessionId(token: string): string | null {
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')))
+    return typeof json.session_id === 'string' && /^[0-9a-f-]{36}$/i.test(json.session_id) ? json.session_id.toLowerCase() : null
+  } catch { return null }
+}
+
+export function toVerified(s: Session | null): VerifiedSession | null {
+  if (!s?.access_token || !s.user?.id) return null
+  const sessionId = jwtSessionId(s.access_token)
+  if (!sessionId) return null
+  const meta = (s.user.user_metadata ?? {}) as Record<string, unknown>
+  const name = typeof meta.full_name === 'string' ? meta.full_name : typeof meta.name === 'string' ? meta.name : (s.user.email ?? '').split('@')[0]
+  return { userId: s.user.id.toLowerCase(), sessionId, accessToken: s.access_token, email: s.user.email ?? '', emailVerified: !!s.user.email_confirmed_at, name }
+}
+
+export function createSession(cfg: LiveConfig, onChange: (s: VerifiedSession | null) => void) {
+  const auth = new AuthClient({
+    url: new URL('/auth/v1', cfg.projectUrl).href,
+    headers: { apikey: cfg.publishableKey, 'x-client-info': 'givemitz-web' },
+    persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'gm-live-auth',
+  })
+  const client = { auth }
+  let last: string | null = null
+  client.auth.onAuthStateChange((_e, s) => {
+    const v = toVerified(s)
+    const key = v ? `${v.userId}:${v.sessionId}` : null
+    // Token refresh inside the same session is not a change; a new user/session is.
+    if (key !== last) { last = key; onChange(v) }
+  })
+  return {
+    /** Local auth cache; supabase-js refreshes an expired token itself. Never logs the token. */
+    async read(): Promise<VerifiedSession | null> { const { data } = await client.auth.getSession(); return toVerified(data.session) },
+    async signInWithGoogle(returnHash = '#/campaigns') {
+      const redirectTo = `${location.origin}${location.pathname}${returnHash}`
+      const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+      if (error) throw error
+    },
+    async signInWithPassword(email: string, password: string) {
+      const { data, error } = await client.auth.signInWithPassword({ email, password })
+      if (error) throw error
+      return toVerified(data.session)
+    },
+    async signUp(email: string, password: string) {
+      const emailRedirectTo = `${location.origin}${location.pathname}#/campaigns`
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo } })
+      if (error) throw error
+      return toVerified(data.session)
+    },
+    async signOut() { await client.auth.signOut({ scope: 'local' }) },
+  }
+}
+export type LiveSession = ReturnType<typeof createSession>

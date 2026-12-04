@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Copy, Eye, LayoutDashboard, Plus, Share2, X } from 'lucide-react'
-import type { Competition, Group, OrgKind, PlanId, TaskKind, TemplateId } from '../../domain/app'
-import { COLORS, ORG_LABEL, TASK_LABEL, TEMPLATE_LABEL } from '../../domain/app'
-import { api } from '../../api'
-import { PLANS, hoursLabel, planById, priceLabel } from '../../config/plans'
-import { AppBar, CampaignPreview, KindIcon, TASK_META } from '../../components/app/common'
-import { Badge, Banner, Btn, Confetti, Modal, Seg, copyText, useToast, waHref } from '../../components/ui/kit'
+import { ArrowLeft, ArrowRight, Check, Copy, LayoutDashboard, Share2, X } from 'lucide-react'
+import type { Competition, Group, OrgKind, PlanId, Task, TaskKind, TemplateId } from '../../domain/app'
+import { PRESETS, type Preset } from '../../domain/presets'
+import { COLORS, ORG_LABEL } from '../../domain/app'
+import { api, UncertainError } from '../../api'
+import { errorText } from '../../lib/errors'
+import { planById } from '../../config/plans'
+import { AppBar, TASK_META } from '../../components/app/common'
+import { Badge, Banner, Btn, Confetti, copyText, useToast, waHref } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { slugify } from '../../lib/slug'
 import { Glyph } from './glyphs'
@@ -15,7 +17,9 @@ type Draft = {
   orgKind?: OrgKind
   name: string
   template: TemplateId
-  kinds: TaskKind[]
+  tasks: Task[]
+  presetId?: string
+  focus?: Focus
   goalOn: boolean
   goalLabel: string
   goalTarget: number
@@ -27,10 +31,36 @@ type Draft = {
   durationHours: number
 }
 
+type Focus = 'learn' | 'chesed' | 'tehillim' | 'mixed' | 'goodday'
+const FOCUS: { id: Focus; e: string; t: string; s: string }[] = [
+  { id: 'learn', e: '📚', t: 'לימוד', s: 'משניות, דף יומי, חזרה וכל לימוד' },
+  { id: 'chesed', e: '🤝', t: 'חסד ומעשים טובים', s: 'עזרה לאחרים, התנדבות, מעשים קטנים' },
+  { id: 'tehillim', e: '📖', t: 'תהילים ותפילה', s: 'פרקים, תפילות והשתדלות משותפת' },
+  { id: 'goodday', e: '💗', t: 'יום המעשים הטובים', s: 'יום אחד, כמה שיותר מעשים טובים' },
+  { id: 'mixed', e: '✨', t: 'קצת מהכול', s: 'לימוד, חסד ומצוות יחד' },
+]
+const COMP: { id: Competition; e: string; t: string; s: string }[] = [
+  { id: 'group', e: '⚔️', t: 'קבוצות מתחרות', s: 'שבטים או כיתות, והכי מרגש' },
+  { id: 'none', e: '🎯', t: 'כולם יחד ליעד אחד', s: 'בלי תחרות, כולם מתקדמים ביחד' },
+  { id: 'personal', e: '🏅', t: 'כל אחד מתחרה על מקומו', s: 'טבלת מובילים אישית' },
+]
+const DUR: { h: number; e: string; t: string; s: string }[] = [
+  { h: 24, e: '⚡', t: 'יום אחד', s: 'ספרינט קצר ואינטנסיבי' },
+  { h: 48, e: '🔥', t: 'יומיים', s: 'מספיק זמן להתלהב' },
+  { h: 72, e: '🗓️', t: '3 ימים', s: 'הכי הרבה בחינם. הארכה בדשבורד' },
+]
+const GROUP_WORD = (o?: OrgKind) => (o === 'school' ? 'כיתה' : o === 'youth' ? 'שבט' : 'קבוצה')
+const LETTERS = ['א', 'ב', 'ג']
+function presetFor(focus: Focus, org?: OrgKind) {
+  const id = focus === 'goodday' ? 'good-deeds-day' : focus === 'learn' ? (org === 'school' ? 'school-remote' : 'torah-marathon') : focus === 'chesed' ? (org === 'nonprofit' ? 'volunteer-drive' : 'chesed-week') : focus === 'tehillim' ? 'tehillim-war' : 'tribes'
+  return PRESETS.find((p) => p.id === id)!
+}
+
 const DRAFT_KEY = 'givemitz:wizard-draft'
 const today = () => new Date().toISOString().slice(0, 10)
 const blankGroups = (): Group[] => COLORS.slice(0, 3).map((color, i) => ({ id: `g${i + 1}`, name: '', color }))
-const initial = (): Draft => ({ name: '', template: 'branch', kinds: [], goalOn: true, goalLabel: 'מעשים טובים', goalTarget: 1000, competition: 'group', groups: blankGroups(), startMode: 'now', startDate: today(), plan: 'free', durationHours: 72 })
+const mkTask = (k: TaskKind): Task => ({ id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, kind: k, title: TASK_META[k].title, points: TASK_META[k].points, repeat: 'daily', approval: k === 'volunteer' || k === 'group' ? 'manual' : 'auto', active: true })
+const initial = (): Draft => ({ name: '', template: 'branch', tasks: [], goalOn: true, goalLabel: 'מעשים טובים', goalTarget: 1000, competition: 'group', groups: blankGroups(), startMode: 'now', startDate: today(), plan: 'free', durationHours: 72 })
 
 const orgs: { id: OrgKind; glyph: keyof typeof Glyph; c: string }[] = [
   { id: 'youth', glyph: 'flag', c: 'var(--spark)' },
@@ -40,32 +70,33 @@ const orgs: { id: OrgKind; glyph: keyof typeof Glyph; c: string }[] = [
   { id: 'family', glyph: 'people', c: 'var(--coral)' },
   { id: 'other', glyph: 'spark', c: 'var(--ink-3)' },
 ]
-const templates: { id: TemplateId; d: string }[] = [
-  { id: 'branch', d: 'נקי ומסודר, בצבעי הסניף' },
-  { id: 'happy', d: 'צבעוני ושמח, לילדים ולמשפחות' },
-  { id: 'night', d: 'כחול לילה וכוכבים, לחנוכה ולערבים' },
-  { id: 'luxury', d: 'שחור וזהב, לאירוע חגיגי' },
-  { id: 'garden', d: 'ירוק ורך, לקהילה ולמשפחה' },
-  { id: 'blank', d: 'לבן ונקי, בלי הסחות' },
-]
-const KINDS = Object.keys(TASK_LABEL) as TaskKind[]
-const titles = ['איזה קמפיין פותחים?', 'מה המשתתפים יעשו?', 'איך ייראה המבצע?', 'מתי מתחילים?']
-const subs = ['שם, סוג ותבנית. אפשר לשנות הכול בהמשך.', 'בחרו כמה סוגים שתרצו. את המשימות עצמן תוכלו לערוך בדשבורד.', 'יעד משותף וקבוצות. אפשר גם בלי תחרות בכלל.', 'מועד, משך וחבילה. ואז הקמפיין מוכן.']
-const cheer = ['יאללה, מתחילים', 'יופי, ממשיכים', 'כמעט שם', 'עוד צעד אחרון']
+const titles = ['למי הקמפיין?', 'מה רוצים לעודד?', 'איך זה יתנהל?', 'כמה זמן?', 'איך קוראים לו?']
+const subs = ['נתאים לכם את ההתחלה.', 'נכין משימות וניקוד בהתאם. את הפרטים תשנו בדשבורד.', 'אפשר לשנות בכל רגע.', 'אפשר להאריך אחר כך.', 'זהו. הכול מוכן, ובדשבורד תעדנו משימות ופרטים.']
+const cheer = ['שאלה ראשונה', 'עוד אחת', 'ממשיכים', 'כמעט', 'וסיימנו']
+const STEPS = 5
 
 export function StartPage() {
   const toast = useToast()
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [step, setStep] = useState(0)
   const [d, setD] = useState<Draft>(() => {
-    try { const r = localStorage.getItem(DRAFT_KEY); if (r) return { ...initial(), ...JSON.parse(r) } } catch { /* ignore */ }
+    try {
+      const r = localStorage.getItem(DRAFT_KEY)
+      if (r) {
+        const o = JSON.parse(r)
+        // drafts saved before presets stored only task kinds
+        if (!o.tasks && Array.isArray(o.kinds)) o.tasks = (o.kinds as TaskKind[]).map(mkTask)
+        delete o.kinds
+        return { ...initial(), ...o }
+      }
+    } catch { /* ignore */ }
     return initial()
   })
   const [restored] = useState(() => !!localStorage.getItem(DRAFT_KEY))
-  const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState<{ id: string; slug: string } | null>(null)
   const [fire, setFire] = useState(0)
+  const [verifySent, setVerifySent] = useState<string | null>(null)
 
   useEffect(() => { api.auth.current().then((a) => setAuthed(!!a)) }, [])
   useEffect(() => { if (!created) try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)) } catch { /* ignore */ } }, [d, created])
@@ -73,16 +104,37 @@ export function StartPage() {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }))
   const named = d.groups.filter((g) => g.name.trim())
   const needGroups = d.competition === 'group' || d.competition === 'both'
-  const ok = [!!d.orgKind && d.name.trim().length > 1, d.kinds.length > 0, !needGroups || named.length >= 2, true][step - 1] ?? true
-  const plan = planById(d.plan)
-  const durations = d.plan === 'free' ? [24, 48, 72] : [7 * 24, 14 * 24, 30 * 24]
+  const ok = d.name.trim().length > 1 && d.tasks.length > 0 && (!needGroups || named.length >= 2)
+  const picked = PRESETS.find((x) => x.id === d.presetId)
+  const kinds = useMemo(() => [...new Set(d.tasks.map((t) => t.kind))], [d.tasks])
 
-  const previewData = useMemo(() => ({ name: d.name, template: d.template, taskKinds: d.kinds, goal: d.goalOn ? { label: d.goalLabel, target: d.goalTarget } : undefined, groups: d.groups, competition: d.competition, description: '' }), [d])
+
+  const applyPreset = (pr: Preset, force = false) => setD((p) => {
+    if (!force && p.presetId === pr.id) return { ...p, presetId: undefined }
+    const prev = PRESETS.find((x) => x.id === p.presetId)
+    return {
+      ...p, presetId: pr.id, template: pr.template, competition: pr.competition,
+      name: !p.name.trim() || p.name === prev?.nameIdea ? pr.nameIdea : p.name,
+      goalOn: !!pr.goal, goalLabel: pr.goal?.label ?? p.goalLabel, goalTarget: pr.goal?.target ?? p.goalTarget,
+      groups: pr.groups.length ? pr.groups.map((name, i) => ({ id: `g${i + 1}`, name, color: COLORS[i % 4] })) : blankGroups(),
+      tasks: pr.tasks.map((t, i) => ({ id: `t${i + 1}`, kind: t.kind, title: t.title, description: t.description, points: t.points, repeat: t.repeat ?? 'daily', dailyLimit: t.dailyLimit, approval: t.approval ?? (t.kind === 'volunteer' || t.kind === 'group' ? 'manual' : 'auto'), active: true, special: t.special })),
+    }
+  })
+
+  const finishSetup = (hours: number) => {
+    const pr = presetFor(d.focus ?? 'mixed', d.orgKind)
+    const keep = d.competition
+    applyPreset(pr, true)
+    setD((p) => {
+      const w = GROUP_WORD(p.orgKind)
+      const groups = pr.groups.length ? p.groups : LETTERS.map((l, i) => ({ id: `g${i + 1}`, name: `${w} ${l}`, color: COLORS[i % 4] }))
+      return { ...p, competition: keep, groups, durationHours: hours }
+    })
+  }
 
   const pickOrg = (o: OrgKind) => {
     setD((p) => ({ ...p, orgKind: o, competition: p.orgKind ? p.competition : o === 'youth' || o === 'school' ? 'group' : 'none' }))
   }
-  const pickPlan = (id: PlanId) => setD((p) => ({ ...p, plan: id, durationHours: id === 'free' ? 72 : 30 * 24 }))
 
   const create = async () => {
     setBusy(true)
@@ -91,8 +143,8 @@ export function StartPage() {
       for (let i = 2; !(await api.campaigns.slugAvailable(slug)); i++) slug = `${slugify(d.name) || 'c'}-${i}`
       const c = await api.campaigns.create({
         slug, name: d.name.trim(), orgKind: d.orgKind ?? 'other', template: d.template, description: '',
-        taskKinds: d.kinds,
-        tasks: d.kinds.map((k, i) => ({ id: `t${i + 1}`, kind: k, title: TASK_META[k].title, points: TASK_META[k].points, repeat: 'daily', approval: k === 'volunteer' || k === 'group' ? 'manual' : 'auto', active: true })),
+        taskKinds: kinds,
+        tasks: d.tasks.map((t, i) => ({ ...t, id: `t${i + 1}`, title: t.title.trim() || TASK_META[t.kind].title })),
         goal: d.goalOn ? { label: d.goalLabel.trim() || 'מעשים טובים', target: d.goalTarget } : undefined,
         groups: needGroups ? named : [], competition: d.competition,
         startsAt: d.startMode === 'now' ? new Date().toISOString() : new Date(d.startDate).toISOString(),
@@ -101,8 +153,9 @@ export function StartPage() {
       localStorage.removeItem(DRAFT_KEY)
       setCreated({ id: c.id, slug: c.slug })
       setFire((f) => f + 1)
-    } catch {
-      toast('לא הצלחנו לפתוח את הקמפיין. נסו שוב.', 'err')
+    } catch (x) {
+      // Uncertain: the same draft is resent with the same request id, so a second click can never create a duplicate.
+      toast(x instanceof UncertainError ? 'לא בטוח שהקמפיין נפתח. לחצו שוב על "פתחו את הקמפיין": זה בטוח, לא ייפתח קמפיין כפול.' : errorText(x), 'err')
     } finally { setBusy(false) }
   }
 
@@ -117,9 +170,9 @@ export function StartPage() {
     <div className="st">
       <AppBar
         center={!created && step >= 1 ? (
-          <div className="wz__prog" aria-label={`שלב ${step} מתוך 4`}>
-            <ol aria-hidden="true">{[1, 2, 3, 4].map((i) => <li key={i} className={i <= step ? 'on' : ''} />)}</ol>
-            <span>שלב {step} מתוך 4</span>
+          <div className="wz__prog" aria-label={`שלב ${step} מתוך ${STEPS}`}>
+            <ol aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <li key={i} className={i <= step ? 'on' : ''} />)}</ol>
+            <span>שלב {step} מתוך {STEPS}</span>
           </div>
         ) : undefined}
       >
@@ -127,22 +180,33 @@ export function StartPage() {
       </AppBar>
       <Confetti fire={fire} />
 
-      <main className={`wz ${!created && step >= 1 ? 'wz--split' : ''}`}>
+      <main className={`wz `}>
         {showAccount && (
           <div className="st__card" key="acc">
             <span className="st__pill">חינם · עד 10 משתתפים · בלי כרטיס אשראי</span>
             <h1>פותחים קמפיין בכמה דקות</h1>
-            <p className="st__sub">נרשמים, עונים על ארבע שאלות קצרות, והקמפיין מוכן לשיתוף.</p>
-            <button className="st__google" onClick={async () => { await api.auth.signInWithGoogle(); setAuthed(true); setStep(1) }}>
+            <p className="st__sub">נרשמים, עונים על כמה שאלות קצרות, והקמפיין מוכן לשיתוף.</p>
+            <button className="st__google" onClick={async () => { try { await api.auth.signInWithGoogle('#/start'); setAuthed(true); setStep(1) } catch (x) { toast(errorText(x), 'err') } }}>
               <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
               המשך עם Google
             </button>
             <div className="st__or">או עם אימייל</div>
-            <form className="st__form" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); await api.auth.signInWithEmail(String(f.get('email')), String(f.get('pw'))); setAuthed(true); setStep(1) }}>
+            <form className="st__form" onSubmit={async (e) => {
+              e.preventDefault(); const f = new FormData(e.currentTarget); const email = String(f.get('email')), pw = String(f.get('pw'))
+              try {
+                if (api.signUpFirst && api.auth.signUpWithEmail) {
+                  // Live: this form registers. Supabase sends a verification link; the draft waits in this browser.
+                  const a = await api.auth.signUpWithEmail(email, pw)
+                  if (!a) { setVerifySent(email); return }
+                } else await api.auth.signInWithEmail(email, pw)
+                setAuthed(true); setStep(1)
+              } catch (x) { toast(errorText(x), 'err') }
+            }}>
               <label>אימייל<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="name@example.com" /></label>
               <label>סיסמה<input name="pw" type="password" required minLength={6} autoComplete="new-password" dir="ltr" /></label>
               <button className="st__go" type="submit">המשך</button>
             </form>
+            {verifySent && <p className="st__sent" role="status">שלחנו קישור אימות אל <b dir="ltr">{verifySent}</b>. לחצו עליו, ונמשיך מאותה נקודה. הטיוטה שמורה בדפדפן הזה.</p>}
             <p className="st__fine">כבר יש לכם חשבון? <a href="#/login">התחברות</a>. בהרשמה אתם מאשרים את <a href="/terms">תנאי השימוש</a>.</p>
           </div>
         )}
@@ -158,150 +222,69 @@ export function StartPage() {
               <p className="st__sub">{subs[step - 1]}</p>
 
               {step === 1 && (
-                <div className="ui-stack">
-                  <fieldset className="wz__fs">
-                    <legend>למי הקמפיין?</legend>
-                    <div className="wz__orgs">
-                      {orgs.map((o) => {
-                        const G = Glyph[o.glyph]
-                        return (
-                          <button key={o.id} type="button" className="wz__org" aria-pressed={d.orgKind === o.id} onClick={() => pickOrg(o.id)} style={{ ['--c' as string]: o.c }}>
-                            <span className="st__tile"><G /></span>{ORG_LABEL[o.id]}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </fieldset>
-                  <label className="ui-field">
-                    <span className="ui-field__label">שם הקמפיין</span>
-                    <input className="ui-input" value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="למשל: סיירת עם כלביא" maxLength={40} />
-                  </label>
-                  <fieldset className="wz__fs">
-                    <legend>תבנית עיצוב</legend>
-                    <div className="wz__tpls">
-                      {templates.map((t) => (
-                        <button key={t.id} type="button" className={`wz__tpl tpl tpl-${t.id}`} aria-pressed={d.template === t.id} onClick={() => set('template', t.id)}>
-                          <span className="wz__swatch" aria-hidden="true"><i /><b /></span>
-                          <span className="ui-opt__text"><b>{TEMPLATE_LABEL[t.id]}</b><small>{t.d}</small></span>
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-              )}
-
-              {step === 2 && (
-                <div className="wz__kinds">
-                  {KINDS.map((k) => {
-                    const on = d.kinds.includes(k)
+                <div className="wz__orgs wz__orgs--big">
+                  {orgs.map((o) => {
+                    const G = Glyph[o.glyph]
                     return (
-                      <button key={k} type="button" className="ui-opt" aria-pressed={on} onClick={() => set('kinds', on ? d.kinds.filter((x) => x !== k) : [...d.kinds, k])}>
-                        <KindIcon kind={k} size={44} />
-                        <span className="ui-opt__text"><b>{TASK_LABEL[k]}</b><small>{TASK_META[k].hint}</small></span>
-                        <span className="ui-opt__tick">{on && <Check strokeWidth={3.4} />}</span>
+                      <button key={o.id} type="button" className="wz__org" aria-pressed={d.orgKind === o.id} onClick={() => { pickOrg(o.id); setTimeout(() => setStep(2), 160) }} style={{ ['--c' as string]: o.c }}>
+                        <span className="st__tile"><G /></span>{ORG_LABEL[o.id]}
                       </button>
                     )
                   })}
                 </div>
               )}
 
-              {step === 3 && (
+              {step === 2 && <Pick items={FOCUS.map((f) => ({ k: f.id, e: f.e, t: f.t, s: f.s }))} value={d.focus} onPick={(k) => { set('focus', k as Focus); setTimeout(() => setStep(3), 160) }} />}
+
+              {step === 3 && <Pick items={COMP.map((c) => ({ k: c.id, e: c.e, t: c.t, s: c.s }))} value={d.competition} onPick={(k) => { set('competition', k as Competition); setTimeout(() => setStep(4), 160) }} />}
+
+              {step === 4 && <Pick items={DUR.map((x) => ({ k: String(x.h), e: x.e, t: x.t, s: x.s }))} value={String(d.durationHours)} onPick={(k) => { finishSetup(Number(k)); setTimeout(() => setStep(5), 160) }} />}
+
+              {step === 5 && (
                 <div className="ui-stack">
-                  <div className="wz__box">
-                    <div className="wz__boxhead">
-                      <span><b>יעד משותף</b><small>כולם מתקדמים יחד לעבר מספר אחד</small></span>
-                      <button type="button" role="switch" aria-checked={d.goalOn} aria-label="יעד משותף" className="ui-toggle" onClick={() => set('goalOn', !d.goalOn)} />
+                  <label className="ui-field">
+                    <span className="ui-field__label">שם הקמפיין</span>
+                    <input className="ui-input ui-input--xl" autoFocus value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="למשל: סיירת עם כלביא" maxLength={40} />
+                  </label>
+                  {picked && (
+                    <div className="wz__made" aria-label="מה ייווצר">
+                      <p className="wz__madeh">{picked.emoji} {picked.title}: מה כבר מוכן</p>
+                      <ul>
+                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם ניקוד</li>
+                        {d.goalOn && <li><Check size={16} strokeWidth={3} /> יעד משותף: {d.goalTarget.toLocaleString('he-IL')} {d.goalLabel}</li>}
+                        {needGroups && <li><Check size={16} strokeWidth={3} /> תחרות בין {named.length} קבוצות</li>}
+                        <li><Check size={16} strokeWidth={3} /> דף ציבורי וקישור לשיתוף</li>
+                        <li><Check size={16} strokeWidth={3} /> חינם: עד 10 משתתפים, {d.durationHours / 24 === 1 ? 'יום אחד' : `${d.durationHours / 24} ימים`}</li>
+                      </ul>
+                      <p className="wz__ptip"><b>המלצה:</b> {picked.tip}</p>
                     </div>
-                    {d.goalOn && (
-                      <div className="wz__goal">
-                        <label className="ui-field"><span className="ui-field__label">כמה?</span><input className="ui-input" type="number" min={1} inputMode="numeric" value={d.goalTarget} onChange={(e) => set('goalTarget', Math.max(1, Number(e.target.value) || 1))} /></label>
-                        <label className="ui-field"><span className="ui-field__label">של מה?</span><input className="ui-input" value={d.goalLabel} onChange={(e) => set('goalLabel', e.target.value)} placeholder="מעשים טובים" maxLength={24} /></label>
-                      </div>
-                    )}
-                  </div>
-                  <fieldset className="wz__fs">
-                    <legend>תחרות</legend>
-                    <Seg label="סוג תחרות" value={d.competition} onChange={(v) => set('competition', v)} items={[{ id: 'none', label: 'בלי תחרות' }, { id: 'group', label: 'בין קבוצות' }, { id: 'personal', label: 'אישית' }, { id: 'both', label: 'גם וגם' }]} />
-                  </fieldset>
-                  {needGroups && (
-                    <fieldset className="wz__fs">
-                      <legend>שמות הקבוצות</legend>
-                      <div className="st__tribes">
-                        {d.groups.map((g, i) => (
-                          <div className="st__tribe" key={g.id}>
-                            <span className="wz__gdot" style={{ background: `var(--${g.color})` }} aria-hidden="true" />
-                            <input className="ui-input" value={g.name} onChange={(e) => set('groups', d.groups.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)))} placeholder={`קבוצה ${i + 1}`} aria-label={`שם קבוצה ${i + 1}`} maxLength={20} />
-                            {d.groups.length > 2 && <button type="button" aria-label={`הסרת קבוצה ${i + 1}`} onClick={() => set('groups', d.groups.filter((x) => x.id !== g.id))}><X size={18} /></button>}
-                          </div>
-                        ))}
-                        {d.groups.length < 8 && <button type="button" className="st__add" onClick={() => set('groups', [...d.groups, { id: `g${Date.now()}`, name: '', color: COLORS[d.groups.length % 4] }])}><Plus size={16} /> קבוצה נוספת</button>}
-                      </div>
-                      {named.length < 2 && <p className="ui-field__hint" style={{ marginTop: 8 }}>צריך לפחות שתי קבוצות עם שם.</p>}
-                    </fieldset>
                   )}
                 </div>
               )}
 
-              {step === 4 && (
-                <div className="ui-stack">
-                  <fieldset className="wz__fs">
-                    <legend>מתי מתחילים?</legend>
-                    <Seg label="מועד התחלה" value={d.startMode} onChange={(v) => set('startMode', v)} items={[{ id: 'now', label: 'מיד כשמפעילים' }, { id: 'date', label: 'בתאריך מסוים' }]} />
-                    {d.startMode === 'date' && <input className="ui-input" style={{ marginTop: 10, maxWidth: 220 }} type="date" min={today()} value={d.startDate} onChange={(e) => set('startDate', e.target.value)} aria-label="תאריך התחלה" />}
-                  </fieldset>
-                  <fieldset className="wz__fs">
-                    <legend>חבילה</legend>
-                    <div className="wz__plans">
-                      {PLANS.filter((p) => p.id !== 'org').map((p) => (
-                        <button key={p.id} type="button" className="wz__plan" aria-pressed={d.plan === p.id} onClick={() => pickPlan(p.id)}>
-                          <b>{p.name}</b>
-                          <span className="num">{priceLabel(p)}</span>
-                          <small>עד {p.participants} משתתפים · {hoursLabel(p.hours)}</small>
-                        </button>
-                      ))}
-                    </div>
-                    <p className="ui-field__hint" style={{ marginTop: 8 }}>{d.plan === 'free' ? 'מתחילים בחינם. אפשר לשדרג בכל רגע, הקישור והנתונים נשמרים.' : 'התשלום מתבצע רק כשמפעילים את הקמפיין, ובינתיים הוא נפתח במסלול החינמי. בלי חידוש אוטומטי.'}</p>
-                  </fieldset>
-                  <fieldset className="wz__fs">
-                    <legend>משך הפעילות</legend>
-                    <Seg label="משך" value={String(d.durationHours)} onChange={(v) => set('durationHours', Number(v))} items={durations.map((h) => ({ id: String(h), label: hoursLabel(h) }))} />
-                    <p className="ui-field__hint" style={{ marginTop: 8 }}>הספירה מתחילה בהפעלה הראשונה, לא עכשיו.</p>
-                  </fieldset>
-                  <div className="wz__sum">
-                    <p className="wz__sumh">סיכום</p>
-                    <dl>
-                      <div><dt>קמפיין</dt><dd>{d.name || '—'}</dd></div>
-                      <div><dt>תבנית</dt><dd>{TEMPLATE_LABEL[d.template]}</dd></div>
-                      <div><dt>משימות</dt><dd>{d.kinds.map((k) => TASK_LABEL[k]).join(', ')}</dd></div>
-                      <div><dt>יעד</dt><dd>{d.goalOn ? `${d.goalTarget.toLocaleString('he-IL')} ${d.goalLabel}` : 'בלי יעד'}</dd></div>
-                      <div><dt>תחרות</dt><dd>{needGroups ? named.map((g) => g.name).join(' · ') : d.competition === 'personal' ? 'אישית' : 'בלי תחרות'}</dd></div>
-                      <div><dt>חבילה</dt><dd>{plan.name} · עד {plan.participants} משתתפים</dd></div>
-                    </dl>
-                  </div>
-                </div>
-              )}
-
               <div className="wz__foot">
-                {step < 4 ? (
-                  <Btn size="lg" block disabled={!ok} onClick={() => setStep(step + 1)}>המשך <ArrowLeft /></Btn>
-                ) : (
-                  <Btn size="lg" block busy={busy} onClick={create}>פתיחת הקמפיין <ArrowLeft /></Btn>
-                )}
-                <button type="button" className="wz__pvbtn" onClick={() => setPreview(true)}><Eye size={17} /> תצוגה מקדימה</button>
+                {step === 5 && <Btn size="lg" block busy={busy} disabled={!ok} onClick={create}>פתיחת הקמפיין <ArrowLeft /></Btn>}
               </div>
             </section>
-            <aside className="wz__side" aria-label="תצוגה מקדימה חיה">
-              <p className="wz__sideh">כך זה ייראה למשתתפים</p>
-              <CampaignPreview c={previewData} />
-            </aside>
-            <Modal open={preview} onClose={() => setPreview(false)} title="כך זה ייראה למשתתפים" width={380}>
-              <CampaignPreview c={previewData} />
-            </Modal>
           </>
         )}
 
         {created && <Success id={created.id} initialSlug={created.slug} name={d.name} plan={d.plan} />}
       </main>
+    </div>
+  )
+}
+
+function Pick({ items, value, onPick }: { items: { k: string; e: string; t: string; s: string }[]; value?: string; onPick: (k: string) => void }) {
+  return (
+    <div className="wz__presets">
+      {items.map((p) => (
+        <button key={p.k} type="button" className="wz__preset" aria-pressed={value === p.k} onClick={() => onPick(p.k)}>
+          <span className="wz__pemoji" aria-hidden="true">{p.e}</span>
+          <span className="ui-opt__text"><b>{p.t}</b><small>{p.s}</small></span>
+          <span className="ui-opt__tick">{value === p.k && <Check strokeWidth={3.4} />}</span>
+        </button>
+      ))}
     </div>
   )
 }

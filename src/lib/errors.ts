@@ -1,0 +1,33 @@
+/** One place that turns API errors into honest Hebrew messages. Never claims success, never shows codes or tokens. */
+import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../api/contracts'
+
+const REJECTED: Record<string, string> = {
+  EMAIL_NOT_VERIFIED: 'צריך לאמת את כתובת המייל לפני הפעלת הקמפיין. שלחנו אליכם קישור אימות.',
+  INVALID_LOGIN: 'המייל או הסיסמה לא נכונים.',
+  SLUG_TAKEN: 'הכתובת הזאת כבר תפוסה. בחרו כתובת אחרת.',
+  SLUG_LOCKED: 'אי אפשר לשנות את הכתובת אחרי שהקמפיין יצא לדרך.',
+  CAPACITY_FULL: 'הקמפיין מלא. אפשר לבקש מהמארגנים להרחיב את המסלול.',
+  DAILY_LIMIT_REACHED: 'הגעתם למכסה היומית של המשימה הזאת. מחר אפשר שוב!',
+  CAMPAIGN_NOT_ACTIVE: 'הקמפיין לא פעיל כרגע, אז אי אפשר לדווח.',
+  CAMPAIGN_NOT_JOINABLE: 'אי אפשר להצטרף לקמפיין הזה כרגע.',
+  CHALLENGE_REQUIRED: 'צריך לסמן את בדיקת האבטחה הקצרה לפני ההצטרפות.',
+  IDEMPOTENCY_CONFLICT: 'הפעולה כבר נשלחה עם פרטים אחרים. רעננו את העמוד ובדקו את המצב.',
+  REPORT_UNCONFIRMED: 'יש דיווח שעוד לא אושר שנקלט. סיימו אותו לפני מעבר פרופיל.',
+}
+const UNAVAILABLE: Record<string, string> = {
+  CHECKOUT_NOT_ACCEPTED: 'התשלום המקוון עוד לא פתוח. אפשר להתחיל במסלול החינמי, או לפנות אלינו לשדרוג.',
+  PAID_ACTIVATION_NOT_ACCEPTED: 'הפעלה במסלול בתשלום עוד לא פתוחה. אפשר להפעיל במסלול החינמי.',
+  ENROLLMENT_NOT_CONFIGURED: 'ההצטרפות לקמפיין עוד לא פתוחה בשרת הזה.',
+  FEATURE_NOT_IN_SERVER: 'האפשרות הזאת עוד לא זמינה בקמפיינים אמיתיים.',
+  FEATURE_NOT_ACCEPTED: 'האפשרות הזאת עוד בבדיקה ולא פתוחה.',
+  SNAPSHOT_UNAVAILABLE: 'הנתונים הציבוריים יתעדכנו בעוד כמה דקות.',
+}
+
+export function errorText(e: unknown): string {
+  if (e instanceof UncertainError) return 'לא בטוח שהפעולה נקלטה. בדקו את החיבור ונסו שוב. זה בטוח: היא לא תיספר פעמיים.'
+  if (e instanceof NetworkError) return 'אין חיבור לשרת כרגע. נסו שוב בעוד רגע.'
+  if (e instanceof ForbiddenError) return 'אין הרשאה לפעולה הזאת. אולי צריך להתחבר מחדש.'
+  if (e instanceof UnavailableError) return e.code.startsWith('FIELD_NOT_CONNECTED') ? 'חלק מהשינויים עוד לא נשמרים בקמפיין אמיתי, ולכן לא שמרנו כלום. שנו רק את השדות הנתמכים.' : UNAVAILABLE[e.code] ?? 'האפשרות הזאת עוד לא זמינה.'
+  if (e instanceof RejectedError) return REJECTED[e.code] ?? 'הפעולה לא אושרה. בדקו את הפרטים ונסו שוב.'
+  return 'משהו השתבש. נסו שוב.'
+}

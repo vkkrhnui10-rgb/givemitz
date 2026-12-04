@@ -22,7 +22,11 @@ export default defineConfig({
   plugins: [react(), ...(PUBLIC_FONT ? [publicFont()] : [])],
   publicDir: PUBLIC_FONT ? false : 'public',
   resolve: {
-    alias: PUBLIC_FONT ? [{ find: /^\.\/styles\/fonts\.css$/, replacement: fileURLToPath(new URL('./src/styles/fonts-public.css', import.meta.url)) }] : [],
+    alias: [
+      // Vendored backend integration (R37+), synced by scripts/sync-integration.mjs. Never edited by hand.
+      { find: /^gm\//, replacement: fileURLToPath(new URL('./src/vendor/gm/', import.meta.url)) },
+      ...(PUBLIC_FONT ? [{ find: /^\.\/styles\/fonts\.css$/, replacement: fileURLToPath(new URL('./src/styles/fonts-public.css', import.meta.url)) }] : []),
+    ],
   },
   build: { outDir: PUBLIC_FONT ? 'dist-public' : 'dist' },
 })

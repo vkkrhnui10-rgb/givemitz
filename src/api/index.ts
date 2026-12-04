@@ -1,6 +1,71 @@
+/**
+ * The ONE entry point screens use. Mode is a deployment fact, never a user/localStorage choice:
+ * - no live config  → the demo adapter (everything flagged demo, local only)
+ * - live config     → the live adapter (loaded on demand); the marked example campaign (`demo`) stays on
+ *                     the demo adapter, every other campaign is live and never falls back to demo data.
+ */
+import { LIVE, type LiveConfig } from '../config/live'
 import { demoAdapter } from './demoAdapter'
 import type { GiveMitzApi } from './contracts'
 
-/** Swap for the Supabase adapter when the backend exists. Screens import only `api`. */
-export const api: GiveMitzApi = demoAdapter
+const DEMO_ID = 'demo'
+type Live = GiveMitzApi
+
+/** Same facts the live adapter reports, known synchronously from the deployment config. */
+export const liveCapabilities = (cfg: LiveConfig): GiveMitzApi['capabilities'] => ({ enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: false, featureToggles: true })
+
+function routed(cfg: LiveConfig): GiveMitzApi {
+  const ready: Promise<Live> = import('./live/boot').then((m) => m.boot(cfg))
+  const pick = async (id: string): Promise<GiveMitzApi> => (id === DEMO_ID ? demoAdapter : ready)
+  return {
+    mode: 'live',
+    signUpFirst: true,
+    capabilities: liveCapabilities(cfg),
+    auth: {
+      current: async () => (await ready).auth.current(),
+      signInWithGoogle: async (to) => (await ready).auth.signInWithGoogle(to),
+      signInWithEmail: async (e, p) => (await ready).auth.signInWithEmail(e, p),
+      signUpWithEmail: async (e, p) => (await ready).auth.signUpWithEmail!(e, p),
+      signOut: async () => (await ready).auth.signOut(),
+    },
+    campaigns: {
+      list: async () => (await ready).campaigns.list(),
+      get: async (id) => (await pick(id)).campaigns.get(id),
+      bySlug: async (slug) => (await pick(slug)).campaigns.bySlug(slug),
+      slugAvailable: async (slug, except) => (await ready).campaigns.slugAvailable(slug, except),
+      create: async (input) => (await ready).campaigns.create(input),
+      update: async (id, patch) => (await pick(id)).campaigns.update(id, patch),
+      setState: async (id, st) => (await pick(id)).campaigns.setState(id, st),
+    },
+    snapshot: async (id) => (await pick(id)).snapshot(id),
+    watchPublic: (slug, listener) => {
+      if (slug === DEMO_ID) return demoAdapter.watchPublic(slug, listener)
+      let stop: (() => void) | null = null, gone = false
+      listener({ status: 'loading' })
+      ready.then((a) => { if (!gone) stop = a.watchPublic(slug, listener) }, () => { if (!gone) listener({ status: 'unavailable', code: 'TEMPORARY' }) })
+      return () => { gone = true; stop?.() }
+    },
+    reports: {
+      submit: async (r) => (await pick(r.campaignId)).reports.submit(r),
+      forProfile: async (cid, pid) => (await pick(cid)).reports.forProfile(cid, pid),
+      list: async (cid) => (await pick(cid)).reports.list(cid),
+      decide: async (cid, ids, d, reason) => (await pick(cid)).reports.decide(cid, ids, d, reason),
+    },
+    participants: async (cid) => (await pick(cid)).participants(cid),
+    profiles: {
+      register: async (cid, p, o) => (await pick(cid)).profiles.register(cid, p, o),
+      restore: async (cid, code) => (await pick(cid)).profiles.restore(cid, code),
+      assign: async (cid, pid, gid) => (await pick(cid)).profiles.assign(cid, pid, gid),
+    },
+    features: { list: async (cid) => (await pick(cid)).features.list(cid), set: async (cid, f, on) => (await pick(cid)).features.set(cid, f, on) },
+    billing: { checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o) },
+  }
+}
+
+/** Screens import only `api`. */
+export const api: GiveMitzApi = LIVE ? routed(LIVE) : demoAdapter
+/** True when this build talks to a real backend. The example campaign is still marked demo. */
+export const isLiveBuild = !!LIVE
+/** Per-campaign capability facts (the example campaign is demo even in a live build). */
+export const capsFor = (campaignId?: string) => (campaignId === DEMO_ID || !LIVE ? demoAdapter.capabilities : api.capabilities)
 export * from './contracts'

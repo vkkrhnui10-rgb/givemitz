@@ -1,0 +1,276 @@
+/**
+ * Contract tests: web live adapter ↔ vendored R37 integration runtime, with a mocked transport.
+ * This is NOT database, Edge, Turnstile or browser acceptance. It proves the web side keeps the contracts:
+ * idempotent create, enrollment key handling, report UUID retry, honest unavailability, no demo fallback.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readLiveConfig } from '../src/config/live'
+import { liveCapabilities } from '../src/api'
+import { createLiveAdapter, mapError } from '../src/api/live/liveAdapter'
+import { canonical, draftFromInput, fromSnapshotV2, templateFromServer, taskFromMission } from '../src/api/live/mappers'
+import { jwtSessionId } from '../src/api/live/session'
+import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, type CampaignInput } from '../src/api/contracts'
+
+const URL_ = 'https://abcdefghijklmnop.supabase.co/'
+const KEY = 'sb_publishable_test_key_123'
+const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const USER = U(1), SESSION = U(2), CAMPAIGN = U(10), RUN = U(11), MISSION = U(12), PROFILE = U(13)
+const TOKEN = 'a'.repeat(64)
+
+class MemStorage implements Storage {
+  m = new Map<string, string>()
+  get length() { return this.m.size }
+  clear() { this.m.clear() }
+  getItem(k: string) { return this.m.get(k) ?? null }
+  key(i: number) { return [...this.m.keys()][i] ?? null }
+  removeItem(k: string) { this.m.delete(k) }
+  setItem(k: string, v: string) { this.m.set(k, String(v)) }
+}
+
+type Handler = (body: Record<string, any>, url: string, init: RequestInit) => Response | Promise<Response>
+function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean } = {}) {
+  const calls: { url: string; body: Record<string, any> | null; headers: Record<string, string> }[] = []
+  const fetchImpl = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = String(input)
+    const body = init.body ? JSON.parse(String(init.body)) : null
+    calls.push({ url, body, headers: Object.fromEntries(new Headers(init.headers).entries()) })
+    const key = body?.action ?? (url.includes('/storage/v1/object/public/') ? 'snapshot' : 'unknown')
+    const h = handlers[key]
+    if (!h) return new Response(JSON.stringify({ error: 'unexpected ' + key }), { status: 400 })
+    return h(body ?? {}, url, init)
+  }) as unknown as typeof fetch
+  let session: any = { userId: USER, sessionId: SESSION, accessToken: 'header.payload.sig', email: 'a@b.co', emailVerified: true, name: 'מנהלת' }
+  const local = new MemStorage(), tab = new MemStorage()
+  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null }, {
+    fetchImpl, local, tab,
+    session: { read: async () => session, signInWithGoogle: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn() } as any,
+  })
+  return { api, calls, local, tab, setSession: (s: any) => { session = s } }
+}
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
+const record = (over: Record<string, unknown> = {}) => ({ id: CAMPAIGN, slug: 'tribes-war-2026', name: 'מלחמת השבטים', status: 'DRAFT', org_kind: 'youth', plan_code: 'free', goal_unit: 'נקודות', goal_amount: 5000, competition: 'group', theme_key: 'branch', description: '', name_privacy: 'hidden', version: 3, created_at: '2026-12-01T10:00:00Z', duration_hours: 72, groups: [{ id: U(20), name: 'אש', color: 'spark' }, { id: U(21), name: 'מים', color: 'sky' }], entitlement: { plan_code: 'free', participant_limit: 10, starts_at: null, ends_at: null, run_id: RUN, run_status: 'ACTIVE' }, ...over })
+const catalog = { catalog: { campaign_id: CAMPAIGN, editable: true, missions: [{ id: MISSION, title: 'פרק תהילים', points_per_step: 5, verify_mode: 'MANUAL', is_active: true, version: 2, task_kind: 'tehillim', repeat_mode: 'DAILY', daily_limit: 10, is_special: false, description: '' }] } }
+const input = (over: Partial<CampaignInput> = {}): CampaignInput => ({
+  slug: 'tribes-war-2026', name: 'מלחמת השבטים', orgKind: 'youth', template: 'goodday', description: 'יום אחד', taskKinds: ['good-deed'], competition: 'group',
+  groups: [{ id: 'g1', name: 'אש', color: 'spark' }, { id: 'g2', name: 'מים', color: 'sky' }], startsAt: new Date().toISOString(), durationHours: 24, plan: 'free',
+  goal: { label: 'מעשים טובים', target: 5000 },
+  tasks: [{ id: 't1', kind: 'good-deed', title: 'מילה טובה', points: 5, repeat: 'unlimited', approval: 'auto', active: true }, { id: 't2', kind: 'volunteer', title: 'כבוי', points: 1, repeat: 'once', approval: 'manual', active: false }],
+  ...over,
+})
+
+describe('deployment config', () => {
+  it('accepts only an https *.supabase.co origin with a publishable key', () => {
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY })?.projectUrl).toBe(URL_)
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: 'sb_secret_x' })).toBeNull()
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: 'http://x.supabase.co', VITE_GM_PUBLISHABLE_KEY: KEY })).toBeNull()
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: 'https://evil.example/', VITE_GM_PUBLISHABLE_KEY: KEY })).toBeNull()
+    expect(readLiveConfig({})).toBeNull()
+  })
+  it('the synchronous capability facts match the adapter (no drift between the two)', () => {
+    for (const turnstile of [true, false]) {
+      const h = harness({}, { turnstile })
+      expect(liveCapabilities({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: turnstile ? '0x4AAAAAAAtestsitekey' : null, publicOrigin: null })).toEqual(h.api.capabilities)
+    }
+  })
+  it('reads the session id from the JWT claim, not a fresh UUID', () => {
+    const payload = btoa(JSON.stringify({ session_id: SESSION, sub: USER })).replace(/=+$/, '')
+    expect(jwtSessionId(`h.${payload}.s`)).toBe(SESSION)
+    expect(jwtSessionId('garbage')).toBeNull()
+  })
+})
+
+describe('mappers', () => {
+  it('maps legacy themes and keeps unknown ones safe', () => {
+    expect(templateFromServer('midnight')).toBe('night')
+    expect(templateFromServer('goodday')).toBe('goodday')
+    expect(templateFromServer('<script>')).toBe('branch')
+  })
+  it('treats only an explicit AUTO_TRUSTED mission as automatic', () => {
+    expect(taskFromMission({ id: MISSION, verify_mode: 'MANUAL' }).approval).toBe('manual')
+    expect(taskFromMission({ id: MISSION }).approval).toBe('manual')
+    expect(taskFromMission({ id: MISSION, verify_mode: 'AUTO_TRUSTED' }).approval).toBe('auto')
+  })
+  it('builds the R35 draft: MANUAL review, active tasks only, groups only for group competition', () => {
+    const d = draftFromInput(input())
+    expect(d.tasks).toHaveLength(1)
+    expect(d.tasks[0].approval).toBe('MANUAL')
+    expect(d.groups).toHaveLength(2)
+    expect(d.duration_hours).toBe(24)
+    expect(d.start_mode).toBe('now')
+    expect(draftFromInput(input({ competition: 'none' })).groups).toHaveLength(0)
+    expect(canonical({ b: 1, a: [2, { d: 1, c: 2 }] })).toBe('{"a":[2,{"c":2,"d":1}],"b":1}')
+  })
+  it('maps the public snapshot without inventing private fields', () => {
+    const v = fromSnapshotV2(snap())
+    expect(v.campaign.source).toBe('public')
+    expect(v.campaign.entitlement.maxParticipants).toBe(0)
+    expect(v.campaign.state).toBe('active')
+    expect(v.snapshot.goalValue).toBe(42)
+    expect(v.snapshot.feed[0].name).toBe('משתתף/ת')
+    expect(v.features.find((f) => f.id === 'raffle-tickets')?.legalApproved).toBe(false)
+    expect(v.features.find((f) => f.id === 'bonus')?.enabled).toBe(false)
+  })
+})
+
+function snap(over: Record<string, unknown> = {}) {
+  return { version: 2, slug: 'tribes-war-2026', generated_at: new Date(Date.now() - 30_000).toISOString(), campaign: { id: CAMPAIGN, name: 'מלחמת השבטים', status: 'RUNNING', theme_key: 'goodday', starts_at: new Date(Date.now() - 3600_000).toISOString(), end_at: new Date(Date.now() + 20 * 3600_000).toISOString(), goal: 5000, goal_unit: 'מעשים', name_privacy: 'hidden' }, totals: { participants: 7, points: 120, approved_reports: 30, goal_impact: 42 }, groups: [{ id: U(20), name: 'אש', color: 'spark', points: 80 }], missions: [{ id: MISSION, title: 'פרק', task_kind: 'tehillim', repeat_mode: 'daily', daily_limit: 10, verify_mode: 'MANUAL' }], feed: [{ mission: 'פרק', points: 5, group_id: U(20), minute: new Date(Date.now() - 300_000).toISOString() }], people: [], modules: { goal_progress: true, group_leaderboard: true, raffle_tickets: false }, ...over }
+}
+
+describe('manager journey', () => {
+  let h: ReturnType<typeof harness>
+  beforeEach(() => {
+    h = harness({
+      'get-admin-campaign': () => json({ campaign: record() }),
+      'admin-mission-catalog': () => json(catalog),
+      'list-my-campaigns': () => json({ campaigns: [record()] }),
+    })
+  })
+  it('lists owned campaigns through the account scope with bearer + publishable key', async () => {
+    const list = await h.api.campaigns.list()
+    expect(list[0]).toMatchObject({ id: CAMPAIGN, state: 'draft', demo: false, source: 'owner' })
+    const call = h.calls[0]
+    expect(call.url).toBe(`${URL_}functions/v1/campaign-api`)
+    expect(call.headers.authorization).toBe('Bearer header.payload.sig')
+    expect(call.headers.apikey).toBe(KEY)
+  })
+  it('create: an uncertain answer keeps ONE intent; the identical retry reuses id and draft; success clears it', async () => {
+    let attempt = 0
+    const ids: string[] = []
+    const drafts: string[] = []
+    h = harness({
+      'create-campaign': (b) => { ids.push(b.client_request_id); drafts.push(canonical(b.draft)); attempt++; if (attempt === 1) throw new TypeError('network'); return json({ campaign_id: CAMPAIGN, status: 'DRAFT', replayed: true }) },
+      'admin-set-slug': () => json({ campaign: { id: CAMPAIGN, slug: 'tribes-war-2026', unchanged: true } }),
+      'get-admin-campaign': () => json({ campaign: record() }),
+      'admin-mission-catalog': () => json(catalog),
+    })
+    await expect(h.api.campaigns.create(input())).rejects.toBeInstanceOf(UncertainError)
+    const c = await h.api.campaigns.create(input())
+    expect(c.id).toBe(CAMPAIGN)
+    expect(ids[0]).toBe(ids[1])
+    expect(drafts[0]).toBe(drafts[1])
+    expect(JSON.parse(h.tab.getItem('gm:live:create:v1')!)).toEqual({})
+    await h.api.campaigns.create(input({ name: 'קמפיין אחר' })).catch(() => {})
+    expect(ids[2]).not.toBe(ids[0])
+  })
+  it('update refuses fields the server cannot store BEFORE writing anything', async () => {
+    await h.api.campaigns.get(CAMPAIGN)
+    const before = h.calls.length
+    await expect(h.api.campaigns.update(CAMPAIGN, { announcement: 'חדש', name: 'שם חדש' })).rejects.toBeInstanceOf(UnavailableError)
+    expect(h.calls.length).toBe(before)
+  })
+  it('update sends expected_version and saves only changed missions with their versions', async () => {
+    const saved: any[] = []
+    h = harness({
+      'get-admin-campaign': () => json({ campaign: record() }),
+      'admin-mission-catalog': () => json(catalog),
+      'admin-update-campaign': (b) => { saved.push(b); return json({ campaign: record({ version: 4 }) }) },
+      'admin-save-draft-mission': (b) => { saved.push(b); return json({ mission: { mission_id: b.mission_id, version: 3 } }) },
+    })
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    await h.api.campaigns.update(CAMPAIGN, { name: 'שם חדש', tasks: [{ ...c.tasks[0], points: 7 }, { id: 'new1', kind: 'good-deed', title: 'חדשה', points: 3, repeat: 'unlimited', approval: 'manual', active: true }] })
+    expect(saved[0]).toMatchObject({ action: 'admin-update-campaign', expected_version: 3, patch: { name: 'שם חדש' }, campaign_id: CAMPAIGN })
+    expect(saved[1]).toMatchObject({ action: 'admin-save-draft-mission', mission_id: MISSION, expected_version: 2, spec: { points_per_step: 7 } })
+    expect(saved[1].spec.verify_mode).toBeUndefined()
+    expect(saved[2]).toMatchObject({ expected_version: 0, spec: { verify_mode: 'MANUAL', task_kind: 'good-deed', activity_key: 'kindness' } })
+    expect(saved[2].mission_id).toMatch(/^[0-9a-f-]{36}$/)
+  })
+  it('paid activation and checkout are honestly unavailable, never a fake success', async () => {
+    h = harness({ 'get-admin-campaign': () => json({ campaign: record({ plan_code: 'regular' }) }), 'admin-mission-catalog': () => json(catalog) })
+    await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(UnavailableError)
+    await expect(h.api.billing.checkout(CAMPAIGN, 'regular')).rejects.toBeInstanceOf(UnavailableError)
+  })
+  it('free activation maps the server email rule to a clear refusal', async () => {
+    h = harness({ 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog), 'activate-free': () => json({ error: 'Email verification required', code: 'EMAIL_NOT_VERIFIED' }, 403) })
+    await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(ForbiddenError)
+  })
+  it('a different signed-in session closes the previous account scope', async () => {
+    await h.api.campaigns.list()
+    h.setSession({ userId: U(3), sessionId: U(4), accessToken: 'other.tok.en', email: '', emailVerified: true, name: '' })
+    h.api.notifySession({ userId: U(3), sessionId: U(4) } as any)
+    await h.api.campaigns.list()
+    expect(h.calls.at(-1)!.headers.authorization).toBe('Bearer other.tok.en')
+  })
+  it('signed out: owner calls are forbidden, not demo', async () => {
+    h.setSession(null)
+    await expect(h.api.campaigns.list()).rejects.toBeInstanceOf(ForbiddenError)
+  })
+})
+
+describe('participant journey', () => {
+  it('join is unavailable without a Turnstile site key', async () => {
+    const h = harness({}, { turnstile: false })
+    await expect(h.api.profiles.register(CAMPAIGN, { id: 'x', name: 'נועה', color: 'spark', restoreCode: '' }, { challenge: 't' })).rejects.toBeInstanceOf(UnavailableError)
+    expect(h.api.capabilities.enrollment).toBe(false)
+  })
+  it('enrollment: uncertain → same 64-hex key on explicit retry with a FRESH challenge; success stores credentials, clears the key', async () => {
+    const keys: string[] = [], challenges: string[] = []
+    let n = 0
+    const h = harness({
+      snapshot: () => json(snap()),
+      'public-get': () => json({ campaign_id: CAMPAIGN, run: { id: RUN } }),
+      'enroll-participant': (b) => { keys.push(b.enrollment_key); challenges.push(b.challenge); if (++n === 1) return json({ error: 'x' }, 503); return json({ profile_id: PROFILE, device_token: TOKEN, run_id: RUN, recovery_key: `${PROFILE}.${'b'.repeat(64)}`, replayed: true }, 201) },
+    })
+    await h.api.campaigns.bySlug('tribes-war-2026')
+    const p = { id: 'x', name: 'נועה', color: 'spark' as const, restoreCode: '' }
+    await expect(h.api.profiles.register(CAMPAIGN, p, { challenge: 'c1' })).rejects.toBeInstanceOf(UncertainError)
+    const made = await h.api.profiles.register(CAMPAIGN, p, { challenge: 'c2' })
+    expect(keys[0]).toMatch(/^[0-9a-f]{64}$/)
+    expect(keys[1]).toBe(keys[0])
+    expect(challenges).toEqual(['c1', 'c2'])
+    expect(made.id).toBe(PROFILE)
+    expect(h.tab.getItem(`gm:live:enroll:v1:${CAMPAIGN}`)).toBeNull()
+    expect(h.local.getItem(`gm:live:cred:v1:${CAMPAIGN}`)).toContain(TOKEN)
+    expect(h.calls.every((c) => !c.url.includes(keys[0]) && !c.url.includes(TOKEN))).toBe(true)
+  })
+  it('report: accepted is "pending" (not points); an uncertain flush keeps the same UUID for the explicit retry', async () => {
+    const sent: string[] = []
+    let n = 0
+    const h = harness({
+      'submit-report-batch': (b) => { const id = b.reports[0].client_request_id; sent.push(id); if (++n === 1) return json({ error: 'busy' }, 503); return json({ results: [{ client_request_id: id, status: 'accepted', submission_id: U(30) }] }) },
+    })
+    h.local.setItem(`gm:live:cred:v1:${CAMPAIGN}`, JSON.stringify({ v: 1, profiles: [{ profileId: PROFILE, runId: RUN, deviceToken: TOKEN, recoveryKey: 'k', name: 'נועה', color: 'spark' }], activeId: PROFILE }))
+    const rid = crypto.randomUUID()
+    const r = { id: rid, campaignId: CAMPAIGN, taskId: MISSION, profileId: PROFILE, profileName: 'נועה', createdAt: Date.now(), points: 5 }
+    await expect(h.api.reports.submit(r)).rejects.toBeInstanceOf(UncertainError)
+    const ok = await h.api.reports.submit(r)
+    expect(ok.status).toBe('pending')
+    expect(sent).toEqual([rid, rid])
+  })
+  it('report with an unknown profile on this device is forbidden', async () => {
+    const h = harness({})
+    await expect(h.api.reports.submit({ id: crypto.randomUUID(), campaignId: CAMPAIGN, taskId: MISSION, profileId: PROFILE, profileName: 'x', createdAt: 0, points: 0 })).rejects.toBeInstanceOf(ForbiddenError)
+  })
+  it('recovery replaces both secrets with the rotated ones from the server', async () => {
+    const h = harness({ 'recover-profile': () => json({ profile_id: PROFILE, run_id: RUN, alias: 'נועה', device_token: 'c'.repeat(64), recovery_key: `${PROFILE}.${'d'.repeat(64)}` }) })
+    const p = await h.api.profiles.restore(CAMPAIGN, `${PROFILE}.${'e'.repeat(64)}`)
+    expect(p?.restoreCode).toBe(`${PROFILE}.${'d'.repeat(64)}`)
+    expect(h.local.getItem(`gm:live:cred:v1:${CAMPAIGN}`)).toContain('c'.repeat(64))
+  })
+})
+
+describe('public page', () => {
+  it('reads ONE shared CDN object per slug and never the DB projection', async () => {
+    const h = harness({ snapshot: () => json(snap()) })
+    const states: string[] = []
+    await new Promise<void>((resolve) => { const stop = h.api.watchPublic('tribes-war-2026', (v) => { states.push(v.status); if (v.status === 'ready') { stop(); resolve() } }) })
+    expect(states).toEqual(['loading', 'ready'])
+    expect(h.calls).toHaveLength(1)
+    expect(h.calls[0].url).toBe(`${URL_}storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/tribes-war-2026.json`)
+  })
+  it('a removed or stale snapshot is "unavailable", never old data and never demo', async () => {
+    const h = harness({ snapshot: () => json(snap({ generated_at: new Date(Date.now() - 3 * 3600_000).toISOString() })) })
+    const c = await h.api.campaigns.bySlug('tribes-war-2026').catch((e) => e)
+    expect(c).toBeInstanceOf(NetworkError)
+    const gone = harness({ snapshot: () => new Response('', { status: 404 }) })
+    expect(await gone.api.campaigns.bySlug('tribes-war-2026')).toBeNull()
+  })
+})
+
+describe('error mapping', () => {
+  it('a failed write is uncertain, a failed read is a network error', () => {
+    expect(mapError(new TypeError('x'), 'write')).toBeInstanceOf(UncertainError)
+    expect(mapError(new TypeError('x'), 'read')).toBeInstanceOf(NetworkError)
+    expect(mapError({ status: 409, code: 'SLUG_TAKEN' }, 'write')).toBeInstanceOf(RejectedError)
+    expect(mapError({ code: 'FEATURE_NOT_ACCEPTED' }, 'read')).toBeInstanceOf(UnavailableError)
+  })
+})

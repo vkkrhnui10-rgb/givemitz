@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, Bell, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users } from 'lucide-react'
 import { api } from '../../api'
+import { errorText } from '../../lib/errors'
 import type { Campaign } from '../../domain/app'
 import { STATE_LABEL } from '../../domain/app'
 import { planById } from '../../config/plans'
@@ -63,7 +64,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
 
   const setC = (x: Campaign) => camp.set(x)
   const save: DashCtx['save'] = async (patch, msg = 'נשמר') => {
-    try { setC(await api.campaigns.update(c.id, patch)); toast(msg) } catch { toast('השמירה נכשלה. נסו שוב.', 'err') }
+    try { setC(await api.campaigns.update(c.id, patch)); toast(msg) } catch (x) { toast(errorText(x), 'err') }
   }
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   const go = (t: string) => { window.location.hash = link.dashboard(c.id, t === 'overview' ? undefined : t) }
@@ -73,7 +74,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   const hl = hoursLeft(c)
   const participants = Math.max(people.data?.length ?? 0, isExample(c) ? snap.data?.participants ?? 0 : 0)
   const max = c.entitlement.maxParticipants
-  const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active')); toast('הקמפיין פעיל! 🎉') } finally { setBusy(false); setConfirmGo(false) } }
+  const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active')); toast('הקמפיין פעיל! 🎉') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false); setConfirmGo(false) } }
 
   return (
     <Ctx.Provider value={ctx}>

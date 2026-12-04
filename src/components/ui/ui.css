@@ -47,3 +47,7 @@
 }
 .demo-badge__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
 @keyframes blink { 50% { opacity: .25; } }
+
+/* very narrow phones: long button labels must never push the page sideways */
+@media (max-width: 359px) { .btn--lg { padding-inline: 18px 14px; font-size: 16.5px; } }
+.btn { max-width: 100%; }

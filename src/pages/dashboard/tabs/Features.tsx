@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
+import { errorText } from '../../../lib/errors'
 import type { FeatureId, FeatureState } from '../../../domain/app'
 import { Badge, Banner, Skel, Toggle, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
@@ -40,10 +41,11 @@ export function FeaturesTab() {
   const set = async (id: FeatureId, v: boolean) => {
     setBusy(id)
     setList((l) => l!.map((f) => (f.id === id ? { ...f, enabled: v } : f)))
-    const f = await api.features.set(c.id, id, v)
-    setList((l) => l!.map((x) => (x.id === id ? f : x)))
-    setBusy(null)
-    toast(f.enabled ? `${META[id].t} הופעל` : `${META[id].t} כובה`, 'info')
+    try {
+      const f = await api.features.set(c.id, id, v)
+      setList((l) => l!.map((x) => (x.id === id ? f : x)))
+      toast(f.enabled ? `${META[id].t} הופעל` : `${META[id].t} כובה`, 'info')
+    } catch (x) { toast(errorText(x), 'err') } finally { setBusy(null) }
   }
   const on = list?.filter((f) => f.enabled).length ?? 0
 

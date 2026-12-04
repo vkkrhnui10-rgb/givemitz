@@ -1,0 +1,383 @@
+/**
+ * LIVE ADAPTER: implements the UI contract on top of the R37 integration runtime (createProductRuntime).
+ * One auth source (Supabase Auth), one scoring engine (server ledger), one report path (runtime participant queue),
+ * one public read path (shared CDN snapshot). Nothing here computes points, permissions or winners.
+ * Anything not connected or not accepted for this deployment throws UnavailableError. It never falls back to demo data.
+ */
+import { createProductRuntime, type AccountScope, type CampaignScope, type ParticipantScope, type ProductRuntime } from 'gm/integration/product-runtime.mjs'
+import { snapshotFinishState } from 'gm/integration/public-snapshot-client.mjs'
+import { createReportTransport } from 'gm/integration/report-batch-client.mjs'
+import type { LiveConfig } from '../../config/live'
+import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Task } from '../../domain/app'
+import { COLORS } from '../../domain/app'
+import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView } from '../contracts'
+import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
+import * as creds from './credentials'
+import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, taskFromMission } from './mappers'
+import type { LiveSession, VerifiedSession } from './session'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
+const KIND_UNIT: Record<string, string> = { tehillim: 'פרקים', torah: 'דקות', volunteer: 'שעות' }
+const CREATE_KEY = 'gm:live:create:v1'
+
+export interface LiveDeps {
+  session: LiveSession
+  fetchImpl?: typeof fetch
+  local?: Storage
+  tab?: Storage
+  /** current verified session at construction; kept fresh by notifySession */
+  now?: () => number
+}
+
+type Kind = 'read' | 'write'
+/** Map transport/runtime failures to UI errors. A failed write is UNCERTAIN, never "failed". */
+export function mapError(e: unknown, kind: Kind): Error {
+  if (e instanceof NetworkError || e instanceof UncertainError || e instanceof RejectedError || e instanceof UnavailableError || e instanceof ForbiddenError) return e
+  const x = e as { code?: string; status?: number; name?: string; message?: string }
+  if (x?.name === 'AbortError' || x?.name === 'TimeoutError' || x instanceof TypeError) return kind === 'write' ? new UncertainError() : new NetworkError()
+  if (x?.code === 'FEATURE_NOT_ACCEPTED') return new UnavailableError('FEATURE_NOT_ACCEPTED')
+  if (x?.code === 'UNAUTHENTICATED' || x?.code === 'SESSION_CHANGED' || x?.status === 401) return new ForbiddenError()
+  if (x?.status === 403) return new ForbiddenError()
+  if (typeof x?.status === 'number' && x.status >= 500) return kind === 'write' ? new UncertainError(x.code ?? 'UNAVAILABLE') : new NetworkError()
+  if (typeof x?.status === 'number' && x.status >= 400) return new RejectedError(x.code ?? 'REJECTED', x.message)
+  if (x?.code === 'SCOPE_CLOSED') return new RejectedError('SCOPE_CLOSED')
+  return kind === 'write' ? new UncertainError() : new NetworkError()
+}
+
+async function sha256(s: string) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } {
+  const fetchImpl = deps.fetchImpl ?? globalThis.fetch.bind(globalThis)
+  const local = deps.local ?? localStorage
+  const tab = deps.tab ?? sessionStorage
+  const runtime: ProductRuntime = createProductRuntime({
+    projectUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, fetchImpl,
+    readSession: async () => { const s = await deps.session.read(); return s && { userId: s.userId, sessionId: s.sessionId, accessToken: s.accessToken } },
+    // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
+    confirmExport: async () => false,
+    acceptedFeatures: {},
+  })
+  const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
+
+  let account: { key: string; scope: AccountScope } | null = null
+  let campaignScope: CampaignScope | null = null
+  let participant: { key: string; scope: ParticipantScope } | null = null
+  const ownerCache = new Map<string, { campaign: Campaign; missionVersions: Map<string, number> }>()
+  const slugOf = new Map<string, string>()
+
+  async function acct(): Promise<AccountScope> {
+    const s = await deps.session.read()
+    if (!s) throw new ForbiddenError()
+    const key = `${s.userId}:${s.sessionId}`
+    if (account?.key !== key) { runtime.resetAccount(); campaignScope = null; account = { key, scope: runtime.openAccount({ userId: s.userId, sessionId: s.sessionId }) } }
+    return account.scope
+  }
+  async function scopeFor(id: string): Promise<CampaignScope> {
+    const a = await acct()
+    if (campaignScope?.campaignId !== id.toLowerCase()) campaignScope = a.openCampaign(id)
+    return campaignScope
+  }
+  async function run<T>(kind: Kind, fn: () => Promise<T>): Promise<T> {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw kind === 'write' ? new UncertainError('OFFLINE') : new NetworkError()
+    try { return await fn() } catch (e) { throw mapError(e, kind) }
+  }
+  const needUuid = (id: string) => { if (!UUID.test(id)) throw new RejectedError('INVALID_ID') }
+
+  async function loadOwner(id: string): Promise<Campaign> {
+    needUuid(id)
+    const sc = await scopeFor(id)
+    const [rec, cat] = await Promise.all([sc.api.campaign('get-admin-campaign'), sc.api.campaign('admin-mission-catalog')])
+    const missions: Record<string, unknown>[] = cat?.catalog?.missions ?? []
+    const c = campaignFromAdmin(rec.campaign, missions)
+    ownerCache.set(c.id, { campaign: c, missionVersions: new Map(missions.map((m) => [String(m.id), Number(m.version)])) })
+    if (c.slug) slugOf.set(c.id, c.slug)
+    return c
+  }
+
+  /** One-shot read of the shared public snapshot (no DB, no cache-busting). */
+  function publicOnce(slug: string): Promise<PublicView> {
+    return new Promise((resolve) => {
+      let stop: (() => void) | null = null, done = false
+      const finish = (v: PublicView) => { if (done) return; done = true; queueMicrotask(() => stop?.()); resolve(v) }
+      stop = watchPublic(slug, (v) => { if (v.status !== 'loading') finish(v) })
+      if (done) stop()
+    })
+  }
+
+  function watchPublic(slug: string, listener: (v: PublicView) => void) {
+    if (!/^[a-z0-9-]{6,100}$/.test(slug)) { listener({ status: 'unavailable', code: 'NOT_AVAILABLE' }); return () => {} }
+    return runtime.subscribePublic(slug, (s) => {
+      if (s.status === 'loading') return listener({ status: 'loading' })
+      if (s.status !== 'ready') return listener({ status: 'unavailable', code: s.code ?? 'TEMPORARY' })
+      const { campaign, snapshot, features } = fromSnapshotV2(s.data)
+      slugOf.set(campaign.id, campaign.slug)
+      const fin = snapshotFinishState(s.data)
+      listener({ status: 'ready', campaign, snapshot, features, generatedAt: snapshot.generatedAt, delayed: fin.delayed, provisional: fin.resultsProvisional })
+    })
+  }
+
+  function participantFor(campaignId: string, p: creds.StoredProfile): ParticipantScope {
+    const key = `${campaignId}:${p.profileId}`
+    if (participant?.key !== key) {
+      // Throws REPORT_UNCONFIRMED if the previous profile still has an unresolved report: the UI must resolve it first.
+      participant = { key, scope: runtime.openParticipant({ campaignId, runId: p.runId, profileId: p.profileId, deviceToken: p.deviceToken }) }
+    }
+    return participant.scope
+  }
+
+  const REPORT_STATUS: Record<string, Report['status']> = { APPROVED: 'approved', REJECTED: 'rejected', PENDING: 'pending' }
+
+  function missionSpec(t: Task, prev?: Task) {
+    const base = { title: t.title.trim().slice(0, 120), description: (t.description ?? '').trim().slice(0, 400), points_per_step: Math.max(0, Math.round(t.points)), repeat_mode: t.repeat, daily_limit: t.repeat === 'daily' ? Math.max(1, Math.min(50, t.dailyLimit ?? 1)) : null, is_special: !!t.special, is_active: t.active, scheduled_from: t.scheduledFrom ? new Date(t.scheduledFrom).toISOString() : null }
+    if (prev) return base
+    return { ...base, task_kind: t.kind, activity_key: KIND_ACTIVITY[t.kind] ?? 'custom', impact_unit: KIND_UNIT[t.kind] ?? 'פעולות', step_size: 1, entries_per_step: 0, verify_mode: 'MANUAL', field_schema: [{ id: 'quantity', type: 'number', required: true }] }
+  }
+
+  const api: GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } = {
+    mode: 'live',
+    signUpFirst: true,
+    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: false, featureToggles: true }, // keep in sync with liveCapabilities()
+    notifySession(s) {
+      const key = s ? `${s.userId}:${s.sessionId}` : null
+      if (account && account.key !== key) { runtime.resetAccount(); account = null; campaignScope = null; ownerCache.clear() }
+    },
+    dispose() { runtime.dispose() },
+
+    auth: {
+      async current(): Promise<Account | null> {
+        const s = await deps.session.read()
+        return s && { id: s.userId, name: s.name, email: s.email, emailVerified: s.emailVerified }
+      },
+      async signInWithGoogle(returnTo) { await deps.session.signInWithGoogle(returnTo && /^#\/[a-z0-9/-]*$/i.test(returnTo) ? returnTo : '#/campaigns'); return new Promise<Account>(() => {}) },
+      async signInWithEmail(email, password) {
+        try {
+          const s = await deps.session.signInWithPassword(email, password)
+          if (!s) throw new RejectedError('EMAIL_NOT_VERIFIED')
+          return { id: s.userId, name: s.name, email: s.email, emailVerified: s.emailVerified }
+        } catch (e) {
+          if (e instanceof RejectedError) throw e
+          const m = (e as { message?: string; code?: string })
+          throw new RejectedError(m.code === 'email_not_confirmed' ? 'EMAIL_NOT_VERIFIED' : m.code === 'invalid_credentials' ? 'INVALID_LOGIN' : 'LOGIN_FAILED', m.message)
+        }
+      },
+      async signUpWithEmail(email, password) {
+        try { const s = await deps.session.signUp(email, password); return s ? { id: s.userId, name: s.name, email: s.email, emailVerified: s.emailVerified } : null }
+        catch (e) { const m = e as { message?: string; code?: string }; throw new RejectedError(m.code ?? 'SIGNUP_FAILED', m.message) }
+      },
+      async signOut() { runtime.resetAccount(); account = null; campaignScope = null; ownerCache.clear(); await deps.session.signOut() },
+    },
+
+    campaigns: {
+      list: () => run('read', async () => {
+        const res = await (await acct()).api.ownedCampaigns()
+        return (res.campaigns ?? []).map((r: Record<string, unknown>) => { const c = campaignFromAdmin(r); if (c.slug) slugOf.set(c.id, c.slug); return c })
+      }),
+      get: (id) => run('read', async () => { try { return await loadOwner(id) } catch (e) { const m = mapError(e, 'read'); if (m instanceof ForbiddenError || m instanceof RejectedError) return null; throw m } }),
+      bySlug: async (slug) => {
+        const v = await publicOnce(slug)
+        if (v.status === 'ready') return v.campaign
+        if (v.status === 'unavailable' && v.code === 'NOT_AVAILABLE') return null
+        throw new NetworkError()
+      },
+      slugAvailable: (slug, exceptId) => run('read', async () => {
+        if (!/^[a-z0-9-]{6,100}$/.test(slug)) return false
+        if (exceptId && slugOf.get(exceptId) === slug) return true
+        const res = await (await acct()).api.campaign('slug-available', { slug })
+        return res?.available === true
+      }),
+      create: (input: CampaignInput) => run('write', async () => {
+        const a = await acct()
+        const draft = draftFromInput(input)
+        const fingerprint = await sha256(canonical(draft))
+        let intents: Record<string, { id: string; at: number }> = {}
+        try { intents = JSON.parse(tab.getItem(CREATE_KEY) ?? '{}') } catch { intents = {} }
+        // Same draft after an uncertain answer = explicit retry with the SAME id. A different draft = a new intent.
+        const prior = intents[fingerprint]
+        const id = prior && Date.now() - prior.at < 3_600_000 ? prior.id : crypto.randomUUID()
+        intents[fingerprint] = { id, at: prior?.at ?? Date.now() }
+        tab.setItem(CREATE_KEY, JSON.stringify(intents))
+        const res = await a.api.campaign('create-campaign', { client_request_id: id, draft })
+        if (!UUID.test(res?.campaign_id ?? '')) throw new UncertainError('INVALID_ACK')
+        delete intents[fingerprint]; tab.setItem(CREATE_KEY, JSON.stringify(intents))
+        if (input.slug && /^[a-z0-9-]{6,100}$/.test(input.slug)) {
+          // Permalink is advisory at creation; a taken slug keeps the server default and is editable in settings.
+          try { await a.api.campaign('admin-set-slug', { campaign_id: res.campaign_id, slug: input.slug }) } catch { /* reported by the settings screen */ }
+        }
+        return loadOwner(res.campaign_id)
+      }),
+      update: (id, patch) => run('write', async () => {
+        needUuid(id)
+        if (!ownerCache.has(id)) await loadOwner(id)
+        const cached = ownerCache.get(id)!
+        const c = cached.campaign
+        const p: Record<string, unknown> = {}
+        const unsupported: string[] = []
+        for (const [k, v] of Object.entries(patch)) {
+          if (v === undefined) continue
+          if (k === 'name') p.name = String(v)
+          else if (k === 'description') p.description = String(v)
+          else if (k === 'template') p.theme_key = v
+          else if (k === 'privacy') p.name_privacy = v
+          else if (k === 'competition') p.competition = v
+          else if (k === 'goal') { const g = v as Campaign['goal']; p.goal_unit = g?.label ?? null; p.goal_amount = g?.target ?? null }
+          else if (k === 'slug' || k === 'tasks') continue
+          else if (JSON.stringify(v) !== JSON.stringify((c as unknown as Record<string, unknown>)[k])) unsupported.push(k)
+        }
+        // Refuse before writing anything: never half-apply a change the server cannot store.
+        if (unsupported.length) throw new UnavailableError('FIELD_NOT_CONNECTED:' + unsupported.join(','))
+        const sc = await scopeFor(id)
+        if (Object.keys(p).length) await sc.api.campaign('admin-update-campaign', { expected_version: c.serverVersion, patch: p })
+        if (patch.slug && patch.slug !== c.slug) {
+          try { await sc.api.campaign('admin-set-slug', { slug: patch.slug }) } catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError ? new RejectedError(m.code) : m }
+        }
+        if (patch.tasks) {
+          const prev = new Map(c.tasks.map((t) => [t.id, t]))
+          const next = patch.tasks
+          for (const t of next) {
+            const old = prev.get(t.id)
+            if (old && JSON.stringify(old) === JSON.stringify(t)) continue
+            const missionId = old && UUID.test(t.id) ? t.id : crypto.randomUUID()
+            await sc.api.campaign('admin-save-draft-mission', { mission_id: missionId, expected_version: old ? cached.missionVersions.get(t.id) ?? 0 : 0, spec: missionSpec(t, old) })
+          }
+          for (const old of c.tasks) {
+            if (!next.some((t) => t.id === old.id) && old.active) await sc.api.campaign('admin-save-draft-mission', { mission_id: old.id, expected_version: cached.missionVersions.get(old.id) ?? 0, spec: { is_active: false } })
+          }
+        }
+        return loadOwner(id)
+      }),
+      setState: (id, state: CampaignState) => run('write', async () => {
+        needUuid(id)
+        const sc = await scopeFor(id)
+        const c = ownerCache.get(id)?.campaign ?? (await loadOwner(id))
+        if (state === 'active') {
+          if (c.entitlement.plan !== 'free') throw new UnavailableError('PAID_ACTIVATION_NOT_ACCEPTED')
+          await sc.api.campaign('activate-free')
+        } else if (state === 'cancelled') await sc.api.campaign('cancel-public-campaign')
+        else throw new UnavailableError('STATE_CHANGE_NOT_SUPPORTED')
+        return loadOwner(id)
+      }),
+    },
+
+    async snapshot(campaignId): Promise<Snapshot> {
+      const c = ownerCache.get(campaignId)?.campaign
+      if (c && (c.state === 'draft' || c.state === 'ready')) {
+        // Nothing is public before launch; zero is the true value, not a placeholder.
+        return { campaignId, generatedAt: Date.now(), participants: 0, approvedPoints: 0, approvedReports: 0, groups: c.groups.map((g) => ({ id: g.id, points: 0 })), people: [], feed: [], demo: false }
+      }
+      const slug = slugOf.get(campaignId) ?? c?.slug
+      if (!slug) throw new UnavailableError('SNAPSHOT_UNAVAILABLE')
+      const v = await publicOnce(slug)
+      if (v.status !== 'ready') throw new UnavailableError(v.status === 'unavailable' ? v.code : 'SNAPSHOT_UNAVAILABLE')
+      return v.snapshot
+    },
+    watchPublic,
+
+    reports: {
+      submit: (r) => run('write', async () => {
+        const p = creds.findProfile(r.campaignId, r.profileId, local)
+        if (!p) throw new ForbiddenError()
+        needUuid(r.id)
+        const s = participantFor(r.campaignId, p)
+        await s.ready()
+        try { s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
+        catch (e) { if ((e as Error).message !== 'DUPLICATE_REQUEST') throw new RejectedError((e as Error).message) }
+        const out = (await s.flush()).find((x) => x.client_request_id.toLowerCase() === r.id.toLowerCase())
+        if (!out || out.status === 'retry') throw new UncertainError(out?.code ?? 'REPORT_UNCONFIRMED')
+        const report: Report = { ...r, status: out.status === 'accepted' ? 'pending' : 'rejected', reason: out.status === 'rejected' ? out.code : undefined }
+        // Terminal and about to be shown: acknowledge so the in-memory queue does not hold it.
+        try { s.acknowledge(r.id) } catch { /* already acknowledged */ }
+        return report
+      }),
+      forProfile: (campaignId, profileId) => run('read', async () => {
+        const p = creds.findProfile(campaignId, profileId, local)
+        if (!p) return []
+        const page = await participantFor(campaignId, p).history({ limit: 30 })
+        return page.reports.map((x: Record<string, unknown>): Report => ({
+          id: String(x.client_request_id), campaignId, taskId: String(x.mission_id), taskTitle: String(x.mission_title ?? ''), profileId, profileName: p.name, groupId: p.groupId,
+          createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: Number(x.points) || 0, reason: typeof x.reason === 'string' ? x.reason : undefined,
+        }))
+      }),
+      list: (campaignId) => run('read', async () => {
+        const rows = await (await scopeFor(campaignId)).api.queue()
+        return (Array.isArray(rows) ? rows : rows?.queue ?? []).map((x: Record<string, unknown>): Report => ({
+          id: String(x.id), campaignId, taskId: '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
+          createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: 0,
+        }))
+      }),
+      decide: (campaignId, ids, decision, reason) => run('write', async () => {
+        const sc = await scopeFor(campaignId)
+        const size = decision === 'approved' ? 20 : 50
+        for (let i = 0; i < ids.length; i += size) {
+          const chunk = ids.slice(i, i + size)
+          if (decision === 'approved') await sc.api.campaign('approve-submissions-batch', { submission_ids: chunk })
+          else await sc.api.campaign('reject-submissions-batch', { submission_ids: chunk, reason: (reason ?? '').trim().length >= 3 ? reason!.trim() : 'לא אושר על ידי המארגנים' })
+        }
+      }),
+    },
+
+    participants: (campaignId) => run('read', async (): Promise<ParticipantRow[]> => {
+      const res = await (await scopeFor(campaignId)).api.campaign('admin-list-participants', { limit: 100 })
+      const list = res?.participants ?? res?.result?.participants ?? []
+      return list.map((x: Record<string, unknown>) => ({ profileId: String(x.profile_id), name: String(x.alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined, approvedPoints: Number(x.approved_points) || 0, reports: Number(x.approved_reports) || 0, lastAt: x.last_report_at ? Date.parse(String(x.last_report_at)) : undefined }))
+    }),
+
+    profiles: {
+      async register(campaignId, prof, opts) {
+        if (!cfg.turnstileSiteKey) throw new UnavailableError('ENROLLMENT_NOT_CONFIGURED')
+        if (!opts?.challenge) throw new RejectedError('CHALLENGE_REQUIRED')
+        needUuid(campaignId)
+        // The run id comes from the existing public join projection (one read per explicit join, not per viewer).
+        let pub
+        try { pub = await transport({ action: 'public-get', slug: slugOf.get(campaignId) ?? '' }) } catch { throw new NetworkError() }
+        const runId: string | undefined = pub.status === 200 && pub.data?.campaign_id === campaignId ? pub.data?.run?.id : undefined
+        if (!runId) throw new RejectedError('CAMPAIGN_NOT_JOINABLE')
+        const alias = prof.name.trim().slice(0, 50), groupId = prof.groupId ?? null
+        const pending = creds.pendingEnrollment(campaignId, tab)
+        const key = pending && pending.alias === alias && pending.groupId === groupId ? pending.key : creds.newEnrollmentKey()
+        creds.rememberEnrollment(campaignId, { key, alias, groupId }, tab)
+        let res
+        try { res = await transport({ action: 'enroll-participant', campaign_id: campaignId, run_id: runId, alias, group_id: groupId, challenge: opts.challenge, enrollment_key: key }) }
+        catch { throw new UncertainError('ENROLLMENT_UNCERTAIN') }
+        if (res.status >= 500 || res.status === 429) throw new UncertainError('ENROLLMENT_UNCERTAIN')
+        if (res.status !== 201 || !UUID.test(res.data?.profile_id ?? '')) { if (res.status === 400) creds.clearEnrollment(campaignId, tab); throw new RejectedError(res.data?.code ?? 'ENROLLMENT_REFUSED') }
+        const d = res.data
+        const stored: creds.StoredProfile = { profileId: d.profile_id.toLowerCase(), runId: d.run_id, deviceToken: d.device_token, recoveryKey: d.recovery_key, name: alias, groupId: groupId ?? undefined, color: prof.color }
+        creds.saveProfile(campaignId, stored, local)
+        creds.clearEnrollment(campaignId, tab)
+        return { id: stored.profileId, name: alias, groupId: stored.groupId, color: prof.color, restoreCode: d.recovery_key }
+      },
+      async restore(campaignId, code): Promise<Profile | null> {
+        let res
+        try { res = await transport({ action: 'recover-profile', campaign_id: campaignId, recovery_key: code.trim() }) }
+        catch { throw new UncertainError('RECOVERY_UNCERTAIN') }
+        if (res.status === 400 || res.status === 403 || res.status === 404) return null
+        if (res.status !== 200 || !UUID.test(res.data?.profile_id ?? '')) throw new UncertainError('RECOVERY_UNCERTAIN')
+        const d = res.data
+        const existing = creds.findProfile(campaignId, d.profile_id, local)
+        const color = existing?.color ?? COLORS[creds.readStore(campaignId, local).profiles.length % 4]
+        creds.saveProfile(campaignId, { profileId: d.profile_id.toLowerCase(), runId: d.run_id, deviceToken: d.device_token, recoveryKey: d.recovery_key, name: String(d.alias ?? ''), groupId: d.group_id ?? existing?.groupId, color }, local)
+        return { id: d.profile_id.toLowerCase(), name: String(d.alias ?? ''), groupId: d.group_id ?? existing?.groupId, color, restoreCode: d.recovery_key }
+      },
+      assign: (campaignId, profileId, groupId) => run('write', async () => { await (await scopeFor(campaignId)).api.campaign('admin-assign-group', { profile_id: profileId, group_id: groupId || null }) }),
+    },
+
+    features: {
+      list: (campaignId) => run('read', async () => featuresFromModules((await (await scopeFor(campaignId)).api.campaign('admin-get-modules'))?.modules?.effective)),
+      set: (campaignId, id: FeatureId, enabled) => run('write', async () => {
+        const module = featureModule(id)
+        if (!module) throw new UnavailableError('FEATURE_NOT_IN_SERVER')
+        const res = await (await scopeFor(campaignId)).api.campaign('admin-set-modules', { overrides: { [module]: enabled } })
+        return featuresFromModules(res?.modules?.effective ?? { [module]: enabled }).find((f) => f.id === id)!
+      }),
+    },
+
+    billing: { async checkout() { throw new UnavailableError('CHECKOUT_NOT_ACCEPTED') } },
+  }
+  return api
+}
+
+export { taskFromMission }

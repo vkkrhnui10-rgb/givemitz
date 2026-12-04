@@ -1,3 +1,4 @@
+import { CtaBand } from './CtaBand'
 import { useReveal } from '../../components/ui/useReveal'
 import { Header } from './Header'
 import { Hero } from './Hero'
@@ -27,6 +28,7 @@ export function HomePage() {
         <Orgs />
         <Tools />
         <Advanced />
+        <CtaBand />
         <Audiences />
         <DashboardTeaser />
         <Pricing />

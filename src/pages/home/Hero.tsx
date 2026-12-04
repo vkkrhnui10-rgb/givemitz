@@ -43,6 +43,16 @@ const orgChips = [
   { label: 'מוסדות', c: 'ink', cls: 'c5' },
 ]
 
+const tileRow = (cls: string) => (
+  <span className={cls} aria-hidden="true">
+    {tiles.map(({ icon: Icon, c }, i) => (
+      <span key={i} className="hero__tile" style={{ ['--c' as string]: `var(--${c})`, ['--i' as string]: i }}>
+        <Icon />
+      </span>
+    ))}
+  </span>
+)
+
 export function Hero() {
   const { ref, inView } = useInView<HTMLDivElement>()
   const sim = useCampaignSimulation({
@@ -65,23 +75,22 @@ export function Hero() {
     <section className="hero" aria-labelledby="hero-title">
       <div className="container hero__copy">
         <h1 id="hero-title" className="hero__title rv">
-          <b>מערכת גיוס ההמונים</b>
+          <b>
+            <span className="hero__nw">מערכת{tileRow('hero__tiles hero__tiles--m')}</span> <span className="hero__nw hero__l2">גיוס ההמונים</span>
+          </b>
           <span className="hero__line2">
-            <span>הראשונה בעולם</span>
-            <span className="hero__tiles" aria-hidden="true">
-              {tiles.map(({ icon: Icon, c }, i) => (
-                <span key={i} className="hero__tile" style={{ ['--c' as string]: `var(--${c})`, ['--i' as string]: i }}>
-                  <Icon />
-                </span>
-              ))}
-            </span>
+            <span className="hero__first">הראשונה בעולם</span>
+            {tileRow('hero__tiles hero__tiles--d')}
             <span>
               למעשים <span className="hero__hl">טובים!</span>
             </span>
           </span>
         </h1>
-        <p className="hero__lead rv" style={{ ['--i' as string]: 1 }}>
+        <p className="hero__lead hero__lead--d rv" style={{ ['--i' as string]: 1 }}>
           <strong>{brand.name}</strong> היא פלטפורמה ליצירת קמפיינים בסגנון צ'רידיי, אבל במקום כסף מגייסים מצוות, לימוד והתנדבות, לתנועות נוער, בתי ספר, עמותות וקהילות. פותחים קמפיין בדקות, מזמינים בקישור אחד, <strong>ורואים איך כל מעשה קטן הופך להשפעה גדולה.</strong>
+        </p>
+        <p className="hero__lead hero__lead--m rv" style={{ ['--i' as string]: 1 }}>
+          <strong>{brand.name}</strong> היא פלטפורמה לקמפיינים בסגנון צ'רידיי, אבל במקום כסף מגייסים מצוות, לימוד והתנדבות. פותחים קמפיין בדקות, מזמינים בקישור אחד, <strong>ורואים איך כל מעשה קטן הופך להשפעה גדולה.</strong>
         </p>
         <div className="hero__ctas rv" style={{ ['--i' as string]: 3 }}>
           <Button href={brand.startHref} size="sm" icon={<ArrowLeft />}>

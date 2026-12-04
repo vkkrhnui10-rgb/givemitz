@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { ArrowLeft, BookOpen, Compass, LifeBuoy, Mail, MessageCircle } from 'lucide-react'
 import { api } from '../../api'
 import { AppBar } from '../../components/app/common'
-import { Btn, StateScreen } from '../../components/ui/kit'
+import { Banner, Btn, StateScreen } from '../../components/ui/kit'
+import { errorText } from '../../lib/errors'
 import './misc.css'
 
 export function NotFoundPage() {
@@ -11,6 +12,7 @@ export function NotFoundPage() {
 
 export function LoginPage() {
   const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
   const done = () => { window.location.hash = '#/campaigns' }
   return (
     <div className="mx">
@@ -19,11 +21,12 @@ export function LoginPage() {
         <div className="ui-card mx__card">
           <h1>שמחים שחזרתם</h1>
           <p className="mx__sub">התחברו כדי לנהל את הקמפיינים שלכם.</p>
-          <Btn variant="ghost" size="lg" block onClick={async () => { await api.auth.signInWithGoogle(); done() }}>התחברות עם Google</Btn>
+          <Btn variant="ghost" size="lg" block onClick={async () => { setErr(''); try { await api.auth.signInWithGoogle('#/campaigns'); done() } catch (x) { setErr(errorText(x)) } }}>התחברות עם Google</Btn>
           <div className="st__or">או</div>
-          <form className="ui-stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const f = new FormData(e.currentTarget); await api.auth.signInWithEmail(String(f.get('email')), String(f.get('pw'))); done() }}>
+          <form className="ui-stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(''); const f = new FormData(e.currentTarget); try { await api.auth.signInWithEmail(String(f.get('email')), String(f.get('pw'))); done() } catch (x) { setErr(errorText(x)) } finally { setBusy(false) } }}>
             <label className="ui-field"><span className="ui-field__label">אימייל</span><input className="ui-input ui-input--ltr" name="email" type="email" required autoComplete="email" /></label>
             <label className="ui-field"><span className="ui-field__label">סיסמה</span><input className="ui-input ui-input--ltr" name="pw" type="password" required autoComplete="current-password" /></label>
+            {err && <Banner tone="danger">{err}</Banner>}
             <Btn type="submit" size="lg" block busy={busy}>התחברות <ArrowLeft /></Btn>
           </form>
           <p className="mx__fine">עוד אין לכם חשבון? <a href="#/start">פותחים קמפיין בחינם</a></p>
