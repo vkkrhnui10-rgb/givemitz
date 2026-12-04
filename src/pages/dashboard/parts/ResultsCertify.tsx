@@ -3,8 +3,9 @@
  * participants as they are now). It is never presented as "final winners": corrections after approval
  * make the summary differ, and the organizer can approve again.
  */
+import { downloadCsv, toCsv } from '../../../lib/csv'
 import { useEffect, useState } from 'react'
-import { BadgeCheck, FileCheck2, Inbox, RefreshCw, TriangleAlert } from 'lucide-react'
+import { BadgeCheck, FileCheck2, Inbox, RefreshCw, TriangleAlert, Download } from 'lucide-react'
 import { api, capsFor, UncertainError, type ResultsView } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import { Badge, Banner, Btn, Modal, Skel, num, useToast } from '../../../components/ui/kit'
@@ -74,7 +75,15 @@ export function ResultsCertify() {
               לפני שמאשרים: יש <b className="num">{num(v.pending)}</b> דיווחים שממתינים להחלטה שלכם. אשרו או דחו אותם, ואז אפשר לחתום את התוצאות.
             </Banner>
           ) : v.certificate && v.currentMatches ? (
-            <p className="rc__ok">התוצאות אושרו ב-{when(v.certificate.approvedAt)} (גרסה <span className="num">{v.certificate.version}</span>). אם תתקנו ניקוד בהמשך, הסיכום ישתנה ותוכלו לאשר שוב.</p>
+            <div className="ui-stack">
+              <p className="rc__ok">התוצאות אושרו ב-{when(v.certificate.approvedAt)} (גרסה <span className="num">{v.certificate.version}</span>). אם תתקנו ניקוד בהמשך, הסיכום ישתנה ותוכלו לאשר שוב.</p>
+              <Btn variant="ghost" onClick={() => {
+                const cert = v.certificate!
+                const rows = [...v.groups].sort((a, b) => b.points - a.points).map((g, i) => [i + 1, g.name, g.points, g.participants])
+                const meta = [[], ['אושר בתאריך', new Date(cert.approvedAt).toLocaleString('he-IL')], ['גרסת אישור', cert.version], ['טביעת נתונים', cert.digest], ['סה"כ נקודות מאושרות', v.points], ['משתתפים', v.participants]]
+                downloadCsv(`${c.name} - תוצאות מאושרות`, toCsv(['מקום', 'קבוצה', 'נקודות מאושרות', 'משתתפים'], [...rows, ...meta]))
+              }}><Download /> ייצוא התוצאות המאושרות</Btn>
+            </div>
           ) : v.eligible ? (
             <div className="rc__go">
               {v.certificate && <Banner tone="warn"><TriangleAlert size={16} /> משהו השתנה מאז האישור הקודם (למשל תיקון ניקוד). כדאי לאשר שוב.</Banner>}
