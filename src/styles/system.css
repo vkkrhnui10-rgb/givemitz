@@ -222,3 +222,4 @@
   .ui-progress > span, .ui-opt, .ui-opt__tile { transition: none; }
 }
 @media (max-width: 520px) { .ui-seg { gap: 6px; } .ui-seg button { height: 40px; padding-inline: 12px; font-size: 14px; } }
+.route-wait { min-height: 100vh; background: var(--paper); }

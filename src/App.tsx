@@ -1,28 +1,33 @@
+import { Suspense, lazy } from 'react'
 import { HomePage } from './pages/home/HomePage'
-import { StartPage } from './pages/start/StartPage'
 import { CampaignPage } from './pages/campaign/CampaignPage'
 import { GroupPage } from './pages/campaign/GroupPage'
-import { DashboardPage } from './pages/dashboard/DashboardPage'
-import { CampaignsPage } from './pages/misc/CampaignsPage'
 import { HelpPage, LoginPage, NotFoundPage } from './pages/misc/MiscPages'
-import { TeamAcceptPage } from './pages/misc/TeamAcceptPage'
 import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
+
+// Organiser-only screens load on demand, so a participant opening a campaign link downloads only what it needs.
+const StartPage = lazy(() => import('./pages/start/StartPage').then((m) => ({ default: m.StartPage })))
+const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const CampaignsPage = lazy(() => import('./pages/misc/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
+const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
 
 export default function App() {
   const r = useRoute()
   return (
     <ToastProvider>
       {r.name === 'home' && <HomePage />}
-      {r.name === 'start' && <StartPage />}
       {r.name === 'login' && <LoginPage />}
-      {r.name === 'campaigns' && <CampaignsPage />}
-      {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} />}
       {r.name === 'campaign' && <CampaignPage key={r.slug} slug={r.slug} />}
       {r.name === 'group' && <GroupPage key={r.slug + r.group} slug={r.slug} groupId={r.group} />}
       {r.name === 'help' && <HelpPage />}
-      {r.name === 'team' && <TeamAcceptPage token={r.token} />}
       {r.name === 'notfound' && <NotFoundPage />}
+      <Suspense fallback={<div className="route-wait" aria-busy="true" />}>
+        {r.name === 'start' && <StartPage />}
+        {r.name === 'campaigns' && <CampaignsPage />}
+        {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} />}
+        {r.name === 'team' && <TeamAcceptPage token={r.token} />}
+      </Suspense>
     </ToastProvider>
   )
 }
