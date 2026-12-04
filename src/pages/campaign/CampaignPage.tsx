@@ -572,9 +572,15 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
       <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} />
 
-      <Modal open={!!done} onClose={() => setDone(null)} title={done?.r.status === 'approved' ? 'כל הכבוד! 🎉' : done?.r.status === 'queued' ? 'נשמר, נשלח כשתחזור הרשת' : 'הדיווח נשלח'}
-        sub={done && (done.r.status === 'approved' ? <>"{done.task.title}" אושר, ו-<b className="num">+{done.task.points}</b> נקודות נוספו לך{group(me.active?.groupId) ? ` ולקבוצת ${group(me.active?.groupId)!.name}` : ''}.</> : done.r.status === 'queued' ? 'אין כרגע חיבור לאינטרנט. הדיווח שמור במכשיר וישלח אוטומטית. הנקודות ייספרו אחרי שהוא יאושר.' : 'המארגנים יאשרו את הדיווח בקרוב. עד אז הנקודות מסומנות כממתינות ולא נספרות בדירוג.')}
-        foot={<Btn onClick={() => setDone(null)}>מעולה</Btn>} width={440} />
+      <Modal open={!!done} onClose={() => setDone(null)}
+        title={done?.r.status === 'approved' ? 'כל הכבוד! 🎉' : done?.r.status === 'queued' ? (me.live ? 'לא בטוח שהדיווח נקלט' : 'נשמר, נשלח כשתחזור הרשת') : 'הדיווח נשלח'}
+        sub={done && (done.r.status === 'approved' ? <>"{done.task.title}" אושר, ו-<b className="num">+{done.task.points}</b> נקודות נוספו לך{group(me.active?.groupId) ? ` ולקבוצת ${group(me.active?.groupId)!.name}` : ''}.</>
+          : done.r.status === 'queued' ? (me.live ? 'אולי החיבור נפל באמצע. לחצו "נסו שוב": זה בטוח, אותו דיווח לא ייספר פעמיים.' : 'אין כרגע חיבור לאינטרנט. הדיווח שמור במכשיר וישלח אוטומטית. הנקודות ייספרו אחרי שהוא יאושר.')
+          : me.live && done.task.approval === 'auto' ? 'הדיווח נקלט ומאושר אוטומטית. הנקודות יופיעו בדף בעדכון הקרוב.'
+          : 'המארגנים יאשרו את הדיווח בקרוב. עד אז הנקודות מסומנות כממתינות ולא נספרות בדירוג.')}
+        foot={done?.r.status === 'queued' && me.live
+          ? <><Btn variant="ghost" onClick={() => setDone(null)}>אחר כך</Btn><Btn onClick={() => { setDone(null); void me.retry() }}><RefreshCw /> נסו שוב עכשיו</Btn></>
+          : <Btn onClick={() => setDone(null)}>מעולה</Btn>} width={440} />
 
       <Modal open={surprise} onClose={() => setSurprise(false)} title="ההפתעה של היום" sub="משימת בונוס קטנה למי שרוצה עוד: התקשרו היום למישהו שלא דיברתם איתו מזמן ותגידו לו מילה טובה." foot={<Btn onClick={() => setSurprise(false)}>אני על זה</Btn>} width={440} />
     </div>
