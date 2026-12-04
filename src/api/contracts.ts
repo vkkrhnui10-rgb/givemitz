@@ -83,6 +83,8 @@ export interface GiveMitzApi {
     campaign(id: string): Promise<ControlCampaignDetail>
     extend(id: string, endsAt: string, reason: string): Promise<void>
     prices(): Promise<ControlPrice[]>
+    /** Complimentary plan, activates now. Idempotent: an uncertain retry with the same details reuses the same request id. */
+    grant(id: string, v: { plan: 'regular' | 'extended'; days: number; reason: string }): Promise<{ deadlineAt: string; replayed: boolean }>
   }
   results: {
     preview(campaignId: string): Promise<ResultsView>

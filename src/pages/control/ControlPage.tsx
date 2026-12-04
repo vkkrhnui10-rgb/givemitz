@@ -196,6 +196,13 @@ function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const c: ControlCampaignDetail | undefined = d.data
   const canExtend = !!c && c.status === 'LIVE' && !!c.deadlineAt
+  const canGrant = !!c && (c.status === 'DRAFT' || c.status === 'FREE_ACTIVE') && c.paidAgorot === 0
+  const [gr, setGr] = useState<{ open: boolean; plan: 'regular' | 'extended'; days: number; reason: string; ok: boolean }>({ open: false, plan: 'regular', days: 14, reason: '', ok: false })
+  const grant = async () => {
+    setBusy(true)
+    try { const r = await api.control.grant(id, { plan: gr.plan, days: gr.days, reason: gr.reason }); toast(`החבילה הוענקה עד ${new Date(r.deadlineAt).toLocaleDateString('he-IL')}`, 'ok'); setGr((g) => ({ ...g, open: false })); d.reload() }
+    catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+  }
   const save = async () => {
     setBusy(true)
     try { await api.control.extend(id, end, reason); toast('הקמפיין הוארך', 'ok'); setExt(false); d.reload() } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
@@ -217,6 +224,19 @@ function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
           {c.slug && <a href={`#/c/${c.slug}`} target="_blank" rel="noopener">לדף הציבורי</a>}
           {canExtend && !ext && <Btn variant="ghost" onClick={() => setExt(true)}>הארכה בתוך הזכאות</Btn>}
           {!canExtend && <p className="ui-field__hint">הארכה אפשרית רק לקמפיין פעיל בתשלום, ועד סוף הזכאות שנרכשה.</p>}
+          {canGrant && !gr.open && <Btn variant="ghost" onClick={() => setGr((g) => ({ ...g, open: true }))}>הענקת חבילה ללא תשלום</Btn>}
+          {gr.open && (
+            <div className="ui-stack ctl__grant">
+              <Banner tone="warn">ההענקה מפעילה את הקמפיין מיד, פעם אחת בלבד לקמפיין, ונרשמת ביומן.</Banner>
+              <div className="ctl__row">
+                <label className="ui-field"><span className="ui-field__label">חבילה</span><select className="ui-input ui-select" value={gr.plan} onChange={(e) => setGr((g) => ({ ...g, plan: e.target.value as 'regular' | 'extended' }))}><option value="regular">רגילה (עד 80)</option><option value="extended">מורחבת (עד 350)</option></select></label>
+                <label className="ui-field"><span className="ui-field__label">ימים</span><input className="ui-input" type="number" min={1} max={30} value={gr.days} onChange={(e) => setGr((g) => ({ ...g, days: Math.max(1, Math.min(30, Number(e.target.value) || 1)) }))} /></label>
+              </div>
+              <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><textarea className="ui-textarea" rows={2} maxLength={300} value={gr.reason} onChange={(e) => setGr((g) => ({ ...g, reason: e.target.value }))} /></label>
+              <label className="ctl__check"><input type="checkbox" checked={gr.ok} onChange={(e) => setGr((g) => ({ ...g, ok: e.target.checked }))} /> אני מבין/ה שהקמפיין יופעל עכשיו</label>
+              <Btn variant="dark" busy={busy} disabled={!gr.ok || gr.reason.trim().length < 5} onClick={grant}>הענקה</Btn>
+            </div>
+          )}
           {ext && (
             <div className="ui-stack">
               <label className="ui-field"><span className="ui-field__label">סיום חדש</span><input className="ui-input" type="datetime-local" value={end} max={c.deadlineAt?.slice(0, 16)} onChange={(e) => setEnd(e.target.value)} /></label>

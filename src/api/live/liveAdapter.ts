@@ -513,6 +513,19 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (reason.trim().length < 5) throw new RejectedError('REASON_REQUIRED')
         await (await acct()).api.control('extend', { campaign_id: id, ends_at: new Date(endsAt).toISOString(), reason: reason.trim() })
       }),
+      grant: (id, v) => run('write', async () => {
+        needUuid(id)
+        const reason = v.reason.trim()
+        if (reason.length < 5) throw new RejectedError('REASON_REQUIRED')
+        if (!Number.isSafeInteger(v.days) || v.days < 1 || v.days > 30) throw new RejectedError('GRANT_DAYS')
+        const key = `gm:live:grant:v1:${id}:${v.plan}:${v.days}:${reason}`
+        let rid = tab.getItem(key)
+        if (!rid || !UUID.test(rid)) { rid = crypto.randomUUID(); tab.setItem(key, rid) }
+        const r = await (await acct()).api.control('grant', { campaign_id: id, request_id: rid, plan_code: v.plan, days: v.days, reason })
+        if (typeof r?.deadline_at !== 'string') throw new UncertainError('INVALID_ACK')
+        tab.removeItem(key)
+        return { deadlineAt: r.deadline_at, replayed: r.replayed === true }
+      }),
       prices: () => run('read', async () => {
         const r = await (await acct()).api.prices()
         return (Array.isArray(r) ? r : []).map((x: Record<string, unknown>) => ({ code: String(x.code), amountAgorot: Number(x.amount_agorot) || 0, version: Number(x.version) || 0 }))

@@ -23,3 +23,7 @@
 .ctl__dl dd { margin: 2px 0 0; font-weight: 700; color: var(--ink); }
 .ctl__pager { display: flex; justify-content: space-between; }
 @media (max-width: 560px) { .ctl__qr { grid-template-columns: 1fr; justify-items: center; } }
+.ctl__grant { padding: 12px; border-radius: 14px; border: 1px dashed var(--line); }
+.ctl__row { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+.ctl__check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ctl__check input { width: 18px; height: 18px; }

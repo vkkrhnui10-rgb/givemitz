@@ -461,3 +461,22 @@ describe('owner review queue paging', () => {
     expect(h.calls.find((c) => c.body?.before_id)?.body).toMatchObject({ before_at: mk(49).created_at, before_id: U(1049), campaign_id: CAMPAIGN })
   })
 })
+
+describe('control: complimentary grant', () => {
+  it('reuses the same request id after an uncertain answer and clears it after success', async () => {
+    const ids: string[] = []
+    let n = 0
+    const h = harness({ 'control-grant': (b) => { ids.push(b.request_id); expect(b).toMatchObject({ campaign_id: CAMPAIGN, plan_code: 'regular', days: 14, reason: 'בית ספר שותף' }); return ++n === 1 ? json({ error: 'busy' }, 503) : json({ run_id: RUN, deadline_at: '2026-12-18T00:00:00Z', plan_code: 'regular', replayed: n > 2 }) } })
+    await expect(h.api.control.grant(CAMPAIGN, { plan: 'regular', days: 14, reason: ' בית ספר שותף ' })).rejects.toBeInstanceOf(UncertainError)
+    const r = await h.api.control.grant(CAMPAIGN, { plan: 'regular', days: 14, reason: 'בית ספר שותף' })
+    expect(ids[0]).toBe(ids[1])
+    expect(r.deadlineAt).toBe('2026-12-18T00:00:00Z')
+    expect(h.tab.m.size).toBe(0)
+  })
+  it('refuses bad days or a missing reason before any request', async () => {
+    const h = harness({})
+    await expect(h.api.control.grant(CAMPAIGN, { plan: 'regular', days: 31, reason: 'סיבה טובה' })).rejects.toBeInstanceOf(RejectedError)
+    await expect(h.api.control.grant(CAMPAIGN, { plan: 'regular', days: 3, reason: 'קצר' })).rejects.toBeInstanceOf(RejectedError)
+    expect(h.calls).toHaveLength(0)
+  })
+})

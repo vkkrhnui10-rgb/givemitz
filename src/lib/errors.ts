@@ -4,6 +4,7 @@ import { ForbiddenError, NetworkError, RejectedError, UnavailableError, Uncertai
 const REJECTED: Record<string, string> = {
   INVALID_ID: 'הקישור לא תקין. פתחו אותו שוב מהמקור.',
   SCOPE_CLOSED: 'החיבור לקמפיין נסגר (למשל אחרי התנתקות). רעננו את הדף ונסו שוב.',
+  GRANT_DAYS: 'אפשר להעניק בין יום אחד ל-30 ימים.',
   MFA_CODE: 'הקוד לא נכון או שפג תוקפו. הקלידו את 6 הספרות שמופיעות עכשיו באפליקציה.',
   REASON_REQUIRED: 'כתבו סיבה (לפחות 5 תווים). היא נשמרת ביומן הביקורת.',
   INVALID_INVITE: 'קישור ההזמנה לא תקין. בקשו מהמארגנים קישור חדש.',
