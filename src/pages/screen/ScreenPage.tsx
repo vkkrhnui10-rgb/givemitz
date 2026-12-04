@@ -31,7 +31,8 @@ export function ScreenPage({ slug }: { slug: string }) {
     let t = window.setTimeout(() => setIdle(true), 3000)
     const move = () => { setIdle(false); window.clearTimeout(t); t = window.setTimeout(() => setIdle(true), 3000) }
     window.addEventListener('pointermove', move)
-    return () => { document.removeEventListener('fullscreenchange', on); window.removeEventListener('pointermove', move); window.clearTimeout(t) }
+    window.addEventListener('keydown', move)
+    return () => { document.removeEventListener('fullscreenchange', on); window.removeEventListener('pointermove', move); window.removeEventListener('keydown', move); window.clearTimeout(t) }
   }, [])
   const ready = view.status === 'ready' ? view : null
   const c = ready?.campaign, s = ready?.snapshot

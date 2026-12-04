@@ -51,7 +51,7 @@
 .scr__foot { display: flex; align-items: center; justify-content: space-between; gap: 2vw; font-size: clamp(12px, .95vw, 24px); color: var(--hero-sub); }
 .scr .logo__word.scr__brand { font-size: clamp(22px, 1.8vw, 44px); color: var(--hero-fg); }
 .scr__fs { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--cell); color: var(--hero-fg); cursor: pointer; transition: opacity .4s; }
-.scr.is-idle .scr__fs { opacity: 0; }
+.scr.is-idle .scr__fs:not(:focus-visible) { opacity: 0; }
 .scr.is-idle { cursor: none; }
 @media (max-width: 900px) {
   .scr { height: auto; min-height: 100vh; overflow: visible; padding: 20px 16px; gap: 16px; }

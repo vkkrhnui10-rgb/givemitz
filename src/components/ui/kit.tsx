@@ -62,21 +62,32 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
 /* ---------- tabs ---------- */
 export function Tabs<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string; icon?: ReactNode; count?: number; href?: string }[]; value: T; onChange?: (v: T) => void; label: string }) {
   return (
-    <div className="ui-tabs" role="tablist" aria-label={label}>
+    <div className="ui-tabs" role="tablist" aria-label={label} onKeyDown={tabKeys}>
       {items.map((t) =>
         t.href ? (
-          <a key={t.id} href={t.href} role="tab" aria-selected={value === t.id} className="ui-tab">{t.icon}{t.label}{!!t.count && <span className="ui-tab__n num">{t.count}</span>}</a>
+          <a key={t.id} href={t.href} role="tab" aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1} className="ui-tab">{t.icon}{t.label}{!!t.count && <span className="ui-tab__n num">{t.count}</span>}</a>
         ) : (
-          <button key={t.id} type="button" role="tab" aria-selected={value === t.id} className="ui-tab" onClick={() => onChange?.(t.id)}>{t.icon}{t.label}{!!t.count && <span className="ui-tab__n num">{t.count}</span>}</button>
+          <button key={t.id} type="button" role="tab" aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1} className="ui-tab" onClick={() => onChange?.(t.id)}>{t.icon}{t.label}{!!t.count && <span className="ui-tab__n num">{t.count}</span>}</button>
         ),
       )}
     </div>
   )
 }
+/** ARIA tabs keyboard model (RTL): one tab stop; ←/→ move to the next/previous tab, Home/End to the ends. */
+function tabKeys(e: React.KeyboardEvent<HTMLElement>) {
+  const list = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')]
+  const i = list.indexOf(document.activeElement as HTMLElement)
+  if (i < 0) return
+  const k = e.key === 'ArrowLeft' ? i + 1 : e.key === 'ArrowRight' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : null
+  if (k == null) return
+  e.preventDefault()
+  const t = list[(k + list.length) % list.length]
+  t.focus(); t.click()
+}
 export function SubTabs<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="ui-subtabs" role="tablist" aria-label={label}>
-      {items.map((t) => <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}>{t.label}</button>)}
+    <div className="ui-subtabs" role="tablist" aria-label={label} onKeyDown={tabKeys}>
+      {items.map((t, i) => <button key={t.id} type="button" role="tab" aria-selected={value === t.id} tabIndex={value === t.id || (i === 0 && !items.some((x) => x.id === value)) ? 0 : -1} onClick={() => onChange(t.id)}>{t.label}</button>)}
     </div>
   )
 }
