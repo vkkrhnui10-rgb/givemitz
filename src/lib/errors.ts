@@ -2,6 +2,11 @@
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../api/contracts'
 
 const REJECTED: Record<string, string> = {
+  INVALID_ID: 'הקישור לא תקין. פתחו אותו שוב מהמקור.',
+  SCOPE_CLOSED: 'החיבור לקמפיין נסגר (למשל אחרי התנתקות). רעננו את הדף ונסו שוב.',
+  MFA_CODE: 'הקוד לא נכון או שפג תוקפו. הקלידו את 6 הספרות שמופיעות עכשיו באפליקציה.',
+  REASON_REQUIRED: 'כתבו סיבה (לפחות 5 תווים). היא נשמרת ביומן הביקורת.',
+  INVALID_INVITE: 'קישור ההזמנה לא תקין. בקשו מהמארגנים קישור חדש.',
   EMAIL_NOT_VERIFIED: 'צריך לאמת את כתובת המייל לפני הפעלת הקמפיין. שלחנו אליכם קישור אימות.',
   INVALID_LOGIN: 'המייל או הסיסמה לא נכונים.',
   SLUG_TAKEN: 'הכתובת הזאת כבר תפוסה. בחרו כתובת אחרת.',
@@ -24,8 +29,8 @@ const UNAVAILABLE: Record<string, string> = {
   FEATURE_NOT_IN_SERVER: 'האפשרות הזאת עוד לא זמינה בקמפיינים אמיתיים.',
   FEATURE_NOT_ACCEPTED: 'האפשרות הזאת עוד בבדיקה ולא פתוחה.',
   SNAPSHOT_UNAVAILABLE: 'הנתונים הציבוריים יתעדכנו בעוד כמה דקות.',
+  CONTROL_LIVE_ONLY: 'ממשק המפעיל עובד רק מול השרת האמיתי, לא בהדגמה.',
   DEMO_TEAM: 'בקמפיין לדוגמה אי אפשר להצטרף לצוות. בקמפיין אמיתי זה עובד מהקישור שקיבלתם.',
-  INVALID_INVITE: 'קישור ההזמנה לא תקין. בקשו מהמארגנים קישור חדש.',
   RESULTS_NOT_ACCEPTED: 'אישור התוצאות עוד לא פתוח בשרת הזה.',
   MEDIA_NOT_ACCEPTED: 'העלאת תמונות לקמפיין אמיתי עוד לא פתוחה. השאר נשמר כרגיל.',
   STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',

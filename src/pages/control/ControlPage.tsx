@@ -1,0 +1,246 @@
+/**
+ * Control: the platform operator console (separate from campaign dashboards).
+ * Access is decided by the server only: an operator account + an aal2 (MFA) session on every call.
+ * Every write asks for a reason, which the server stores in the operator audit log.
+ */
+import { useEffect, useState } from 'react'
+import { Activity, Building2, Coins, KeyRound, LayoutGrid, Megaphone, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { api, type ControlAccount, type ControlCampaignDetail, type MfaState } from '../../api'
+import { errorText } from '../../lib/errors'
+import { useAsync } from '../../lib/useAsync'
+import { AppBar } from '../../components/app/common'
+import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, num, useToast } from '../../components/ui/kit'
+import './control.css'
+
+const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
+const STATUS_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (בתשלום)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
+
+export function ControlPage() {
+  const acc = useAsync(() => api.auth.current(), [])
+  const [mfa, setMfa] = useState<MfaState | null>(null)
+  const [err, setErr] = useState('')
+  useEffect(() => { if (acc.data && api.mode === 'live') api.control.mfaState().then(setMfa, (x) => setErr(errorText(x))) }, [acc.data])
+
+  if (api.mode !== 'live') return <StateScreen icon={<ShieldAlert />} title="ממשק המפעיל" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>ממשק המפעיל עובד רק מול השרת האמיתי, לא בהדגמה.</StateScreen>
+  if (acc.loading) return <div className="ctl" aria-busy="true" />
+  if (!acc.data) return <StateScreen icon={<KeyRound />} color="sky" title="כניסת מפעיל" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/control') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>התחברו עם חשבון המפעיל. אחרי ההתחברות נבקש קוד אימות דו-שלבי.</StateScreen>
+  if (err) return <StateScreen icon={<ShieldAlert />} color="coral" title="לא הצלחנו לבדוק את האימות" actions={<Btn onClick={() => location.reload()}><RefreshCw /> לנסות שוב</Btn>}>{err}</StateScreen>
+  if (!mfa) return <div className="ctl" aria-busy="true" />
+  if (mfa.status !== 'ok') return <MfaGate state={mfa} onDone={() => setMfa({ status: 'ok' })} />
+  return <Console />
+}
+
+function MfaGate({ state, onDone }: { state: Exclude<MfaState, { status: 'ok' }>; onDone: () => void }) {
+  const [enr, setEnr] = useState<{ factorId: string; qrSvg: string; secret: string } | null>(null)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const factorId = state.status === 'verify' ? state.factorId : enr?.factorId
+  const start = async () => { setBusy(true); setErr(''); try { setEnr(await api.control.enrollMfa()) } catch (x) { setErr(errorText(x)) } finally { setBusy(false) } }
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault(); if (!factorId) return
+    setBusy(true); setErr('')
+    try { await api.control.verifyMfa(factorId, code.trim()); setEnr(null); onDone() } catch (x) { setErr(errorText(x)); setCode('') } finally { setBusy(false) }
+  }
+  return (
+    <div className="ctl ctl--gate">
+      <AppBar />
+      <main className="container ctl__gate ui-card ui-stack">
+        <h1><ShieldCheck /> אימות דו-שלבי</h1>
+        {state.status === 'enroll' && !enr ? (
+          <>
+            <p>ממשק המפעיל דורש קוד מאפליקציית אימות (Google Authenticator, Microsoft Authenticator וכדומה). מגדירים פעם אחת.</p>
+            <Btn variant="dark" busy={busy} onClick={start}>הגדרת אפליקציית אימות</Btn>
+          </>
+        ) : (
+          <form className="ui-stack" onSubmit={verify}>
+            {enr && (
+              <div className="ctl__qr">
+                <img src={`data:image/svg+xml;utf-8,${encodeURIComponent(enr.qrSvg)}`} alt="קוד QR להוספה לאפליקציית האימות" width={200} height={200} />
+                <div><p>סרקו את הקוד באפליקציית האימות. אי אפשר לסרוק? הקלידו את המפתח:</p><code dir="ltr" className="ctl__secret">{enr.secret}</code><p className="ui-field__hint">המפתח מוצג רק עכשיו ולא נשמר באתר.</p></div>
+              </div>
+            )}
+            <label className="ui-field"><span className="ui-field__label">הקוד מהאפליקציה</span>
+              <input className="ui-input ui-input--ltr ctl__code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} dir="ltr" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
+            </label>
+            <Btn type="submit" variant="dark" busy={busy} disabled={code.length !== 6}>אימות</Btn>
+          </form>
+        )}
+        {err && <Banner tone="danger">{err}</Banner>}
+      </main>
+    </div>
+  )
+}
+
+type Tab = 'overview' | 'accounts' | 'campaigns' | 'prices'
+function Console() {
+  const [tab, setTab] = useState<Tab>('overview')
+  return (
+    <div className="ctl">
+      <AppBar center={<Badge tone="coral">מפעיל</Badge>}><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
+      <main className="container ctl__main ui-stack">
+        <header><h1>Control</h1><p className="ui-muted">כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.</p></header>
+        <SubTabs label="ממשק המפעיל" value={tab} onChange={setTab} items={[{ id: 'overview', label: 'סקירה' }, { id: 'accounts', label: 'חשבונות' }, { id: 'campaigns', label: 'קמפיינים' }, { id: 'prices', label: 'מחירים' }]} />
+        {tab === 'overview' && <Overview />}
+        {tab === 'accounts' && <Accounts />}
+        {tab === 'campaigns' && <Campaigns />}
+        {tab === 'prices' && <Prices />}
+      </main>
+    </div>
+  )
+}
+
+function Load({ err, reload }: { err: unknown; reload: () => void }) {
+  return <div className="ui-card"><Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={reload}>לנסות שוב</Btn>}>{errorText(err)}</Empty></div>
+}
+
+function Overview() {
+  const o = useAsync(() => api.control.overview(), [])
+  const h = useAsync(() => api.control.health(), [])
+  if (o.error) return <Load err={o.error} reload={o.reload} />
+  const tiles: [string, number | string | undefined, typeof LayoutGrid][] = [
+    ['קמפיינים', o.data?.campaigns, LayoutGrid], ['פעילים עכשיו', o.data?.active, Activity], ['ארגונים', o.data?.organizations, Building2],
+    ['דיווחים ממתינים', o.data?.pendingReports, Megaphone], ['הכנסות מאומתות', o.data ? shekel(o.data.verifiedAgorot) : undefined, Coins],
+  ]
+  const warn = h.data ? [
+    h.data.snapshotFailures > 0 && `${h.data.snapshotFailures} עדכוני דף ציבורי נכשלו`,
+    h.data.verifiedUnapplied > 0 && `${h.data.verifiedUnapplied} תשלומים מאומתים שעוד לא הופעלו`,
+    h.data.snapshotDue > 20 && `${h.data.snapshotDue} עדכוני דף ציבורי ממתינים`,
+  ].filter(Boolean) as string[] : []
+  return (
+    <>
+      <div className="ctl__tiles">{tiles.map(([t, v, I]) => <div key={t} className="ui-card ctl__tile"><I aria-hidden="true" />{v === undefined ? <Skel w={70} h={28} /> : <b className="num">{typeof v === 'number' ? num(v) : v}</b>}<small>{t}</small></div>)}</div>
+      <section className="ui-card ui-stack">
+        <h2 className="ui-card__title">תקינות</h2>
+        {h.error ? <Banner tone="danger">{errorText(h.error)}</Banner> : !h.data ? <Skel h={60} /> : (
+          <>
+            {warn.length ? warn.map((w) => <Banner key={w} tone="warn">{w}</Banner>) : <Banner tone="ok">אין תקלות פתוחות.</Banner>}
+            <dl className="ctl__dl">
+              <div><dt>עדכוני דף ציבורי בתור</dt><dd className="num">{num(h.data.snapshotDue)}</dd></div>
+              <div><dt>תשלומים ממתינים</dt><dd className="num">{num(h.data.paymentPending)}</dd></div>
+              <div><dt>חשבונות מושעים</dt><dd className="num">{num(h.data.suspendedAccounts)}</dd></div>
+              <div><dt>הענקות חינם</dt><dd className="num">{num(h.data.grants)}</dd></div>
+            </dl>
+          </>
+        )}
+      </section>
+    </>
+  )
+}
+
+function Accounts() {
+  const toast = useToast()
+  const [offset, setOffset] = useState(0)
+  const page = useAsync(() => api.control.accounts(offset), [offset])
+  const [sel, setSel] = useState<ControlAccount | null>(null)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (page.error) return <Load err={page.error} reload={page.reload} />
+  const apply = async () => {
+    if (!sel) return
+    setBusy(true)
+    try { await api.control.suspend(sel.ownerId, !sel.suspended, reason); toast(sel.suspended ? 'ההשעיה בוטלה' : 'החשבון הושעה', 'info'); setSel(null); setReason(''); page.reload() }
+    catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+  }
+  return (
+    <section className="ui-card ui-stack">
+      <h2 className="ui-card__title">חשבונות</h2>
+      {!page.data ? <><Skel h={44} /><Skel h={44} /></> : !page.data.items.length ? <Empty icon={<Building2 />} title="אין חשבונות">עוד לא נפתחו ארגונים.</Empty> : (
+        <ul className="ctl__list">
+          {page.data.items.map((a) => (
+            <li key={a.id}>
+              <div><b>{a.name || 'ללא שם'}</b><small>נפתח {new Date(a.createdAt).toLocaleDateString('he-IL')}</small></div>
+              {a.suspended && <Badge tone="coral">מושעה</Badge>}
+              <Btn size="sm" variant="ghost" onClick={() => setSel(a)}>{a.suspended ? 'ביטול השעיה' : 'השעיה'}</Btn>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="ctl__pager">
+        <Btn size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>הקודמים</Btn>
+        <Btn size="sm" variant="ghost" disabled={page.data?.next == null} onClick={() => page.data?.next != null && setOffset(page.data.next)}>הבאים</Btn>
+      </div>
+      <Modal open={!!sel} onClose={() => setSel(null)} title={sel?.suspended ? 'לבטל את ההשעיה?' : 'להשעות את החשבון?'} sub={sel?.suspended ? 'הבעלים יוכלו שוב לנהל את הקמפיינים שלהם.' : 'הבעלים לא יוכלו לנהל קמפיינים עד ביטול ההשעיה. משתתפים לא נפגעים.'}
+        foot={<><Btn variant="ghost" onClick={() => setSel(null)}>ביטול</Btn><Btn variant="dark" busy={busy} disabled={reason.trim().length < 5} onClick={apply}>{sel?.suspended ? 'ביטול השעיה' : 'השעיה'}</Btn></>}>
+        <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><textarea className="ui-textarea" rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+      </Modal>
+    </section>
+  )
+}
+
+function Campaigns() {
+  const list = useAsync(() => api.control.campaigns(), [])
+  const [open, setOpen] = useState<string | null>(null)
+  if (list.error) return <Load err={list.error} reload={list.reload} />
+  return (
+    <section className="ui-card ui-stack">
+      <h2 className="ui-card__title">100 הקמפיינים האחרונים</h2>
+      {!list.data ? <><Skel h={44} /><Skel h={44} /></> : !list.data.length ? <Empty icon={<LayoutGrid />} title="אין קמפיינים">עוד לא נפתחו קמפיינים.</Empty> : (
+        <ul className="ctl__list">
+          {list.data.map((c) => (
+            <li key={c.id}><div><b>{c.name}</b><small>{STATUS_HE[c.status] ?? c.status} · {c.plan} · {new Date(c.createdAt).toLocaleDateString('he-IL')}</small></div><Btn size="sm" variant="ghost" onClick={() => setOpen(c.id)}>פרטים</Btn></li>
+          ))}
+        </ul>
+      )}
+      {open && <CampaignModal id={open} onClose={() => setOpen(null)} />}
+    </section>
+  )
+}
+
+function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
+  const toast = useToast()
+  const d = useAsync(() => api.control.campaign(id), [id])
+  const [ext, setExt] = useState(false)
+  const [end, setEnd] = useState('')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const c: ControlCampaignDetail | undefined = d.data
+  const canExtend = !!c && c.status === 'LIVE' && !!c.deadlineAt
+  const save = async () => {
+    setBusy(true)
+    try { await api.control.extend(id, end, reason); toast('הקמפיין הוארך', 'ok'); setExt(false); d.reload() } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+  }
+  return (
+    <Modal open onClose={onClose} title={c?.name ?? 'קמפיין'} width={520}>
+      {d.error ? <Banner tone="danger">{errorText(d.error)}</Banner> : !c ? <Skel h={160} /> : (
+        <div className="ui-stack">
+          <dl className="ctl__dl">
+            <div><dt>מצב</dt><dd>{STATUS_HE[c.status] ?? c.status}</dd></div>
+            <div><dt>חבילה</dt><dd>{c.plan}</dd></div>
+            <div><dt>מסתיים</dt><dd>{c.endsAt ? new Date(c.endsAt).toLocaleString('he-IL') : '–'}</dd></div>
+            <div><dt>זכאות עד</dt><dd>{c.deadlineAt ? new Date(c.deadlineAt).toLocaleString('he-IL') : '–'}</dd></div>
+            <div><dt>מקומות</dt><dd className="num">{c.capacity ? num(c.capacity) : '–'}</dd></div>
+            <div><dt>ממתינים לאישור</dt><dd className="num">{num(c.pending)}</dd></div>
+            <div><dt>צוות</dt><dd className="num">{num(c.staff)}</dd></div>
+            <div><dt>שולם</dt><dd className="num">{shekel(c.paidAgorot)}</dd></div>
+          </dl>
+          {c.slug && <a href={`#/c/${c.slug}`} target="_blank" rel="noopener">לדף הציבורי</a>}
+          {canExtend && !ext && <Btn variant="ghost" onClick={() => setExt(true)}>הארכה בתוך הזכאות</Btn>}
+          {!canExtend && <p className="ui-field__hint">הארכה אפשרית רק לקמפיין פעיל בתשלום, ועד סוף הזכאות שנרכשה.</p>}
+          {ext && (
+            <div className="ui-stack">
+              <label className="ui-field"><span className="ui-field__label">סיום חדש</span><input className="ui-input" type="datetime-local" value={end} max={c.deadlineAt?.slice(0, 16)} onChange={(e) => setEnd(e.target.value)} /></label>
+              <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><textarea className="ui-textarea" rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+              <Btn variant="dark" busy={busy} disabled={!end || reason.trim().length < 5} onClick={save}>שמירת ההארכה</Btn>
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function Prices() {
+  const p = useAsync(() => api.control.prices(), [])
+  if (p.error) return <Load err={p.error} reload={p.reload} />
+  const label: Record<string, string> = { regular: 'רגילה', extended: 'מורחבת', upgrade: 'שדרוג' }
+  return (
+    <section className="ui-card ui-stack">
+      <h2 className="ui-card__title">מחירון</h2>
+      {!p.data ? <Skel h={100} /> : (
+        <ul className="ctl__list">{p.data.map((x) => <li key={x.code}><div><b>{label[x.code] ?? x.code}</b><small>גרסה {x.version}</small></div><b className="num">{shekel(x.amountAgorot)}</b></li>)}</ul>
+      )}
+      <p className="ui-field__hint">שינוי מחירים והנחות ייפתח כאן אחרי קבלת המסחר (Grow sandbox). עד אז המחירון לקריאה בלבד.</p>
+    </section>
+  )
+}

@@ -465,6 +465,59 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return (Array.isArray(r) ? r : []).map((q: Record<string, unknown>) => ({ id: String(q.id), task: String(q.mission_title ?? ''), alias: String(q.participant_alias ?? ''), groupId: typeof q.group_id === 'string' ? q.group_id : undefined, quantity: Number(q.quantity) || 1, at: String(q.created_at) }))
       }),
     },
+    control: {
+      async mfaState() {
+        const lv = await deps.session.mfa.level()
+        if (lv.current === 'aal2') return { status: 'ok' as const }
+        const f = await deps.session.mfa.verifiedTotp()
+        return f.length ? { status: 'verify' as const, factorId: f[0] } : { status: 'enroll' as const }
+      },
+      enrollMfa: () => deps.session.mfa.enroll(),
+      async verifyMfa(factorId, code) {
+        if (!/^\d{6}$/.test(code)) throw new RejectedError('MFA_CODE')
+        try { await deps.session.mfa.verify(factorId, code) } catch { throw new RejectedError('MFA_CODE') }
+      },
+      overview: () => run('read', async () => {
+        const r = await (await acct()).api.control('overview')
+        const n = (x: unknown) => Number(x) || 0
+        return { campaigns: n(r?.campaigns), active: n(r?.active), organizations: n(r?.organizations), verifiedAgorot: n(r?.verified_amount_agorot), pendingReports: n(r?.pending_reports) }
+      }),
+      health: () => run('read', async () => {
+        const r = await (await acct()).api.health()
+        const n = (x: unknown) => Number(x) || 0
+        return { snapshotDue: n(r?.snapshot_due), snapshotFailures: n(r?.snapshot_failures), paymentPending: n(r?.payment_pending), verifiedUnapplied: n(r?.verified_unapplied), suspendedAccounts: n(r?.suspended_accounts), grants: n(r?.complimentary_grants) }
+      }),
+      accounts: (offset) => run('read', async () => {
+        const r = await (await acct()).api.accounts({ limit: 50, offset })
+        return {
+          items: (r?.items ?? []).map((x: Record<string, unknown>) => ({ id: String(x.id), ownerId: String(x.owner_id), name: String(x.display_name ?? ''), createdAt: String(x.created_at), suspended: x.suspended === true })),
+          next: Number.isSafeInteger(r?.next_offset) ? r.next_offset : null,
+        }
+      }),
+      suspend: (userId, suspended, reason) => run('write', async () => {
+        if (reason.trim().length < 5) throw new RejectedError('REASON_REQUIRED')
+        await (await acct()).api.suspend({ user_id: userId, suspended, reason: reason.trim() })
+      }),
+      campaigns: () => run('read', async () => {
+        const r = await (await acct()).api.control('campaigns')
+        return (Array.isArray(r) ? r : []).map((x: Record<string, unknown>) => ({ id: String(x.id), name: String(x.name ?? ''), status: String(x.status ?? ''), plan: String(x.plan_code ?? ''), createdAt: String(x.created_at) }))
+      }),
+      campaign: (id) => run('read', async () => {
+        needUuid(id)
+        const x = await (await acct()).api.control('campaign', { campaign_id: id })
+        if (x?.id !== id) throw new UncertainError('INVALID_ACK')
+        return { id, name: String(x.name ?? ''), slug: String(x.slug ?? ''), status: String(x.status ?? ''), plan: String(x.plan_code ?? ''), createdAt: '', endsAt: x.ends_at ?? undefined, deadlineAt: x.deadline_at ?? undefined, capacity: Number(x.capacity) || undefined, pending: Number(x.pending) || 0, staff: Number(x.staff) || 0, paidAgorot: Number(x.paid_agorot) || 0 }
+      }),
+      extend: (id, endsAt, reason) => run('write', async () => {
+        needUuid(id)
+        if (reason.trim().length < 5) throw new RejectedError('REASON_REQUIRED')
+        await (await acct()).api.control('extend', { campaign_id: id, ends_at: new Date(endsAt).toISOString(), reason: reason.trim() })
+      }),
+      prices: () => run('read', async () => {
+        const r = await (await acct()).api.prices()
+        return (Array.isArray(r) ? r : []).map((x: Record<string, unknown>) => ({ code: String(x.code), amountAgorot: Number(x.amount_agorot) || 0, version: Number(x.version) || 0 }))
+      }),
+    },
     results: {
       preview: (campaignId) => run('read', async () => {
         if (!cfg.accepted?.results) throw new UnavailableError('RESULTS_NOT_ACCEPTED')

@@ -61,6 +61,20 @@ export function createSession(cfg: LiveConfig, onChange: (s: VerifiedSession | n
       return toVerified(data.session)
     },
     async signOut() { await client.auth.signOut({ scope: 'local' }) },
+    /** Operator MFA (TOTP). The QR and secret are shown once to the operator and never logged or stored by the app. */
+    mfa: {
+      async level() { const { data, error } = await client.auth.mfa.getAuthenticatorAssuranceLevel(); if (error) throw error; return { current: data.currentLevel, next: data.nextLevel } },
+      async verifiedTotp() { const { data, error } = await client.auth.mfa.listFactors(); if (error) throw error; return (data.totp ?? []).map((f) => f.id) },
+      async enroll() {
+        const { data: list } = await client.auth.mfa.listFactors()
+        // A stale unverified TOTP factor blocks a new enrolment with the same name; remove only unverified ones.
+        for (const f of list?.all ?? []) if (f.factor_type === 'totp' && f.status === 'unverified') await client.auth.mfa.unenroll({ factorId: f.id })
+        const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'GiveMitz Control' })
+        if (error) throw error
+        return { factorId: data.id, qrSvg: data.totp.qr_code, secret: data.totp.secret }
+      },
+      async verify(factorId: string, code: string) { const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code }); if (error) throw error },
+    },
   }
 }
 export type LiveSession = ReturnType<typeof createSession>

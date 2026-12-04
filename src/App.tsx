@@ -11,6 +11,7 @@ const StartPage = lazy(() => import('./pages/start/StartPage').then((m) => ({ de
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const CampaignsPage = lazy(() => import('./pages/misc/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
 const ScreenPage = lazy(() => import('./pages/screen/ScreenPage').then((m) => ({ default: m.ScreenPage })))
+const ControlPage = lazy(() => import('./pages/control/ControlPage').then((m) => ({ default: m.ControlPage })))
 const StaffPage = lazy(() => import('./pages/misc/StaffPage').then((m) => ({ default: m.StaffPage })))
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
 
@@ -31,6 +32,7 @@ export default function App() {
         {r.name === 'team' && <TeamAcceptPage token={r.token} />}
         {r.name === 'staff' && <StaffPage key={r.id} id={r.id} />}
         {r.name === 'screen' && <ScreenPage key={r.slug} slug={r.slug} />}
+        {r.name === 'control' && <ControlPage />}
       </Suspense>
     </ToastProvider>
   )

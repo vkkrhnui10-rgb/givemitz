@@ -160,6 +160,7 @@ export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
   capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true, results: true, team: true },
   team: demoTeam(),
+  control: new Proxy({} as GiveMitzApi['control'], { get: () => async () => { throw new UnavailableError('CONTROL_LIVE_ONLY') } }),
   results: {
     preview: (cid) => demoResults(cid),
     async approve(cid, v) {

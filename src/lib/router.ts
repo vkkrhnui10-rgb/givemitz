@@ -13,6 +13,7 @@ export type Route =
   | { name: 'team'; token: string }
   | { name: 'staff'; id: string }
   | { name: 'screen'; slug: string }
+  | { name: 'control' }
   | { name: 'notfound' }
 
 export function parse(hash: string): Route {
@@ -25,6 +26,7 @@ export function parse(hash: string): Route {
     case 'dashboard': return { name: 'dashboard', id: b || undefined, tab: c || undefined, sub: d || undefined }
     case 'c': return b && c === 'g' && d ? { name: 'group', slug: b, group: d } : b && c === 'tv' ? { name: 'screen', slug: b } : b ? { name: 'campaign', slug: b } : { name: 'notfound' }
     case 'help': return { name: 'help' }
+    case 'control': return { name: 'control' }
     case 'team': return b ? { name: 'team', token: b } : { name: 'notfound' }
     case 'staff': return b ? { name: 'staff', id: b } : { name: 'notfound' }
     default: return { name: 'notfound' }

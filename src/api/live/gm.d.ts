@@ -10,6 +10,12 @@ declare module 'gm/integration/product-runtime.mjs' {
     campaign(action: string, fields?: Record<string, unknown>): Promise<any>
     myCampaigns(): Promise<any>
     ownedCampaigns(): Promise<{ campaigns: any[] }>
+    /** Operator (Control) routes: the Edge requires an aal2 session and an operator account. */
+    control(action: string, fields?: Record<string, unknown>): Promise<any>
+    health(): Promise<any>
+    accounts(page?: { limit?: number; offset?: number }): Promise<any>
+    suspend(o: { user_id: string; suspended: boolean; reason: string }): Promise<any>
+    prices(): Promise<any>
   }
   export interface CampaignScope {
     campaignId: string

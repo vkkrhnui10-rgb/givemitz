@@ -70,6 +70,20 @@ export interface GiveMitzApi {
     overview(campaignId: string): Promise<StaffOverview>
     queue(campaignId: string): Promise<StaffQueueRow[]>
   }
+  /** Platform operator console. Live only; every call needs an aal2 (MFA) session and an operator account on the server. */
+  control: {
+    mfaState(): Promise<MfaState>
+    enrollMfa(): Promise<{ factorId: string; qrSvg: string; secret: string }>
+    verifyMfa(factorId: string, code: string): Promise<void>
+    overview(): Promise<ControlOverview>
+    health(): Promise<ControlHealth>
+    accounts(offset: number): Promise<{ items: ControlAccount[]; next: number | null }>
+    suspend(userId: string, suspended: boolean, reason: string): Promise<void>
+    campaigns(): Promise<ControlCampaign[]>
+    campaign(id: string): Promise<ControlCampaignDetail>
+    extend(id: string, endsAt: string, reason: string): Promise<void>
+    prices(): Promise<ControlPrice[]>
+  }
   results: {
     preview(campaignId: string): Promise<ResultsView>
     /** Approves exactly the previewed digest+version. A retry after an uncertain answer reuses the same request id. */
@@ -122,6 +136,13 @@ export interface StaffRow { userId: string; role: StaffRole; groupId?: string; p
 export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
 export interface StaffOverview extends StaffCampaign { status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
 export interface StaffQueueRow { id: string; task: string; alias: string; groupId?: string; quantity: number; at: string }
+export interface ControlOverview { campaigns: number; active: number; organizations: number; verifiedAgorot: number; pendingReports: number }
+export interface ControlHealth { snapshotDue: number; snapshotFailures: number; paymentPending: number; verifiedUnapplied: number; suspendedAccounts: number; grants: number }
+export interface ControlAccount { id: string; ownerId: string; name: string; createdAt: string; suspended: boolean }
+export interface ControlCampaign { id: string; name: string; status: string; plan: string; createdAt: string }
+export interface ControlCampaignDetail extends ControlCampaign { slug: string; endsAt?: string; deadlineAt?: string; capacity?: number; pending: number; staff: number; paidAgorot: number }
+export interface ControlPrice { code: string; amountAgorot: number; version: number }
+export type MfaState = { status: 'ok' } | { status: 'enroll' } | { status: 'verify'; factorId: string }
 export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }
