@@ -46,6 +46,10 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const toast = useToast()
   const online = useOnline()
   const camp = useAsync(() => api.campaigns.get(id), [id])
+  // Only asked when the owner load failed (one extra read in that case only).
+  const ownerMissing = !camp.loading && (!!camp.error || !camp.data)
+  const staff = useAsync(() => (api.mode === 'live' && ownerMissing ? api.team.mine().catch(() => []) : Promise.resolve([])), [id, ownerMissing])
+  const staffOf = !!staff.data?.some((x) => x.id === id)
   const reports = useAsync(() => api.reports.list(id), [id])
   const snap = useAsync(() => api.snapshot(id), [id])
   const people = useAsync(() => api.participants(id), [id])
@@ -61,8 +65,12 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
 
   if (camp.loading && !c) return <ShellSkeleton />
-  if (camp.error) return <StateScreen icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
-  if (!c) return <StateScreen icon={<SearchX />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>ייתכן שהקישור שגוי, או שהקמפיין שייך לחשבון אחר.</StateScreen>
+  if (camp.error || !c) {
+    // A team member opening the owner dashboard link is sent to the team view, which the server scopes for them.
+    if (staffOf) return <StateScreen icon={<SearchX />} color="sky" title="אתם בצוות של הקמפיין הזה" actions={<Btn variant="dark" href={`#/staff/${id}`}>לתצוגת הצוות</Btn>}>הדשבורד המלא פתוח רק לבעלים. בתצוגת הצוות רואים את הנתונים ומאשרים דיווחים לפי ההרשאות שקיבלתם.</StateScreen>
+    if (camp.error) return <StateScreen icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
+    return <StateScreen icon={<SearchX />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>ייתכן שהקישור שגוי, או שהקמפיין שייך לחשבון אחר.</StateScreen>
+  }
 
   const setC = (x: Campaign) => camp.set(x)
   const save: DashCtx['save'] = async (patch, msg = 'נשמר') => {
