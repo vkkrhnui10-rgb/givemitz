@@ -127,7 +127,7 @@ export function featuresFromModules(mods: unknown): FeatureState[] {
   const m = (mods && typeof mods === 'object' ? mods : {}) as J
   return ALL_FEATURES.map((id) => {
     const key = MODULE_OF[id]
-    return { id, enabled: key ? m[key] === true : false, legalApproved: id === 'raffle-tickets' || id === 'draw' || id === 'wheel' ? false : undefined }
+    return { id, enabled: key ? m[key] === true : false, legalApproved: id === 'raffle-tickets' || id === 'draw' || id === 'wheel' ? false : undefined, available: !!key }
   })
 }
 

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap } from 'lucide-react'
+import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import type { FeatureId, FeatureState } from '../../../domain/app'
-import { Badge, Banner, Skel, Toggle, useToast } from '../../../components/ui/kit'
+import { Badge, Banner, Skel, Toggle, useToast, Btn, Empty } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 
 type Meta = { t: string; d: string; icon: LucideIcon; c: string; pv: string }
@@ -37,7 +37,9 @@ export function FeaturesTab() {
   const toast = useToast()
   const [list, setList] = useState<FeatureState[] | null>(null)
   const [busy, setBusy] = useState<FeatureId | null>(null)
-  useEffect(() => { let live = true; api.features.list(c.id).then((l) => live && setList(l)); return () => { live = false } }, [c.id])
+  const [failed, setFailed] = useState(false)
+  const [tick, setTick] = useState(0)
+  useEffect(() => { let live = true; setFailed(false); api.features.list(c.id).then((l) => live && setList(l), () => live && setFailed(true)); return () => { live = false } }, [c.id, tick])
   const set = async (id: FeatureId, v: boolean) => {
     setBusy(id)
     setList((l) => l!.map((f) => (f.id === id ? { ...f, enabled: v } : f)))
@@ -48,6 +50,7 @@ export function FeaturesTab() {
     } catch (x) { toast(errorText(x), 'err') } finally { setBusy(null) }
   }
   const on = list?.filter((f) => f.enabled).length ?? 0
+  if (failed && !list) return <Empty icon={<WifiOff />} title="לא הצלחנו לטעון את היכולות" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>בדקו את החיבור ונסו שוב. שום הגדרה לא השתנתה.</Empty>
 
   return (
     <div className="ui-stack">
@@ -58,17 +61,17 @@ export function FeaturesTab() {
           {g.t === 'פרסים והגרלות' && <Banner tone="info">הגרלות וגלגל מזל דורשים בדיקה משפטית. הם נעולים עד שהאישור יגיע מאיתנו, ואי אפשר להפעיל אותם מכאן.</Banner>}
           <div className="ft__grid">
             {g.ids.map((id) => {
-              const m = META[id]; const f = list?.find((x) => x.id === id); const locked = f?.legalApproved === false
+              const m = META[id]; const f = list?.find((x) => x.id === id); const soon = f?.available === false && f?.legalApproved !== false; const locked = f?.legalApproved === false
               const I = m.icon
               return (
-                <article key={id} className={`ui-card ft ${f?.enabled ? 'is-on' : ''} ${locked ? 'is-locked' : ''}`} style={{ ['--c' as string]: `var(--${m.c})` }}>
+                <article key={id} className={`ui-card ft ${f?.enabled ? 'is-on' : ''} ${locked || soon ? 'is-locked' : ''}`} style={{ ['--c' as string]: `var(--${m.c})` }}>
                   <div className="ft__top">
                     <span className="ft__ico" aria-hidden="true"><I /></span>
-                    {!list ? <Skel w={44} h={26} r={99} /> : locked ? <Badge><Lock size={12} /> ממתין לאישור</Badge> : <Toggle checked={!!f?.enabled} disabled={busy === id} label={m.t} onChange={(v) => set(id, v)} />}
+                    {!list ? <Skel w={44} h={26} r={99} /> : locked ? <Badge><Lock size={12} /> ממתין לאישור</Badge> : soon ? <Badge><Clock3 size={12} /> בקרוב</Badge> : <Toggle checked={!!f?.enabled} disabled={busy === id} label={m.t} onChange={(v) => set(id, v)} />}
                   </div>
                   <h3>{m.t}</h3>
                   <p>{m.d}</p>
-                  {m.pv && !locked && <div className="ft__pv" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
+                  {m.pv && !locked && !soon && <div className="ft__pv" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
                 </article>
               )
             })}

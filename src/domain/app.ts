@@ -113,7 +113,7 @@ export type FeatureId =
   | 'daily-challenge' | 'surprise-button' | 'bonus' | 'flash' | 'quiz' | 'achievements' | 'milestones'
   | 'prizes' | 'raffle-tickets' | 'wheel' | 'draw' | 'hall-of-fame' | 'group-alerts' | 'announcements' | 'goals'
 
-export interface FeatureState { id: FeatureId; enabled: boolean; /** set by the server only */ legalApproved?: boolean }
+export interface FeatureState { id: FeatureId; enabled: boolean; /** set by the server only */ legalApproved?: boolean; /** live: false when the server has no module for it yet (shown as 'coming soon', never toggled) */ available?: boolean }
 
 export const ORG_LABEL: Record<OrgKind, string> = { youth: 'תנועת נוער', school: 'בית ספר', nonprofit: 'עמותה', community: 'קהילה', family: 'משפחה וחברים', other: 'אחר' }
 export const TASK_LABEL: Record<TaskKind, string> = { tehillim: 'אמירת תהילים', torah: 'לימוד תורה', 'good-deed': 'מעשים טובים', volunteer: 'התנדבות', quiz: 'חידונים ושאלונים', group: 'משימות קבוצתיות', event: 'השתתפות באירועים', custom: 'משימה משלכם' }
