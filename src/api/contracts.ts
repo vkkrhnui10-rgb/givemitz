@@ -39,7 +39,7 @@ export interface GiveMitzApi {
   /** Subscribe to the public page of a campaign. Returns unsubscribe; call it on unmount. */
   watchPublic(slug: string, listener: (v: PublicView) => void): () => void
   /** Deployment facts the UI needs to stay honest (no secrets). */
-  capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean; results: boolean }
+  capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean; results: boolean; team: boolean }
   reports: {
     submit(r: Omit<Report, 'status' | 'id'> & { id: string }): Promise<Report>
     forProfile(campaignId: string, profileId: string): Promise<Report[]>
@@ -55,6 +55,15 @@ export interface GiveMitzApi {
   features: {
     list(campaignId: string): Promise<FeatureState[]>
     set(campaignId: string, id: FeatureId, enabled: boolean): Promise<FeatureState>
+  }
+  team: {
+    list(campaignId: string): Promise<{ staff: StaffRow[]; invites: InviteRow[] }>
+    /** Returns a one-time invite token. It is shown once; the server stores only its hash. */
+    invite(campaignId: string, v: { email: string; role: StaffRole; groupId?: string }): Promise<{ token: string }>
+    revoke(campaignId: string, userId: string): Promise<void>
+    cancelInvite(campaignId: string, inviteId: string): Promise<void>
+    /** The signed-in person (verified e-mail must match the invite) joins the campaign team. */
+    accept(token: string): Promise<{ campaignId: string; role: StaffRole }>
   }
   results: {
     preview(campaignId: string): Promise<ResultsView>
@@ -102,5 +111,9 @@ export interface ResultsView {
   /** true when the current data is exactly what was approved */
   currentMatches: boolean
 }
+
+export type StaffRole = 'manager' | 'guide' | 'viewer'
+export interface StaffRow { userId: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
+export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }

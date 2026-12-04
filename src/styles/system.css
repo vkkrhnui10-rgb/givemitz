@@ -125,8 +125,9 @@
 .ui-tab[aria-selected='true'] { color: var(--ink); }
 .ui-tab[aria-selected='true']::after { content: ''; position: absolute; inset-inline: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--spark); }
 .ui-tab__n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 6px; border-radius: 999px; background: var(--coral); color: var(--on-color); font-size: 12px; }
-.ui-subtabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--line-2); }
-.ui-subtabs button { height: 36px; padding-inline: 14px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--text-2); cursor: pointer; }
+.ui-subtabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--line-2); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ui-subtabs::-webkit-scrollbar { display: none; }
+.ui-subtabs button { flex: none; white-space: nowrap; height: 36px; padding-inline: 14px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--text-2); cursor: pointer; }
 .ui-subtabs button[aria-selected='true'] { background: #fff; color: var(--ink); box-shadow: var(--sh-1); }
 
 /* ---------- progress ---------- */

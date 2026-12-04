@@ -13,7 +13,9 @@ export function NotFoundPage() {
 export function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const done = () => { window.location.hash = '#/campaigns' }
+  // One-shot return path set by in-app flows (e.g. team invite). Only internal hash routes are honoured.
+  const back = (() => { try { const v = sessionStorage.getItem('gm:after-login'); return v && /^#\/[a-z]+(\/[-\w]*)*$/.test(v) ? v : '#/campaigns' } catch { return '#/campaigns' } })()
+  const done = () => { try { sessionStorage.removeItem('gm:after-login') } catch { /* ignore */ } window.location.hash = back }
   return (
     <div className="mx">
       <AppBar><Btn size="sm" variant="ghost" href="#/start">פתיחת קמפיין</Btn></AppBar>
@@ -21,7 +23,7 @@ export function LoginPage() {
         <div className="ui-card mx__card">
           <h1>שמחים שחזרתם</h1>
           <p className="mx__sub">התחברו כדי לנהל את הקמפיינים שלכם.</p>
-          <Btn variant="ghost" size="lg" block onClick={async () => { setErr(''); try { await api.auth.signInWithGoogle('#/campaigns'); done() } catch (x) { setErr(errorText(x)) } }}>התחברות עם Google</Btn>
+          <Btn variant="ghost" size="lg" block onClick={async () => { setErr(''); try { await api.auth.signInWithGoogle(back); done() } catch (x) { setErr(errorText(x)) } }}>התחברות עם Google</Btn>
           <div className="st__or">או</div>
           <form className="ui-stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(''); const f = new FormData(e.currentTarget); try { await api.auth.signInWithEmail(String(f.get('email')), String(f.get('pw'))); done() } catch (x) { setErr(errorText(x)) } finally { setBusy(false) } }}>
             <label className="ui-field"><span className="ui-field__label">אימייל</span><input className="ui-input ui-input--ltr" name="email" type="email" required autoComplete="email" /></label>

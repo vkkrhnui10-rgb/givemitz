@@ -5,6 +5,7 @@ import { GroupPage } from './pages/campaign/GroupPage'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { CampaignsPage } from './pages/misc/CampaignsPage'
 import { HelpPage, LoginPage, NotFoundPage } from './pages/misc/MiscPages'
+import { TeamAcceptPage } from './pages/misc/TeamAcceptPage'
 import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
 
@@ -20,6 +21,7 @@ export default function App() {
       {r.name === 'campaign' && <CampaignPage key={r.slug} slug={r.slug} />}
       {r.name === 'group' && <GroupPage key={r.slug + r.group} slug={r.slug} groupId={r.group} />}
       {r.name === 'help' && <HelpPage />}
+      {r.name === 'team' && <TeamAcceptPage token={r.token} />}
       {r.name === 'notfound' && <NotFoundPage />}
     </ToastProvider>
   )

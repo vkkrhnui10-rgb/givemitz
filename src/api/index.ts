@@ -12,7 +12,7 @@ const DEMO_ID = 'demo'
 type Live = GiveMitzApi
 
 /** Same facts the live adapter reports, known synchronously from the deployment config. */
-export const liveCapabilities = (cfg: LiveConfig): GiveMitzApi['capabilities'] => ({ enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results })
+export const liveCapabilities = (cfg: LiveConfig): GiveMitzApi['capabilities'] => ({ enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true })
 
 function routed(cfg: LiveConfig): GiveMitzApi {
   const ready: Promise<Live> = import('./live/boot').then((m) => m.boot(cfg))
@@ -59,6 +59,13 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     },
     features: { list: async (cid) => (await pick(cid)).features.list(cid), set: async (cid, f, on) => (await pick(cid)).features.set(cid, f, on) },
     media: { upload: async (cid, kind, file) => (await pick(cid)).media.upload(cid, kind, file) },
+    team: {
+      list: async (cid) => (await pick(cid)).team.list(cid),
+      invite: async (cid, v) => (await pick(cid)).team.invite(cid, v),
+      revoke: async (cid, u) => (await pick(cid)).team.revoke(cid, u),
+      cancelInvite: async (cid, i) => (await pick(cid)).team.cancelInvite(cid, i),
+      accept: async (t) => (await ready).team.accept(t),
+    },
     results: { preview: async (cid) => (await pick(cid)).results.preview(cid), approve: async (cid, v) => (await pick(cid)).results.approve(cid, v) },
     billing: { checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o) },
   }

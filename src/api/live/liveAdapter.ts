@@ -11,7 +11,8 @@ import { prepareCampaignMedia, uploadCampaignMedia } from 'gm/integration/campai
 import type { LiveConfig } from '../../config/live'
 import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Task } from '../../domain/app'
 import { COLORS } from '../../domain/app'
-import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView } from '../contracts'
+import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, StaffRole } from '../contracts'
+import { ROLE_PERMS } from '../../domain/team'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 import * as creds from './credentials'
 import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
@@ -147,7 +148,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   const api: GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } = {
     mode: 'live',
     signUpFirst: true,
-    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results }, // keep in sync with liveCapabilities()
+    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null
       if (account && account.key !== key) { runtime.resetAccount(); account = null; campaignScope = null; ownerCache.clear() }
@@ -405,6 +406,29 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
     },
 
+    team: {
+      list: (campaignId) => run('read', async () => {
+        const r = await (await scopeFor(campaignId)).api.workspace('team-list')
+        const role = (x: unknown): StaffRole => (x === 'manager' || x === 'guide' ? x : 'viewer')
+        return {
+          staff: (r?.staff ?? []).map((s: Record<string, unknown>) => ({ userId: String(s.user_id), role: role(s.role), groupId: typeof s.group_id === 'string' ? s.group_id : undefined, permissions: Array.isArray(s.permissions) ? (s.permissions as string[]) : [], active: s.active !== false })),
+          invites: (r?.invites ?? []).map((i: Record<string, unknown>) => ({ id: String(i.id), email: String(i.email), role: role(i.role), groupId: typeof i.group_id === 'string' ? i.group_id : undefined, expiresAt: String(i.expires_at) })),
+        }
+      }),
+      invite: (campaignId, v) => run('write', async () => {
+        const r = await (await scopeFor(campaignId)).api.workspace('team-invite', { email: v.email.trim().toLowerCase(), role: v.role, group_id: v.role === 'guide' ? v.groupId ?? null : null, permissions: ROLE_PERMS[v.role] })
+        if (typeof r?.invite_token !== 'string' || !/^[a-f0-9]{64}$/.test(r.invite_token)) throw new UncertainError('INVALID_ACK')
+        return { token: r.invite_token }
+      }),
+      revoke: (campaignId, userId) => run('write', async () => { await (await scopeFor(campaignId)).api.workspace('team-revoke', { user_id: userId }) }),
+      cancelInvite: (campaignId, inviteId) => run('write', async () => { await (await scopeFor(campaignId)).api.workspace('team-cancel-invite', { invite_id: inviteId }) }),
+      accept: (token) => run('write', async () => {
+        if (!/^[a-f0-9]{64}$/.test(token)) throw new RejectedError('INVALID_INVITE')
+        const r = await (await acct()).api.workspace('team-accept', { invite_token: token })
+        if (!UUID.test(r?.campaign_id ?? '')) throw new UncertainError('INVALID_ACK')
+        return { campaignId: r.campaign_id, role: r.role === 'manager' || r.role === 'guide' ? r.role : 'viewer' }
+      }),
+    },
     results: {
       preview: (campaignId) => run('read', async () => {
         if (!cfg.accepted?.results) throw new UnavailableError('RESULTS_NOT_ACCEPTED')

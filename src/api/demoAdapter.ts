@@ -6,7 +6,8 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import { planById } from '../config/plans'
-import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, ResultsView } from './contracts'
+import { UnavailableError } from './contracts'
+import type { Account, CampaignInput, GiveMitzApi, InviteRow, ParticipantRow, PublicView, ResultsView } from './contracts'
 import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
 
@@ -105,6 +106,23 @@ function realSnapshot(c: Campaign, db: DB): Snapshot {
   }
 }
 
+/** Demo team: invites kept in this browser only; accepting is not possible in the demo. */
+function demoTeam(): GiveMitzApi['team'] {
+  const key = (cid: string) => `givemitz:demo:team:${cid}`
+  const read = (cid: string): InviteRow[] => { try { return JSON.parse(localStorage.getItem(key(cid)) ?? '[]') } catch { return [] } }
+  const write = (cid: string, v: InviteRow[]) => { try { localStorage.setItem(key(cid), JSON.stringify(v)) } catch { /* ignore */ } }
+  return {
+    async list(cid) { return { staff: [], invites: read(cid) } },
+    async invite(cid, v) {
+      write(cid, [...read(cid), { id: crypto.randomUUID(), email: v.email.trim().toLowerCase(), role: v.role, groupId: v.groupId, expiresAt: new Date(Date.now() + 7 * 864e5).toISOString() }])
+      return { token: Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('') }
+    },
+    async revoke() { /* demo has no staff */ },
+    async cancelInvite(cid, id) { write(cid, read(cid).filter((i) => i.id !== id)) },
+    async accept() { throw new UnavailableError('DEMO_TEAM') },
+  }
+}
+
 /** Demo results: same shape as the server's certified summary, computed from the local demo store. */
 async function demoResults(cid: string): Promise<ResultsView> {
   const [c, s, rs] = await Promise.all([demoAdapter.campaigns.get(cid), demoAdapter.snapshot(cid), demoAdapter.reports.list(cid)])
@@ -137,7 +155,8 @@ function watchDemo(slug: string, listener: (v: PublicView) => void) {
 
 export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
-  capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true, results: true },
+  capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true, results: true, team: true },
+  team: demoTeam(),
   results: {
     preview: (cid) => demoResults(cid),
     async approve(cid, v) {

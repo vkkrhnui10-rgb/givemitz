@@ -391,3 +391,33 @@ describe('error mapping', () => {
     expect(mapError({ code: 'FEATURE_NOT_ACCEPTED' }, 'read')).toBeInstanceOf(UnavailableError)
   })
 })
+
+describe('campaign team', () => {
+  it('invite sends the role preset, returns the one-time token, and never sends permissions the role does not have', async () => {
+    const sent: any[] = []
+    const h = harness({ 'team-invite': (b) => { sent.push(b); return json({ id: U(30), invite_token: 'b'.repeat(64) }) } })
+    const r = await h.api.team.invite(CAMPAIGN, { email: ' Guide@Example.COM ', role: 'guide', groupId: U(20) })
+    expect(r.token).toBe('b'.repeat(64))
+    expect(sent[0]).toMatchObject({ campaign_id: CAMPAIGN, email: 'guide@example.com', role: 'guide', group_id: U(20), permissions: ['read', 'review'] })
+    await h.api.team.invite(CAMPAIGN, { email: 'v@x.co', role: 'viewer', groupId: U(20) })
+    expect(sent[1]).toMatchObject({ role: 'viewer', group_id: null, permissions: ['read'] })
+    expect(h.local.m.size + h.tab.m.size).toBe(0) // the token is not stored anywhere
+  })
+  it('an invite ACK without a valid token is uncertain, not success', async () => {
+    const h = harness({ 'team-invite': () => json({ id: U(30) }) })
+    await expect(h.api.team.invite(CAMPAIGN, { email: 'a@b.co', role: 'manager' })).rejects.toBeInstanceOf(UncertainError)
+  })
+  it('list maps staff and invites; accept validates the token before any request', async () => {
+    const h = harness({
+      'team-list': () => json({ staff: [{ user_id: U(40), role: 'manager', group_id: null, permissions: ['coach', 'read', 'review', 'studio'], active: true }], invites: [{ id: U(41), email: 'g@x.co', role: 'guide', group_id: U(20), expires_at: '2026-12-11T00:00:00Z' }] }),
+      'team-accept': (b) => { expect(b.invite_token).toBe(TOKEN); return json({ campaign_id: CAMPAIGN, role: 'guide' }) },
+    })
+    const l = await h.api.team.list(CAMPAIGN)
+    expect(l.staff[0]).toMatchObject({ userId: U(40), role: 'manager', active: true })
+    expect(l.invites[0]).toMatchObject({ id: U(41), role: 'guide', groupId: U(20) })
+    const before = h.calls.length
+    await expect(h.api.team.accept('not-a-token')).rejects.toBeInstanceOf(RejectedError)
+    expect(h.calls.length).toBe(before)
+    await expect(h.api.team.accept(TOKEN)).resolves.toEqual({ campaignId: CAMPAIGN, role: 'guide' })
+  })
+})

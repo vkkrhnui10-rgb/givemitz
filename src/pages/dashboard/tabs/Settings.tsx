@@ -11,6 +11,7 @@ import { Badge, Btn, Field, Modal, Seg, SubTabs, Toggle, num, useToast } from '.
 import { link } from '../../../lib/router'
 import { slugify } from '../../../lib/slug'
 import { fmtDate, useDash } from '../ctx'
+import { TeamPanel } from '../parts/TeamPanel'
 
 type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug'>
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug })
@@ -18,7 +19,7 @@ const TPL: TemplateId[] = TEMPLATES
 
 export function SettingsTab({ onActivate }: { onActivate: () => void }) {
   const { c, save } = useDash()
-  const [sub, setSub] = useState<'design' | 'rules' | 'publish'>('design')
+  const [sub, setSub] = useState<'design' | 'rules' | 'publish' | 'team'>('design')
   const [d, setD] = useState<Draft>(() => pick(c))
   useEffect(() => setD(pick(c)), [c])
   const dirty = JSON.stringify(d) !== JSON.stringify(pick(c))
@@ -36,10 +37,11 @@ export function SettingsTab({ onActivate }: { onActivate: () => void }) {
   return (
     <div className="st2">
       <div className="st2__main ui-stack">
-        <SubTabs label="הגדרות" value={sub} onChange={setSub} items={[{ id: 'design', label: 'עיצוב' }, { id: 'rules', label: 'כללים ותאריכים' }, { id: 'publish', label: 'פרסום וחבילה' }]} />
+        <SubTabs label="הגדרות" value={sub} onChange={setSub} items={[{ id: 'design', label: 'עיצוב' }, { id: 'rules', label: 'כללים ותאריכים' }, { id: 'publish', label: 'פרסום וחבילה' }, { id: 'team', label: 'צוות' }]} />
         {sub === 'design' && <Design d={d} set={set} />}
         {sub === 'rules' && <Rules d={d} set={set} />}
         {sub === 'publish' && <Publish d={d} set={set} slugOk={slugOk} onActivate={onActivate} />}
+        {sub === 'team' && <TeamPanel />}
       </div>
       <aside className="st2__side" aria-label="תצוגה מקדימה חיה">
         <div className="st2__pv">
