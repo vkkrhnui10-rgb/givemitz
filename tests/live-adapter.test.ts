@@ -404,6 +404,9 @@ describe('error mapping', () => {
     expect(mapError(new TypeError('x'), 'read')).toBeInstanceOf(NetworkError)
     expect(mapError({ status: 409, code: 'SLUG_TAKEN' }, 'write')).toBeInstanceOf(RejectedError)
     expect(mapError({ code: 'FEATURE_NOT_ACCEPTED' }, 'read')).toBeInstanceOf(UnavailableError)
+    const unresolved = mapError(Object.assign(new Error('REPORT_UNCONFIRMED'), { code: 'REPORT_UNCONFIRMED' }), 'write')
+    expect(unresolved).toBeInstanceOf(UncertainError)
+    expect((unresolved as UncertainError).code).toBe('REPORT_UNCONFIRMED')
   })
 })
 

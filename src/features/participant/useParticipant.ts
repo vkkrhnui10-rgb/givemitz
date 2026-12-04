@@ -59,7 +59,12 @@ export function useParticipant(c: Campaign | null | undefined) {
     setStore((s) => ({ profiles: [...s.profiles.filter((p) => p.id !== made.id), made], activeId: made.id }))
     return made
   }
-  const switchTo = (id: string) => setStore((s) => ({ ...s, activeId: id }))
+  // Live: a profile's unresolved report must settle before another profile reports (the runtime enforces it).
+  // Switching is an explicit action, so it is the moment to retry that profile's unsent reports (same ids).
+  const switchTo = async (id: string) => {
+    if (live && store.activeId && store.activeId !== id && read<Report[]>(okey(cid), []).some((r) => r.profileId === store.activeId && r.status !== 'failed')) await flushRef.current()
+    setStore((s) => ({ ...s, activeId: id }))
+  }
   const restore = async (code: string) => {
     const p = await api.profiles.restore(cid, code)
     if (p) setStore((s) => ({ profiles: [...s.profiles.filter((x) => x.id !== p.id), p], activeId: p.id }))
@@ -99,6 +104,7 @@ export function useParticipant(c: Campaign | null | undefined) {
     return saved ?? { ...r, status: 'queued' as const }
   }
 
+  const flushRef = useRef<() => Promise<void>>(async () => {})
   /** Explicit retry of unsent/uncertain reports with their original ids. */
   const flush = useCallback(async () => {
     if (flushing.current) return
@@ -106,6 +112,7 @@ export function useParticipant(c: Campaign | null | undefined) {
     try { for (const r of read<Report[]>(okey(cid), [])) if (r.status === 'queued' || r.status === 'failed' || r.status === 'sending') await send(r) }
     finally { flushing.current = false }
   }, [cid, send])
+  flushRef.current = flush
   useEffect(() => {
     if (live) return // live: never resend without the person asking
     const on = () => flush()

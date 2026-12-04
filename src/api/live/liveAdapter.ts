@@ -49,6 +49,8 @@ export function mapError(e: unknown, kind: Kind): Error {
   if (typeof x?.status === 'number' && x.status >= 500) return kind === 'write' ? new UncertainError(x.code ?? 'UNAVAILABLE') : new NetworkError()
   if (typeof x?.status === 'number' && x.status >= 400) return new RejectedError(x.code ?? 'REJECTED', x.message)
   if (x?.code === 'SCOPE_CLOSED') return new RejectedError('SCOPE_CLOSED')
+  // Another profile's report is still unresolved on this device: nothing was sent for this one; keep it queued.
+  if (x?.code === 'REPORT_UNCONFIRMED' || x?.message === 'REPORT_UNCONFIRMED') return new UncertainError('REPORT_UNCONFIRMED')
   return kind === 'write' ? new UncertainError() : new NetworkError()
 }
 
