@@ -1,21 +1,21 @@
-import { Gift, Trophy, Zap, HelpCircle, Medal, BarChart3, Download, BellRing, Palette, Users, CheckCheck, CalendarDays } from 'lucide-react'
+import { Gift, Trophy, Zap, HelpCircle, Medal, Tv, Download, BellRing, Palette, Users, CheckCheck, CalendarDays } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import './advanced.css'
 
 const items = [
-  { t: 'הגרלות', i: Gift, c: 'coral', tag: 'חדש' },
+  { t: 'הגרלות', i: Gift, c: 'coral', tag: 'בקרוב' },
   { t: 'תחרות שבטים', i: Trophy, c: 'sun' },
   { t: 'משימות בזק', i: Zap, c: 'spark' },
   { t: 'חידות ושאלות', i: HelpCircle, c: 'sky' },
   { t: 'הישגים ותגים', i: Medal, c: 'sun' },
-  { t: 'דירוג חי', i: BarChart3, c: 'coral' },
-  { t: 'קבוצות ותתי־קבוצות', i: Users, c: 'spark' },
+  { t: 'מסך גדול לאירוע', i: Tv, c: 'coral', tag: 'חדש' },
+  { t: 'צוות ומדריכי קבוצות', i: Users, c: 'spark', tag: 'חדש' },
   { t: 'אישור דיווחים', i: CheckCheck, c: 'sky' },
   { t: 'הודעות ותזכורות', i: BellRing, c: 'coral', tag: 'בקרוב' },
   { t: 'עיצוב אישי', i: Palette, c: 'sun' },
   { t: 'לוח זמנים וספירה לאחור', i: CalendarDays, c: 'spark' },
-  { t: 'ייצוא דוחות', i: Download, c: 'sky', tag: 'בקרוב' },
+  { t: 'ייצוא לאקסל', i: Download, c: 'sky' },
 ] as const
 
 export function Advanced() {

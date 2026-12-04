@@ -69,12 +69,12 @@ function Visual({ id }: { id: string }) {
           <div className="fv__gift">
             <span className="fv__gift-ic"><Gift /></span>
             <p className="fv__gift-t">הפתעה נפתחה!</p>
-            <p className="fv__gift-s">בונוס כפול על כל משימה, עד 20:00</p>
+            <p className="fv__gift-s">משימת בזק: מילה טובה להורים, עד 20:00</p>
             <span className="fv__gift-timer num">00:47:12</span>
           </div>
           <div className="fv__raffle">
-            <span>הגרלה בין המדווחים השבוע</span>
-            <b className="num">128 כרטיסים</b>
+            <span>פתחו את ההפתעה היום</span>
+            <b className="num">128 משתתפים</b>
           </div>
         </div>
       )
@@ -124,7 +124,7 @@ function Visual({ id }: { id: string }) {
           {[
             ['קבוצת אלונים עקפה אתכם!', 'עוד 40 נקודות ואתם חוזרים לראש', 'sky'],
             ['חצינו את 1,000 המעשים', 'חצי מהיעד, 12 ימים לפני הסוף', 'mint'],
-            ['הפתעה חדשה נפתחה', 'בונוס כפול לשעה הקרובה', 'sun'],
+            ['הפתעה חדשה נפתחה', 'משימת בזק לשעה הקרובה', 'sun'],
           ].map(([t, s, c], i) => (
             <div className="fv__alert" key={t} style={{ ['--c' as string]: `var(--${c})`, ['--i' as string]: i }}>
               <span className="fv__aic"><Bell /></span>

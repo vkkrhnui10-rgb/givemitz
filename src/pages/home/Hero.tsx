@@ -120,7 +120,7 @@ export function Hero() {
             </span>
             <span>
               <b>הפתעה נפתחה!</b>
-              <small>בונוס כפול לשעה הקרובה</small>
+              <small>משימת בזק לשעה הקרובה</small>
             </span>
           </span>
         </div>

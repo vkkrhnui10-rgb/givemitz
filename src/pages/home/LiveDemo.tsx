@@ -164,7 +164,7 @@ export function LiveDemo() {
               <span className="toast__ic"><Gift /></span>
               <span>
                 <b>הפתעה נפתחה</b>
-                <small>{sim.participantById[surprise.participantId]?.displayName} קיבל בונוס כפול</small>
+                <small>{sim.participantById[surprise.participantId]?.displayName} קיבל בונוס</small>
               </span>
             </div>
           )}
