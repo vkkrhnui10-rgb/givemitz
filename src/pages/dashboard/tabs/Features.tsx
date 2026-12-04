@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw } from 'lucide-react'
+import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store, Brush } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
@@ -78,6 +78,25 @@ export function FeaturesTab() {
           </div>
         </section>
       ))}
+      <section aria-labelledby="ft-next">
+        <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>
+        <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>
+        <div className="ft__grid">
+          {NEXT.map((n) => (
+            <article key={n.t} className="ui-card ft is-locked" style={{ ['--c' as string]: `var(--${n.c})` }}>
+              <div className="ft__top"><span className="ft__ico" aria-hidden="true"><n.icon /></span><Badge><Clock3 size={12} /> בקרוב</Badge></div>
+              <h3>{n.t}</h3>
+              <p>{n.d}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }
+
+const NEXT = [
+  { t: 'שעות בונוס כפול', d: 'עד 5 חלונות זמן קבועים מראש שבהם כל דיווח מאושר שווה פי 2. יוצגו למשתתפים לפני שהקמפיין מתחיל.', icon: Timer, c: 'sun' },
+  { t: 'חנות פרסים', d: 'המשתתפים "קונים" פרסים בנקודות שצברו, בלי שזה מוריד אותם בדירוג.', icon: Store, c: 'coral' },
+  { t: 'סטודיו לפליירים', d: 'פלייר, הודעה ותעודה בעיצוב של הקמפיין, מוכנים לשליחה ב-WhatsApp.', icon: Brush, c: 'sky' },
+] as const
