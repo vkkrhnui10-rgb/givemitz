@@ -726,3 +726,4 @@
 .cp__code--long { font-size: 13px; letter-spacing: 0; word-break: break-all; line-height: 1.5; user-select: all; }
 .ts-box:empty { display: none; }
 .ts-box { min-height: 0; display: flex; justify-content: center; }
+.me__links { display: flex; flex-wrap: wrap; gap: 6px 14px; }

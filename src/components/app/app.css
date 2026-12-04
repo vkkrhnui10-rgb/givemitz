@@ -67,3 +67,8 @@
 /* Local QR */
 .qr { display: grid; justify-items: center; gap: 10px; margin: 4px 0 0; padding: 14px; border-radius: 18px; background: var(--paper); }
 .qr > svg { width: min(200px, 60vw); height: auto; border-radius: 10px; background: #fff; }
+
+/* Participation certificate */
+.cert { margin: 0; display: grid; gap: 12px; }
+.cert canvas { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 6px 24px rgba(20,27,43,.14); background: #fffdf8; }
+.cert figcaption { font-size: 13px; color: var(--text-2); }

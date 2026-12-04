@@ -9,6 +9,7 @@ import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { WordMark } from '../../components/ui/Logo'
+import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
 import { link } from '../../lib/router'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
@@ -598,6 +599,7 @@ const LEVELS = [
 
 function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof useParticipant>; c: Campaign; onOpen: () => void; onNew: () => void }) {
   const [hist, setHist] = useState(false)
+  const [cert, setCert] = useState(false)
   const approvedList = me.mine.filter((r) => r.status === 'approved')
   const kinds = new Set(approvedList.map((r) => r.taskId)).size
   const days = new Set(approvedList.map((r) => new Date(r.createdAt).toDateString())).size
@@ -639,7 +641,10 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
           {badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} /><span>{b.t}</span></li>)}
         </ul>
         <div className="me__acts">
-          <button className="cp__histbtn" onClick={() => setHist(true)}><History size={17} /> ההיסטוריה שלי <ChevronLeft size={16} /></button>
+          <span className="me__links">
+            <button className="cp__histbtn" onClick={() => setHist(true)}><History size={17} /> ההיסטוריה שלי <ChevronLeft size={16} /></button>
+            {pts > 0 && <button className="cp__histbtn" onClick={() => setCert(true)}><ScrollText size={17} /> התעודה שלי <ChevronLeft size={16} /></button>}
+          </span>
           <div className="me__switch">
             <span>במכשיר הזה:</span>
             {others.map((p) => <button key={p.id} onClick={() => me.switchTo(p.id)} title={`מעבר ל${p.name}`}><i style={{ background: `var(--${p.color})` }}>{p.name.slice(0, 1)}</i>{p.name}</button>)}
@@ -648,6 +653,9 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
           </div>
         </div>
       </div>
+      <Modal open={cert} onClose={() => setCert(false)} title="התעודה שלי" sub="אפשר להוריד, להדפיס או לשלוח למשפחה." width={620}>
+        {cert && <Certificate data={{ name: me.active!.name, campaign: c.name, points: pts, level: lvl.name, levelIcon: lvl.icon, group: g?.name, example: c.demo }} fileName={`תעודה - ${me.active!.name}`} />}
+      </Modal>
       <Modal open={hist} onClose={() => setHist(false)} title="ההיסטוריה שלי">
         {me.mine.length ? (
           <ul className="ui-list">
