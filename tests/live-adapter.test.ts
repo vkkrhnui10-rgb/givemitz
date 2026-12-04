@@ -438,3 +438,14 @@ describe('team member view', () => {
     await expect(bad.api.team.overview(CAMPAIGN)).rejects.toBeInstanceOf(UncertainError)
   })
 })
+
+describe('participants paging', () => {
+  it('follows next_cursor (bounded) and keeps order', async () => {
+    const seen: any[] = []
+    const row = (n: number) => ({ profile_id: U(100 + n), alias: `p${n}`, group_id: null, approved_points: n, approved_reports: 1, last_report_at: null })
+    const h = harness({ 'admin-list-participants': (b) => { seen.push(b.cursor ?? null); return json(b.cursor ? { participants: [row(2)], next_cursor: null } : { participants: [row(1)], next_cursor: 'c1' }) } })
+    const r = await h.api.participants(CAMPAIGN)
+    expect(seen).toEqual([null, 'c1'])
+    expect(r.map((x) => x.name)).toEqual(['p1', 'p2'])
+  })
+})

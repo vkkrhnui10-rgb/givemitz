@@ -356,8 +356,16 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     },
 
     participants: (campaignId) => run('read', async (): Promise<ParticipantRow[]> => {
-      const res = await (await scopeFor(campaignId)).api.campaign('admin-list-participants', { limit: 100 })
-      const list = res?.participants ?? res?.result?.participants ?? []
+      // Cursor pages of 100, bounded (10 pages): one explicit dashboard read, never a background loop.
+      const sc = await scopeFor(campaignId)
+      const list: Record<string, unknown>[] = []
+      let cursor: string | null = null
+      for (let page = 0; page < 10; page++) {
+        const res: any = await sc.api.campaign('admin-list-participants', { limit: 100, ...(cursor ? { cursor } : {}) })
+        list.push(...(res?.participants ?? res?.result?.participants ?? []))
+        cursor = typeof res?.next_cursor === 'string' && res.next_cursor ? res.next_cursor : null
+        if (!cursor) break
+      }
       return list.map((x: Record<string, unknown>) => ({ profileId: String(x.profile_id), name: String(x.alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined, approvedPoints: Number(x.approved_points) || 0, reports: Number(x.approved_reports) || 0, lastAt: x.last_report_at ? Date.parse(String(x.last_report_at)) : undefined }))
     }),
 

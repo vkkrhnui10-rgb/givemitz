@@ -33,7 +33,7 @@ function People() {
     const head = ['מקום', 'שם', ...(c.groups.length ? ['קבוצה'] : []), 'נקודות מאושרות', 'דיווחים', 'פעילות אחרונה']
     const body = rows.map((p, i) => [i + 1, p.name, ...(c.groups.length ? [gname(p.groupId)] : []), p.approvedPoints, p.reports, p.lastAt ? new Date(p.lastAt).toLocaleString('he-IL') : ''])
     downloadCsv(`${c.name} - משתתפים`, toCsv(head, body))
-    toast(total >= 100 && api.mode === 'live' ? `ירד קובץ עם ${rows.length} משתתפים. כרגע נטענים עד 100 משתתפים לרשימה.` : `ירד קובץ עם ${rows.length} משתתפים`, 'ok')
+    toast(`ירד קובץ עם ${rows.length} משתתפים`, 'ok')
   }
 
   return (
