@@ -51,6 +51,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   const people = useAsync(() => api.participants(id), [id])
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
+  const [shareG, setShareG] = useState('')
   const [confirmGo, setConfirmGo] = useState(false)
   const [busy, setBusy] = useState(false)
   const [tour, setTour] = useState(false)
@@ -69,7 +70,8 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   }
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   const go = (t: string) => { window.location.hash = link.dashboard(c.id, t === 'overview' ? undefined : t) }
-  const url = link.shareUrl(c.slug)
+  const shareGroup = c.groups.find((g) => g.id === shareG)
+  const url = link.shareUrl(c.slug, shareGroup?.id)
   const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
 
   const hl = hoursLeft(c)
@@ -163,9 +165,18 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
 
         <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="שיתוף הקמפיין" sub="מי שנכנס לקישור רואה את הקמפיין מיד. כדי לדווח הוא בוחר שם, בלי סיסמה.">
           <div className="ui-stack">
-            <div className="dsh__link"><code dir="ltr">{link.publicUrl(c.slug)}</code><Btn size="sm" variant="dark" onClick={async () => toast((await copyText(url)) ? 'הקישור הועתק' : 'לא הצלחנו להעתיק', 'ok')}>העתקה</Btn></div>
-            <Btn variant="wa" size="lg" block href={waHref(`הצטרפו לקמפיין "${c.name}" 🙌\n${url}`)}><Share2 /> שליחה ב-WhatsApp</Btn>
-            <Qr value={url} label={`קוד QR לקמפיין ${c.name}`} fileName={`givemitz-${c.slug}`} />
+            {c.groups.length > 0 && (
+              <label className="ui-field"><span className="ui-field__label">קישור ל</span>
+                <select className="ui-input ui-select" value={shareG} onChange={(e) => setShareG(e.target.value)}>
+                  <option value="">כל הקמפיין</option>
+                  {c.groups.map((g) => <option key={g.id} value={g.id}>קבוצה: {g.name}</option>)}
+                </select>
+                {shareGroup && <span className="ui-field__hint">מי שנכנס מהקישור הזה מצטרף ישר ל{shareGroup.name}.</span>}
+              </label>
+            )}
+            <div className="dsh__link"><code dir="ltr">{url}</code><Btn size="sm" variant="dark" onClick={async () => toast((await copyText(url)) ? 'הקישור הועתק' : 'לא הצלחנו להעתיק', 'ok')}>העתקה</Btn></div>
+            <Btn variant="wa" size="lg" block href={waHref(shareGroup ? `הצטרפו ל${shareGroup.name} בקמפיין "${c.name}" 🙌\n${url}` : `הצטרפו לקמפיין "${c.name}" 🙌\n${url}`)}><Share2 /> שליחה ב-WhatsApp</Btn>
+            <Qr value={url} label={shareGroup ? `קוד QR לקבוצה ${shareGroup.name}` : `קוד QR לקמפיין ${c.name}`} fileName={shareGroup ? `givemitz-${c.slug}-${shareGroup.id.slice(0, 8)}` : `givemitz-${c.slug}`} />
             <p className="ui-field__hint">ה-QR נוצר במכשיר שלכם. אפשר להדפיס אותו על דף או להציג על מסך, ומי שסורק מגיע ישר לקמפיין.</p>
             {c.state !== 'active' && <p className="ui-field__hint">שימו לב: הקמפיין עוד לא פעיל. אפשר לשתף כבר עכשיו, והמשתתפים יראו מתי הוא מתחיל.</p>}
           </div>
