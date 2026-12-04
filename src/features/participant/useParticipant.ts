@@ -92,7 +92,11 @@ export function useParticipant(c: Campaign | null | undefined) {
     const r: Report = { id: crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: task.points, status: navigator.onLine ? 'sending' : 'queued' }
     setOutbox((o) => [...o, r])
     if (!navigator.onLine) return r
-    return (await send(r)) ?? { ...r, status: 'queued' as const }
+    const saved = await send(r)
+    // In live, the runtime's flush already carried earlier unsent reports (same ids) with this one.
+    // Settle them now so the "not sent yet" banner does not linger for reports that landed.
+    if (saved && live) for (const q of read<Report[]>(okey(cid), [])) if (q.id !== r.id && (q.status === 'queued' || q.status === 'sending')) await send(q)
+    return saved ?? { ...r, status: 'queued' as const }
   }
 
   /** Explicit retry of unsent/uncertain reports with their original ids. */

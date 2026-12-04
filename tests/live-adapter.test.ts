@@ -353,6 +353,21 @@ describe('participant journey', () => {
     expect(ok.status).toBe('pending')
     expect(sent).toEqual([rid, rid])
   })
+  it('an earlier unsent report that rode along in a later flush is settled with no extra send', async () => {
+    const batches: string[][] = []
+    let n = 0
+    const h = harness({
+      'submit-report-batch': (b) => { const ids = b.reports.map((x: any) => x.client_request_id); batches.push(ids); if (++n === 1) return json({ error: 'busy' }, 503); return json({ results: ids.map((id: string, i: number) => ({ client_request_id: id, status: 'accepted', submission_id: U(70 + i) })) }) },
+    })
+    h.local.setItem(`gm:live:cred:v1:${CAMPAIGN}`, JSON.stringify({ v: 1, profiles: [{ profileId: PROFILE, runId: RUN, deviceToken: TOKEN, recoveryKey: 'k', name: 'נועה', color: 'spark' }], activeId: PROFILE }))
+    const mk = () => ({ id: crypto.randomUUID(), campaignId: CAMPAIGN, taskId: MISSION, profileId: PROFILE, profileName: 'נועה', createdAt: Date.now(), points: 5 })
+    const r1 = mk(), r2 = mk()
+    await expect(h.api.reports.submit(r1)).rejects.toBeInstanceOf(UncertainError)
+    expect((await h.api.reports.submit(r2)).status).toBe('pending')
+    expect(batches).toEqual([[r1.id], [r1.id, r2.id]])
+    expect((await h.api.reports.submit(r1)).status).toBe('pending')
+    expect(batches).toHaveLength(2)
+  })
   it('report with an unknown profile on this device is forbidden', async () => {
     const h = harness({})
     await expect(h.api.reports.submit({ id: crypto.randomUUID(), campaignId: CAMPAIGN, taskId: MISSION, profileId: PROFILE, profileName: 'x', createdAt: 0, points: 0 })).rejects.toBeInstanceOf(ForbiddenError)

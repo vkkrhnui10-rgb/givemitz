@@ -4,7 +4,7 @@
  * one public read path (shared CDN snapshot). Nothing here computes points, permissions or winners.
  * Anything not connected or not accepted for this deployment throws UnavailableError. It never falls back to demo data.
  */
-import { createProductRuntime, type AccountScope, type CampaignScope, type ParticipantScope, type ProductRuntime } from 'gm/integration/product-runtime.mjs'
+import { createProductRuntime, type AccountScope, type CampaignScope, type FlushResult, type ParticipantScope, type ProductRuntime } from 'gm/integration/product-runtime.mjs'
 import { snapshotFinishState } from 'gm/integration/public-snapshot-client.mjs'
 import { createReportTransport } from 'gm/integration/report-batch-client.mjs'
 import { prepareCampaignMedia, uploadCampaignMedia } from 'gm/integration/campaign-media-client.mjs'
@@ -75,6 +75,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   let campaignScope: CampaignScope | null = null
   let participant: { key: string; scope: ParticipantScope } | null = null
   const ownerCache = new Map<string, { campaign: Campaign; missionVersions: Map<string, number> }>()
+  /** Terminal results of reports that rode along in another report's flush (by request id). */
+  const settled = new Map<string, FlushResult>()
   const slugOf = new Map<string, string>()
 
   async function acct(): Promise<AccountScope> {
@@ -319,16 +321,29 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const p = creds.findProfile(r.campaignId, r.profileId, local)
         if (!p) throw new ForbiddenError()
         needUuid(r.id)
+        const key = r.id.toLowerCase()
+        const toReport = (out: FlushResult): Report => ({ ...r, status: out.status === 'accepted' ? 'pending' : 'rejected', reason: out.status === 'rejected' ? out.code : undefined })
+        // Already settled by an earlier flush that carried this report along with another one.
+        const earlier = settled.get(key)
+        if (earlier) { settled.delete(key); return toReport(earlier) }
         const s = participantFor(r.campaignId, p)
         await s.ready()
         try { s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
         catch (e) { if ((e as Error).message !== 'DUPLICATE_REQUEST') throw new RejectedError((e as Error).message) }
-        const out = (await s.flush()).find((x) => x.client_request_id.toLowerCase() === r.id.toLowerCase())
+        const results = await s.flush()
+        // The flush sends every unsent report (same ids). Keep the terminal results of the others, acknowledged,
+        // so the app can settle them without another send.
+        for (const x of results) {
+          const id = x.client_request_id.toLowerCase()
+          if (id === key || x.status === 'retry') continue
+          settled.set(id, x)
+          try { s.acknowledge(id) } catch { /* already acknowledged */ }
+        }
+        const out = results.find((x) => x.client_request_id.toLowerCase() === key)
         if (!out || out.status === 'retry') throw new UncertainError(out?.code ?? 'REPORT_UNCONFIRMED')
-        const report: Report = { ...r, status: out.status === 'accepted' ? 'pending' : 'rejected', reason: out.status === 'rejected' ? out.code : undefined }
         // Terminal and about to be shown: acknowledge so the in-memory queue does not hold it.
         try { s.acknowledge(r.id) } catch { /* already acknowledged */ }
-        return report
+        return toReport(out)
       }),
       forProfile: (campaignId, profileId) => run('read', async () => {
         const p = creds.findProfile(campaignId, profileId, local)

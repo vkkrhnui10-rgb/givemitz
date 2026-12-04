@@ -35,11 +35,13 @@ async def m():
     await pg.get_by_role('button',name='יצירת פרופיל').click(); await pg.wait_for_timeout(1200)
     made=await pg.get_by_text('העתקת הקוד').count()
     await pg.screenshot(path='/home/claude/campaign-platform/mockup/journey-joined.png')
-    # close the "made" screen and report
+    # close the "made" screen; the first report (chosen before joining) went out with the join and got a 503
+    state['first_uncertain']=0
     for t in ['המשך','סגירה','לדווח','סיום','מעולה']:
       bt=pg.get_by_role('button',name=t)
       if await bt.count(): await bt.first.click(); await pg.wait_for_timeout(400); break
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+    state['first_uncertain']=await pg.get_by_text('לא נשלחו').count()+await pg.get_by_text('לא בטוח שהדיווח נקלט').count()
     await pg.get_by_text('דיווח וצבירת נקודות').first.click(); await pg.wait_for_timeout(400)
     import time; state['marks']=[('report-click',round(time.time()%1000,2))]
     await pg.locator('[role=dialog] button').filter(has_text='מילה טובה').first.click(); await pg.wait_for_timeout(1500)
@@ -47,7 +49,9 @@ async def m():
     await pg.screenshot(path='/home/claude/campaign-platform/mockup/journey-uncertain.png')
     state['marks'].append(('retry-click',round(time.time()%1000,2)))
     if unsure: await pg.get_by_role('button',name='נסו שוב עכשיו').click(); await pg.wait_for_timeout(300); state['after_click']=state['submits']; await pg.wait_for_timeout(2500); state['after_wait']=state['submits']
-    print(json.dumps({'profile_made':made,'uncertain_shown':unsure,'enroll_calls':state['enroll'],'enroll_key_hex64':all(len(k)==64 for k in state['keys']),
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(800)
+    unsent_after=await pg.get_by_text('עוד לא נשלחו').count()
+    print(json.dumps({'first_report_marked_unsent':state['first_uncertain']>0,'unsent_banner_after_settle':unsent_after,'profile_made':made,'uncertain_shown':unsure,'enroll_calls':state['enroll'],'enroll_key_hex64':all(len(k)==64 for k in state['keys']),
       'submits':state['submits'],'calls':state['rids'],'first_id_retried_same':state['rids'][0][0] in state['rids'][1],'before':state.get('before_retry'),'click':state.get('after_click'),'wait':state.get('after_wait'),'errors':errs,'actions':[x for x in log if x]},ensure_ascii=False))
     await b.close()
 asyncio.run(m())
