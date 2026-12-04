@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Plus, RefreshCw, Share2, Users } from 'lucide-react'
+import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Plus, RefreshCw, Share2, Users, CopyPlus } from 'lucide-react'
 import { api } from '../../api'
 import type { Campaign, CampaignState } from '../../domain/app'
 import { STATE_LABEL, TEMPLATE_LABEL } from '../../domain/app'
 import { planById } from '../../config/plans'
 import { AppBar, tplClass } from '../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, IconBtn, Seg, Skel, StateScreen, copyText, useToast, waHref } from '../../components/ui/kit'
+import { errorText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import './misc.css'
@@ -80,6 +81,9 @@ export function CampaignsPage() {
                     <Btn size="sm" variant="dark" href={link.dashboard(c.id)}><LayoutDashboard /> ניהול</Btn>
                     <IconBtn label="צפייה בדף הקמפיין" onClick={() => { window.location.hash = link.campaign(c.slug) }}><ExternalLink /></IconBtn>
                     <IconBtn label="העתקת קישור" onClick={async () => toast((await copyText(url)) ? 'הקישור הועתק' : 'לא הצלחנו להעתיק', 'ok')}><Copy /></IconBtn>
+                    <IconBtn label={`שכפול ${c.name} לקמפיין חדש`} onClick={async () => {
+                      try { const full = await api.campaigns.get(c.id); if (!full) throw new Error('missing'); (await import('../start/cloneDraft')).startClone(full) } catch (x) { toast(errorText(x), 'err') }
+                    }}><CopyPlus /></IconBtn>
                     <a className="ui-icon-btn" href={waHref(`הצטרפו לקמפיין "${c.name}": ${url}`)} target="_blank" rel="noopener noreferrer" aria-label="שיתוף ב-WhatsApp" title="שיתוף ב-WhatsApp"><Share2 /></a>
                   </div>
                 </li>

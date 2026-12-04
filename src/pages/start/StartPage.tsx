@@ -13,7 +13,7 @@ import { slugify } from '../../lib/slug'
 import { Glyph } from './glyphs'
 import './start.css'
 
-type Draft = {
+export type Draft = {
   orgKind?: OrgKind
   name: string
   template: TemplateId
@@ -29,6 +29,9 @@ type Draft = {
   startDate: string
   plan: PlanId
   durationHours: number
+  description?: string
+  /** Set when the draft was cloned from an existing campaign (name of the source). */
+  cloneOf?: string
 }
 
 type Focus = 'learn' | 'chesed' | 'tehillim' | 'mixed' | 'goodday'
@@ -56,7 +59,7 @@ function presetFor(focus: Focus, org?: OrgKind) {
   return PRESETS.find((p) => p.id === id)!
 }
 
-const DRAFT_KEY = 'givemitz:wizard-draft'
+export const DRAFT_KEY = 'givemitz:wizard-draft'
 const today = () => new Date().toISOString().slice(0, 10)
 const blankGroups = (): Group[] => COLORS.slice(0, 3).map((color, i) => ({ id: `g${i + 1}`, name: '', color }))
 const mkTask = (k: TaskKind): Task => ({ id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, kind: k, title: TASK_META[k].title, points: TASK_META[k].points, repeat: 'daily', approval: k === 'volunteer' || k === 'group' ? 'manual' : 'auto', active: true })
@@ -78,7 +81,8 @@ const STEPS = 5
 export function StartPage() {
   const toast = useToast()
   const [authed, setAuthed] = useState<boolean | null>(null)
-  const [step, setStep] = useState(0)
+  // A cloned draft opens straight on the last step: everything is filled, only the name is asked.
+  const [step, setStep] = useState(() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? '{}').cloneOf ? 5 : 0 } catch { return 0 } })
   const [d, setD] = useState<Draft>(() => {
     try {
       const r = localStorage.getItem(DRAFT_KEY)
@@ -142,7 +146,7 @@ export function StartPage() {
       let slug = slugify(d.name) || `c-${Date.now().toString(36)}`
       for (let i = 2; !(await api.campaigns.slugAvailable(slug)); i++) slug = `${slugify(d.name) || 'c'}-${i}`
       const c = await api.campaigns.create({
-        slug, name: d.name.trim(), orgKind: d.orgKind ?? 'other', template: d.template, description: '',
+        slug, name: d.name.trim(), orgKind: d.orgKind ?? 'other', template: d.template, description: d.description ?? '',
         taskKinds: kinds,
         tasks: d.tasks.map((t, i) => ({ ...t, id: `t${i + 1}`, title: t.title.trim() || TASK_META[t.kind].title })),
         goal: d.goalOn ? { label: d.goalLabel.trim() || 'מעשים טובים', target: d.goalTarget } : undefined,
@@ -246,7 +250,20 @@ export function StartPage() {
                     <span className="ui-field__label">שם הקמפיין</span>
                     <input className="ui-input ui-input--xl" autoFocus value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="למשל: סיירת עם כלביא" maxLength={40} />
                   </label>
-                  {picked && (
+                  {d.cloneOf && (
+                    <div className="wz__made" aria-label="מה הועתק">
+                      <p className="wz__madeh">עותק של "{d.cloneOf}": מה הועתק</p>
+                      <ul>
+                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם הניקוד ואופן האישור</li>
+                        {needGroups && <li><Check size={16} strokeWidth={3} /> {named.length} קבוצות</li>}
+                        {d.goalOn && <li><Check size={16} strokeWidth={3} /> יעד: {d.goalTarget.toLocaleString('he-IL')} {d.goalLabel}</li>}
+                        <li><Check size={16} strokeWidth={3} /> עיצוב ותיאור</li>
+                      </ul>
+                      <p className="wz__ptip"><b>לא מועתק:</b> משתתפים, דיווחים וניקוד, צוות, תמונות, פיצ'רים, תאריכים וחבילה. הקמפיין החדש נפתח כטיוטה חינמית.</p>
+                      <button type="button" className="wz__link" onClick={() => { setD(initial()); setStep(authed ? 1 : 0) }}>להתחיל מאפס במקום</button>
+                    </div>
+                  )}
+                  {picked && !d.cloneOf && (
                     <div className="wz__made" aria-label="מה ייווצר">
                       <p className="wz__madeh">{picked.emoji} {picked.title}: מה כבר מוכן</p>
                       <ul>

@@ -1,0 +1,33 @@
+import type { Campaign } from '../../domain/app'
+import { DRAFT_KEY, type Draft } from './StartPage'
+
+/**
+ * Clone = a new wizard draft built from a campaign the organiser owns, then the normal create path
+ * (same validation, same idempotent create). Copied: tasks (points, repeat, approval), groups, goal, look, description.
+ * Not copied: participants, reports/points, team, images, features, dates, plan. Fresh ids everywhere.
+ */
+export function cloneToDraft(c: Campaign): Draft {
+  return {
+    orgKind: c.orgKind,
+    name: `${c.name} (עותק)`.slice(0, 40),
+    template: c.template,
+    description: c.description ?? '',
+    // Schedules belong to the old dates, so they are dropped (the task opens with the campaign).
+    tasks: c.tasks.filter((t) => t.active).slice(0, 30).map((t, i) => ({ ...t, id: `t${i + 1}`, scheduledFrom: undefined })),
+    goalOn: !!c.goal,
+    goalLabel: c.goal?.label ?? 'מעשים טובים',
+    goalTarget: c.goal?.target ?? 1000,
+    competition: c.competition,
+    groups: c.groups.map((g, i) => ({ id: `g${i + 1}`, name: g.name, color: g.color })),
+    startMode: 'now',
+    startDate: new Date().toISOString().slice(0, 10),
+    plan: 'free',
+    durationHours: Math.min(c.durationHours || 72, 72),
+    cloneOf: c.name,
+  }
+}
+
+export function startClone(c: Campaign) {
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(cloneToDraft(c)))
+  window.location.hash = '#/start'
+}
