@@ -20,6 +20,8 @@ async def m():
         J=lambda d,s=200: r.fulfill(status=s,content_type='application/json',body=json.dumps(d))
         if a=='team-dashboard': return await J({'id':CID,'name':'מלחמת השבטים','slug':'tribes','role':'guide','group_id':GID,'status':'ACTIVE','participants':7,'pending':1-len(st['approve']),'points':140,'impact':{},'permissions':['read','review']})
         if a=='team-queue': st['queue']+=1; return await J([] if st['approve'] else [{'id':SUB,'mission_title':'פרק תהילים','participant_alias':'נועה','group_id':GID,'quantity':2,'created_at':'2026-12-04T08:00:00Z'}])
+        if a=='my-campaigns': return await J([{'id':CID,'name':'מלחמת השבטים','slug':'tribes','role':'guide','group_id':GID,'permissions':['read','review']}])
+        if a in ('get-admin-campaign','admin-mission-catalog','admin-get-story'): return await J({'error':'Forbidden'},403)
         if a=='approve-submissions-batch': st['approve'].append(body['submission_ids']); return await J({'results':[{'submission_id':SUB,'result':'APPROVED'}]})
         return await J({'error':'mock'},503)
       await ctx.route("**/*.supabase.co/**",route)
@@ -29,11 +31,14 @@ async def m():
       await pg.screenshot(path=f'/tmp/shots/staff_{w}.png')
       await pg.get_by_role('button',name='אישור הדיווח של נועה').click(); await pg.wait_for_timeout(900)
       after=await pg.locator('.sf__q li').count()
-      out[w]={'queue_before':before,'queue_after':after,'approve_calls':st['approve'],'actions':[x for x in st['actions'] if x],'errors':errs,
-              'role_shown':await pg.get_by_text('מדריך/ה של קבוצה').count()>0,'scoped_note':await pg.get_by_text('אתם רואים את הקבוצה שלכם בלבד').count()>0}
+      role_shown=await pg.get_by_text('מדריך/ה של קבוצה').count()>0; scoped=await pg.get_by_text('אתם רואים את הקבוצה שלכם בלבד').count()>0
+      await pg.goto(f"http://localhost:5197/#/dashboard/{CID}"); await pg.wait_for_timeout(1500)
+      redirect_offer=await pg.get_by_role('link',name='לתצוגת הצוות').count()>0
+      out[w]={'owner_link_offers_team_view':redirect_offer,'queue_before':before,'queue_after':after,'approve_calls':st['approve'],'actions':[x for x in st['actions'] if x],'errors':errs,
+              'role_shown':role_shown,'scoped_note':scoped}
       await ctx.close()
     await b.close(); print(json.dumps(out,ensure_ascii=False,indent=1))
-    ok=all(v['queue_before']==1 and v['queue_after']==0 and v['approve_calls']==[[SUB]] and not v['errors'] and v['role_shown'] and v['scoped_note'] for v in out.values())
+    ok=all(v['owner_link_offers_team_view'] and v['queue_before']==1 and v['queue_after']==0 and v['approve_calls']==[[SUB]] and not v['errors'] and v['role_shown'] and v['scoped_note'] for v in out.values())
     json.dump(out,open('/home/claude/gm/work/evidence/r41/live_staff_view_mock.json','w'),ensure_ascii=False,indent=1)
     print('PASS' if ok else 'FAIL')
 asyncio.run(m())
