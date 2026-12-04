@@ -11,6 +11,7 @@ import { Tour } from '../../components/app/Tour'
 import { UpgradeModal } from '../../components/app/Billing'
 import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScreen, Tabs, copyText, num, useOnline, useToast, waHref } from '../../components/ui/kit'
 import { link } from '../../lib/router'
+import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
 import { Ctx, hoursLeft, isExample } from './ctx'
 import type { DashCtx, UpgradeReason } from './ctx'
@@ -68,7 +69,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   }
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   const go = (t: string) => { window.location.hash = link.dashboard(c.id, t === 'overview' ? undefined : t) }
-  const url = `https://${link.publicUrl(c.slug)}`
+  const url = link.shareUrl(c.slug)
   const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
 
   const hl = hoursLeft(c)
@@ -164,6 +165,8 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
           <div className="ui-stack">
             <div className="dsh__link"><code dir="ltr">{link.publicUrl(c.slug)}</code><Btn size="sm" variant="dark" onClick={async () => toast((await copyText(url)) ? 'הקישור הועתק' : 'לא הצלחנו להעתיק', 'ok')}>העתקה</Btn></div>
             <Btn variant="wa" size="lg" block href={waHref(`הצטרפו לקמפיין "${c.name}" 🙌\n${url}`)}><Share2 /> שליחה ב-WhatsApp</Btn>
+            <Qr value={url} label={`קוד QR לקמפיין ${c.name}`} fileName={`givemitz-${c.slug}`} />
+            <p className="ui-field__hint">ה-QR נוצר במכשיר שלכם. אפשר להדפיס אותו על דף או להציג על מסך, ומי שסורק מגיע ישר לקמפיין.</p>
             {c.state !== 'active' && <p className="ui-field__hint">שימו לב: הקמפיין עוד לא פעיל. אפשר לשתף כבר עכשיו, והמשתתפים יראו מתי הוא מתחיל.</p>}
           </div>
         </Modal>

@@ -55,7 +55,7 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
     : below && my > 0 ? `אנחנו מובילים! הפער מ${below.name}: ${num(my - below.points)} נקודות. שומרים על המקום.`
       : live ? 'הנקודה הראשונה של הקבוצה מחכה לכם.' : 'הקבוצה מתכוננת.'
 
-  const url = `https://givemitz.app/c/${c.slug}/g/${gid}`
+  const url = link.shareUrl(c.slug, gid)
   const text = `${above ? `קבוצת ${group.name} במקום ה-${pos + 1}` : my > 0 ? `קבוצת ${group.name} מובילה` : `קבוצת ${group.name}`} ב"${c.name}". ${above ? 'עזרו לנו לעקוף!' : 'בואו להצטרף!'}`
   const share_ = async () => {
     try { if (navigator.share) { await navigator.share({ title: `${group.name} · ${c.name}`, text, url }); return } } catch { return }

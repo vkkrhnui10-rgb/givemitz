@@ -65,7 +65,7 @@ export function CampaignsPage() {
           <ul className="mx__grid">
             {rows.map((c) => {
               const p = planById(c.entitlement.plan)
-              const url = `https://${link.publicUrl(c.slug)}`
+              const url = link.shareUrl(c.slug)
               return (
                 <li key={c.id} className="ui-card mx__cc">
                   <a href={link.dashboard(c.id)} className={`mx__cover ${tplClass(c.template)}`} aria-label={`ניהול ${c.name}`}>

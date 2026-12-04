@@ -1,3 +1,4 @@
+import { LIVE } from '../config/live'
 import { useEffect, useState } from 'react'
 
 export type Route =
@@ -42,9 +43,18 @@ export function useRoute() {
 }
 
 export const go = (h: string) => { window.location.hash = h }
+/**
+ * Public base for share links and QR: the approved origin from the deployment config (never guessed),
+ * otherwise this app's own address. Hash routes open directly and survive refresh on static hosting.
+ */
+const publicBase = () => (LIVE?.publicOrigin ? `${LIVE.publicOrigin}/` : `${location.origin}${location.pathname}`)
+
 export const link = {
   campaign: (slug: string) => `#/c/${slug}`,
   group: (slug: string, groupId: string) => `#/c/${slug}/g/${groupId}`,
   dashboard: (id: string, tab?: string) => `#/dashboard/${id}${tab ? `/${tab}` : ''}`,
-  publicUrl: (slug: string) => `givemitz.app/c/${slug}`,
+  /** Full shareable URL of a campaign (or of one group inside it). */
+  shareUrl: (slug: string, groupId?: string) => `${publicBase()}${groupId ? `#/c/${slug}/g/${groupId}` : `#/c/${slug}`}`,
+  /** The same URL without the protocol, for display. */
+  publicUrl: (slug: string) => `${publicBase()}#/c/${slug}`.replace(/^https?:\/\//, ''),
 }

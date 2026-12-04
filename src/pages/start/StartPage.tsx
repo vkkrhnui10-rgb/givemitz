@@ -302,7 +302,7 @@ function Success({ id, initialSlug, name, plan }: { id: string; initialSlug: str
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => { if (slug.length >= 3) api.campaigns.slugAvailable(slug, id).then(setFree); else setFree(false) }, 350)
   }, [slug, saved, id])
-  const url = `https://${link.publicUrl(saved)}`
+  const url = link.shareUrl(saved)
   const share = `הצטרפו ל"${name.trim()}" ב-GiveMitz ועשו טוב יחד: ${url}`
   const p = planById(plan)
   return (

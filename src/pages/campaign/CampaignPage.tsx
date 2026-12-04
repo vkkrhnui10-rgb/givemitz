@@ -380,7 +380,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   }
   const afterProfile = () => { setSheet(false); if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } }
   const shareLink = async () => {
-    const url = `https://givemitz.app/c/${c.slug}`
+    const url = link.shareUrl(c.slug)
     try { if (navigator.share) { await navigator.share({ title: c.name, url }); return } } catch { return }
     try { await navigator.clipboard.writeText(url); toast('הקישור הועתק') } catch { toast('לא הצלחנו להעתיק', 'err') }
   }
