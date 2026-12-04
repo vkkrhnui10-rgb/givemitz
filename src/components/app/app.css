@@ -40,7 +40,7 @@
 .pv__goal u { display: block; width: 3%; height: 100%; background: var(--accent); }
 .pv__tasks { display: grid; gap: 6px; }
 .pv__task { display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 8px; border-radius: var(--tpl-r); background: var(--sf); border: 1px solid var(--card-bd); font-size: 12px; font-weight: var(--fw-ui); color: var(--tx); animation: pv-in .45s var(--ease-out) both; }
-.pv__task em { margin-inline-start: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--accent); }
+.pv__task em { margin-inline-start: auto; font-style: normal; font-size: 12px; font-weight: 700; color: color-mix(in srgb, var(--accent) 42%, var(--tx)); }
 @keyframes pv-in { from { opacity: 0; transform: translateY(-6px); } }
 .pv__groups { display: flex; flex-wrap: wrap; gap: 6px; }
 .pv__groups span { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding-inline: 9px; border-radius: 999px; background: var(--sf); color: var(--tx); font-size: 11px; font-weight: var(--fw-ui); }

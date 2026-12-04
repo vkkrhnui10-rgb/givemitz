@@ -7,7 +7,7 @@
 /* teal block flush to the edge (Contreal-style) */
 .hdr__block {
   display: inline-flex; align-items: center; justify-content: center; padding-inline: clamp(24px, 2.2vw, 36px);
-  background: var(--spark); color: #fff; font-size: 16px; font-weight: var(--fw-ui); white-space: nowrap;
+  background: var(--spark); color: #1f2530; font-size: 16px; font-weight: var(--fw-ui); white-space: nowrap;
   box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--spark) 70%, transparent); transition: background-color .25s;
 }
 .hdr__block:hover { background: var(--brand-btn-hover, #12a68d); }
@@ -46,7 +46,7 @@
   .hdr__tl { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; color: var(--text); }
   .hdr__tl span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
   .hdr__tl svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
-  .hdr__tblock { display: inline-flex; align-items: center; padding-inline: 20px; background: var(--spark); color: #fff; font-size: 15px; font-weight: var(--fw-ui); white-space: nowrap; }
+  .hdr__tblock { display: inline-flex; align-items: center; padding-inline: 20px; background: var(--spark); color: #1f2530; font-size: 15px; font-weight: var(--fw-ui); white-space: nowrap; }
   .hdr__inner .logo { order: 3; margin-inline-start: auto; }
   .hdr .logo__word { font-size: 28px; }
 

@@ -117,7 +117,7 @@ export function CampaignCalendar() {
       <div className="ui-card__head">
         <div><h2 className="ui-card__title"><CalendarDays size={18} /> {base.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}</h2><p className="ui-card__sub">{c.state === 'active' && left > 0 ? <>עוד <b className="num">{left}</b> ימים לקמפיין</> : c.state === 'ready' ? 'הימים יסומנו מרגע ההפעלה' : 'ימי הקמפיין מסומנים'}</p></div>
       </div>
-      <div className="cal" role="grid" aria-label="לוח ימי הקמפיין">
+      <div className="cal" role="group" aria-label="לוח ימי הקמפיין">
         {['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((d) => <span key={d} className="cal__h">{d}</span>)}
         {cells.map((d, i) => d === null ? <span key={i} /> : (
           <span key={i} className={`cal__d ${inRange(d) ? 'is-on' : ''} ${isToday(d) ? 'is-today' : ''} ${inRange(d) && !inRange(d - 1) ? 'is-first' : ''} ${inRange(d) && !inRange(d + 1) ? 'is-last' : ''}`}><span className="num">{d}</span></span>

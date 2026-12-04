@@ -15,7 +15,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 export function Btn({ variant = 'primary', size = 'md', block, busy, href, className, children, ...rest }: BtnProps) {
   const cls = cx('ui-btn', `ui-btn--${variant}`, size !== 'md' && `ui-btn--${size}`, block && 'ui-btn--block', busy && 'is-busy', className)
-  if (href) return <a href={href} className={cls} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}>{children}</a>
+  if (href) return <a href={href} className={cls} aria-label={rest['aria-label']} title={rest.title} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}>{children}</a>
   return <button type="button" className={cls} aria-busy={busy || undefined} {...rest}>{children}</button>
 }
 

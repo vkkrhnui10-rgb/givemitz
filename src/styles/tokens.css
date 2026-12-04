@@ -18,7 +18,7 @@
   --white: #ffffff;
 
   --spark: #16b89d;          /* brand teal: buttons (with slate text), fills, marks */
-  --spark-ink: #0a8570;      /* teal text on light backgrounds */
+  --spark-ink: #087260;      /* teal text on light backgrounds (WCAG AA on white and on --spark-soft) */
   --spark-soft: #e2f6f1;
   --brand-btn: #16b89d;
   --brand-btn-hover: #13a68d;
@@ -30,6 +30,7 @@
   --sky-soft: #e8efff;
   --coral: #ff5a6e;
   --coral-soft: #ffeef0;
+  --coral-ink: #c42b40;      /* coral text on light backgrounds (AA) */
   --mint: #16b89d;           /* success */
   --mint-soft: #e2f6f1;
 

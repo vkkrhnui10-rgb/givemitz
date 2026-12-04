@@ -100,7 +100,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
         <div className="dsh__body">
         <AppBar home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
           <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
-          <Btn size="sm" variant="ghost" href={link.campaign(c.slug)}><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
+          <Btn size="sm" variant="ghost" href={link.campaign(c.slug)} aria-label="צפייה בדף הקמפיין"><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
           <span data-tour="share"><Btn size="sm" variant="primary" onClick={ctx.share}><Share2 /> שיתוף</Btn></span>
         </AppBar>
 
