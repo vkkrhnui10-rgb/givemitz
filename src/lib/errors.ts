@@ -53,3 +53,13 @@ export function errorText(e: unknown): string {
   if (e instanceof RejectedError) return REJECTED[e.code] ?? 'הפעולה לא אושרה. בדקו את הפרטים ונסו שוב.'
   return 'משהו השתבש. נסו שוב.'
 }
+
+/** One line for the outcome of approving/rejecting reports (per item, never "all done" when some were not). */
+export function decideText(r: { done: string[]; retry: string[]; skipped: string[] }, decision: 'approved' | 'rejected'): { text: string; tone: 'ok' | 'info' | 'err' } {
+  const n = r.done.length, verb = decision === 'approved' ? 'אושר' : 'נדחה', verbs = decision === 'approved' ? 'אושרו' : 'נדחו'
+  const head = n === 0 ? '' : n === 1 ? `דיווח אחד ${verb}.` : `${n} דיווחים ${verbs}.`
+  const parts = [head]
+  if (r.skipped.length) parts.push(r.skipped.length === 1 ? 'דיווח אחד כבר טופל או שאין הרשאה אליו.' : `${r.skipped.length} כבר טופלו או שאין הרשאה אליהם.`)
+  if (r.retry.length) parts.push(r.retry.length === 1 ? 'דיווח אחד לא הושלם, נסו שוב.' : `${r.retry.length} לא הושלמו, נסו שוב.`)
+  return { text: parts.filter(Boolean).join(' '), tone: r.retry.length ? 'err' : r.skipped.length ? 'info' : 'ok' }
+}

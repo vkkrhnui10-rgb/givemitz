@@ -214,7 +214,7 @@ export const demoAdapter: GiveMitzApi = {
     },
     async forProfile(campaignId, profileId) { await wait(150); return load().reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId) },
     async list(campaignId) { await wait(350); return load().reports.filter((r) => r.campaignId === campaignId).sort((a, b) => b.createdAt - a.createdAt) },
-    async decide(_campaignId, ids, decision, reason) { await wait(400); const d = load(); d.reports.forEach((r) => { if (ids.includes(r.id)) { r.status = decision; r.reason = reason } }); save(d) },
+    async decide(_campaignId, ids, decision, reason) { await wait(400); const d = load(); d.reports.forEach((r) => { if (ids.includes(r.id)) { r.status = decision; r.reason = reason } }); save(d); return { done: ids, retry: [], skipped: [] } },
   },
   async participants(campaignId) {
     await wait(350); const d = load()

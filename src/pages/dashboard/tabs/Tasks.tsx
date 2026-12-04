@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
 import { api, capsFor } from '../../../api'
-import { errorText, reasonText } from '../../../lib/errors'
+import { errorText, reasonText, decideText } from '../../../lib/errors'
 import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
 import { TASK_LABEL } from '../../../domain/app'
 import { KindIcon, TASK_META } from '../../../components/app/common'
@@ -139,8 +139,9 @@ function Reports() {
   const decide = async (ids: string[], d: 'approved' | 'rejected', why?: string) => {
     setBusy(true)
     try {
-      await api.reports.decide(c.id, ids, d, why)
-      toast(d === 'approved' ? `${ids.length > 1 ? `${ids.length} דיווחים אושרו` : 'הדיווח אושר'}` : 'נדחה, והמשתתף יראה את הסיבה')
+      const res = await api.reports.decide(c.id, ids, d, why)
+      const m = decideText(res, d)
+      toast(d === 'rejected' && !res.retry.length && !res.skipped.length ? `${m.text} המשתתף יראה את הסיבה.` : m.text, m.tone)
       setSel([]); setReject(null); setReason('')
     } catch (e) { toast(errorText(e)) } finally { setBusy(false) }
     reports.reload(); snap.reload(); people.reload()

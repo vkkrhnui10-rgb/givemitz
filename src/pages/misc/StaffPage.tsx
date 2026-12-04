@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { Check, ExternalLink, Inbox, RefreshCw, ShieldAlert, Users, X } from 'lucide-react'
 import { api, type StaffQueueRow } from '../../api'
-import { errorText } from '../../lib/errors'
+import { decideText, errorText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { ROLE_LABEL } from '../../domain/team'
@@ -24,7 +24,12 @@ export function StaffPage({ id }: { id: string }) {
   const o = ov.data
   const decide = async (row: StaffQueueRow, d: 'approved' | 'rejected') => {
     setBusy(row.id)
-    try { await api.reports.decide(id, [row.id], d); q.set((q.data ?? []).filter((x) => x.id !== row.id)); ov.reload(); toast(d === 'approved' ? 'הדיווח אושר' : 'הדיווח נדחה', d === 'approved' ? 'ok' : 'info') }
+    try {
+      const res = await api.reports.decide(id, [row.id], d)
+      if (!res.retry.length) q.set((q.data ?? []).filter((x) => x.id !== row.id))
+      ov.reload()
+      const m = decideText(res, d); toast(m.text, m.tone)
+    }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(null) }
   }
 

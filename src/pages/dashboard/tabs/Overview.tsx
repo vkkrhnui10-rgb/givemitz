@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X, Tv, UsersRound } from 'lucide-react'
 import { api } from '../../../api'
-import { errorText } from '../../../lib/errors'
+import { errorText, decideText } from '../../../lib/errors'
 import { planById, hoursLabel } from '../../../config/plans'
 import { KindIcon } from '../../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
@@ -29,8 +29,9 @@ export function Overview({ participants, onActivate }: { participants: number; o
   const decide = async (ids: string[], d: 'approved' | 'rejected') => {
     setBusyIds(ids)
     try {
-      await api.reports.decide(c.id, ids, d)
-      toast(d === 'approved' ? 'הדיווח אושר והנקודות נספרו' : 'הדיווח נדחה')
+      const res = await api.reports.decide(c.id, ids, d)
+      const m = decideText(res, d)
+      toast(d === 'approved' && res.done.length === ids.length ? 'הדיווח אושר והנקודות נספרו' : m.text, m.tone)
     } catch (e) { toast(errorText(e)) }
     reports.reload(); snap.reload(); people.reload(); setBusyIds([])
   }

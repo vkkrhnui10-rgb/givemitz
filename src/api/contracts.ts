@@ -44,7 +44,8 @@ export interface GiveMitzApi {
     submit(r: Omit<Report, 'status' | 'id'> & { id: string }): Promise<Report>
     forProfile(campaignId: string, profileId: string): Promise<Report[]>
     list(campaignId: string): Promise<Report[]>
-    decide(campaignId: string, ids: string[], decision: 'approved' | 'rejected', reason?: string): Promise<void>
+    /** Per-item outcome: done (incl. already done), retry (transient: same ids may be sent again), skipped (no longer pending / not allowed). */
+    decide(campaignId: string, ids: string[], decision: 'approved' | 'rejected', reason?: string): Promise<DecideResult>
   }
   participants(campaignId: string): Promise<ParticipantRow[]>
   profiles: {
@@ -138,6 +139,7 @@ export interface ResultsView {
 
 export type StaffRole = 'manager' | 'guide' | 'viewer'
 export interface StaffRow { userId: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
+export interface DecideResult { done: string[]; retry: string[]; skipped: string[] }
 export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
 export interface StaffOverview extends StaffCampaign { status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
 export interface StaffQueueRow { id: string; task: string; alias: string; groupId?: string; quantity: number; at: string }

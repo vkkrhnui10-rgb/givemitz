@@ -382,11 +382,23 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       decide: (campaignId, ids, decision, reason) => run('write', async () => {
         const sc = await scopeFor(campaignId)
         const size = decision === 'approved' ? 20 : 50
+        const out = { done: [] as string[], retry: [] as string[], skipped: [] as string[] }
         for (let i = 0; i < ids.length; i += size) {
           const chunk = ids.slice(i, i + size)
-          if (decision === 'approved') await sc.api.campaign('approve-submissions-batch', { submission_ids: chunk })
-          else await sc.api.campaign('reject-submissions-batch', { submission_ids: chunk, reason: (reason ?? '').trim().length >= 3 ? reason!.trim() : 'לא אושר על ידי המארגנים' })
+          const res: any = decision === 'approved'
+            ? await sc.api.campaign('approve-submissions-batch', { submission_ids: chunk })
+            : await sc.api.campaign('reject-submissions-batch', { submission_ids: chunk, reason: (reason ?? '').trim().length >= 3 ? reason!.trim() : 'לא אושר על ידי המארגנים' })
+          const list: Record<string, unknown>[] = Array.isArray(res?.results) ? res.results : []
+          for (const id of chunk) {
+            const x = list.find((y) => String(y.submission_id).toLowerCase() === id.toLowerCase())
+            const st = String(x?.status ?? x?.result ?? '')
+            if (!x) out.retry.push(id) // no per-item answer: unknown, safe to send again (idempotent)
+            else if (st === 'RETRY') out.retry.push(id)
+            else if (['APPROVED', 'ALREADY_APPROVED', 'REJECTED', 'ALREADY_REJECTED'].includes(st) && !(decision === 'approved' && st === 'REJECTED')) out.done.push(id)
+            else out.skipped.push(id)
+          }
         }
+        return out
       }),
     },
 

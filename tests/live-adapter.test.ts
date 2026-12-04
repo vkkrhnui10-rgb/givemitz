@@ -534,3 +534,20 @@ describe('owner load sharing', () => {
     expect(reports[0]).toMatchObject({ taskId: MISSION, points: 5 })
   })
 })
+
+describe('approve/reject outcome per report', () => {
+  it('splits done / retry / skipped from the batch answers (never "all approved" when some were not)', async () => {
+    const ids = [U(80), U(81), U(82), U(83)]
+    const h = harness({
+      'approve-submissions-batch': (b) => json({ results: [
+        { submission_id: b.submission_ids[0], status: 'APPROVED' }, { submission_id: b.submission_ids[1], status: 'ALREADY_APPROVED' },
+        { submission_id: b.submission_ids[2], status: 'RETRY' }, { submission_id: b.submission_ids[3], status: 'REJECTED' },
+      ] }),
+      'reject-submissions-batch': (b) => json({ results: [{ submission_id: b.submission_ids[0], result: 'REJECTED' }, { submission_id: b.submission_ids[1], result: 'NOT_PENDING' }] }),
+    })
+    expect(await h.api.reports.decide(CAMPAIGN, ids, 'approved')).toEqual({ done: [ids[0], ids[1]], retry: [ids[2]], skipped: [ids[3]] })
+    expect(await h.api.reports.decide(CAMPAIGN, ids.slice(0, 2), 'rejected', 'לא רלוונטי')).toEqual({ done: [ids[0]], retry: [], skipped: [ids[1]] })
+    const { decideText } = await import('../src/lib/errors')
+    expect(decideText({ done: [ids[0], ids[1]], retry: [ids[2]], skipped: [ids[3]] }, 'approved')).toEqual({ text: '2 דיווחים אושרו. דיווח אחד כבר טופל או שאין הרשאה אליו. דיווח אחד לא הושלם, נסו שוב.', tone: 'err' })
+  })
+})
