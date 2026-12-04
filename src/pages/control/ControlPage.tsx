@@ -13,6 +13,7 @@ import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, num, useT
 import './control.css'
 
 const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
+const PLAN_HE: Record<string, string> = { free: 'חינם', regular: 'רגילה', extended: 'מורחבת' }
 const STATUS_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (בתשלום)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
 
 export function ControlPage() {
@@ -178,7 +179,7 @@ function Campaigns() {
       {!list.data ? <><Skel h={44} /><Skel h={44} /></> : !list.data.length ? <Empty icon={<LayoutGrid />} title="אין קמפיינים">עוד לא נפתחו קמפיינים.</Empty> : (
         <ul className="ctl__list">
           {list.data.map((c) => (
-            <li key={c.id}><div><b>{c.name}</b><small>{STATUS_HE[c.status] ?? c.status} · {c.plan} · {new Date(c.createdAt).toLocaleDateString('he-IL')}</small></div><Btn size="sm" variant="ghost" onClick={() => setOpen(c.id)}>פרטים</Btn></li>
+            <li key={c.id}><div><b>{c.name}</b><small>{STATUS_HE[c.status] ?? c.status} · {PLAN_HE[c.plan] ?? c.plan} · {new Date(c.createdAt).toLocaleDateString('he-IL')}</small></div><Btn size="sm" variant="ghost" onClick={() => setOpen(c.id)}>פרטים</Btn></li>
           ))}
         </ul>
       )}
@@ -213,7 +214,7 @@ function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="ui-stack">
           <dl className="ctl__dl">
             <div><dt>מצב</dt><dd>{STATUS_HE[c.status] ?? c.status}</dd></div>
-            <div><dt>חבילה</dt><dd>{c.plan}</dd></div>
+            <div><dt>חבילה</dt><dd>{PLAN_HE[c.plan] ?? c.plan}</dd></div>
             <div><dt>מסתיים</dt><dd>{c.endsAt ? new Date(c.endsAt).toLocaleString('he-IL') : '–'}</dd></div>
             <div><dt>זכאות עד</dt><dd>{c.deadlineAt ? new Date(c.deadlineAt).toLocaleString('he-IL') : '–'}</dd></div>
             <div><dt>מקומות</dt><dd className="num">{c.capacity ? num(c.capacity) : '–'}</dd></div>
@@ -224,6 +225,7 @@ function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
           {c.slug && <a href={`#/c/${c.slug}`} target="_blank" rel="noopener">לדף הציבורי</a>}
           {canExtend && !ext && <Btn variant="ghost" onClick={() => setExt(true)}>הארכה בתוך הזכאות</Btn>}
           {!canExtend && <p className="ui-field__hint">הארכה אפשרית רק לקמפיין פעיל בתשלום, ועד סוף הזכאות שנרכשה.</p>}
+          <Discounts id={id} />
           {canGrant && !gr.open && <Btn variant="ghost" onClick={() => setGr((g) => ({ ...g, open: true }))}>הענקת חבילה ללא תשלום</Btn>}
           {gr.open && (
             <div className="ui-stack ctl__grant">
@@ -262,5 +264,39 @@ function Prices() {
       )}
       <p className="ui-field__hint">שינוי מחירים והנחות ייפתח כאן אחרי קבלת המסחר (Grow sandbox). עד אז המחירון לקריאה בלבד.</p>
     </section>
+  )
+}
+
+const CODE_HE: Record<string, string> = { regular: 'חבילה רגילה', extended: 'חבילה מורחבת', upgrade: 'שדרוג' }
+function Discounts({ id }: { id: string }) {
+  const toast = useToast()
+  const list = useAsync(() => api.control.discounts(id), [id])
+  const [f, setF] = useState<{ code: string; percent: number; expiresAt: string; reason: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const cur = list.data?.find((x) => x.code === f?.code)
+  const save = async () => {
+    if (!f) return
+    setBusy(true)
+    try { await api.control.saveDiscount(id, { code: f.code, percent: f.percent, expiresAt: f.expiresAt || undefined, version: cur?.version ?? 0, reason: f.reason }); toast(f.percent ? 'ההנחה נשמרה' : 'ההנחה הוסרה', 'ok'); setF(null); list.reload() }
+    catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+  }
+  return (
+    <div className="ui-stack ctl__grant">
+      <b>הנחות לקמפיין</b>
+      {list.error ? <Banner tone="danger">{errorText(list.error)}</Banner> : !list.data ? <Skel h={36} /> : list.data.filter((x) => x.percent > 0).length === 0 ? <small className="ui-muted">אין הנחות פעילות.</small> : (
+        <ul className="ctl__list">{list.data.filter((x) => x.percent > 0).map((x) => <li key={x.code}><div><b>{CODE_HE[x.code] ?? x.code}: {x.percent}%</b><small>{x.expiresAt ? `עד ${new Date(x.expiresAt).toLocaleDateString('he-IL')}` : ''}</small></div><Btn size="sm" variant="ghost" onClick={() => setF({ code: x.code, percent: 0, expiresAt: '', reason: '' })}>הסרה</Btn></li>)}</ul>
+      )}
+      {!f ? <Btn size="sm" variant="ghost" onClick={() => setF({ code: 'regular', percent: 20, expiresAt: '', reason: '' })}>הוספת או שינוי הנחה</Btn> : (
+        <div className="ui-stack">
+          <div className="ctl__row">
+            <label className="ui-field"><span className="ui-field__label">על</span><select className="ui-input ui-select" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })}>{Object.entries(CODE_HE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label className="ui-field"><span className="ui-field__label">אחוז</span><input className="ui-input" type="number" min={0} max={90} value={f.percent} onChange={(e) => setF({ ...f, percent: Math.max(0, Math.min(90, Number(e.target.value) || 0)) })} /></label>
+          </div>
+          {f.percent > 0 && <label className="ui-field"><span className="ui-field__label">בתוקף עד</span><input className="ui-input" type="date" min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} max={new Date(Date.now() + 364 * 864e5).toISOString().slice(0, 10)} value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></label>}
+          <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><textarea className="ui-textarea" rows={2} maxLength={300} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
+          <div className="ctl__pager"><Btn size="sm" variant="ghost" onClick={() => setF(null)}>ביטול</Btn><Btn size="sm" variant="dark" busy={busy} disabled={f.reason.trim().length < 5 || (f.percent > 0 && !f.expiresAt)} onClick={save}>{f.percent ? 'שמירה' : 'הסרת ההנחה'}</Btn></div>
+        </div>
+      )}
+    </div>
   )
 }

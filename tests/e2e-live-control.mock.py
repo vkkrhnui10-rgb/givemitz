@@ -32,6 +32,10 @@ async def m():
           except Exception: st['control_aal'].append('?')
         if a=='control-overview': return await J({'campaigns':12,'active':3,'organizations':9,'verified_amount_agorot':74700,'pending_reports':5,'settings':{}})
         if a=='control-health': return await J({'snapshot_due':0,'snapshot_failures':1,'payment_pending':0,'verified_unapplied':0,'suspended_accounts':0,'complimentary_grants':2})
+        CID='00000000-0000-4000-8000-000000000010'
+        if a=='control-campaigns': return await J([{'id':CID,'name':'מלחמת השבטים','status':'FREE_ACTIVE','plan_code':'free','created_at':'2026-12-01T10:00:00Z'}])
+        if a=='control-campaign': return await J({'id':CID,'name':'מלחמת השבטים','slug':'tribes','status':'FREE_ACTIVE','plan_code':'free','org_kind':'youth','run_id':None,'ends_at':'2026-12-05T10:00:00Z','deadline_at':None,'capacity':10,'pending':2,'staff':1,'paid_agorot':0,'ai_requests':0})
+        if a=='control-discounts': return await J([{'campaign_id':CID,'code':'regular','basis_points':2000,'expires_at':'2027-01-01T00:00:00Z','version':1}])
         return await J({'error':'mock'},503)
       await ctx.route("**/*.supabase.co/**",route)
       pg=await ctx.new_page(); errs=[]; pg.on("pageerror",lambda e: errs.append(str(e)))
@@ -42,12 +46,19 @@ async def m():
       wrong_err=await pg.get_by_text('הקוד לא נכון').count()
       await pg.fill('.ctl__code','123456'); await pg.get_by_role('button',name='אימות').click(); await pg.wait_for_timeout(1500)
       await pg.screenshot(path=f'/tmp/shots/control_{w}.png', full_page=True)
+      health_warning=await pg.get_by_text('עדכון אחד של דף ציבורי נכשל').count()>0
+      tiles=await pg.locator('.ctl__tile b').all_inner_texts()
+      await pg.get_by_role('tab',name='קמפיינים').click(); await pg.wait_for_timeout(600)
+      await pg.get_by_role('button',name='פרטים').first.click(); await pg.wait_for_timeout(800)
+      await pg.get_by_role('button',name='הענקת חבילה ללא תשלום').click(); await pg.wait_for_timeout(300)
+      await pg.screenshot(path=f'/tmp/shots/control_campaign_{w}.png')
+      detail={'discount_shown':await pg.get_by_text('חבילה רגילה: 20%').count()>0,'grant_form':await pg.get_by_text('ההענקה מפעילה את הקמפיין מיד').count()>0}
       out[w]={'gate_shown':gate>0,'control_calls_before_mfa':before_console,'wrong_code_error':wrong_err>0,'verify_codes':st['verify_codes'],
-              'console':await pg.get_by_role('heading',name='Control').count()>0,'tiles':await pg.locator('.ctl__tile b').all_inner_texts(),
-              'control_aal':st['control_aal'],'health_warning':await pg.get_by_text('עדכון אחד של דף ציבורי נכשל').count()>0,'errors':errs}
+              'console':await pg.get_by_role('heading',name='Control').count()>0,'tiles':tiles,
+              'control_aal':st['control_aal'],'detail':detail,'health_warning':health_warning,'errors':errs}
       await ctx.close()
     await b.close(); print(json.dumps(out,ensure_ascii=False,indent=1))
-    ok=all(v['gate_shown'] and not v['control_calls_before_mfa'] and v['wrong_code_error'] and v['console'] and v['control_aal'] and set(v['control_aal'])=={'aal2'} and v['health_warning'] and not v['errors'] for v in out.values())
+    ok=all(v['gate_shown'] and not v['control_calls_before_mfa'] and v['wrong_code_error'] and v['console'] and v['control_aal'] and set(v['control_aal'])=={'aal2'} and v['health_warning'] and v['detail']['discount_shown'] and v['detail']['grant_form'] and not v['errors'] for v in out.values())
     json.dump(out,open('/home/claude/gm/work/evidence/r41/live_control_mfa_mock.json','w'),ensure_ascii=False,indent=1)
     print('PASS' if ok else 'FAIL')
 asyncio.run(m())

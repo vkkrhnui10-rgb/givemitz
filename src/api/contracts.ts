@@ -83,6 +83,9 @@ export interface GiveMitzApi {
     campaign(id: string): Promise<ControlCampaignDetail>
     extend(id: string, endsAt: string, reason: string): Promise<void>
     prices(): Promise<ControlPrice[]>
+    discounts(id: string): Promise<ControlDiscount[]>
+    /** version 0 creates; otherwise the current version (optimistic lock). percent 0 removes the discount. */
+    saveDiscount(id: string, v: { code: string; percent: number; expiresAt?: string; version: number; reason: string }): Promise<void>
     /** Complimentary plan, activates now. Idempotent: an uncertain retry with the same details reuses the same request id. */
     grant(id: string, v: { plan: 'regular' | 'extended'; days: number; reason: string }): Promise<{ deadlineAt: string; replayed: boolean }>
   }
@@ -144,6 +147,7 @@ export interface ControlAccount { id: string; ownerId: string; name: string; cre
 export interface ControlCampaign { id: string; name: string; status: string; plan: string; createdAt: string }
 export interface ControlCampaignDetail extends ControlCampaign { slug: string; endsAt?: string; deadlineAt?: string; capacity?: number; pending: number; staff: number; paidAgorot: number }
 export interface ControlPrice { code: string; amountAgorot: number; version: number }
+export interface ControlDiscount { code: string; percent: number; expiresAt?: string; version: number }
 export type MfaState = { status: 'ok' } | { status: 'enroll' } | { status: 'verify'; factorId: string }
 export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 

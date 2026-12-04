@@ -513,6 +513,20 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (reason.trim().length < 5) throw new RejectedError('REASON_REQUIRED')
         await (await acct()).api.control('extend', { campaign_id: id, ends_at: new Date(endsAt).toISOString(), reason: reason.trim() })
       }),
+      discounts: (id) => run('read', async () => {
+        needUuid(id)
+        const r = await (await acct()).api.control('discounts', { campaign_id: id })
+        return (Array.isArray(r) ? r : []).map((x: Record<string, unknown>) => ({ code: String(x.code), percent: (Number(x.basis_points) || 0) / 100, expiresAt: typeof x.expires_at === 'string' ? x.expires_at : undefined, version: Number(x.version) || 0 }))
+      }),
+      saveDiscount: (id, v) => run('write', async () => {
+        needUuid(id)
+        const reason = v.reason.trim()
+        if (reason.length < 5) throw new RejectedError('REASON_REQUIRED')
+        const bp = Math.round(v.percent * 100)
+        if (!Number.isSafeInteger(bp) || bp < 0 || bp > 9000) throw new RejectedError('DISCOUNT_RANGE')
+        if (bp > 0 && !v.expiresAt) throw new RejectedError('DISCOUNT_EXPIRY')
+        await (await acct()).api.control('discount-save', { campaign_id: id, code: v.code, basis_points: bp, expires_at: bp > 0 ? new Date(v.expiresAt!).toISOString() : null, version: v.version, reason })
+      }),
       grant: (id, v) => run('write', async () => {
         needUuid(id)
         const reason = v.reason.trim()

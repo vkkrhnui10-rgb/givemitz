@@ -480,3 +480,23 @@ describe('control: complimentary grant', () => {
     expect(h.calls).toHaveLength(0)
   })
 })
+
+describe('control: discounts', () => {
+  it('maps basis points, sends version + ISO expiry + reason; 0% removes without expiry', async () => {
+    const sent: any[] = []
+    const h = harness({
+      discounts: () => json([]),
+      'control-discounts': () => json([{ code: 'regular', basis_points: 2000, expires_at: '2027-01-01T00:00:00Z', version: 3 }]),
+      'control-discount-save': (b) => { sent.push(b); return json({ code: b.code, basis_points: b.basis_points, version: b.version + 1 }) },
+    })
+    expect(await h.api.control.discounts(CAMPAIGN)).toEqual([{ code: 'regular', percent: 20, expiresAt: '2027-01-01T00:00:00Z', version: 3 }])
+    await h.api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 25, expiresAt: '2027-02-01', version: 3, reason: 'עמותה שותפה' })
+    expect(sent[0]).toMatchObject({ campaign_id: CAMPAIGN, code: 'regular', basis_points: 2500, version: 3, reason: 'עמותה שותפה' })
+    expect(sent[0].expires_at).toMatch(/^2027-02-01T/)
+    await h.api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 0, version: 4, reason: 'הסתיים ההסכם' })
+    expect(sent[1]).toMatchObject({ basis_points: 0, expires_at: null })
+    await expect(h.api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 95, expiresAt: '2027-02-01', version: 4, reason: 'יותר מדי' })).rejects.toBeInstanceOf(RejectedError)
+    await expect(h.api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 10, version: 4, reason: 'בלי תאריך' })).rejects.toBeInstanceOf(RejectedError)
+    expect(sent).toHaveLength(2)
+  })
+})
