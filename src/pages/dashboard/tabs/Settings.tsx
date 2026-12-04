@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
-import { api } from '../../../api'
+import { api, capsFor } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import type { Campaign, Competition, TemplateId } from '../../../domain/app'
 import { STATE_LABEL, TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
@@ -60,20 +60,26 @@ export function SettingsTab({ onActivate }: { onActivate: () => void }) {
 
 type P = { d: Draft; set: (p: Partial<Draft>) => void }
 
-function ImagePick({ label, value, onChange, wide }: { label: string; value?: string; onChange: (v?: string) => void; wide?: boolean }) {
+function ImagePick({ label, value, onChange, wide, campaignId, kind }: { label: string; value?: string; onChange: (v?: string) => void; wide?: boolean; campaignId: string; kind: 'cover' | 'logo' }) {
   const toast = useToast()
-  const read = (f?: File) => {
+  const [busy, setBusy] = useState(false)
+  const can = capsFor(campaignId).media
+  const read = async (f?: File) => {
     if (!f) return
-    if (!f.type.startsWith('image/')) return toast('צריך לבחור קובץ תמונה', 'err')
-    if (f.size > 700_000) return toast('התמונה גדולה מדי. עד 700KB, בבקשה.', 'err')
-    const r = new FileReader(); r.onload = () => onChange(String(r.result)); r.readAsDataURL(f)
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return toast('צריך לבחור תמונה מסוג JPG, PNG או WEBP', 'err')
+    if (f.size > 12 * 1024 * 1024) return toast('התמונה גדולה מדי. עד 12MB, בבקשה.', 'err')
+    setBusy(true)
+    // The image is resized and re-encoded before upload (no location or camera data leaves the device).
+    try { onChange(await api.media.upload(campaignId, kind, f)) } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   return (
     <div className="ui-field">
       <span className="ui-field__label">{label}</span>
-      <div className={`img ${wide ? 'img--wide' : ''}`}>
+      <div className={`img ${wide ? 'img--wide' : ''}`} aria-busy={busy}>
         {value ? <img src={value} alt="" /> : <ImagePlus aria-hidden="true" />}
-        <label className="img__btn">{value ? 'החלפה' : 'העלאה'}<input type="file" accept="image/*" className="sr-only" onChange={(e) => read(e.target.files?.[0])} /></label>
+        {can
+          ? <label className="img__btn">{busy ? 'מעלה…' : value ? 'החלפה' : 'העלאה'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={(e) => { void read(e.target.files?.[0]); e.target.value = '' }} /></label>
+          : <span className="img__soon">העלאת תמונות תיפתח בקרוב</span>}
         {value && <button type="button" className="img__rm" aria-label={`הסרת ${label}`} onClick={() => onChange(undefined)}><X /></button>}
       </div>
     </div>
@@ -81,6 +87,7 @@ function ImagePick({ label, value, onChange, wide }: { label: string; value?: st
 }
 
 function Design({ d, set }: P) {
+  const cid = useDash().c.id
   return (
     <section className="ui-card ui-stack">
       <Field label="שם הקמפיין">{(id) => <input id={id} className="ui-input" value={d.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} />}</Field>
@@ -96,8 +103,8 @@ function Design({ d, set }: P) {
         </div>
       </div>
       <div className="st2__imgs">
-        <ImagePick wide label="תמונת שער" value={d.coverUrl} onChange={(v) => set({ coverUrl: v })} />
-        <ImagePick label="לוגו" value={d.logoUrl} onChange={(v) => set({ logoUrl: v })} />
+        <ImagePick wide label="תמונת שער" kind="cover" campaignId={cid} value={d.coverUrl} onChange={(v) => set({ coverUrl: v })} />
+        <ImagePick label="לוגו" kind="logo" campaignId={cid} value={d.logoUrl} onChange={(v) => set({ logoUrl: v })} />
       </div>
     </section>
   )

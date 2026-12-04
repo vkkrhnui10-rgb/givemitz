@@ -28,7 +28,7 @@ class MemStorage implements Storage {
 }
 
 type Handler = (body: Record<string, any>, url: string, init: RequestInit) => Response | Promise<Response>
-function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean } = {}) {
+function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean; auto?: boolean } = {}) {
   const calls: { url: string; body: Record<string, any> | null; headers: Record<string, string> }[] = []
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input)
@@ -41,7 +41,7 @@ function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean 
   }) as unknown as typeof fetch
   let session: any = { userId: USER, sessionId: SESSION, accessToken: 'header.payload.sig', email: 'a@b.co', emailVerified: true, name: 'מנהלת' }
   const local = new MemStorage(), tab = new MemStorage()
-  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null }, {
+  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null, accepted: { autoApproval: !!opts.auto } }, {
     fetchImpl, local, tab,
     session: { read: async () => session, signInWithGoogle: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn() } as any,
   })
@@ -69,7 +69,7 @@ describe('deployment config', () => {
   it('the synchronous capability facts match the adapter (no drift between the two)', () => {
     for (const turnstile of [true, false]) {
       const h = harness({}, { turnstile })
-      expect(liveCapabilities({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: turnstile ? '0x4AAAAAAAtestsitekey' : null, publicOrigin: null })).toEqual(h.api.capabilities)
+      expect(liveCapabilities({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: turnstile ? '0x4AAAAAAAtestsitekey' : null, publicOrigin: null, accepted: { autoApproval: false, publicMedia: false } })).toEqual(h.api.capabilities)
     }
   })
   it('reads the session id from the JWT claim, not a fresh UUID', () => {
@@ -155,7 +155,7 @@ describe('manager journey', () => {
   it('update refuses fields the server cannot store BEFORE writing anything', async () => {
     await h.api.campaigns.get(CAMPAIGN)
     const before = h.calls.length
-    await expect(h.api.campaigns.update(CAMPAIGN, { announcement: 'חדש', name: 'שם חדש' })).rejects.toBeInstanceOf(UnavailableError)
+    await expect(h.api.campaigns.update(CAMPAIGN, { coverUrl: 'data:image/png;base64,AAAA', name: 'שם חדש' })).rejects.toBeInstanceOf(UnavailableError)
     expect(h.calls.length).toBe(before)
   })
   it('update sends expected_version and saves only changed missions with their versions', async () => {
@@ -170,7 +170,7 @@ describe('manager journey', () => {
     await h.api.campaigns.update(CAMPAIGN, { name: 'שם חדש', tasks: [{ ...c.tasks[0], points: 7 }, { id: 'new1', kind: 'good-deed', title: 'חדשה', points: 3, repeat: 'unlimited', approval: 'manual', active: true }] })
     expect(saved[0]).toMatchObject({ action: 'admin-update-campaign', expected_version: 3, patch: { name: 'שם חדש' }, campaign_id: CAMPAIGN })
     expect(saved[1]).toMatchObject({ action: 'admin-save-draft-mission', mission_id: MISSION, expected_version: 2, spec: { points_per_step: 7 } })
-    expect(saved[1].spec.verify_mode).toBeUndefined()
+    expect(saved[1].spec.verify_mode).toBe('MANUAL') // explicit; the pre-R39 server accepts MANUAL only
     expect(saved[2]).toMatchObject({ expected_version: 0, spec: { verify_mode: 'MANUAL', task_kind: 'good-deed', activity_key: 'kindness' } })
     expect(saved[2].mission_id).toMatch(/^[0-9a-f-]{36}$/)
   })
@@ -193,6 +193,91 @@ describe('manager journey', () => {
   it('signed out: owner calls are forbidden, not demo', async () => {
     h.setSession(null)
     await expect(h.api.campaigns.list()).rejects.toBeInstanceOf(ForbiddenError)
+  })
+})
+
+describe('settings that live in the campaign story and groups', () => {
+  it('announcement, prizes and rules go to admin-set-story; rules switch their public module; nothing else is touched', async () => {
+    const saved: any[] = []
+    const h = harness({
+      'get-admin-campaign': () => json({ campaign: record({ entitlement: { plan_code: 'free', participant_limit: 10, starts_at: '2026-12-01T00:00:00Z', ends_at: '2026-12-04T00:00:00Z', run_id: RUN } }) }),
+      'admin-mission-catalog': () => json(catalog),
+      'admin-get-story': () => json({ story: { version: 1, campaign_id: CAMPAIGN, revision: 0, rules: '', announcements: [], prizes: [], spotlights: [] } }),
+      'admin-set-story': (b) => { saved.push(b); return json({ story: {} }) },
+      'admin-set-modules': (b) => { saved.push(b); return json({ modules: {} }) },
+    })
+    await h.api.campaigns.get(CAMPAIGN)
+    await h.api.campaigns.update(CAMPAIGN, { announcement: 'מחר פעולה מיוחדת', prizes: [{ title: 'ערב שבט', desc: 'פיצה לכולם' }], rules: 'מדווחים רק על מה שעשיתם' })
+    expect(saved[0].action).toBe('admin-set-story')
+    expect(saved[0].patch.rules).toBe('מדווחים רק על מה שעשיתם')
+    expect(saved[0].patch.prizes).toEqual([{ title: 'ערב שבט', description: 'פיצה לכולם' }])
+    const a = saved[0].patch.announcements[0]
+    expect(a.text).toBe('מחר פעולה מיוחדת')
+    expect(Date.parse(a.ends_at) - Date.parse(a.starts_at)).toBeLessThanOrEqual(31 * 864e5)
+    expect(saved[1]).toMatchObject({ action: 'admin-set-modules', overrides: { campaign_rules: true } })
+    expect(saved.find((x) => x.action === 'admin-update-campaign')).toBeUndefined()
+  })
+  it('groups: existing ids kept, new groups without id, empty names dropped', async () => {
+    const saved: any[] = []
+    const h = harness({ 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog), 'admin-update-campaign': (b) => { saved.push(b); return json({}) } })
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    await h.api.campaigns.update(CAMPAIGN, { groups: [{ ...c.groups[0], name: 'אש גדולה' }, c.groups[1], { id: 'g-new', name: 'רוח', color: 'sun' }, { id: 'x', name: ' ', color: 'sky' }] })
+    expect(saved[0].patch.groups).toEqual([{ id: U(20), name: 'אש גדולה', color: 'spark' }, { id: U(21), name: 'מים', color: 'sky' }, { name: 'רוח', color: 'sun' }])
+  })
+  it('public page shows only the module-gated story the server published', () => {
+    const v = fromSnapshotV2(snap({ story: { version: 1, rules: 'כללים', announcements: [{ text: 'עכשיו', starts_at: new Date(Date.now() - 1000).toISOString(), ends_at: new Date(Date.now() + 864e5).toISOString() }, { text: 'עבר', starts_at: '2020-01-01T00:00:00Z', ends_at: '2020-01-02T00:00:00Z' }], prizes: [{ title: 'פרס', description: 'תיאור' }] } }))
+    expect(v.campaign).toMatchObject({ rules: 'כללים', announcement: 'עכשיו', prizes: [{ title: 'פרס', desc: 'תיאור' }] })
+    expect(fromSnapshotV2(snap()).campaign.announcement).toBeUndefined()
+  })
+})
+
+describe('campaign images', () => {
+  it('upload is unavailable until public media is accepted for the deployment', async () => {
+    const h = harness({})
+    expect(h.api.capabilities.media).toBe(false)
+    await expect(h.api.media.upload(CAMPAIGN, 'cover', new File([new Uint8Array([1])], 'a.png', { type: 'image/png' }))).rejects.toBeInstanceOf(UnavailableError)
+  })
+  it('only a URL from the media service is saved; a local data URL is refused before any write', async () => {
+    const saved: any[] = []
+    const h = harness({ 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog), 'admin-update-campaign': (b) => { saved.push(b); return json({}) } })
+    await h.api.campaigns.get(CAMPAIGN)
+    await h.api.campaigns.update(CAMPAIGN, { coverUrl: 'https://media.givemitz.example/campaigns/x/cover-1.png' })
+    expect(saved[0].patch).toEqual({ cover_url: 'https://media.givemitz.example/campaigns/x/cover-1.png' })
+    await expect(h.api.campaigns.update(CAMPAIGN, { logoUrl: 'data:image/png;base64,AAAA' })).rejects.toBeInstanceOf(UnavailableError)
+    expect(saved).toHaveLength(1)
+  })
+})
+
+describe('automatic approval (R39)', () => {
+  const handlers = (saved: any[]) => ({
+    'get-admin-campaign': () => json({ campaign: record() }),
+    'admin-mission-catalog': () => json(catalog),
+    'create-campaign': (b: any) => { saved.push(b); return json({ campaign_id: CAMPAIGN, status: 'DRAFT', replayed: false }) },
+    'admin-set-slug': () => json({ campaign: { id: CAMPAIGN } }),
+    'admin-save-draft-mission': (b: any) => { saved.push(b); return json({ mission: { mission_id: b.mission_id, version: 3 } }) },
+  })
+  it('before R39 is accepted: everything is MANUAL and the UI does not offer automatic', async () => {
+    const saved: any[] = []
+    const h = harness(handlers(saved))
+    expect(h.api.capabilities.autoApproval).toBe(false)
+    await h.api.campaigns.create(input())
+    expect(saved[0].draft.tasks[0].approval).toBe('MANUAL')
+  })
+  it('after acceptance: per-task AUTO at creation and AUTO_TRUSTED on save; switching back sends MANUAL', async () => {
+    const saved: any[] = []
+    const h = harness(handlers(saved), { auto: true })
+    expect(h.api.capabilities.autoApproval).toBe(true)
+    await h.api.campaigns.create(input())
+    expect(saved[0].draft.tasks.map((t: any) => t.approval)).toEqual(['AUTO'])
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    await h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'auto' }] })
+    expect(saved.at(-1)).toMatchObject({ action: 'admin-save-draft-mission', mission_id: MISSION, spec: { verify_mode: 'AUTO_TRUSTED' } })
+    await h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'manual', points: 6 }] })
+    expect(saved.at(-1).spec.verify_mode).toBe('MANUAL')
+  })
+  it('reads AUTO_TRUSTED from the config only through the accepted list, never from the browser', () => {
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY, VITE_GM_ACCEPTED: 'auto-approval' })?.accepted?.autoApproval).toBe(true)
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY })?.accepted?.autoApproval).toBe(false)
   })
 })
 

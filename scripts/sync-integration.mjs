@@ -11,7 +11,7 @@ import path from 'node:path'
 
 const src = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../../gm/work/unified'))
 const out = path.resolve(import.meta.dirname, '../src/vendor/gm')
-const roots = ['integration/product-runtime.mjs', 'integration/campaign-launch-kit.mjs', 'integration/public-snapshot-client.mjs', 'integration/recoverable-report-outbox.mjs']
+const roots = ['integration/product-runtime.mjs', 'integration/campaign-launch-kit.mjs', 'integration/public-snapshot-client.mjs', 'integration/recoverable-report-outbox.mjs', 'integration/campaign-media-client.mjs']
 const seen = new Set()
 function walk(rel) {
   const abs = path.resolve(src, rel)

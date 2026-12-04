@@ -7,13 +7,14 @@
 import { createProductRuntime, type AccountScope, type CampaignScope, type ParticipantScope, type ProductRuntime } from 'gm/integration/product-runtime.mjs'
 import { snapshotFinishState } from 'gm/integration/public-snapshot-client.mjs'
 import { createReportTransport } from 'gm/integration/report-batch-client.mjs'
+import { prepareCampaignMedia, uploadCampaignMedia } from 'gm/integration/campaign-media-client.mjs'
 import type { LiveConfig } from '../../config/live'
 import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Task } from '../../domain/app'
 import { COLORS } from '../../domain/app'
 import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView } from '../contracts'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 import * as creds from './credentials'
-import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, taskFromMission } from './mappers'
+import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -90,9 +91,13 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   async function loadOwner(id: string): Promise<Campaign> {
     needUuid(id)
     const sc = await scopeFor(id)
-    const [rec, cat] = await Promise.all([sc.api.campaign('get-admin-campaign'), sc.api.campaign('admin-mission-catalog')])
+    const [rec, cat, story] = await Promise.all([
+      sc.api.campaign('get-admin-campaign'), sc.api.campaign('admin-mission-catalog'),
+      // The story is secondary: if it cannot be read, the campaign still opens (fields stay empty, never invented).
+      sc.api.campaign('admin-get-story').catch(() => null),
+    ])
     const missions: Record<string, unknown>[] = cat?.catalog?.missions ?? []
-    const c = campaignFromAdmin(rec.campaign, missions)
+    const c = { ...campaignFromAdmin(rec.campaign, missions), ...(story?.story ? storyFields(story.story) : {}) }
     ownerCache.set(c.id, { campaign: c, missionVersions: new Map(missions.map((m) => [String(m.id), Number(m.version)])) })
     if (c.slug) slugOf.set(c.id, c.slug)
     return c
@@ -132,15 +137,16 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   const REPORT_STATUS: Record<string, Report['status']> = { APPROVED: 'approved', REJECTED: 'rejected', PENDING: 'pending' }
 
   function missionSpec(t: Task, prev?: Task) {
-    const base = { title: t.title.trim().slice(0, 120), description: (t.description ?? '').trim().slice(0, 400), points_per_step: Math.max(0, Math.round(t.points)), repeat_mode: t.repeat, daily_limit: t.repeat === 'daily' ? Math.max(1, Math.min(50, t.dailyLimit ?? 1)) : null, is_special: !!t.special, is_active: t.active, scheduled_from: t.scheduledFrom ? new Date(t.scheduledFrom).toISOString() : null }
+    const auto = !!cfg.accepted?.autoApproval
+    const base = { verify_mode: auto && t.approval === 'auto' ? 'AUTO_TRUSTED' : 'MANUAL', title: t.title.trim().slice(0, 120), description: (t.description ?? '').trim().slice(0, 400), points_per_step: Math.max(0, Math.round(t.points)), repeat_mode: t.repeat, daily_limit: t.repeat === 'daily' ? Math.max(1, Math.min(50, t.dailyLimit ?? 1)) : null, is_special: !!t.special, is_active: t.active, scheduled_from: t.scheduledFrom ? new Date(t.scheduledFrom).toISOString() : null }
     if (prev) return base
-    return { ...base, task_kind: t.kind, activity_key: KIND_ACTIVITY[t.kind] ?? 'custom', impact_unit: KIND_UNIT[t.kind] ?? 'פעולות', step_size: 1, entries_per_step: 0, verify_mode: 'MANUAL', field_schema: [{ id: 'quantity', type: 'number', required: true }] }
+    return { ...base, task_kind: t.kind, activity_key: KIND_ACTIVITY[t.kind] ?? 'custom', impact_unit: KIND_UNIT[t.kind] ?? 'פעולות', step_size: 1, entries_per_step: 0, field_schema: [{ id: 'quantity', type: 'number', required: true }] }
   }
 
   const api: GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } = {
     mode: 'live',
     signUpFirst: true,
-    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: false, featureToggles: true }, // keep in sync with liveCapabilities()
+    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null
       if (account && account.key !== key) { runtime.resetAccount(); account = null; campaignScope = null; ownerCache.clear() }
@@ -191,7 +197,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
       create: (input: CampaignInput) => run('write', async () => {
         const a = await acct()
-        const draft = draftFromInput(input)
+        const draft = draftFromInput(input, { autoApproval: !!cfg.accepted?.autoApproval })
         const fingerprint = await sha256(canonical(draft))
         let intents: Record<string, { id: string; at: number }> = {}
         try { intents = JSON.parse(tab.getItem(CREATE_KEY) ?? '{}') } catch { intents = {} }
@@ -215,14 +221,26 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const cached = ownerCache.get(id)!
         const c = cached.campaign
         const p: Record<string, unknown> = {}
+        const story: Partial<Pick<Campaign, 'rules' | 'announcement' | 'prizes'>> = {}
         const unsupported: string[] = []
+        const same = (k: string, v: unknown) => JSON.stringify(v ?? null) === JSON.stringify((c as unknown as Record<string, unknown>)[k] ?? null)
         for (const [k, v] of Object.entries(patch)) {
+          if (k === 'rules' || k === 'announcement' || k === 'prizes') { if (!same(k, v)) (story as Record<string, unknown>)[k] = v; continue }
           if (v === undefined) continue
+          if (k === 'groups') { if (!same(k, v)) p.groups = (v as Campaign['groups']).filter((g) => g.name.trim()).map((g) => ({ ...(UUID.test(g.id) ? { id: g.id } : {}), name: g.name.trim().slice(0, 80), color: g.color })); continue }
+          if (k === 'durationHours') { if (!same(k, v)) p.duration_days = Math.max(1, Math.min(30, Math.ceil(Number(v) / 24))); continue }
+          if (k === 'startsAt') { if (String(v).slice(0, 10) !== String(c.startsAt).slice(0, 10)) { const day = String(v).slice(0, 10); p.start_mode = day <= new Date().toISOString().slice(0, 10) ? 'now' : day } continue }
           if (k === 'name') p.name = String(v)
           else if (k === 'description') p.description = String(v)
           else if (k === 'template') p.theme_key = v
           else if (k === 'privacy') p.name_privacy = v
           else if (k === 'competition') p.competition = v
+          else if (k === 'coverUrl' || k === 'logoUrl') {
+            if (same(k, v)) continue
+            // Only a URL the media service returned is storable; the server validates object, campaign and slot again.
+            if (typeof v === 'string' && v.startsWith('https://')) p[k === 'coverUrl' ? 'cover_url' : 'logo_url'] = v
+            else unsupported.push(k)
+          }
           else if (k === 'goal') { const g = v as Campaign['goal']; p.goal_unit = g?.label ?? null; p.goal_amount = g?.target ?? null }
           else if (k === 'slug' || k === 'tasks') continue
           else if (JSON.stringify(v) !== JSON.stringify((c as unknown as Record<string, unknown>)[k])) unsupported.push(k)
@@ -231,6 +249,11 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (unsupported.length) throw new UnavailableError('FIELD_NOT_CONNECTED:' + unsupported.join(','))
         const sc = await scopeFor(id)
         if (Object.keys(p).length) await sc.api.campaign('admin-update-campaign', { expected_version: c.serverVersion, patch: p })
+        if (Object.keys(story).length) {
+          await sc.api.campaign('admin-set-story', { patch: storyPatch(story, c.entitlement.expiresAt) })
+          // Rules have no switch of their own in the UI: show them publicly exactly when there is text.
+          if ('rules' in story) await sc.api.campaign('admin-set-modules', { overrides: { campaign_rules: !!(story.rules ?? '').trim() } })
+        }
         if (patch.slug && patch.slug !== c.slug) {
           try { await sc.api.campaign('admin-set-slug', { slug: patch.slug }) } catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError ? new RejectedError(m.code) : m }
         }
@@ -375,6 +398,16 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
     },
 
+    media: {
+      upload: (campaignId, kind, file) => run('write', async () => {
+        if (!cfg.accepted?.publicMedia) throw new UnavailableError('MEDIA_NOT_ACCEPTED')
+        needUuid(campaignId)
+        let blob: Blob
+        try { blob = await prepareCampaignMedia(file, kind) } catch (e) { throw new RejectedError((e as Error).message === 'REQUEST_TOO_LARGE' ? 'IMAGE_TOO_LARGE' : 'INVALID_IMAGE') }
+        const res = await uploadCampaignMedia({ supabaseUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, getAccessToken: async () => (await deps.session.read())?.accessToken ?? null, campaignId, kind, file: blob, requestId: crypto.randomUUID(), fetcher: fetchImpl })
+        return res.public_url
+      }),
+    },
     billing: { async checkout() { throw new UnavailableError('CHECKOUT_NOT_ACCEPTED') } },
   }
   return api

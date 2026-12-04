@@ -125,7 +125,8 @@ function watchDemo(slug: string, listener: (v: PublicView) => void) {
 
 export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
-  capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true },
+  capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true },
+  media: { upload: (_cid, _kind, file) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(new Error('read')); r.readAsDataURL(file) }) },
   watchPublic: (slug, listener) => watchDemo(slug, listener),
   auth: {
     async current() { return load().account },

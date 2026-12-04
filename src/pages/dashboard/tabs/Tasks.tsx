@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
@@ -34,6 +34,10 @@ function TaskList() {
   const tasks = c.tasks
   const put = (next: Task[], msg?: string) => save({ tasks: next }, msg)
   const move = (i: number, d: -1 | 1) => { const n = [...tasks]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; put(n, 'הסדר עודכן') }
+  const canAuto = capsFor(c.id).autoApproval
+  const apMode: 'auto' | 'manual' | 'mixed' = tasks.length && tasks.every((t) => t.approval === 'auto') ? 'auto' : tasks.every((t) => t.approval === 'manual') ? 'manual' : 'mixed'
+  const setAll = (v: 'auto' | 'manual' | 'mixed') => { if (v === 'mixed' || v === apMode) return; put(tasks.map((t) => ({ ...t, approval: v })), v === 'auto' ? 'מעכשיו כל דיווח נספר מיד' : 'מעכשיו כל דיווח מחכה לאישור שלכם') }
+  const flip = (t: Task) => put(tasks.map((x) => (x.id === t.id ? { ...x, approval: x.approval === 'auto' ? 'manual' : 'auto' } : x)), t.approval === 'auto' ? `"${t.title}": מעכשיו באישור שלכם` : `"${t.title}": מעכשיו נספרת מיד`)
 
   return (
     <section className="ui-card">
@@ -41,6 +45,12 @@ function TaskList() {
         <div><h2 className="ui-card__title">משימות הקמפיין</h2><p className="ui-card__sub">הסדר כאן הוא הסדר שהמשתתפים רואים.</p></div>
         <Btn variant="dark" onClick={() => setEdit('new')}><Plus /> משימה חדשה</Btn>
       </div>
+      {canAuto && tasks.length > 0 && (
+        <div className="tk__appr">
+          <div className="tk__apprt"><b>אישור דיווחים</b><small>{apMode === 'auto' ? 'כל דיווח נספר מיד. אפשר לשנות לכל משימה בנפרד.' : apMode === 'manual' ? 'כל דיווח מחכה לאישור שלכם, והנקודות נספרות רק אחריו.' : 'חלק מהמשימות נספרות מיד, וחלק מחכות לאישור. לחצו על התווית בכל משימה כדי להחליף.'}</small></div>
+          <Seg label="אישור דיווחים לכל המשימות" value={apMode} onChange={setAll} items={[{ id: 'auto', label: 'הכל אוטומטי' }, { id: 'manual', label: 'הכל ידני' }, { id: 'mixed', label: 'לפי משימה' }]} />
+        </div>
+      )}
       {tasks.length === 0 ? (
         <Empty icon={<ClipboardList />} title="עוד אין משימות" action={<Btn variant="primary" onClick={() => setEdit('new')}><Plus /> הוספת משימה ראשונה</Btn>}>משימה היא מה שהמשתתפים מדווחים עליו: פרק תהילים, מעשה טוב, הגעה לפעולה.</Empty>
       ) : (
@@ -54,7 +64,8 @@ function TaskList() {
               <KindIcon kind={t.kind} size={40} />
               <span className="tk__t">
                 <b className="ui-ellipsis">{t.title}{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>
-                <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''} · {t.approval === 'manual' ? 'אישור ידני' : 'אישור אוטומטי'}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
+                <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
+                {canAuto && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.title}: ${t.approval === 'auto' ? 'נספרת מיד' : 'באישור שלכם'}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
               </span>
               <span className="tk__end">
                 <Toggle checked={t.active} label={`${t.title} ${t.active ? 'פעילה' : 'כבויה'}`} onChange={(v) => put(tasks.map((x) => (x.id === t.id ? { ...x, active: v } : x)), v ? 'המשימה הופעלה' : 'המשימה הוסתרה')} />

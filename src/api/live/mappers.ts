@@ -91,6 +91,30 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
   }
 }
 
+/** Campaign story (S29): rules, the current announcement, prize gallery. Public copy is already module-gated. */
+export function storyFields(story: unknown, now = Date.now()): Pick<Campaign, 'rules' | 'announcement' | 'prizes'> {
+  const s = (story && typeof story === 'object' ? story : {}) as J
+  const ann = (Array.isArray(s.announcements) ? (s.announcements as J[]) : []).find((a) => {
+    const from = Date.parse(str(a.starts_at)), to = Date.parse(str(a.ends_at))
+    return str(a.text) && (!Number.isFinite(from) || from <= now) && (!Number.isFinite(to) || to > now)
+  })
+  const prizes = (Array.isArray(s.prizes) ? (s.prizes as J[]) : []).map((p) => ({ title: str(p.title), desc: str(p.description) })).filter((p) => p.title)
+  return { rules: str(s.rules) || undefined, announcement: ann ? str(ann.text) : undefined, prizes: prizes.length ? prizes : undefined }
+}
+
+/** UI story fields → S29 patch. One announcement at a time, shown from now for up to 30 days (server max 31). */
+export function storyPatch(patch: Partial<Pick<Campaign, 'rules' | 'announcement' | 'prizes'>>, endsAt?: string, now = Date.now()) {
+  const out: J = {}
+  if ('rules' in patch) out.rules = (patch.rules ?? '').trim().slice(0, 1800)
+  if ('announcement' in patch) {
+    const text = (patch.announcement ?? '').trim().slice(0, 220)
+    const cap = now + 30 * 864e5, end = endsAt && Date.parse(endsAt) > now ? Math.min(Date.parse(endsAt), cap) : cap
+    out.announcements = text ? [{ text, starts_at: new Date(now).toISOString(), ends_at: new Date(end).toISOString() }] : []
+  }
+  if ('prizes' in patch) out.prizes = (patch.prizes ?? []).filter((p) => p.title.trim()).slice(0, 8).map((p) => ({ title: p.title.trim().slice(0, 90), description: (p.desc ?? '').trim().slice(0, 260) }))
+  return out
+}
+
 /** Server modules → product features. Features with no server module stay off and are shown as unavailable. */
 const MODULE_OF: Partial<Record<FeatureId, string>> = {
   'surprise-button': 'daily_surprise_button', achievements: 'personal_levels', milestones: 'goal_progress', goals: 'goal_progress',
@@ -133,6 +157,7 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
     privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === c.name_privacy) ?? 'hidden',
     coverUrl: str(c.cover_url) || undefined, logoUrl: str(c.logo_url) || undefined,
     createdAt: start, demo: false, source: 'public',
+    ...storyFields(d.story),
   }
   const snapshot: Snapshot = {
     campaignId: campaign.id,
@@ -151,14 +176,14 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
 
 /**
  * Wizard input → R35 creation draft (gm_create_campaign_s39 envelope).
- * Approval is always MANUAL at creation: the server refuses anything else (no auto approval path exists yet).
+ * Approval per task: AUTO only when this deployment accepted R39 (server auto-approval); otherwise MANUAL.
  */
-export function draftFromInput(input: CampaignInput) {
+export function draftFromInput(input: CampaignInput, opts: { autoApproval?: boolean } = {}) {
   const comp = input.competition
   const groups = comp === 'group' || comp === 'both' ? input.groups.filter((g) => g.name.trim()).map((g) => ({ name: g.name.trim(), color: g.color })) : []
   const tasks = (input.tasks ?? []).filter((t) => t.active).slice(0, 12).map((t) => ({
     kind: t.kind, title: t.title.trim().slice(0, 120), description: (t.description ?? '').trim().slice(0, 400), points: Math.max(0, Math.min(100000, Math.round(t.points))),
-    repeat: t.repeat, ...(t.repeat === 'daily' ? { daily_limit: Math.max(1, Math.min(50, t.dailyLimit ?? 1)) } : {}), approval: 'MANUAL', special: !!t.special,
+    repeat: t.repeat, ...(t.repeat === 'daily' ? { daily_limit: Math.max(1, Math.min(50, t.dailyLimit ?? 1)) } : {}), approval: opts.autoApproval && t.approval === 'auto' ? 'AUTO' : 'MANUAL', special: !!t.special,
     ...(t.scheduledFrom ? { scheduled_from: new Date(t.scheduledFrom).toISOString() } : {}),
   }))
   const hours = [24, 48, 72].includes(input.durationHours) ? input.durationHours : 72

@@ -51,3 +51,7 @@ declare module 'gm/integration/report-batch-client.mjs' {
 declare module 'gm/integration/workspace-client.mjs' {
   export class WorkspaceError extends Error { code: string; status: number }
 }
+declare module 'gm/integration/campaign-media-client.mjs' {
+  export function prepareCampaignMedia(file: Blob, kind: 'cover' | 'logo'): Promise<Blob>
+  export function uploadCampaignMedia(o: { supabaseUrl: string; publishableKey: string; getAccessToken: () => Promise<string | null>; campaignId: string; kind: 'cover' | 'logo'; file: Blob; requestId: string; fetcher?: typeof fetch }): Promise<{ provider: 'r2'; public_url: string; path: string }>
+}

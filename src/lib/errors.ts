@@ -13,6 +13,8 @@ const REJECTED: Record<string, string> = {
   CHALLENGE_REQUIRED: 'צריך לסמן את בדיקת האבטחה הקצרה לפני ההצטרפות.',
   IDEMPOTENCY_CONFLICT: 'הפעולה כבר נשלחה עם פרטים אחרים. רעננו את העמוד ובדקו את המצב.',
   REPORT_UNCONFIRMED: 'יש דיווח שעוד לא אושר שנקלט. סיימו אותו לפני מעבר פרופיל.',
+  IMAGE_TOO_LARGE: 'התמונה גדולה מדי גם אחרי כיווץ. נסו תמונה קטנה יותר.',
+  INVALID_IMAGE: 'לא הצלחנו לקרוא את התמונה. נסו קובץ JPG, PNG או WEBP.',
 }
 const UNAVAILABLE: Record<string, string> = {
   CHECKOUT_NOT_ACCEPTED: 'התשלום המקוון עוד לא פתוח. אפשר להתחיל במסלול החינמי, או לפנות אלינו לשדרוג.',
@@ -21,6 +23,8 @@ const UNAVAILABLE: Record<string, string> = {
   FEATURE_NOT_IN_SERVER: 'האפשרות הזאת עוד לא זמינה בקמפיינים אמיתיים.',
   FEATURE_NOT_ACCEPTED: 'האפשרות הזאת עוד בבדיקה ולא פתוחה.',
   SNAPSHOT_UNAVAILABLE: 'הנתונים הציבוריים יתעדכנו בעוד כמה דקות.',
+  MEDIA_NOT_ACCEPTED: 'העלאת תמונות לקמפיין אמיתי עוד לא פתוחה. השאר נשמר כרגיל.',
+  STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',
 }
 
 export function errorText(e: unknown): string {

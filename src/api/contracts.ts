@@ -39,7 +39,7 @@ export interface GiveMitzApi {
   /** Subscribe to the public page of a campaign. Returns unsubscribe; call it on unmount. */
   watchPublic(slug: string, listener: (v: PublicView) => void): () => void
   /** Deployment facts the UI needs to stay honest (no secrets). */
-  capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean }
+  capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean }
   reports: {
     submit(r: Omit<Report, 'status' | 'id'> & { id: string }): Promise<Report>
     forProfile(campaignId: string, profileId: string): Promise<Report[]>
@@ -55,6 +55,10 @@ export interface GiveMitzApi {
   features: {
     list(campaignId: string): Promise<FeatureState[]>
     set(campaignId: string, id: FeatureId, enabled: boolean): Promise<FeatureState>
+  }
+  media: {
+    /** Public campaign cover/logo. Live: re-encoded to PNG in the browser (drops EXIF/GPS), uploaded via the media service. Returns the public URL to save. */
+    upload(campaignId: string, kind: 'cover' | 'logo', file: File): Promise<string>
   }
   billing: {
     /** Hosted checkout. Never collects card data in this UI. */
