@@ -17,9 +17,10 @@ type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'comp
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug })
 const TPL: TemplateId[] = TEMPLATES
 
-export function SettingsTab({ onActivate }: { onActivate: () => void }) {
+export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
   const { c, save } = useDash()
-  const [sub, setSub] = useState<'design' | 'rules' | 'publish' | 'team'>('design')
+  type Sub = 'design' | 'rules' | 'publish' | 'team'
+  const [sub, setSub] = useState<Sub>(() => (['design', 'rules', 'publish', 'team'].includes(initial ?? '') ? (initial as Sub) : 'design'))
   const [d, setD] = useState<Draft>(() => pick(c))
   useEffect(() => setD(pick(c)), [c])
   const dirty = JSON.stringify(d) !== JSON.stringify(pick(c))

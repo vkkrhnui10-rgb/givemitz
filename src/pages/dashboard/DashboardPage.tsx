@@ -34,15 +34,15 @@ const tourSteps = [
   { id: 'status', t: 'הפעלה וחבילה', d: 'הזכאות מתחילה רק כשמפעילים. מכאן גם משדרגים, בלי לשנות קישור ובלי לאבד נתונים.' },
 ]
 
-export function DashboardPage({ id, tab }: { id?: string; tab?: string }) {
+export function DashboardPage({ id, tab, sub }: { id?: string; tab?: string; sub?: string }) {
   const acc = useAsync(() => api.auth.current(), [])
   if (acc.loading) return <ShellSkeleton />
   if (!acc.data) return <StateScreen icon={<Lock />} color="sky" title="אין לכם הרשאה לדף הזה" actions={<><Btn variant="dark" href="#/login">התחברות</Btn><Btn variant="ghost" href="#">לדף הבית</Btn></>}>ניהול קמפיין פתוח רק למארגנים שלו. התחברו עם החשבון שפתח את הקמפיין.</StateScreen>
   if (!id) { window.location.replace('#/campaigns'); return null }
-  return <Dashboard key={id} id={id} acc={acc.data} tab={(TABS.includes(tab as TabId) ? tab : 'overview') as TabId} />
+  return <Dashboard key={id} id={id} acc={acc.data} tab={(TABS.includes(tab as TabId) ? tab : 'overview') as TabId} sub={sub} />
 }
 
-function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: string; email: string } | null }) {
+function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string; acc: { name: string; email: string } | null }) {
   const toast = useToast()
   const online = useOnline()
   const camp = useAsync(() => api.campaigns.get(id), [id])
@@ -149,7 +149,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
             {tab === 'tasks' && <TasksTab />}
             {tab === 'people' && <PeopleTab />}
             {tab === 'features' && <FeaturesTab />}
-            {tab === 'settings' && <SettingsTab onActivate={() => setConfirmGo(true)} />}
+            {tab === 'settings' && <SettingsTab key={sub ?? ''} initial={sub} onActivate={() => setConfirmGo(true)} />}
           </main>
         </div>
         </div>

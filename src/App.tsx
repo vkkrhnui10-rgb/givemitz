@@ -27,7 +27,7 @@ export default function App() {
       <Suspense fallback={<div className="route-wait" aria-busy="true" />}>
         {r.name === 'start' && <StartPage />}
         {r.name === 'campaigns' && <CampaignsPage />}
-        {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} />}
+        {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} sub={r.sub} />}
         {r.name === 'team' && <TeamAcceptPage token={r.token} />}
         {r.name === 'staff' && <StaffPage key={r.id} id={r.id} />}
         {r.name === 'screen' && <ScreenPage key={r.slug} slug={r.slug} />}

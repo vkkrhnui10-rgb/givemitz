@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X } from 'lucide-react'
+import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X, Tv, UsersRound } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import { planById, hoursLabel } from '../../../config/plans'
@@ -150,6 +150,8 @@ export function Overview({ participants, onActivate }: { participants: number; o
               <button onClick={() => go('features')}><BellRing /> הפתעה או אתגר</button>
               <button onClick={() => go('people')}><Trophy /> דירוגים</button>
               <a href={link.campaign(c.slug)}><Megaphone /> הדף הציבורי</a>
+              <a href={link.screen(c.slug)} target="_blank" rel="noopener"><Tv /> מסך גדול לאירוע</a>
+              <button onClick={() => go('settings/team')}><UsersRound /> צוות הקמפיין</button>
             </div>
           </section>
 
