@@ -359,3 +359,12 @@
 .tm__id { font-family: var(--font-num); opacity: .8; margin-inline-start: 6px; }
 .tm__share { min-width: 0; display: grid; gap: 10px; justify-items: start; padding: 12px 14px; border: 1.5px dashed var(--muted); border-radius: 12px; }
 .tm__url { display: block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.5; }
+
+/* Group import */
+.gi__ta { min-height: 140px; resize: vertical; line-height: 1.6; }
+.gi__file { position: relative; display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 9px 14px; border-radius: 12px; border: 1.5px dashed var(--muted); color: var(--ink); font-weight: var(--fw-ui); cursor: pointer; }
+.gi__file:focus-within { outline: 3px solid color-mix(in srgb, var(--spark) 50%, transparent); outline-offset: 2px; }
+.gi__file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.gi__pv { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--paper); font-size: 14.5px; }
+.gi__pv p { margin: 0; }
+.gi__skip { color: var(--text-2); }

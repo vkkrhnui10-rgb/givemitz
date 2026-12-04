@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Crown, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
+import { Crown, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
 import type { Color, Group } from '../../../domain/app'
 import { COLORS } from '../../../domain/app'
-import { Badge, Btn, DemoBadge, Empty, Seg, Skel, SubTabs, ago, num, useToast } from '../../../components/ui/kit'
+import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, ago, num, useToast } from '../../../components/ui/kit'
+import { MAX_GROUPS, previewGroups } from '../../../domain/groupsImport'
 import { isExample, useDash } from '../ctx'
 
 export function PeopleTab() {
@@ -74,6 +75,18 @@ function Groups() {
   const members = (id: string) => (people.data ?? []).filter((p) => p.groupId === id).length
   const add = () => setList((l) => [...l, { id: `g${Date.now().toString(36)}`, name: '', color: COLORS[l.length % COLORS.length] }])
   const competes = c.competition === 'group' || c.competition === 'both'
+  const [imp, setImp] = useState<string | null>(null)
+  const prev = useMemo(() => (imp == null ? null : previewGroups(imp, list.map((g) => g.name))), [imp, list])
+  const addImported = () => {
+    if (!prev?.add.length) return
+    setList((l) => [...l, ...prev.add.map((name, i) => ({ id: `g${Date.now().toString(36)}${i}`, name, color: COLORS[(l.length + i) % COLORS.length] }))])
+    setImp(null)
+  }
+  const readFile = async (f?: File) => {
+    if (!f) return
+    if (f.size > 64_000) { setImp(''); return }
+    setImp(await f.text())
+  }
 
   return (
     <section className="ui-card">
@@ -97,10 +110,29 @@ function Groups() {
       )}
       <div className="gr__foot">
         {list.length > 0 && list.length < 12 && <Btn variant="ghost" onClick={add}><Plus /> קבוצה נוספת</Btn>}
+        {list.length < MAX_GROUPS && <Btn variant="ghost" onClick={() => setImp('')}><ListPlus /> ייבוא רשימה</Btn>}
         <span style={{ flex: 1 }} />
         {dirty && <Btn variant="ghost" onClick={() => setList(c.groups)}>ביטול</Btn>}
         <Btn variant="dark" disabled={!dirty || list.some((g) => !g.name.trim())} onClick={() => save({ groups: list.map((g) => ({ ...g, name: g.name.trim() })) }, 'הקבוצות נשמרו')}>שמירה</Btn>
       </div>
+      <Modal open={imp != null} onClose={() => setImp(null)} title="ייבוא רשימת קבוצות" sub="מדביקים עמודה מאקסל או מגוגל שיטס, או בוחרים קובץ CSV. רק שמות קבוצות, בלי אנשים." width={520}
+        foot={<><Btn variant="ghost" onClick={() => setImp(null)}>ביטול</Btn><Btn variant="dark" disabled={!prev?.add.length} onClick={addImported}>{prev?.add.length ? `הוספת ${prev.add.length} קבוצות` : 'הוספה'}</Btn></>}>
+        <div className="ui-stack">
+          <label className="ui-field"><span className="ui-field__label">שם בכל שורה</span>
+            <textarea className="ui-input gi__ta" rows={6} value={imp ?? ''} onChange={(e) => setImp(e.target.value)} placeholder={'אריות\nנמרים\nצבאים'} />
+          </label>
+          <label className="gi__file"><FileUp size={18} /> או בחירת קובץ CSV / TXT<input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => readFile(e.target.files?.[0])} /></label>
+          {prev && (prev.add.length + prev.dup.length + prev.long.length + prev.over.length > 0) && (
+            <div className="gi__pv" aria-live="polite">
+              {prev.add.length > 0 && <p><b>יתווספו:</b> {prev.add.join(' · ')}</p>}
+              {prev.dup.length > 0 && <p className="gi__skip"><b>כבר קיימות, ידולגו:</b> {prev.dup.join(' · ')}</p>}
+              {prev.long.length > 0 && <p className="gi__skip"><b>ארוכות מ-20 תווים, ידולגו:</b> {prev.long.join(' · ')}</p>}
+              {prev.over.length > 0 && <Banner tone="warn">אפשר עד {MAX_GROUPS} קבוצות בקמפיין. {prev.over.length} שמות לא ייכנסו.</Banner>}
+            </div>
+          )}
+          <p className="ui-field__hint">הקבוצות מתווספות לרשימה. הן נשמרות רק אחרי לחיצה על "שמירה".</p>
+        </div>
+      </Modal>
     </section>
   )
 }
