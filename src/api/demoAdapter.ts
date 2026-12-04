@@ -120,6 +120,9 @@ function demoTeam(): GiveMitzApi['team'] {
     async revoke() { /* demo has no staff */ },
     async cancelInvite(cid, id) { write(cid, read(cid).filter((i) => i.id !== id)) },
     async accept() { throw new UnavailableError('DEMO_TEAM') },
+    async mine() { return [] },
+    async overview() { throw new UnavailableError('DEMO_TEAM') },
+    async queue() { throw new UnavailableError('DEMO_TEAM') },
   }
 }
 

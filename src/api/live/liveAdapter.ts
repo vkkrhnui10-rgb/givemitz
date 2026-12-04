@@ -34,6 +34,11 @@ export interface LiveDeps {
 
 type Kind = 'read' | 'write'
 /** Map transport/runtime failures to UI errors. A failed write is UNCERTAIN, never "failed". */
+function staffCampaign(x: Record<string, any>) {
+  const role = x.role === 'manager' || x.role === 'guide' ? x.role : 'viewer'
+  return { id: String(x.id), name: String(x.name ?? ''), slug: String(x.slug ?? ''), role, groupId: typeof x.group_id === 'string' ? x.group_id : undefined, permissions: Array.isArray(x.permissions) ? x.permissions.map(String) : [] } as const
+}
+
 export function mapError(e: unknown, kind: Kind): Error {
   if (e instanceof NetworkError || e instanceof UncertainError || e instanceof RejectedError || e instanceof UnavailableError || e instanceof ForbiddenError) return e
   const x = e as { code?: string; status?: number; name?: string; message?: string }
@@ -427,6 +432,20 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const r = await (await acct()).api.workspace('team-accept', { invite_token: token })
         if (!UUID.test(r?.campaign_id ?? '')) throw new UncertainError('INVALID_ACK')
         return { campaignId: r.campaign_id, role: r.role === 'manager' || r.role === 'guide' ? r.role : 'viewer' }
+      }),
+      mine: () => run('read', async () => {
+        const r = await (await acct()).api.workspace('my-campaigns')
+        return (Array.isArray(r) ? r : []).filter((x: Record<string, unknown>) => UUID.test(String(x.id))).map(staffCampaign)
+      }),
+      overview: (campaignId) => run('read', async () => {
+        const r = await (await scopeFor(campaignId)).api.workspace('team-dashboard')
+        if (r?.id !== campaignId) throw new UncertainError('INVALID_ACK')
+        const n = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : 0)
+        return { ...staffCampaign(r), status: String(r.status ?? ''), startsAt: r.starts_at ?? undefined, endsAt: r.ends_at ?? undefined, participants: n(r.participants), pending: n(r.pending), points: n(r.points), impact: Object.fromEntries(Object.entries(r.impact ?? {}).map(([k, v]) => [k, n(v)])) }
+      }),
+      queue: (campaignId) => run('read', async () => {
+        const r = await (await scopeFor(campaignId)).api.workspace('team-queue')
+        return (Array.isArray(r) ? r : []).map((q: Record<string, unknown>) => ({ id: String(q.id), task: String(q.mission_title ?? ''), alias: String(q.participant_alias ?? ''), groupId: typeof q.group_id === 'string' ? q.group_id : undefined, quantity: Number(q.quantity) || 1, at: String(q.created_at) }))
       }),
     },
     results: {

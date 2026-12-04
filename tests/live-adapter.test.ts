@@ -421,3 +421,20 @@ describe('campaign team', () => {
     await expect(h.api.team.accept(TOKEN)).resolves.toEqual({ campaignId: CAMPAIGN, role: 'guide' })
   })
 })
+
+describe('team member view', () => {
+  it('my campaigns, scoped overview and queue map from the server shape; a mismatched overview is not shown', async () => {
+    const h = harness({
+      'my-campaigns': () => json([{ id: CAMPAIGN, name: 'מלחמת השבטים', slug: 'tribes', role: 'guide', group_id: U(20), permissions: ['read', 'review'] }, { id: 'not-a-uuid' }]),
+      'team-dashboard': () => json({ id: CAMPAIGN, name: 'מלחמת השבטים', slug: 'tribes', role: 'guide', group_id: U(20), status: 'ACTIVE', participants: 7, pending: 2, points: '140', impact: { 'פרקים': 12 }, permissions: ['read', 'review'] }),
+      'team-queue': () => json([{ id: U(50), mission_title: 'פרק תהילים', participant_alias: 'נועה', group_id: U(20), quantity: 2, created_at: '2026-12-04T08:00:00Z' }]),
+    })
+    const mine = await h.api.team.mine()
+    expect(mine).toEqual([{ id: CAMPAIGN, name: 'מלחמת השבטים', slug: 'tribes', role: 'guide', groupId: U(20), permissions: ['read', 'review'] }])
+    const o = await h.api.team.overview(CAMPAIGN)
+    expect(o).toMatchObject({ role: 'guide', groupId: U(20), participants: 7, pending: 2, points: 140, impact: { 'פרקים': 12 } })
+    expect((await h.api.team.queue(CAMPAIGN))[0]).toMatchObject({ id: U(50), task: 'פרק תהילים', alias: 'נועה', quantity: 2 })
+    const bad = harness({ 'team-dashboard': () => json({ id: U(99) }) })
+    await expect(bad.api.team.overview(CAMPAIGN)).rejects.toBeInstanceOf(UncertainError)
+  })
+})

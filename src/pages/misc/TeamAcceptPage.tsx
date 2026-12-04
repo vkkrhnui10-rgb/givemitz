@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Lock, UserCheck, UsersRound } from 'lucide-react'
 import { api, type Account } from '../../api'
 import { errorText } from '../../lib/errors'
-import { link } from '../../lib/router'
 import { Btn, StateScreen } from '../../components/ui/kit'
 import { ROLE_LABEL } from '../../domain/team'
 
@@ -23,7 +22,7 @@ export function TeamAcceptPage({ token }: { token: string }) {
 
   if (acc === undefined) return <StateScreen icon={<UsersRound />} title="רגע…">בודקים את ההזמנה.</StateScreen>
   if (!acc) return <StateScreen icon={<Lock />} color="sky" title="הזמנה לצוות של קמפיין" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/team/-') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>כדי להצטרף, התחברו עם כתובת המייל שאליה נשלחה ההזמנה. אחרי ההתחברות תחזרו לכאן.</StateScreen>
-  if (state.done) return <StateScreen icon={<UserCheck />} color="sky" title="הצטרפתם לצוות!" actions={<Btn variant="dark" href={link.dashboard(state.done.campaignId)}>לדשבורד הקמפיין</Btn>}>התפקיד שלכם: {ROLE_LABEL[state.done.role].t}.</StateScreen>
+  if (state.done) return <StateScreen icon={<UserCheck />} color="sky" title="הצטרפתם לצוות!" actions={<Btn variant="dark" href={`#/staff/${state.done.campaignId}`}>לקמפיין</Btn>}>התפקיד שלכם: {ROLE_LABEL[state.done.role].t}.</StateScreen>
   const accept = async () => {
     setState({ busy: true })
     try {

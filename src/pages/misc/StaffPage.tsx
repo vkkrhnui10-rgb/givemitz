@@ -1,0 +1,72 @@
+/**
+ * Team member view (co-manager, group guide, viewer). Everything is scoped by the server (S42/S45):
+ * a guide sees only their group; approving needs the 'review' permission and goes through the same approval path as the owner.
+ */
+import { useState } from 'react'
+import { Check, ExternalLink, Inbox, RefreshCw, ShieldAlert, Users, X } from 'lucide-react'
+import { api, type StaffQueueRow } from '../../api'
+import { errorText } from '../../lib/errors'
+import { link } from '../../lib/router'
+import { useAsync } from '../../lib/useAsync'
+import { ROLE_LABEL } from '../../domain/team'
+import { AppBar } from '../../components/app/common'
+import { Badge, Btn, Empty, Skel, StateScreen, ago, num, useToast } from '../../components/ui/kit'
+import './misc.css'
+
+export function StaffPage({ id }: { id: string }) {
+  const toast = useToast()
+  const ov = useAsync(() => api.team.overview(id), [id])
+  const canReview = !!ov.data?.permissions.includes('review')
+  const q = useAsync(() => (canReview ? api.team.queue(id) : Promise.resolve([] as StaffQueueRow[])), [id, canReview])
+  const [busy, setBusy] = useState<string | null>(null)
+
+  if (ov.error) return <StateScreen icon={<ShieldAlert />} color="coral" title="אין גישה לקמפיין הזה" actions={<><Btn variant="dark" onClick={ov.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{errorText(ov.error)}</StateScreen>
+  const o = ov.data
+  const decide = async (row: StaffQueueRow, d: 'approved' | 'rejected') => {
+    setBusy(row.id)
+    try { await api.reports.decide(id, [row.id], d); q.set((q.data ?? []).filter((x) => x.id !== row.id)); ov.reload(); toast(d === 'approved' ? 'הדיווח אושר' : 'הדיווח נדחה', d === 'approved' ? 'ok' : 'info') }
+    catch (x) { toast(errorText(x), 'err') } finally { setBusy(null) }
+  }
+
+  return (
+    <div className="mx">
+      <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
+      <main className="container mx__list" aria-busy={!o}>
+        <header className="mx__lh">
+          <div>
+            {o ? <h1>{o.name}</h1> : <Skel w={220} h={34} />}
+            {o && <p className="mx__sub"><Badge tone="sky">{ROLE_LABEL[o.role].t}</Badge> {o.groupId ? 'אתם רואים את הקבוצה שלכם בלבד.' : 'אתם רואים את כל הקמפיין.'}</p>}
+          </div>
+          {o && <Btn variant="ghost" href={link.campaign(o.slug)}><ExternalLink /> לדף הקמפיין</Btn>}
+        </header>
+
+        <div className="sf__stats">
+          {[['משתתפים', o?.participants], ['נקודות', o?.points], ['ממתינים לאישור', o?.pending]].map(([t, v]) => (
+            <div key={t as string} className="ui-card sf__stat">{o ? <b className="num">{num(v as number)}</b> : <Skel w={60} h={30} />}<small>{t as string}</small></div>
+          ))}
+        </div>
+
+        <section className="ui-card ui-stack">
+          <h2 className="ui-card__title">דיווחים שממתינים לאישור</h2>
+          {!o || (canReview && q.loading) ? <><Skel h={52} /><Skel h={52} /></>
+            : !canReview ? <Empty icon={<Users />} title="צפייה בלבד">התפקיד שלכם לא כולל אישור דיווחים. אפשר לבקש מהמארגנים להרחיב אותו.</Empty>
+            : q.error ? <Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={q.reload}>לנסות שוב</Btn>}>{errorText(q.error)}</Empty>
+            : !q.data?.length ? <Empty icon={<Inbox />} title="אין דיווחים שממתינים">כשמשתתף ידווח על משימה שדורשת אישור, היא תופיע כאן.</Empty>
+            : (
+              <ul className="sf__q">
+                {q.data.map((r) => (
+                  <li key={r.id}>
+                    <div><b>{r.alias}</b><small>{r.task}{r.quantity > 1 ? ` × ${r.quantity}` : ''} · {ago(Date.parse(r.at))}</small></div>
+                    <span className="sf__acts">
+                      <Btn size="sm" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, 'rejected')} aria-label={`דחיית הדיווח של ${r.alias}`}><X /> דחייה</Btn>
+                      <Btn size="sm" variant="dark" busy={busy === r.id} onClick={() => decide(r, 'approved')} aria-label={`אישור הדיווח של ${r.alias}`}><Check /> אישור</Btn>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </section>
+      </main>
+    </div>
+  )
+}

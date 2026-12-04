@@ -9,6 +9,7 @@ import { Badge, Btn, DemoBadge, Empty, IconBtn, Seg, Skel, StateScreen, copyText
 import { errorText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
+import { ROLE_LABEL } from '../../domain/team'
 import './misc.css'
 
 type Filter = 'all' | 'drafts' | 'active' | 'ended'
@@ -26,6 +27,7 @@ export function CampaignsPage() {
   const toast = useToast()
   const acc = useAsync(() => api.auth.current(), [])
   const list = useAsync(() => api.campaigns.list(), [])
+  const staff = useAsync(() => api.team.mine().catch(() => []), [])
   const [f, setF] = useState<Filter>('all')
   const rows = useMemo(() => (list.data ?? []).filter((c) => inFilter(f, c.state)), [list.data, f])
   const count = (x: Filter) => (list.data ?? []).filter((c) => inFilter(x, c.state)).length
@@ -90,6 +92,14 @@ export function CampaignsPage() {
               )
             })}
           </ul>
+        )}
+        {!!staff.data?.length && (
+          <section className="mx__team" aria-labelledby="mx-team">
+            <h2 id="mx-team">קמפיינים שאני בצוות שלהם</h2>
+            <ul>{staff.data.map((s) => (
+              <li key={s.id} className="ui-card"><div><b>{s.name}</b> <Badge tone="sky">{ROLE_LABEL[s.role].t}</Badge></div><Btn size="sm" variant="dark" href={`#/staff/${s.id}`}>פתיחה</Btn></li>
+            ))}</ul>
+          </section>
         )}
         {api.mode === 'demo' && <p className="mx__fine">מצב הדגמה: הנתונים נשמרים בדפדפן הזה בלבד.</p>}
       </main>

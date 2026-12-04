@@ -64,6 +64,11 @@ export interface GiveMitzApi {
     cancelInvite(campaignId: string, inviteId: string): Promise<void>
     /** The signed-in person (verified e-mail must match the invite) joins the campaign team. */
     accept(token: string): Promise<{ campaignId: string; role: StaffRole }>
+    /** Campaigns where the signed-in person is on the team (not owner). */
+    mine(): Promise<StaffCampaign[]>
+    /** Server-scoped view: a group guide sees only their group. */
+    overview(campaignId: string): Promise<StaffOverview>
+    queue(campaignId: string): Promise<StaffQueueRow[]>
   }
   results: {
     preview(campaignId: string): Promise<ResultsView>
@@ -114,6 +119,9 @@ export interface ResultsView {
 
 export type StaffRole = 'manager' | 'guide' | 'viewer'
 export interface StaffRow { userId: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
+export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
+export interface StaffOverview extends StaffCampaign { status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
+export interface StaffQueueRow { id: string; task: string; alias: string; groupId?: string; quantity: number; at: string }
 export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }
