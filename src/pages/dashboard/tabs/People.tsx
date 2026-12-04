@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Crown, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
+import { Crown, Download, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
 import type { Color, Group } from '../../../domain/app'
 import { COLORS } from '../../../domain/app'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, ago, num, useToast } from '../../../components/ui/kit'
 import { MAX_GROUPS, previewGroups } from '../../../domain/groupsImport'
+import { downloadCsv, toCsv } from '../../../lib/csv'
 import { isExample, useDash } from '../ctx'
 
 export function PeopleTab() {
@@ -27,12 +28,22 @@ function People() {
   const rows = useMemo(() => (people.data ?? []).filter((p) => (!q || p.name.includes(q)) && (g === 'all' || (g === 'none' ? !p.groupId : p.groupId === g))).sort((a, b) => b.approvedPoints - a.approvedPoints), [people.data, q, g])
   const assign = async (pid: string, gid: string) => { await api.profiles.assign(c.id, pid, gid); toast('השיוך עודכן'); people.reload(); snap.reload(); reports.reload() }
   const total = people.data?.length ?? 0
+  const gname = (id?: string) => c.groups.find((x) => x.id === id)?.name ?? ''
+  const exportCsv = () => {
+    const head = ['מקום', 'שם', ...(c.groups.length ? ['קבוצה'] : []), 'נקודות מאושרות', 'דיווחים', 'פעילות אחרונה']
+    const body = rows.map((p, i) => [i + 1, p.name, ...(c.groups.length ? [gname(p.groupId)] : []), p.approvedPoints, p.reports, p.lastAt ? new Date(p.lastAt).toLocaleString('he-IL') : ''])
+    downloadCsv(`${c.name} - משתתפים`, toCsv(head, body))
+    toast(total >= 100 && api.mode === 'live' ? `ירד קובץ עם ${rows.length} משתתפים. כרגע נטענים עד 100 משתתפים לרשימה.` : `ירד קובץ עם ${rows.length} משתתפים`, 'ok')
+  }
 
   return (
     <section className="ui-card">
       <div className="ui-card__head">
         <div><h2 className="ui-card__title">משתתפים</h2><p className="ui-card__sub"><span className="num">{num(total)}</span> מתוך <span className="num">{num(c.entitlement.maxParticipants)}</span> בחבילה · מדורגים לפי נקודות מאושרות</p></div>
-        <Btn variant="soft" onClick={share}><UserPlus /> הזמנת משתתפים</Btn>
+        <span className="pp__heads">
+          {total > 0 && !isExample(c) && <Btn variant="ghost" onClick={exportCsv} disabled={!rows.length}><Download /> ייצוא לאקסל</Btn>}
+          <Btn variant="soft" onClick={share}><UserPlus /> הזמנת משתתפים</Btn>
+        </span>
       </div>
       {total > 0 && (
         <div className="rp__bar">
