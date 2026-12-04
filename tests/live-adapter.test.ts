@@ -500,3 +500,19 @@ describe('control: discounts', () => {
     expect(sent).toHaveLength(2)
   })
 })
+
+describe('owner load sharing', () => {
+  it('queue mapping waits for the owner mission list and shares one owner load with the dashboard', async () => {
+    let gets = 0
+    const h = harness({
+      'get-admin-campaign': async () => { gets++; await new Promise((r) => setTimeout(r, 30)); return json({ campaign: record() }) },
+      'admin-mission-catalog': () => json(catalog),
+      'admin-get-story': () => json({ story: null }),
+      'team-queue': () => json([{ id: U(60), status: 'PENDING', mission_title: 'פרק תהילים', participant_alias: 'נועה', group_id: null, created_at: '2026-12-04T08:00:00Z' }]),
+    })
+    const [c, reports] = await Promise.all([h.api.campaigns.get(CAMPAIGN), h.api.reports.list(CAMPAIGN)])
+    expect(c?.id).toBe(CAMPAIGN)
+    expect(gets).toBe(1)
+    expect(reports[0]).toMatchObject({ taskId: MISSION, points: 5 })
+  })
+})

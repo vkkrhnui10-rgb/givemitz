@@ -95,7 +95,15 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   }
   const needUuid = (id: string) => { if (!UUID.test(id)) throw new RejectedError('INVALID_ID') }
 
-  async function loadOwner(id: string): Promise<Campaign> {
+  // One owner load per campaign at a time: parallel callers (dashboard + queue mapping) share it instead of re-reading.
+  const ownerLoading = new Map<string, Promise<Campaign>>()
+  function loadOwner(id: string): Promise<Campaign> {
+    const k = id.toLowerCase()
+    const p = ownerLoading.get(k) ?? loadOwnerNow(id).finally(() => ownerLoading.delete(k))
+    ownerLoading.set(k, p)
+    return p
+  }
+  async function loadOwnerNow(id: string): Promise<Campaign> {
     needUuid(id)
     const sc = await scopeFor(id)
     const [rec, cat, story] = await Promise.all([
@@ -343,7 +351,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if (batch.length < 50) break
         }
         // The queue projection carries the mission title only; the owner's mission list gives id and points (display only).
-        const tasks = ownerCache.get(campaignId)?.campaign.tasks ?? []
+        // Mission ids/points come from the owner mission list; wait for it if the dashboard is loading it in parallel.
+        const tasks = (ownerCache.get(campaignId)?.campaign ?? (await loadOwner(campaignId).catch(() => null)))?.tasks ?? []
         return rows.map((x: Record<string, unknown>): Report => {
           const t = tasks.filter((m) => m.title === String(x.mission_title ?? ''))
           const one = t.length === 1 ? t[0] : undefined
