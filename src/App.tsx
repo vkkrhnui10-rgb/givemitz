@@ -10,6 +10,7 @@ import { useRoute } from './lib/router'
 const StartPage = lazy(() => import('./pages/start/StartPage').then((m) => ({ default: m.StartPage })))
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const CampaignsPage = lazy(() => import('./pages/misc/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
+const ScreenPage = lazy(() => import('./pages/screen/ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const StaffPage = lazy(() => import('./pages/misc/StaffPage').then((m) => ({ default: m.StaffPage })))
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
 
@@ -29,6 +30,7 @@ export default function App() {
         {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} />}
         {r.name === 'team' && <TeamAcceptPage token={r.token} />}
         {r.name === 'staff' && <StaffPage key={r.id} id={r.id} />}
+        {r.name === 'screen' && <ScreenPage key={r.slug} slug={r.slug} />}
       </Suspense>
     </ToastProvider>
   )

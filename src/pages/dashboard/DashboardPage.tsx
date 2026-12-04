@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, Bell, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, Bell, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
 import { api } from '../../api'
 import { errorText } from '../../lib/errors'
 import type { Campaign } from '../../domain/app'
@@ -178,6 +178,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
             <Btn variant="wa" size="lg" block href={waHref(shareGroup ? `הצטרפו ל${shareGroup.name} בקמפיין "${c.name}" 🙌\n${url}` : `הצטרפו לקמפיין "${c.name}" 🙌\n${url}`)}><Share2 /> שליחה ב-WhatsApp</Btn>
             <Qr value={url} label={shareGroup ? `קוד QR לקבוצה ${shareGroup.name}` : `קוד QR לקמפיין ${c.name}`} fileName={shareGroup ? `givemitz-${c.slug}-${shareGroup.id.slice(0, 8)}` : `givemitz-${c.slug}`} />
             <p className="ui-field__hint">ה-QR נוצר במכשיר שלכם. אפשר להדפיס אותו על דף או להציג על מסך, ומי שסורק מגיע ישר לקמפיין.</p>
+            <a className="dsh__tv" href={link.screen(c.slug)} target="_blank" rel="noopener"><Tv /> <span><b>מסך גדול לאירוע</b><small>מרוץ הקבוצות, היעד ו-QR להצטרפות, מתעדכן לבד. פותחים על מקרן או טלוויזיה.</small></span></a>
             {c.state !== 'active' && <p className="ui-field__hint">שימו לב: הקמפיין עוד לא פעיל. אפשר לשתף כבר עכשיו, והמשתתפים יראו מתי הוא מתחיל.</p>}
           </div>
         </Modal>

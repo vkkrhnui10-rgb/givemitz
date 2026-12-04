@@ -368,3 +368,8 @@
 .gi__pv { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--paper); font-size: 14.5px; }
 .gi__pv p { margin: 0; }
 .gi__skip { color: var(--text-2); }
+.dsh__tv { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--paper); color: var(--ink); text-decoration: none; border: 1px solid var(--line); }
+.dsh__tv:hover { border-color: var(--ink-3); }
+.dsh__tv > svg { flex: none; width: 26px; height: 26px; }
+.dsh__tv span { display: grid; gap: 2px; }
+.dsh__tv small { color: var(--text-2); font-size: 13.5px; }

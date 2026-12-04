@@ -12,6 +12,7 @@ export type Route =
   | { name: 'help' }
   | { name: 'team'; token: string }
   | { name: 'staff'; id: string }
+  | { name: 'screen'; slug: string }
   | { name: 'notfound' }
 
 export function parse(hash: string): Route {
@@ -22,7 +23,7 @@ export function parse(hash: string): Route {
     case 'login': return { name: 'login' }
     case 'campaigns': return { name: 'campaigns' }
     case 'dashboard': return { name: 'dashboard', id: b || undefined, tab: c || undefined }
-    case 'c': return b && c === 'g' && d ? { name: 'group', slug: b, group: d } : b ? { name: 'campaign', slug: b } : { name: 'notfound' }
+    case 'c': return b && c === 'g' && d ? { name: 'group', slug: b, group: d } : b && c === 'tv' ? { name: 'screen', slug: b } : b ? { name: 'campaign', slug: b } : { name: 'notfound' }
     case 'help': return { name: 'help' }
     case 'team': return b ? { name: 'team', token: b } : { name: 'notfound' }
     case 'staff': return b ? { name: 'staff', id: b } : { name: 'notfound' }
@@ -56,6 +57,8 @@ const publicBase = () => (LIVE?.publicOrigin ? `${LIVE.publicOrigin}/` : `${loca
 export const link = {
   campaign: (slug: string) => `#/c/${slug}`,
   group: (slug: string, groupId: string) => `#/c/${slug}/g/${groupId}`,
+  /** Big screen for events (projector / TV). */
+  screen: (slug: string) => `#/c/${slug}/tv`,
   dashboard: (id: string, tab?: string) => `#/dashboard/${id}${tab ? `/${tab}` : ''}`,
   /** Full shareable URL of a campaign (or of one group inside it). */
   shareUrl: (slug: string, groupId?: string) => `${publicBase()}${groupId ? `#/c/${slug}/g/${groupId}` : `#/c/${slug}`}`,

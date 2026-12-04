@@ -15,7 +15,7 @@ function matrix(text: string) {
   return { n, dark: (r: number, c: number) => q.isDark(r, c) }
 }
 
-export function Qr({ value, label, fileName = 'givemitz-qr' }: { value: string; label: string; fileName?: string }) {
+export function Qr({ value, label, fileName = 'givemitz-qr', download: canDownload = true }: { value: string; label: string; fileName?: string; download?: boolean }) {
   const m = useMemo(() => matrix(value), [value])
   const quiet = 4, size = m.n + quiet * 2
   const path = useMemo(() => {
@@ -43,7 +43,7 @@ export function Qr({ value, label, fileName = 'givemitz-qr' }: { value: string; 
         <rect width={size} height={size} fill="#fff" />
         <path d={path} fill="#1f2530" />
       </svg>
-      <Btn size="sm" variant="ghost" onClick={download}><Download /> הורדת QR</Btn>
+      {canDownload && <Btn size="sm" variant="ghost" onClick={download}><Download /> הורדת QR</Btn>}
     </figure>
   )
 }
