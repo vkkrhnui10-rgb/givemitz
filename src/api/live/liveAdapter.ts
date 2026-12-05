@@ -267,6 +267,12 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         // Refuse before writing anything: never half-apply a change the server cannot store.
         if (unsupported.length) throw new UnavailableError('FIELD_NOT_CONNECTED:' + unsupported.join(','))
         const sc = await scopeFor(id)
+        try { return await writeAll() } catch (e) {
+          // Some writes may have landed: drop the cached versions so the next read and attempt start from the server.
+          ownerCache.delete(id)
+          throw e
+        }
+        async function writeAll() {
         if (Object.keys(p).length) await sc.api.campaign('admin-update-campaign', { expected_version: c.serverVersion, patch: p })
         if (Object.keys(story).length) {
           await sc.api.campaign('admin-set-story', { patch: storyPatch(story, c.entitlement.expiresAt) })
@@ -290,6 +296,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           }
         }
         return loadOwner(id)
+        }
       }),
       setState: (id, state: CampaignState) => run('write', async () => {
         needUuid(id)

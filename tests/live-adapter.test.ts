@@ -551,3 +551,24 @@ describe('approve/reject outcome per report', () => {
     expect(decideText({ done: [ids[0], ids[1]], retry: [ids[2]], skipped: [ids[3]] }, 'approved')).toEqual({ text: '2 דיווחים אושרו. דיווח אחד כבר טופל או שאין הרשאה אליו. דיווח אחד לא הושלם, נסו שוב.', tone: 'err' })
   })
 })
+
+describe('multi-write save', () => {
+  it('after a failure part-way, the next attempt reloads from the server instead of reusing stale versions', async () => {
+    let gets = 0, story = 0
+    const h = harness({
+      'get-admin-campaign': () => { gets++; return json({ campaign: record({ version: 3 + gets }) }) },
+      'admin-mission-catalog': () => json(catalog),
+      'admin-get-story': () => json({ story: null }),
+      'admin-update-campaign': () => json({}),
+      'admin-set-story': () => (++story === 1 ? json({ error: 'busy' }, 503) : json({})),
+      'admin-set-modules': () => json({}),
+    })
+    await h.api.campaigns.get(CAMPAIGN)
+    await expect(h.api.campaigns.update(CAMPAIGN, { name: 'שם חדש', announcement: 'מחר בשמונה' })).rejects.toBeInstanceOf(UncertainError)
+    const before = gets
+    await h.api.campaigns.update(CAMPAIGN, { announcement: 'מחר בשמונה' })
+    expect(gets).toBeGreaterThan(before)
+    const versions = h.calls.filter((c) => c.body?.action === 'admin-update-campaign').map((c) => c.body!.expected_version)
+    expect(versions[0]).toBe(4)
+  })
+})

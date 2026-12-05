@@ -74,7 +74,11 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
   const setC = (x: Campaign) => camp.set(x)
   const save: DashCtx['save'] = async (patch, msg = 'נשמר') => {
-    try { setC(await api.campaigns.update(c.id, patch)); toast(msg) } catch (x) { toast(errorText(x), 'err') }
+    try { setC(await api.campaigns.update(c.id, patch)); toast(msg) } catch (x) {
+      toast(errorText(x), 'err')
+      // A save is several server writes; after a failure show what the server actually has, not the local guess.
+      camp.reload()
+    }
   }
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   const go = (t: string) => { window.location.hash = link.dashboard(c.id, t === 'overview' ? undefined : t) }
