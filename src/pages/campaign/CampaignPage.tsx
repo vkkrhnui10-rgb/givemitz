@@ -13,6 +13,7 @@ import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
 import { link } from '../../lib/router'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
+import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
@@ -119,19 +120,9 @@ function Floaters({ template }: { template: string }) {
   )
 }
 
-const STAMP_CHARS = Array.from('חושבים טוב • מדברים טוב • עושים טוב • ')
+/** The official "Yom Ma'asim Tovim" logo as a round sticker in the hero. */
 function GoodDayStamp() {
-  return (
-    <svg className="gd-stamp" viewBox="0 0 200 200" aria-hidden="true">
-      <defs>
-        <linearGradient id="gdg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffd23f" /><stop offset=".5" stopColor="#ff7a3c" /><stop offset="1" stopColor="#ff3d7f" /></linearGradient>
-      </defs>
-      <circle cx="100" cy="100" r="96" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.55)" strokeWidth="2" />
-      <circle cx="100" cy="100" r="58" fill="none" stroke="rgba(255,255,255,.4)" strokeWidth="1.5" strokeDasharray="3 6" />
-      <g className="gd-stamp__ring">{STAMP_CHARS.map((ch, i) => <text key={i} x="100" y="26" textAnchor="middle" fontSize="16" fontWeight="800" fill="#fff" transform={`rotate(${-(i * 360) / STAMP_CHARS.length + 4} 100 100)`}>{ch}</text>)}</g>
-      <path d="M100 138 C58 108 66 70 90 70 C98 70 100 78 100 80 C100 78 102 70 110 70 C134 70 142 108 100 138Z" fill="url(#gdg)" />
-    </svg>
-  )
+  return <img className="gd-stamp" src={goodDayLogo} width={164} height={164} alt="יום מעשים טובים: חושבים טוב, מדברים טוב, עושים טוב" />
 }
 
 function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']>; value: number }) {
@@ -418,7 +409,6 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <Floaters template={c.template} />
         <div className="container cp__heroin">
-          {c.template === 'goodday' && <GoodDayStamp />}
           <div className="cp__top">
             <a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a>
             <button className="cp__me" onClick={() => setSheet(me.profiles.length ? 'pick' : 'new')}>
@@ -426,6 +416,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
             </button>
           </div>
           <div className="cp__arena">
+            {c.template === 'goodday' && <GoodDayStamp />}
             {c.logoUrl && <img className="cp__logo" src={c.logoUrl} alt="" />}
             <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> {compete ? 'התחרות בעיצומה' : 'המבצע פעיל'}</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
             <p className="cp__welcome">ברוכים הבאים</p>
