@@ -20,6 +20,7 @@ export function parse(hash: string): Route {
   if (!hash.startsWith('#/')) return { name: 'home' }
   const [a, b, c, d] = hash.slice(2).split('?')[0].split('/').map(decodeURIComponent)
   switch (a) {
+    case '': return { name: 'home' }
     case 'start': return { name: 'start' }
     case 'login': return { name: 'login' }
     case 'campaigns': return { name: 'campaigns' }

@@ -62,7 +62,7 @@ html.anim .rv.in { clip-path: inset(-80px -80px -80px -80px round 24px); transfo
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
 
-.skip { position: fixed; top: 8px; right: 8px; z-index: 100; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--white); font-weight: 600; transform: translateY(-150%); transition: transform .2s; }
+.skip { position: fixed; top: 8px; right: 8px; z-index: 100; padding: 10px 16px; border-radius: var(--r-sm); background: var(--ink); color: var(--white); font-weight: 600; transform: translateY(-150%); transition: transform .2s; }
 .skip:focus { transform: none; }
 
 .dash__grid > *, .aud__head > *, .acts__head > *, .faq__grid > *, .feat__grid > *, .how__grid > * { min-width: 0; }

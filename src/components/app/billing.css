@@ -1,5 +1,5 @@
 .plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.plan { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1.5px solid var(--line); border-radius: 20px; background: #fff; font: inherit; color: var(--text); text-align: start; min-width: 0; }
+.plan { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1.5px solid var(--line); border-radius: var(--r-lg); background: #fff; font: inherit; color: var(--text); text-align: start; min-width: 0; }
 button.plan { cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
 button.plan:hover { border-color: var(--ink-3); transform: translateY(-2px); }
 button.plan:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
@@ -18,7 +18,7 @@ button.plan:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px
 .plan__contact { margin-top: auto; padding-top: 8px; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--spark-ink); }
 .plans--compact .plan { padding: 16px; }
 .plans--compact .plan__price .num { font-size: 28px; }
-.bill__facts { list-style: none; margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--paper); display: grid; gap: 6px; font-size: 14.5px; color: var(--text-2); }
+.bill__facts { list-style: none; margin: 0; padding: 14px 16px; border-radius: var(--r); background: var(--paper); display: grid; gap: 6px; font-size: 14.5px; color: var(--text-2); }
 .bill__facts li { display: flex; gap: 8px; align-items: flex-start; }
 .bill__facts svg { flex: none; width: 16px; height: 16px; color: var(--spark-ink); margin-top: 4px; }
 .bill__sim { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }

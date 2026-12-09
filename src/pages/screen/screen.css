@@ -16,7 +16,7 @@
 .scr__pos { display: grid; place-items: center; width: 3.2vw; aspect-ratio: 1; border-radius: 50%; background: var(--cell); font-size: clamp(16px, 1.6vw, 40px); font-weight: 800; }
 .scr__race li:first-child .scr__pos { background: var(--accent); color: var(--on-accent); }
 .scr__gn { font-size: clamp(20px, 2.3vw, 60px); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scr__bar { height: clamp(18px, 3.6vh, 64px); border-radius: 99px; background: var(--cell); overflow: hidden; }
+.scr__bar { height: clamp(18px, 3.6vh, 64px); border-radius: var(--r-pill); background: var(--cell); overflow: hidden; }
 .scr__bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, transparent), var(--c)); transform-origin: right center; transform: scaleX(max(.02, var(--p))); transition: transform 1.6s cubic-bezier(.2,.8,.2,1); }
 .scr__pts { min-width: 7vw; text-align: start; font-size: clamp(22px, 2.8vw, 72px); font-weight: 800; }
 .scr__race li.is-lead .scr__gn::after { content: ' 👑'; }
@@ -28,7 +28,7 @@
 .scr__goal { display: grid; gap: 1.2vh; }
 .scr__goalh { display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(16px, 1.6vw, 40px); font-weight: 700; }
 .scr__goalh b { font-size: clamp(22px, 2.4vw, 60px); color: var(--accent); }
-.scr__goalbar { display: block; height: clamp(14px, 2.4vh, 40px); border-radius: 99px; background: var(--cell); overflow: hidden; }
+.scr__goalbar { display: block; height: clamp(14px, 2.4vh, 40px); border-radius: var(--r-pill); background: var(--cell); overflow: hidden; }
 .scr__goalbar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transform-origin: right center; transition: transform 1.6s cubic-bezier(.2,.8,.2,1); }
 .scr__side { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 2vh; min-height: 0; overflow: hidden; }
 .scr__join { display: grid; grid-template-columns: 42% 1fr; align-items: center; gap: 1.2vw; padding: 1.4vw; border-radius: 1.6vw; background: #fff; color: #1f2530; }
@@ -50,7 +50,7 @@
 @keyframes scr-in { from { opacity: 0; transform: translateY(-8px); } }
 .scr__foot { display: flex; align-items: center; justify-content: space-between; gap: 2vw; font-size: clamp(12px, .95vw, 24px); color: var(--hero-sub); }
 .scr .logo__word.scr__brand { font-size: clamp(22px, 1.8vw, 44px); color: var(--hero-fg); }
-.scr__fs { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--cell); color: var(--hero-fg); cursor: pointer; transition: opacity .4s; }
+.scr__fs { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-sm); background: var(--cell); color: var(--hero-fg); cursor: pointer; transition: opacity .4s; }
 .scr.is-idle .scr__fs:not(:focus-visible) { opacity: 0; }
 .scr.is-idle { cursor: none; }
 @media (max-width: 900px) {
@@ -59,8 +59,8 @@
   .scr__main { grid-template-columns: 1fr; }
   .scr__race li { grid-template-columns: 34px minmax(70px, 30%) minmax(0, 1fr) auto; gap: 8px; }
   .scr__pos { width: 34px; }
-  .scr__clock span { min-width: 56px; padding: 8px; border-radius: 12px; }
-  .scr__join { border-radius: 16px; padding: 14px; gap: 14px; }
-  .scr__stats span, .scr__feed li { border-radius: 12px; padding: 10px 12px; }
+  .scr__clock span { min-width: 56px; padding: 8px; border-radius: var(--r-sm); }
+  .scr__join { border-radius: var(--r); padding: 14px; gap: 14px; }
+  .scr__stats span, .scr__feed li { border-radius: var(--r-sm); padding: 10px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .scr__bar i, .scr__goalbar i { transition: none; } .scr__race li.is-lead, .scr__feed li { animation: none; } }
