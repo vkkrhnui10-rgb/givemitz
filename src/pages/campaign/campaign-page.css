@@ -727,3 +727,9 @@
 .ts-box:empty { display: none; }
 .ts-box { min-height: 0; display: flex; justify-content: center; }
 .me__links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+
+/* goodday on phones: keep the hearts out of the title */
+@media (max-width: 640px) {
+  .tpl-goodday .cp__decor i:nth-child(2) { top: 7%; right: 6%; width: 40px; height: 37px; }
+  .tpl-goodday .cp__decor i:nth-child(3) { top: 12%; left: 30%; width: 26px; height: 24px; }
+}
