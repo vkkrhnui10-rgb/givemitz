@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { useFocusTrap } from '../ui/a11y'
+import { useFocusTrap } from '../ui/useFocusTrap'
 
 export type TourStep = { id: string; t: string; d: string }
 export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => void }) {

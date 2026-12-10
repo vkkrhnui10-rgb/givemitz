@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
-import { useFocusTrap, focusTarget } from '../ui/a11y'
+import { useFocusTrap, focusTarget } from '../ui/useFocusTrap'
 import './shirt-entrance.css'
 
 const KEY = 'givemitz:shirt-seen'
