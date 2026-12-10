@@ -193,7 +193,11 @@ export const demoAdapter: GiveMitzApi = {
     async update(id, patch) { await wait(300); const d = load(); const i = d.campaigns.findIndex((c) => c.id === id); d.campaigns[i] = { ...d.campaigns[i], ...patch, id }; save(d); return settle(d.campaigns[i]) },
     async setState(id, state: CampaignState) {
       await wait(400); const d = load(); const c = d.campaigns.find((x) => x.id === id)!
-      if (state === 'active' && !c.entitlement.activatedAt) {
+      const credit = c.entitlement.paidPending
+      if (state === 'active' && credit) {
+        const p = planById(credit.plan), a = new Date(), hours = p.hours ?? 720
+        c.entitlement = { plan: credit.plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + hours * 36e5).toISOString() }
+      } else if (state === 'active' && !c.entitlement.activatedAt) {
         const a = new Date(); c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + c.entitlement.hours * 36e5).toISOString() }
       }
       c.state = state; save(d); return settle(c)
@@ -259,9 +263,17 @@ export const demoAdapter: GiveMitzApi = {
       if (opts.outcome === 'failed') return { status: 'failed', reason: 'התשלום לא אושר על ידי חברת האשראי. לא חויבתם.' }
       const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!; const p = planById(plan)
       const hours = p.hours ?? 720
-      const base = c.entitlement.activatedAt ? new Date() : null
-      c.entitlement = { plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: base?.toISOString(), expiresAt: base ? new Date(base.getTime() + hours * 36e5).toISOString() : undefined }
-      if (c.state === 'results') c.state = 'active'
+      const e = c.entitlement
+      const runningPaid = c.state === 'active' && e.plan !== 'free' && !!e.activatedAt && (!e.expiresAt || Date.parse(e.expiresAt) > now())
+      if (runningPaid) {
+        // Renewal or upgrade of a running paid period applies at once: an upgrade keeps the end, a renewal adds 30 days to it.
+        const end = opts.upgrade ? e.expiresAt : new Date(Math.max(now(), Date.parse(e.expiresAt ?? '') || now()) + hours * 36e5).toISOString()
+        c.entitlement = { ...e, plan, maxParticipants: p.participants ?? 1000, expiresAt: end }
+      } else {
+        // Owner's rule: after paying there are 30 days to activate whenever they choose; the paid days count from activation.
+        c.entitlement = { ...e, paidPending: { orderId: crypto.randomUUID(), plan, activateBy: new Date(now() + 30 * 864e5).toISOString() } }
+        if (c.state === 'draft') c.state = 'ready'
+      }
       save(d); return { status: 'success', entitlementHours: hours }
     },
   },

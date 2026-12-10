@@ -228,6 +228,29 @@ describe('manager journey', () => {
       await h.api.billing.checkout(CAMPAIGN, 'regular', { buyer })
       expect(ids[1]).not.toBe(ids[0])
     })
+    it('a verified purchase waits for the organiser, who activates it within the 30-day window', async () => {
+      const credit = { order_id: ORDER, plan_code: 'regular', activate_by: '2027-01-09T22:00:00Z' }
+      const calls: Record<string, any>[] = []
+      h = harness({
+        'get-admin-campaign': () => json({ campaign: record({ status: 'DRAFT', paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog),
+        'activate-paid': (b) => { calls.push(b); return json({ entitlement: { run_id: RUN, kind: 'INITIAL' } }) },
+        'payment-status': () => json({ order: { order_id: ORDER, state: 'VERIFIED', amount_agorot: 24900, plan_code: 'regular', activated: false, activate_by: credit.activate_by } }),
+      }, { billing: true })
+      const c = await h.api.campaigns.get(CAMPAIGN)
+      expect(c?.entitlement.paidPending).toEqual({ orderId: ORDER, plan: 'regular', activateBy: '2027-01-09T22:00:00.000Z' })
+      await h.api.campaigns.setState(CAMPAIGN, 'active')
+      expect(calls[0]).toEqual({ action: 'activate-paid', campaign_id: CAMPAIGN, order_id: ORDER })
+      expect(h.calls.find((x) => x.body?.action === 'activate-paid')!.url).toBe(URL_ + 'functions/v1/campaign-api')
+      expect(await h.api.billing.status(ORDER)).toMatchObject({ state: 'VERIFIED', activated: false, activateBy: '2027-01-09T22:00:00.000Z' })
+    })
+    it('a closed activation window is an honest refusal, and nothing activates while billing is not accepted', async () => {
+      const credit = { order_id: ORDER, plan_code: 'extended', activate_by: '2027-01-09T22:00:00Z' }
+      h = harness({ 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog), 'activate-paid': () => json({ error: 'window', code: 'CONFLICT' }, 409) }, { billing: true })
+      await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toMatchObject({ code: 'PAID_WINDOW_CLOSED' })
+      h = harness({ 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog) })
+      await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(UnavailableError)
+      expect(h.calls.some((x) => x.body?.action === 'activate-paid')).toBe(false)
+    })
     it('quotes the server price for this campaign, including its discount', async () => {
       h = harness({ 'owner-prices': () => json([{ code: 'regular', list_price_agorot: 24900, discount_basis_points: 2000, amount_agorot: 19920 }, { code: 'bogus', amount_agorot: 1 }]) })
       expect(await h.api.billing.quote(CAMPAIGN)).toEqual([{ code: 'regular', listAgorot: 24900, discountPercent: 20, amountAgorot: 19920 }])

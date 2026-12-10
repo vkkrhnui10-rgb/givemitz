@@ -39,6 +39,11 @@ export interface Entitlement {
   hours: number
   activatedAt?: string
   expiresAt?: string
+  /**
+   * A verified purchase that is waiting to be activated (owner's rule: after paying, the organiser has
+   * 30 days to activate whenever they choose; the paid 30 days count from activation). Read from the server.
+   */
+  paidPending?: { orderId: string; plan: PlanId; activateBy: string }
 }
 
 export interface Campaign {

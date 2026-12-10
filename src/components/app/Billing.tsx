@@ -63,6 +63,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
 
   // Regular → extended while a paid period is running is priced by the server as an upgrade (difference only).
   const running = c.state === 'active' && !!c.entitlement.activatedAt && (!c.entitlement.expiresAt || Date.parse(c.entitlement.expiresAt) > openedAt)
+  const runningPaid = running && cur !== 'free'
   const upgrade = !renew && cur === 'regular' && plan === 'extended' && running
   const q = quotes?.find((x) => x.code === (upgrade ? 'upgrade' : plan))
   const amountLabel = q ? ils(q.amountAgorot) : priceLabel(p)
@@ -88,7 +89,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
     } catch (x) { setErr(errorText(x)); setPhase(live ? 'details' : 'failed') }
   }
 
-  const title = phase === 'ok' ? 'הקמפיין שודרג!' : phase === 'failed' ? 'התשלום לא עבר' : phase === 'paying' ? (live ? 'מעבירים לעמוד התשלום…' : 'מעבירים לתשלום מאובטח…') : phase === 'details' ? 'פרטים לקבלה' : renew ? 'רכישת תקופה נוספת' : reason === 'limit' ? 'הגעתם למגבלת המשתתפים' : 'שדרוג הקמפיין'
+  const title = phase === 'ok' ? (runningPaid ? 'הקמפיין שודרג!' : 'התשלום אושר!') : phase === 'failed' ? 'התשלום לא עבר' : phase === 'paying' ? (live ? 'מעבירים לעמוד התשלום…' : 'מעבירים לתשלום מאובטח…') : phase === 'details' ? 'פרטים לקבלה' : renew ? 'רכישת תקופה נוספת' : reason === 'limit' ? 'הגעתם למגבלת המשתתפים' : 'שדרוג הקמפיין'
   const sub = phase === 'pick'
     ? reason === 'limit' ? 'כל מי שכבר הצטרף ממשיך כרגיל. כדי לקבל משתתפים חדשים, בחרו חבילה גדולה יותר.'
       : reason === 'expired' ? 'הקמפיין בתצוגת תוצאות. רכישה מחזירה אותו לפעילות, עם אותו קישור ואותם נתונים.'
@@ -109,7 +110,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
             <Btn variant="ghost" onClick={() => { setErr(''); setPhase('pick') }}><ArrowRight /> חזרה</Btn>
             <Btn variant="dark" type="submit" form="bill-buyer" disabled={!agree}><Lock /> לתשלום מאובטח <span className="num">{amountLabel}</span></Btn>
           </>
-        ) : phase === 'ok' ? <Btn variant="dark" onClick={close}>מעולה, חזרה לקמפיין</Btn>
+        ) : phase === 'ok' ? <Btn variant="dark" onClick={close}>{runningPaid ? 'מעולה, חזרה לקמפיין' : 'מעולה, להפעלה'}</Btn>
           : phase === 'failed' ? <><Btn variant="ghost" onClick={close}>ביטול</Btn><Btn variant="dark" onClick={() => setPhase('pick')}>לנסות שוב</Btn></> : undefined}>
       {phase === 'pick' && (
         <div className="ui-stack">
@@ -120,7 +121,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
           {q && q.discountPercent > 0 && <p className="bill__note">יש לקמפיין הזה הנחה של <b className="num">{q.discountPercent}%</b>. המחיר שמופיע כבר כולל אותה.</p>}
           <ul className="bill__facts">
             <li><Check /> תשלום חד־פעמי לקמפיין הזה בלבד. בלי חידוש אוטומטי.</li>
-            <li><Check /> {c.entitlement.activatedAt ? 'התקופה מתחילה עכשיו.' : 'התקופה מתחילה כשהתשלום מאושר.'}</li>
+            <li><Check /> {runningPaid ? (upgrade ? 'החבילה מתעדכנת מיד, ותאריך הסיום לא משתנה.' : '30 הימים מתווספים לסוף התקופה הנוכחית.') : 'אחרי התשלום יש לכם 30 ימים להפעיל את הקמפיין, מתי שתרצו. ימי הפעילות נספרים רק מההפעלה.'}</li>
             <li><Check /> התשלום מתבצע בעמוד מאובטח של חברת הסליקה. אנחנו לא רואים את פרטי האשראי.</li>
           </ul>
           {c.demo && <label className="bill__sim"><input type="checkbox" checked={simFail} onChange={(e) => setSimFail(e.target.checked)} /> הדגמה: לדמות תשלום שנכשל</label>}
@@ -143,7 +144,9 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
         <div className="bill__state">
           <Confetti fire={1} />
           <span className="bill__ok"><PartyPopper /></span>
-          <p>חבילת <b>{p.name}</b> פעילה: עד <span className="num">{p.participants}</span> משתתפים, {hoursLabel(p.hours)}. הקישור לא השתנה.</p>
+          {runningPaid
+            ? <p>חבילת <b>{p.name}</b> פעילה: עד <span className="num">{p.participants}</span> משתתפים. הקישור לא השתנה.</p>
+            : <p>חבילת <b>{p.name}</b> שולמה. אפשר להפעיל את הקמפיין מתי שתרצו ב־30 הימים הקרובים, ו־{hoursLabel(p.hours)} הפעילות יתחילו מההפעלה.</p>}
           {c.demo && <Badge tone="demo">רכישת הדגמה, לא בוצע חיוב</Badge>}
         </div>
       )}

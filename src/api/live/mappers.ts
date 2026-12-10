@@ -58,6 +58,14 @@ function groupsFrom(list: unknown): Group[] {
   return Array.isArray(list) ? list.map((g: J, i) => ({ id: str(g.id), name: str(g.name), color: (COLORS as string[]).includes(str(g.color)) ? (g.color as Color) : COLORS[i % 4] })) : []
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+/** A verified, not yet activated purchase (proposed server field, docs/PAYMENTS_LAUNCH_HE.md). Absent = none, or an older server. */
+export function paidCredit(x: unknown): Campaign['entitlement']['paidPending'] {
+  const p = (x ?? null) as J | null
+  if (!p || typeof p !== 'object' || !UUID_RE.test(str(p.order_id)) || !['regular', 'extended'].includes(str(p.plan_code)) || !Number.isFinite(Date.parse(str(p.activate_by)))) return undefined
+  return { orderId: str(p.order_id).toLowerCase(), plan: p.plan_code as 'regular' | 'extended', activateBy: new Date(str(p.activate_by)).toISOString() }
+}
+
 /** Owner projection: get-admin-campaign (+ optional mission catalog). */
 export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
   const e = (rec.entitlement ?? {}) as J
@@ -80,7 +88,7 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     startsAt: start,
     durationHours: hours,
     state: stateFromServer(rec.status),
-    entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: num(e.participant_limit), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined },
+    entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: num(e.participant_limit), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined, paidPending: paidCredit(rec.paid_credit) },
     privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === rec.name_privacy) ?? 'hidden',
     // R44: present only once the server reports it; undefined keeps the Google switch locked in the UI.
     searchable: typeof (rec as Record<string, unknown>).search_indexable === 'boolean' ? (rec as Record<string, unknown>).search_indexable as boolean : undefined,

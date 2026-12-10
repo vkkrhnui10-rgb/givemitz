@@ -134,13 +134,13 @@ export function Overview({ participants, onActivate }: { participants: number; o
             <h2 className="ui-card__title">מצב הקמפיין</h2>
             <dl className="ov__dl">
               <div><dt>חבילה</dt><dd>{plan.name} · עד <span className="num">{num(c.entitlement.maxParticipants)}</span></dd></div>
-              <div><dt>זכאות</dt><dd>{c.entitlement.activatedAt ? (hl !== null && hl > 0 ? `עד ${fmtDate(c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
+              <div><dt>זכאות</dt><dd>{c.entitlement.paidPending ? `${planById(c.entitlement.paidPending.plan).name} שולמה, להפעלה עד ${fmtDate(c.entitlement.paidPending.activateBy)}` : c.entitlement.activatedAt ? (hl !== null && hl > 0 ? `עד ${fmtDate(c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
               <div><dt>קישור</dt><dd dir="ltr" className="ui-ellipsis">{link.publicUrl(c.slug)}</dd></div>
             </dl>
             <div className="ui-stack" style={{ gap: 8 }}>
-              {c.state === 'ready' && <Btn variant="primary" block onClick={onActivate}><Rocket /> הפעלת הקמפיין</Btn>}
+              {(c.state === 'ready' || c.entitlement.paidPending) && <Btn variant="primary" block onClick={onActivate}><Rocket /> הפעלת הקמפיין</Btn>}
               <Btn variant="dark" block onClick={share}><Share2 /> שיתוף הקישור</Btn>
-              {c.entitlement.plan !== 'extended' && c.state !== 'cancelled' && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
+              {c.entitlement.plan !== 'extended' && c.state !== 'cancelled' && !c.entitlement.paidPending && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
             </div>
           </section>
 

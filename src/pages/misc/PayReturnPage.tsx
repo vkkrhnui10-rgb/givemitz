@@ -38,7 +38,8 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
       try {
         const o = await api.billing.status(id)
         if (gone) return
-        const settled = (o.state === 'VERIFIED' && o.activated) || o.state === 'CANCELLED' || o.state === 'REFUNDED'
+        // Paid = verified AND either applied (renewal, upgrade) or waiting for the organiser to activate.
+        const settled = (o.state === 'VERIFIED' && (o.activated || !!o.activateBy)) || o.state === 'CANCELLED' || o.state === 'REFUNDED'
         tries.current++
         const done = settled || tries.current >= TRIES
         setV({ k: 'order', o, done })
@@ -64,10 +65,16 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
   else if (v.k === 'error') screen = <StateScreen icon={<CircleAlert />} color="coral" title="לא הצלחנו לבדוק את התשלום" actions={<>{again}{talk}</>}>{v.msg} אם שילמתם, התשלום לא הולך לאיבוד ולא תחויבו פעמיים.</StateScreen>
   else if (v.k === 'wait' || (v.k === 'order' && !v.done)) {
     const paid = v.k === 'order' && v.o.state === 'VERIFIED'
-    screen = <StateScreen icon={<Loader2 className="bill__spin" />} color="spark" title={paid ? 'התשלום אושר. מפעילים את הקמפיין…' : 'בודקים את התשלום…'}>{paid ? 'עוד כמה שניות והחבילה החדשה פעילה.' : 'מחכים לאישור מחברת הסליקה. זה לוקח בדרך כלל פחות מדקה. אפשר להשאיר את הדף פתוח.'}</StateScreen>
+    screen = <StateScreen icon={<Loader2 className="bill__spin" />} color="spark" title={paid ? 'התשלום אושר. מעדכנים את הקמפיין…' : 'בודקים את התשלום…'}>{paid ? 'עוד כמה שניות והחבילה מוכנה.' : 'מחכים לאישור מחברת הסליקה. זה לוקח בדרך כלל פחות מדקה. אפשר להשאיר את הדף פתוח.'}</StateScreen>
   } else {
     const o = v.o
-    if (o.state === 'VERIFIED' && o.activated) {
+    if (o.state === 'VERIFIED' && o.activateBy) {
+      const p = planById(o.plan)
+      screen = <>
+        <Confetti fire={1} />
+        <StateScreen icon={<PartyPopper />} color="spark" title="התשלום אושר!" actions={<Btn variant="dark" href={toCampaign}>{campaignId ? 'לקמפיין, להפעלה' : 'לקמפיינים שלי'}</Btn>}>חבילת {p.name} מחכה לכם. אפשר להפעיל את הקמפיין מתי שתרצו עד {new Date(o.activateBy).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}, ו־30 ימי הפעילות יתחילו מההפעלה. הקבלה נשלחת מחברת הסליקה.</StateScreen>
+      </>
+    } else if (o.state === 'VERIFIED' && o.activated) {
       const p = planById(o.plan)
       screen = <>
         <Confetti fire={1} />

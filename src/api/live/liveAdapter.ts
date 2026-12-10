@@ -326,8 +326,10 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const sc = await scopeFor(id)
         const c = ownerCache.get(id)?.campaign ?? (await loadOwner(id))
         if (state === 'active') {
-          if (c.entitlement.plan !== 'free') throw new UnavailableError('PAID_ACTIVATION_NOT_ACCEPTED')
-          await sc.api.campaign('activate-free')
+          // A paid purchase waits for the organiser: activating starts its 30 days now (server checks the window).
+          if (c.entitlement.paidPending) await billing.activate(id, c.entitlement.paidPending.orderId)
+          else if (c.entitlement.plan !== 'free') throw new UnavailableError('PAID_ACTIVATION_NOT_ACCEPTED')
+          else await sc.api.campaign('activate-free')
         } else if (state === 'cancelled') await sc.api.campaign('cancel-public-campaign')
         else throw new UnavailableError('STATE_CHANGE_NOT_SUPPORTED')
         return loadOwner(id)

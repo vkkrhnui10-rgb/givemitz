@@ -27,7 +27,7 @@ export type CheckoutResult =
 export interface PriceQuote { code: 'regular' | 'extended' | 'upgrade'; listAgorot: number; discountPercent: number; amountAgorot: number }
 
 export type OrderState = 'PENDING' | 'VERIFIED' | 'REFUNDED' | 'CANCELLED'
-export interface OrderStatus { orderId: string; state: OrderState; /** the paid period was applied to the campaign */ activated: boolean; plan: PlanId; amountAgorot: number }
+export interface OrderStatus { orderId: string; state: OrderState; /** the paid period was applied to the campaign */ activated: boolean; plan: PlanId; amountAgorot: number; /** verified and waiting for the organiser to activate, until this time */ activateBy?: string }
 
 /** Details the payment page needs to issue a receipt. Sent to the provider only, never stored by GiveMitz. */
 export interface Buyer { name: string; phone: string }
