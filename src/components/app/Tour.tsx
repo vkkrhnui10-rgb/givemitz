@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useFocusTrap } from '../ui/a11y'
 
 export type TourStep = { id: string; t: string; d: string }
 export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => void }) {
   const [n, setN] = useState(0)
   const [rect, setRect] = useState<DOMRect | null>(null)
   const pop = useRef<HTMLDivElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
+  const tid = useId()
   const [pos, setPos] = useState({ top: 0, left: 0, arrow: 'top' as 'top' | 'bottom' })
   const s = steps[n]
 
@@ -29,26 +32,24 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
     return () => { clearTimeout(t); window.removeEventListener('resize', calc); window.removeEventListener('scroll', calc, true) }
   }, [n, s.id, steps.length, onClose])
 
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onClose])
+  // keyboard: focus starts on "next", Tab stays inside the card, Escape closes, focus returns where it was
+  useFocusTrap(pop, true, { onEscape: onClose, initial: () => next.current })
+  useEffect(() => { next.current?.focus() }, [n])
 
   const last = n === steps.length - 1
   const pad = 8
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label="סיור היכרות">
+    <div className="tour" role="dialog" aria-modal="true" aria-label="סיור היכרות" aria-describedby={tid}>
       {rect && <i className="tour__hole" style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />}
       <div ref={pop} className={`tour__pop is-${pos.arrow}`} style={{ top: pos.top, left: pos.left, width: Math.min(360, window.innerWidth - 24) }}>
         <div className="tour__top">
           <button className="tour__x" onClick={onClose} aria-label="סגירה">✕</button>
-          <span>{n + 1} / {steps.length}</span>
+          <span aria-live="polite">שלב {n + 1} מתוך {steps.length}</span>
         </div>
         <h3>{s.t}</h3>
-        <p>{s.d}</p>
+        <p id={tid}>{s.d}</p>
         <div className="tour__foot">
-          <button className="tour__next" onClick={() => (last ? onClose() : setN(n + 1))}>{last ? 'סיימתי' : 'הבא'}</button>
+          <button ref={next} className="tour__next" onClick={() => (last ? onClose() : setN(n + 1))}>{last ? 'סיימתי' : 'הבא'}</button>
           {!last && <button className="tour__skip" onClick={onClose}>דילוג על הסיור</button>}
         </div>
       </div>

@@ -1,0 +1,39 @@
+/* Shirt entrance (branches page intro). The whole overlay takes touch: drag down, swipe sideways or tap. */
+.shirt { position: fixed; inset: 0; z-index: 200; direction: ltr; display: flex; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; cursor: grab; }
+.shirt:active { cursor: grabbing; }
+.shirt__half { position: relative; width: 50%; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, var(--ink-3), var(--ink) 55%, var(--ink-deep)); transition: transform 1s var(--ease-io) .2s; will-change: transform; }
+.shirt__in { position: absolute; top: 0; width: 100vw; height: 100%; padding: 7vh 0 15vh; box-sizing: border-box; }
+.shirt__half--l .shirt__in { left: 0; }
+.shirt__half--r .shirt__in { right: 0; }
+.shirt__in svg, .shirt__mid svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.shirt__half--l::after, .shirt__half--r::before { content: ''; position: absolute; top: 0; bottom: 0; width: 10px; pointer-events: none; }
+.shirt__half--l::after { right: 0; background: linear-gradient(90deg, transparent, rgb(0 0 0 / .22)); }
+.shirt__half--r::before { left: 0; background: linear-gradient(270deg, transparent, rgb(0 0 0 / .22)); }
+.shirt.is-open .shirt__half--l { transform: translateX(-101%); }
+.shirt.is-open .shirt__half--r { transform: translateX(101%); }
+
+.shirt__mid { position: absolute; inset: 0; pointer-events: none; }
+.shirt__mid svg { position: absolute; top: 7vh; left: 0; width: 100%; height: calc(100% - 22vh); }
+.shirt__lace { transition: transform .9s cubic-bezier(.5, 0, .9, .4), opacity .6s .2s; transform-origin: 320px 270px; }
+.shirt.is-open .shirt__lace { transform: translateY(520px) rotate(8deg); opacity: 0; }
+.shirt__handle { pointer-events: auto; outline: none; }
+.shirt__handle:focus-visible .shirt__tip { stroke: var(--spark); stroke-width: 5; }
+@keyframes shirt-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(14px); } }
+.shirt:not(.is-open) .shirt__handle { animation: shirt-nudge 1.8s ease-in-out infinite; }
+
+.shirt__top { position: absolute; top: 3.2vh; inset-inline: 0; margin: 0; text-align: center; color: var(--muted-on-ink); font-size: 14px; letter-spacing: .14em; direction: rtl; }
+.shirt__hint { position: absolute; bottom: 7vh; inset-inline: 16px; margin: 0; text-align: center; color: var(--white); font-size: clamp(18px, 2vw, 24px); font-weight: var(--fw-light); line-height: 1.35; direction: rtl; text-wrap: balance; transition: opacity .3s; }
+.shirt__hint b { font-weight: var(--fw-head); color: var(--white); }
+/* 44px-high target, readable on the dark ground (muted-on-ink on --ink: 5.6:1) */
+.shirt__skip { position: absolute; bottom: max(1.6vh, 8px); inset-inline: 0; margin-inline: auto; width: max-content; min-height: 44px; min-width: 64px; pointer-events: auto; padding: 8px 18px; color: var(--muted-on-ink); font-size: 15px; direction: rtl; border-radius: var(--r-pill); cursor: pointer; }
+.shirt__skip:hover { color: var(--white); }
+.shirt__skip:focus-visible { outline-color: var(--spark); color: var(--white); }
+.shirt.is-open .shirt__hint, .shirt.is-open .shirt__skip, .shirt.is-open .shirt__top { opacity: 0; transition: opacity .3s; }
+.shirt.is-open { pointer-events: none; }
+
+/* The component is skipped under reduced motion; this is a second guard if the setting changes while it is open. */
+@media (prefers-reduced-motion: reduce) {
+  .shirt__half, .shirt__lace { transition: none; }
+  .shirt:not(.is-open) .shirt__handle { animation: none; }
+}
+@media (max-height: 520px) { .shirt__hint { bottom: 9vh; font-size: 16px; } .shirt__top { display: none; } }
