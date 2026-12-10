@@ -6,6 +6,8 @@ DB=${GM_DB:-gm}
 PA="psql -h ${PGSOCK:-/tmp/pg16} -p ${PGPORT:-54329} -U postgres -v ON_ERROR_STOP=1 -q"
 $PA -c "drop database if exists ${DB}_tpl" -c "drop database if exists $DB" -c "create database $DB" >/dev/null 2>&1
 P="$PA -d $DB"
+# Supabase API roles are cluster-wide; create them once on a fresh cluster (no-op when they exist).
+$PA -d postgres -c "DO \$r\$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF; END \$r\$" >/dev/null
 $P -f tools/local_pg16_base.sql 2>&1 | grep ERROR
 $P <<'SQL'
 alter table auth.users add column banned_until timestamptz;

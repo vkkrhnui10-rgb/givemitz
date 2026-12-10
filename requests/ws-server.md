@@ -68,3 +68,9 @@ publisher's 21-key check). Use the owner record instead:
 Public page: daily challenge = `snapshot.campaign.daily_challenge.days.find(d => start<=now<end)?.mission_id` (×2),
 shop entry visible when `snapshot.campaign.reward_shop === true`.
 Errors used (all existing codes): MODULE_LOCKED, CONFLICT, VERSION_CONFLICT, CAMPAIGN_NOT_ACTIVE, DAILY_LIMIT_REACHED.
+
+## 5. Note (no action needed now)
+
+`backend/unified/integration/feature-policy.mjs` and its vendored copy `src/vendor/gm/integration/feature-policy.mjs` (legacy client,
+not imported by the new `src/`) still tie `studioHistory` to `studioV2Save`. The server no longer does (R53 + studio-editor).
+W1 left both copies identical and untouched; update both together if that client is used again.
