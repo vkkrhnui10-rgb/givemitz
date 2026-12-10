@@ -4,16 +4,16 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, ArrowRight, Download, Eye, EyeOff, ImagePlus, RefreshCw, Redo2, Save, Share2, Trash2, Undo2 } from 'lucide-react'
-import { formats, factsFor, hitTest, normalizeLayer, switchTheme, validateDocument } from 'gm/studio/editor-model.mjs'
-import { decodeImage, importImage, paintEditor, renderEditor } from 'gm/studio/editor-render.mjs'
+import { formats, factsFor, hitTest, normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
+import { decodeImage, importImage } from 'gm/studio/editor-render.mjs'
 import { textColor } from 'gm/studio/brand-model.mjs'
+import { LOOKS, applyLook, exportFlyer, paintFlyer } from './render'
 import { api } from '../../../api'
 import type { FlyerDoc, FlyerDraft, LayerId, StudioDocMeta, StudioFormat, StudioLayer, StudioTheme } from '../../../domain/studio'
-import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, THEMES, THEME_LABEL, TYPE_LABEL } from '../../../domain/studio'
+import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, THEMES, TYPE_LABEL } from '../../../domain/studio'
 import { Banner, Btn, IconBtn, Modal, Seg, Skel, Toggle, cx, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { FLYER_FONT, downloadBlob, isCode, loadFlyerFont, shareBlob, studioError, timeHe } from './util'
-import { THEME_SWATCH } from './themes'
 
 type Meta = { id: string; version: number; name: string }
 const ORDER: LayerId[] = ['title', 'headline', 'value', 'unit', 'second', 'third', 'footer', 'badge', 'logo']
@@ -111,7 +111,7 @@ export function FlyerEditor({ initial, onClose, onSaved }: { initial: { meta: Me
   useEffect(() => {
     if (!canvas.current) return
     const scale = Math.min(1, Math.max(0.3, (stageW * (window.devicePixelRatio || 1)) / W))
-    try { paintEditor(canvas.current, doc, facts, { font: FLYER_FONT, numberFont: FLYER_FONT, background: bgImg, logo: logoImg, previewScale: scale }) } catch { /* invalid mid-edit state is never painted */ }
+    try { paintFlyer(canvas.current, doc, facts, { font: FLYER_FONT, background: bgImg, logo: logoImg, scale }) } catch { /* invalid mid-edit state is never painted */ }
   }, [doc, facts, bgImg, logoImg, stageW, W, fontTick])
 
   /* ---------- pointer: select + drag ---------- */
@@ -297,8 +297,8 @@ export function FlyerEditor({ initial, onClose, onSaved }: { initial: { meta: Me
             <h3 id="sd-look-h" className="sd-sec__h">מראה</h3>
             <div className="sd-themes" role="group" aria-label="סגנון">
               {THEMES.map((t: StudioTheme) => (
-                <button key={t} type="button" aria-pressed={doc.theme === t} onClick={() => { if (t !== doc.theme) { commit(switchTheme(doc, t)); toast('הסגנון הוחלף. מיקומים וצבעים חזרו לברירת המחדל, ואפשר לבטל.', 'info') } }}>
-                  <span className="sd-themes__sw" style={{ background: THEME_SWATCH[t].bg }}><i style={{ background: THEME_SWATCH[t].accent }} /></span>{THEME_LABEL[t]}
+                <button key={t} type="button" aria-pressed={doc.theme === t} onClick={() => { if (t !== doc.theme) commit(applyLook(doc, t)) }}>
+                  <span className="sd-themes__sw" style={{ background: LOOKS[t].bg }}><i style={{ background: LOOKS[t].accent }} /><b style={{ background: LOOKS[t].fg }} /></span>{LOOKS[t].label}
                 </button>
               ))}
             </div>
@@ -354,7 +354,9 @@ function ExportModal({ doc, name, onClose }: { doc: FlyerDoc; name: string; onCl
       try {
         const d = await api.studio.draft(c.id, doc.type)
         await loadFlyerFont()
-        const blob = await renderEditor(document.createElement('canvas'), validateDocument(doc), factsFor({ metrics: d.metrics, group_scoped: d.groupScoped }), { font: FLYER_FONT, numberFont: FLYER_FONT })
+        const v = validateDocument(doc)
+        const [background, logo] = await Promise.all([decodeImage(v.background), decodeImage(v.logo)])
+        const blob = await exportFlyer(v, factsFor({ metrics: d.metrics, group_scoped: d.groupScoped }), { font: FLYER_FONT, background, logo })
         if (on) { setDraft(d); setPng({ blob, url: URL.createObjectURL(blob) }) }
       } catch (e) { if (on) setErr(studioError(e)) }
     })()

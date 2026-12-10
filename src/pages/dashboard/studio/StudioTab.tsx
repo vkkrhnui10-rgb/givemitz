@@ -8,22 +8,19 @@ import './studio.css'
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronLeft, FilePlus2, Image as ImageIcon, RefreshCw, WifiOff } from 'lucide-react'
 import { makeDocument } from 'gm/studio/editor-model.mjs'
-import { applyBrand } from 'gm/studio/brand-model.mjs'
 import { api } from '../../../api'
-import type { OrgKind } from '../../../domain/app'
 import type { FlyerDoc, FlyerType, StudioBrand, StudioDocMeta, StudioFormat, StudioOptions, StudioTheme } from '../../../domain/studio'
-import { FLYER_TYPES, FORMATS, FORMAT_LABEL, THEMES, THEME_LABEL, TYPE_HINT, TYPE_LABEL } from '../../../domain/studio'
+import { FLYER_TYPES, FORMATS, FORMAT_LABEL, THEMES, TYPE_HINT, TYPE_LABEL } from '../../../domain/studio'
 import { Banner, Btn, DemoBadge, Empty, Modal, Skel, SubTabs, cx, useToast } from '../../../components/ui/kit'
 import { isExample, useDash } from '../ctx'
 import { FlyerEditor } from './FlyerEditor'
 import { MessageStudio } from './MessageStudio'
 import { CertStudio } from './CertStudio'
-import { THEME_SWATCH } from './themes'
+import { LOOKS, TEMPLATE_LOOK, applyLook } from './render'
 import { dateHe, studioError } from './util'
 
 type Mode = 'flyer' | 'message' | 'cert'
 const MODE_KEY = 'givemitz:studio-mode'
-const ORG_THEME: Record<OrgKind, StudioTheme> = { youth: 'youth', school: 'school', nonprofit: 'community', community: 'community', family: 'bright', other: 'minimal' }
 
 export function StudioTab() {
   const { c } = useDash()
@@ -74,8 +71,10 @@ function FlyerHome() {
   }
   const create = async (type: FlyerType, format: StudioFormat, theme: StudioTheme) => {
     const d = await api.studio.draft(c.id, type)
-    let doc = makeDocument({ type, title: d.title, headline: d.headline, metrics: d.metrics }, { theme, format })
-    if (brand && brand.theme === theme) { try { doc = applyBrand(doc, brand) } catch { /* keep the plain theme */ } }
+    // Colours follow the campaign's own page; a saved brand kit contributes only its logo and background picture.
+    const doc = applyLook(makeDocument({ type, title: d.title, headline: d.headline, metrics: d.metrics }, { theme, format }), theme)
+    if (brand?.logo) { doc.logo = brand.logo; doc.layers = doc.layers.map((l) => (l.id === 'logo' ? { ...l, visible: true } : l)) }
+    if (brand?.background) doc.background = brand.background
     setEditing({ meta: { id: crypto.randomUUID(), version: 0, name: `${TYPE_LABEL[type]} · ${new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` }, doc })
     setNewOpen(false)
   }
@@ -85,7 +84,7 @@ function FlyerHome() {
   if (err && !list) return <Empty icon={<WifiOff />} title="לא הצלחנו לטעון את הסטודיו" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>{err}</Empty>
 
   const allowed = opts?.flyer ?? []
-  const defaultTheme: StudioTheme = brand?.theme ?? ORG_THEME[c.orgKind] ?? 'youth'
+  const defaultTheme: StudioTheme = TEMPLATE_LOOK[c.template] ?? 'youth'
   return (
     <div className="ui-stack">
       {opts && allowed.length === 0 && <Banner tone="info">בשלב הזה של הקמפיין אין סוג פלייר זמין. אחרי שהקמפיין מתחיל יופיעו כאן אפשרויות.</Banner>}
@@ -129,11 +128,11 @@ function FlyerHome() {
 
 function QuickCard({ type, theme, onPick }: { type: FlyerType; theme: StudioTheme; onPick: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
-  const sw = THEME_SWATCH[theme]
+  const sw = LOOKS[theme]
   return (
     <button className="sd-qc" disabled={busy} aria-busy={busy} onClick={async () => { setBusy(true); await onPick(); setBusy(false) }}>
       <span className="sd-qc__thumb" style={{ background: sw.bg, color: sw.fg }} aria-hidden="true">
-        <i style={{ background: sw.accent }} />{type === 'goal' || type === 'countdown' ? <u style={{ borderColor: sw.accent }} /> : <em style={{ background: sw.accent }} />}<s style={{ background: sw.fg }} />
+        <i style={{ background: sw.accent }} />{type === 'goal' || type === 'countdown' ? <u style={{ borderColor: sw.accent }} /> : <em style={{ color: sw.accent, background: `${sw.fg}1f` }} />}<s style={{ background: sw.fg }} />
       </span>
       <span className="sd-qc__t"><b>{TYPE_LABEL[type]}</b><small>{busy ? 'מכינים…' : TYPE_HINT[type]}</small></span>
     </button>
@@ -175,7 +174,7 @@ function NewFlyer({ allowed, theme: theme0, onClose, onCreate }: { allowed: Flye
           <div className="sd-themes">
             {THEMES.map((t) => (
               <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>
-                <span className="sd-themes__sw" style={{ background: THEME_SWATCH[t].bg }}><i style={{ background: THEME_SWATCH[t].accent }} /></span>{THEME_LABEL[t]}
+                <span className="sd-themes__sw" style={{ background: LOOKS[t].bg }}><i style={{ background: LOOKS[t].accent }} /><b style={{ background: LOOKS[t].fg }} /></span>{LOOKS[t].label}
               </button>
             ))}
           </div>
