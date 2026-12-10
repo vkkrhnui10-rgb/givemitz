@@ -30,6 +30,13 @@ export interface Task {
   scheduledFrom?: string
   active: boolean
   special?: boolean
+  /** R52: only the proof TYPE the task requires (never any proof detail). Absent = server does not report it. */
+  proof?: 'none' | 'optional' | 'required'
+  /** R54 flash task: reports close at this time (scheduledFrom is the start). */
+  availableUntil?: string
+  /** R54 quiz: answers are graded on the server; options come from field_schema 'answer'. */
+  quiz?: boolean
+  quizOptions?: string[]
 }
 
 export interface Entitlement {

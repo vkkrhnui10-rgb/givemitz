@@ -51,7 +51,16 @@ export function taskFromMission(m: J): Task {
     scheduledFrom: str(m.scheduled_from) || undefined,
     active: m.is_active !== false,
     special: m.is_special === true,
+    ...(['NONE', 'OPTIONAL', 'REQUIRED'].includes(str(m.proof_mode)) ? { proof: str(m.proof_mode).toLowerCase() as Task['proof'] } : {}),
+    ...(str(m.available_until) ? { availableUntil: str(m.available_until) } : {}),
+    ...(m.quiz === true ? { quiz: true, quizOptions: quizOptions(m.field_schema) } : {}),
   }
+}
+
+function quizOptions(schema: unknown): string[] | undefined {
+  const f = Array.isArray(schema) ? (schema as J[]).find((x) => x && x.id === 'answer') : undefined
+  const o = f?.options
+  return Array.isArray(o) && o.every((x) => typeof x === 'string') ? (o as string[]) : undefined
 }
 
 function groupsFrom(list: unknown): Group[] {
