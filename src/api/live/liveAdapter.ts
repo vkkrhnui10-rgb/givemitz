@@ -72,7 +72,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
     confirmExport: async () => false,
     // Only features accepted for THIS deployment open a runtime gate; everything else stays closed.
-    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results },
+    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro },
   })
   const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
 
@@ -707,7 +707,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return res.public_url
       }),
     },
-    studio: createLiveStudio({ run, scopeFor, acct }),
+    studio: createLiveStudio({ run, scopeFor, acct, proSave: !!cfg.accepted?.studioPro }),
     billing: {
       checkout: (campaignId, plan, opts) => run('write', () => billing.checkout(campaignId, plan, opts)),
       quote: (campaignId) => run('read', () => billing.quote(campaignId)),
