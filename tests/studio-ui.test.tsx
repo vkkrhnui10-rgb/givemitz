@@ -99,8 +99,16 @@ describe('studio tab', () => {
     await tick(1500)
     if (!el.querySelector('.sd-wa textarea')) console.log('MSG', el.querySelector('.sd')?.textContent?.slice(0, 600))
     expect(el.querySelector('.sd-wa textarea')).toBeTruthy()
+    // WhatsApp marks: bold wraps the words, and the preview shows them bold
+    const wa = el.querySelector<HTMLTextAreaElement>('.sd-wa textarea')!
+    wa.setSelectionRange(0, 0)
+    await act(async () => { btn(el, 'מודגש').click() }); await tick(50)
+    expect(el.querySelector<HTMLTextAreaElement>('.sd-wa textarea')!.value.startsWith('*טקסט*')).toBe(true)
+    await act(async () => { btn(el, 'כמו ב-WhatsApp').click() }); await tick(50)
+    expect(el.querySelector('.sd-wa__pv b')?.textContent).toBe('טקסט')
     await act(async () => { tabs[2].click() }); await tick(300)
     expect(el.textContent).toContain('נועה')
+    expect(btn(el, 'הדפסת 1 תעודות')).toBeTruthy()
     root.unmount()
   }, 30000)
 })

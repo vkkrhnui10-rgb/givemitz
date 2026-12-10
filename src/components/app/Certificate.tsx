@@ -8,10 +8,13 @@ import { Btn } from '../ui/kit'
 
 export interface CertData { name: string; campaign: string; points: number; level: string; levelIcon: string; group?: string; example: boolean }
 
-const W = 1600, H = 1131
+export const CERT_W = 1600, CERT_H = 1131
+const W = CERT_W, H = CERT_H
 
 function css(el: Element, v: string, fb: string) { return getComputedStyle(el).getPropertyValue(v).trim() || fb }
 
+/** Draws one certificate (also used to print a certificate for every participant at once). */
+export function drawCertificate(cv: HTMLCanvasElement, d: CertData, host: Element) { draw(cv, d, host) }
 function draw(cv: HTMLCanvasElement, d: CertData, host: Element) {
   const ctx = cv.getContext('2d')!
   const font = getComputedStyle(document.body).fontFamily

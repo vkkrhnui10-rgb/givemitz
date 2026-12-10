@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Copy, RefreshCw, RotateCcw, Send } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Bold, Copy, Italic, RefreshCw, RotateCcw, Send, Strikethrough } from 'lucide-react'
 import { api } from '../../../api'
 import type { MessageOpts, MessageType, StudioMessage } from '../../../domain/studio'
 import { TYPE_LABEL } from '../../../domain/studio'
@@ -8,6 +9,21 @@ import { useDash } from '../ctx'
 import { studioError, timeHe } from './util'
 
 const TONES = [{ id: 'auto', label: 'רגיל' }, { id: 'warm', label: 'חם' }, { id: 'formal', label: 'רשמי' }, { id: 'energetic', label: 'אנרגטי' }] as const
+const EMOJI = ['🎉', '🙏', '💪', '❤️', '⭐', '📣', '👇', '✅', '🔥', '🏆']
+/** WhatsApp's own marks: *bold*, _italic_, ~strike~. Shown the way WhatsApp will show them. */
+function waFormat(text: string): ReactNode {
+  return text.split('\n').map((line, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      {line.split(/(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)/g).map((part, j) => {
+        if (/^\*.+\*$/.test(part)) return <b key={j}>{part.slice(1, -1)}</b>
+        if (/^_.+_$/.test(part)) return <i key={j}>{part.slice(1, -1)}</i>
+        if (/^~.+~$/.test(part)) return <s key={j}>{part.slice(1, -1)}</s>
+        return <Fragment key={j}>{part}</Fragment>
+      })}
+    </Fragment>
+  ))
+}
 const LENGTHS = [{ id: 'short', label: 'קצר' }, { id: 'normal', label: 'בינוני' }, { id: 'long', label: 'ארוך' }] as const
 
 /** WhatsApp text composed by the server from fresh facts (template, never AI). The organiser can edit it before sending. */
@@ -21,6 +37,18 @@ export function MessageStudio() {
   const [msg, setMsg] = useState<StudioMessage | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [view, setView] = useState<'edit' | 'preview'>('edit')
+  const ta = useRef<HTMLTextAreaElement>(null)
+  // Wraps the selected words in a WhatsApp mark, or adds an emoji where the cursor is.
+  const insert = (before: string, after = '') => {
+    const el = ta.current
+    if (!el) { setText((t) => t + before + after); return }
+    const a = el.selectionStart, b = el.selectionEnd
+    const picked = text.slice(a, b) || (after ? 'טקסט' : '')
+    const next = text.slice(0, a) + before + picked + after + text.slice(b)
+    setText(next)
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + before.length, a + before.length + picked.length) })
+  }
 
   useEffect(() => {
     let on = true
@@ -55,10 +83,24 @@ export function MessageStudio() {
 
       <div className="sd-msg__out">
         {err && <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={() => make()}><RefreshCw /> לנסות שוב</Btn>}>{err}</Banner>}
+        {msg && (
+          <div className="sd-fmt" role="toolbar" aria-label="עיצוב ההודעה">
+            <Seg label="תצוגה" value={view} onChange={setView} items={[{ id: 'edit', label: 'עריכה' }, { id: 'preview', label: 'כמו ב-WhatsApp' }]} />
+            {view === 'edit' && <>
+              <span className="sd-fmt__sep" aria-hidden="true" />
+              <button type="button" aria-label="מודגש" title="מודגש: *טקסט*" onClick={() => insert('*', '*')}><Bold /></button>
+              <button type="button" aria-label="נטוי" title="נטוי: _טקסט_" onClick={() => insert('_', '_')}><Italic /></button>
+              <button type="button" aria-label="קו חוצה" title="קו חוצה: ~טקסט~" onClick={() => insert('~', '~')}><Strikethrough /></button>
+              <span className="sd-fmt__sep" aria-hidden="true" />
+              {EMOJI.map((e) => <button key={e} type="button" className="is-emoji" aria-label={`הוספת ${e}`} onClick={() => insert(e)}>{e}</button>)}
+            </>}
+          </div>
+        )}
         <div className="sd-wa" aria-busy={busy}>
           <div className="sd-wa__bubble">
             {!msg && <><Skel h={18} /><Skel w="80%" h={18} /><Skel w="60%" h={18} /></>}
-            {msg && <textarea aria-label="טקסט ההודעה, אפשר לערוך" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(16, Math.max(6, text.split('\n').length + 1))} />}
+            {msg && view === 'edit' && <textarea ref={ta} aria-label="טקסט ההודעה, אפשר לערוך" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(16, Math.max(6, text.split('\n').length + 1))} />}
+            {msg && view === 'preview' && <div className="sd-wa__pv" dir="auto">{waFormat(text)}</div>}
             {msg && <span className="sd-wa__time num">{timeHe(msg.asOf)} · {text.length} תווים</span>}
           </div>
         </div>
