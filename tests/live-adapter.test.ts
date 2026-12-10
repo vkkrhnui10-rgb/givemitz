@@ -572,3 +572,33 @@ describe('multi-write save', () => {
     expect(versions[0]).toBe(4)
   })
 })
+
+describe('Google appearance (R44)', () => {
+  const base = (saved: any[], over: Record<string, unknown> = {}) => harness({
+    'get-admin-campaign': () => json({ campaign: record(over) }),
+    'admin-mission-catalog': () => json(catalog),
+    'admin-update-campaign': (b) => { saved.push(b); return json({}) },
+    'admin-set-search': (b) => { saved.push(b); return json({ search: { campaign_id: CAMPAIGN, search_indexable: b.on } }) },
+  })
+  it('before the server reports the field: the switch stays locked and a write is refused before anything is sent', async () => {
+    const saved: any[] = []
+    const h = base(saved)
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    expect(c.searchable).toBeUndefined()
+    const before = h.calls.length
+    await expect(h.api.campaigns.update(CAMPAIGN, { searchable: true, name: 'שם חדש' })).rejects.toBeInstanceOf(UnavailableError)
+    expect(h.calls.length).toBe(before)
+    expect(saved).toHaveLength(0)
+  })
+  it('after R44: only a real change is sent, through admin-set-search with a boolean', async () => {
+    const saved: any[] = []
+    const h = base(saved, { search_indexable: false })
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    expect(c.searchable).toBe(false)
+    await h.api.campaigns.update(CAMPAIGN, { searchable: false })
+    expect(saved).toHaveLength(0)
+    await h.api.campaigns.update(CAMPAIGN, { searchable: true })
+    expect(saved).toHaveLength(1)
+    expect(saved[0]).toMatchObject({ action: 'admin-set-search', on: true, campaign_id: CAMPAIGN })
+  })
+})
