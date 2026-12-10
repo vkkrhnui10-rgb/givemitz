@@ -245,7 +245,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const fit = Math.max(160, Math.min(area.w - pad * 2, ((area.h - pad * 2) * W) / H))
   // Zoom on a computer: 1 is "fit to the screen"; the stage scrolls when the flyer is bigger than it.
   const [zoom, setZoom] = useState(1)
-  const z = wide ? zoom : 1
+  const z = zoom
   const fw = fit * z
   const zoomBy = useCallback((f: number) => setZoom((v) => Math.max(0.5, Math.min(4, f === 0 ? 1 : v * f))), [])
   useEffect(() => {
@@ -284,7 +284,32 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     const cur = group.length ? group : sel ? [sel] : []
     pickMany(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])
   }
+  // Two fingers on a phone: pinch to zoom and move around; whatever one finger had started is put back.
+  const pinch = useRef<{ d0: number; z0: number; mx: number; my: number; sl: number; st: number } | null>(null)
+  const pinchLive = useRef(false), pinchEnd = useRef(0)
+  const touchMid = (t: React.TouchList) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) })
+  const onTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 2 || !wrap.current) return
+    const d = drag.current
+    if (d) { drag.current = null; if (d.moved) { docRef.current = d.start; setDoc(d.start) } setGuides({ x: [], y: [] }); setMarq(null) }
+    const m = touchMid(e.touches)
+    pinchLive.current = true
+    pinch.current = { d0: Math.max(10, m.d), z0: zoom, mx: m.x, my: m.y, sl: wrap.current.scrollLeft, st: wrap.current.scrollTop }
+  }
+  const onTouchMove = (e: React.TouchEvent) => {
+    const p = pinch.current
+    if (!p || e.touches.length !== 2 || !wrap.current) return
+    const m = touchMid(e.touches)
+    setZoom(Math.max(0.5, Math.min(4, (p.z0 * m.d) / p.d0)))
+    wrap.current.scrollLeft = p.sl - (m.x - p.mx)
+    wrap.current.scrollTop = p.st - (m.y - p.my)
+  }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) pinch.current = null
+    if (!e.touches.length && pinchLive.current) { pinchLive.current = false; pinchEnd.current = Date.now() }
+  }
   const onDown = (e: React.PointerEvent) => {
+    if (pinch.current || (drag.current && drag.current.pointer !== e.pointerId)) return
     const t = e.target as HTMLElement
     if (t.closest?.('[data-ctx]')) return
     const h = t.closest?.('[data-h]')?.getAttribute('data-h') as Handle | null
@@ -361,6 +386,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     setDoc(next)
   }
   const onUp = (e: React.PointerEvent) => {
+    // Lifting the fingers of a pinch is not a tap.
+    if (pinchLive.current || Date.now() - pinchEnd.current < 350) { drag.current = null; return }
     const d = drag.current
     if (!d || d.pointer !== e.pointerId) {
       if ((e.target as HTMLElement).closest?.('[data-ctx]')) return
@@ -802,7 +829,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           <div className="cv__pb">{panel}</div>
         </section>
 
-        <div ref={wrap} className="cv__stage" onPointerDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
+        <div ref={wrap} className="cv__stage" onPointerDown={(e) => { if (e.target === e.currentTarget) select(null) }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           <div ref={frame} className={cx('cv__frame', sel && 'has-sel')} style={{ width: fw, height: (fw * H) / W }} dir="ltr" tabIndex={0}
             aria-label="הפלייר. לחיצה בוחרת שכבה, גרירה מזיזה, הידיות משנות גודל ומסובבות, חיצים מזיזים, Delete מסיר"
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; setGuides({ x: [], y: [] }); setMarq(null) }}
@@ -850,6 +877,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             </div>
           )}
         </div>
+        {!wide && zoom !== 1 && <button type="button" className="cv__fit" onClick={() => zoomBy(0)}><Maximize aria-hidden="true" /> {Math.round(zoom * 100)}% · חזרה לגודל המסך</button>}
         {wide && (
           <div className="cv__zoom" role="group" aria-label="זום">
             <button type="button" aria-label="הקטנה" title="הקטנה (Ctrl -)" disabled={zoom <= 0.5} onClick={() => zoomBy(0.8)}><ZoomOut /></button>
