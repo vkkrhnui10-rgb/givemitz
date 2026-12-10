@@ -6,7 +6,7 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import { UPGRADE_PRICE, planById } from '../config/plans'
-import { UnavailableError } from './contracts'
+import { RejectedError, UnavailableError } from './contracts'
 import type { Account, CampaignInput, GiveMitzApi, InviteRow, ParticipantRow, PublicView, ResultsView } from './contracts'
 import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
@@ -197,6 +197,7 @@ export const demoAdapter: GiveMitzApi = {
       if (state === 'active' && credit) {
         // Owner's rule (Dec 10): activating after the 30-day window still works, but the days count from the window's end.
         const p = planById(credit.plan), a = new Date(), hours = p.hours ?? 720
+        if (a.getTime() >= Date.parse(credit.activateBy) + 30 * 864e5) throw new RejectedError('PAID_WINDOW_CLOSED')
         const from = Math.min(a.getTime(), Date.parse(credit.activateBy))
         c.entitlement = { plan: credit.plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: a.toISOString(), expiresAt: new Date(from + hours * 36e5).toISOString() }
       } else if (state === 'active' && !c.entitlement.activatedAt) {

@@ -22,3 +22,16 @@ describe('buyer details for the receipt', () => {
     expect(() => cleanBuyer({ name: 'דנה', phone: 'abc12345678' })).toThrow()
   })
 })
+
+import { creditState, lateEndOf } from '../src/pages/dashboard/ctx'
+describe('paid purchase waiting for activation (owner rule, Dec 10)', () => {
+  const by = '2027-01-09T22:00:00.000Z', t = Date.parse(by)
+  const c = { entitlement: { plan: 'free', maxParticipants: 10, hours: 72, paidPending: { orderId: 'x', plan: 'regular', activateBy: by } } } as any
+  it('is open until the window ends, then late for 30 days, then closed', () => {
+    expect(creditState(c, t - 1)).toBe('open')
+    expect(creditState(c, t + 1)).toBe('late')
+    expect(creditState(c, t + 30 * 864e5 - 1)).toBe('late')
+    expect(creditState(c, t + 30 * 864e5)).toBe('closed')
+    expect(lateEndOf(by)).toBe('2027-02-08T22:00:00.000Z')
+  })
+})

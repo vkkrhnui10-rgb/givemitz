@@ -36,7 +36,8 @@
    - `get-admin-campaign` מחזיר `paid_credit: { order_id, plan_code, activate_by }` להזמנה ה־VERIFIED הוותיקה שלא הופעלה, ו־`null` כשאין.
    - `gm_grow_order_status` מחזיר גם `activate_by`.
    - הפרונט קורא את השדות האלה רק כשהם קיימים, אז הוא עובד גם מול השרת הנוכחי.
-5. **הוחלט (הלל, 10.12): אחרי סוף החלון עדיין מפעילים.** הזיכוי לא פג. הפעלה אחרי `activate_by` עובדת, ו־`entitlement_deadline_at = activate_by + 30 days`. לפני כן: `now + 30 days`. לא צריך תזמון בשרת. אם `activate_by + 30 days` כבר עבר, השרת מחזיר 23514 והפרונט מציג הודעה.
+5. **הוחלט (הלל, 10.12): אחרי סוף החלון עדיין מפעילים.** הפעלה אחרי `activate_by` עובדת עד `verified_at + 60 days`, ו־`entitlement_deadline_at = activate_by + 30 days`. לפני `activate_by` הסיום הוא `now + 30 days`. אחרי 60 יום השרת מסרב (ב־R51: 400 INVALID_INPUT), והפרונט מציג "חלון ההפעלה נסגר". לא צריך תזמון בשרת.
+   - הענף הראשי (R50 ו־R51 על claude/r48-personal-goal-double-hour) מממש את זה בשרת. R50 כבר על staging, ו־`grow-make-billing` שם בגרסה v5. R51 עוד לא.
 
 ## בדיקות
 `npx vitest run`: 89 בדיקות עוברות, כולל 8 חדשות לקופה ולחלון ההפעלה (בקשה חוזרת עם אותו מזהה, כתובת לא בטוחה, התנגשות, מצב מהשרת) ובדיקות נגישות אוטומטיות (axe) לדפים החדשים.

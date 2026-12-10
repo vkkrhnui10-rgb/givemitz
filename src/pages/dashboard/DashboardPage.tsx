@@ -13,7 +13,7 @@ import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScre
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
-import { Ctx, fmtDate, hoursLeft, isExample } from './ctx'
+import { Ctx, creditState, fmtDate, hoursLeft, isExample, lateEndOf } from './ctx'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
 import { TasksTab } from './tabs/Tasks'
@@ -57,6 +57,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const [shareOpen, setShareOpen] = useState(false)
   const [shareG, setShareG] = useState('')
   const [confirmGo, setConfirmGo] = useState(false)
+  const [shownAt] = useState(() => Date.now())
   const [busy, setBusy] = useState(false)
   const [tour, setTour] = useState(false)
 
@@ -91,10 +92,10 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const max = c.entitlement.maxParticipants
   const credit = c.entitlement.paidPending
   const goPlan = credit ? planById(credit.plan) : null
-  // Owner's rule (Dec 10): after the window the purchase still activates, with its 30 days counted from the window's end.
-  const [shownAt] = useState(() => Date.now())
-  const late = !!credit && Date.parse(credit.activateBy) < shownAt
-  const lateEnd = credit ? new Date(Date.parse(credit.activateBy) + 30 * 864e5).toISOString() : undefined
+  // Owner's rule (Dec 10): after the window the purchase still activates for 30 more days, ending at the window's end + 30 days.
+  const cs = creditState(c, shownAt)
+  const late = cs === 'late'
+  const lateEnd = credit ? lateEndOf(credit.activateBy) : undefined
   const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active')); toast('הקמפיין פעיל! 🎉') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false); setConfirmGo(false) } }
 
   return (
@@ -154,7 +155,9 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
           <div className="dsh__banners">
             {isExample(c) && <Banner tone="demo">זה קמפיין לדוגמה. חלק מהמספרים והפעילות בדף הציבורי הם להמחשה בלבד, ומסומנים ככאלה.</Banner>}
-            {credit && (late
+            {credit && (cs === 'closed'
+              ? <Banner tone="danger" action={<Btn size="sm" variant="dark" href="https://wa.me/972527926282">כתבו לנו</Btn>}><b>חבילת {planById(credit.plan).name} כבר לא ניתנת להפעלה.</b> התקופה שלה הסתיימה ב־<span className="num">{fmtDate(lateEnd)}</span>, בלי שהקמפיין הופעל.</Banner>
+              : late
               ? <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלה</Btn>}><b>חבילת {planById(credit.plan).name} שולמה, וחלון ההפעלה הסתיים.</b> אפשר עדיין להפעיל, והחבילה פעילה עד <span className="num">{fmtDate(lateEnd)}</span>.</Banner>
               : <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלה</Btn>}><b>חבילת {planById(credit.plan).name} שולמה.</b> אפשר להפעיל עד <span className="num">{fmtDate(credit.activateBy)}</span>. 30 ימי הפעילות מתחילים רק מההפעלה.</Banner>)}
             {c.state === 'ready' && !credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלת הקמפיין</Btn>}><b>הקמפיין מוכן.</b> הזכאות ({planById(c.entitlement.plan).name}) מתחילה לרוץ רק מרגע ההפעלה.</Banner>}
