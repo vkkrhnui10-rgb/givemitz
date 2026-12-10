@@ -152,14 +152,15 @@ function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']
  * right away; when nothing new arrives for a while, recent events are replayed slowly.
  */
 type PopItem = { key: number; f: Snapshot['feed'][number]; fresh: boolean; leaving?: boolean }
-const POP_MAX = 3, POP_TTL = 9500, POP_GAP = 4000
+// Calm rhythm: a short burst of up to 4 cards that arrive together, leave one by one, then a long quiet pause.
+const POP_MAX = 4, POP_STAGGER = 450, POP_HOLD = 6500, POP_EXIT = 700, POP_REST = 30000, POP_FIRST = 2200
 
-/** Social-proof stack on the right: up to 3 at once, newest at the bottom, each fades out after a while. */
+/** Social-proof cards on the right edge: bursts of up to 4, then a long rest, so the page feels alive without nagging. */
 function LivePops({ latest, recent, example }: { latest: Snapshot['feed'][number] | null; recent: Snapshot['feed']; example: boolean }) {
   const [items, setItems] = useState<PopItem[]>([])
   const [off, setOff] = useState(() => { try { return sessionStorage.getItem('givemitz:pops') === 'off' } catch { return false } })
   const seq = useRef(0)
-  const lastLive = useRef(0)
+  const lastShown = useRef(0)
   const timers = useRef<Set<number>>(new Set())
   const later = (fn: () => void, ms: number) => { const t = window.setTimeout(() => { timers.current.delete(t); fn() }, ms); timers.current.add(t) }
   const list = recent.slice(0, 12)
@@ -168,7 +169,7 @@ function LivePops({ latest, recent, example }: { latest: Snapshot['feed'][number
     setItems((xs) => xs.map((x) => (x.key === key ? { ...x, leaving: true } : x)))
     later(() => setItems((xs) => xs.filter((x) => x.key !== key)), 340)
   }
-  const add = (f: PopItem['f'], fresh: boolean) => {
+  const add = (f: PopItem['f'], fresh: boolean, ttl = POP_HOLD) => {
     if (document.hidden) return
     const key = ++seq.current
     setItems((xs) => {
@@ -179,28 +180,34 @@ function LivePops({ latest, recent, example }: { latest: Snapshot['feed'][number
       out.forEach((k) => later(() => setItems((ys) => ys.filter((y) => y.key !== k)), 340))
       return [...xs.map((x) => (out.includes(x.key) ? { ...x, leaving: true } : x)), { key, f, fresh }]
     })
-    later(() => drop(key), fresh ? POP_TTL + 2000 : POP_TTL)
+    later(() => drop(key), ttl)
   }
 
   useEffect(() => {
+    // A real new event shows right away, but only when nothing is on screen and nothing popped in the last 10 s.
     if (off || !latest) return
-    lastLive.current = Date.now()
+    if (Date.now() - lastShown.current < 10_000) return
+    lastShown.current = Date.now()
     add(latest, true)
   }, [latest, off]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (off || list.length === 0) return
     let n = 0
-    const warm = Math.min(POP_MAX, list.length)
-    // warm-up: the three most recent appear one after another, newest last
-    for (let i = 0; i < warm; i++) later(() => add(list[warm - 1 - i], false), 1100 + i * 1300)
-    n = warm
-    const t = window.setInterval(() => {
-      if (document.hidden || Date.now() - lastLive.current < POP_GAP) return
-      add(list[n % list.length], false); n++
-    }, POP_GAP)
+    const burst = () => {
+      if (document.hidden) { later(burst, 5000); return }
+      const k = Math.min(POP_MAX, list.length)
+      lastShown.current = Date.now()
+      for (let i = 0; i < k; i++) {
+        const f = list[(n + i) % list.length]
+        later(() => add(f, false, k * POP_STAGGER + POP_HOLD + i * POP_EXIT - i * POP_STAGGER), i * POP_STAGGER)
+      }
+      n += k
+      later(burst, k * POP_STAGGER + POP_HOLD + k * POP_EXIT + POP_REST)
+    }
+    later(burst, POP_FIRST)
     const all = timers.current
-    return () => { window.clearInterval(t); all.forEach((x) => window.clearTimeout(x)); all.clear() }
+    return () => { all.forEach((x) => window.clearTimeout(x)); all.clear() }
   }, [off, list.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (off || items.length === 0) return null
@@ -213,7 +220,6 @@ function LivePops({ latest, recent, example }: { latest: Snapshot['feed'][number
             <span className="pop__t">
               <b>{f.name}{example ? <i className="pop__tag">לדוגמה</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
               <span className="pop__task">{f.task}</span>
-              <small>{ago(f.at)}</small>
             </span>
             <em className="num">+{f.points}</em>
             <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={12} /></button>
