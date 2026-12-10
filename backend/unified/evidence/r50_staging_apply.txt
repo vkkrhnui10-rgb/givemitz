@@ -23,3 +23,11 @@ reading and the order-state allow list, besides the R50 settle call. Read back a
 
 Not done: no HTTP calls to the function and no payment test (this session has no network path to *.supabase.co,
 and payments stay sandbox-only). No data written. R51 (late activation) is a separate candidate, not applied.
+
+R51 on givemitz-staging, 2026-12-10 22:17 UTC, on the owner's yes ("להחיל", 22:16 UTC).
+Before: gm_apply_verified_order 37f11898af481da5a35f41e83da3bd40 (guard matched), R50 present.
+Applied: migration r51_late_paid_activation_candidate (file sha256 c5fa3552697ddfb43a1dc07d31d83b8eb9569cf5fad7119d27f75ba911ab7a40),
+recorded as 20261210221731.
+Read-back: gm_apply_verified_order 68df53beb1e46c487cc2eb8e4a431894 (identical to local PG16 with R51),
+gm_settle_verified_order unchanged c32acf43c8dd93c855ddbc7e665674f2; EXECUTE anon false, authenticated false, service_role true.
+No data written; no edge change needed (campaign-api maps 23514 to 400).
