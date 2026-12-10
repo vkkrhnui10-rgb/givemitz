@@ -17,6 +17,7 @@ import { ForbiddenError, NetworkError, RejectedError, UnavailableError, Uncertai
 import * as creds from './credentials'
 import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
+import { createLiveBilling } from './billing'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -97,6 +98,11 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw kind === 'write' ? new UncertainError('OFFLINE') : new NetworkError()
     try { return await fn() } catch (e) { throw mapError(e, kind) }
   }
+  const billing = createLiveBilling({
+    cfg, fetchImpl, tab, local,
+    readToken: async () => (await deps.session.read())?.accessToken ?? null,
+    ownerPrices: async (id) => (await scopeFor(id)).api.ownerPrices(),
+  })
   const needUuid = (id: string) => { if (!UUID.test(id)) throw new RejectedError('INVALID_ID') }
 
   // One owner load per campaign at a time: parallel callers (dashboard + queue mapping) share it instead of re-reading.
@@ -165,7 +171,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   const api: GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } = {
     mode: 'live',
     signUpFirst: true,
-    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
+    capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null
       if (account && account.key !== key) { runtime.resetAccount(); account = null; campaignScope = null; ownerCache.clear() }
@@ -633,7 +639,11 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return res.public_url
       }),
     },
-    billing: { async checkout() { throw new UnavailableError('CHECKOUT_NOT_ACCEPTED') } },
+    billing: {
+      checkout: (campaignId, plan, opts) => run('write', () => billing.checkout(campaignId, plan, opts)),
+      quote: (campaignId) => run('read', () => billing.quote(campaignId)),
+      status: (orderId) => run('read', () => billing.status(orderId)),
+    },
   }
   return api
 }

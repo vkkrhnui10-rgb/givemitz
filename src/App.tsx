@@ -14,6 +14,10 @@ const CampaignsPage = lazy(() => import('./pages/misc/CampaignsPage').then((m) =
 const ScreenPage = lazy(() => import('./pages/screen/ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const ControlPage = lazy(() => import('./pages/control/ControlPage').then((m) => ({ default: m.ControlPage })))
 const StaffPage = lazy(() => import('./pages/misc/StaffPage').then((m) => ({ default: m.StaffPage })))
+const PayReturnPage = lazy(() => import('./pages/misc/PayReturnPage').then((m) => ({ default: m.PayReturnPage })))
+const PricingPage = lazy(() => import('./pages/launch/PricingPage').then((m) => ({ default: m.PricingPage })))
+const LegalPage = lazy(() => import('./pages/launch/LegalPage').then((m) => ({ default: m.LegalPage })))
+const SchoolsPage = lazy(() => import('./pages/launch/SchoolsPage').then((m) => ({ default: m.SchoolsPage })))
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
 
 export default function App() {
@@ -35,6 +39,10 @@ export default function App() {
         {r.name === 'staff' && <StaffPage key={r.id} id={r.id} />}
         {r.name === 'screen' && <ScreenPage key={r.slug} slug={r.slug} />}
         {r.name === 'control' && <ControlPage />}
+        {r.name === 'pay' && <PayReturnPage key={r.orderId ?? ''} orderId={r.orderId} />}
+        {r.name === 'pricing' && <PricingPage />}
+        {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} />}
+        {r.name === 'schools' && <SchoolsPage />}
       </Suspense>
     </ToastProvider>
   )

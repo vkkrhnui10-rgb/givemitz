@@ -33,3 +33,10 @@ button.plan:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px
 @media (max-width: 900px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .plans:not(.plans--compact) { grid-template-columns: 1fr; } .plans--compact .plan__price .num { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { .bill__spin { animation-duration: 3s; } .bill__ok, .bill__bad { animation: none; } }
+.plan__was { margin-inline-end: 4px; font-size: 15px; color: var(--muted); text-decoration-thickness: 1.5px; }
+.bill__note { margin: 0; font-size: 14.5px; color: var(--text-2); line-height: 1.55; }
+.bill__sum { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: var(--r); background: var(--paper); font-size: 15px; color: var(--text-2); }
+.bill__sum b { font-family: var(--font-num); font-size: 24px; font-weight: var(--fw-head); color: var(--ink); white-space: nowrap; }
+.bill__agree { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; line-height: 1.5; color: var(--text-2); }
+.bill__agree input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--ink); }
+.bill__agree a { color: var(--spark-ink); font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 3px; }

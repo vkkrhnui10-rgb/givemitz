@@ -15,6 +15,12 @@ export type Route =
   | { name: 'staff'; id: string }
   | { name: 'screen'; slug: string }
   | { name: 'control' }
+  | { name: 'pay'; orderId?: string }
+  | { name: 'pricing' }
+  | { name: 'terms' }
+  | { name: 'privacy' }
+  | { name: 'accessibility' }
+  | { name: 'schools' }
   | { name: 'notfound' }
 
 export function parse(hash: string): Route {
@@ -32,6 +38,12 @@ export function parse(hash: string): Route {
     case 'control': return { name: 'control' }
     case 'team': return b ? { name: 'team', token: b } : { name: 'notfound' }
     case 'staff': return b ? { name: 'staff', id: b } : { name: 'notfound' }
+    case 'pay': return { name: 'pay', orderId: b || undefined }
+    case 'pricing': return { name: 'pricing' }
+    case 'terms': return { name: 'terms' }
+    case 'privacy': return { name: 'privacy' }
+    case 'accessibility': return { name: 'accessibility' }
+    case 'schools': return { name: 'schools' }
     default: return { name: 'notfound' }
   }
 }

@@ -1,0 +1,110 @@
+import { Check, CreditCard, Lock, Plus, RefreshCw, Sparkles } from 'lucide-react'
+import { Button } from '../../components/ui/Button'
+import { PLANS, UPGRADE_PRICE, hoursLabel, priceLabel } from '../../config/plans'
+import { brand } from '../../config/brand'
+import { Pricing } from '../home/Pricing'
+import { LaunchShell } from './LaunchShell'
+
+const WA = 'https://wa.me/972527926282'
+
+/** Everything every plan includes: the plans differ only in how many people and for how long. */
+const included = ['כל סוגי המשימות, וגם משימות משלכם', 'דף קמפיין מעוצב עם קישור ו־QR', 'קבוצות, תחרות ויעד משותף', 'אישור דיווחים לפני שהנקודות נספרות', 'מסך גדול לאירוע', 'מנהלים שותפים ומדריך לכל קבוצה', 'ייצוא משתתפים לאקסל', 'הסתרת שמות או הצגת ראשי תיבות']
+
+const steps = [
+  { i: Sparkles, t: 'מתחילים בחינם', d: 'פותחים קמפיין, בונים משימות וקבוצות, ומנסים עם עד 10 משתתפים ל־72 שעות.' },
+  { i: CreditCard, t: 'בוחרים מסלול כשגדלים', d: 'מהדשבורד בוחרים מסלול ועוברים לעמוד התשלום המאובטח של חברת הסליקה.' },
+  { i: RefreshCw, t: 'ממשיכים בלי לעצור', d: 'כשהתשלום מאושר החבילה נפתחת לבד. הקישור, המשתתפים והנקודות נשארים.' },
+]
+
+const faqs: [string, string][] = [
+  ['זה מנוי?', 'לא. כל תשלום הוא לקמפיין אחד ולתקופה אחת. אין חיוב חודשי ואין חידוש אוטומטי.'],
+  ['מתי מתחילה התקופה?', 'במסלול החינמי, כשמפעילים את הקמפיין. במסלול בתשלום, ברגע שהתשלום מאושר. אם עוד לא רוצים להתחיל, פשוט משלמים כשמוכנים.'],
+  ['מה קורה כשמגיעים למגבלת המשתתפים?', 'מי שכבר הצטרף ממשיך כרגיל. משתתפים חדשים יוכלו להצטרף אחרי שדרוג למסלול גדול יותר.'],
+  ['אפשר לשדרג באמצע?', `כן. ממסלול רגיל למורחב משלמים רק את ההפרש (₪${UPGRADE_PRICE}), ותאריך הסיום לא משתנה.`],
+  ['ומה אם רוצים עוד זמן?', 'רוכשים תקופה נוספת. אם התקופה עוד פעילה, 30 הימים החדשים מתווספים לסוף שלה ולא הולכים לאיבוד.'],
+  ['איך משלמים?', 'בכרטיס אשראי, בעמוד המאובטח של חברת הסליקה Grow. אנחנו לא רואים ולא שומרים את פרטי הכרטיס. הקבלה נשלחת מחברת הסליקה.'],
+  ['יש מחיר לרשת או לתנועה ארצית?', 'כן. במסלול הארגוני בונים יחד חבילה לכמה קמפיינים ולמספר משתתפים גדול. דברו איתנו.'],
+]
+
+export function PricingPage() {
+  return (
+    <LaunchShell title="מסלולים ומחירים · GiveMitz">
+      <Pricing />
+
+      <section className="brsec" aria-labelledby="lp-inc">
+        <div className="container lpinc">
+          <div>
+            <h2 id="lp-inc" className="h2 rv">כל היכולות<b>בכל המסלולים.</b></h2>
+            <p className="lead rv" style={{ ['--i' as string]: 1 }}>ההבדל בין המסלולים הוא רק כמה אנשים משתתפים ולכמה זמן. אף כלי לא נעול מאחורי מחיר.</p>
+          </div>
+          <ul className="lpinc__list rv" style={{ ['--i' as string]: 1 }}>
+            {included.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section className="brsec" aria-labelledby="lp-tbl">
+        <div className="container">
+          <h2 id="lp-tbl" className="h2 rv">המסלולים<b>זה לצד זה.</b></h2>
+          <div className="lptbl rv" style={{ ['--i' as string]: 1 }} role="region" aria-label="השוואת מסלולים" tabIndex={0}>
+            <table>
+              <thead><tr><th scope="col"><span className="sr-only">מסלול</span></th>{PLANS.map((p) => <th key={p.id} scope="col" className={p.id === 'regular' ? 'is-hot' : undefined}>{p.name}</th>)}</tr></thead>
+              <tbody>
+                <tr><th scope="row">מחיר לקמפיין</th>{PLANS.map((p) => <td key={p.id} className="num">{priceLabel(p)}</td>)}</tr>
+                <tr><th scope="row">משתתפים</th>{PLANS.map((p) => <td key={p.id}>{p.participants ? <>עד <span className="num">{p.participants}</span></> : 'לפי צורך'}</td>)}</tr>
+                <tr><th scope="row">משך</th>{PLANS.map((p) => <td key={p.id}>{hoursLabel(p.hours)}</td>)}</tr>
+                <tr><th scope="row">חידוש אוטומטי</th>{PLANS.map((p) => <td key={p.id}>אין</td>)}</tr>
+                <tr><th scope="row">שדרוג באמצע</th>{PLANS.map((p) => <td key={p.id}>{p.id === 'free' ? 'לכל מסלול' : p.id === 'regular' ? <>למורחבת, <span className="num">₪{UPGRADE_PRICE}</span></> : p.id === 'extended' ? '—' : 'בהתאמה'}</td>)}</tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="brsec" aria-labelledby="lp-how">
+        <div className="container">
+          <h2 id="lp-how" className="h2 rv">איך זה עובד<b>כשמשלמים.</b></h2>
+          <ol className="brsteps">
+            {steps.map((s, i) => (
+              <li key={s.t} className="brsteps__s rv" style={{ ['--i' as string]: i }}>
+                <s.i className="lpstep__ic" aria-hidden="true" />
+                <h3>{s.t}</h3>
+                <p>{s.d}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="lpsafe rv"><Lock aria-hidden="true" /> התשלום מתבצע אצל חברת הסליקה. פרטי האשראי לא עוברים דרכנו.</p>
+        </div>
+      </section>
+
+      <section className="faq" id="faq" aria-labelledby="faq-title">
+        <div className="container faq__grid">
+          <div className="faq__side"><h2 id="faq-title" className="h2 rv">שאלות<b>על תשלום.</b></h2></div>
+          <div className="faq__list rv" style={{ ['--i' as string]: 1 }}>
+            {faqs.map(([q, a], i) => (
+              <details key={q} className="faq__item" open={i === 0}>
+                <summary><span>{q}</span><span className="faq__pm" aria-hidden="true"><Plus /></span></summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="brfinal">
+        <div className="container">
+          <div className="brfinal__band rv">
+            <div>
+              <h2 className="brfinal__t">נסו קודם. תחליטו אחר כך.</h2>
+              <p>פותחים קמפיין בחינם, רואים איך האנשים שלכם מגיבים, ומשדרגים רק כשצריך יותר מקום.</p>
+            </div>
+            <div className="brfinal__act">
+              <Button href={brand.startHref} variant="dark" size="lg">פתחו קמפיין בחינם</Button>
+              <a className="brfinal__wa" href={WA} target="_blank" rel="noopener noreferrer">צריכים מסלול ארגוני? דברו איתנו בוואטסאפ</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </LaunchShell>
+  )
+}

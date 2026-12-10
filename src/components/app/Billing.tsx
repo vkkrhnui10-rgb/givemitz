@@ -1,15 +1,18 @@
 /* Plans, upgrade and purchase states. Card data is never collected here:
- * api.billing.checkout opens the provider's hosted page (demo adapter simulates it). */
-import { useState } from 'react'
-import { Check, CircleAlert, CreditCard, Loader2, PartyPopper } from 'lucide-react'
+ * api.billing.checkout returns the payment provider's hosted page (Grow); the demo adapter simulates it.
+ * Nothing is shown as paid until the server says the order is VERIFIED (see PayReturnPage). */
+import { useEffect, useState } from 'react'
+import { ArrowRight, Check, CircleAlert, CreditCard, Loader2, Lock, PartyPopper } from 'lucide-react'
 import type { Campaign, PlanId } from '../../domain/app'
-import { api } from '../../api'
+import { api, capsFor, type PriceQuote } from '../../api'
 import { errorText } from '../../lib/errors'
 import { PLANS, hoursLabel, planById, priceLabel } from '../../config/plans'
-import { Badge, Btn, Confetti, Modal } from '../ui/kit'
+import { Badge, Banner, Btn, Confetti, Field, Modal } from '../ui/kit'
 import './billing.css'
 
-export function PlanCards({ current, value, onPick, compact }: { current?: PlanId; value?: PlanId; onPick?: (id: PlanId) => void; compact?: boolean }) {
+const ils = (agorot: number) => `₪${(agorot / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 })}`
+
+export function PlanCards({ current, value, onPick, compact, prices }: { current?: PlanId; value?: PlanId; onPick?: (id: PlanId) => void; compact?: boolean; /** server prices for THIS campaign, in agorot (overrides the public list price) */ prices?: Partial<Record<PlanId, { amount: number; list: number }>> }) {
   return (
     <div className={`plans ${compact ? 'plans--compact' : ''}`}>
       {PLANS.map((p) => {
@@ -22,7 +25,10 @@ export function PlanCards({ current, value, onPick, compact }: { current?: PlanI
               <b>{p.name}</b>
               {isCur ? <Badge tone="ink">החבילה הנוכחית</Badge> : p.id === 'regular' ? <Badge tone="sun">הכי נבחרת</Badge> : null}
             </div>
-            <p className="plan__price"><span className="num">{priceLabel(p)}</span>{p.price ? <small>לקמפיין</small> : null}</p>
+            <p className="plan__price">
+              {prices?.[p.id] && prices[p.id]!.list > prices[p.id]!.amount && <s className="plan__was num">{ils(prices[p.id]!.list)}</s>}
+              <span className="num">{prices?.[p.id] ? ils(prices[p.id]!.amount) : priceLabel(p)}</span>{p.price ? <small>לקמפיין</small> : null}
+            </p>
             <p className="plan__blurb">{p.blurb}</p>
             {!compact && <ul className="plan__perks">{p.perks.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul>}
             {compact && <p className="plan__meta">{p.participants ? <>עד <span className="num">{p.participants}</span> משתתפים</> : 'לפי צורך'} · {hoursLabel(p.hours)}</p>}
@@ -34,57 +40,105 @@ export function PlanCards({ current, value, onPick, compact }: { current?: PlanI
   )
 }
 
-type Phase = 'pick' | 'paying' | 'ok' | 'failed'
+type Phase = 'pick' | 'details' | 'paying' | 'ok' | 'failed'
+const WA = 'https://wa.me/972527926282'
+const BUYER_KEY = 'gm:buyer:v1'
 
 /** Upgrade or buy another period for ONE campaign. Link and data never change. */
 export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boolean; onClose: () => void; c: Campaign; reason?: 'limit' | 'expiring' | 'expired' | 'upgrade'; onDone: (c: Campaign) => void }) {
   const cur = c.entitlement.plan
   const renew = reason === 'expired' || reason === 'expiring'
+  const live = !c.demo && api.mode === 'live'
+  const canPay = capsFor(c.id).checkout
   const [plan, setPlan] = useState<PlanId>(cur === 'free' ? 'regular' : cur)
   const [phase, setPhase] = useState<Phase>('pick')
   const [err, setErr] = useState('')
   const [simFail, setSimFail] = useState(false)
+  const [quotes, setQuotes] = useState<PriceQuote[] | null>(null)
+  const [quoteErr, setQuoteErr] = useState('')
+  const [buyer, setBuyer] = useState(() => { try { return JSON.parse(sessionStorage.getItem(BUYER_KEY) ?? 'null') ?? { name: '', phone: '' } } catch { return { name: '', phone: '' } } })
+  const [agree, setAgree] = useState(false)
   const p = planById(plan)
+  const [openedAt] = useState(() => Date.now())
 
-  const close = () => { if (phase === 'paying') return; setPhase('pick'); onClose() }
+  // Regular → extended while a paid period is running is priced by the server as an upgrade (difference only).
+  const running = c.state === 'active' && !!c.entitlement.activatedAt && (!c.entitlement.expiresAt || Date.parse(c.entitlement.expiresAt) > openedAt)
+  const upgrade = !renew && cur === 'regular' && plan === 'extended' && running
+  const q = quotes?.find((x) => x.code === (upgrade ? 'upgrade' : plan))
+  const amountLabel = q ? ils(q.amountAgorot) : priceLabel(p)
+  const prices = quotes ? Object.fromEntries(quotes.filter((x) => x.code !== 'upgrade').map((x) => [x.code, { amount: x.amountAgorot, list: x.listAgorot }])) : undefined
+
+  useEffect(() => {
+    if (!open || !live) return
+    let gone = false
+    api.billing.quote(c.id).then((r) => { if (!gone) setQuotes(r) }, (x) => { if (!gone) setQuoteErr(errorText(x)) })
+    return () => { gone = true }
+  }, [open, live, c.id])
+
+  const close = () => { if (phase === 'paying') return; setPhase('pick'); setErr(''); onClose() }
   const pay = async () => {
-    setPhase('paying')
+    setPhase('paying'); setErr('')
     try {
-      const r = await api.billing.checkout(c.id, plan, simFail ? 'failed' : 'success')
+      if (live) try { sessionStorage.setItem(BUYER_KEY, JSON.stringify(buyer)) } catch { /* ignore */ }
+      const r = await api.billing.checkout(c.id, plan, live ? { upgrade, buyer } : { outcome: simFail ? 'failed' : 'success' })
+      if (r.status === 'redirect') { window.location.assign(r.url); return }
+      if (r.status === 'paid') { window.location.hash = `#/pay/${r.orderId}`; return }
       if (r.status === 'success') { setPhase('ok'); const fresh = await api.campaigns.get(c.id); if (fresh) onDone(fresh) }
       else { setErr(r.reason); setPhase('failed') }
-    } catch (x) { setErr(errorText(x)); setPhase('failed') }
+    } catch (x) { setErr(errorText(x)); setPhase(live ? 'details' : 'failed') }
   }
 
-  const title = phase === 'ok' ? 'הקמפיין שודרג!' : phase === 'failed' ? 'התשלום לא עבר' : phase === 'paying' ? 'מעבירים לתשלום מאובטח…' : renew ? 'רכישת תקופה נוספת' : reason === 'limit' ? 'הגעתם למגבלת המשתתפים' : 'שדרוג הקמפיין'
+  const title = phase === 'ok' ? 'הקמפיין שודרג!' : phase === 'failed' ? 'התשלום לא עבר' : phase === 'paying' ? (live ? 'מעבירים לעמוד התשלום…' : 'מעבירים לתשלום מאובטח…') : phase === 'details' ? 'פרטים לקבלה' : renew ? 'רכישת תקופה נוספת' : reason === 'limit' ? 'הגעתם למגבלת המשתתפים' : 'שדרוג הקמפיין'
   const sub = phase === 'pick'
     ? reason === 'limit' ? 'כל מי שכבר הצטרף ממשיך כרגיל. כדי לקבל משתתפים חדשים, בחרו חבילה גדולה יותר.'
       : reason === 'expired' ? 'הקמפיין בתצוגת תוצאות. רכישה מחזירה אותו לפעילות, עם אותו קישור ואותם נתונים.'
         : reason === 'expiring' ? 'הזכאות מסתיימת בקרוב. אפשר להאריך עכשיו, בלי לעצור את הקמפיין.'
           : 'הקישור, המשתתפים והנקודות נשמרים בדיוק כמו שהם.'
-    : undefined
+    : phase === 'details' ? 'חברת הסליקה צריכה שם וטלפון כדי להפיק קבלה. את פרטי האשראי ממלאים רק בעמוד שלה.'
+      : undefined
+
+  const pickFoot = !live || canPay
+    ? <><Btn variant="ghost" onClick={close}>אחר כך</Btn><Btn variant="dark" onClick={() => (live ? setPhase('details') : pay())} disabled={plan === 'org' || plan === 'free' || (live && !q)}>{live ? <>המשך <span className="num">{amountLabel}</span></> : <><CreditCard /> לתשלום {amountLabel}</>}</Btn></>
+    : <><Btn variant="ghost" onClick={close}>סגירה</Btn><Btn variant="dark" href={WA}>דברו איתנו על שדרוג</Btn></>
 
   return (
-    <Modal open={open} onClose={close} title={title} sub={sub} width={phase === 'pick' ? 760 : 460}
-      foot={phase === 'pick' ? (
-        <>
-          <Btn variant="ghost" onClick={close}>אחר כך</Btn>
-          <Btn variant="dark" onClick={pay} disabled={plan === 'org' || plan === 'free'}><CreditCard /> לתשלום {priceLabel(p)}</Btn>
-        </>
-      ) : phase === 'ok' ? <Btn variant="dark" onClick={close}>מעולה, חזרה לקמפיין</Btn>
-        : phase === 'failed' ? <><Btn variant="ghost" onClick={close}>ביטול</Btn><Btn variant="dark" onClick={() => setPhase('pick')}>לנסות שוב</Btn></> : undefined}>
+    <Modal open={open} onClose={close} title={title} sub={sub} width={phase === 'pick' ? 760 : 480}
+      foot={phase === 'pick' ? pickFoot
+        : phase === 'details' ? (
+          <>
+            <Btn variant="ghost" onClick={() => { setErr(''); setPhase('pick') }}><ArrowRight /> חזרה</Btn>
+            <Btn variant="dark" type="submit" form="bill-buyer" disabled={!agree}><Lock /> לתשלום מאובטח <span className="num">{amountLabel}</span></Btn>
+          </>
+        ) : phase === 'ok' ? <Btn variant="dark" onClick={close}>מעולה, חזרה לקמפיין</Btn>
+          : phase === 'failed' ? <><Btn variant="ghost" onClick={close}>ביטול</Btn><Btn variant="dark" onClick={() => setPhase('pick')}>לנסות שוב</Btn></> : undefined}>
       {phase === 'pick' && (
         <div className="ui-stack">
-          <PlanCards compact current={renew ? undefined : cur} value={plan} onPick={(id) => id !== 'free' && setPlan(id)} />
+          {live && !canPay && <Banner tone="info">התשלום המקוון עוד לא פתוח. בינתיים משדרגים דרכנו בוואטסאפ, והקישור והנתונים של הקמפיין נשארים כמו שהם.</Banner>}
+          {quoteErr && <Banner tone="danger">{quoteErr}</Banner>}
+          <PlanCards compact current={renew ? undefined : cur} value={plan} prices={prices} onPick={(id) => id !== 'free' && setPlan(id)} />
+          {upgrade && q && <p className="bill__note">משדרגים באמצע תקופה, אז משלמים רק את ההפרש: <b className="num">{ils(q.amountAgorot)}</b>. סיום התקופה לא משתנה.</p>}
+          {q && q.discountPercent > 0 && <p className="bill__note">יש לקמפיין הזה הנחה של <b className="num">{q.discountPercent}%</b>. המחיר שמופיע כבר כולל אותה.</p>}
           <ul className="bill__facts">
             <li><Check /> תשלום חד־פעמי לקמפיין הזה בלבד. בלי חידוש אוטומטי.</li>
-            <li><Check /> {c.entitlement.activatedAt ? 'התקופה מתחילה עכשיו.' : 'התקופה מתחילה רק כשמפעילים את הקמפיין.'} אפשר להפעיל לחלק מהזמן.</li>
-            <li><Check /> התשלום מתבצע בעמוד מאובטח של חברת הסליקה.</li>
+            <li><Check /> {c.entitlement.activatedAt ? 'התקופה מתחילה עכשיו.' : 'התקופה מתחילה כשהתשלום מאושר.'}</li>
+            <li><Check /> התשלום מתבצע בעמוד מאובטח של חברת הסליקה. אנחנו לא רואים את פרטי האשראי.</li>
           </ul>
           {c.demo && <label className="bill__sim"><input type="checkbox" checked={simFail} onChange={(e) => setSimFail(e.target.checked)} /> הדגמה: לדמות תשלום שנכשל</label>}
         </div>
       )}
-      {phase === 'paying' && <div className="bill__state"><Loader2 className="bill__spin" aria-hidden="true" /><p>לא לסגור את החלון. זה לוקח כמה שניות.</p></div>}
+      {phase === 'details' && (
+        <form id="bill-buyer" className="ui-stack" onSubmit={(e) => { e.preventDefault(); if (agree) pay() }}>
+          <div className="bill__sum">
+            <span>{upgrade ? `שדרוג למסלול ${p.name}` : `מסלול ${p.name}`} · {c.name}</span>
+            <b className="num">{amountLabel}</b>
+          </div>
+          <Field label="שם מלא לקבלה">{(id, d) => <input id={id} aria-describedby={d} className="ui-input" required maxLength={100} autoComplete="name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />}</Field>
+          <Field label="טלפון נייד" hint="לשם תישלח הקבלה, אם חברת הסליקה שולחת ב־SMS.">{(id, d) => <input id={id} aria-describedby={d} className="ui-input ui-input--ltr" required inputMode="tel" autoComplete="tel" dir="ltr" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} />}</Field>
+          <label className="bill__agree"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /> <span>קראתי ואני מסכים/ה ל<a href="#/terms" target="_blank" rel="noopener">תנאי השימוש</a> ול<a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</span></label>
+          {err && <Banner tone="danger">{err}</Banner>}
+        </form>
+      )}
+      {phase === 'paying' && <div className="bill__state"><Loader2 className="bill__spin" aria-hidden="true" /><p>{live ? 'עוד רגע תעברו לעמוד התשלום של חברת הסליקה. אחרי התשלום תחזרו לכאן.' : 'לא לסגור את החלון. זה לוקח כמה שניות.'}</p></div>}
       {phase === 'ok' && (
         <div className="bill__state">
           <Confetti fire={1} />

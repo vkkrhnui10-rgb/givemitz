@@ -12,7 +12,7 @@ const DEMO_ID = 'demo'
 type Live = GiveMitzApi
 
 /** Same facts the live adapter reports, known synchronously from the deployment config. */
-export const liveCapabilities = (cfg: LiveConfig): GiveMitzApi['capabilities'] => ({ enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: false, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true })
+export const liveCapabilities = (cfg: LiveConfig): GiveMitzApi['capabilities'] => ({ enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true })
 
 function routed(cfg: LiveConfig): GiveMitzApi {
   const ready: Promise<Live> = import('./live/boot').then((m) => m.boot(cfg))
@@ -86,7 +86,11 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       saveDiscount: async (id, v) => (await ready).control.saveDiscount(id, v),
     },
     results: { preview: async (cid) => (await pick(cid)).results.preview(cid), approve: async (cid, v) => (await pick(cid)).results.approve(cid, v) },
-    billing: { checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o) },
+    billing: {
+      checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
+      quote: async (cid) => (await pick(cid)).billing.quote(cid),
+      status: async (id) => (await ready).billing.status(id),
+    },
   }
 }
 

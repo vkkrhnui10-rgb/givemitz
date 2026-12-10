@@ -5,7 +5,7 @@
  * UI can be built against real states; the UI itself never computes them.
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
-import { planById } from '../config/plans'
+import { UPGRADE_PRICE, planById } from '../config/plans'
 import { UnavailableError } from './contracts'
 import type { Account, CampaignInput, GiveMitzApi, InviteRow, ParticipantRow, PublicView, ResultsView } from './contracts'
 import { NetworkError } from './contracts'
@@ -248,9 +248,15 @@ export const demoAdapter: GiveMitzApi = {
     },
   },
   billing: {
-    async checkout(campaignId, plan: PlanId, outcome = 'success') {
+    async quote() {
+      // Demo prices come from the build config (same numbers the public pricing shows). Never charged.
+      const q = (code: 'regular' | 'extended' | 'upgrade', ils: number) => ({ code, listAgorot: ils * 100, discountPercent: 0, amountAgorot: ils * 100 })
+      return [q('regular', planById('regular').price ?? 0), q('extended', planById('extended').price ?? 0), q('upgrade', UPGRADE_PRICE)]
+    },
+    async status() { throw new UnavailableError('PAY_LIVE_ONLY') },
+    async checkout(campaignId, plan: PlanId, opts = {}) {
       await wait(1400)
-      if (outcome === 'failed') return { status: 'failed', reason: 'התשלום לא אושר על ידי חברת האשראי. לא חויבתם.' }
+      if (opts.outcome === 'failed') return { status: 'failed', reason: 'התשלום לא אושר על ידי חברת האשראי. לא חויבתם.' }
       const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!; const p = planById(plan)
       const hours = p.hours ?? 720
       const base = c.entitlement.activatedAt ? new Date() : null
