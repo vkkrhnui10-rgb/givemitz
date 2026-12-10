@@ -136,9 +136,12 @@ export const DEFAULT_LEVELS: Level[] = [
 ]
 export const LEVELS_MAX = 8
 /** Always returns a usable ladder: 2 to 8 ranks, sorted, strictly increasing, starting at 0, trimmed names. Falls back to the defaults. */
+/** Trim, drop markup/control characters (the server refuses them) and cut by code points, never inside an emoji. */
+const clipChars = (v: unknown, n: number) => [...String(v ?? '').replace(/[<>\u0000-\u001f\u007f]/g, '').trim()].slice(0, n).join('').trim()
+
 export function normalizeLevels(input?: Level[] | null): Level[] {
   if (!Array.isArray(input) || input.length < 2) return DEFAULT_LEVELS
-  const rows = input.slice(0, LEVELS_MAX).map((l) => ({ at: Math.max(0, Math.min(1_000_000, Math.round(Number(l.at) || 0))), name: String(l.name ?? '').trim().slice(0, 16), icon: String(l.icon ?? '').trim().slice(0, 4) }))
+  const rows = input.slice(0, LEVELS_MAX).map((l) => ({ at: Math.max(0, Math.min(1_000_000, Math.round(Number(l.at) || 0))), name: clipChars(l.name, 16), icon: clipChars(l.icon, 4) }))
     .filter((l) => l.name).sort((a, b) => a.at - b.at)
   const out: Level[] = []
   for (const l of rows) if (!out.length || l.at > out[out.length - 1].at) out.push(l)

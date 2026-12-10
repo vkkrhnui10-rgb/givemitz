@@ -613,3 +613,30 @@ describe('owner-defined ranks', () => {
     expect(h.calls.length).toBe(before)
   })
 })
+
+describe('owner-defined ranks after R46', () => {
+  const ok = [{ name: 'מתחיל', icon: '🌱', at: 0 }, { name: 'אלוף', icon: '🏆', at: 100 }]
+  const base = (saved: any[], levels: unknown) => harness({
+    'get-admin-campaign': () => json({ campaign: record({ levels }) }),
+    'admin-mission-catalog': () => json(catalog),
+    'admin-set-levels': (b) => { saved.push(b); return json({ levels: b.levels ?? [], changed: true }) },
+  })
+  it('[] from the server = supported with default ranks; custom ranks are sent normalized', async () => {
+    const saved: any[] = []
+    const h = base(saved, [])
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    expect(c.levels).toEqual([])
+    await h.api.campaigns.update(CAMPAIGN, { levels: [] })
+    expect(saved).toHaveLength(0)
+    await h.api.campaigns.update(CAMPAIGN, { levels: [{ name: '  מתחיל<b>  ', icon: '🌱', at: 7 }, { name: 'אלוף', icon: '🏆', at: 100 }] })
+    expect(saved[0]).toMatchObject({ action: 'admin-set-levels', campaign_id: CAMPAIGN, levels: [{ name: 'מתחילb', icon: '🌱', at: 0 }, { name: 'אלוף', icon: '🏆', at: 100 }] })
+  })
+  it('turning custom ranks off sends null (back to the defaults)', async () => {
+    const saved: any[] = []
+    const h = base(saved, ok)
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    expect(c.levels).toEqual(ok)
+    await h.api.campaigns.update(CAMPAIGN, { levels: [] })
+    expect(saved[0]).toMatchObject({ action: 'admin-set-levels', levels: null })
+  })
+})

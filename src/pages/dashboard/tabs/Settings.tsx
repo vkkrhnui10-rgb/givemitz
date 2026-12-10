@@ -227,14 +227,14 @@ function GoogleCard({ d, set }: P) {
 function LevelsEditor({ d, set }: P) {
   const { c } = useDash()
   const live = !c.demo && !Array.isArray(c.levels)
-  const custom = !!d.levels
-  const rows: Level[] = d.levels ?? DEFAULT_LEVELS
+  const custom = !!d.levels?.length
+  const rows: Level[] = d.levels?.length ? d.levels : DEFAULT_LEVELS
   const upd = (i: number, p: Partial<Level>) => set({ levels: rows.map((r, k) => (k === i ? { ...r, ...p } : r)) })
   return (
     <div className="ui-stack lv">
       <div className="st2__row">
         <div><b>דרגות אישיות</b><small>{live ? 'מחכה לעדכון שרת, עוד לא אפשר לשנות' : custom ? 'הדרגות שלכם מופיעות לכל משתתף, ליד הנקודות שלו' : 'ברירת המחדל: מתחיל, ארד, כסף, זהב, יהלום'}</small></div>
-        <Toggle checked={custom} disabled={live} label="דרגות מותאמות אישית" onChange={(v) => set({ levels: v ? DEFAULT_LEVELS.map((l) => ({ ...l })) : undefined })} />
+        <Toggle checked={custom} disabled={live} label="דרגות מותאמות אישית" onChange={(v) => set({ levels: v ? DEFAULT_LEVELS.map((l) => ({ ...l })) : [] })} />
       </div>
       {custom && (
         <>

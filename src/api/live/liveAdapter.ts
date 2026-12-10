@@ -10,7 +10,7 @@ import { createReportTransport } from 'gm/integration/report-batch-client.mjs'
 import { prepareCampaignMedia, uploadCampaignMedia } from 'gm/integration/campaign-media-client.mjs'
 import type { LiveConfig } from '../../config/live'
 import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Task } from '../../domain/app'
-import { COLORS } from '../../domain/app'
+import { COLORS, normalizeLevels, type Level } from '../../domain/app'
 import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, StaffRole } from '../contracts'
 import { ROLE_PERMS } from '../../domain/team'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
@@ -253,7 +253,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if (k === 'startsAt') { if (String(v).slice(0, 10) !== String(c.startsAt).slice(0, 10)) { const day = String(v).slice(0, 10); p.start_mode = day <= new Date().toISOString().slice(0, 10) ? 'now' : day } continue }
           if (k === 'levels') {
             if (same(k, v)) continue
-            if (Array.isArray(c.levels)) levelsSet = v as unknown[]
+            if (Array.isArray(c.levels)) levelsSet = (v as Level[]).length ? normalizeLevels(v as Level[]) : []
             else unsupported.push(k)
             continue
           }
@@ -295,7 +295,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if ('rules' in story) await sc.api.campaign('admin-set-modules', { overrides: { campaign_rules: !!(story.rules ?? '').trim() } })
         }
         if (searchOn !== undefined) await sc.api.campaign('admin-set-search', { on: searchOn })
-        if (levelsSet !== undefined) await sc.api.campaign('admin-set-levels', { levels: levelsSet })
+        if (levelsSet !== undefined) await sc.api.campaign('admin-set-levels', { levels: levelsSet.length ? levelsSet : null })
         if (patch.slug && patch.slug !== c.slug) {
           try { await sc.api.campaign('admin-set-slug', { slug: patch.slug }) } catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError ? new RejectedError(m.code) : m }
         }

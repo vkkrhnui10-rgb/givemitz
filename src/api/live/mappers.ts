@@ -85,7 +85,8 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     // R44: present only once the server reports it; undefined keeps the Google switch locked in the UI.
     searchable: typeof (rec as Record<string, unknown>).search_indexable === 'boolean' ? (rec as Record<string, unknown>).search_indexable as boolean : undefined,
     // Owner-defined ranks: present only once the server stores them; undefined keeps the editor locked.
-    levels: Array.isArray((rec as Record<string, unknown>).levels) ? normalizeLevels((rec as Record<string, unknown>).levels as Level[]) : undefined,
+    // [] = the server supports ranks and the campaign uses the defaults.
+    levels: Array.isArray((rec as Record<string, unknown>).levels) ? (((rec as Record<string, unknown>).levels as Level[]).length ? normalizeLevels((rec as Record<string, unknown>).levels as Level[]) : []) : undefined,
     coverUrl: str(rec.cover_url) || undefined,
     logoUrl: str(rec.logo_url) || undefined,
     createdAt: str(rec.created_at),
@@ -153,6 +154,7 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
   const generatedAt = Date.parse(str(d.generated_at))
   const campaign: Campaign = {
     id: str(c.id), slug: str(d.slug), name: str(c.name), orgKind: (ORGS as string[]).includes(str(c.org_kind)) ? (c.org_kind as OrgKind) : 'other',
+    levels: Array.isArray(c.levels) && (c.levels as Level[]).length ? normalizeLevels(c.levels as Level[]) : undefined,
     template: templateFromServer(c.theme_key), description: str(c.description), taskKinds: [...new Set(tasks.map((t) => t.kind))], tasks,
     goal: typeof c.goal === 'number' && mods.goal_progress === true ? { label: str(c.goal_unit) || 'מעשים טובים', target: c.goal } : undefined,
     groups: groupsFrom(rawGroups), competition: competitionFrom(mods, rawGroups.length), startsAt: start, durationHours: hours,

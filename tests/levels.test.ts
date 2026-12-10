@@ -16,3 +16,14 @@ describe('normalizeLevels', () => {
     expect(many.length).toBeLessThanOrEqual(LEVELS_MAX)
   })
 })
+
+describe('levels match the server rules (R46)', () => {
+  it('cuts by code points, never inside an emoji, and drops markup/control characters', async () => {
+    const { normalizeLevels } = await import('../src/domain/app')
+    const out = normalizeLevels([{ name: 'א<b>\u0007', icon: '🥇🥈🥉🏅🎖️', at: 0 }, { name: 'ב'.repeat(30), icon: '⭐', at: 9 }])
+    expect(out[0].name).toBe('אb')
+    expect([...out[0].icon]).toHaveLength(4)
+    expect(out[0].icon).not.toMatch(/[\uD800-\uDBFF]$/)
+    expect([...out[1].name]).toHaveLength(16)
+  })
+})
