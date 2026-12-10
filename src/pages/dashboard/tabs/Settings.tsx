@@ -226,7 +226,7 @@ function GoogleCard({ d, set }: P) {
 
 function LevelsEditor({ d, set }: P) {
   const { c } = useDash()
-  const live = !c.demo
+  const live = !c.demo && !Array.isArray(c.levels)
   const custom = !!d.levels
   const rows: Level[] = d.levels ?? DEFAULT_LEVELS
   const upd = (i: number, p: Partial<Level>) => set({ levels: rows.map((r, k) => (k === i ? { ...r, ...p } : r)) })

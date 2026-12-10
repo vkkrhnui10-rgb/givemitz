@@ -1,3 +1,4 @@
+import { normalizeLevels, type Level } from '../../domain/app'
 /**
  * Pure translation between server projections (R37 contracts) and the UI domain.
  * No scoring, no permissions, no defaults that pretend to be server facts.
@@ -83,6 +84,8 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === rec.name_privacy) ?? 'hidden',
     // R44: present only once the server reports it; undefined keeps the Google switch locked in the UI.
     searchable: typeof (rec as Record<string, unknown>).search_indexable === 'boolean' ? (rec as Record<string, unknown>).search_indexable as boolean : undefined,
+    // Owner-defined ranks: present only once the server stores them; undefined keeps the editor locked.
+    levels: Array.isArray((rec as Record<string, unknown>).levels) ? normalizeLevels((rec as Record<string, unknown>).levels as Level[]) : undefined,
     coverUrl: str(rec.cover_url) || undefined,
     logoUrl: str(rec.logo_url) || undefined,
     createdAt: str(rec.created_at),

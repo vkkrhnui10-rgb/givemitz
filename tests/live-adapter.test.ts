@@ -602,3 +602,14 @@ describe('Google appearance (R44)', () => {
     expect(saved[0]).toMatchObject({ action: 'admin-set-search', on: true, campaign_id: CAMPAIGN })
   })
 })
+
+describe('owner-defined ranks', () => {
+  it('locked until the server stores ranks: a write is refused before anything is sent', async () => {
+    const h = harness({ 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog) })
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    expect(c.levels).toBeUndefined()
+    const before = h.calls.length
+    await expect(h.api.campaigns.update(CAMPAIGN, { levels: [{ name: 'א', icon: '⭐', at: 0 }, { name: 'ב', icon: '🔥', at: 10 }] })).rejects.toBeInstanceOf(UnavailableError)
+    expect(h.calls.length).toBe(before)
+  })
+})

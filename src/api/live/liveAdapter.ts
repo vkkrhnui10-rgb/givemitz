@@ -243,6 +243,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const story: Partial<Pick<Campaign, 'rules' | 'announcement' | 'prizes'>> = {}
         const unsupported: string[] = []
         let searchOn: boolean | undefined
+        let levelsSet: unknown[] | undefined
         const same = (k: string, v: unknown) => JSON.stringify(v ?? null) === JSON.stringify((c as unknown as Record<string, unknown>)[k] ?? null)
         for (const [k, v] of Object.entries(patch)) {
           if (k === 'rules' || k === 'announcement' || k === 'prizes') { if (!same(k, v)) (story as Record<string, unknown>)[k] = v; continue }
@@ -250,6 +251,12 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if (k === 'groups') { if (!same(k, v)) p.groups = (v as Campaign['groups']).filter((g) => g.name.trim()).map((g) => ({ ...(UUID.test(g.id) ? { id: g.id } : {}), name: g.name.trim().slice(0, 80), color: g.color })); continue }
           if (k === 'durationHours') { if (!same(k, v)) p.duration_days = Math.max(1, Math.min(30, Math.ceil(Number(v) / 24))); continue }
           if (k === 'startsAt') { if (String(v).slice(0, 10) !== String(c.startsAt).slice(0, 10)) { const day = String(v).slice(0, 10); p.start_mode = day <= new Date().toISOString().slice(0, 10) ? 'now' : day } continue }
+          if (k === 'levels') {
+            if (same(k, v)) continue
+            if (Array.isArray(c.levels)) levelsSet = v as unknown[]
+            else unsupported.push(k)
+            continue
+          }
           if (k === 'searchable') {
             if (same(k, v)) continue
             // Only writable when the server already reports the field (R44 applied); otherwise refuse before any write.
@@ -288,6 +295,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if ('rules' in story) await sc.api.campaign('admin-set-modules', { overrides: { campaign_rules: !!(story.rules ?? '').trim() } })
         }
         if (searchOn !== undefined) await sc.api.campaign('admin-set-search', { on: searchOn })
+        if (levelsSet !== undefined) await sc.api.campaign('admin-set-levels', { levels: levelsSet })
         if (patch.slug && patch.slug !== c.slug) {
           try { await sc.api.campaign('admin-set-slug', { slug: patch.slug }) } catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError ? new RejectedError(m.code) : m }
         }
