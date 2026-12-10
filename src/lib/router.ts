@@ -34,8 +34,16 @@ export function parse(hash: string): Route {
   }
 }
 
+/** A real path (/c/<slug>, served with its own head tags for search engines) opens the same page as the hash route. */
+const initialHash = () => {
+  const h = window.location.hash
+  if (h.startsWith('#/')) return h
+  const m = /^\/c\/([a-z0-9-]{6,100})\/?$/.exec(window.location.pathname)
+  return m ? `#/c/${m[1]}` : h
+}
+
 export function useRoute() {
-  const [r, setR] = useState(() => parse(window.location.hash))
+  const [r, setR] = useState(() => parse(initialHash()))
   useEffect(() => {
     const on = () => {
       const next = parse(window.location.hash)

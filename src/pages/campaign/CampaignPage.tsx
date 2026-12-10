@@ -11,6 +11,7 @@ import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, S
 import { WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
+import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
@@ -31,6 +32,11 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
 
 export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry } = usePublicView(slug)
+  const camp = view.status === 'ready' ? view.campaign : null
+  useEffect(() => {
+    if (!camp || camp.state === 'cancelled') return
+    return applySeo(buildSeo({ name: camp.name, description: camp.description, slug: camp.slug, state: camp.state, searchable: camp.searchable }))
+  }, [camp?.name, camp?.description, camp?.slug, camp?.state, camp?.searchable]) // eslint-disable-line react-hooks/exhaustive-deps
   if (view.status === 'loading') return <PageSkeleton />
   if (view.status === 'unavailable') {
     if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="הקישור לא תקין" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת. אולי הכתובת שונתה, או שהקמפיין עוד לא יצא לדרך? בקשו ממי ששלח לכם קישור עדכני.</StateScreen>

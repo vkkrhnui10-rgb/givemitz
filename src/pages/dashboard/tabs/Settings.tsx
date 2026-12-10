@@ -9,12 +9,13 @@ import { CampaignPreview, tplClass } from '../../../components/app/common'
 import { PlanCards } from '../../../components/app/Billing'
 import { Badge, Btn, Field, Modal, Seg, SubTabs, Toggle, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
+import { buildSeo, googlePreview } from '../../../lib/seo'
 import { slugify } from '../../../lib/slug'
 import { fmtDate, useDash } from '../ctx'
 import { TeamPanel } from '../parts/TeamPanel'
 
-type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug'>
-const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug })
+type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable'>
+const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false })
 const TPL: TemplateId[] = TEMPLATES
 
 export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
@@ -163,6 +164,8 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; o
         </Field>
       </section>
 
+      <GoogleCard d={d} set={set} />
+
       <section className="ui-card ui-stack">
         <div className="st2__row">
           <div><b>חבילה: {p.name}</b><small>עד <span className="num">{num(c.entitlement.maxParticipants)}</span> משתתפים · {c.entitlement.expiresAt ? `זכאות עד ${fmtDate(c.entitlement.expiresAt)}` : `${hoursLabel(c.entitlement.hours)} מרגע ההפעלה`}</small></div>
@@ -186,5 +189,28 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; o
         {end === 'cancelled' && <p style={{ marginTop: 10 }}><Badge tone="coral">פעולה שאי אפשר לבטל</Badge></p>}
       </Modal>
     </div>
+  )
+}
+
+function GoogleCard({ d, set }: P) {
+  const { c } = useDash()
+  const live = !c.demo
+  const pub = c.state === 'active' || c.state === 'results'
+  const on = !!d.searchable
+  const seo = buildSeo({ name: d.name, description: d.description, slug: d.slug, state: c.state, searchable: on })
+  const g = googlePreview(seo)
+  return (
+    <section className="ui-card ui-stack gg">
+      <div className="st2__row">
+        <div><b>הופעה בגוגל</b><small>{live ? 'מחכה לעדכון שרת, עוד לא אפשר להפעיל' : !pub ? 'אפשר להפעיל אחרי שהקמפיין יוצא לדרך' : on ? 'הקמפיין יכול להופיע בחיפוש בגוגל' : 'כבוי: הקמפיין לא יופיע בחיפוש'}</small></div>
+        <Toggle checked={on} disabled={live || !pub} onChange={(v) => set({ searchable: v })} label="הופעה בגוגל" />
+      </div>
+      <div className="gg__box" aria-label="כך זה עשוי להיראות בגוגל" dir="rtl">
+        <span className="gg__crumb" dir="ltr">{g.crumb}</span>
+        <span className="gg__title">{g.title}</span>
+        <span className="gg__desc">{g.description}</span>
+      </div>
+      <p className="ui-field__hint">מופיעים רק שם הקמפיין, התיאור והארגון. שמות משתתפים, לוחות תוצאות ודפי קבוצות לא נשלחים לגוגל. הכותרת והתיאור נבנים אוטומטית מההגדרות. גוגל מחליטה מתי ואם להציג, ולרוב זה לוקח ימים עד שבועות.</p>
+    </section>
   )
 }

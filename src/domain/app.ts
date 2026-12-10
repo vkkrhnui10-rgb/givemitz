@@ -62,6 +62,8 @@ export interface Campaign {
   privacy?: 'full' | 'initials' | 'hidden'
   coverUrl?: string
   logoUrl?: string
+  /** owner opted in to appear in Google search (default off; live backend support pending, see docs/R44) */
+  searchable?: boolean
   rules?: string
   /** what the winners get; shown on the public page when the 'prizes' feature is on */
   prizes?: { title: string; desc: string }[]
