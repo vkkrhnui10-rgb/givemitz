@@ -81,6 +81,8 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     state: stateFromServer(rec.status),
     entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: num(e.participant_limit), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined },
     privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === rec.name_privacy) ?? 'hidden',
+    // R44: present only once the server reports it; undefined keeps the Google switch locked in the UI.
+    searchable: typeof (rec as Record<string, unknown>).search_indexable === 'boolean' ? (rec as Record<string, unknown>).search_indexable as boolean : undefined,
     coverUrl: str(rec.cover_url) || undefined,
     logoUrl: str(rec.logo_url) || undefined,
     createdAt: str(rec.created_at),

@@ -242,6 +242,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const p: Record<string, unknown> = {}
         const story: Partial<Pick<Campaign, 'rules' | 'announcement' | 'prizes'>> = {}
         const unsupported: string[] = []
+        let searchOn: boolean | undefined
         const same = (k: string, v: unknown) => JSON.stringify(v ?? null) === JSON.stringify((c as unknown as Record<string, unknown>)[k] ?? null)
         for (const [k, v] of Object.entries(patch)) {
           if (k === 'rules' || k === 'announcement' || k === 'prizes') { if (!same(k, v)) (story as Record<string, unknown>)[k] = v; continue }
@@ -249,6 +250,13 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if (k === 'groups') { if (!same(k, v)) p.groups = (v as Campaign['groups']).filter((g) => g.name.trim()).map((g) => ({ ...(UUID.test(g.id) ? { id: g.id } : {}), name: g.name.trim().slice(0, 80), color: g.color })); continue }
           if (k === 'durationHours') { if (!same(k, v)) p.duration_days = Math.max(1, Math.min(30, Math.ceil(Number(v) / 24))); continue }
           if (k === 'startsAt') { if (String(v).slice(0, 10) !== String(c.startsAt).slice(0, 10)) { const day = String(v).slice(0, 10); p.start_mode = day <= new Date().toISOString().slice(0, 10) ? 'now' : day } continue }
+          if (k === 'searchable') {
+            if (same(k, v)) continue
+            // Only writable when the server already reports the field (R44 applied); otherwise refuse before any write.
+            if (typeof c.searchable === 'boolean') searchOn = !!v
+            else unsupported.push(k)
+            continue
+          }
           if (k === 'name') p.name = String(v)
           else if (k === 'description') p.description = String(v)
           else if (k === 'template') p.theme_key = v
@@ -279,6 +287,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           // Rules have no switch of their own in the UI: show them publicly exactly when there is text.
           if ('rules' in story) await sc.api.campaign('admin-set-modules', { overrides: { campaign_rules: !!(story.rules ?? '').trim() } })
         }
+        if (searchOn !== undefined) await sc.api.campaign('admin-set-search', { on: searchOn })
         if (patch.slug && patch.slug !== c.slug) {
           try { await sc.api.campaign('admin-set-slug', { slug: patch.slug }) } catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError ? new RejectedError(m.code) : m }
         }

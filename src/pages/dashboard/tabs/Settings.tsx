@@ -203,7 +203,7 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; o
 
 function GoogleCard({ d, set }: P) {
   const { c } = useDash()
-  const live = !c.demo
+  const live = !c.demo && typeof c.searchable !== 'boolean'
   const pub = c.state === 'active' || c.state === 'results'
   const on = !!d.searchable
   const seo = buildSeo({ name: d.name, description: d.description, slug: d.slug, state: c.state, searchable: on })
