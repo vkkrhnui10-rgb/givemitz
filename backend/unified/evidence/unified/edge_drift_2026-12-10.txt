@@ -1,0 +1,257 @@
+Edge Function drift check: staging npzqmbtnmmdonupjpvlz (givemitz-staging) vs /home/claude/givemitz branch claude/integration @ 0553d00
+Generated 2026-12-10T22:57:22Z. Read-only: list_edge_functions + get_edge_function only; nothing deployed or changed.
+Method: campaign-api content parsed straight from the saved tool JSON with python (exact). All other files were transcribed from the get_edge_function JSON with the Write tool; two messages.mjs files had a transcription slip (\u202a-\u202e\u2066-\u2069 escapes written as literal bidi chars) that was corrected to match the JSON; final scan found no bidi/control chars in deployed copies. Every DIFF below is a structural code difference, not whitespace/newline.
+Path mapping: campaign-api returns 'campaign-api/index.ts' and '_shared/*' (entrypoint source/campaign-api/index.ts) -> functions/<same path>; all others return bare names -> functions/<slug>/<name>.
+
+### campaign-api (deployed version 26)
+  campaign-api/index.ts
+    deployed 7a301f5e597562fb66e9acb3b8b9029faabb96c719c4f175bb74bf93d6c4ab95
+    branch   7a301f5e597562fb66e9acb3b8b9029faabb96c719c4f175bb74bf93d6c4ab95  -> MATCH
+  _shared/final-ticket-wallet.mjs
+    deployed e90866f1fa654812dd84284a674092cb1f55cdbd1d35b2b39ae4bc5576da080c
+    branch   e90866f1fa654812dd84284a674092cb1f55cdbd1d35b2b39ae4bc5576da080c  -> MATCH
+  _shared/reward-shop.mjs
+    deployed 5eb1c18c73b9d5b27b3aa6eca41d634a6de7f48613b93e202d35cd9f7d806789
+    branch   5eb1c18c73b9d5b27b3aa6eca41d634a6de7f48613b93e202d35cd9f7d806789  -> MATCH
+  RESULT: MATCH (all 3 files identical)
+
+### grow-make-billing (deployed version 5)
+  grow-make-billing/index.ts
+    deployed b52fd367da58b1a57fe11c72fbfa9bee368e5a68766f868b40092cc575cf283c
+    branch   b52fd367da58b1a57fe11c72fbfa9bee368e5a68766f868b40092cc575cf283c  -> MATCH
+  RESULT: MATCH
+
+### givemitz-mcp (deployed version 2)
+  givemitz-mcp/index.ts
+    deployed 41867fe761ecaa3bb6a413446fabc69d64e7269d8de1f8addbcc0a64178a68f0
+    branch   41867fe761ecaa3bb6a413446fabc69d64e7269d8de1f8addbcc0a64178a68f0  -> MATCH
+  givemitz-mcp/core.mjs
+    deployed 5b68c2f264fab9d37b3165ee60a1ca563871c69be383ae1447d2c24e47e913fd
+    branch   5b68c2f264fab9d37b3165ee60a1ca563871c69be383ae1447d2c24e47e913fd  -> MATCH
+  givemitz-mcp/messages.mjs
+    deployed a42c85e6614dcf110eaae7aa1e150a680107af1f64e8123df3d6f0eff89d9732
+    branch   a42c85e6614dcf110eaae7aa1e150a680107af1f64e8123df3d6f0eff89d9732  -> MATCH
+  RESULT: MATCH (all 3 files identical)
+
+### campaign-workspace (deployed version 7)
+  campaign-workspace/index.ts
+    deployed a17a1e477ebfdfc6cb94f831349486cb4c58a857b4ff412142b7ef4e8d231832
+    branch   2e94f03a3d429bb8561dceab1edbf162271b8b63243b4b738b36d68af243d2d1  -> DIFF
+    diff -u branch deployed (first 30 lines):
+      | --- givemitz/backend/unified/supabase/functions/campaign-workspace/index.ts	2026-12-10 22:33:36.036502641 +0000
+      | +++ deployed/campaign-workspace/index.ts	2026-12-10 22:55:49.774791333 +0000
+      | @@ -1,7 +1,3 @@
+      | -import {finalInput,finalApproval,finalReceipt,finalStatus} from './final-raffle.mjs';
+      | -import {bonusConfig,bonusWrite} from '../_shared/bonus-windows.mjs';
+      | -import {itemInput,ownerCatalog,ownerItems,ownerOrders,ownerResolution} from '../_shared/reward-shop.mjs';
+      | -import {dailySchedule,dailyDay,dailyApproval,dailyReceipt,dailyStatus} from './daily-raffle.mjs';
+      |  import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
+      |  import {TYPES} from './core.mjs';
+      |  import {publicationTypes,publicationDraft} from './publication.mjs';
+      | @@ -14,22 +10,15 @@
+      |  async function boundedBody(req:Request){const reader=req.body?.getReader();if(!reader)throw Error('INVALID_BODY');const chunks:Uint8Array[]=[];let n=0;try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>16384)throw Error('REQUEST_TOO_LARGE');chunks.push(value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}const bytes=new Uint8Array(n);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+      |  const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+      |  async function rpc(name:string,args:Record<string,unknown>){const {data,error}=await api.rpc(name,args);if(error)throw error;return data;}
+      | -function configuredProvider(provider:string){if(Deno.env.get('GIVEMITZ_AI_LIVE_ENABLED')!=='true')return false;return provider==='gemini'?!!(Deno.env.get('GIVEMITZ_GEMINI_KEY')&&/^gemini-[a-z0-9.-]+$/.test(Deno.env.get('GIVEMITZ_GEMINI_MODEL')||'')):provider==='openai'?!!(Deno.env.get('GIVEMITZ_OPENAI_KEY')&&/^gpt-[a-z0-9.-]+$/.test(Deno.env.get('GIVEMITZ_OPENAI_MODEL')||'')):false;}
+      | -async function boundedProviderJson(res:Response){
+      | - const reader=res.body?.getReader();if(!reader)throw Error('INVALID_PROVIDER_RESPONSE');
+      | - const decoder=new TextDecoder('utf-8',{fatal:true});let bytes=0,text='';
+      | - try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>65536)throw Error('PROVIDER_RESPONSE_TOO_LARGE');text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
+      | - finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+      | -}
+      | +function configuredProvider(provider:string){return provider==='gemini'?!!(Deno.env.get('GIVEMITZ_GEMINI_KEY')&&/^gemini-[a-z0-9.-]+$/.test(Deno.env.get('GIVEMITZ_GEMINI_MODEL')||'')):provider==='openai'?!!(Deno.env.get('GIVEMITZ_OPENAI_KEY')&&/^gpt-[a-z0-9.-]+$/.test(Deno.env.get('GIVEMITZ_OPENAI_MODEL')||'')):false;}
+      |  async function providerText(provider:string,prompt:string){
+      | - if(!configuredProvider(provider)||new TextEncoder().encode(prompt).length>8192)return null;
+      |   let out;
+      |   if(provider==='gemini'){
+      |    const key=Deno.env.get('GIVEMITZ_GEMINI_KEY'),model=Deno.env.get('GIVEMITZ_GEMINI_MODEL');if(!key||!model||!/^gemini-[a-z0-9.-]+$/.test(model))return null;
+      | -  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',redirect:'error',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:128}}),signal:AbortSignal.timeout(12000)});if(!res.ok)return null;out=(await boundedProviderJson(res)).candidates?.[0]?.content?.parts?.[0]?.text;
+      | +  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',redirect:'error',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:128}}),signal:AbortSignal.timeout(12000)});if(!res.ok)return null;out=(await res.json()).candidates?.[0]?.content?.parts?.[0]?.text;
+      |   } else if(provider==='openai'){
+  campaign-workspace/core.mjs
+    deployed a4071c7aad1527b13e7d75f6a67ec60355795b1e399fdbdb25c5eec38e5c9a69
+    branch   a4071c7aad1527b13e7d75f6a67ec60355795b1e399fdbdb25c5eec38e5c9a69  -> MATCH
+  campaign-workspace/publication.mjs
+    deployed 53815c4afd4a293a818b8b6a54e15338643db4192e724031912966c470762816
+    branch   12ab243ac09d0360e7448b2508b7345b538ec58bc9129bd52a3b3845fd42fbf0  -> DIFF
+    diff -u branch deployed (first 30 lines):
+      | --- givemitz/backend/unified/supabase/functions/campaign-workspace/publication.mjs	2026-12-10 22:33:36.036502641 +0000
+      | +++ deployed/campaign-workspace/publication.mjs	2026-12-10 22:55:49.946791343 +0000
+      | @@ -8,9 +8,6 @@
+      |   let metrics=messageFacts(d,mt,now).filter(x=>x.value!==null).slice(0,3);
+      |   if(type==='countdown') {const mins=Math.floor((Date.parse(d.ends_at)-now)/60000),hours=Math.floor(mins/60);metrics=hours>0?[{value:String(hours),label:hours===1?'שעה לסיום (בקירוב)':'שעות לסיום (בקירוב)'}]:mins>0?[{value:String(mins),label:'דקות לסיום (בקירוב)'}]:[{value:'< 1',label:'דקה לסיום'}];}
+      |   if(type==='thanks')metrics=messageFacts(d,'final-results',now).filter(x=>x.value!==null).slice(0,3);
+      | - // Ensure exported metrics (not only message text) carry provisional wording.
+      | - const provisional=m.results_provisional===true;
+      | - if(provisional)metrics=metrics.map(x=>({...x,label:`${x.label} · עד כה`}));
+      |   const title=m.group_scoped?m.title.slice(0,80)+' · נתוני הקבוצה':m.title.slice(0,100);
+      | - return {type,title,headline:headline||m.headline,primary:metrics[0]||null,metrics,text:headline?m.text.replace(`*${m.headline}*`,`*${headline}*`):m.text,as_of:m.as_of,phase:m.phase,group_scoped:m.group_scoped,requires_review:true,...(provisional?{results_provisional:true}:{}),generation:headline?'ai':'template'};
+      | + return {type,title,headline:headline||m.headline,primary:metrics[0]||null,metrics,text:headline?m.text.replace(`*${m.headline}*`,`*${headline}*`):m.text,as_of:m.as_of,phase:m.phase,group_scoped:m.group_scoped,requires_review:true,generation:headline?'ai':'template'};
+      |  }
+  campaign-workspace/messages.mjs
+    deployed a42c85e6614dcf110eaae7aa1e150a680107af1f64e8123df3d6f0eff89d9732
+    branch   c9f9a2b12c937669139d7232860ae664dead68cb720ec2c4ae41f56a97ddb1b3  -> DIFF
+    diff -u branch deployed (first 30 lines):
+      | --- givemitz/backend/unified/supabase/functions/campaign-workspace/messages.mjs	2026-12-10 22:33:36.036502641 +0000
+      | +++ deployed/campaign-workspace/messages.mjs	2026-12-10 22:55:50.121059435 +0000
+      | @@ -18,7 +18,7 @@
+      |   goal:{title:['ההתקדמות שלנו ליעד','בדרך אל המטרה'],intro:['הנה מצב ההתקדמות לפי הנתונים המאושרים.','כך נראית ההתקדמות ביחס ליעד שנקבע.']},
+      |   participants:{title:['יחד בעשייה','המשתתפים שלנו'],intro:['זהו מספר המשתתפים הרשומים בקמפיין.','תודה לכל מי שבחר להצטרף.']},
+      |   thanks:{title:['תודה על ההשתתפות','כל הכבוד על המאמץ'],intro:['תודה לכל מי שהשתתף, תרם זמן או עודד אחרים.','מעריכים כל מעשה ומאמץ לאורך הקמפיין.'],close:['נשמח להמשיך את רוח העשייה גם בהמשך.','תודה על השותפות!']},
+      | - 'final-results':{title:['סיכום הקמפיין','מסיימים עם תודה'],intro:['אלה ההישגים המאושרים שנרשמו עד כה בקמפיין.','הנה ההישגים המאושרים נכון לעכשיו.'],close:['תודה לכל מי שלקח חלק.','ניקח איתנו את רוח העשייה הלאה.']}
+      | + 'final-results':{title:['סיכום הקמפיין','מסיימים עם תודה'],intro:['אלה ההישגים המאושרים שנרשמו עד כה בקמפיין.','הנה התוצאות המאושרות לסיום הפעילות.'],close:['תודה לכל מי שלקח חלק.','ניקח איתנו את רוח העשייה הלאה.']}
+      |  };
+      |  const youthTitles={teaser:['משהו גדול בדרך!','מתכוננים למבצע!'],launch:['זה קורה עכשיו!','יאללה, יוצאים לדרך!'],encourage:['יאללה, ממשיכים בכל הכוח!','ביחד ממשיכים קדימה!'],'daily-summary':['איזה יום היה לנו!','סיכום הפעילות שלנו!'],achievement:['כל הכבוד על העשייה!','ביחד ממשיכים קדימה!'],countdown:['הזמן רץ!','הכל עוד פתוח!'],goal:['ביחד מתקדמים ליעד!','קדימה אל המטרה!'],participants:['כל הכבוד למצטרפים!','ביחד זה עובד!'],thanks:['כל הכבוד לכל מי שלקח חלק!','תודה ענקית!'],'final-results':['איזו עשייה!','סיימנו — תודה לכולם!']};
+      |  const safeText=(s,max=100)=>String(s??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069*_~`<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
+      | @@ -27,22 +27,11 @@
+      |  export function phase(d,now=Date.now()){
+      |   if(d.status==='CANCELLED')return 'cancelled';
+      |   const start=Date.parse(d.starts_at),end=Date.parse(d.ends_at);
+      | - if(d.status==='ENDED')return 'ended';
+      | - if(d.status==='DRAFT')return 'prelaunch';
+      | - if(['LIVE','FREE_ACTIVE'].includes(d.status)&&Number.isFinite(start)&&Number.isFinite(end)&&start<end){
+      | -  if(now>=end)return 'ended';
+      | -  if(now>=start)return 'active';
+      | -  return 'prelaunch';
+      | - }
+      | + if(d.status==='ENDED'||(Number.isFinite(end)&&now>=end))return 'ended';
+      | + if(['LIVE','FREE_ACTIVE'].includes(d.status)&&Number.isFinite(start)&&Number.isFinite(end)&&start<=now&&now<end)return 'active';
+      | + if(d.status==='DRAFT'||(Number.isFinite(start)&&now<start))return 'prelaunch';
+      |   return 'unavailable';
+      |  }
+      | -// Closing participation is not finalization of results. Only the existing coach
+      | -// context has a campaign-wide pending count; never infer a count for Studio.
+      | -export function closureState(d,now=Date.now()){
+  Branch files imported by branch index/publication but NOT in deployed bundle: campaign-workspace/daily-raffle.mjs, campaign-workspace/final-raffle.mjs, _shared/bonus-windows.mjs, _shared/reward-shop.mjs, _shared/raffle-awards.mjs (+ _shared/raffle-sample.mjs).
+  Note: deployed campaign-workspace/messages.mjs is byte-identical to givemitz-mcp/messages.mjs (older S49 copy).
+  RESULT: DIFF (stale; 3 of 4 files differ, branch adds raffle/bonus/reward-shop/provisional-results/AI live gate)
+
+### campaign-media (deployed version 2)
+  campaign-media/index.ts
+    deployed fb7948ffcd11718b98bdee2aa344466a911d582a40f9eaae0364896b65f299f5
+    branch   e3fe16ec58a7cf36ada8b4c3510ec8ca19025ea450f0e20d2b7e5b6a52df9658  -> DIFF
+    diff -u branch deployed (first 30 lines):
+      | --- givemitz/backend/unified/supabase/functions/campaign-media/index.ts	2026-12-10 22:33:36.036151020 +0000
+      | +++ deployed/campaign-media/index.ts	2026-12-10 22:53:24.930782723 +0000
+      | @@ -1,5 +1,5 @@
+      |  import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
+      | -import {uuid,maxBytes,config,canonicalPublicImage,validPath,sha,signedPut,firstParty,readBytes} from './core.mjs';
+      | +import {uuid,maxBytes,config,validImage,validPath,sha,signedPut,firstParty,readBytes} from './core.mjs';
+      |  const env=(k:string)=>Deno.env.get(k)||'';
+      |  const api=createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
+      |  const origins=env('GIVEMITZ_ALLOWED_ORIGINS').split(',').map(x=>x.trim()).filter(Boolean);
+      | @@ -17,9 +17,9 @@
+      |    const actor=data.user.id;if(!firstParty(token,actor))return fail('FORBIDDEN',403);
+      |    const allowed=await api.rpc('gm_s46_actor_allowed',{p_actor:actor});if(allowed.error)return fail('UNAVAILABLE',503);if(allowed.data!==true)return fail('FORBIDDEN',403);
+      |    const campaign=req.headers.get('x-campaign-id'),kind=req.headers.get('x-media-kind'),request=req.headers.get('x-request-id'),type=req.headers.get('content-type')||'';
+      | -  if(!uuid(campaign)||!uuid(request)||!maxBytes(kind)||type!=='image/png')return fail('INVALID_INPUT',400);
+      | +  if(!uuid(campaign)||!uuid(request)||!maxBytes(kind)||!['image/jpeg','image/png','image/webp'].includes(type))return fail('INVALID_INPUT',400);
+      |    let body;try{body=await readBytes(req,maxBytes(kind))}catch(e){return fail((e as Error).message==='SIZE'?'REQUEST_TOO_LARGE':'INVALID_INPUT',(e as Error).message==='SIZE'?413:400)}
+      | -  try{body=await canonicalPublicImage(body,type,kind!)}catch(e){return fail((e as Error).message==='SIZE'?'REQUEST_TOO_LARGE':'INVALID_INPUT',(e as Error).message==='SIZE'?413:400)}
+      | +  if(!validImage(body,type))return fail('INVALID_INPUT',400);
+      |    const hash=await sha(body),args={p_owner:actor,p_campaign:campaign,p_request:request};
+      |    const reservation=await api.rpc('gm_r2_media_reserve',{...args,p_kind:kind,p_type:type,p_bytes:body.length,p_hash:hash,p_origin:cfg.origin});if(reservation.error)throw reservation.error;
+      |    const m=reservation.data;if(!m||!validPath(m.key,campaign,kind,type)||m.public_url!==cfg.origin+'/'+m.key||typeof m.ready!=='boolean')return fail('UNAVAILABLE',503);
+  campaign-media/core.mjs
+    deployed 62817eab4a3518f1f4bfcdd2b8a4f01782d2ae6a037937e8b240e3ddeacd6f2d
+    branch   005d6e634bf73825a678ec7cac573839901adcd4e81b9b98e05614d2e046ee83  -> DIFF
+    diff -u branch deployed (first 30 lines):
+      | --- givemitz/backend/unified/supabase/functions/campaign-media/core.mjs	2026-12-10 22:33:36.035580789 +0000
+      | +++ deployed/campaign-media/core.mjs	2026-12-10 22:53:25.018782728 +0000
+      | @@ -1,4 +1,3 @@
+      | -import {normalizePNG} from '../campaign-proof/core.mjs';
+      |  const enc=new TextEncoder();
+      |  export const uuid=s=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s);
+      |  const types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'};
+      | @@ -30,12 +29,3 @@
+      |  }
+      |  export function firstParty(token,actor,now=Date.now()/1000){try{const p=token.split('.');if(p.length!==3||!p.every(Boolean))return false;const c=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')));return uuid(actor)&&c.sub===actor&&c.role==='authenticated'&&c.aud==='authenticated'&&c.client_id==null&&Number.isFinite(c.exp)&&c.exp>now;}catch{return false}}
+      |  export async function readBytes(req,max){const raw=req.headers.get('content-length');if(raw!==null&&(!/^\d+$/.test(raw)||Number(raw)>max))throw Error('SIZE');const reader=req.body?.getReader();if(!reader)throw Error('INVALID');let total=0;const chunks=[];try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max)throw Error('SIZE');chunks.push(value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}if(!total)throw Error('INVALID');const b=new Uint8Array(total);let offset=0;for(const c of chunks){b.set(c,offset);offset+=c.length}return b;}
+      | -
+      | -// Public uploads now use the same bounded canonical RGB/RGBA PNG profile as proofs.
+      | -// Never retain arbitrary ancillary chunks, metadata, animation, or compressed bombs.
+      | -export async function canonicalPublicImage(bytes,type,kind){
+      | - if(type!=='image/png'||!maxBytes(kind)||bytes.length>maxBytes(kind))throw Error('INVALID_IMAGE');
+      | - const result=await normalizePNG(bytes);
+      | - if(result.length>maxBytes(kind))throw Error('SIZE');
+      | - return result;
+      | -}
+  Branch core.mjs imports ../campaign-proof/core.mjs (normalizePNG), not in deployed bundle.
+  RESULT: DIFF (stale; deployed accepts jpeg/png/webp with validImage, branch is PNG-only canonicalPublicImage)
+
+### studio-editor (deployed version 3)
+  studio-editor/index.ts
+    deployed 4ea9dccb325b89e3ebeadebe00ccc2dc17b9b8030c46fdc6a6a2a205a2c96ed9
+    branch   40e2a4d5a7f32b08cd62b71bf57c5d93410eea00e27fa3ecb6576d1ceedd0319  -> DIFF
+    diff -u branch deployed (first 30 lines):
+      | --- givemitz/backend/unified/supabase/functions/studio-editor/index.ts	2026-12-10 22:33:36.036904906 +0000
+      | +++ deployed/studio-editor/index.ts	2026-12-10 22:53:59.126784755 +0000
+      | @@ -6,21 +6,14 @@
+      |  async function body(req:Request){const n=Number(req.headers.get('content-length'));if(Number.isFinite(n)&&n>MAX)throw Error('TOO_LARGE');const reader=req.body?.getReader();if(!reader)throw Error('INVALID');let size=0;const chunks=[];try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX)throw Error('TOO_LARGE');chunks.push(value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}const all=new Uint8Array(size);let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.length}return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all))}
+      |  Deno.serve(async req=>{const origin=req.headers.get('origin')||'',headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','vary':'Origin','x-content-type-options':'nosniff',...(origins.includes(origin)?{'access-control-allow-origin':origin}:{}),'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization,apikey,content-type'};const reply=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers});const fail=(code:string,status:number)=>reply({code,error:status===403?'אין הרשאה לפעולה זו':status===401?'יש להתחבר מחדש':status===409?'הטיוטה השתנתה או הגעתם למכסה':'לא ניתן להשלים את הפעולה'},status);
+      |   if(!origins.includes(origin))return fail('FORBIDDEN',403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(req.method!=='POST')return fail('METHOD_NOT_ALLOWED',405);
+      | - try{const token=req.headers.get('authorization')?.match(/^Bearer ([^ ]+)$/i)?.[1];if(!token||token.length>16384||token.split('.').length!==3||!token.split('.').every(Boolean))return fail('UNAUTHENTICATED',401);const {data,error}=await api.auth.getUser(token);if(error||!data.user?.email_confirmed_at)return fail('UNAUTHENTICATED',401);const actor=data.user.id;let claims;try{claims=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return fail('UNAUTHENTICATED',401)}if(!claims||claims.sub!==actor||claims.client_id!=null||claims.role!=='authenticated'||claims.aud!=='authenticated'||!Number.isFinite(claims.exp)||claims.exp<=Date.now()/1000)return fail('FORBIDDEN',403);
+      | + try{const token=req.headers.get('authorization')?.match(/^Bearer ([^ ]+)$/i)?.[1];if(!token)return fail('UNAUTHENTICATED',401);const {data,error}=await api.auth.getUser(token);if(error||!data.user?.email_confirmed_at)return fail('UNAUTHENTICATED',401);const actor=data.user.id;let claims;try{claims=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return fail('UNAUTHENTICATED',401)}if(claims.sub!==actor||claims.client_id!=null)return fail('FORBIDDEN',403);
+      |   const allowed=await api.rpc('gm_s46_actor_allowed',{p_actor:actor});if(allowed.error)return fail('UNAVAILABLE',503);if(allowed.data!==true)return fail('FORBIDDEN',403);
+      |   let b;try{b=await body(req)}catch(e){return fail((e as Error).message==='TOO_LARGE'?'REQUEST_TOO_LARGE':'INVALID_INPUT',(e as Error).message==='TOO_LARGE'?413:400)}
+      |   if(b&&typeof b==='object'&&!Array.isArray(b)&&uuid(b.campaign_id)&&['brand-get','brand-save'].includes(b.action)){
+      |    if(b.action==='brand-save'&&(!Number.isSafeInteger(b.version)||b.version<0||b.version>2147483646||!Object.hasOwn(b,'brand')||(b.brand!==null&&(typeof b.brand!=='object'||Array.isArray(b.brand)))))return fail('INVALID_INPUT',400);
+      |    const result=await api.rpc('gm_s48_brand',{p_actor:actor,p_campaign:b.campaign_id,p_action:b.action.slice(6),p_version:b.action==='brand-save'?b.version:null,p_brand:b.action==='brand-save'?b.brand:null});if(result.error){const code=result.error.code;return fail(code==='42501'?'FORBIDDEN':code==='23514'?'LIMIT_OR_CONFLICT':['22023','22P02'].includes(code)?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:code==='23514'?409:['22023','22P02'].includes(code)?400:503)}return reply(result.data);
+      |   }
+      | - if(b&&typeof b==='object'&&!Array.isArray(b)&&['history-list','history-get'].includes(b.action)){
+      | -  if(!uuid(b.campaign_id)||!uuid(b.id)||(b.action==='history-get'&&(!Number.isSafeInteger(b.version)||b.version<1||b.version>2147483646)))return fail('INVALID_INPUT',400);
+      | -  if(Deno.env.get('GIVEMITZ_R28_STUDIO_HISTORY_ENABLED')!=='true'||Deno.env.get('GIVEMITZ_R4_STUDIO_V2_SAVE_ENABLED')!=='true')return fail('DISABLED',409);
+      | -  const result=await api.rpc('gm_r28_studio_history_read',{p_actor:actor,p_campaign:b.campaign_id,p_id:b.id,p_version:b.action==='history-get'?b.version:null});
+      | -  if(result.error){const code=result.error.code;return fail(code==='42501'?'FORBIDDEN':code==='23514'?'LIMIT_OR_CONFLICT':['22023','22P02'].includes(code)?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:code==='23514'?409:['22023','22P02'].includes(code)?400:503)}return reply(result.data);
+      | - }
+      |   if(!b||typeof b!=='object'||Array.isArray(b)||!uuid(b.campaign_id)||!['list','get','save','delete'].includes(b.action)||(b.action!=='list'&&!uuid(b.id))||(['save','delete'].includes(b.action)&&(!Number.isSafeInteger(b.version)||b.version<0||b.version>2147483646))||(b.action==='save'&&(typeof b.name!=='string'||b.name.length>100||!b.document||typeof b.document!=='object'||Array.isArray(b.document))))return fail('INVALID_INPUT',400);
+      | - if(b.action==='save'&&b.document.schema===2&&Deno.env.get('GIVEMITZ_R4_STUDIO_V2_SAVE_ENABLED')!=='true')return fail('DISABLED',409);
+      |   const result=await api.rpc('gm_s47_document',{p_actor:actor,p_campaign:b.campaign_id,p_action:b.action,p_id:b.id??null,p_version:b.version??null,p_name:b.action==='save'?b.name:null,p_document:b.action==='save'?b.document:null});if(result.error){const code=result.error.code;return fail(code==='42501'?'FORBIDDEN':code==='23514'?'LIMIT_OR_CONFLICT':['22023','22P02'].includes(code)?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:code==='23514'?409:['22023','22P02'].includes(code)?400:503)}return reply(result.data);
+      |   }catch{return fail('UNAVAILABLE',503)}
+      |  });
+  RESULT: DIFF (stale; branch adds strict token checks, history-list/get (R28), v2-save gate (R4))
+
+### snapshot-publisher (deployed version 15)
+  snapshot-publisher/index.ts
+    deployed d23617efe79c6754114d642b0184c600854bb1d04fd09bf9473896b8eca2990b
+    branch   a887b69e136a591cd8203be7a7faec82ad13fa7a8c31e2b4ddfa9d6722936168  -> DIFF
+    diff -u branch deployed (first 30 lines):
+      | --- givemitz/backend/unified/supabase/functions/snapshot-publisher/index.ts	2026-12-10 22:33:36.036904906 +0000
+      | +++ deployed/snapshot-publisher/index.ts	2026-12-10 22:56:48.334794814 +0000
+      | @@ -2,73 +2,12 @@
+      |   * Split immutable campaign config from tiny refreshable live statistics.
+      |   * No direct client writes; backend service key is never exposed to the browser.
+      |   */
+      | -import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
+      | +import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+      |  const URL=Deno.env.get('SUPABASE_URL')||'';
+      |  const SERVICE_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
+      |  const SECRET=Deno.env.get('GIVEMITZ_SNAPSHOT_JOB_SECRET')||'';
+      |  const BUCKET='givemitz-public-snapshots';
+      |  const MAX_BYTES=125_000;
+      | -const R2_ORIGIN=Deno.env.get('GIVEMITZ_R2_PUBLIC_ORIGIN')||'';
+      | -// Claim just one wave at a time: leases start at claim, not at execution.
+      | -// Budget is an admission cutoff, not a promise of remote cancellation.
+      | -function boundedSetting(raw:string|undefined,defaultValue:number,min:number,max:number){
+      | -  if(!raw||!/^\d{1,2}$/.test(raw))return defaultValue;
+      | -  const n=Number(raw);return n>=min&&n<=max?n:defaultValue;
+      | -}
+      | -const PUBLISH_MAX_PARALLEL=boundedSetting(Deno.env.get('GIVEMITZ_PUBLISH_MAX_PARALLEL'),4,1,8);
+      | -const PUBLISH_MAX_JOBS=boundedSetting(Deno.env.get('GIVEMITZ_PUBLISH_MAX_JOBS'),20,1,40);
+      | -async function runClaimWaves(claim:(limit:number)=>Promise<any>,work:(job:any)=>Promise<boolean>,maxJobs:number,deadline:number,now=Date.now,maxParallel=4){
+      | -  const cap=Math.max(1,Math.min(8,maxParallel));let parallel=Math.min(4,cap);
+      | -  let claimed=0, succeeded=0, failed=0, claimError=false;
+      | -  while(claimed<maxJobs&&now()<deadline){
+      | -    const start=now();const limit=Math.min(parallel,maxJobs-claimed);
+      | -    let result;
+      | -    try{result=await claim(limit);}catch{claimError=true;break;}
+      | -    if(result?.error||!Array.isArray(result?.data)||result.data.length>limit){claimError=true;break;}
+  Sizes: deployed 18947 B, branch 22383 B
+  RESULT: DIFF (stale; branch pins supabase-js@2.57.4, adds R2 origin, claim waves/parallel limits, etc.)
+
+### Branch functions NOT deployed on staging
+  campaign-proof (index.ts, core.mjs)
+  campaign-seo (index.ts, uses _shared/seo-core.mjs)
+
+SUMMARY: 7 deployed. MATCH: campaign-api v26, grow-make-billing v5, givemitz-mcp v2. DIFF (staging older than branch): campaign-workspace v7, campaign-media v2, studio-editor v3, snapshot-publisher v15. Not deployed: campaign-proof, campaign-seo. No call failed.
+Note: ezbr_sha256 from list_edge_functions is the bundle hash, not a source-file sha256; not comparable to the hashes above.
