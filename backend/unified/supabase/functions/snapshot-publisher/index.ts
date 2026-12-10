@@ -126,6 +126,27 @@ function curatedSnapshot(data:any){
     feed:data.feed.map((f:any)=>({kind:'approved_task',minute:f.minute,mission:f.mission}))};
   return {cfg,live};
 }
+const isDate=(v:unknown)=>typeof v==='string'&&v.length<=40&&Number.isFinite(Date.parse(v));
+const isWindow=(w:any)=>!!w&&typeof w==='object'&&isDate(w.starts_at)&&isDate(w.ends_at)&&Date.parse(w.starts_at)<Date.parse(w.ends_at);
+// R46/R48/R49/R54 campaign fields. Until now the allowlist dropped levels, personal_goal_enabled and double_hour.
+// Field-level allowlist again: each value is rebuilt, never copied; a key is published only when SQL sends it.
+function campaignExtras(c:any,missionIds:Set<unknown>){
+  const out:Record<string,unknown>={};
+  if('levels' in c){
+    const ok=Array.isArray(c.levels)&&c.levels.length<=8&&c.levels.every((l:any)=>l&&typeof l.name==='string'&&l.name.length>=1&&l.name.length<=16&&
+      typeof l.icon==='string'&&l.icon.length>=1&&l.icon.length<=8&&!/[<>]/.test(l.name+l.icon)&&Number.isSafeInteger(l.at)&&l.at>=0&&l.at<=1e9);
+    out.levels=ok?c.levels.map((l:any)=>({name:l.name,icon:l.icon,at:l.at})):[];
+  }
+  if('personal_goal_enabled' in c)out.personal_goal_enabled=c.personal_goal_enabled===true;
+  if('double_hour' in c)out.double_hour=isWindow(c.double_hour)?{starts_at:c.double_hour.starts_at,ends_at:c.double_hour.ends_at}:null;
+  if('daily_challenge' in c){
+    const d=c.daily_challenge;
+    const ok=d&&d.multiplier===2&&Array.isArray(d.days)&&d.days.length>=1&&d.days.length<=3&&d.days.every((x:any)=>isWindow(x)&&isUuid(x.mission_id)&&missionIds.has(x.mission_id));
+    out.daily_challenge=ok?{multiplier:2,days:d.days.map((x:any)=>({mission_id:x.mission_id,starts_at:x.starts_at,ends_at:x.ends_at}))}:null;
+  }
+  if('reward_shop' in c)out.reward_shop=c.reward_shop===true;
+  return out;
+}
 // V2 contains opted-in names only in a short-lived live object. Defense in depth:
 // do not trust arbitrary fields from the SQL projector or carry its raw objects.
 function curatedSnapshotV2(data:any,cfg:any,stats:any,flags:Record<string,boolean>,story:any){
@@ -155,8 +176,15 @@ function curatedSnapshotV2(data:any,cfg:any,stats:any,flags:Record<string,boolea
       task_kind:['tehillim','torah','good-deed','volunteer','quiz','group','event','custom'].includes(m.task_kind)?m.task_kind:'custom',
       repeat_mode:['once','daily','unlimited'].includes(m.repeat_mode)?m.repeat_mode:'unlimited',
       daily_limit:m.repeat_mode==='daily'&&Number.isInteger(m.daily_limit)&&m.daily_limit>=1&&m.daily_limit<=50?m.daily_limit:null,
-      scheduled_from:base.scheduled_from,is_special:base.is_special,verify_mode:base.verify_mode,field_schema:base.field_schema};
+      scheduled_from:base.scheduled_from,is_special:base.is_special,verify_mode:base.verify_mode,field_schema:base.field_schema,
+      // R52/R54: only the proof TYPE (never a proof detail), the public task points, the flash end, and whether the
+      // server grades a quiz. Each key is published only when the SQL projector sends it (capability = key present).
+      ...('proof_mode' in m?{proof_mode:['NONE','OPTIONAL','REQUIRED'].includes(m.proof_mode)?m.proof_mode:'NONE'}:{}),
+      ...('points_per_step' in m&&Number.isSafeInteger(m.points_per_step)&&m.points_per_step>=0&&m.points_per_step<=100000?{points_per_step:m.points_per_step}:{}),
+      ...('available_until' in m?{available_until:isDate(m.available_until)?m.available_until:null}:{}),
+      ...('quiz' in m?{quiz:m.quiz===true}:{})};
   });
+  const missionIds=new Set(missions.map((m:any)=>m.id));
   const feed=flags.approved_activity_feed?data.feed.map((f:any)=>{
     if(typeof f.mission!=='string'||!Number.isFinite(f.points)||typeof f.minute!=='string'||!Number.isFinite(Date.parse(f.minute))||Date.parse(f.minute)>Date.now()-120000)throw new Error('Invalid delayed feed');
     const n=privacy==='hidden'?null:name(f.name);
@@ -172,7 +200,8 @@ function curatedSnapshotV2(data:any,cfg:any,stats:any,flags:Record<string,boolea
   return {version:2,slug:data.slug,generated_at:stats.generated_at,campaign:{id:c.id,name:stats.campaign.name,
     description:typeof c.description==='string'?c.description.slice(0,600):'',org_kind:c.org_kind,theme_key:c.theme_key,
     cover_url:media(c.cover_url,'cover'),logo_url:media(c.logo_url,'logo'),status:stats.campaign.status,
-    starts_at:c.starts_at,end_at:stats.campaign.end_at,goal:stats.campaign.goal,goal_unit:stats.campaign.goal_unit,name_privacy:privacy},
+    starts_at:c.starts_at,end_at:stats.campaign.end_at,goal:stats.campaign.goal,goal_unit:stats.campaign.goal_unit,name_privacy:privacy,
+    ...campaignExtras(c,missionIds)},
     totals:stats.totals,groups,missions,feed,people,modules:flags,story};
 }
 // Retire public objects using the SAME scheduled invocation as the publisher:

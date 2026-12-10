@@ -59,6 +59,9 @@ New keys on `campaign` (in addition to everything from R46/R48/R50):
 ```
 
 * `capabilities` is present only after R54. Missing ⇒ treat every new module as unavailable.
+* `campaign-api` lowers two of them to `false` when their Edge flag is not set (project setting, owner's step):
+  `reward_shop` needs `GIVEMITZ_R30_REWARD_SHOP_ENABLED=true`, `studio_history_v1` needs `GIVEMITZ_R28_STUDIO_HISTORY_ENABLED=true`.
+  So the frontend can trust `capabilities.X === true` alone.
 * `raffles` and `wheel` are always `false` (legal lock, P2302). There is no wheel module on the server.
 
 `admin-mission-catalog` (`gm_admin_mission_catalog`) — each mission also carries
@@ -151,8 +154,8 @@ RPC: `gm_r54_quiz_answer(p_campaign,p_run,p_mission,p_profile,p_credential_hash 
 
 Server existed (R30/R31). Missing for the frontend, now filled:
 * public `campaign.reward_shop` (1.2), owner `reward_shop_enabled` + `capabilities.reward_shop` (2);
-* the Edge gate: `GIVEMITZ_R30_REWARD_SHOP_ENABLED` is now a **kill switch** (only the value `false`
-  disables; unset = available), in both `campaign-api` (participant) and `campaign-workspace` (owner).
+* the Edge gate is unchanged: `GIVEMITZ_R30_REWARD_SHOP_ENABLED=true` (project setting, owner's step) opens the
+  routes in `campaign-api` (participant) and `campaign-workspace` (owner); `capabilities.reward_shop` reflects it.
   The per-campaign switch stays OFF by default (`shop-toggle`).
 * a toggle or catalog change republishes the snapshot once.
 
@@ -184,8 +187,8 @@ Errors: 409 MODULE_LOCKED when killed by env; 409 CONFLICT/400 as before.
 → {"action":"history-get","campaign_id":"…","id":"…","version":6}
 ← {"id":"…","current_version":7,"version":6,"name":"…","document":{…schema 1 or 2…}}
 ```
-Gate: history no longer needs `GIVEMITZ_R4_STUDIO_V2_SAVE_ENABLED`. `GIVEMITZ_R28_STUDIO_HISTORY_ENABLED=false`
-is a kill switch; unset = available. Errors: 403 FORBIDDEN (not author/scope), 409 LIMIT_OR_CONFLICT
+Gate: history no longer needs `GIVEMITZ_R4_STUDIO_V2_SAVE_ENABLED` (schema-2 saves). It still needs
+`GIVEMITZ_R28_STUDIO_HISTORY_ENABLED=true` (project setting, owner's step); `capabilities.studio_history_v1` reflects it. Errors: 403 FORBIDDEN (not author/scope), 409 LIMIT_OR_CONFLICT
 ("revision no longer retained"), 400 INVALID_INPUT, 409 DISABLED (kill switch).
 Versions saved **before** R53 was applied were not archived (only schema-2 was); history starts with the next save.
 

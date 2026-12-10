@@ -117,6 +117,8 @@ function failure(e:unknown):{status:number;code:string}{
   if(sqlstate==='23514'&&['Participant capacity full','Mission capacity reached'].includes(message))return {status:409,code:'CAPACITY_FULL'};
   if(['23514','22023'].includes(sqlstate)&&['Campaign does not accept participants','Campaign run not active','Campaign no longer accepts reports','Campaign not active','Mission unavailable','Campaign is not free active'].includes(message))return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
   if(sqlstate==='23514'&&['Submission not pending','Report already decided','Rejection reason already recorded'].includes(message))return {status:409,code:'ALREADY_DECIDED'};
+  // R51: a late purchase whose whole paid period already passed; R54: a quiz is locked once answered.
+  if(sqlstate==='23514'&&['Paid activation period passed','Quiz locked after answers','Quiz needs no proof'].includes(message))return {status:409,code:'CONFLICT'};
   if(sqlstate==='23514'&&['Campaign branding locked','Campaign settings are read-only','Free activation requires draft'].includes(message))return {status:409,code:'CAMPAIGN_LOCKED'};
   if((sqlstate==='42501'&&message==='Payment not verified')||(sqlstate==='23514'&&message==='Free campaign already used for this organization'))return {status:402,code:'PAYMENT_REQUIRED'};
   if(sqlstate==='42501')return {status:403,code:'FORBIDDEN'};
@@ -471,6 +473,19 @@ Deno.serve(async req=>{
       if(!data||!(data.goal===null||Number.isSafeInteger(data.goal))||typeof data.changed!=='boolean')throw new Error('Invalid goal acknowledgment');
       return respond({goal:data.goal,changed:data.changed},200,origin);
     }
+    if(b.action==='participant-quiz-answer'){
+      // R54 quiz: the SAME report path (gm_submit) + the server's grade. The correct answer is never returned.
+      const campaign=uuid(b.campaign_id),run=uuid(b.run_id),mission=uuid(b.mission_id),profile=uuid(b.profile_id),request=uuid(b.client_request_id);
+      const token=typeof b.device_token==='string'?b.device_token:'',answer=b.answer;
+      if(!campaign||!run||!mission||!profile||!request||!/^[0-9a-f]{64}$/i.test(token)||typeof answer!=='string'||answer.length<1||answer.length>80)
+        return respond({error:'Invalid quiz answer'},400,origin);
+      const {data,error}=await api.rpc('gm_r54_quiz_answer',{p_campaign:campaign.toLowerCase(),p_run:run.toLowerCase(),p_mission:mission.toLowerCase(),
+        p_profile:profile.toLowerCase(),p_credential_hash:await tokenHash(token),p_request:request.toLowerCase(),p_answer:answer});
+      if(error){if((error as {code?:string}).code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
+      if(!data||!uuid(data.submission_id)||typeof data.correct!=='boolean'||!['APPROVED','REJECTED'].includes(data.status)||
+         data.correct!==(data.status==='APPROVED')||!Number.isSafeInteger(data.points)||typeof data.replayed!=='boolean')throw new Error('Invalid quiz acknowledgment');
+      return respond({submission_id:data.submission_id,correct:data.correct,status:data.status,points:data.points,replayed:data.replayed},200,origin);
+    }
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
     if(b.action==='admin-list-participants'){
@@ -547,6 +562,10 @@ Deno.serve(async req=>{
       const {data,error}=await api.rpc('gm_admin_campaign_record',{p_owner:user.id,p_campaign:id});
       if(error)throw error;
       if(!data||data.id!==id.toLowerCase()||!Number.isSafeInteger(data.version))throw new Error('Invalid campaign acknowledgment');
+      // R54: capabilities come from the database; features that also need an Edge flag are reported off until it is set.
+      if(data.capabilities&&typeof data.capabilities==='object'&&!Array.isArray(data.capabilities))
+        data.capabilities={...data.capabilities,reward_shop:data.capabilities.reward_shop===true&&Deno.env.get('GIVEMITZ_R30_REWARD_SHOP_ENABLED')==='true',
+          studio_history_v1:data.capabilities.studio_history_v1===true&&Deno.env.get('GIVEMITZ_R28_STUDIO_HISTORY_ENABLED')==='true',raffles:false,wheel:false};
       return respond({campaign:data},200,origin);
     }
     if(b.action==='admin-update-campaign'){
@@ -602,6 +621,43 @@ Deno.serve(async req=>{
          !Number.isSafeInteger(data.used)||!Number.isSafeInteger(data.max)||!(w===null||(w&&iso(w.starts_at)&&iso(w.ends_at))))
         throw new Error('Invalid double hour acknowledgment');
       return respond({double_hour:{active:data.active,window:w?{starts_at:w.starts_at,ends_at:w.ends_at}:null,used:data.used,max:data.max,multiplier:2,changed:data.changed}},200,origin);
+    }
+    if(b.action==='admin-set-daily-challenge'){
+      // R54: daily challenge switch (owner). Fails closed (MODULE_LOCKED) without candidates/r54_game_modules_candidate.sql.
+      const campaign=uuid(b.campaign_id);
+      if(!campaign||typeof b.on!=='boolean')return respond({error:'Invalid campaign request'},400,origin);
+      const {data,error}=await api.rpc('gm_r54_set_daily_challenge',{p_owner:user.id,p_campaign:campaign,p_on:b.on});
+      if(error){const code=(error as {code?:string}).code;if(code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
+      if(!data||data.campaign_id!==campaign.toLowerCase()||typeof data.daily_challenge_enabled!=='boolean'||typeof data.changed!=='boolean')throw new Error('Invalid daily challenge acknowledgment');
+      return respond({daily_challenge_enabled:data.daily_challenge_enabled,changed:data.changed},200,origin);
+    }
+    if(b.action==='admin-flash-window'){
+      // R54: flash task window (owner). starts_at null = now; ends_at null clears the window.
+      const campaign=uuid(b.campaign_id),mission=uuid(b.mission_id),version=b.expected_version;
+      const when=(x:unknown)=>x===null||(typeof x==='string'&&x.length<=40&&Number.isFinite(Date.parse(x)));
+      if(!campaign||!mission||!Number.isSafeInteger(version as number)||(version as number)<1||(version as number)>2147483646||
+         !when(b.starts_at??null)||!when(b.ends_at??null)||(b.ends_at==null&&b.starts_at!=null))
+        return respond({error:'Invalid flash window'},400,origin);
+      const iso=(x:unknown)=>x==null?null:new Date(x as string).toISOString();
+      const {data,error}=await api.rpc('gm_r54_flash_window',{p_owner:user.id,p_campaign:campaign,p_mission:mission,p_version:version,p_starts:iso(b.starts_at),p_ends:iso(b.ends_at)});
+      if(error){const code=(error as {code?:string}).code;if(code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
+      if(!data||data.mission_id!==mission.toLowerCase()||!Number.isSafeInteger(data.version)||typeof data.changed!=='boolean')throw new Error('Invalid flash acknowledgment');
+      return respond({mission_id:data.mission_id,version:data.version,scheduled_from:data.scheduled_from??null,available_until:data.available_until??null,changed:data.changed},200,origin);
+    }
+    if(b.action==='admin-quiz'){
+      // R54: quiz answer key (owner only). The key is returned only here, to the owner.
+      const campaign=uuid(b.campaign_id),mission=uuid(b.mission_id),op=b.op,version=b.expected_version;
+      const opts=b.options;
+      if(!campaign||!mission||!['read','save','clear'].includes(op as string)||
+         (op!=='read'&&(!Number.isSafeInteger(version as number)||(version as number)<1||(version as number)>2147483646))||
+         (op==='save'&&(!Array.isArray(opts)||opts.length<2||opts.length>6||opts.some(x=>typeof x!=='string'||x.length<1||x.length>80)||typeof b.correct!=='string'||b.correct.length>80)))
+        return respond({error:'Invalid quiz request'},400,origin);
+      const {data,error}=await api.rpc('gm_r54_quiz',{p_owner:user.id,p_campaign:campaign,p_action:op,p_mission:mission,
+        p_version:op==='read'?null:version,p_options:op==='save'?opts:null,p_correct:op==='save'?b.correct:null});
+      if(error){const code=(error as {code?:string}).code;if(code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
+      if(!data||data.mission_id!==mission.toLowerCase()||typeof data.configured!=='boolean'||typeof data.locked!=='boolean'||!Number.isSafeInteger(data.version))throw new Error('Invalid quiz acknowledgment');
+      return respond({quiz:{mission_id:data.mission_id,configured:data.configured,options:data.configured?data.options:null,correct:data.configured?data.correct:null,
+        version:data.version,locked:data.locked,changed:data.changed===true}},200,origin);
     }
     if(b.action==='admin-set-search'){
       // R44: owner opt-in for appearing in Google. Needs candidates/r44_campaign_search_candidate.sql; fails closed without it.
