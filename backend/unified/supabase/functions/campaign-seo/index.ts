@@ -8,7 +8,16 @@ const ORIGIN=(Deno.env.get('GM_PUBLIC_ORIGIN')||'').replace(/\/+$/,'');
 const SHELL=Deno.env.get('GM_SHELL_URL')||(ORIGIN?`${ORIGIN}/index.html`:'');
 const api=createClient(Deno.env.get('SUPABASE_URL')||'https://localhost.invalid',Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'not-configured',{auth:{persistSession:false,autoRefreshToken:false}});
 const text=(body:string,type:string,status=200,extra:Record<string,string>={})=>new Response(body,{status,headers:{'content-type':type,'x-content-type-options':'nosniff',...extra}});
-async function shell(){const r=await fetch(SHELL,{headers:{accept:'text/html'}});if(!r.ok)throw new Error('shell unavailable');return r.text();}
+// The SPA shell changes only on a site deploy: keep it in memory for 5 minutes per isolate, so a burst of
+// /c/<slug> requests (or random slugs) does not turn into one outbound fetch each. Bounded, with a timeout.
+let shellCache:{at:number;html:string}|null=null;
+async function shell(){
+ if(shellCache&&Date.now()-shellCache.at<300_000)return shellCache.html;
+ const r=await fetch(SHELL,{headers:{accept:'text/html'},redirect:'error',signal:AbortSignal.timeout(5000)});
+ if(!r.ok)throw new Error('shell unavailable');
+ const html=await r.text();if(html.length>200_000)throw new Error('shell too large');
+ shellCache={at:Date.now(),html};return html;
+}
 Deno.serve(async req=>{
  try{
   if(req.method!=='GET'&&req.method!=='HEAD')return text('Method not allowed','text/plain',405,{allow:'GET, HEAD'});

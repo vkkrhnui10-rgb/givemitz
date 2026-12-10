@@ -1,0 +1,2 @@
+\set i random(1, 50)
+SELECT octet_length(public.gm_public_snapshot_payload_v2(z.c)::text) FROM (SELECT DISTINCT c FROM public.zz_load_map WHERE i=:i) z;

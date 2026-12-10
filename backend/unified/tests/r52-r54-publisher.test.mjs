@@ -24,7 +24,7 @@ test('mission fields: only proof TYPE, points, flash end, quiz flag; junk is nor
  assert.equal(m.available_until,iso(now+60000));
  assert.doesNotMatch(JSON.stringify(out),/proofs\/|correct|proof_id/);
  const bad=run(mission({proof_mode:'PATH',points_per_step:-1,available_until:'soon',quiz:'yes'})).missions[0];
- assert.equal(bad.proof_mode,'NONE');assert.equal('points_per_step' in bad,false);assert.equal(bad.available_until,null);assert.equal(bad.quiz,false);
+ assert.equal('proof_mode' in bad,false);assert.equal('points_per_step' in bad,false);assert.equal(bad.available_until,null);assert.equal(bad.quiz,false);
 });
 test('campaign fields: levels, goal switch, double hour, daily challenge (missions of this campaign only), shop switch',()=>{
  const day={mission_id:id(10),starts_at:iso(now-1000),ends_at:iso(now+1000)};

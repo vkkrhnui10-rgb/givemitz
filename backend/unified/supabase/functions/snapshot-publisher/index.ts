@@ -179,7 +179,7 @@ function curatedSnapshotV2(data:any,cfg:any,stats:any,flags:Record<string,boolea
       scheduled_from:base.scheduled_from,is_special:base.is_special,verify_mode:base.verify_mode,field_schema:base.field_schema,
       // R52/R54: only the proof TYPE (never a proof detail), the public task points, the flash end, and whether the
       // server grades a quiz. Each key is published only when the SQL projector sends it (capability = key present).
-      ...('proof_mode' in m?{proof_mode:['NONE','OPTIONAL','REQUIRED'].includes(m.proof_mode)?m.proof_mode:'NONE'}:{}),
+      ...(['NONE','OPTIONAL','REQUIRED'].includes(m.proof_mode)?{proof_mode:m.proof_mode}:{}),
       ...('points_per_step' in m&&Number.isSafeInteger(m.points_per_step)&&m.points_per_step>=0&&m.points_per_step<=100000?{points_per_step:m.points_per_step}:{}),
       ...('available_until' in m?{available_until:isDate(m.available_until)?m.available_until:null}:{}),
       ...('quiz' in m?{quiz:m.quiz===true}:{})};

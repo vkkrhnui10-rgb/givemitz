@@ -1,0 +1,61 @@
+pgbench (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+transaction type: multiple scripts
+scaling factor: 1
+query mode: simple
+number of clients: 16
+number of threads: 4
+maximum number of tries: 1
+duration: 30 s
+number of transactions actually processed: 62746
+number of failed transactions: 0 (0.000%)
+latency average = 7.654 ms
+initial connection time = 12.711 ms
+tps = 2090.312382 (without initial connection time)
+SQL script 1: submit.pgb
+ - weight: 80 (targets 80.0% of total)
+ - 50167 transactions (80.0% of total, tps = 1671.257152)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 6.198 ms
+ - latency stddev = 4.698 ms
+ - statement latencies in milliseconds and failures:
+         0.001           0  \set i random(1, 50)
+         0.000           0  \set k random(1, 120)
+         6.194           0  SELECT public.gm_submit(c, r, m, p, md5(:i||':'||:k)||md5(:k||':'||:i), gen_random_uuid(), 1, '{"quantity":1}') FROM public.zz_
+SQL script 2: queue.pgb
+ - weight: 6 (targets 6.0% of total)
+ - 3765 transactions (6.0% of total, tps = 125.426738)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 6.153 ms
+ - latency stddev = 3.781 ms
+ - statement latencies in milliseconds and failures:
+         0.002           0  \set i random(1, 50)
+         6.152           0  SELECT octet_length(public.gm_admin_submission_queue(o.owner_id, z.c, 'PENDING', NULL, NULL, 50)::text) FROM (SELECT DISTINCT c
+SQL script 3: approve.pgb
+ - weight: 4 (targets 4.0% of total)
+ - 2569 transactions (4.1% of total, tps = 85.583344)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 43.423 ms
+ - latency stddev = 18.351 ms
+ - statement latencies in milliseconds and failures:
+         0.002           0  \set i random(1, 50)
+         0.001           0  \set off random(0, 300)
+        43.420           0  SELECT octet_length(public.gm_approve_batch(o.owner_id, q.ids)::text) FROM (SELECT DISTINCT c FROM public.zz_load_map WHERE i=:
+SQL script 4: snapshot.pgb
+ - weight: 2 (targets 2.0% of total)
+ - 1266 transactions (2.0% of total, tps = 42.175365)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 17.725 ms
+ - latency stddev = 7.125 ms
+ - statement latencies in milliseconds and failures:
+         0.002           0  \set i random(1, 50)
+        17.723           0  SELECT octet_length(public.gm_public_snapshot_payload_v2(z.c)::text) FROM (SELECT DISTINCT c FROM public.zz_load_map WHERE i=:i
+SQL script 5: progress.pgb
+ - weight: 8 (targets 8.0% of total)
+ - 4975 transactions (7.9% of total, tps = 165.736527)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 2.206 ms
+ - latency stddev = 2.552 ms
+ - statement latencies in milliseconds and failures:
+         0.002           0  \set i random(1, 50)
+         0.001           0  \set k random(1, 120)
+         2.203           0  SELECT octet_length(public.gm_participant_progress(r, p, md5(:i||':'||:k)||md5(:k||':'||:i))::text) FROM public.zz_load_map WHE

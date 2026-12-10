@@ -1,0 +1,72 @@
+{
+  "ariel.jpg": {
+    "webp": "ariel.webp",
+    "src_sha256": "3aee1db5ad57eed764054b6405a4883fb7cf77704692d5f249e026311ba966fc",
+    "src_bytes": 204314,
+    "webp_bytes": 77186,
+    "size": [
+      1120,
+      497
+    ]
+  },
+  "ariel-photo.jpg": {
+    "webp": "ariel-photo.webp",
+    "src_sha256": "8151c3900005e6b39110efe245dec15f4d3f3608597ff92a0eda77d4755bfbe7",
+    "src_bytes": 130555,
+    "webp_bytes": 68400,
+    "size": [
+      1000,
+      444
+    ]
+  },
+  "orgs/ariel.png": {
+    "webp": "orgs/ariel.webp",
+    "src_sha256": "a1ce82230ee9432be0dc295375bbb2b9f59e3d2587d626325a0464a59ba71369",
+    "src_bytes": 20377,
+    "webp_bytes": 5196,
+    "size": [
+      120,
+      168
+    ]
+  },
+  "orgs/bnei-akiva.png": {
+    "webp": "orgs/bnei-akiva.webp",
+    "src_sha256": "647d74da77af849c80214fdcd11eb4f869af3a48368554d0138f67ac2ff46bdc",
+    "src_bytes": 60980,
+    "webp_bytes": 12748,
+    "size": [
+      168,
+      168
+    ]
+  },
+  "orgs/kiryat-malachi.png": {
+    "webp": "orgs/kiryat-malachi.webp",
+    "src_sha256": "fb730ed34a635cbd832941f06a408d86da1b6a694a4fdd3ad0eda59a457f9543",
+    "src_bytes": 15096,
+    "webp_bytes": 7552,
+    "size": [
+      180,
+      141
+    ]
+  },
+  "orgs/shafir.png": {
+    "webp": "orgs/shafir.webp",
+    "src_sha256": "37923f3f198cbbed9ef4e74162ce8a61a60672209da4f5d6445f7f046941571c",
+    "src_bytes": 223354,
+    "webp_bytes": 5646,
+    "size": [
+      136,
+      168
+    ]
+  },
+  "good-day-logo.png": {
+    "webp": "good-day-logo.webp",
+    "src_sha256": "5d9bd36418e8d35f33ecb91d2ec49b5a156a35e3b7a663561e4cc6b4d54a79cc",
+    "src_bytes": 35796,
+    "webp_bytes": 15456,
+    "size": [
+      225,
+      225
+    ]
+  }
+}

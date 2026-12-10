@@ -1,0 +1,23 @@
+seed_s=21
+prototype approve_batch_w5proto.sql
+prototype snap_v1_w5proto.sql
+prototype snap_v2_w5proto.sql
+prototype dash_w5proto.sql
+prototype impact_idx.sql
+data campaigns=50 profiles=6000 submissions=24000 ledger=24000
+submit c=16 T=20 88122 tx, failed=0, aborted_clients=0, lat_avg_ms=3.633, tps=4404.383392, approvals=0
+queue c=16 T=15 18336 tx, failed=0, aborted_clients=0, lat_avg_ms=13.096, tps=1221.783325, approvals=0
+snapshot c=16 T=15 14044 tx, failed=0, aborted_clients=0, lat_avg_ms=17.101, tps=935.614793, approvals=0
+progress c=16 T=15 169339 tx, failed=0, aborted_clients=0, lat_avg_ms=1.417, tps=11288.483246, approvals=0
+dashboard c=16 T=15 16076 tx, failed=0, aborted_clients=0, lat_avg_ms=14.942, tps=1070.793462, approvals=0
+approve_same_campaign c=4 T=5 45014 tx, failed=0, aborted_clients=0, lat_avg_ms=0.444, tps=9009.203742, approvals=1747
+approve_random c=16 T=10 2423 tx, failed=0, aborted_clients=0, lat_avg_ms=66.304, tps=241.312669, approvals=46600
+approve_distinct_c1 c=1 T=3 4530 tx, failed=0, aborted_clients=0, lat_avg_ms=0.662, tps=1511.191322, approvals=695
+approve_distinct c=16 T=3 4697 tx, failed=0, aborted_clients=0, lat_avg_ms=10.325, tps=1549.599898, approvals=10986
+mixed c=16 T=30 62746 tx, failed=0
+0
+0
+0
+0
+0, aborted_clients=0, lat_avg_ms=7.654, tps=2090.312382, approvals=46784
+data after: submissions=162293 pending=31481 ledger=130812

@@ -1,0 +1,3 @@
+\set i :client_id + 1
+\set off random(0, 300)
+SELECT octet_length(public.gm_approve_batch(o.owner_id, q.ids)::text) FROM (SELECT DISTINCT c FROM public.zz_load_map WHERE i=:i) z JOIN public.campaigns ca ON ca.id=z.c JOIN public.organizations o ON o.id=ca.organization_id CROSS JOIN LATERAL (SELECT array_agg(id) ids FROM (SELECT s.id FROM public.submissions s WHERE s.campaign_id=z.c AND s.status='PENDING' ORDER BY s.created_at DESC, s.id DESC LIMIT 20 OFFSET :off) x) q WHERE q.ids IS NOT NULL;
