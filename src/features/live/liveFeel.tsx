@@ -13,7 +13,7 @@ import { num } from '../../components/ui/kit'
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** Animated value: eases from the previous value to `target`. First mount climbs from 0. */
-export function useCountUp(target: number, ms = 1100) {
+export function useCountUp(target: number, ms = 1100, power = 3) {
   const [shown, setShown] = useState(() => (reduced() ? target : 0))
   const from = useRef(shown)
   useEffect(() => {
@@ -24,14 +24,14 @@ export function useCountUp(target: number, ms = 1100) {
     let raf = 0
     const tick = (t: number) => {
       const p = Math.min(1, (t - t0) / ms)
-      const v = start + (target - start) * (1 - Math.pow(1 - p, 3))
+      const v = start + (target - start) * (1 - Math.pow(1 - p, power))
       from.current = v
       setShown(v)
       if (p < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [target, ms])
+  }, [target, ms, power])
   return Math.round(shown)
 }
 

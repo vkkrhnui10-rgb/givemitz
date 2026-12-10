@@ -126,7 +126,7 @@ function GoodDayStamp() {
 }
 
 function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']>; value: number }) {
-  const value = useCountUp(target, 1400)
+  const value = useCountUp(target, 3000, 1.7)
   const pct = Math.round((value / goal.target) * 100)
   const top = goal.bonus && goal.bonus > goal.target ? goal.bonus : goal.target
   const fill = Math.min(1, value / top)
