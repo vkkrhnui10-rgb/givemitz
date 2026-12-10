@@ -4,6 +4,7 @@
  * no screen imports storage, fetch or Supabase directly.
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
+import type { FlyerDoc, FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions } from '../domain/studio'
 
 export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
 
@@ -108,6 +109,8 @@ export interface GiveMitzApi {
     /** Public campaign cover/logo. Live: re-encoded to PNG in the browser (drops EXIF/GPS), uploaded via the media service. Returns the public URL to save. */
     upload(campaignId: string, kind: 'cover' | 'logo', file: File): Promise<string>
   }
+  /** Flyer / WhatsApp message studio (studio-editor + campaign-workspace studio actions). Facts always come fresh from the server. */
+  studio: StudioApi
   billing: {
     /** Hosted checkout. Never collects card data in this UI. */
     checkout(campaignId: string, plan: PlanId, outcome?: 'success' | 'failed'): Promise<CheckoutResult>
@@ -116,6 +119,22 @@ export interface GiveMitzApi {
 
 /** A double-hour state from the server. `window` is the open or the next window; at most `max` windows per campaign. */
 export interface DoubleHour { active: boolean; window: { startsAt: string; endsAt: string } | null; used: number; max: number }
+export interface StudioApi {
+  /** Which flyer and message types the server allows right now (depends on the campaign phase). */
+  options(campaignId: string): Promise<StudioOptions>
+  /** Fresh server facts for a flyer type. Never AI (no paid call). */
+  draft(campaignId: string, type: FlyerType): Promise<FlyerDraft>
+  /** Server-composed WhatsApp text from fresh facts (template only, never AI). */
+  message(campaignId: string, type: MessageType, o: MessageOpts): Promise<StudioMessage>
+  /** Saved flyers of the signed-in person in this campaign (up to 20). */
+  list(campaignId: string): Promise<StudioDocMeta[]>
+  get(campaignId: string, id: string): Promise<StudioDocMeta & { document: FlyerDoc }>
+  /** version 0 creates. A retry with the same id+version+content after an uncertain answer is idempotent. */
+  save(campaignId: string, v: { id: string; version: number; name: string; document: FlyerDoc }): Promise<StudioDocMeta>
+  remove(campaignId: string, id: string, version: number): Promise<void>
+  /** The campaign's brand kit (read only here). */
+  brand(campaignId: string): Promise<StudioBrand>
+}
 
 export class NetworkError extends Error { constructor() { super('network') } }
 export class ForbiddenError extends Error { constructor() { super('forbidden') } }

@@ -1,0 +1,72 @@
+/**
+ * Studio (flyer / WhatsApp message / certificate) types.
+ * A saved flyer is the S47 "schema 1" design document: presentation only. Achievement numbers are never stored in it;
+ * they are read fresh from the server (studio-draft) every time a flyer is opened or exported.
+ */
+
+export const FLYER_TYPES = ['teaser', 'launch', 'encourage', 'daily-summary', 'achievement', 'countdown', 'goal', 'thanks'] as const
+export type FlyerType = (typeof FLYER_TYPES)[number]
+export const MESSAGE_TYPES = ['teaser', 'launch', 'encourage', 'daily-summary', 'achievement', 'countdown', 'goal', 'participants', 'thanks', 'final-results'] as const
+export type MessageType = (typeof MESSAGE_TYPES)[number]
+
+export const THEMES = ['youth', 'torah', 'community', 'school', 'premium', 'bright', 'minimal', 'night'] as const
+export type StudioTheme = (typeof THEMES)[number]
+export const FORMATS = ['square', 'portrait', 'story'] as const
+export type StudioFormat = (typeof FORMATS)[number]
+
+export type LayerId = 'title' | 'headline' | 'value' | 'unit' | 'second' | 'third' | 'footer' | 'badge' | 'logo'
+export interface StudioLayer { id: LayerId; x: number; y: number; w: number; h: number; size: number; color: string; align: 'left' | 'center' | 'right'; weight: 400 | 700 | 900; visible: boolean }
+export interface FlyerDoc {
+  schema: 1
+  type: FlyerType
+  theme: StudioTheme
+  format: StudioFormat
+  content: { title: string; headline: string; footer: string; badge: string }
+  palette: { bg: string; accent: string }
+  fontId: string | null
+  numberFontId: string | null
+  background: string | null
+  logo: string | null
+  layers: StudioLayer[]
+}
+
+export interface StudioMetric { value: string; label: string }
+/** Server facts for one flyer type, fresh at `asOf`. Always needs a human look before it is sent. */
+export interface FlyerDraft { type: FlyerType; title: string; headline: string; metrics: StudioMetric[]; groupScoped: boolean; provisional: boolean; asOf: string }
+export interface StudioOptions { flyer: FlyerType[]; message: MessageType[]; groupScoped: boolean }
+export interface StudioMessage { type: MessageType; text: string; headline: string; groupScoped: boolean; provisional: boolean; asOf: string }
+export interface MessageOpts { tone: 'auto' | 'warm' | 'formal' | 'energetic'; length: 'short' | 'normal' | 'long'; emoji: boolean }
+export interface StudioDocMeta { id: string; name: string; version: number; updatedAt?: string }
+export interface StudioBrand { brand: { theme: StudioTheme; palette: { bg: string; accent: string }; logo: string | null; background: string | null; fontId: string | null; numberFontId: string | null; schema: 1 } | null; version: number; canEdit: boolean }
+
+export const TYPE_LABEL: Record<MessageType, string> = {
+  teaser: 'לפני הפתיחה',
+  launch: 'יוצאים לדרך',
+  encourage: 'עידוד באמצע',
+  'daily-summary': 'סיכום יומי',
+  achievement: 'הישג',
+  countdown: 'ספירה לאחור',
+  goal: 'התקדמות ליעד',
+  participants: 'כמה משתתפים',
+  thanks: 'תודה',
+  'final-results': 'תוצאות',
+}
+export const TYPE_HINT: Record<FlyerType, string> = {
+  teaser: 'הודעה מקדימה, לפני שהקמפיין מתחיל',
+  launch: 'הקמפיין התחיל, מזמינים להצטרף',
+  encourage: 'דחיפה קטנה באמצע הדרך',
+  'daily-summary': 'מה הושג היום',
+  achievement: 'כל מה שהושג עד עכשיו',
+  countdown: 'כמה זמן נשאר עד הסוף',
+  goal: 'כמה אחוזים מהיעד',
+  thanks: 'תודה בסוף הקמפיין',
+}
+export const THEME_LABEL: Record<StudioTheme, string> = { youth: 'נוער', torah: 'תורני', community: 'קהילה', school: 'בית ספר', premium: 'חגיגי', bright: 'חם', minimal: 'נקי', night: 'לילה' }
+export const FORMAT_LABEL: Record<StudioFormat, { t: string; d: string }> = {
+  square: { t: 'ריבוע', d: '1080×1080' },
+  portrait: { t: 'פוסט', d: '1080×1350' },
+  story: { t: 'סטטוס', d: '1080×1920' },
+}
+export const LAYER_LABEL: Record<LayerId, string> = { title: 'שם הקמפיין', headline: 'כותרת', value: 'המספר הגדול', unit: 'מה סופרים', second: 'נתון שני', third: 'נתון שלישי', footer: 'שורה תחתונה', badge: 'תגית', logo: 'לוגו' }
+export const EDITABLE: ('title' | 'headline' | 'footer' | 'badge')[] = ['title', 'headline', 'footer', 'badge']
+export const TEXT_MAX = { title: 100, headline: 160, footer: 100, badge: 40 } as const

@@ -1,0 +1,124 @@
+/**
+ * Studio contract tests (mocked transport, demo storage). Not Edge/DB acceptance: it proves the web side sends
+ * schema-1 documents the server validator accepts, never asks for AI, checks every receipt and keeps facts out
+ * of saved documents.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeDocument, validateDocument, switchTheme, factsFor } from 'gm/studio/editor-model.mjs'
+import { createLiveAdapter } from '../src/api/live/liveAdapter'
+import { createDemoStudio } from '../src/api/demoStudio'
+import { RejectedError, UnavailableError, UncertainError } from '../src/api/contracts'
+import { errorText } from '../src/lib/errors'
+import type { Campaign, Snapshot } from '../src/domain/app'
+import type { FlyerDoc } from '../src/domain/studio'
+
+const URL_ = 'https://abcdefghijklmnop.supabase.co/'
+const KEY = 'sb_publishable_test_key_123'
+const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const USER = U(1), SESSION = U(2), CAMPAIGN = U(10), DOC = U(20)
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
+const DRAFT = { type: 'achievement', title: 'מלחמת השבטים', headline: 'תראו כמה עשינו', primary: null, metrics: [{ value: '1,240', label: 'נקודות' }, { value: '310', label: 'מעשים' }], as_of: '2026-12-10T20:00:00.000Z', phase: 'active', group_scoped: false, requires_review: true, generation: 'template' }
+
+type Handler = (body: Record<string, any>) => Response
+function harness(handlers: Record<string, Handler>) {
+  const calls: { url: string; body: Record<string, any> }[] = []
+  const fetchImpl = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const body = init.body ? JSON.parse(String(init.body)) : {}
+    calls.push({ url: String(input), body })
+    const h = handlers[body.action]
+    return h ? h(body) : json({ code: 'INVALID_INPUT', error: 'unexpected ' + body.action }, 400)
+  }) as unknown as typeof fetch
+  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: null, publicOrigin: null, accepted: {} }, {
+    fetchImpl,
+    session: { read: async () => ({ userId: USER, sessionId: SESSION, accessToken: 'header.payload.sig', email: 'a@b.co', emailVerified: true, name: 'מנהלת' }) } as any,
+  })
+  return { api, calls }
+}
+const doc = (): FlyerDoc => makeDocument(DRAFT, { theme: 'youth', format: 'square' })
+
+describe('documents', () => {
+  it('a new flyer is a valid schema-1 document with no numbers in it', () => {
+    const d = doc()
+    expect(validateDocument(d).schema).toBe(1)
+    expect(JSON.stringify(d)).not.toContain('1,240')
+    expect(factsFor({ metrics: DRAFT.metrics }).value).toBe('1,240')
+    expect(validateDocument(switchTheme(d, 'night')).theme).toBe('night')
+  })
+})
+
+describe('live studio', () => {
+  it('reads options and facts from campaign-workspace without asking for AI', async () => {
+    const h = harness({
+      'studio-draft-options': () => json({ types: ['achievement', 'goal', 'bogus'], group_scoped: false }),
+      'studio-message-options': () => json({ types: ['achievement', 'participants'], group_scoped: false }),
+      'studio-draft': () => json(DRAFT),
+    })
+    const o = await h.api.studio.options(CAMPAIGN)
+    expect(o.flyer).toEqual(['achievement', 'goal'])
+    expect(o.message).toEqual(['achievement', 'participants'])
+    const d = await h.api.studio.draft(CAMPAIGN, 'achievement')
+    expect(d.metrics[0]).toEqual({ value: '1,240', label: 'נקודות' })
+    for (const c of h.calls) { expect(c.body.ai).toBeUndefined(); expect(c.body.campaign_id).toBe(CAMPAIGN) }
+    expect(h.calls.every((c) => c.url.endsWith('/functions/v1/campaign-workspace'))).toBe(true)
+  })
+  it('a draft that is not marked for review is not shown', async () => {
+    const h = harness({ 'studio-draft': () => json({ ...DRAFT, requires_review: false }) })
+    await expect(h.api.studio.draft(CAMPAIGN, 'achievement')).rejects.toBeInstanceOf(UnavailableError)
+  })
+  it('saves through studio-editor and trusts only the exact receipt', async () => {
+    let answer: Record<string, unknown> = { id: DOC, name: 'הישג', version: 1 }
+    const h = harness({ save: () => json(answer) })
+    const m = await h.api.studio.save(CAMPAIGN, { id: DOC, version: 0, name: ' הישג ', document: doc() })
+    expect(m).toMatchObject({ id: DOC, version: 1, name: 'הישג' })
+    const sent = h.calls[0]
+    expect(sent.url).toMatch(/\/functions\/v1\/studio-editor$/)
+    expect(sent.body).toMatchObject({ action: 'save', campaign_id: CAMPAIGN, id: DOC, version: 0, name: 'הישג' })
+    expect(sent.body.document.schema).toBe(1)
+    answer = { id: DOC, name: 'הישג', version: 5 }
+    await expect(h.api.studio.save(CAMPAIGN, { id: DOC, version: 1, name: 'הישג', document: doc() })).rejects.toBeInstanceOf(UncertainError)
+  })
+  it('a version conflict is a refusal with its own Hebrew text, not a success', async () => {
+    const h = harness({ save: () => json({ code: 'LIMIT_OR_CONFLICT', error: 'x' }, 409) })
+    const e = await h.api.studio.save(CAMPAIGN, { id: DOC, version: 1, name: 'a', document: doc() }).catch((x) => x)
+    expect(e).toBeInstanceOf(RejectedError)
+    expect(errorText(e)).toContain('20 עיצובים')
+  })
+  it('an invalid document never leaves the browser', async () => {
+    const h = harness({})
+    const bad = { ...doc(), content: { ...doc().content, badge: 'x'.repeat(41) } }
+    await expect(h.api.studio.save(CAMPAIGN, { id: DOC, version: 0, name: 'a', document: bad })).rejects.toBeInstanceOf(RejectedError)
+    expect(h.calls).toHaveLength(0)
+  })
+  it('opens schema-1 documents and refuses newer ones honestly', async () => {
+    let document: unknown = doc()
+    const h = harness({ get: () => json({ id: DOC, name: 'a', version: 2, document }), list: () => json([{ id: DOC, name: 'a', version: 2, updated_at: '2026-12-10T20:00:00Z' }]) })
+    expect((await h.api.studio.list(CAMPAIGN))[0]).toMatchObject({ id: DOC, version: 2 })
+    expect((await h.api.studio.get(CAMPAIGN, DOC)).document.theme).toBe('youth')
+    document = { schema: 2, base: doc(), scene: {}, assets: {} }
+    await expect(h.api.studio.get(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'STUDIO_NEWER_FORMAT' })
+  })
+})
+
+describe('demo studio', () => {
+  const store = new Map<string, string>()
+  beforeEach(() => {
+    store.clear()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) })
+  })
+  const camp = { id: 'demo', name: 'דוגמה', state: 'active', startsAt: new Date(Date.now() - 36e5).toISOString(), durationHours: 72, goal: { label: 'מעשים', target: 1000 } } as unknown as Campaign
+  const snap = { participants: 40, approvedPoints: 900, approvedReports: 300, goalValue: 300 } as unknown as Snapshot
+  const s = createDemoStudio({ get: async () => camp, snap: async () => snap })
+  it('keeps versions, refuses a stale save and caps at 20', async () => {
+    const m = await s.save('demo', { id: DOC, version: 0, name: 'א', document: doc() })
+    expect(m.version).toBe(1)
+    await expect(s.save('demo', { id: DOC, version: 0, name: 'א', document: doc() })).rejects.toMatchObject({ code: 'LIMIT_OR_CONFLICT' })
+    for (let i = 21; i < 40; i++) await s.save('demo', { id: U(i), version: 0, name: 'x', document: doc() })
+    await expect(s.save('demo', { id: U(99), version: 0, name: 'x', document: doc() })).rejects.toMatchObject({ code: 'LIMIT_OR_CONFLICT' })
+    await s.remove('demo', DOC, 1)
+    expect((await s.list('demo')).length).toBe(19)
+  }, 30000)
+  it('offers goal only when the campaign has one and computes it from the marked demo numbers', async () => {
+    expect((await s.options('demo')).flyer).toContain('goal')
+    expect((await s.draft('demo', 'goal')).metrics[0].value).toBe('30%')
+  })
+})

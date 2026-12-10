@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import { Copy, RefreshCw, Send } from 'lucide-react'
+import { api } from '../../../api'
+import type { MessageOpts, MessageType, StudioMessage } from '../../../domain/studio'
+import { TYPE_LABEL } from '../../../domain/studio'
+import { Banner, Btn, Seg, Skel, Toggle, copyText, useToast, waHref } from '../../../components/ui/kit'
+import { useDash } from '../ctx'
+import { studioError, timeHe } from './util'
+
+const TONES = [{ id: 'auto', label: 'רגיל' }, { id: 'warm', label: 'חם' }, { id: 'formal', label: 'רשמי' }, { id: 'energetic', label: 'אנרגטי' }] as const
+const LENGTHS = [{ id: 'short', label: 'קצר' }, { id: 'normal', label: 'בינוני' }, { id: 'long', label: 'ארוך' }] as const
+
+/** WhatsApp text composed by the server from fresh facts (template, never AI). The organiser can edit it before sending. */
+export function MessageStudio() {
+  const { c } = useDash()
+  const toast = useToast()
+  const [types, setTypes] = useState<MessageType[] | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [type, setType] = useState<MessageType | null>(null)
+  const [o, setO] = useState<MessageOpts>({ tone: 'auto', length: 'normal', emoji: true })
+  const [msg, setMsg] = useState<StudioMessage | null>(null)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let on = true
+    api.studio.options(c.id).then((x) => { if (on) { setTypes(x.message); setType((t) => t ?? x.message[0] ?? null) } }, (e) => on && setErr(studioError(e)))
+    return () => { on = false }
+  }, [c.id])
+
+  const make = async (t = type, opts = o) => {
+    if (!t) return
+    setBusy(true); setErr(null)
+    try { const m = await api.studio.message(c.id, t, opts); setMsg(m); setText(m.text) } catch (e) { setErr(studioError(e)) } finally { setBusy(false) }
+  }
+  useEffect(() => { if (type) make(type, o) }, [type, o.tone, o.length, o.emoji]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const edited = msg && text !== msg.text
+  if (types && types.length === 0) return <Banner tone="info">בשלב הזה של הקמפיין אין הודעה מוכנה. אחרי שהקמפיין מתחיל יופיעו כאן אפשרויות.</Banner>
+  return (
+    <div className="sd-msg">
+      <div className="sd-msg__opts ui-card">
+        <div className="sd-head"><h3 className="ui-card__title">הודעה ל-WhatsApp</h3><p className="ui-card__sub">השרת מנסח מהמספרים העדכניים, ואתם עורכים ושולחים.</p></div>
+        <div className="ui-field"><span className="ui-field__label">על מה ההודעה</span>
+          {!types ? <Skel h={44} /> : type && <Seg label="סוג ההודעה" value={type} onChange={(t: MessageType) => setType(t)} items={types.map((t) => ({ id: t, label: TYPE_LABEL[t] }))} />}
+        </div>
+        <div className="ui-field"><span className="ui-field__label">סגנון</span><Seg label="סגנון" value={o.tone} onChange={(v) => setO({ ...o, tone: v })} items={[...TONES]} /></div>
+        <div className="ui-field"><span className="ui-field__label">אורך</span><Seg label="אורך" value={o.length} onChange={(v) => setO({ ...o, length: v })} items={[...LENGTHS]} /></div>
+        <Toggle checked={o.emoji} label="עם אימוג׳י בכותרת" onChange={(v) => setO({ ...o, emoji: v })} />
+      </div>
+
+      <div className="sd-msg__out">
+        {err && <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={() => make()}><RefreshCw /> לנסות שוב</Btn>}>{err}</Banner>}
+        <div className="sd-wa" aria-busy={busy}>
+          <div className="sd-wa__bubble">
+            {!msg && <><Skel h={18} /><Skel w="80%" h={18} /><Skel w="60%" h={18} /></>}
+            {msg && <textarea aria-label="טקסט ההודעה, אפשר לערוך" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(16, Math.max(6, text.split('\n').length + 1))} />}
+            {msg && <span className="sd-wa__time num">{timeHe(msg.asOf)}</span>}
+          </div>
+        </div>
+        {msg && <p className="sd-note">המספרים נכונים לשעה {timeHe(msg.asOf)} ומגיעים מהשרת. אפשר לשנות כל מילה בטקסט. {edited ? 'ערכתם את הטקסט, אז כדאי לוודא שהמספרים נשארו נכונים.' : ''}{msg.groupScoped ? ' ההודעה מתייחסת לקבוצה שלכם בלבד.' : ''}</p>}
+        {msg?.provisional && <Banner tone="warn">התוצאות עוד לא סופיות, וזה כתוב בהודעה.</Banner>}
+        <div className="sd-row">
+          <Btn variant="wa" href={msg ? waHref(text) : undefined} disabled={!msg}><Send /> פתיחה ב-WhatsApp</Btn>
+          <Btn variant="ghost" disabled={!msg} onClick={async () => toast((await copyText(text)) ? 'הטקסט הועתק' : 'לא הצלחנו להעתיק', 'ok')}><Copy /> העתקה</Btn>
+          <Btn variant="ghost" busy={busy} disabled={!type} onClick={() => make()}><RefreshCw /> רענון המספרים</Btn>
+        </div>
+      </div>
+    </div>
+  )
+}

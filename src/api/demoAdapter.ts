@@ -11,6 +11,7 @@ import type { Account, CampaignInput, GiveMitzApi, InviteRow, ParticipantRow, Pu
 import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../lib/goal'
+import { createDemoStudio } from './demoStudio'
 
 const KEY = 'givemitz:db:v1'
 type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]>; doubleHours?: Record<string, number> }
@@ -161,6 +162,7 @@ export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
   capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true, results: true, team: true },
   team: demoTeam(),
+  studio: createDemoStudio({ get: (id) => demoAdapter.campaigns.get(id), snap: (id) => demoAdapter.snapshot(id) }),
   control: new Proxy({} as GiveMitzApi['control'], { get: () => async () => { throw new UnavailableError('CONTROL_LIVE_ONLY') } }),
   results: {
     preview: (cid) => demoResults(cid),

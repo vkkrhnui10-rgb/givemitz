@@ -90,6 +90,16 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       saveDiscount: async (id, v) => (await ready).control.saveDiscount(id, v),
     },
     results: { preview: async (cid) => (await pick(cid)).results.preview(cid), approve: async (cid, v) => (await pick(cid)).results.approve(cid, v) },
+    studio: {
+      options: async (cid) => (await pick(cid)).studio.options(cid),
+      draft: async (cid, t) => (await pick(cid)).studio.draft(cid, t),
+      message: async (cid, t, o) => (await pick(cid)).studio.message(cid, t, o),
+      list: async (cid) => (await pick(cid)).studio.list(cid),
+      get: async (cid, id) => (await pick(cid)).studio.get(cid, id),
+      save: async (cid, v) => (await pick(cid)).studio.save(cid, v),
+      remove: async (cid, id, v) => (await pick(cid)).studio.remove(cid, id, v),
+      brand: async (cid) => (await pick(cid)).studio.brand(cid),
+    },
     billing: { checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o) },
   }
 }
