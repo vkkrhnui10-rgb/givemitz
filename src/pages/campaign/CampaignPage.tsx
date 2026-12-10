@@ -493,7 +493,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
       </div>
 
-      {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} /></div>}
+      {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} /></div>}
       {s && <Ticker items={stream.shown} example={isExample} />}
 
       <main className="container cp__grid">
@@ -670,7 +670,7 @@ function PersonalGoal({ campaignId, profileId, points }: { campaignId: string; p
   )
 }
 
-function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof useParticipant>; c: Campaign; onOpen: () => void; onNew: () => void }) {
+function MyProgress({ me, c, goalsOn, onOpen, onNew }: { me: ReturnType<typeof useParticipant>; c: Campaign; goalsOn: boolean; onOpen: () => void; onNew: () => void }) {
   const [hist, setHist] = useState(false)
   const toast = useToast()
   const [cert, setCert] = useState(false)
@@ -710,7 +710,7 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
         <div className="me__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={next ? Math.round(((pts - lvl.at) / (next.at - lvl.at)) * 100) : 100} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ transform: `scaleX(${next ? Math.max(0.02, (pts - lvl.at) / (next.at - lvl.at)) : 1})` }} />
         </div>
-        {c.goal && me.active && <PersonalGoal campaignId={c.id} profileId={me.active.id} points={pts} />}
+        {c.goal && goalsOn && me.active && <PersonalGoal campaignId={c.id} profileId={me.active.id} points={pts} />}
       </div>
       {stuck.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={me.retry}><RefreshCw /> נסו שוב</Btn>}>{stuck.length} דיווחים עוד לא נשלחו.</Banner>}
       <div className="me__foot">
