@@ -55,6 +55,19 @@ describe('studio tab', () => {
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'אלמנטים').click() }); await tick(50)
     await act(async () => { btn(cv, 'מדבקה 🎉').click() }); await tick(50)
     await act(async () => { btn(cv, 'ביטול הבחירה').click() }); await tick(50)
+    // a ready-made text design comes in as several layers, picked together
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'טקסט').click() }); await tick(100)
+    await act(async () => { btn(cv, 'הוספת תגית').click() }); await tick(100)
+    expect(cv.querySelector('.cv__sel.is-group')).toBeTruthy()
+    expect(cv.querySelectorAll('.cv__gm').length).toBe(2)
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'יישור').click() }); await tick(50)
+    expect(cv.querySelector('.cv__ph h2')?.textContent).toBe('2 רכיבים')
+    await act(async () => { btn(cv, 'מרכז').click() }); await tick(50)
+    // copy and paste with the keyboard: two more layers, picked
+    const key = (code: string, o: KeyboardEventInit = {}) => act(async () => { cv.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code, key: code.slice(3).toLowerCase(), ctrlKey: true, ...o })) })
+    await key('KeyC'); await key('KeyV'); await tick(50)
+    expect(cv.querySelectorAll('.cv__gm').length).toBe(2)
+    await act(async () => { btn(cv, 'ביטול הבחירה').click() }); await tick(50)
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'גופנים').click() }); await tick(300)
     expect(cv.querySelectorAll('.cv-fonts li').length).toBe(18)
     await act(async () => { cv.querySelectorAll<HTMLButtonElement>('.cv-fonts button')[2].click() }); await tick(50)
@@ -66,7 +79,7 @@ describe('studio tab', () => {
     const saved = (await api.studio.get('demo', list[0].id)).document
     expect(saved.schema).toBe(2)
     if (saved.schema === 2) {
-      expect(saved.scene.filter((l) => l.id.startsWith('u-')).length).toBe(2)
+      expect(saved.scene.filter((l) => l.id.startsWith('u-')).length).toBe(6)
       expect(saved.base.fontId).toMatch(/^[0-9a-f-]{36}$/)
     }
     await act(async () => { btn(cv, 'יציאה מהעורך').click() }); await tick(1500)

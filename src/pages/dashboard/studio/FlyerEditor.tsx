@@ -13,8 +13,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
-  ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Layers, LayoutTemplate, Lock,
-  LockOpen, Minus, Palette, PenLine, Pencil, Pin, Plus, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, Trash2, Type,
+  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Keyboard, Layers, LayoutTemplate, Lock,
+  LockOpen, Minus, Paintbrush, Palette, PenLine, Pencil, Pin, Plus, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, SquareDashedMousePointer, Trash2, Type,
   Undo2, Unlock, WandSparkles, X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -32,6 +32,7 @@ import { LAYOUTS, LAYOUT_LABEL, applyLayout, layoutOf, lookOrder, readLayout, su
 import { compose, hasExtras, image, newId, recompose, shape, syncBase, text, type Has } from './compose'
 import { paintPro, type ProResources } from './proRender'
 import { BACKDROP, hitLayer, isContent, isFact, isFree, layerName, moveLayer, patchLayer, removeLayer } from './proEdit'
+import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors, type Box, type Clip, type ComboId, type Edge, type Style } from './multi'
 import { ProThumb } from './Thumb'
 import { ExportSheet } from './ExportSheet'
 import { fontNote, loadStudioFont } from './fonts'
@@ -100,6 +101,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const [past, setPast] = useState<ProDoc[]>([])
   const [future, setFuture] = useState<ProDoc[]>([])
   const [sel, setSel] = useState<string | null>(null)
+  // Several layers picked together (editor only: the saved design has no groups).
+  const [group, setGroup] = useState<string[]>([])
+  const [addMode, setAddMode] = useState(false)
+  const [styleClip, setStyleClip] = useState<Style | null>(null)
+  const clip = useRef<Clip | null>(null)
+  const [marq, setMarq] = useState<Box | null>(null)
+  const [keysOpen, setKeysOpen] = useState(false)
   const [tool, setTool] = useState<Tool>('templates')
   const [etool, setEtool] = useState<ETool>('edit')
   const [sheet, setSheet] = useState(false)
@@ -219,14 +227,26 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
 
   /* ---------- select, move, resize, rotate ---------- */
   type Drag = { kind: 'move'; id: string; dx: number; dy: number; ox: number; oy: number } | { kind: 'resize'; id: string; h: Handle; l: ProLayer }
+    | { kind: 'group'; ids: string[]; hit: string; ox: number; oy: number } | { kind: 'marquee'; ox: number; oy: number; bx: Box | null }
   const drag = useRef<(Drag & { start: ProDoc; moved: boolean; pointer: number }) | null>(null)
   const [guides, setGuides] = useState<{ x: number[]; y: number[] }>({ x: [], y: [] })
   const rel = (e: { clientX: number; clientY: number }) => { const r = frame.current!.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height } }
   const select = (id: string | null) => {
     setSel(id)
+    setGroup([])
+    if (!id) setAddMode(false)
     const l = id ? docRef.current.scene.find((x) => x.id === id) : undefined
     if (l) setEtool(etoolsFor(l)[0])
     if (!id && !wide) setSheet(false)
+  }
+  const pickMany = (ids: string[]) => {
+    if (ids.length <= 1) { select(ids[0] ?? null); return }
+    setSel(null); setGroup(ids)
+    if (!wide) setSheet(false)
+  }
+  const toggle = (id: string) => {
+    const cur = group.length ? group : sel ? [sel] : []
+    pickMany(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id])
   }
   const onDown = (e: React.PointerEvent) => {
     const t = e.target as HTMLElement
@@ -238,7 +258,23 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       drag.current = { kind: 'resize', id: cur.id, h, l: { ...cur }, start: doc, moved: false, pointer: e.pointerId }
     } else {
       const hit = hitLayer(doc, p.x, p.y)
-      if (!hit) { drag.current = null; return }
+      if (styleClip) {
+        const t = hit ? doc.scene.find((x) => x.id === hit) : undefined
+        if (t && canTakeStyle(styleClip, t)) { commit(applyStyle(doc, [t.id], styleClip)); select(t.id); toast('הסגנון הודבק') }
+        else if (t) toast('אפשר להדביק סגנון רק על רכיב מאותו סוג: טקסט על טקסט, צורה על צורה.', 'info')
+        setStyleClip(null); drag.current = null; return
+      }
+      if (hit && (e.shiftKey || addMode)) { toggle(hit); drag.current = null; return }
+      if (hit && group.includes(hit)) {
+        drag.current = { kind: 'group', ids: group, hit, ox: p.x, oy: p.y, start: doc, moved: false, pointer: e.pointerId }
+        frame.current?.setPointerCapture?.(e.pointerId)
+        return
+      }
+      if (!hit) {
+        drag.current = { kind: 'marquee', ox: p.x, oy: p.y, bx: null, start: doc, moved: false, pointer: e.pointerId }
+        frame.current?.setPointerCapture?.(e.pointerId)
+        return
+      }
       const l = doc.scene.find((x) => x.id === hit)!
       if (hit !== sel) select(hit)
       if (l.locked) { drag.current = null; return }
@@ -251,10 +287,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     if (!d || d.pointer !== e.pointerId) return
     const p = rel(e)
     // A small wobble of a finger is a tap, not a move.
-    if (!d.moved && d.kind === 'move' && Math.hypot(p.x - d.ox, p.y - d.oy) < 0.008) return
+    if (!d.moved && d.kind !== 'resize' && Math.hypot(p.x - d.ox, p.y - d.oy) < 0.008) return
     d.moved = true
     let next: ProDoc
-    if (d.kind === 'move') {
+    if (d.kind === 'marquee') { d.bx = { x0: d.ox, y0: d.oy, x1: p.x, y1: p.y }; setMarq(d.bx); return }
+    if (d.kind === 'group') {
+      next = moveMany(d.start, d.ids, p.x - d.ox, p.y - d.oy)
+    } else if (d.kind === 'move') {
       const sn = snapPosition(docRef.current, d.id, p.x - d.dx, p.y - d.dy, 0.012)
       setGuides(sn.guides)
       next = patchLayer(docRef.current, d.id, { x: Math.max(-0.5, Math.min(1.5, sn.x)), y: Math.max(-0.5, Math.min(1.5, sn.y)) })
@@ -295,9 +334,17 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     }
     drag.current = null
     setGuides({ x: [], y: [] })
+    if (d.kind === 'marquee') {
+      setMarq(null)
+      if (d.moved && d.bx) { const ids = layersIn(doc, d.bx); pickMany(addMode ? [...new Set([...group, ...(sel ? [sel] : []), ...ids])] : ids) }
+      else if (!addMode) select(null)
+      return
+    }
+    // A tap (no move) on one of several picked layers picks just that one.
+    if (d.kind === 'group' && !d.moved) { select(d.hit); return }
     if (d.moved && !same(d.start, docRef.current)) { lastKey.current = null; setPast((p) => [...p, d.start].slice(-80)); setFuture([]) }
   }
-  const openTool = (t: Tool) => { setSel(null); setTool(t); setSheet(true) }
+  const openTool = (t: Tool) => { setSel(null); setGroup([]); setTool(t); setSheet(true) }
   const openE = (t: ETool) => { setEtool(t); setSheet(true) }
 
   /* ---------- adding and changing layers ---------- */
@@ -370,6 +417,32 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     select(id)
   }
 
+  const addCombo = (id: ComboId) => {
+    const ls = combo(id, docRef.current.base.format)
+    commit({ ...docRef.current, scene: [...docRef.current.scene, ...ls] })
+    pickMany(ls.map((l) => l.id))
+  }
+
+  /* ---------- several layers, copy and paste ---------- */
+  const doCopy = (ids: string[]) => {
+    const c = copyOf(docRef.current, ids)
+    if (!c.layers.length) { toast('מספרים מהשרת לא מעתיקים. אפשר להעתיק כל רכיב אחר.', 'info'); return }
+    clip.current = c
+    toast(c.layers.length > 1 ? `הועתקו ${c.layers.length} רכיבים` : 'הרכיב הועתק', 'info')
+  }
+  const doPaste = () => {
+    const c = clip.current
+    if (!c?.layers.length) return
+    const r = paste(docRef.current, c)
+    if (!r.ids.length) { toast('אין מקום לעוד תמונה בעיצוב הזה.', 'err'); return }
+    commit(r.doc)
+    pickMany(r.ids)
+    if (r.skipped) toast('חלק מהתמונות לא הודבקו: לוגו ותמונת רקע יש רק אחד, ואפשר עד 12 תמונות בעיצוב.', 'info')
+  }
+  const dupMany = (ids: string[]) => { const r = paste(docRef.current, copyOf(docRef.current, ids)); if (!r.ids.length) return; commit(r.doc); pickMany(r.ids) }
+  const delMany = (ids: string[]) => { commit(removeMany(docRef.current, ids)); select(null) }
+  const copyStyle = (l: ProLayer) => { setStyleClip(styleOf(l)); setAddMode(false); if (!wide) setSheet(false) }
+
   /* ---------- templates, palette, size ---------- */
   const applyTemplate = (t: Template) => { const d = docRef.current; commit(recompose(d, applyLayout(applyLook(d.base, t.look), t.layout), has)) }
   const setPalette = (p: Partial<FlyerDoc['palette']>, key?: string) => {
@@ -381,10 +454,27 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   /* ---------- keyboard ---------- */
   const onKey = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).matches?.('input, textarea, select')) return
-    if (e.key === 'Escape') { if (sheet && !wide) setSheet(false); else if (sel) select(null); return }
+    if (e.key === 'Escape') { if (styleClip) setStyleClip(null); else if (sheet && !wide) setSheet(false); else if (sel || group.length) select(null); return }
+    const mod = e.ctrlKey || e.metaKey, code = e.code
+    if (e.key === '?') { setKeysOpen(true); return }
+    if (mod && code === 'KeyA') { e.preventDefault(); pickMany(pickable(doc)); return }
+    const ids = group.length ? group : layer ? [layer.id] : []
+    if (mod && e.altKey && code === 'KeyC' && layer) { e.preventDefault(); copyStyle(layer); return }
+    if (mod && e.altKey && code === 'KeyV' && styleClip && ids.length) { e.preventDefault(); commit(applyStyle(doc, ids, styleClip)); setStyleClip(null); return }
+    if (mod && code === 'KeyC' && ids.length) { e.preventDefault(); doCopy(ids); return }
+    if (mod && code === 'KeyX' && ids.length) { e.preventDefault(); doCopy(ids); delMany(ids); return }
+    if (mod && code === 'KeyV') { e.preventDefault(); doPaste(); return }
+    if (group.length) {
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delMany(group); return }
+      if (mod && code === 'KeyD') { e.preventDefault(); dupMany(group); return }
+      const st = e.shiftKey ? 0.02 : 0.004
+      const gm: Record<string, [number, number]> = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }
+      if (gm[e.key]) { e.preventDefault(); commit(moveMany(doc, group, gm[e.key][0], gm[e.key][1]), 'nudge:group') }
+      return
+    }
     if (!layer) return
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); return }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); dup(); return }
+    if (mod && code === 'KeyD') { e.preventDefault(); dup(); return }
     if (e.key === 'Enter' && etoolsFor(layer).includes('edit')) { e.preventDefault(); openE('edit'); return }
     if (layer.locked) return
     const step = e.shiftKey ? 0.02 : 0.004
@@ -455,11 +545,31 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   /* selection box (rotated with its layer) and its floating bar */
   const box = layer && layer.visible ? { left: (layer.x - layer.w / 2) * 100, top: (layer.y - layer.h / 2) * 100, width: layer.w * 100, height: layer.h * 100, rot: layer.rotation } : null
   const ctxBelow = !!box && box.top < 16
+  const multi = group.length > 1
+  const gb = multi ? boxAround(doc, group) : null
+  const gbox = gb ? { left: gb.x0 * 100, top: gb.y0 * 100, width: (gb.x1 - gb.x0) * 100, height: (gb.y1 - gb.y0) * 100 } : null
+  const used = usedColors(doc)
+  const panelTitle = multi ? `${group.length} רכיבים` : layer ? layerName(layer) : tool0.label
 
-  const panel: ReactNode = layer
-    ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show}
+  const panel: ReactNode = multi
+    ? <GroupPanel doc={doc} ids={group} show={show} used={used} styleClip={styleClip}
+        onAlign={(e) => commit(align(docRef.current, group, e))} onDistribute={(a) => commit(distribute(docRef.current, group, a))}
+        onColor={(v, k) => commit({ ...docRef.current, scene: docRef.current.scene.map((l) => (!group.includes(l.id) || l.locked ? l : l.kind === 'text' ? { ...l, color: v, gradient: null } : l.kind === 'shape' ? (l.shape === 'line' ? { ...l, stroke: v, fill: v } : { ...l, fill: v, gradient: null }) : l)) }, k)}
+        onOpacity={(v, live_) => { const n = { ...docRef.current, scene: docRef.current.scene.map((l) => (group.includes(l.id) && !l.locked ? { ...l, opacity: v } : l)) }; if (live_) live(n); else commit(n) }} onLiveEnd={liveEnd}
+        onPasteStyle={() => { if (styleClip) { commit(applyStyle(docRef.current, group, styleClip)); setStyleClip(null) } }}
+        onMove={(to) => {
+          let n = docRef.current
+          const inScene = n.scene.filter((l) => group.includes(l.id)).map((l) => l.id)
+          // Keep their order among themselves: lowest first going up or to the front, highest first going down or back.
+          for (const id of (to === 'front' || to === 'down' ? inScene : [...inScene].reverse())) n = moveLayer(n, id, to)
+          commit(n)
+        }}
+        onLock={(v) => commit({ ...docRef.current, scene: docRef.current.scene.map((l) => (group.includes(l.id) ? { ...l, locked: v } : l)) })}
+        onCopy={() => doCopy(group)} onDup={() => dupMany(group)} onDel={() => delMany(group)} />
+    : layer
+    ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
-        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} />
+        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
       {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
       {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} />}
@@ -469,6 +579,10 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <button type="button" className="is-h1" onClick={() => addText('h1')}>הוספת כותרת</button>
             <button type="button" className="is-h2" onClick={() => addText('h2')}>הוספת כותרת משנה</button>
             <button type="button" className="is-body" onClick={() => addText('body')}>הוספת טקסט רגיל</button>
+          </div>
+          <h3 className="cv-h">עיצובי טקסט מוכנים</h3>
+          <div className="cv-combos" style={{ ['--c-bg' as string]: pal.bg, ['--c-ac' as string]: pal.accent, ['--c-fg' as string]: show('@fg'), ['--c-on' as string]: show('@onAccent') }}>
+            {COMBOS.map((k) => <button key={k.id} type="button" className={`is-${k.id}`} onClick={() => addCombo(k.id)} aria-label={`הוספת ${k.label}`}><ComboArt id={k.id} /><small>{k.label}</small></button>)}
           </div>
           <h3 className="cv-h">הטקסטים של התבנית</h3>
           {EDITABLE.map((k) => (
@@ -560,6 +674,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <Btn variant="dark" busy={saving} onClick={save}><Check /> שמירה</Btn>
             {meta.version > 0 && <Btn variant="danger" onClick={() => setDelOpen(true)}><Trash2 /> מחיקת העיצוב</Btn>}
           </div>
+          {wide && <Btn size="sm" variant="ghost" onClick={() => setKeysOpen(true)}><Keyboard /> קיצורי מקלדת</Btn>}
         </div>
       )}
     </>
@@ -591,19 +706,19 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         {wide && (
           <nav className="cv__rail" aria-label="כלים">
             {TOOLS.map(({ id, label, icon: I }) => (
-              <button key={id} type="button" aria-pressed={!sel && tool === id} onClick={() => openTool(id)}><I aria-hidden="true" /><span>{label}</span></button>
+              <button key={id} type="button" aria-pressed={!sel && !multi && tool === id} onClick={() => openTool(id)}><I aria-hidden="true" /><span>{label}</span></button>
             ))}
           </nav>
         )}
 
-        <section className={cx('cv__panel', !wide && sheet && 'is-open')} aria-label={layer ? layerName(layer) : tool0.label} hidden={!wide && !sheet}>
+        <section className={cx('cv__panel', !wide && sheet && 'is-open')} aria-label={panelTitle} hidden={!wide && !sheet}>
           <div className="cv__ph">
             {!wide && <span className="cv__grip" aria-hidden="true" />}
-            <h2>{layer ? layerName(layer) : tool0.label}</h2>
-            {layer && wide && <IconBtn label="ביטול הבחירה" onClick={() => select(null)}><X /></IconBtn>}
+            <h2>{panelTitle}</h2>
+            {(layer || multi) && wide && <IconBtn label="ביטול הבחירה" onClick={() => select(null)}><X /></IconBtn>}
             {!wide && <IconBtn label="סיום" onClick={() => setSheet(false)}><Check /></IconBtn>}
           </div>
-          {layer && wide && (
+          {layer && !multi && wide && (
             <div className="cv-etabs" role="tablist" aria-label="כלי הרכיב">
               {etools.map((id) => { const { label, icon: I } = ET[id]; return <button key={id} role="tab" aria-selected={etool === id} onClick={() => setEtool(id)}><I aria-hidden="true" />{label}</button> })}
             </div>
@@ -614,7 +729,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         <div ref={wrap} className="cv__stage" onPointerDown={(e) => { if (e.target === e.currentTarget) select(null) }}>
           <div ref={frame} className={cx('cv__frame', sel && 'has-sel')} style={{ width: fw, height: (fw * H) / W }} dir="ltr" tabIndex={0}
             aria-label="הפלייר. לחיצה בוחרת שכבה, גרירה מזיזה, הידיות משנות גודל ומסובבות, חיצים מזיזים, Delete מסיר"
-            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; setGuides({ x: [], y: [] }) }}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; setGuides({ x: [], y: [] }); setMarq(null) }}
             onDoubleClick={(e) => { const p = rel(e); const id = hitLayer(doc, p.x, p.y); const l = doc.scene.find((x) => x.id === id); if (l && etoolsFor(l).includes('edit')) { select(l.id); openE('edit') } }}>
             <canvas ref={canvas} role="img" aria-label={`פלייר: ${doc.base.content.headline}`} />
             {guides.x.map((g, i) => <span key={`x${i}`} className="cv__guide is-x" style={{ left: `${g * 100}%` }} aria-hidden="true" />)}
@@ -629,20 +744,48 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
                 <span className={cx('cv__ctx', ctxBelow && 'is-below')} data-ctx="1" dir="rtl" style={box.rot ? { rotate: `${-box.rot}deg` } : undefined}>
                   {etools.includes('edit') && layer.kind === 'text' && <button type="button" onClick={() => openE('edit')}><Pencil /> עריכה</button>}
                   {!isFact(layer) && <button type="button" aria-label="שכפול" title="שכפול" onClick={dup}><Copy /></button>}
+                  <button type="button" aria-label="העתקת סגנון" title="העתקת סגנון" onClick={() => copyStyle(layer)}><Paintbrush /></button>
+                  <button type="button" aria-label="בחירה של כמה רכיבים" title="בחירה של כמה רכיבים" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></button>
                   <button type="button" aria-label={layer.locked ? 'שחרור' : 'נעילה'} title={layer.locked ? 'שחרור' : 'נעילה'} onClick={() => setL(layer.id, { locked: !layer.locked })}>{layer.locked ? <Unlock /> : <Lock />}</button>
                   <button type="button" aria-label="קדימה" title="קדימה" onClick={() => commit(moveLayer(doc, layer.id, 'front'))}><BringToFront /></button>
                   <button type="button" aria-label={removable(layer) ? 'מחיקה' : 'הסתרה'} title={removable(layer) ? 'מחיקה' : 'הסתרה'} onClick={del}>{removable(layer) ? <Trash2 /> : <EyeOff />}</button>
                 </span>
               </span>
             )}
+            {multi && group.map((id) => { const l = doc.scene.find((x) => x.id === id); if (!l) return null; const b = boxOf(doc, l); return <span key={id} className="cv__gm" style={{ left: `${b.x0 * 100}%`, top: `${b.y0 * 100}%`, width: `${(b.x1 - b.x0) * 100}%`, height: `${(b.y1 - b.y0) * 100}%` }} aria-hidden="true" /> })}
+            {gbox && (
+              <span className="cv__sel is-group" style={{ left: `${gbox.left}%`, top: `${gbox.top}%`, width: `${gbox.width}%`, height: `${gbox.height}%` }}>
+                <span className={cx('cv__ctx', gbox.top < 16 && 'is-below')} data-ctx="1" dir="rtl">
+                  <button type="button" onClick={() => { setSheet(true) }}><AlignCenterHorizontal /> יישור</button>
+                  <button type="button" aria-label="שכפול" title="שכפול" onClick={() => dupMany(group)}><Copy /></button>
+                  <button type="button" aria-label="העתקה" title="העתקה" onClick={() => doCopy(group)}><ClipboardPaste /></button>
+                  <button type="button" aria-label="הוספה והסרה מהבחירה" title="הוספה והסרה מהבחירה" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></button>
+                  <button type="button" aria-label="מחיקה" title="מחיקה" onClick={() => delMany(group)}><Trash2 /></button>
+                </span>
+              </span>
+            )}
+            {marq && <span className="cv__marq" aria-hidden="true" style={{ left: `${Math.min(marq.x0, marq.x1) * 100}%`, top: `${Math.min(marq.y0, marq.y1) * 100}%`, width: `${Math.abs(marq.x1 - marq.x0) * 100}%`, height: `${Math.abs(marq.y1 - marq.y0) * 100}%` }} />}
           </div>
+          {(styleClip || addMode) && (
+            <div className="cv__tip" role="status">
+              {styleClip ? <><Paintbrush aria-hidden="true" /><span>לוחצים על רכיב כדי להדביק עליו את הסגנון.</span></> : <><SquareDashedMousePointer aria-hidden="true" /><span>לוחצים על עוד רכיבים כדי לבחור כמה ביחד.</span></>}
+              <button type="button" onClick={() => { setStyleClip(null); setAddMode(false) }}>{styleClip ? 'ביטול' : 'סיום'}</button>
+            </div>
+          )}
         </div>
       </div>
 
       {!wide && (
-        <nav className="cv__bar" aria-label={layer ? `כלים ל${layerName(layer)}` : 'כלים'}>
-          {layer && <button type="button" className="cv__done" onClick={() => select(null)} aria-label="ביטול הבחירה"><X /></button>}
-          {layer
+        <nav className="cv__bar" aria-label={multi ? 'כלים לרכיבים שנבחרו' : layer ? `כלים ל${layerName(layer)}` : 'כלים'}>
+          {(layer || multi) && <button type="button" className="cv__done" onClick={() => select(null)} aria-label="ביטול הבחירה"><X /></button>}
+          {multi
+            ? <>
+              <button type="button" aria-pressed={sheet} onClick={() => setSheet(true)}><AlignCenterHorizontal aria-hidden="true" /><span>יישור</span></button>
+              <button type="button" onClick={() => dupMany(group)}><Copy aria-hidden="true" /><span>שכפול</span></button>
+              <button type="button" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer aria-hidden="true" /><span>בחירה</span></button>
+              <button type="button" onClick={() => delMany(group)}><Trash2 aria-hidden="true" /><span>מחיקה</span></button>
+            </>
+            : layer
             ? etools.map((id) => { const { label, icon: I } = ET[id]; return <button key={id} type="button" aria-pressed={sheet && etool === id} onClick={() => openE(id)}><I aria-hidden="true" /><span>{label}</span></button> })
             : TOOLS.map(({ id, label, icon: I }) => <button key={id} type="button" aria-pressed={sheet && tool === id} onClick={() => openTool(id)}><I aria-hidden="true" /><span>{label}</span></button>)}
         </nav>
@@ -656,6 +799,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         sub="השרת שומר כרגע את חלקי התבנית: הטקסטים, המספרים, הצבעים, הגופנים והמקומות שלהם. טקסט חופשי, צורות, מדבקות, תמונות, סיבוב ואפקטים יישמרו אחרי שהשמירה המתקדמת תופעל."
         foot={<><Btn variant="ghost" onClick={() => setBaseOnly(false)}>ביטול</Btn><Btn variant="dark" busy={saving} onClick={async () => { setBaseOnly(false); await doSave(true) }}>לשמור את חלקי התבנית</Btn></>}>
         <p className="cv-hint">שיתוף והורדה כוללים את כל מה שרואים עכשיו, כך שאפשר לשתף את הפלייר המלא כבר עכשיו.</p>
+      </Modal>
+      <Modal open={keysOpen} onClose={() => setKeysOpen(false)} title="קיצורי מקלדת" width={520} foot={<Btn variant="dark" onClick={() => setKeysOpen(false)}>סגירה</Btn>}>
+        <dl className="cv-keys">{KEYS.map(([k, t]) => <div key={t}><dt dir="ltr">{k}</dt><dd>{t}</dd></div>)}</dl>
       </Modal>
       {exportOpen && <ExportSheet doc={doc} name={meta.name} fonts={fonts} onClose={() => setExportOpen(false)} />}
     </div>
@@ -788,8 +934,8 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel }: {
-  layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string
+function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
+  layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
   onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onBase: (b: Partial<FlyerDoc>) => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
@@ -830,7 +976,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, onText, set
         <p className="cv-hint">טקסט ארוך מוקטן לבד כדי להיכנס בתיבה. לתיבה גדולה יותר גוררים את הידיות.</p>
       </>}
       {tool === 'color' && l.kind === 'text' && <>
-        <Swatches label="צבע הטקסט" value={l.color} tokens={tokens} colors={palette} show={show} onPick={(v, k) => set({ color: v, gradient: null }, k)} />
+        <Swatches label="צבע הטקסט" value={l.color} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ color: v, gradient: null }, k)} />
         <Toggle2 label="מעבר צבע" on={!!l.gradient} onChange={(v) => set({ gradient: v ? { from: l.color, to: l.color === '@accent' ? '@fg' : '@accent', angle: 90, fromOpacity: 1, toOpacity: 1 } : null })} />
         {l.gradient && <Stepper label="כיוון המעבר" suffix="°" value={l.gradient.angle} min={0} max={360} onLive={(v) => onLive({ gradient: { ...l.gradient!, angle: v } })} onEnd={onLiveEnd} onStep={(v) => set({ gradient: { ...l.gradient!, angle: v } })} />}
       </>}
@@ -858,13 +1004,13 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, onText, set
       </>}
       {tool === 'fill' && l.kind === 'shape' && <>
         {l.shape !== 'line'
-          ? <Swatches label="צבע המילוי" value={l.fill} tokens={tokens} colors={palette} show={show} onPick={(v, k) => set({ fill: v, gradient: null }, k)} />
-          : <Swatches label="צבע הקו" value={l.stroke} tokens={tokens} colors={palette} show={show} onPick={(v, k) => set({ stroke: v, fill: v }, k)} />}
+          ? <Swatches label="צבע המילוי" value={l.fill} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ fill: v, gradient: null }, k)} />
+          : <Swatches label="צבע הקו" value={l.stroke} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ stroke: v, fill: v }, k)} />}
         {l.shape !== 'line' && <Toggle2 label="מעבר צבע" on={!!l.gradient && l.gradient.toOpacity > 0} onChange={(v) => set({ gradient: v ? { from: l.fill, to: l.fill === '@accent' ? '@bg' : '@accent', angle: 90, fromOpacity: 1, toOpacity: 1 } : null })} />}
         {l.shape === 'rect' && <Stepper label="פינות מעוגלות" suffix="%" value={Math.round(l.radius * 200)} min={0} max={100} onLive={(v) => onLive({ radius: v / 200 })} onEnd={onLiveEnd} onStep={(v) => set({ radius: v / 200 })} />}
       </>}
       {tool === 'stroke' && l.kind === 'shape' && <>
-        <Swatches label="צבע המסגרת" value={l.stroke} tokens={tokens} colors={palette} show={show} onPick={(v, k) => set({ stroke: v }, k)} />
+        <Swatches label="צבע המסגרת" value={l.stroke} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ stroke: v }, k)} />
         <Stepper label="עובי המסגרת" value={l.strokeWidth} min={0} max={50} onLive={(v) => onLive({ strokeWidth: v })} onEnd={onLiveEnd} onStep={(v) => set({ strokeWidth: v })} />
       </>}
       {tool === 'fit' && l.kind === 'image' && <>
@@ -896,6 +1042,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, onText, set
         </div>
         <div className="cv-row">
           {!isFact(l) && <Btn size="sm" variant="ghost" onClick={onDup}><Copy /> שכפול</Btn>}
+          <Btn size="sm" variant="ghost" onClick={onCopyStyle}><Paintbrush /> העתקת סגנון</Btn>
           <Btn size="sm" variant="ghost" onClick={() => set({ locked: !l.locked })}>{l.locked ? <><Unlock /> שחרור</> : <><Lock /> נעילה</>}</Btn>
           {l.rotation !== 0 && <Btn size="sm" variant="ghost" onClick={() => set({ rotation: 0 })}><RotateCcw /> ישר</Btn>}
           <Btn size="sm" variant="ghost" onClick={onDel}>{removable ? <><Trash2 /> מחיקה</> : <><EyeOff /> הסתרה</>}</Btn>
@@ -904,6 +1051,77 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, onText, set
     </div>
   )
 }
+
+function GroupPanel({ doc, ids, show, used, styleClip, onAlign, onDistribute, onColor, onOpacity, onLiveEnd, onPasteStyle, onMove, onLock, onCopy, onDup, onDel }: {
+  doc: ProDoc; ids: string[]; show: (v: ColorRef) => string; used: string[]; styleClip: Style | null
+  onAlign: (e: Edge) => void; onDistribute: (a: 'x' | 'y') => void; onColor: (v: ColorRef, key?: string) => void
+  onOpacity: (v: number, live: boolean) => void; onLiveEnd: () => void; onPasteStyle: () => void
+  onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onLock: (v: boolean) => void; onCopy: () => void; onDup: () => void; onDel: () => void
+}) {
+  const ls = doc.scene.filter((l) => ids.includes(l.id))
+  const locked = ls.every((l) => l.locked)
+  const colorable = ls.some((l) => l.kind !== 'image')
+  const op = Math.round((ls.reduce((a, l) => a + l.opacity, 0) / Math.max(1, ls.length)) * 100)
+  const tokens: { v: ColorRef; label: string }[] = [{ v: '@accent', label: 'צבע ההדגשה' }, { v: '@fg', label: 'צבע הטקסט' }, { v: '@bg', label: 'צבע הרקע' }]
+  const palette = [...new Set(['#ffffff', '#1f2530', ...Object.values(LOOKS).map((x) => x.accent)])]
+  return (
+    <div className="cv-p">
+      <p className="cv-hint">הרכיבים זזים ביחד. גרירה של אחד מהם מזיזה את כולם, וחיצים במקלדת מזיזים בצעדים קטנים.</p>
+      <h3 className="cv-h">יישור זה לזה</h3>
+      <div className="cv-grid3">
+        {([
+          ['ימין', AlignEndVertical, 'right'], ['מרכז', AlignCenterVertical, 'centerX'], ['שמאל', AlignStartVertical, 'left'],
+          ['למעלה', AlignStartHorizontal, 'top'], ['באמצע', AlignCenterHorizontal, 'centerY'], ['למטה', AlignEndHorizontal, 'bottom'],
+        ] as const).map(([t, I, e]) => <button key={t} type="button" disabled={locked} onClick={() => onAlign(e)}><I aria-hidden="true" />{t}</button>)}
+      </div>
+      <h3 className="cv-h">רווחים שווים</h3>
+      <div className="cv-grid3 is-2">
+        <button type="button" disabled={ls.length < 3 || locked} onClick={() => onDistribute('x')}><AlignHorizontalSpaceAround aria-hidden="true" />לרוחב</button>
+        <button type="button" disabled={ls.length < 3 || locked} onClick={() => onDistribute('y')}><AlignVerticalSpaceAround aria-hidden="true" />לגובה</button>
+      </div>
+      {ls.length < 3 && <p className="cv-hint">רווחים שווים צריכים לפחות שלושה רכיבים.</p>}
+      {colorable && <Swatches label="צבע לכולם" value="" tokens={tokens} used={used} colors={palette} show={show} onPick={onColor} />}
+      <Stepper label="אטימות" suffix="%" value={op} min={0} max={100} onLive={(v) => onOpacity(v / 100, true)} onEnd={onLiveEnd} onStep={(v) => onOpacity(v / 100, false)} />
+      {styleClip && <Btn size="sm" variant="ghost" onClick={onPasteStyle}><Paintbrush /> הדבקת הסגנון שהועתק</Btn>}
+      <h3 className="cv-h">סדר השכבות</h3>
+      <div className="cv-grid3 is-4">
+        <button type="button" onClick={() => onMove('front')}><BringToFront aria-hidden="true" />הכי קדימה</button>
+        <button type="button" onClick={() => onMove('up')}><ArrowUp aria-hidden="true" />קדימה</button>
+        <button type="button" onClick={() => onMove('down')}><ArrowDown aria-hidden="true" />אחורה</button>
+        <button type="button" onClick={() => onMove('back')}><SendToBack aria-hidden="true" />הכי אחורה</button>
+      </div>
+      <div className="cv-row">
+        <Btn size="sm" variant="ghost" onClick={onDup}><Copy /> שכפול</Btn>
+        <Btn size="sm" variant="ghost" onClick={onCopy}><ClipboardPaste /> העתקה</Btn>
+        <Btn size="sm" variant="ghost" onClick={() => onLock(!locked)}>{locked ? <><Unlock /> שחרור</> : <><Lock /> נעילה</>}</Btn>
+        <Btn size="sm" variant="ghost" onClick={onDel}><Trash2 /> מחיקה</Btn>
+      </div>
+    </div>
+  )
+}
+
+/** A small drawing of each ready-made text design, in the flyer's own colours. */
+function ComboArt({ id }: { id: ComboId }) {
+  return (
+    <span className="cv-combo" aria-hidden="true">
+      {id === 'pair' && <><b className="is-big">כותרת גדולה</b><i>וכאן עוד כמה מילים</i></>}
+      {id === 'rule' && <><b className="is-big">כותרת גדולה</b><u /></>}
+      {id === 'tag' && <em className="is-pill">חדש במבצע!</em>}
+      {id === 'badge' && <em className="is-round"><small>רק</small>השבוע</em>}
+      {id === 'quote' && <><q>”</q><b>מעשה טוב אחד מביא עוד אחד</b><i>שם הכותב</i></>}
+      {id === 'when' && <><b className="is-hi">יום חמישי, 20:00</b><s /><i>באולם הסניף</i></>}
+      {id === 'cta' && <em className="is-cta">מצטרפים בקישור</em>}
+      {id === 'stamp' && <em className="is-stamp">מעשים טובים</em>}
+    </span>
+  )
+}
+
+const KEYS: [string, string][] = [
+  ['Ctrl + Z', 'ביטול הפעולה האחרונה'], ['Ctrl + Y', 'שחזור'], ['Ctrl + S', 'שמירה'],
+  ['Ctrl + C / X / V', 'העתקה, גזירה והדבקה'], ['Ctrl + D', 'שכפול'], ['Ctrl + A', 'בחירת הכל'],
+  ['Ctrl + Alt + C / V', 'העתקת סגנון והדבקתו'], ['Shift + לחיצה', 'הוספה לבחירה'], ['גרירה על מקום ריק', 'בחירה של כמה רכיבים'],
+  ['חיצים', 'הזזה קטנה (עם Shift: גדולה)'], ['Delete', 'מחיקה'], ['Enter', 'עריכת הטקסט'], ['Esc', 'ביטול הבחירה'], ['?', 'החלון הזה'],
+]
 
 /* ---------- small controls ---------- */
 function Toggle2({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
@@ -926,14 +1144,19 @@ function Stepper({ label, value, min, max, onLive, onEnd, onStep, suffix = '' }:
     </div>
   )
 }
-function Swatches({ label, value, colors, tokens = [], show = (v) => v, onPick }: { label: string; value: ColorRef; colors: string[]; tokens?: { v: ColorRef; label: string }[]; show?: (v: ColorRef) => string; onPick: (v: ColorRef, key?: string) => void }) {
+function Swatches({ label, value, colors, tokens = [], used = [], show = (v) => v, onPick }: { label: string; value: ColorRef; colors: string[]; tokens?: { v: ColorRef; label: string }[]; used?: string[]; show?: (v: ColorRef) => string; onPick: (v: ColorRef, key?: string) => void }) {
+  const rest = colors.filter((c) => !used.includes(c.toLowerCase()))
   const hex = show(value)
   return (
     <div className="cv-sw" role="group" aria-label={label}>
       <label className="cv-sw__pick" title="צבע אחר"><input type="color" aria-label={`${label}: צבע אחר`} value={/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#000000'} onChange={(e) => onPick(e.target.value, `pick:${label}`)} /><Plus aria-hidden="true" /></label>
       {tokens.map((t) => <button key={t.v} type="button" className="is-token" style={{ background: show(t.v) }} aria-label={t.label} title={t.label} aria-pressed={value === t.v} onClick={() => onPick(t.v)} />)}
       {tokens.length > 0 && <span className="cv-sw__sep" aria-hidden="true" />}
-      {colors.map((col) => <button key={col} type="button" style={{ background: col }} aria-label={col} title={col} aria-pressed={value.toLowerCase() === col.toLowerCase()} onClick={() => onPick(col)} />)}
+      {used.length > 0 && <>
+        {used.map((col) => <button key={`u${col}`} type="button" style={{ background: col }} aria-label={`${col}, כבר בעיצוב`} title="צבע שכבר בעיצוב" aria-pressed={value.toLowerCase() === col} onClick={() => onPick(col)} />)}
+        <span className="cv-sw__sep" aria-hidden="true" />
+      </>}
+      {rest.map((col) => <button key={col} type="button" style={{ background: col }} aria-label={col} title={col} aria-pressed={value.toLowerCase() === col.toLowerCase()} onClick={() => onPick(col)} />)}
     </div>
   )
 }

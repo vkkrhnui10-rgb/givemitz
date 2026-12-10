@@ -266,3 +266,41 @@
 .cv-layers .ui-icon-btn svg { width: 16px; height: 16px; }
 .cv-grid3.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cv-grid3 button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* several layers picked together */
+.cv__gm { position: absolute; pointer-events: none; border: 1.5px solid var(--spark); border-radius: 2px; opacity: .7; }
+.cv__sel.is-group { border-style: dashed; border-width: 1.5px; }
+.cv__ctx button[aria-pressed='true'] { background: var(--spark-soft); color: var(--spark-ink); }
+.cv__marq { position: absolute; pointer-events: none; border: 1.5px dashed var(--spark); background: color-mix(in srgb, var(--spark) 12%, transparent); border-radius: 2px; }
+.cv__tip { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 8px 8px 8px 14px; padding-inline-start: 14px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; box-shadow: var(--sh-2); animation: cv-pop .18s var(--ease-out) both; }
+.cv__tip svg { flex: none; width: 18px; height: 18px; color: var(--spark); }
+.cv__tip span { min-width: 0; }
+.cv__tip button { flex: none; height: 32px; padding-inline: 14px; border: 0; border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: var(--fw-ui); cursor: pointer; }
+.cv-grid3.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ready-made text designs */
+.cv-combos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cv-combos > button { display: grid; gap: 6px; padding: 0 0 8px; border: 0; border-radius: 12px; background: none; font: inherit; color: var(--text-2); cursor: pointer; text-align: center; }
+.cv-combos > button > small { font-size: 12.5px; font-weight: var(--fw-meta); }
+.cv-combos > button:hover .cv-combo { box-shadow: 0 0 0 2px var(--spark); }
+.cv-combos > button:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
+.cv-combo { display: grid; place-content: center; justify-items: center; gap: 3px; aspect-ratio: 4 / 3; padding: 8px; border-radius: 10px; background: var(--c-bg); color: var(--c-fg); box-shadow: 0 0 0 1px var(--line); overflow: hidden; line-height: 1.15; transition: box-shadow .15s; }
+.cv-combo b { font-size: 13px; font-weight: 800; }
+.cv-combo b.is-big { font-size: 17px; font-weight: 900; }
+.cv-combo b.is-hi { color: var(--c-ac); font-size: 15px; font-weight: 900; }
+.cv-combo i { font-style: normal; font-size: 10.5px; opacity: .85; }
+.cv-combo u { display: block; width: 34px; height: 4px; border-radius: 2px; background: var(--c-ac); }
+.cv-combo s { display: block; width: 60px; height: 1.5px; background: var(--c-fg); opacity: .5; }
+.cv-combo q { quotes: none; font-size: 30px; font-weight: 900; line-height: .6; color: var(--c-ac); }
+.cv-combo em { font-style: normal; font-weight: 900; }
+.cv-combo em.is-pill { padding: 6px 14px; border-radius: 999px; background: var(--c-ac); color: var(--c-on); font-size: 13px; }
+.cv-combo em.is-round { display: grid; place-content: center; width: 62px; height: 62px; border-radius: 50%; background: var(--c-ac); color: var(--c-on); font-size: 15px; }
+.cv-combo em.is-round small { font-size: 10px; font-weight: 700; }
+.cv-combo em.is-cta { padding: 8px 14px; border-radius: 8px; background: var(--c-fg); color: var(--c-bg); font-size: 12.5px; }
+.cv-combo em.is-stamp { padding: 6px 12px; border: 2.5px solid var(--c-ac); border-radius: 6px; color: var(--c-ac); font-size: 14px; letter-spacing: .08em; transform: rotate(-6deg); }
+
+/* keyboard shortcuts */
+.cv-keys { display: grid; gap: 0; margin: 0; }
+.cv-keys > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line-2); }
+.cv-keys dt { flex: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; padding: 2px 8px; border-radius: 6px; background: var(--paper); color: var(--ink); }
+.cv-keys dd { margin: 0; font-size: 14.5px; color: var(--text); text-align: end; }

@@ -1,0 +1,109 @@
+/** Several layers at once, copy and paste, copy style, ready-made text designs (editor helpers, no DOM). */
+import { describe, expect, it } from 'vitest'
+import { makeDocument } from 'gm/studio/editor-model.mjs'
+import { validatePro } from 'gm/studio/pro-model.mjs'
+import type { FlyerDoc, ProDoc, ProText } from '../src/domain/studio'
+import { compose, image, shape, text } from '../src/pages/dashboard/studio/compose'
+import { COMBOS, align, applyStyle, boxAround, boxOf, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors } from '../src/pages/dashboard/studio/multi'
+
+const DRAFT = { type: 'achievement', title: 'מבצע', headline: 'עשינו', metrics: [{ value: '1,240', label: 'נקודות' }] }
+const base = (format: FlyerDoc['format'] = 'square'): FlyerDoc => makeDocument(DRAFT, { theme: 'youth', format })
+const withScene = (extra: ProDoc['scene'], format: FlyerDoc['format'] = 'square'): ProDoc => { const d = compose(base(format), { value: true, unit: true }); return { ...d, scene: [...d.scene, ...extra] } }
+const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(1e-9)
+
+describe('several layers', () => {
+  it('lines up with each other, or with the flyer when there is one', () => {
+    const d = withScene([shape('u-a', { x: 0.3, y: 0.2, w: 0.2, h: 0.1 }), shape('u-b', { x: 0.6, y: 0.5, w: 0.1, h: 0.1 })])
+    const l = align(d, ['u-a', 'u-b'], 'left')
+    near(boxOf(l, l.scene.find((x) => x.id === 'u-b')!).x0, 0.2)
+    const t = align(d, ['u-a', 'u-b'], 'top')
+    near(t.scene.find((x) => x.id === 'u-b')!.y, 0.2)
+    const one = align(d, ['u-a'], 'right')
+    near(one.scene.find((x) => x.id === 'u-a')!.x, 0.9)
+    const mid = align(d, ['u-a', 'u-b'], 'centerX')
+    near(mid.scene.find((x) => x.id === 'u-a')!.x, mid.scene.find((x) => x.id === 'u-b')!.x)
+  })
+  it('a rotated layer lines up by its outline, not its middle', () => {
+    const d = withScene([shape('u-a', { x: 0.5, y: 0.5, w: 0.2, h: 0.2, rotation: 45 })])
+    const b = boxOf(d, d.scene.at(-1)!)
+    expect(b.x1 - b.x0).toBeGreaterThan(0.28)
+    const r = align(d, ['u-a'], 'left')
+    near(boxOf(r, r.scene.at(-1)!).x0, 0)
+  })
+  it('spreads three or more evenly, keeping the ends', () => {
+    const d = withScene([shape('u-a', { x: 0.1, y: 0.5, w: 0.1, h: 0.1 }), shape('u-b', { x: 0.25, y: 0.5, w: 0.1, h: 0.1 }), shape('u-c', { x: 0.9, y: 0.5, w: 0.1, h: 0.1 })])
+    const n = distribute(d, ['u-a', 'u-b', 'u-c'], 'x')
+    const xs = ['u-a', 'u-b', 'u-c'].map((id) => n.scene.find((l) => l.id === id)!.x)
+    near(xs[0], 0.1); near(xs[2], 0.9); near(xs[1], 0.5)
+    expect(distribute(d, ['u-a', 'u-b'], 'x')).toBe(d)
+  })
+  it('moves together, leaves locked ones, and picks by a dragged box', () => {
+    const d = withScene([shape('u-a', { x: 0.2, y: 0.2, w: 0.1, h: 0.1 }), shape('u-b', { x: 0.4, y: 0.4, w: 0.1, h: 0.1, locked: true })])
+    const m = moveMany(d, ['u-a', 'u-b'], 0.1, 0)
+    near(m.scene.find((l) => l.id === 'u-a')!.x, 0.3)
+    near(m.scene.find((l) => l.id === 'u-b')!.x, 0.4)
+    expect(layersIn(d, { x0: 0.1, y0: 0.1, x1: 0.3, y1: 0.3 })).toEqual(['u-a'])
+    expect(pickable(d)).not.toContain('u-b')
+    expect(pickable(d)).not.toContain('photo')
+    const g = boxAround(d, ['u-a', 'u-b'])!
+    near(g.x0, 0.15); near(g.y0, 0.15); near(g.x1, 0.45); near(g.y1, 0.45)
+  })
+  it('removing hides template parts and deletes the rest', () => {
+    const d = withScene([shape('u-a', { x: 0.2, y: 0.2, w: 0.1, h: 0.1 })])
+    const n = removeMany(d, ['u-a', 'headline'])
+    expect(n.scene.some((l) => l.id === 'u-a')).toBe(false)
+    expect(n.scene.find((l) => l.id === 'headline')!.visible).toBe(false)
+  })
+})
+
+describe('copy and paste', () => {
+  it('never copies a number, turns template text into free text, and carries pictures', () => {
+    const d0 = withScene([image('u-p', { x: 0.5, y: 0.5, w: 0.3, h: 0.3, source: 'a-1' })])
+    const d: ProDoc = { ...d0, assets: [{ id: 'a-1', data: 'data:image/png;base64,AA==' }] }
+    const c = copyOf(d, ['value', 'headline', 'u-p'])
+    expect(c.layers.map((l) => l.kind)).toEqual(['text', 'image'])
+    expect((c.layers[0] as ProText).binding).toBeNull()
+    expect((c.layers[0] as ProText).text).toBe('עשינו')
+    // the picture is gone from the design, the copy still brings it back
+    const gone: ProDoc = { ...d, scene: d.scene.filter((l) => l.id !== 'u-p'), assets: [] }
+    const r = paste(gone, c)
+    expect(r.ids.length).toBe(2)
+    expect(r.doc.assets.map((a) => a.id)).toEqual(['a-1'])
+    expect(() => validatePro(r.doc)).not.toThrow()
+    const full: ProDoc = { ...gone, assets: Array.from({ length: 12 }, (_, i) => ({ id: `a-x${i}`, data: 'data:image/png;base64,AA==' })) }
+    expect(paste(full, c).skipped).toBe(1)
+  })
+})
+
+describe('copy style', () => {
+  it('goes from text to text and shape to shape only', () => {
+    const d = withScene([
+      text('u-t', { x: 0.5, y: 0.3, w: 0.5, h: 0.1, text: 'א', color: '#ff0000', size: 90, weight: 900, spacing: 4 }),
+      text('u-u', { x: 0.5, y: 0.6, w: 0.5, h: 0.1, text: 'ב' }),
+      shape('u-s', { x: 0.5, y: 0.8, w: 0.2, h: 0.1, fill: '#00ff00' }),
+    ])
+    const st = styleOf(d.scene.find((l) => l.id === 'u-t')!)
+    const n = applyStyle(d, ['u-u', 'u-s'], st)
+    const u = n.scene.find((l) => l.id === 'u-u') as ProText
+    expect([u.color, u.size, u.weight, u.spacing, u.text]).toEqual(['#ff0000', 90, 900, 4, 'ב'])
+    expect(n.scene.find((l) => l.id === 'u-s')).toEqual(d.scene.find((l) => l.id === 'u-s'))
+    expect(usedColors(n)).toEqual(expect.arrayContaining(['#ff0000', '#00ff00']))
+  })
+})
+
+describe('ready-made text designs', () => {
+  it('every design in every size is valid, and they all start in the middle', () => {
+    for (const f of ['square', 'portrait', 'story'] as const) {
+      for (const c of COMBOS) {
+        const ls = combo(c.id, f)
+        expect(ls.length).toBeGreaterThan(1)
+        expect(new Set(ls.map((l) => l.id)).size).toBe(ls.length)
+        expect(ls.every((l) => l.id.startsWith('u-'))).toBe(true)
+        const d = withScene(ls, f)
+        expect(() => validatePro(d), `${c.id} ${f}`).not.toThrow()
+        const b = boxAround(d, ls.map((l) => l.id))!
+        expect(b.x0).toBeGreaterThan(0); expect(b.x1).toBeLessThan(1); expect(b.y0).toBeGreaterThan(0); expect(b.y1).toBeLessThan(1)
+      }
+    }
+  })
+})
