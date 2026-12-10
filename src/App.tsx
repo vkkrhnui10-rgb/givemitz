@@ -1,12 +1,15 @@
 import { Suspense, lazy } from 'react'
-import { HomePage } from './pages/home/HomePage'
-import { CampaignPage } from './pages/campaign/CampaignPage'
-import { GroupPage } from './pages/campaign/GroupPage'
 import { HelpPage, LoginPage, NotFoundPage } from './pages/misc/MiscPages'
 import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
 
-// Organiser-only screens load on demand, so a participant opening a campaign link downloads only what it needs.
+// Every big screen is its own chunk, so a participant opening a campaign link (the most common visit, on a
+// phone) downloads neither the marketing home page nor the organiser screens. index.html starts fetching the
+// chunk of the route being opened in parallel with the entry (vite.config.ts `routePreload`), so the first
+// screen does not wait for an extra round trip.
+const HomePage = lazy(() => import('./pages/home/HomePage').then((m) => ({ default: m.HomePage })))
+const CampaignPage = lazy(() => import('./pages/campaign/CampaignPage').then((m) => ({ default: m.CampaignPage })))
+const GroupPage = lazy(() => import('./pages/campaign/GroupPage').then((m) => ({ default: m.GroupPage })))
 const BranchesPage = lazy(() => import('./pages/branches/BranchesPage').then((m) => ({ default: m.BranchesPage })))
 const StartPage = lazy(() => import('./pages/start/StartPage').then((m) => ({ default: m.StartPage })))
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
@@ -24,13 +27,13 @@ export default function App() {
   const r = useRoute()
   return (
     <ToastProvider>
-      {r.name === 'home' && <HomePage />}
       {r.name === 'login' && <LoginPage />}
-      {r.name === 'campaign' && <CampaignPage key={r.slug} slug={r.slug} />}
-      {r.name === 'group' && <GroupPage key={r.slug + r.group} slug={r.slug} groupId={r.group} />}
       {r.name === 'help' && <HelpPage />}
       {r.name === 'notfound' && <NotFoundPage />}
       <Suspense fallback={<div className="route-wait" aria-busy="true" />}>
+        {r.name === 'home' && <HomePage />}
+        {r.name === 'campaign' && <CampaignPage key={r.slug} slug={r.slug} />}
+        {r.name === 'group' && <GroupPage key={r.slug + r.group} slug={r.slug} groupId={r.group} />}
         {r.name === 'start' && <StartPage />}
         {r.name === 'branches' && <BranchesPage />}
         {r.name === 'campaigns' && <CampaignsPage />}
