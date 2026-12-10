@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {coach,draft,TYPES,validAIHeadline} from '../supabase/functions/campaign-workspace/core.mjs';import {themes,kinds} from '../studio/render.mjs';
+const now=Date.parse('2026-11-24T10:00:00Z');const c={org_kind:'youth',status:'LIVE',starts_at:'2026-11-23T10:00:00Z',ends_at:'2026-11-24T12:00:00Z',name:'מבצע לדוגמה',impact:{'פרקי תהילים':21300,'מעשים טובים':311},today_impact:{'פרקי תהילים':500},goal:25000,goal_unit:'פרקי תהילים',pending:259,completed:{team:true}};
+for(const t of TYPES)test('draft '+t,()=>{const d=draft(c,t,now);assert.equal(d.requires_review,true);assert.equal(d.type,t);assert.ok(d.text.includes(c.name));assert.ok(d.headline.length>0);});
+test('daily excludes earlier days and pending',()=>{const x=draft(c,'daily-summary',now);assert.match(x.text,/500/);assert.doesNotMatch(x.text,/21,300|259/)});
+test('countdown derived from real time',()=>{assert.equal(draft(c,'countdown',now).primary.value,'2');assert.throws(()=>draft(c,'countdown',now+86400000));});
+test('goal derives percent',()=>{assert.equal(draft(c,'goal',now).primary.value,'85%');assert.throws(()=>draft({...c,goal:null},'goal',now))});
+test('organization style is different',()=>assert.notEqual(draft(c,'launch',now).headline,draft({...c,org_kind:'school'},'launch',now).headline));
+test('school guide copy',()=>assert.match(coach({...c,org_kind:'school'},now).find(x=>x.key==='team').text,/המחנכים/));
+test('coach flags and persisted progress',()=>{const d=coach(c,now);assert.equal(d.find(x=>x.key==='final-push').recommended,true);assert.equal(d.find(x=>x.key==='team').completed,true);assert.match(d.find(x=>x.key==='daily-review').text,/259/)});
+test('ended campaign no final push',()=>{const d=coach({...c,status:'ENDED'},now+86400000);assert.equal(d.find(x=>x.key==='final-push').recommended,false);assert.equal(d.find(x=>x.key==='thank-you').recommended,true)});
+for(const x of ['100 נקודות','פרס ענק','https://x.test','<script>','כותרת\nשורה','זכייה'])test('reject AI '+x,()=>assert.equal(validAIHeadline(x),false));
+test('valid AI title',()=>assert.equal(validAIHeadline('ביחד ממשיכים קדימה!'),true));
+test('8 style presets and 8 types',()=>{assert.equal(Object.keys(themes).length,8);assert.deepEqual(kinds,TYPES)});

@@ -1,0 +1,60 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GiveMitz Studio | הדגמה</title><style>body{font:16px Arial,sans-serif;margin:0;background:#f5f7fa;color:#17243a}main{max-width:1000px;margin:auto;padding:24px}header{margin-bottom:20px}h1{margin:0;font-size:28px}.grid{display:grid;grid-template-columns:1fr 1.1fr;gap:24px}section{background:white;border:1px solid #dce3ec;border-radius:18px;padding:20px}label{display:block;margin:14px 0 6px}select,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #c9d3de;background:white;width:100%}button{background:#17685d;color:white;border:0;margin-top:12px;cursor:pointer}canvas{display:block;width:100%;height:auto}pre{white-space:pre-wrap;font:inherit;background:#f3f7f5;padding:16px;border-radius:8px}small{color:#64748b}@media(max-width:650px){.grid{grid-template-columns:1fr}}</style><main><header><h1>GiveMitz Studio</h1><p>פלייר ממותג והודעה תואמת · נתונים לדוגמה בלבד</p></header><div class="grid"><section><label for="kind">סוג פרסום</label><select id="kind"></select><label for="theme">שפה עיצובית</label><select id="theme"></select><label for="font">פונט מותקן (הדגמה מקומית)</label><select id="font"><option>Arial</option><option>Noto Sans Hebrew</option><option>Noto Serif Hebrew</option><option>Noto Rashi Hebrew</option></select><label for="format">פורמט</label><select id="format"><option value="square">ריבוע</option><option value="story">סטורי</option></select><pre id="message"></pre><button id="download">ייצוא PNG</button><small>אין חיבור לנתוני לקוחות או למודל AI בהדגמה.</small></section><section><canvas id="flyer"></canvas></section></div></main><script type="module">
+const TYPES=['teaser','launch','encourage','daily-summary','achievement','countdown','goal','thanks'];
+const branch={teaser:'משהו גדול בדרך! 🤩',launch:'זה קורה עכשיו! 🔥',encourage:'יאללה, ממשיכים בכל הכוח! 💪','daily-summary':'איזה יום היה לנו! 🔥',achievement:'אתם פשוט תותחים! 🤩',countdown:'הזמן רץ, זה הזמן להפציץ! 🚀',goal:'ביחד מגיעים ליעד!',thanks:'כל הכבוד לכל מי שלקח חלק! ❤️'};
+const neutral={teaser:'מתכוננים לפתיחת הקמפיין',launch:'יוצאים לדרך!',encourage:'כל מעשה קטן יוצר שינוי','daily-summary':'סיכום הפעילות היום',achievement:'חוגגים את ההישגים שלנו',countdown:'מתקרבים לסיום הקמפיין',goal:'מתקדמים יחד אל היעד',thanks:'תודה לכל המשתתפים'};
+function coach(d,now=Date.now()){
+ const kind=d.org_kind,team=kind==='youth'?'גייסו את צוות המדריכים והשבטים':kind==='school'?'תאמו עם המחנכים והכיתות':'גייסו מובילי קבוצות ושותפים';
+ const start=Date.parse(d.starts_at),end=Date.parse(d.ends_at),active=Number.isFinite(start)&&now>=start&&now<end&&['LIVE','FREE_ACTIVE'].includes(d.status),ended=d.status==='ENDED'||Number.isFinite(end)&&now>=end;
+ return [['teaser','לפני הפתיחה','שלחו הודעת הכנה יום לפני הקמפיין',!active&&!ended],['team','לפני הפתיחה',team,!active&&!ended],['launch','בפתיחה','שתפו קישור והסבירו איך משתתפים',active],['daily-review','במהלך הקמפיין',d.pending>0?`ממתינים ${d.pending} דיווחים לאישור`:'עברו על דיווחים חדשים באופן קבוע',active],['daily-summary','בסוף היום','פרסמו סיכום של הישגים מאושרים',active],['final-push','לקראת הסיום','שלחו תזכורת לקראת הסיום',active&&end-now<=86400000],['thank-you','בסיום','שתפו תוצאות והודו לכל המשתתפים',ended]].map(([key,stage,text,recommended])=>({key,stage,text,recommended,completed:d.completed?.[key]===true}));
+}
+function recommendations(d,now=Date.now()){
+ const start=Date.parse(d.starts_at),end=Date.parse(d.ends_at),active=['LIVE','FREE_ACTIVE'].includes(d.status)&&Number.isFinite(start)&&Number.isFinite(end)&&start<=now&&now<end;
+ if(!active)return [];
+ const out=[];if(Number(d.pending)>0)out.push({key:'review',priority:Number(d.pending)>=20?'high':'normal',title:`${Number(d.pending)} דיווחים ממתינים`,action:'review-queue'});
+ const participants=Number(d.participants);if(participants===0)out.push({key:'first-participants',priority:'high',title:'עדיין אין משתתפים — שתפו את הקמפיין עם מובילי הקבוצות',action:'launch'});
+ const pct=Number(d.impact?.[d.goal_unit])/Number(d.goal)*100;if(Number.isFinite(pct)&&pct>=90&&pct<100)out.push({key:'near-goal',priority:'high',title:'מתקרבים ליעד — הציגו את ההתקדמות האמיתית',action:'goal'});
+ if(end-now<=24*3600000)out.push({key:'countdown',priority:'high',title:'הזמן אוזל — הכינו הודעת המרצה',action:'countdown'});
+ return out;
+}
+function draft(d,type,now=Date.now(),headlineOverride=null){
+ if(!TYPES.includes(type))throw Error('INVALID_TYPE');
+ const headline=headlineOverride|| (d.org_kind==='youth'?branch:neutral)[type];
+ const metric=type==='daily-summary'?d.today_impact:d.impact;
+ const facts=Object.entries(metric||{}).filter(([u,n])=>u.length<=60&&Number.isFinite(Number(n))&&Number(n)>=0).slice(0,3).map(([u,n])=>({label:u,value:Number(n).toLocaleString('he-IL')}));
+ let lines=[];let primary=facts[0]||null;
+ if(type==='countdown'){const t=Date.parse(d.ends_at)-now;if(!Number.isFinite(t)||t<=0)throw Error('COUNTDOWN_UNAVAILABLE');const min=Math.ceil(t/60000),h=Math.floor(t/3600000);primary=h>=1?{label:'שעות לסיום (בקירוב)',value:String(h)}:{label:'דקות לסיום (בקירוב)',value:String(min)};lines=[`${primary.value} ${primary.label}`];}
+ if(type==='goal'){const amount=Number(d.impact?.[d.goal_unit]);if(!d.goal||!Number.isFinite(amount)||amount<0)throw Error('GOAL_UNAVAILABLE');primary={label:'מהיעד',value:Math.floor(amount/Number(d.goal)*100)+'%'};lines=[`${primary.value} מהיעד`];}
+ if(['daily-summary','achievement','thanks'].includes(type))lines=facts.map(f=>`${f.value} ${f.label}`);
+ const title=String(d.name||'הקמפיין').slice(0,100);return {type,headline,title,primary,metrics:lines.length&&['daily-summary','achievement','thanks'].includes(type)?facts:primary&&['countdown','goal'].includes(type)?[primary]:[],text:[`*${headline}*`,title,...lines, type==='thanks'?'תודה על כל מעשה ומאמץ!':'מוזמנים להמשיך ולהשתתף.'].join('\n'),requires_review:true};
+}
+function validAIHeadline(x){return typeof x==='string'&&x.length>=3&&x.length<=85&&!/[0-9<>@]|https?:|www\.|\n|פרס|הגרלה|ניצח|זכ[יה]/i.test(x);}
+
+const themes={youth:{bg:'#1427a5',accent:'#00d1e8',fg:'#fff',layout:'bold'},torah:{bg:'#12365a',accent:'#efc66c',fg:'#fff',layout:'frame'},community:{bg:'#185e50',accent:'#c1edb4',fg:'#fff',layout:'organic'},school:{bg:'#5830a8',accent:'#ffdb70',fg:'#fff',layout:'tiles'},premium:{bg:'#181c2a',accent:'#e2ba6d',fg:'#fff',layout:'frame'},bright:{bg:'#af3d24',accent:'#ffe3a1',fg:'#fff',layout:'bold'},minimal:{bg:'#f1f5f9',accent:'#164e63',fg:'#10243b',layout:'minimal'},night:{bg:'#1c2545',accent:'#9eaeff',fg:'#fff',layout:'tiles'}};
+const kinds=['teaser','launch','encourage','daily-summary','achievement','countdown','goal','thanks'];
+async function renderFlyer(canvas,design,{theme='youth',font='Arial',numberFont=font,background=null,logo=null,format='square'}={}){
+ const p=themes[theme];if(!p||!kinds.includes(design.type)||!['square','story'].includes(format))throw Error('Invalid template');
+ const validFont=x=>typeof x==='string'&&/^[\p{L}\p{N} _-]{1,80}$/u.test(x);if(!validFont(font)||!validFont(numberFont))throw Error('Invalid font');
+ const W=1080,H=format==='story'?1920:1080;canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+ await Promise.all([document.fonts.load(`900 80px "${font}"`),document.fonts.load(`900 140px "${numberFont}"`)]);
+ const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,p.bg);grad.addColorStop(1,p.layout==='minimal'?'#ffffff':p.bg);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ if(background){const scale=Math.max(W/background.width,H/background.height);ctx.drawImage(background,(W-background.width*scale)/2,(H-background.height*scale)/2,background.width*scale,background.height*scale);ctx.fillStyle=p.bg+'df';ctx.fillRect(0,0,W,H);}
+ const rect=(x,y,w,h,r,c)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()};
+ if(p.layout==='bold'){ctx.globalAlpha=.22;ctx.fillStyle=p.accent;ctx.beginPath();ctx.arc(1050,0,550,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(0,H,270,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;rect(74,80,180,12,6,p.accent)}
+ else if(p.layout==='frame'){ctx.strokeStyle=p.accent;ctx.lineWidth=4;ctx.strokeRect(36,36,W-72,H-72);ctx.globalAlpha=.12;ctx.fillStyle=p.accent;ctx.fillRect(45,H*.83,W-90,H*.13);ctx.globalAlpha=1;}
+ else if(p.layout==='organic'){ctx.fillStyle=p.accent;ctx.globalAlpha=.18;ctx.beginPath();ctx.ellipse(870,H*.20,480,300,.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(40,H*.92,410,260,-.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+ else if(p.layout==='tiles'){rect(48,48,W-96,H-96,55,p.fg+'0c');rect(80,H*.16,100,16,8,p.accent);}
+ else {rect(70,70,W-140,10,5,p.accent);}
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
+ function fit(value,y,max,size,color,family=font,weight=900){let text=String(value??'').slice(0,140);ctx.font=`${weight} ${size}px "${family}"`;while(ctx.measureText(text).width>max&&size>20){size-=2;ctx.font=`${weight} ${size}px "${family}"`;}ctx.fillStyle=color;ctx.fillText(text,W/2,y,max);}
+ if(logo){const scale=Math.min(180/logo.width,110/logo.height);ctx.drawImage(logo,(W-logo.width*scale)/2,55,logo.width*scale,logo.height*scale);}
+ fit(design.title,logo?210:140,900,55,p.fg);
+ const metrics=Array.isArray(design.metrics)?design.metrics.slice(0,3):[];
+ const headY=H*.27;fit(design.headline,headY,930,92,p.fg);
+ if(design.type==='goal'&&metrics.length){const value=String(metrics[0].value);const numeric=Number(value.replace('%',''));if(/^\d+%$/.test(value)&&Number.isFinite(numeric)){const y=H*.51;ctx.lineWidth=34;ctx.lineCap='round';ctx.strokeStyle=p.fg+'30';ctx.beginPath();ctx.arc(W/2,y,Math.min(195,H*.16),0,Math.PI*2);ctx.stroke();ctx.strokeStyle=p.accent;ctx.beginPath();ctx.arc(W/2,y,Math.min(195,H*.16),-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(100,numeric)/100);ctx.stroke();ctx.direction='ltr';fit(value,y,340,110,p.accent,numberFont);ctx.direction='rtl';fit(metrics[0].label,H*.76,900,64,p.fg);}}
+ else if(metrics.length){const step=(H*.52)/metrics.length;metrics.forEach((m,i)=>{const y=H*.35+i*step+step*.35; if(p.layout==='tiles'||p.layout==='minimal')rect(90,y-step*.38,900,step*.86,32,p.fg+'12');ctx.direction='ltr';fit(m.value,y,900,Math.min(360,step*.60),p.accent,numberFont);ctx.direction='rtl';fit(m.label,y+step*.32,890,Math.min(64,step*.20),p.fg,font,700);});}
+ else {ctx.fillStyle=p.accent;ctx.globalAlpha=.16;ctx.beginPath();ctx.arc(W/2,H*.55,Math.min(260,H*.20),0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;fit(design.type==='thanks'?'תודה!':design.type==='launch'?'יוצאים לדרך':design.type==='teaser'?'בקרוב…':'כל מעשה נחשב',H*.55,880,118,p.accent);}
+ fit(design.type==='thanks'?'ביחד עשינו שינוי':'כל מעשה נחשב',H-85,900,43,p.fg,font,700);
+ return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG failed')),'image/png'));
+}
+
+const $=id=>document.getElementById(id);const types=['טיזר','פתיחה','המרצה','סיכום יום','הישגים','ספירה לאחור','התקדמות ליעד','תודה'];TYPES.forEach((x,i)=>$('kind').add(new Option(types[i],x)));Object.keys(themes).forEach(x=>$('theme').add(new Option(x,x)));$('kind').value='achievement';const data={org_kind:'youth',name:'סיירת עם כלביא',status:'LIVE',ends_at:new Date(Date.now()+4*3600000).toISOString(),impact:{'פרקי תהילים':21300,'מעשים טובים':311},today_impact:{'פרקי תהילים':4000,'מעשים טובים':50},goal:25000,goal_unit:'פרקי תהילים'};let blob;async function update(){const d=draft(data,$('kind').value);$('message').textContent=d.text;blob=await renderFlyer($('flyer'),d,{theme:$('theme').value,font:$('font').value,format:$('format').value});document.body.dataset.ready='yes';}for(const id of ['kind','theme','font','format'])$(id).onchange=()=>{document.body.dataset.ready='no';update()};$('download').onclick=()=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='givemitz-flyer.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};await update();</script></html>

@@ -1,0 +1,28 @@
+GiveMitz — staging PG17 acceptance run (2026-12-10, ~22:50–23:20 Asia/Jerusalem)
+Project: givemitz-staging (npzqmbtnmmdonupjpvlz), PostgreSQL 17.12, eu-central-1, free tier
+Applied via Supabase MCP (owner approved restore + R3..R47 in chat).
+
+BEFORE: 46 baseline migrations applied, DB empty (0 users, 0 campaigns).
+CANDIDATES APPLIED (in order, all succeeded):
+  R3 R4 R5 R13 R17 R21 R22 R27 R28 R29 R30 R33 R35 R36 R37 R38 R39 R44 R45 R46 R47
+  R47 note: first attempt failed (25001 CREATE INDEX CONCURRENTLY inside migration
+  transaction). Candidate changed to plain CREATE INDEX (empty/small table, brief lock);
+  sha256 16b7afcc5164d0f122c8d7237103b56743076a958f5c5579c0ec0c1db79bd8db.
+
+CATALOG FINGERPRINT staging vs local PG16 'gm' (same migrations+candidates):
+  functions 161 =, columns 436 =, constraints 360 =, indexes 133 =,
+  function ACLs 161 =, table ACLs 55 =.
+  triggers 32 vs 30: the 2 extra are Supabase system triggers
+  (realtime.subscription.tr_check_filters, cron.job.cron_job_cache_invalidate).
+
+DB TESTS ON STAGING (each wrapped BEGIN..ROLLBACK, users=0 afterwards):
+  PASS r45_multiline_rules, r17, r46_levels, r13, r33, r31, r2_media, s42, s48, s49,
+       r27, r29, s50, r36, r37, s47, s46, r28_history, s41_integrated, pro
+  private_proof: every check PASSES except the original assertion that the public
+       snapshot contains the task's proof_mode ('REQUIRED'). No proof path/hash/id leaks.
+       Same result as local PG16. OWNER DECISION: expose proof_mode in snapshot v2,
+       or drop that assertion (frontend does not use private proofs yet).
+  NOT RUN r35: refuses by design unless PG17 on 127.0.0.1.
+
+NOT DONE (needs separate approval): Edge Function deploy, Turnstile/MFA keys,
+end-to-end against staging. Status remains COMMERCIAL NO GO.

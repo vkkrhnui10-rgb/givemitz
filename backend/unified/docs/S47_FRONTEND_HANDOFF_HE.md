@@ -1,0 +1,14 @@
+# GiveMitz S47 — Studio Editor
+מקור S46 ZIP SHA256 22a90dfce3d0b17f32358f0cd990e278c21ead321cd0a1a1678fcd0963f1245a. כל המקור נשמר, עם מיגרציה 42 ושירות Edge חדש `studio-editor v1` שנפרסו ל-staging. אין לפרוס שוב expansion או candidate migrations; ההיסטוריה נמצאת ב-supabase/migrations.
+
+## עורך
+- `studio/editor.html` + `editor-ui.mjs`, `editor-model.mjs`, `editor-render.mjs` הם מקור העורך. `studio/editor_standalone.html` הוא דמו שנבנה באמצעות `python studio/build_editor.py`. הדמו מנותק, מציג נתוני דוגמה, שומר בדפדפן בלבד. לא מוצר מחובר.
+- RTL, שדות תוכן מקושרים לאלמנטים, בחירה דו-כיוונית, הדגשת שטח, גרירה, מקשי חצים, טקסט, צבע, גודל, יישור, שכבות, הסתרה, לוגו/רקע, undo/redo עד 50 פעולות. 8 סוגי פרסום, 8 משפחות, 3 פורמטים (1080×1080/1350/1920). לא Canva מלא: אין יצירת שכבות חופשית, crop editor, העלאת פונטים או עורך וקטורי. מעבר משפחה שומר תוכן/תמונות/פורמט אך מאפס מיקומים וצבעים; מעבר סוג פותח טיוטה חדשה. מדדים מוצגים כנתוני שרת לא ניתנים לעריכה. טקסט חופשי דורש סקירה אנושית לפני פרסום.
+- `integration/studio-editor-host.mjs`: יצירת host על בסיס WorkspaceClient של S46, campaignId, userId. הגדר את `globalThis.GiveMitzStudioHost` לפני טעינת editor-ui.mjs, מאותו origin מורשה ורק אחרי אימות המשתמש. לדוגמה: `globalThis.GiveMitzStudioHost = createStudioEditorHost({client,campaignId,userId,confirmExport:()=>confirm('בדקתם את התוכן והנתונים?')}); await import('./editor-ui.mjs');` אין להשתמש בדמו כגיבוי במקרה ששרת מחובר נכשל. בדיקה מחודשת של הרשאות בכל קריאה. נדרש חיבור ניווט/מסך אמיתי של Claude, לא החלפת הפרונט שלו.
+- פונטים: בחירה מתוך הרשומות המאושרות ב-Control בלבד, טעינה דרך font-registry.mjs עם SHA256. עדיין אין קבצי WOFF2 מורשים שנבחרו והוטמעו; S48. ברירת מחדל Arial.
+
+## שירות שמירה
+`POST /functions/v1/studio-editor` עם JWT אמיתי, apikey ציבורי, Origin מורשה. action list/get/save/delete, campaign_id; get/delete/save עם id UUID; save/delete עם version (0 ליצירה), save עם name/document. client שולח מזהה יצירה יציב; retry זהה מחזיר אותה גרסה, כתיבה מתנגשת נכשלת ב-409. list מחזיר metadata בלבד, get כולל document. מחיקה מפורשת עם version. טיוטות פרטיות ליוצר ובהתאם לקבוצתו בעת שמירה; בעל קמפיין לא קורא טיוטת מדריך אחר. שינוי קבוצה/הרשאה מונע גישה. עד 20 טיוטות ו-12MB JSON לקמפיין, 2.43MB לטיוטה. תמונות PNG/JPEG/WebP מוגבלות ל-data URI, בלי SVG או כתובות מרוחקות, magic bytes נבדקים; תמונות דחוסות בצד לקוח. JSON אינו שומר מספרי הישגים: פתיחת טיוטה קוראת נתונים עדכניים מחדש דרך campaign-workspace. אין endpoint לפרסום אוטומטי.
+
+## ראיות ומגבלות
+`evidence/s47_deployed_readback.txt`, `s47_node.log`, `s47_regression.log`, `s47_browser.log`, `s47_editor_desktop.png`, `s47_editor_mobile.png`. בדיקת PG17 `tests/s47_pg17.sql` להרצה בתוך BEGIN/ROLLBACK בלבד. דפדפן נבדק באמצעות set_content ואחסון מדומה עקב חסימת ניווט מקומי; עדיין אין E2E חי של משתמש מחובר. אין GO מסחרי. S48: בחירת/רישוי פונטים, משפחות עיצוב עמוקות, מערכת מיתוג קבועה לכל הקמפיין, תצוגת שדות משופרת והרחבת בדיקות. S49 AI + Coach, S50 MCP + אינטגרציה/קבלה.

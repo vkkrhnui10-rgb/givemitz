@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {reconcileSandbox} from '../tools/reconcile-sandbox.mjs';
+const id=n=>`aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12,'0')}`;
+const r=(n=1,patch={})=>({order_id:id(n),amount_agorot:24900,currency:'ILS',link_id:`link-${n}`,transaction_id:`txn-${n}`,state:'VERIFIED',activated:true,...patch});
+const p=(n=1,patch={})=>({...r(n),state:'PAID',activated:undefined,...patch});
+const doc=rows=>({environment:'sandbox',as_of:'2026-11-26T16:00:00Z',rows});
+const check=(a,b)=>reconcileSandbox(doc(a),doc(b));
+test('exact normalized match does not claim provider coverage',()=>{const out=check([r()],[p()]);assert.equal(out.matched_without_findings,1);assert.equal(out.complete_provider_coverage_proven,false);assert.deepEqual(out.issues,[]);assert.equal(out.action,'manual_review_only');});
+test('amount, state, link, transaction and activation disagreement surfaced',()=>{const out=check([r(1,{activated:false}),r(2,{state:'REFUNDED'})],[p(1,{amount_agorot:34900,link_id:'other',transaction_id:'other',state:'REFUNDED'}),p(2)]);assert.deepEqual(new Set(out.issues.map(x=>x.code)),new Set(['VERIFIED_UNAPPLIED','ACTIVATION_REQUIRES_REVIEW','AMOUNT_MISMATCH','LINK_MISMATCH','TRANSACTION_MISMATCH','STATE_MISMATCH']));assert.equal(out.matched_without_findings,0);});
+test('duplicate order, link and transaction never count as clean',()=>{const out=check([r(),r(2),r(3)],[p(),p(),p(2,{link_id:'link-1',transaction_id:'txn-1'}),p(4)]);for(const c of ['DUPLICATE_ORDER','DUPLICATE_LINK','DUPLICATE_TRANSACTION','NOT_IN_PROVIDER_INPUT','NOT_IN_INTERNAL_INPUT'])assert.ok(out.issues.some(x=>x.code===c));assert.equal(out.matched_without_findings,0);});
+test('wrong environment, currency, unknown states and malformed receipts fail closed',()=>{assert.throws(()=>reconcileSandbox({...doc([r()]),environment:'production'},doc([p()])));for(const patch of [{currency:'USD'},{amount_agorot:1.2},{state:'UNKNOWN'},{transaction_id:null},{link_id:'https://example.org'},{order_id:'bad'}])assert.throws(()=>check([r()],[p(1,patch)]));});
+test('pending missing provider input is review, not evidence of failed payment',()=>{const out=check([r(1,{state:'PENDING',transaction_id:null,link_id:null,activated:false})],[]);assert.deepEqual(out.issues,[{order_id:id(1),code:'NOT_IN_PROVIDER_INPUT',source:'comparison'}]);});

@@ -1,0 +1,901 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 2
+    },
+    "base": {
+      "$ref": "#/$defs/base"
+    },
+    "scene": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/text"
+          },
+          {
+            "$ref": "#/$defs/shape"
+          },
+          {
+            "$ref": "#/$defs/image"
+          }
+        ]
+      },
+      "maxItems": 60,
+      "minItems": 0
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,50}$"
+          },
+          "data": {
+            "type": "string",
+            "maxLength": 1200000,
+            "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 12,
+      "minItems": 0
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "legacy",
+            "photo-hero",
+            "editorial",
+            "split",
+            "minimal"
+          ]
+        },
+        "milestone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/milestone"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "milestone"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "base",
+    "scene",
+    "assets"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GiveMitz Studio v2 R5 candidate",
+  "description": "Runtime additionally validates unique ids, references, legacy bounds, byte budgets, milestone bindings and server authority. Optional meta preserves R4 parsing. Not yet a deployed persistence contract.",
+  "$comment": "Coordinates normalized to canvas; text sizes/strokes/shadows design pixels. Frame is shape with stroke and transparent gradient. Asset data URI budget includes base logo/background.",
+  "$defs": {
+    "base": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "type": {
+          "enum": [
+            "teaser",
+            "launch",
+            "encourage",
+            "daily-summary",
+            "achievement",
+            "countdown",
+            "goal",
+            "thanks"
+          ]
+        },
+        "theme": {
+          "enum": [
+            "youth",
+            "torah",
+            "community",
+            "school",
+            "premium",
+            "bright",
+            "minimal",
+            "night"
+          ]
+        },
+        "format": {
+          "enum": [
+            "square",
+            "portrait",
+            "story"
+          ]
+        },
+        "content": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "headline": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "footer": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "badge": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "title",
+            "headline",
+            "footer",
+            "badge"
+          ],
+          "additionalProperties": false
+        },
+        "palette": {
+          "type": "object",
+          "properties": {
+            "bg": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "bg",
+            "accent"
+          ],
+          "additionalProperties": false
+        },
+        "fontId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "numberFontId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F-]{36}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "background": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1200000,
+              "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "logo": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1200000,
+              "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "enum": [
+                  "title",
+                  "headline",
+                  "value",
+                  "unit",
+                  "second",
+                  "third",
+                  "footer",
+                  "badge",
+                  "logo"
+                ]
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "w": {
+                "type": "number",
+                "minimum": 0.08,
+                "maximum": 1
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0.025,
+                "maximum": 0.6
+              },
+              "size": {
+                "type": "number",
+                "minimum": 18,
+                "maximum": 360
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "right",
+                  "center"
+                ]
+              },
+              "weight": {
+                "enum": [
+                  400,
+                  700,
+                  900
+                ]
+              },
+              "visible": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "x",
+              "y",
+              "w",
+              "h",
+              "size",
+              "color",
+              "align",
+              "weight",
+              "visible"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 9,
+          "minItems": 9
+        }
+      },
+      "required": [
+        "schema",
+        "type",
+        "theme",
+        "format",
+        "content",
+        "palette",
+        "fontId",
+        "numberFontId",
+        "background",
+        "logo",
+        "layers"
+      ],
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,50}$"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0.005,
+          "maximum": 2
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0.005,
+          "maximum": 2
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "text"
+        },
+        "binding": {
+          "enum": [
+            null,
+            "title",
+            "headline",
+            "footer",
+            "badge",
+            "value",
+            "unit",
+            "second",
+            "third",
+            "milestoneHeadline"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            {
+              "enum": [
+                "@bg",
+                "@accent",
+                "@fg",
+                "@onAccent",
+                "@highlight"
+              ]
+            }
+          ]
+        },
+        "size": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 600
+        },
+        "weight": {
+          "enum": [
+            400,
+            700,
+            900
+          ]
+        },
+        "align": {
+          "enum": [
+            "left",
+            "right",
+            "center"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "ltr",
+            "rtl",
+            "auto"
+          ]
+        },
+        "font": {
+          "enum": [
+            "brand",
+            "number"
+          ]
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "lineHeight": {
+          "type": "number",
+          "minimum": 0.85,
+          "maximum": 2
+        },
+        "shadow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/shadow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gradient": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/gradient"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scrim": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "w",
+        "h",
+        "rotation",
+        "opacity",
+        "visible",
+        "locked",
+        "kind",
+        "binding",
+        "text",
+        "color",
+        "size",
+        "weight",
+        "align",
+        "direction",
+        "font",
+        "spacing",
+        "lineHeight",
+        "shadow",
+        "gradient"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "binding": {
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "const": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    "shape": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,50}$"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0.005,
+          "maximum": 2
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0.005,
+          "maximum": 2
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "shape"
+        },
+        "shape": {
+          "enum": [
+            "rect",
+            "ellipse",
+            "line",
+            "progress-ring"
+          ]
+        },
+        "fill": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            {
+              "enum": [
+                "@bg",
+                "@accent",
+                "@fg",
+                "@onAccent",
+                "@highlight"
+              ]
+            }
+          ]
+        },
+        "stroke": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            {
+              "enum": [
+                "@bg",
+                "@accent",
+                "@fg",
+                "@onAccent",
+                "@highlight"
+              ]
+            }
+          ]
+        },
+        "strokeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "gradient": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/gradient"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "w",
+        "h",
+        "rotation",
+        "opacity",
+        "visible",
+        "locked",
+        "kind",
+        "shape",
+        "fill",
+        "stroke",
+        "strokeWidth",
+        "radius",
+        "gradient"
+      ],
+      "additionalProperties": false
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,50}$"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 2
+        },
+        "w": {
+          "type": "number",
+          "minimum": 0.005,
+          "maximum": 2
+        },
+        "h": {
+          "type": "number",
+          "minimum": 0.005,
+          "maximum": 2
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "image"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,50}$"
+        },
+        "fit": {
+          "enum": [
+            "cover",
+            "contain"
+          ]
+        },
+        "cropX": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cropY": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "w",
+        "h",
+        "rotation",
+        "opacity",
+        "visible",
+        "locked",
+        "kind",
+        "source",
+        "fit",
+        "cropX",
+        "cropY",
+        "zoom",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "milestone": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+        },
+        "kind": {
+          "enum": [
+            "amount",
+            "percent",
+            "participants"
+          ]
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "threshold",
+        "unit",
+        "observed_at"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "percent"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "threshold": {
+                "maximum": 100
+              }
+            }
+          }
+        }
+      ]
+    },
+    "gradient": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            {
+              "enum": [
+                "@bg",
+                "@accent",
+                "@fg",
+                "@onAccent",
+                "@highlight"
+              ]
+            }
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            {
+              "enum": [
+                "@bg",
+                "@accent",
+                "@fg",
+                "@onAccent",
+                "@highlight"
+              ]
+            }
+          ]
+        },
+        "angle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 360
+        },
+        "fromOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "toOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "angle",
+        "fromOpacity",
+        "toOpacity"
+      ],
+      "additionalProperties": false
+    },
+    "shadow": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            {
+              "enum": [
+                "@bg",
+                "@accent",
+                "@fg",
+                "@onAccent",
+                "@highlight"
+              ]
+            }
+          ]
+        },
+        "blur": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "x": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 40
+        },
+        "y": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 40
+        }
+      },
+      "required": [
+        "color",
+        "blur",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

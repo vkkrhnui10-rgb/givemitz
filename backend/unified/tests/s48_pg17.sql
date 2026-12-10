@@ -1,0 +1,24 @@
+INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ('c48a0000-0000-4000-8000-000000000001','owner48@example.invalid',now()),('c48a0000-0000-4000-8000-000000000002','guide48@example.invalid',now()),('c48a0000-0000-4000-8000-000000000003','other48@example.invalid',now()),('c48a0000-0000-4000-8000-000000000004','viewer48@example.invalid',now());
+SET LOCAL ROLE service_role;
+DO $$ DECLARE o uuid:='c48a0000-0000-4000-8000-000000000001';a uuid:='c48a0000-0000-4000-8000-000000000002';b uuid:='c48a0000-0000-4000-8000-000000000003';v uuid:='c48a0000-0000-4000-8000-000000000004';c uuid;ga uuid;d jsonb;r jsonb;
+BEGIN
+ c:=public.gm_create_campaign_s39(o,'{"name":"S48 QA","org_kind":"youth","competition":"group","duration_hours":24,"start_mode":"now","groups":[{"name":"A","color":"sky"},{"name":"B","color":"sun"}],"tasks":[{"kind":"custom","title":"QA task","points":1,"repeat":"unlimited"}]}');
+ SELECT cg.id INTO ga FROM public.campaign_groups cg WHERE cg.campaign_id=c AND cg.name='A';
+ PERFORM public.gm_s42_team(o,'invite',c,jsonb_build_object('email','guide48@example.invalid','role','guide','group_id',ga,'permissions',jsonb_build_array('read','studio'),'token_hash',repeat('a',64)));PERFORM public.gm_s42_team(a,'accept',NULL,jsonb_build_object('token_hash',repeat('a',64)));
+ PERFORM public.gm_s42_team(o,'invite',c,jsonb_build_object('email','viewer48@example.invalid','role','viewer','permissions',jsonb_build_array('read'),'token_hash',repeat('b',64)));PERFORM public.gm_s42_team(v,'accept',NULL,jsonb_build_object('token_hash',repeat('b',64)));
+ d:='{"schema":1,"theme":"torah","palette":{"bg":"#12365a","accent":"#efc66c"},"fontId":null,"numberFontId":null,"background":null,"logo":null}';
+ r:=public.gm_s48_brand(o,c,'get',NULL,NULL);IF r->>'version'<>'0' OR r->>'can_edit'<>'true' THEN RAISE EXCEPTION 'empty brand invalid';END IF;
+ IF NOT public.gm_s48_brand_valid(d) OR public.gm_s48_brand_valid(d||'{"metrics":[5]}') OR public.gm_s48_brand_valid(jsonb_set(d,'{logo}','"https://example.invalid/foo.png"')) OR public.gm_s48_brand_valid(jsonb_set(d,'{palette,bg}','"#fff"')) OR public.gm_s48_brand_valid(jsonb_set(d,'{fontId}','"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"')) THEN RAISE EXCEPTION 'validation error';END IF;
+ r:=public.gm_s48_brand(o,c,'save',0,d);IF r->>'version'<>'1' THEN RAISE EXCEPTION 'save failed';END IF;
+ r:=public.gm_s48_brand(o,c,'save',0,d);IF r->>'version'<>'1' THEN RAISE EXCEPTION 'idempotency failed';END IF;
+ r:=public.gm_s48_brand(a,c,'get',NULL,NULL);IF r->'brand'<>d OR r->>'can_edit'<>'false' THEN RAISE EXCEPTION 'guide read failed';END IF;
+ BEGIN PERFORM public.gm_s48_brand(a,c,'save',1,d);RAISE EXCEPTION 'guide wrote brand';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.gm_s48_brand(v,c,'get',NULL,NULL);RAISE EXCEPTION 'viewer read brand';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.gm_s48_brand(b,c,'get',NULL,NULL);RAISE EXCEPTION 'foreign read brand';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.gm_s48_brand(o,c,'save',0,jsonb_set(d,'{theme}','"minimal"'));RAISE EXCEPTION 'stale edit allowed';EXCEPTION WHEN check_violation THEN NULL;END;
+ r:=public.gm_s48_brand(o,c,'save',1,NULL);IF r->>'version'<>'2' OR r->'brand'<>'null'::jsonb THEN RAISE EXCEPTION 'reset failed';END IF;
+ IF (SELECT count(*) FROM public.audit_events WHERE campaign_id=c AND action='studio.brand.updated')<>2 THEN RAISE EXCEPTION 'audit missing or duplicate';END IF;
+ PERFORM public.gm_s42_team(o,'revoke',c,jsonb_build_object('user_id',a));BEGIN PERFORM public.gm_s48_brand(a,c,'get',NULL,NULL);RAISE EXCEPTION 'revoked guide access';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ IF has_table_privilege('anon','public.gm_campaign_brand','SELECT') OR has_table_privilege('authenticated','public.gm_campaign_brand','SELECT') OR has_function_privilege('anon','public.gm_s48_brand(uuid,uuid,text,integer,jsonb)','EXECUTE') OR has_function_privilege('authenticated','public.gm_s48_brand(uuid,uuid,text,integer,jsonb)','EXECUTE') THEN RAISE EXCEPTION 'public access';END IF;
+END $$;
+RESET ROLE;

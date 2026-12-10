@@ -1,0 +1,29 @@
+LOCAL PG16 RUN (NOT PG17) - 2026-12-10. Disposable cluster in /tmp, no cloud, no cost. NOT acceptance evidence.
+Harness: tools/local_pg16_harness.sh + tools/local_pg16_base.sql (Supabase stand-ins: auth users/sessions/oauth, storage, net.*, cron.job,
+pgcrypto in schema extensions, Supabase default privileges). Skipped: s27_scheduler_extensions_preflight, s29_pgnet_extensions_security.
+Applied with no error: 44 migrations + 21 candidates R3..R39, R44, R45, R46, R47.
+DB tests (*_pg17.sql, each on a fresh copy): 20 of 22 pass.
+ - r35_creation_idempotency_pg17: refuses by design unless PG17 on 127.0.0.1 (not bypassed).
+ - private_proof_pg17: public snapshot v2 has no proof_mode; the test expects it. Front end does not use private proofs yet. Owner decision.
+Node tests: 528 pass, 0 fail. Release verifier: 46 baseline + 21 ordered candidates, hash-pinned, source only.
+
+FIXES FOUND BY THIS RUN
+ R45 multi-line rules: s29 refused any newline in campaign rules. Now tab/newline/CR only; other control chars, URLs, HTML still refused.
+ R47 queue index: approval queue (ALL) hash-joined the whole score_ledger of every campaign on each page; now walks one campaign's newest rows.
+NEW
+ R46 owner-defined ranks (levels) + owner record returns search_indexable/levels; public snapshot v2 carries levels. No-op writes do nothing.
+
+LOAD (50 campaigns x 120 participants = 6,000 participants, 24,000 approved reports; then 16 concurrent clients for 20 s):
+ seed 50 full campaigns: 29 s (~0.6 s per campaign incl. enroll, 480 reports, approvals in batches of 20)
+ concurrent: ~1,740 tx/s on 2 CPU cores, 0 failed, report submit avg 9.0 ms, pending queue page avg 10.7 ms
+ public snapshot v2 build: avg 3.4 ms, max 23 ms, payload <= 2.3 KB (built by the throttled publisher: max once per 90 s per campaign, CDN serves viewers)
+ publisher claim (50 campaigns): 6 ms. Owner record 0.16 ms. Analytics 2.2 ms. Queue(ALL) after R47: 1.9 ms (was 6.4 ms, and grew with all data).
+ Load-only change: gm_free_entitlement_bounds dropped in the throwaway load DB to allow 120 participants. Scripts: tools/local_load_*.
+
+HASHES
+ r44 9af900b5a13c9a5937df8672f8b1fb7f5a6c04011e10e9317fd9ddeb04ee7548
+ r45 695646bb855be7f00135f95ebc95c520dbc832a15613981749e003b366658c91
+ r46 910d78a3216b8c4049389e93cabd0ff07286624ccf0e93ba7940c3f0342197f6
+ r47 16b7afcc5164d0f122c8d7237103b56743076a958f5c5579c0ec0c1db79bd8db
+ tests/r45_multiline_rules_pg17.sql dafc1ae750fbe1735b2a1a8116814a1b209c65becbe1107c381019a749b1f409
+ tests/r46_levels_pg17.sql 8f068353d4694633b5e24e37e75e2d573c0dc218c08cb91ebf5270c58cffae74

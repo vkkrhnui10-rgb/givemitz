@@ -1,0 +1,106 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GiveMitz — עוזר קמפיין</title><style>body{margin:0;background:#eaf1f4;padding:20px}.demo{font-family:Arial;margin:0 auto 12px;max-width:1050px;color:#456;line-height:1.5}.gm-assistant{font-family:Arial,sans-serif;color:#183345;line-height:1.55;max-width:1050px;margin:auto;padding:24px;display:grid;gap:14px;grid-template-columns:1fr 1fr;background:#f4f8fa;border-radius:18px}.gm-assistant>header,.gm-assistant>[role=status]{grid-column:1/-1}.gm-assistant header h2,.gm-assistant header p{margin:0}.gm-assistant section{padding:20px;background:white;border:1px solid #d6e2e8;border-radius:14px;min-width:0}.gm-assistant h3{margin:0 0 14px}.gm-assistant label{display:block;margin:10px 0}.gm-assistant select,.gm-assistant textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #b7cad3;border-radius:8px;padding:10px;background:#fff;color:inherit;font:inherit}.gm-assistant button{cursor:pointer;border:1px solid #bdd2d7;background:#e8f4f4;color:#16494f;border-radius:8px;font:inherit;padding:9px 12px;margin:4px}.gm-assistant button:disabled{opacity:.45;cursor:default}.gm-assistant .gm-priority{border-color:#ae7b2a;background:#fff7e5;color:#744d13}.gm-assistant .gm-checklist label{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid #edf1f3;padding:8px 0}.gm-assistant .gm-detail{font-size:.9em;color:#426171}.gm-assistant textarea{resize:vertical;min-height:160px}.gm-assistant [role=status]{margin:0;min-height:1.5em;color:#335765}@media(max-width:700px){.gm-assistant{grid-template-columns:1fr;padding:12px}.gm-assistant section{padding:14px}}
+</style><body><p class="demo">GiveMitz Studio · הדגמה מקומית עם נתוני דמה בלבד. אין חיבור לספק AI או שליחה.</p><div id="app"></div><p id="action" class="demo"></p><script>// S49: curated Hebrew composition. Providers may choose indices, never supply facts or free text.
+const MESSAGE_TYPES=Object.freeze(['teaser','launch','encourage','daily-summary','achievement','countdown','goal','participants','thanks','final-results']);
+const profiles={
+ youth:{hello:['חבר׳ה,','סניף יקר,'],body:['יאללה, כל מעשה קטן נחשב!','ביחד ממשיכים בכל הכוח.'],cta:['כנסו לקמפיין, בחרו משימה ושתפו מה עשיתם.','קדימה, בוחרים משימה ומצטרפים!'],team:'גייסו את המדריכים ומובילי השבטים',emoji:'🔥'},
+ school:{hello:['תלמידים יקרים,','קהילת בית הספר היקרה,'],body:['כל מעשה טוב הוא הזדמנות ללמוד ולתרום.','יחד מטפחים עשייה טובה ואחריות.'],cta:['בחרו משימה ודווחו עליה לאחר שביצעתם.','הצטרפו לפעילות לפי הנחיות הצוות.'],team:'תאמו עם המחנכים ומובילי הכיתות',emoji:'🌟'},
+ community:{hello:['קהילה יקרה,','חברים יקרים,'],body:['כל השתתפות מחזקת את העשייה המשותפת.','יש מקום לכל אחד בעשייה הקהילתית.'],cta:['הצטרפו לקמפיין ובחרו משימה שמתאימה לכם.','שתפו את ההזמנה עם חברי הקהילה.'],team:'רתמו את מובילי הקהילה',emoji:'💙'},
+ nonprofit:{hello:['שותפים יקרים,','לכל השותפים לעשייה,'],body:['כל תרומה של זמן ומאמץ חשובה.','ביחד נוכל לקדם את מטרת הקמפיין.'],cta:['הצטרפו לפעילות ובחרו משימה.','שתפו את ההזמנה עם שותפים נוספים.'],team:'תאמו עם רכזי הפעילות והמתנדבים',emoji:'🤝'},
+ family:{hello:['משפחה יקרה,','לכל בני המשפחה,'],body:['כל מעשה טוב מוסיף לעשייה המשפחתית.','אפשר להשתתף יחד או כל אחד בדרכו.'],cta:['בחרו משימה והצטרפו לפעילות.','הזמינו את בני המשפחה להשתתף.'],team:'תאמו עם בני המשפחה שמרכזים את הפעילות',emoji:'💙'},
+ other:{hello:['חברים יקרים,','משתתפים יקרים,'],body:['כל מעשה טוב חשוב.','ביחד אפשר לקדם את המטרה.'],cta:['בחרו משימה והצטרפו לפעילות.','דווחו על המשימות לאחר ביצוען.'],team:'תאמו עם מובילי הפעילות',emoji:'✨'}
+};
+const copy={
+ teaser:{title:['משהו טוב בדרך','מתכוננים לקמפיין'],intro:['בקרוב יוצאים לדרך עם פעילות משותפת.','אנחנו מתכוננים לפתיחת הקמפיין.'],close:['פרטים על ההשתתפות יפורסמו עם הפתיחה.','הכינו את עצמכם להצטרפות כשהקמפיין ייפתח.']},
+ launch:{title:['יוצאים לדרך!','הקמפיין פתוח!'],intro:['הקמפיין פתוח ואפשר להתחיל להשתתף.','עכשיו אפשר לבחור משימה ולהתחיל לפעול.']},
+ encourage:{title:['ממשיכים יחד','כל מעשה נחשב'],intro:['גם אם עוד לא הצטרפתם, אפשר להתחיל עכשיו.','אפשר להמשיך את העשייה בצעד קטן נוסף.']},
+ 'daily-summary':{title:['סיכום הפעילות היום','העשייה שלנו היום'],intro:['הנה ההישגים שאושרו היום.','זהו סיכום הנתונים המאושרים של היום.']},
+ achievement:{title:['העשייה המצטברת שלנו','חוגגים את ההשתתפות'],intro:['הנה ההישגים המאושרים בקמפיין.','הגיע הזמן לשתף את הנתונים המצטברים.']},
+ countdown:{title:['מתקרבים לסיום','הזמן שנותר לקמפיין'],intro:['הקמפיין עדיין פתוח.','אפשר עדיין לקחת חלק לפני הסיום.']},
+ goal:{title:['ההתקדמות שלנו ליעד','בדרך אל המטרה'],intro:['הנה מצב ההתקדמות לפי הנתונים המאושרים.','כך נראית ההתקדמות ביחס ליעד שנקבע.']},
+ participants:{title:['יחד בעשייה','המשתתפים שלנו'],intro:['זהו מספר המשתתפים הרשומים בקמפיין.','תודה לכל מי שבחר להצטרף.']},
+ thanks:{title:['תודה על ההשתתפות','כל הכבוד על המאמץ'],intro:['תודה לכל מי שהשתתף, תרם זמן או עודד אחרים.','מעריכים כל מעשה ומאמץ לאורך הקמפיין.'],close:['נשמח להמשיך את רוח העשייה גם בהמשך.','תודה על השותפות!']},
+ 'final-results':{title:['סיכום הקמפיין','מסיימים עם תודה'],intro:['אלה ההישגים המאושרים שנרשמו עד כה בקמפיין.','הנה התוצאות המאושרות לסיום הפעילות.'],close:['תודה לכל מי שלקח חלק.','ניקח איתנו את רוח העשייה הלאה.']}
+};
+const youthTitles={teaser:['משהו גדול בדרך!','מתכוננים למבצע!'],launch:['זה קורה עכשיו!','יאללה, יוצאים לדרך!'],encourage:['יאללה, ממשיכים בכל הכוח!','ביחד ממשיכים קדימה!'],'daily-summary':['איזה יום היה לנו!','סיכום הפעילות שלנו!'],achievement:['כל הכבוד על העשייה!','ביחד ממשיכים קדימה!'],countdown:['הזמן רץ!','הכל עוד פתוח!'],goal:['ביחד מתקדמים ליעד!','קדימה אל המטרה!'],participants:['כל הכבוד למצטרפים!','ביחד זה עובד!'],thanks:['כל הכבוד לכל מי שלקח חלק!','תודה ענקית!'],'final-results':['איזו עשייה!','סיימנו — תודה לכולם!']};
+const safeText=(s,max=100)=>String(s??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069*_~`<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
+const finite=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+const fmt=n=>n.toLocaleString('he-IL',{maximumFractionDigits:6});
+function phase(d,now=Date.now()){
+ if(d.status==='CANCELLED')return 'cancelled';
+ const start=Date.parse(d.starts_at),end=Date.parse(d.ends_at);
+ if(d.status==='ENDED'||(Number.isFinite(end)&&now>=end))return 'ended';
+ if(['LIVE','FREE_ACTIVE'].includes(d.status)&&Number.isFinite(start)&&Number.isFinite(end)&&start<=now&&now<end)return 'active';
+ if(d.status==='DRAFT'||(Number.isFinite(start)&&now<start))return 'prelaunch';
+ return 'unavailable';
+}
+function messageOptions(d,type,opts={}){
+ if(!MESSAGE_TYPES.includes(type)||!['auto','warm','formal','energetic'].includes(opts.tone??'auto')||!['short','normal','long'].includes(opts.length??'normal')||(opts.emoji!==undefined&&typeof opts.emoji!=='boolean'))throw Error('INVALID_INPUT');
+ const kind=Object.hasOwn(profiles,d.org_kind)?d.org_kind:'other',p=profiles[kind],t=copy[type],tone=opts.tone??'auto';
+ // The observed youth-branch style is never borrowed for other organizations.
+ const youthful=kind==='youth'&&['auto','energetic'].includes(tone);
+ const title=youthful?youthTitles[type]:tone==='energetic'?t.title.map(x=>x.endsWith('!')?x:x+'!'):t.title;
+ const greeting=tone==='formal'?['שלום רב,','שלום לכולם,']:p.hello;
+ const body=tone==='formal'?['כל השתתפות חשובה למטרת הקמפיין.','אנו מעריכים את המאמץ המשותף.']:tone==='warm'?['כל מעשה קטן חשוב, וכל אחד יכול לתרום בדרכו.','תודה על הזמן והלב שאתם מביאים לעשייה.']:p.body;
+ return {title,greeting,intro:t.intro,body,close:t.close||p.cta,emoji:(opts.emoji??youthful)?p.emoji:'',length:opts.length??'normal',kind};
+}
+function availableTypes(d,now=Date.now()){
+ const p=phase(d,now);if(p==='prelaunch')return ['teaser'];if(p==='ended')return ['final-results','thanks'];if(p!=='active')return [];
+ const ts=['launch','encourage','daily-summary','achievement','countdown','participants'];if(!d.group_scoped&&finite(d.goal)&&d.goal>0&&typeof d.goal_unit==='string')ts.push('goal');return ts;
+}
+function messageFacts(d,type,now=Date.now()){
+ if(!availableTypes(d,now).includes(type))throw Error('MESSAGE_UNAVAILABLE');
+ const rows=[];
+ if(['daily-summary','achievement','final-results'].includes(type)){
+  const m=type==='daily-summary'?d.today_impact:d.impact;
+  for(const [unit,total] of Object.entries(m||{}).sort(([a],[b])=>a.localeCompare(b,'he')).slice(0,8))if(finite(total)&&safeText(unit,60))rows.push({label:safeText(unit,60),value:fmt(total)});
+  if(!rows.length)rows.push({label:'טרם נרשמו הישגים מאושרים בתקופה זו',value:null});
+ }
+ if(type==='participants'){if(!finite(d.participants))throw Error('MESSAGE_UNAVAILABLE');rows.push({label:'משתתפים רשומים',value:fmt(d.participants)});}
+ if(type==='goal'){
+  const a=d.impact?.[d.goal_unit]??0;if(!finite(a))throw Error('MESSAGE_UNAVAILABLE');
+  rows.push({label:'מהיעד',value:Math.floor(a/d.goal*100)+'%'},{label:safeText(d.goal_unit,60),value:fmt(a)+' מתוך '+fmt(d.goal)});
+ }
+ if(type==='countdown'){
+  const sec=Math.floor((Date.parse(d.ends_at)-now)/1000);const min=Math.floor(sec/60);const h=Math.floor(min/60),m=min%60;
+  rows.push({label:'לסיום (בקירוב)',value:h?`${h} שעות${m?` ו-${m} דקות`:''}`:min?`${min} דקות`:'פחות מדקה'});
+ }
+ return rows;
+}
+function parseSelection(s){
+ if(typeof s!=='string'||s.length>160)return null;try{const a=JSON.parse(s);return Array.isArray(a)&&a.length===5&&a.every(x=>x===0||x===1)?a:null;}catch{return null;}
+}
+function selectionPrompt(o,type){return 'בחר ניסוח להודעת ווטסאפ בעברית. החזר רק מערך JSON של חמישה מספרים 0 או 1, בחירה אחת מכל זוג. אין לכתוב טקסט, עובדות או מספרי הישגים. סוג: '+type+'; סגנון: '+o.kind+'; '+JSON.stringify([o.title,o.greeting,o.intro,o.body,o.close]);}
+function composeMessage(d,type,opts={},now=Date.now(),selection=null){
+ const o=messageOptions(d,type,opts),facts=messageFacts(d,type,now),valid=Array.isArray(selection)&&selection.length===5&&selection.every(x=>x===0||x===1),s=valid?selection:[0,0,0,0,0];
+ const headline=o.title[s[0]]+(o.emoji?' '+o.emoji:'');const title=safeText(d.name)||'הקמפיין';
+ const lines=[`*${headline}*`,title];if(d.group_scoped===true)lines.push('הנתונים וההודעה מתייחסים לקבוצה שלנו בלבד.');if(o.length!=='short')lines.push(o.greeting[s[1]]);lines.push(o.intro[s[2]]);if(facts.length)lines.push(...facts.map(f=>f.value===null?f.label:`${f.value} ${f.label}`));if(o.length==='long')lines.push(o.body[s[3]]);lines.push(o.close[s[4]]);
+ return {type,headline,title,text:lines.join('\n\n'),facts,phase:phase(d,now),group_scoped:d.group_scoped===true,as_of:new Date(now).toISOString(),generation:valid?'ai-assisted':'template',requires_review:true};
+}
+function coachPlan(d,now=Date.now()){
+ const p=phase(d,now),profile=profiles[d.org_kind]||profiles.other,remaining=Date.parse(d.ends_at)-now,active=p==='active',completed=d.completed||{};
+ const entries=[['teaser','לפני הפתיחה','פרסמו הודעת הכנה, רצוי יום לפני הפתיחה',p==='prelaunch','teaser'],['team','לפני הפתיחה',profile.team,p==='prelaunch','team'],['launch','בפתיחה','שתפו את הקישור והסבירו כיצד מדווחים משימה',active,'launch'],['daily-review','בכל יום',Number(d.pending)>0?`יש ${d.pending} דיווחים שממתינים לבדיקה`:'עברו על תור הדיווחים',active,'review-queue'],['daily-summary','בכל יום','שתפו סיכום המבוסס על הישגים מאושרים בלבד',active,'daily-summary'],['final-push','לקראת הסיום','הכינו תזכורת אחרונה לפי הזמן האמיתי שנותר',active&&remaining<=86400000,'countdown'],['thank-you','לאחר הסיום','פרסמו תוצאות והודו לכל מי שהשתתף',p==='ended','final-results']];
+ const steps=entries.map(([key,stage,text,recommended,action])=>({key,stage,text,recommended:!!recommended,completed:completed[key]===true,action,recurring:['daily-review','daily-summary'].includes(key)}));
+ const out=[];const add=(key,priority,title,action)=>out.push({key,priority,title,action});
+ if(p==='prelaunch'){if(!completed.team)add('prepare-team','high',profile.team,'team');if(!completed.teaser)add('teaser','normal','הכינו הודעת פתיחה מוקדמת','teaser');}
+ if(active){if(Number(d.pending)>0)add('review',Number(d.pending)>=20?'high':'normal',`${d.pending} דיווחים ממתינים לאישור`,'review-queue');if(d.participants===0)add('first-participants','high','עדיין אין משתתפים רשומים — שתפו את הקמפיין','launch');else if(d.approved_today===0&&d.participants>0)add('encourage','normal','טרם אושרו דיווחים היום — עודדו השתתפות ובדקו את התור','encourage');const pct=finite(d.goal)&&d.goal>0&&finite(d.impact?.[d.goal_unit])?d.impact[d.goal_unit]/d.goal*100:null;if(pct!==null&&pct>=100)add('goal-reached','high','היעד הושג לפי הנתונים המאושרים','goal');else if(pct!==null&&pct>=75)add('near-goal',pct>=90?'high':'normal','כדאי לשתף את ההתקדמות ליעד','goal');if(remaining<=86400000)add('countdown','high','הזמן שנותר לקמפיין קצר — הכינו תזכורת','countdown');if(d.approved_today>0&&!completed['daily-summary'])add('daily-summary','normal','יש הישגים שאושרו היום — הכינו סיכום יומי','daily-summary');}
+ if(p==='ended'&&!completed['thank-you'])add('results','high','פרסמו את ההישגים המאושרים והודו למשתתפים','final-results');
+ return {phase:p,steps,recommendations:out.sort((a,b)=>Number(b.priority==='high')-Number(a.priority==='high'))};
+}
+
+// S49 mountable assistant. Host supplies the authenticated WorkspaceClient and campaign ID.
+const names={teaser:'הודעת הכנה',launch:'פתיחת קמפיין',encourage:'עידוד השתתפות','daily-summary':'סיכום יומי',achievement:'הישגים מצטברים',countdown:'ספירה לאחור',goal:'התקדמות ליעד',participants:'מספר משתתפים',thanks:'הודעת תודה','final-results':'סיכום סופי'};
+const el=(tag,attrs={},text)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='className')n.className=v;else n.setAttribute(k,v)}if(text!==undefined)n.textContent=text;return n;};
+function mountCampaignAssistant(root,{client,campaignId,onAction=()=>{}}){
+ if(!root||!client||!campaignId)throw Error('Assistant host required');let disposed=false,busy=false,coach=null,options=null;const wrapper=el('section',{className:'gm-assistant',dir:'rtl'}),head=el('header'),h=el('h2',{},'הדרך לקמפיין מוצלח'),sub=el('p',{},'המלצות מעשיות ופרסומים מהנתונים של הקמפיין'),status=el('p',{role:'status','aria-live':'polite'}),coachBox=el('section',{className:'gm-coach'}),messageBox=el('section',{className:'gm-messages'});head.append(h,sub);wrapper.append(head,status,coachBox,messageBox);root.replaceChildren(wrapper);
+ const select=(label,entries)=>{const l=el('label',{},label),s=el('select');for(const [v,t] of entries){const o=el('option',{value:v},t);s.append(o)}l.append(s);return {l,s}};
+ const type=select('סוג הודעה',[]),tone=select('סגנון',[['auto','מותאם לארגון'],['warm','חם'],['formal','רשמי'],['energetic','נמרץ']]),length=select('אורך',[['short','קצר'],['normal','רגיל'],['long','מפורט']]);length.s.value='normal';const emo=el('input',{type:'checkbox'}),emoL=el('label',{},'להוסיף אימוג׳י ');emoL.append(emo);const ai=el('input',{type:'checkbox'}),aiL=el('label',{},'הצעת ניסוח בעזרת AI ');aiL.append(ai);const generate=el('button',{type:'button'},'צור הודעה'),refresh=el('button',{type:'button'},'רענן נתונים'),output=el('textarea',{rows:'12','aria-label':'טיוטת הודעה לעריכה'}),copy=el('button',{type:'button'},'העתק הודעה'),detail=el('p',{className:'gm-detail'}),review=el('p',{},'יש לעבור על הטיוטה לפני שיתוף. אין שליחה אוטומטית.');generate.disabled=true;copy.disabled=true;messageBox.append(el('h3',{},'מחולל הודעות'),type.l,tone.l,length.l,emoL,aiL,generate,refresh,detail,output,review,copy);
+ const error=e=>{if(!disposed)status.textContent=e?.code==='LIMIT_OR_CONFLICT'?'המכסה נוצלה או שהבקשה כבר בוצעה. אפשר ליצור הודעה ללא AI.':e?.code==='MESSAGE_UNAVAILABLE'?'שלב הקמפיין השתנה. רעננו את הנתונים.':'לא ניתן להשלים כרגע. נסו שוב.'};
+ function renderCoach(){coachBox.replaceChildren(el('h3',{},'מה כדאי לעשות עכשיו?'));if(!coach){coachBox.append(el('p',{},'הדרכות כלל-קמפייניות זמינות למנהלים מורשים.'));return;}for(const r of coach.recommendations||[]){const b=el('button',{type:'button',className:r.priority==='high'?'gm-priority':''},r.title);b.addEventListener('click',()=>{if(names[r.action]&&options?.types.includes(r.action)){type.s.value=r.action;messageBox.scrollIntoView?.({block:'nearest'});type.s.focus()}else onAction(r.action)});coachBox.append(b)}const list=el('div',{className:'gm-checklist'});for(const step of coach.steps||[]){const l=el('label'),c=el('input',{type:'checkbox'});c.checked=step.completed===true;c.disabled=!step.recommended||busy;c.addEventListener('change',async()=>{if(busy||disposed)return;busy=true;c.disabled=true;try{coach=await client.coachComplete(campaignId,step.key,c.checked);if(!disposed)renderCoach()}catch(e){c.checked=!c.checked;error(e)}finally{busy=false;if(!disposed)renderCoach()}});l.append(c,el('span',{},step.stage+' · '+step.text+(step.recurring?' (יומי)':'')));list.append(l)}coachBox.append(list)}
+ async function load(){if(busy||disposed)return;busy=true;generate.disabled=true;refresh.disabled=true;status.textContent='טוען נתונים…';try{const [o,c]=await Promise.allSettled([client.messageOptions(campaignId),client.coach(campaignId)]);if(disposed)return;if(o.status==='rejected'){options=null;type.s.replaceChildren();error(o.reason);return;}options=o.value;coach=c.status==='fulfilled'?c.value:null;const prev=type.s.value;type.s.replaceChildren(...options.types.filter(k=>names[k]).map(k=>el('option',{value:k},names[k])));if(options.types.includes(prev))type.s.value=prev;emo.checked=options.org_kind==='youth';ai.disabled=!options.ai_configured;if(ai.disabled)ai.checked=false;detail.textContent=options.ai_configured?'ניתן לבחור ניסוח בסיוע AI או תבנית ללא עלות AI.':'ניתן ליצור הודעה מתבנית. AI אינו מופעל כרגע.';status.textContent=options.types.length?'':'אין פרסומים זמינים לשלב הנוכחי.';}catch(e){error(e)}finally{busy=false;if(!disposed){refresh.disabled=false;generate.disabled=!options?.types.length;renderCoach()}}}
+ generate.addEventListener('click',async()=>{if(busy||disposed||!options?.types.includes(type.s.value))return;busy=true;generate.disabled=true;refresh.disabled=true;copy.disabled=true;status.textContent='מכין טיוטה…';try{const x=await client.studioMessage(campaignId,type.s.value,{tone:tone.s.value,length:length.s.value,emoji:emo.checked,ai:ai.checked});if(disposed)return;output.value=x.text;detail.textContent=(x.ai_status==='used'?'ניסוח בסיוע AI':x.ai_status==='fallback'?'ה־AI לא השיב בפורמט תקין; נוצרה תבנית':'טיוטה מתבנית')+(x.group_scoped?' · נתוני הקבוצה בלבד':'')+' · מבוסס על נתוני השרת';status.textContent='הטיוטה מוכנה לעריכה.';copy.disabled=false}catch(e){error(e)}finally{busy=false;if(!disposed){generate.disabled=!options?.types.length;refresh.disabled=false}}});
+ output.addEventListener('input',()=>{copy.disabled=!output.value.trim()});copy.addEventListener('click',async()=>{if(!output.value.trim())return;try{await navigator.clipboard.writeText(output.value);status.textContent='ההודעה הועתקה.'}catch{output.select();status.textContent='הטקסט סומן. העתיקו באמצעות מקלדת או תפריט המכשיר.'}});refresh.addEventListener('click',load);const ready=load();return {ready,destroy(){disposed=true;wrapper.remove()}};
+}
+
+const d={org_kind:'youth',name:'קמפיין דוגמה — מעשים טובים',status:'LIVE',starts_at:new Date(Date.now()-86400000).toISOString(),ends_at:new Date(Date.now()+4*3600000).toISOString(),impact:{'פרקי תהילים':21300,'מעשים טובים':311},today_impact:{'פרקי תהילים':500,'מעשים טובים':21},goal:25000,goal_unit:'פרקי תהילים',participants:75,pending:20,approved_today:32,completed:{team:true}};
+const client={messageOptions:async()=>({types:availableTypes(d),org_kind:d.org_kind,group_scoped:false,ai_configured:false}),coach:async()=>({context:d,...coachPlan(d)}),coachComplete:async(c,k,v)=>{d.completed[k]=v;return {context:d,...coachPlan(d)}},studioMessage:async(c,t,o)=>({...composeMessage(d,t,o),ai_status:'not_requested'})};
+window.assistant=mountCampaignAssistant(document.querySelector('#app'),{client,campaignId:'demo',onAction:a=>{document.querySelector('#action').textContent='הדגמת ניווט: '+a}});</script></body></html>

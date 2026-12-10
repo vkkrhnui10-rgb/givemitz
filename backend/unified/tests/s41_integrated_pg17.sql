@@ -1,0 +1,67 @@
+-- Run in an enclosing transaction after all candidate migrations. Rollback required.
+-- Auth fixtures are created by the database owner; subsequent user operations
+-- run using the same service role used by the Edge API.
+INSERT INTO auth.users(id) VALUES('c41a0000-0000-4000-8000-000000000001'),('c41a0000-0000-4000-8000-000000000002');
+SET LOCAL ROLE service_role;
+DO $qa$
+DECLARE o uuid:='c41a0000-0000-4000-8000-000000000001'; f uuid:='c41a0000-0000-4000-8000-000000000002'; c uuid; c2 uuid; r uuid; m uuid; ga uuid; gb uuid; a uuid; b uuid; s1 uuid; s2 uuid; s3 uuid; tok text:=repeat('a',64); h text:=repeat('b',64); j jsonb; q jsonb; snap jsonb; alias_a text:='QA41ALIASALPHA'; alias_b text:='QA41ALIASBETA'; v int; order1 uuid; order2 uuid; req1 uuid:=gen_random_uuid(); req2 uuid:=gen_random_uuid(); req3 uuid:=gen_random_uuid(); d timestamptz;
+BEGIN
+ IF current_user<>'service_role' THEN RAISE EXCEPTION 'QA not service role' USING errcode='55000'; END IF;
+ c:=public.gm_create_campaign_s39(o,'{"name":"S41 integrated QA","org_kind":"family","competition":"group","duration_hours":72,"start_mode":"now","theme_key":"happy","description":"QA campaign","groups":[{"name":"A","color":"sky"},{"name":"B","color":"sun"}],"tasks":[{"kind":"good-deed","title":"Daily QA","description":"A daily task","points":30,"repeat":"daily","daily_limit":2,"approval":"MANUAL"},{"kind":"custom","title":"Once QA","points":10,"repeat":"once","approval":"MANUAL"}]}');
+ j:=public.gm_admin_campaign_record(o,c); v:=(j->>'version')::int;
+ IF j->>'org_kind'<>'family' OR j->>'name_privacy'<>'hidden' OR j->>'duration_hours'<>'72' OR j->>'competition'<>'group' OR j->>'description'<>'QA campaign' OR jsonb_array_length(j->'groups')<>2 THEN RAISE EXCEPTION 'wizard shape invalid: %',j USING errcode='55000'; END IF;
+ SELECT id INTO ga FROM public.campaign_groups WHERE campaign_id=c AND name='A' AND color='sky'; SELECT id INTO gb FROM public.campaign_groups WHERE campaign_id=c AND name='B' AND color='sun';
+ SELECT id INTO m FROM public.missions WHERE campaign_id=c AND title='Daily QA' AND task_kind='good-deed' AND daily_limit=2 AND repeat_mode='DAILY';
+ IF ga IS NULL OR gb IS NULL OR m IS NULL THEN RAISE EXCEPTION 'wizard group/task metadata missing' USING errcode='55000'; END IF;
+ IF (SELECT count(*) FROM public.missions WHERE campaign_id=c)<>2 THEN RAISE EXCEPTION 'wizard placeholder remains' USING errcode='55000'; END IF;
+ BEGIN PERFORM public.gm_admin_campaign_record(f,c); RAISE EXCEPTION 'foreign campaign access' USING errcode='55000'; EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.gm_update_campaign_s39(f,c,v,'{"name":"wrong"}'); RAISE EXCEPTION 'foreign update access' USING errcode='55000'; EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.gm_admin_media_path(f,c,'logo','image/png',50);RAISE EXCEPTION 'foreign media access' USING errcode='55000'; EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN PERFORM public.gm_admin_media_path(o,c,'logo','image/png',524289);RAISE EXCEPTION 'oversize media allowed' USING errcode='55000'; EXCEPTION WHEN invalid_parameter_value THEN NULL;END;
+ IF public.gm_admin_media_path(o,c,'logo','image/png',524288) !~ ('^campaigns/'||c||'/logo-') THEN RAISE EXCEPTION 'media path wrong' USING errcode='55000';END IF;
+ r:=(public.gm_activate_free(o,c)->>'run_id')::uuid;
+ IF (SELECT participant_limit FROM public.campaign_runs WHERE id=r)<>10 THEN RAISE EXCEPTION 'free capacity changed' USING errcode='55000';END IF;
+ a:=public.gm_enroll_with_recovery(c,r,alias_a,ga,tok,h);
+ b:=public.gm_enroll_with_recovery(c,r,alias_b,gb,repeat('c',64),repeat('d',64));
+ s1:=public.gm_submit(c,r,m,a,tok,gen_random_uuid(),1,'{"quantity":1}');
+ s2:=public.gm_submit(c,r,m,a,tok,gen_random_uuid(),1,'{"quantity":1}');
+ j:=public.gm_submit_batch(jsonb_build_array(jsonb_build_object('campaign_id',c,'run_id',r,'mission_id',m,'profile_id',a,'credential_hash',tok,'client_request_id',gen_random_uuid(),'quantity',1,'answers',jsonb_build_object('quantity',1))));
+ IF j->0->>'status'<>'rejected' OR j->0->>'code'<>'DAILY_LIMIT_REACHED' THEN RAISE EXCEPTION 'daily rejection code wrong: %',j USING errcode='55000';END IF;
+ q:=public.gm_admin_submission_queue(o,c,'ALL',NULL,NULL,1); IF jsonb_array_length(q->'submissions')<>1 OR q->>'has_more'<>'true' OR q->'submissions'->0->>'points'<>'30' THEN RAISE EXCEPTION 'queue page invalid: %',q USING errcode='55000';END IF;
+ q:=public.gm_admin_submission_queue(o,c,'ALL',(q->'next_cursor'->>'before_at')::timestamptz,(q->'next_cursor'->>'before_id')::uuid,1); IF jsonb_array_length(q->'submissions')<>1 OR q->>'has_more'<>'false' THEN RAISE EXCEPTION 'queue cursor invalid' USING errcode='55000';END IF;
+ BEGIN PERFORM public.gm_admin_submission_queue(f,c,'ALL',NULL,NULL,10);RAISE EXCEPTION 'foreign queue' USING errcode='55000';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ PERFORM public.gm_approve(o,s1);
+ j:=public.gm_reject_submissions_batch(f,ARRAY[s2],'QA foreign');IF j->0->>'result'<>'FORBIDDEN' THEN RAISE EXCEPTION 'foreign batch reject' USING errcode='55000';END IF;
+ j:=public.gm_reject_submissions_batch(o,ARRAY[s2],'QA reason');IF j->0->>'result'<>'REJECTED' THEN RAISE EXCEPTION 'batch reject failed' USING errcode='55000';END IF;
+ s3:=public.gm_submit(c,r,m,a,tok,gen_random_uuid(),1,'{"quantity":1}');
+ j:=public.gm_participant_report_history(c,a,tok,NULL,30);IF jsonb_array_length(j->'reports')<>3 OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j->'reports') x WHERE x->>'submission_id'=s2::text AND x->>'reason'='QA reason' AND x->>'status'='REJECTED' AND x->>'client_request_id' IS NOT NULL) THEN RAISE EXCEPTION 'private history wrong: %',j USING errcode='55000';END IF;
+ BEGIN PERFORM public.gm_participant_report_history(c,b,tok,NULL,30);RAISE EXCEPTION 'foreign history' USING errcode='55000';EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ j:=public.gm_admin_list_participants(o,c,NULL,1,NULL,'QA41');IF jsonb_array_length(j->'participants')<>1 OR j->>'next_cursor' IS NULL THEN RAISE EXCEPTION 'participant cursor missing' USING errcode='55000';END IF;
+ q:=public.gm_admin_list_participants(o,c,j->>'next_cursor',1,NULL,'QA41');IF jsonb_array_length(q->'participants')<>1 OR q->'participants'->0->>'profile_id'=j->'participants'->0->>'profile_id' THEN RAISE EXCEPTION 'participant cursor repeated' USING errcode='55000';END IF;
+ PERFORM public.gm_admin_assign_group(o,c,a,gb);PERFORM public.gm_approve(o,s3);
+ j:=public.gm_group_totals(c,r);IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j) x WHERE x->>'id'=ga::text AND x->>'points'='30') OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(j) x WHERE x->>'id'=gb::text AND x->>'points'='30') THEN RAISE EXCEPTION 'group attribution wrong: %',j USING errcode='55000';END IF;
+ PERFORM public.gm_set_campaign_modules(o,c,'{"individual_leaderboard":true}');
+ BEGIN PERFORM public.gm_set_campaign_modules(o,c,'{"random_raffle":true}');RAISE EXCEPTION 'raffle unlocked' USING errcode='55000';EXCEPTION WHEN SQLSTATE 'P2302' THEN NULL;END;
+ j:=public.gm_get_campaign_modules(o,c);IF j->'module_status'->'raffle_tickets'->>'locked'<>'true' OR j->'effective'->>'random_raffle'<>'false' OR j->'effective'->>'raffle_tickets'<>'false' THEN RAISE EXCEPTION 'raffle flags wrong' USING errcode='55000';END IF;
+ snap:=public.gm_public_snapshot_payload_v2(c);IF snap->>'version'<>'2' OR snap::text LIKE '%'||alias_a||'%' OR snap::text LIKE '%'||alias_b||'%' OR jsonb_array_length(snap->'people')<>0 OR jsonb_array_length(snap->'feed')<>0 OR snap->'totals'->>'points'<>'60' THEN RAISE EXCEPTION 'hidden/delay snapshot wrong: %',snap USING errcode='55000';END IF;
+ j:=public.gm_admin_campaign_record(o,c);v:=(j->>'version')::int;
+ PERFORM public.gm_update_campaign_s39(o,c,v,'{"name_privacy":"full"}');snap:=public.gm_public_snapshot_payload_v2(c);
+ IF jsonb_array_length(snap->'people')<>2 OR snap::text NOT LIKE '%'||alias_a||'%' OR snap::text LIKE '%'||a::text||'%' OR snap::text LIKE '%'||b::text||'%' THEN RAISE EXCEPTION 'opt-in snapshot wrong' USING errcode='55000';END IF;
+ PERFORM public.gm_update_campaign_s39(o,c,v+1,'{"name_privacy":"initials"}');snap:=public.gm_public_snapshot_payload_v2(c);IF snap::text LIKE '%'||alias_a||'%' OR snap::text LIKE '%'||alias_b||'%' OR EXISTS(SELECT 1 FROM jsonb_array_elements(snap->'people') p WHERE p->>'name'<>'Q.') THEN RAISE EXCEPTION 'initials privacy wrong' USING errcode='55000';END IF;
+ PERFORM public.gm_update_campaign_s39(o,c,v+2,'{"name_privacy":"hidden"}');snap:=public.gm_public_snapshot_payload_v2(c);IF snap::text LIKE '%'||alias_a||'%' OR snap::text LIKE '%'||alias_b||'%' OR jsonb_array_length(snap->'people')<>0 THEN RAISE EXCEPTION 'privacy revocation wrong' USING errcode='55000';END IF;
+ c2:=public.gm_create_campaign_s39(f,'{"name":"S41 paid QA","org_kind":"community","competition":"none","duration_hours":24,"start_mode":"now","tasks":[{"kind":"custom","title":"Paid QA task","points":1,"repeat":"unlimited"}]}');
+ order1:=(public.gm_prepare_grow_order(f,c2,req1,'regular',false)->>'order_id')::uuid;
+ order2:=(public.gm_prepare_grow_order(f,c2,req2,'regular',false)->>'order_id')::uuid;
+ IF order1<>order2 OR (SELECT count(*) FROM public.gm_grow_checkout_requests WHERE campaign_id=c2)<>2 THEN RAISE EXCEPTION 'request aliases not deduped' USING errcode='55000';END IF;
+ PERFORM public.gm_bind_grow_link(f,c2,order1,'qa41-link-1','https://checkout.example.test/1');
+ BEGIN PERFORM public.gm_accept_grow_payment(order1,'qa41-link-1','qa41-tx-1',1,'ILS');RAISE EXCEPTION 'wrong amount accepted' USING errcode='55000';EXCEPTION WHEN check_violation THEN NULL;END;
+ PERFORM public.gm_accept_grow_payment(order1,'qa41-link-1','qa41-tx-1',24900,'ILS');
+ j:=public.gm_apply_verified_order(f,c2,order1);d:=(j->>'deadline_at')::timestamptz;
+ IF (SELECT participant_limit FROM public.campaign_runs WHERE id=(j->>'run_id')::uuid)<>80 OR public.gm_prepare_grow_order(f,c2,req2,'regular',false)->>'order_id'<>order1::text THEN RAISE EXCEPTION 'verified retry alias changed' USING errcode='55000';END IF;
+ order2:=(public.gm_prepare_grow_order(f,c2,req3,'extended',true)->>'order_id')::uuid;
+ PERFORM public.gm_bind_grow_link(f,c2,order2,'qa41-link-2','https://checkout.example.test/2');PERFORM public.gm_accept_grow_payment(order2,'qa41-link-2','qa41-tx-2',10000,'ILS');j:=public.gm_apply_verified_order(f,c2,order2);
+ IF (j->>'deadline_at')::timestamptz IS DISTINCT FROM d OR (SELECT participant_limit FROM public.campaign_runs WHERE id=(j->>'run_id')::uuid)<>350 OR public.gm_apply_verified_order(f,c2,order2)->>'replayed'<>'true' THEN RAISE EXCEPTION 'upgrade/replay wrong' USING errcode='55000';END IF;
+ IF EXISTS(SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname LIKE 'gm_%' AND (has_function_privilege('anon',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE'))) THEN RAISE EXCEPTION 'RPC privilege regression' USING errcode='55000';END IF;
+END $qa$;
+RESET ROLE;
+SELECT 'S41_INTEGRATED_SERVICE_ROLE_PASS' AS result;

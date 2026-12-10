@@ -1,0 +1,59 @@
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
+import {uuid,MAX_BYTES,boundedRead,normalizePNG,sha,config,signedRequest,firstParty} from './core.mjs';
+const env=(k:string)=>Deno.env.get(k)||'';
+const api=createClient(env('SUPABASE_URL')||'https://localhost.invalid',env('SUPABASE_SERVICE_ROLE_KEY')||'not-configured',{auth:{persistSession:false,autoRefreshToken:false}});
+const origins=env('GIVEMITZ_ALLOWED_ORIGINS').split(',').map(x=>x.trim()).filter(Boolean);
+Deno.serve(async req=>{
+ const origin=req.headers.get('origin')||'';
+ const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','vary':'Origin',...(origins.includes(origin)?{'access-control-allow-origin':origin}:{}),'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type, x-proof-action, x-campaign-id, x-run-id, x-mission-id, x-profile-id, x-request-id, x-device-token, x-submission-id, x-proof-id, x-before-at, x-before-id'};
+ const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'content-type':'application/json; charset=utf-8'}});
+ const fail=(code:string,status:number)=>reply({code,error:'לא ניתן להשלים את פעולת התמונה'},status);
+ if(!origins.includes(origin))return fail('FORBIDDEN',403);
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+ if(req.method!=='POST')return fail('METHOD_NOT_ALLOWED',405);
+ const cfg=config(env);if(!cfg||!env('SUPABASE_URL')||!env('SUPABASE_SERVICE_ROLE_KEY'))return fail('PROOF_NOT_CONFIGURED',503);
+ const action=req.headers.get('x-proof-action'),campaign=req.headers.get('x-campaign-id');
+ if(!uuid(campaign)||!['upload','read','delete','inventory'].includes(action||''))return fail('INVALID_INPUT',400);
+ const call=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await api.rpc(name,args);if(error)throw error;return data};
+ const objectKey=(key:unknown)=>typeof key==='string'&&key.startsWith(`proofs/${campaign!.toLowerCase()}/`)&&uuid(key.slice(44,-4))&&key.endsWith('.png');
+ const requestObject=async(method:string,key:string,body?:Uint8Array)=>{if(!objectKey(key))throw Error('Invalid DB acknowledgment');const signed=await signedRequest(cfg,method,key,body);return fetch(signed.url,{method,headers:signed.headers,...(method==='PUT'?{body}:{}),redirect:'error',signal:AbortSignal.timeout(15000)})};
+ const verifiedGet=async(key:string,hash:string,bytes:number)=>{if(!/^[a-f0-9]{64}$/.test(hash)||!Number.isInteger(bytes)||bytes<1||bytes>MAX_BYTES)throw Error('Invalid DB acknowledgment');const r=await requestObject('GET',key);if(!r.ok||r.headers.get('content-type')!=='image/png')throw Error('Unavailable');const data=await boundedRead(r.body,MAX_BYTES);if(data.length!==bytes||await sha(data)!==hash)throw Error('Integrity error');return data};
+ try{
+  if(action==='upload'){
+   const run=req.headers.get('x-run-id'),mission=req.headers.get('x-mission-id'),profile=req.headers.get('x-profile-id'),request=req.headers.get('x-request-id'),credential=req.headers.get('x-device-token')||'';
+   if(!uuid(run)||!uuid(mission)||!uuid(profile)||!uuid(request)||!/^[0-9a-f]{64}$/i.test(credential)||req.headers.get('content-type')!=='image/png')return fail('INVALID_INPUT',400);
+   const declared=req.headers.get('content-length');if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>MAX_BYTES))return fail('REQUEST_TOO_LARGE',413);
+   const credentialHash=await sha(credential);
+   if(await call('gm_proof_preflight',{p_campaign:campaign,p_run:run,p_mission:mission,p_profile:profile,p_credential:credentialHash})!==true)return fail('FORBIDDEN',403);
+   let body;try{body=await normalizePNG(await boundedRead(req.body,MAX_BYTES))}catch(e){return fail((e as Error).message==='SIZE'?'REQUEST_TOO_LARGE':'INVALID_IMAGE',(e as Error).message==='SIZE'?413:400)}
+   const hash=await sha(body);
+   const reservation=await call('gm_proof_reserve',{p_campaign:campaign,p_run:run,p_mission:mission,p_profile:profile,p_credential:credentialHash,p_request:request,p_hash:hash,p_bytes:body.length});
+   if(!reservation||!uuid(reservation.id)||!objectKey(reservation.key)||reservation.key!==`proofs/${campaign!.toLowerCase()}/${reservation.id}.png`||typeof reservation.ready!=='boolean')throw Error('Invalid DB acknowledgment');
+   if(!reservation.ready){const put=await requestObject('PUT',reservation.key,body);if(!put.ok)throw Error('Unavailable')}
+   // Do not accept a PUT response alone. Verify actual persisted bytes; no public URL.
+   await verifiedGet(reservation.key,hash,body.length);
+   if(await call('gm_proof_commit',{p_id:reservation.id,p_profile:profile,p_credential:credentialHash,p_hash:hash})!==true)throw Error('Invalid DB acknowledgment');
+   return reply({request_id:request,status:'READY'});
+  }
+  const token=req.headers.get('authorization')?.match(/^Bearer ([^ ]+)$/i)?.[1];if(!token||token.length>16384)return fail('UNAUTHENTICATED',401);
+  const {data,error}=await api.auth.getUser(token);if(error||!data.user?.email_confirmed_at)return fail('UNAUTHENTICATED',401);
+  const actor=data.user.id;if(!firstParty(token,actor))return fail('FORBIDDEN',403);
+  if(action==='read'){
+   const id=req.headers.get('x-submission-id');if(!uuid(id))return fail('INVALID_INPUT',400);
+   const args={p_actor:actor,p_campaign:campaign,p_submission:id}, proof=await call('gm_proof_read',args);
+   const body=await verifiedGet(proof.key,proof.hash,proof.bytes);
+   const check=await call('gm_proof_read',args);if(check.key!==proof.key||check.hash!==proof.hash||check.bytes!==proof.bytes)throw Error('Proof changed');
+   return new Response(body,{status:200,headers:{...headers,'content-type':'image/png','content-security-policy':"default-src 'none'; sandbox",'content-disposition':'inline; filename="proof.png"'}});
+  }
+  if(action==='inventory'){
+   const before=req.headers.get('x-before-at'),beforeId=req.headers.get('x-before-id');if((before===null)!==(beforeId===null)||(before!==null&&(!Number.isFinite(Date.parse(before))||!uuid(beforeId))))return fail('INVALID_INPUT',400);
+   const rows=await call('gm_proof_inventory',{p_actor:actor,p_campaign:campaign,p_before:before,p_before_id:beforeId});if(!Array.isArray(rows)||rows.length>50)throw Error('Invalid DB acknowledgment');
+   return reply({proofs:rows.map((r:any)=>({id:r.id,submission_id:r.submission_id,state:r.state,created_at:r.created_at,expires_at:r.expires_at,report_status:r.report_status,can_delete:r.can_delete===true}))});
+  }
+  const id=req.headers.get('x-proof-id');if(!uuid(id))return fail('INVALID_INPUT',400);
+  const args={p_actor:actor,p_campaign:campaign,p_id:id};const proof=await call('gm_proof_delete',{...args,p_finish:false});if(proof.deleted===true)return reply({deleted:true});if(proof.deleted!==false)throw Error('Invalid DB acknowledgment');
+  const removed=await requestObject('DELETE',proof.key);if(!removed.ok&&removed.status!==404)throw Error('Unavailable');
+  const check=await requestObject('GET',proof.key);if(check.status!==404)throw Error('Deletion not confirmed');
+  const done=await call('gm_proof_delete',{...args,p_finish:true});if(done.deleted!==true)throw Error('Invalid DB acknowledgment');return reply({deleted:true});
+ }catch(e){const code=(e as any)?.code;return code==='42501'?fail('FORBIDDEN',403):code==='22023'?fail('INVALID_INPUT',400):['23505','23514'].includes(code)?fail('LIMIT_OR_CONFLICT',409):fail('UNAVAILABLE',503)}
+});

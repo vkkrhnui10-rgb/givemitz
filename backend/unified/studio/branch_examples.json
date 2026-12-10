@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "source": "20 user-provided WhatsApp messages from Sayeret Am Kelavi, 2025-06-21 to 2025-06-26",
+  "status": "curated few-shot reference set, not a trained model or deployed integration",
+  "locale": "he-IL",
+  "audience_style": "youth_movement_branch",
+  "privacy": "Names, organization identifiers, group names and actual URLs replaced with placeholders. No missing image content reconstructed.",
+  "attachment_note": "Some original messages accompanied flyers or images. Individual attachment associations are not confirmed; visual_dependency_possible is an inference from the text, not an attachment inventory.",
+  "generation_rules": {
+    "style": [
+      "Short, warm, energetic Hebrew WhatsApp style.",
+      "Use single asterisks for emphasis; emojis selectively.",
+      "One primary call to action when useful.",
+      "Celebrate all participants; avoid pressure, shame, or fabricated urgency.",
+      "Adapt vocabulary and energy to organization type and audience; school and community variants are new adaptations, not examples observed in source."
+    ],
+    "grounding": [
+      "Use only server-confirmed campaign times, points, approved totals, enabled modules and rewards.",
+      "Never infer missing numbers from an absent flyer.",
+      "Do not mention individual winners unless published result and privacy settings explicitly permit it; prefer group or approved display label.",
+      "Never invent raffles, prizes, special missions, external events or score gaps. Omit or ask for missing required facts.",
+      "Only use competitive language if competition is enabled. Only use raffle copy if lawful and enabled.",
+      "Draft only; require manager review before sending.",
+      "Do not use pending reports as completed or approved achievements.",
+      "Historical wording is inspiration, not policy. Avoid personal submission channels unless configured, misleading promises, and unsupported factual/causal claims."
+    ],
+    "suggested_schedule": [
+      "Teaser ~one day before launch, optional short countdown.",
+      "Opening with link and simple explanation.",
+      "Early encouragement, optional special challenge and quiz.",
+      "Daily summary and timely prompts when actual progress warrants them.",
+      "Optional raffle reminder/result only when enabled and confirmed.",
+      "Final-day countdown and final-hour reminder if appropriate.",
+      "Verified results and inclusive thank-you after the campaign."
+    ],
+    "flyer_types": [
+      "launch",
+      "daily_summary",
+      "special_mission",
+      "quiz",
+      "countdown",
+      "results",
+      "thank_you"
+    ]
+  },
+  "examples": [
+    {
+      "source_timestamp_local": "2025-06-21 20:58",
+      "message_type": "prelaunch_teaser",
+      "phase": "prelaunch",
+      "template_he": "שבוע טוב {organization_name}❤️‍🔥\n*החשיפה של המבצע הענק מחר ב {launch_time}😁😁*\nבנתיים תשארו מסוקרנים😉",
+      "required_context": [
+        "organization_name",
+        "launch_time"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 09:31",
+      "message_type": "countdown",
+      "phase": "prelaunch",
+      "template_he": "*עוד {remaining_time}❤️‍🔥*",
+      "required_context": [
+        "remaining_time"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 10:00",
+      "message_type": "launch",
+      "phase": "launch",
+      "template_he": "*🚨 זה קורה עכשיו! 🚨*\n*🎉 המבצע הכי מטורף של השנה – יוצא לדרך! 🎉*\n\"{campaign_name}\" של {organization_name}💪\n*והכל בתוך אפלקצייה מטורפת שפיתחנו❤️‍🔥*\n> עוד מעשים טובים ועוד מלא כיף😁\n\n🏆 *מה מחכה לכם?*\n{verified_rewards_and_activities}\n*המבצע עד {end_time}*🤩\n\n📲 *איך מתחילים?*\n*נכנסים עכשיו לאתר :*\n🔗 {campaign_url}\n\nומתחילים להפציץ! 💪\n\n📜 כל הכללים, הדרכים להשיג נקודות, והמשימות – מופיעים באפליקציה עצמה\n⏰ *הזמן רץ* – רק {group_label} אחד יגיע לפסגה!\n🔥 *תנו הכל* – בשביל {group_label} שלכם!",
+      "required_context": [
+        "campaign_name",
+        "organization_name",
+        "verified_rewards_and_activities",
+        "end_time",
+        "campaign_url",
+        "group_label"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 10:11",
+      "message_type": "special_challenge",
+      "phase": "launch",
+      "template_he": "החניך הראשון שיכנס לאתר וילחץ על הכפתור יזכה ב {points} נקודות🤩🤩\n*מי הראשון?*",
+      "required_context": [
+        "points",
+        "verified_challenge"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 10:30",
+      "message_type": "early_engagement",
+      "phase": "launch",
+      "template_he": "*כל הכבוד לכל התותחים שעושים משימות ומתקדמים בנקודות🔥🔥*\nאני מאשר לכם את המשימות❤️‍🔥\n*כל משימה מביאה כרטיס הגרלה להגרלה היומית על {prize} 🤩*\nככל שתעשו יותר משימות יהיה לכם יותר סיכוי\nקישור לכניסה מהירה לאתר\n{campaign_url}",
+      "required_context": [
+        "verified_activity",
+        "verified_raffle_rules",
+        "prize",
+        "campaign_url"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 12:00",
+      "message_type": "quiz",
+      "phase": "active",
+      "template_he": "*זהה ת'מדריך*😎\nכל מי שיענה נכון ויעלה את התשובה לאתר יקבל\n* *כרטיס הגרלה* ל{prize} להגרלה שתתקיים היום בערב\n* *{points}* נקודות ל{group_label} שלו🔥\n*בא נראה מי יצליח לזהות❓❓*",
+      "required_context": [
+        "verified_quiz",
+        "verified_raffle_rules",
+        "prize",
+        "points",
+        "group_label"
+      ],
+      "visual_dependency_possible": true,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 17:02",
+      "message_type": "raffle_countdown",
+      "phase": "active",
+      "template_he": "*עוד {remaining_time} ההגרלה היומית על {prize}🫢*\nמי יזכה❓❓❓\n*אני מצרף פה עוד חידה שמי שיענה עליה יקבל כרטיס נוסף + {points} נקודות ל{group_label} - לענות באתר*\n*הכל עוד פתוח גם מי שעדיין לא התחיל* זה הזמן שלכם להיום לצבור עוד כרטיסים ולנסות לזכות🤩\n> לכניסה👈\n{campaign_url}",
+      "required_context": [
+        "remaining_time",
+        "prize",
+        "verified_quiz",
+        "verified_raffle_rules",
+        "points",
+        "group_label",
+        "campaign_url"
+      ],
+      "visual_dependency_possible": true,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 18:12",
+      "message_type": "raffle_result",
+      "phase": "active",
+      "template_he": "*{winner_public_display} מ{group_label} {winner_group} זכה*\n*הוא יקבל {prize}😉*\nחברה מחר כולם משתתפים😎 הכרטיסים יתאפסו לאחר ההגרלה ומתחילים כל יום מחדש 🤩\nלכולם יש סיכוי🔥",
+      "required_context": [
+        "winner_public_display",
+        "winner_group",
+        "group_label",
+        "prize",
+        "verified_raffle_result",
+        "verified_reset_rules"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-22 21:29",
+      "message_type": "daily_summary",
+      "phase": "active",
+      "template_he": "*#סיכום יום {day_number} - {campaign_name}🦁*\nאתם פשוט מטורפים וכל זה רק ביום אחד🫢\nבא נראה אתכם בהמשך המבצע התחרות עדיין צמודה😉",
+      "required_context": [
+        "day_number",
+        "campaign_name",
+        "verified_standings"
+      ],
+      "visual_dependency_possible": true,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-23 11:12",
+      "message_type": "close_race",
+      "phase": "active",
+      "template_he": "*{group_label} {trailing_group} אתם תותחים🤩*\nממש עוד שניה אתם עוקפים את {group_label} {leading_group}.\nאם כל אחד יעשה מעשה טוב ויקרא תהילים אתם עוקפים אותם🔥",
+      "required_context": [
+        "group_label",
+        "trailing_group",
+        "leading_group",
+        "verified_point_gap",
+        "verified_scoring_rules"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-23 11:40",
+      "message_type": "daily_quiz",
+      "phase": "active",
+      "template_he": "*פינת החידות היומיות🔥🔥*\n*מי שיענה ויעלה לאתר עד להגרלה של היום יקבל כל כל תשובה נכונה:*\n* כרטיס להגרלה היומית על {prize}🍕\n* {points} נקודות ל{group_label}!!🏆\n*מי שעדיין לא הצטרף למבצע זה הזמן❤️‍🔥*",
+      "required_context": [
+        "verified_quiz",
+        "verified_raffle_rules",
+        "prize",
+        "points",
+        "group_label"
+      ],
+      "visual_dependency_possible": true,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-23 18:50",
+      "message_type": "raffle_time",
+      "phase": "active",
+      "template_he": "*ההגרלה היום תתקיים בשעה {raffle_time} עד אז יש לכם הזדמנות להשיג עוד כרטיסי הגרלה🤩*",
+      "required_context": [
+        "raffle_time",
+        "verified_raffle_rules"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-24 09:09",
+      "message_type": "deadline_reminder",
+      "phase": "active",
+      "template_he": "*המבצע מסתיים ב{end_time}🤩🤩🤩*\nואז יוכרז {group_label} המנצח🦁\nהכל עוד יכול להשתנות🫢\nזה הזמן שלכם להפציץ🚀\nקישור לכניסה מהירה 👈 {campaign_url}",
+      "required_context": [
+        "end_time",
+        "group_label",
+        "verified_competition",
+        "campaign_url"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-24 09:50",
+      "message_type": "special_mission",
+      "phase": "active",
+      "template_he": "אין כמו לפתוח את הבוקר ולראות שצריך לאשר *{pending_count}* משימות😁\n*היום יהיה מבצע לימוד📖*\nכל {study_duration} לימוד = *{points} נקודות💪*+ *{tickets} כרטיסי הגרלה* להגרלה היומית🍕\nזה הזדמנות לעשות מהפך לגמרי🏆\nכל מי שעושה שישלח לי ואני אוסיף לו במערכת😉",
+      "required_context": [
+        "pending_count",
+        "verified_special_mission",
+        "study_duration",
+        "points",
+        "tickets",
+        "verified_submission_channel"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-24 21:09",
+      "message_type": "contextual_encouragement",
+      "phase": "active",
+      "template_he": "*{organization_name} {verified_context_event}💪💪*\nואנחנו בטוחים שהתהילים והמעשים הטובים שלכם עזרו ממש🤩\n*ממשיכים בכל הכח עד ל{end_day} גם שלומדים😉*\nהכמות שעשיתם מטורפת🚀",
+      "required_context": [
+        "organization_name",
+        "verified_context_event",
+        "end_day",
+        "verified_activity"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-25 17:47",
+      "message_type": "final_24_hours",
+      "phase": "closing",
+      "template_he": "*פחות מ - 24 שעות אחרונות🔥🔥* זה הזמן לעשות מהפך💪\nהתחרות בין {groups_plural} צמודה שכל אחד יתן עוד קצת בשביל {group_label} שלו*😁\n*אני מזכיר {group_label} המנצח מקבל {prize}🫢*\nיאלה להיכנס ולהפציץ 👈 {campaign_url}",
+      "required_context": [
+        "verified_remaining_time",
+        "verified_standings",
+        "groups_plural",
+        "group_label",
+        "prize",
+        "campaign_url"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-25 20:52",
+      "message_type": "raffle_result_before_final",
+      "phase": "closing",
+      "template_he": "*יש לנו זוכה🤩*\n{winner_public_display} מ{group_label} {winner_group} זכה ב{prize}😮\nמחר זה היום הגדול🔥\nהסיום של המבצע😎😎",
+      "required_context": [
+        "verified_raffle_result",
+        "winner_public_display",
+        "group_label",
+        "winner_group",
+        "prize",
+        "verified_end_day"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-26 15:06",
+      "message_type": "final_hour",
+      "phase": "closing",
+      "template_he": "*עוד שעה נגמר המבצע🤩🫢*\nזה הזמן שלכם חבר'ה לנסות להוביל את {group_label} שלכם לניצחון💪💪\nבשעה אפשר לעשות כל כך הרבה😁\n*יאלה מי יזכה ב{prize}❓❓*\nלכניסה מהירה👈\n{campaign_url}",
+      "required_context": [
+        "verified_remaining_time",
+        "group_label",
+        "prize",
+        "campaign_url"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-26 16:05",
+      "message_type": "competition_result",
+      "phase": "ended",
+      "template_he": "*יש לנו זוכים🏆🏆🏆*\n*{group_label} {winner_group} התותחים עם {winner_points} נקודות🫢🫢🫢*\nוואו ממש טירוף❤️‍🔥\nכל הכבוד לכל {groups_plural} שהפציצו באמת ממש מטורף😁",
+      "required_context": [
+        "verified_final_result",
+        "group_label",
+        "winner_group",
+        "winner_points",
+        "groups_plural"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    },
+    {
+      "source_timestamp_local": "2025-06-26 19:31",
+      "message_type": "thank_you",
+      "phase": "ended",
+      "template_he": "*הגענו לסיום🥳*\n{organization_name} אתם פשוט תותחים😎\nכמות מטורפת של פרקי תהילים ומעשים טובים❤️\nעכשיו אפשר להתחיל את החופש הגדול🔥\nבקרוב נשלח את הלוחופש המטורף🤩",
+      "required_context": [
+        "organization_name",
+        "verified_activity",
+        "verified_context"
+      ],
+      "visual_dependency_possible": false,
+      "use_as": "style_reference_not_blind_template"
+    }
+  ]
+}
