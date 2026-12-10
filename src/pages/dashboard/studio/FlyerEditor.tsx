@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
   AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Grid3x3, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
-  LockOpen, Minus, Paintbrush, Palette, PenLine, Pencil, Pin, Plus, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, SquareDashedMousePointer, Trash2, Type,
+  LockOpen, Minus, Paintbrush, Palette, PenLine, Pencil, Pin, Plus, QrCode, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, SquareDashedMousePointer, Trash2, Type,
   Undo2, Unlock, WandSparkles, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -35,6 +35,8 @@ import { BACKDROP, hitLayer, isContent, isFact, isFree, layerName, moveLayer, pa
 import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors, type Box, type Clip, type ComboId, type Edge, type Style } from './multi'
 import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
+import { qrDataUrl } from './qr'
+import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
 import { fontNote, loadStudioFont } from './fonts'
 import { FLYER_FONT, isCode, loadFlyerFont, studioError, timeHe } from './util'
@@ -483,6 +485,19 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     select(id)
   }
 
+  /** A QR code to the campaign page (or a group's), with a short line under it, picked together. */
+  const addQr = (groupId?: string) => {
+    const d = docRef.current
+    if (d.assets.length >= 12) { toast('אין מקום לעוד תמונה בעיצוב הזה.', 'err'); return }
+    let data: string
+    try { data = qrDataUrl(link.shareUrl(c.slug, groupId)) } catch { toast('לא הצלחנו ליצור את הקוד', 'err'); return }
+    const aid = `a-${Math.random().toString(36).slice(2, 9)}`, ar = W / H, w = 0.26
+    const img = image(newId(), { x: 0.5, y: 0.5, w, h: w * ar, source: aid, fit: 'contain', radius: 0.06 })
+    const cap = text(newId(), { x: 0.5, y: 0.5 + (w * ar) / 2 + 0.035, w: 0.5, h: 0.05, text: groupId ? 'סורקים ומצטרפים לקבוצה' : 'סורקים ומצטרפים', size: 40, weight: 700, color: '@fg', direction: 'rtl' })
+    commit({ ...d, assets: [...d.assets, { id: aid, data }], scene: [...d.scene, img, cap] })
+    pickMany([img.id, cap.id])
+  }
+  const [qrGroup, setQrGroup] = useState('')
   const addCombo = (id: ComboId) => {
     const ls = combo(id, docRef.current.base.format)
     commit({ ...docRef.current, scene: [...docRef.current.scene, ...ls] })
@@ -677,6 +692,17 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <button type="button" aria-label="גלולה" onClick={() => addShape('pill')}><i className="is-pill" /></button>
             <button type="button" aria-label="קו" onClick={() => addShape('line')}><i className="is-line" /></button>
           </div>
+          <h3 className="cv-h">קוד QR להצטרפות</h3>
+          <div className="cv-qr">
+            {c.groups.length > 0 && (
+              <select className="ui-select" value={qrGroup} onChange={(e) => setQrGroup(e.target.value)} aria-label="לאן הקוד מוביל">
+                <option value="">לדף הקמפיין</option>
+                {c.groups.map((g) => <option key={g.id} value={g.id}>לקבוצה: {g.name}</option>)}
+              </select>
+            )}
+            <Btn size="sm" variant="ghost" onClick={() => addQr(qrGroup || undefined)}><QrCode /> הוספת קוד QR</Btn>
+          </div>
+          <p className="cv-hint">מי שסורק את הקוד מהפלייר מגיע ישר לדף ההצטרפות{qrGroup ? ' ומצטרף לקבוצה' : ''}.</p>
           <h3 className="cv-h">מסגרות</h3>
           <div className="cv-shapes">
             <button type="button" aria-label="מסגרת" onClick={() => addShape('frame')}><i className="is-rect is-out" /></button>
