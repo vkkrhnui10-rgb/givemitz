@@ -640,6 +640,42 @@ const LEVELS = [
   { at: 600, name: 'יהלום', icon: '💎' },
 ]
 
+/**
+ * Private personal goal (only on campaigns that have a collective goal; competitions use the levels instead).
+ * Stored in this browser only for now: it never touches scoring and is never shown on public boards.
+ */
+const GOAL_CHOICES = [20, 50, 100]
+function PersonalGoal({ campaignId, profileId, points }: { campaignId: string; profileId: string; points: number }) {
+  const key = `givemitz:mygoal:${campaignId}:${profileId}`
+  const read = () => { try { const v = Number(localStorage.getItem(key)); return Number.isFinite(v) && v > 0 ? v : 0 } catch { return 0 } }
+  const [goal, setGoal] = useState(read)
+  const [editing, setEditing] = useState(false)
+  const [custom, setCustom] = useState('')
+  useEffect(() => { setGoal(read()); setEditing(false) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const save = (n: number) => { try { if (n > 0) localStorage.setItem(key, String(n)); else localStorage.removeItem(key) } catch { /* ignore */ } setGoal(n > 0 ? n : 0); setEditing(false); setCustom('') }
+  if (!goal || editing) {
+    return (
+      <div className="mg">
+        <span className="mg__t">{goal ? 'משנים את היעד האישי שלי' : 'רוצה לקבוע לעצמך יעד? רק את/ה רואה אותו'}</span>
+        <span className="mg__chips">
+          {GOAL_CHOICES.map((n) => <button key={n} type="button" onClick={() => save(n)}><span className="num">{n}</span> נק׳</button>)}
+          <input inputMode="numeric" aria-label="יעד אחר בנקודות" placeholder="אחר" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, '').slice(0, 5))} onKeyDown={(e) => { if (e.key === 'Enter' && Number(custom) > 0) save(Number(custom)) }} />
+          {custom && <button type="button" onClick={() => save(Number(custom))}>קבע</button>}
+          {goal ? <button type="button" onClick={() => save(0)}>הסרה</button> : null}
+        </span>
+      </div>
+    )
+  }
+  const done = points >= goal
+  return (
+    <div className={`mg ${done ? 'is-done' : ''}`}>
+      <span className="mg__t">{done ? '🎉 הגעת ליעד האישי שלך!' : 'היעד האישי שלי'}<button type="button" className="mg__edit" onClick={() => setEditing(true)}>שינוי</button></span>
+      <span className="mg__n num">{num(Math.min(points, goal))} / {num(goal)}</span>
+      <div className="mg__bar" role="progressbar" aria-label="התקדמות ליעד האישי" aria-valuenow={Math.min(100, Math.round((points / goal) * 100))} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.min(1, Math.max(0.02, points / goal))})` }} /></div>
+    </div>
+  )
+}
+
 function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof useParticipant>; c: Campaign; onOpen: () => void; onNew: () => void }) {
   const [hist, setHist] = useState(false)
   const toast = useToast()
@@ -679,6 +715,7 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
         <div className="me__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={next ? Math.round(((pts - lvl.at) / (next.at - lvl.at)) * 100) : 100} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ transform: `scaleX(${next ? Math.max(0.02, (pts - lvl.at) / (next.at - lvl.at)) : 1})` }} />
         </div>
+        {c.goal && me.active && <PersonalGoal campaignId={c.id} profileId={me.active.id} points={pts} />}
       </div>
       {stuck.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={me.retry}><RefreshCw /> נסו שוב</Btn>}>{stuck.length} דיווחים עוד לא נשלחו.</Banner>}
       <div className="me__foot">
