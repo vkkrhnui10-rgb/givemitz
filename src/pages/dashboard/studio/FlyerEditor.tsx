@@ -34,6 +34,7 @@ import { paintPro, type ProResources } from './proRender'
 import { BACKDROP, hitLayer, isContent, isFact, isFree, layerName, moveLayer, patchLayer, removeLayer } from './proEdit'
 import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors, type Box, type Clip, type ComboId, type Edge, type Style } from './multi'
 import { ProThumb } from './Thumb'
+import { clearAutosave, writeAutosave } from './autosave'
 import { ExportSheet } from './ExportSheet'
 import { fontNote, loadStudioFont } from './fonts'
 import { FLYER_FONT, isCode, loadFlyerFont, studioError, timeHe } from './util'
@@ -142,6 +143,12 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = prev }
   }, [])
+  // An unsaved copy on this device, so a reload or a closed tab does not lose the work.
+  useEffect(() => {
+    if (!dirty) { clearAutosave(c.id, meta.id); return }
+    const t = setTimeout(() => writeAutosave(c.id, { at: new Date().toISOString(), meta, doc }), 800)
+    return () => clearTimeout(t)
+  }, [dirty, doc, meta, c.id])
   useEffect(() => {
     if (!dirty) return
     const h = (e: BeforeUnloadEvent) => { e.preventDefault() }
@@ -552,7 +559,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   })
   const remove = async () => {
     setSaving(true)
-    try { await api.studio.remove(c.id, meta.id, meta.version); toast('העיצוב נמחק', 'info'); onClose() } catch (e) { toast(studioError(e), 'err') } finally { setSaving(false); setDelOpen(false) }
+    try { await api.studio.remove(c.id, meta.id, meta.version); clearAutosave(c.id, meta.id); toast('העיצוב נמחק', 'info'); onClose() } catch (e) { toast(studioError(e), 'err') } finally { setSaving(false); setDelOpen(false) }
   }
   const [pinning, setPinning] = useState(false)
   const pinTemplate = async () => {
@@ -871,7 +878,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       )}
 
       <Modal open={leave} onClose={() => setLeave(false)} title="לצאת בלי לשמור?" sub="השינויים האחרונים לא נשמרו בשרת."
-        foot={<><Btn variant="ghost" onClick={() => { setLeave(false); onClose() }}>יציאה בלי שמירה</Btn><Btn variant="dark" busy={saving} onClick={async () => { await save(); setLeave(false) }}>שמירה</Btn></>} />
+        foot={<><Btn variant="ghost" onClick={() => { setLeave(false); clearAutosave(c.id, meta.id); onClose() }}>יציאה בלי שמירה</Btn><Btn variant="dark" busy={saving} onClick={async () => { await save(); setLeave(false) }}>שמירה</Btn></>} />
       <Modal open={delOpen} onClose={() => setDelOpen(false)} title="למחוק את העיצוב?" sub={`"${meta.name}" יימחק לגמרי, כולל הגרסאות הקודמות שלו.`}
         foot={<><Btn variant="ghost" onClick={() => setDelOpen(false)}>ביטול</Btn><Btn variant="danger" busy={saving} onClick={remove}><Trash2 /> מחיקה</Btn></>} />
       <Modal open={baseOnly} onClose={() => setBaseOnly(false)} title="לשמור את חלקי התבנית?" width={520}

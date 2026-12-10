@@ -6,7 +6,7 @@
 import '@fontsource-variable/heebo/index.css'
 import './studio.css'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, Image as ImageIcon, LayoutTemplate, Pencil, RefreshCw, Share2, WifiOff } from 'lucide-react'
+import { ChevronLeft, Image as ImageIcon, LayoutTemplate, Pencil, RefreshCw, RotateCcw, Share2, WifiOff } from 'lucide-react'
 import { factsFor, makeDocument } from 'gm/studio/editor-model.mjs'
 import { decodeImage } from 'gm/studio/editor-render.mjs'
 import { textColor } from 'gm/studio/brand-model.mjs'
@@ -26,6 +26,7 @@ import type { ProResources } from './proRender'
 import { LOOKS, TEMPLATE_LOOK } from './render'
 import { LAYOUT_LABEL, readLayout, templateDoc } from './layouts'
 import { FLYER_FONT, dateHe, loadFlyerFont, studioError, timeHe } from './util'
+import { clearAutosave, readAutosave, type Autosave } from './autosave'
 
 type Mode = 'flyer' | 'message' | 'cert'
 const MODE_KEY = 'givemitz:studio-mode'
@@ -82,6 +83,7 @@ function FlyerHome() {
   const [autoErr, setAutoErr] = useState<string | null>(null)
   const [share, setShare] = useState(false)
   const [fontTick, setFontTick] = useState(0)
+  const [recover, setRecover] = useState<Autosave | null>(() => readAutosave(c.id))
   useEffect(() => { loadFlyerFont().then(() => setFontTick((t) => t + 1)) }, [])
 
   useEffect(() => {
@@ -123,11 +125,21 @@ function FlyerHome() {
   }
   const onSaved = useCallback((m: StudioDocMeta) => setList((l) => [m, ...(l ?? []).filter((x) => x.id !== m.id)]), [])
 
-  if (editing) return <FlyerEditor key={editing.meta.id} initial={editing} brand={brand} onBrand={setBrand} onClose={() => { setEditing(null); setTick((t) => t + 1) }} onSaved={onSaved} />
+  if (editing) return <FlyerEditor key={editing.meta.id} initial={editing} brand={brand} onBrand={setBrand} onClose={() => { setEditing(null); setRecover(readAutosave(c.id)); setTick((t) => t + 1) }} onSaved={onSaved} />
   if (err && !list) return <Empty icon={<WifiOff />} title="לא הצלחנו לטעון את הסטודיו" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>{err}</Empty>
 
   return (
     <div className="ui-stack">
+      {recover && (
+        <div className="ui-card sd-recover" role="status">
+          <RotateCcw aria-hidden="true" />
+          <div><b>יש עיצוב שלא נשמר: {recover.meta.name}</b><small>נשמר במכשיר הזה {dateHe(recover.at)} בשעה {timeHe(recover.at)}. אפשר להמשיך מאיפה שעצרתם.</small></div>
+          <span className="sd-row">
+            <Btn size="sm" variant="dark" onClick={() => { setEditing({ meta: recover.meta, doc: recover.doc }); setRecover(null) }}><Pencil /> להמשיך לערוך</Btn>
+            <Btn size="sm" variant="ghost" onClick={() => { clearAutosave(c.id); setRecover(null) }}>לוותר עליו</Btn>
+          </span>
+        </div>
+      )}
       {opts && allowed.length === 0 && <Banner tone="info">בשלב הזה של הקמפיין אין סוג פלייר זמין. אחרי שהקמפיין מתחיל יופיעו כאן אפשרויות.</Banner>}
       {(!opts || type) && (
         <section className="ui-card sd-auto" aria-labelledby="sd-auto-h">

@@ -4,6 +4,7 @@ import { makeDocument } from 'gm/studio/editor-model.mjs'
 import { validatePro } from 'gm/studio/pro-model.mjs'
 import type { FlyerDoc, ProDoc, ProText } from '../src/domain/studio'
 import { compose, image, recompose, shape, text } from '../src/pages/dashboard/studio/compose'
+import { clearAutosave, readAutosave, writeAutosave } from '../src/pages/dashboard/studio/autosave'
 import { COMBOS, align, applyStyle, boxAround, boxOf, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors } from '../src/pages/dashboard/studio/multi'
 
 const DRAFT = { type: 'achievement', title: 'מבצע', headline: 'עשינו', metrics: [{ value: '1,240', label: 'נקודות' }] }
@@ -117,5 +118,20 @@ describe('background blend', () => {
     expect(n.scene.slice(0, 3).map((l) => l.id)).toEqual(['photo', 'o-veil', 'u-bggrad'])
     expect(n.scene.at(-1)!.id).toBe('u-t')
     expect(() => validatePro(n)).not.toThrow()
+  })
+})
+
+describe('unsaved copy on this device', () => {
+  it('keeps a valid design, refuses a broken one, and clears only its own', () => {
+    const doc = withScene([text('u-t', { x: 0.5, y: 0.5, w: 0.3, h: 0.1, text: 'x' })])
+    const meta = { id: 'd1', version: 2, name: 'פלייר' }
+    expect(writeAutosave('c1', { at: '2026-12-10T22:00:00.000Z', meta, doc })).toBe(true)
+    expect(readAutosave('c1')?.meta).toEqual(meta)
+    clearAutosave('c1', 'other')
+    expect(readAutosave('c1')).not.toBeNull()
+    clearAutosave('c1', 'd1')
+    expect(readAutosave('c1')).toBeNull()
+    localStorage.setItem('givemitz:studio-autosave:c2', JSON.stringify({ at: 'x', meta, doc: { schema: 2, scene: 'no' } }))
+    expect(readAutosave('c2')).toBeNull()
   })
 })

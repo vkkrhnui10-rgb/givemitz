@@ -98,3 +98,8 @@
 .sd-fmt > button.is-emoji { border-color: transparent; background: none; font-size: 20px; }
 .sd-fmt__sep { width: 1px; height: 24px; margin-inline: 4px; background: var(--line); }
 .sd-wa__pv { min-height: 120px; font-size: 15.5px; line-height: 1.5; color: #111b21; white-space: normal; overflow-wrap: anywhere; }
+.sd-recover { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 14px 16px; border: 1.5px solid var(--spark); background: var(--spark-soft); }
+.sd-recover > svg { flex: none; width: 22px; height: 22px; color: var(--spark-ink); }
+.sd-recover > div { flex: 1 1 240px; display: grid; gap: 2px; }
+.sd-recover b { font-size: 15.5px; font-weight: var(--fw-ui); }
+.sd-recover small { font-size: 13.5px; color: var(--text-2); }

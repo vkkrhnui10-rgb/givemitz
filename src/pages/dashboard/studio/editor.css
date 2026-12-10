@@ -330,3 +330,9 @@
 .cv__grid i.is-h1, .cv__grid i.is-h2 { left: 0; right: 0; height: 1px; }
 .cv__grid i.is-h1 { top: 33.333%; } .cv__grid i.is-h2 { top: 66.667%; }
 .cv__grid b { position: absolute; inset: 5%; border: 1px dashed rgba(47,107,255,.6); border-radius: 2px; }
+.sd-exp__sizes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sd-exp__sizes button { display: grid; gap: 1px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; color: var(--text-2); cursor: pointer; }
+.sd-exp__sizes button b { font-size: 14px; font-weight: var(--fw-ui); color: var(--ink); }
+.sd-exp__sizes button small { font-size: 11.5px; color: var(--muted); }
+.sd-exp__sizes button[aria-checked='true'] { border-color: var(--spark); box-shadow: 0 0 0 1px var(--spark); background: var(--spark-soft); }
+.sd-exp__note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
