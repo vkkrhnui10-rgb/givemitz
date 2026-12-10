@@ -212,7 +212,8 @@ function LivePops({ latest, recent, example }: { latest: Snapshot['feed'][number
             <span className="pop__av" aria-hidden="true">{f.name.slice(0, 1)}</span>
             <span className="pop__t">
               <b>{f.name}{example ? <i className="pop__tag">לדוגמה</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
-              <small>{f.task} · {ago(f.at)}</small>
+              <span className="pop__task">{f.task}</span>
+              <small>{ago(f.at)}</small>
             </span>
             <em className="num">+{f.points}</em>
             <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={12} /></button>
