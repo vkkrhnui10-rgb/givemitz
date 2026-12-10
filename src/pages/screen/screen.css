@@ -59,12 +59,14 @@
 .scr__clock small { font-size: clamp(10px, .8vw, 20px); color: var(--hero-sub); }
 .scr__over { max-width: 24vw; font-size: clamp(13px, 1.1vw, 28px); font-weight: 700; }
 .scr .logo__word.scr__brand { font-size: clamp(20px, 1.6vw, 40px); color: var(--hero-fg); }
+.scr__mode { position: absolute; left: calc(1.4vw + 56px); top: 1.6vh; height: 44px; padding-inline: 14px; border: 0; border-radius: var(--r-sm); background: rgba(255,255,255,.12); color: var(--hero-fg); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity .4s; }
+.scr.is-idle .scr__mode:not(:focus-visible) { opacity: 0; }
 .scr__fs { position: absolute; left: 1.4vw; top: 1.6vh; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-sm); background: rgba(255,255,255,.12); color: var(--hero-fg); cursor: pointer; transition: opacity .4s; }
 .scr.is-idle .scr__fs:not(:focus-visible) { opacity: 0; }
 .scr.is-idle { cursor: none; }
 
 /* ----- join spotlight ----- */
-.scr.is-spot .scr__stage { opacity: .25; filter: blur(6px); transform: scale(.97); }
+.scr.is-spot .scr__stage { opacity: .3; filter: blur(5px); transform: scale(.98); }
 .scr.is-spot .scr__foot { opacity: .35; }
 .scr__spot { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; background: radial-gradient(60% 60% at 50% 50%, rgba(0,0,0,.45), transparent 75%); animation: spot-life 6.5s both; }
 .scr__spotcard { position: relative; display: grid; justify-items: center; gap: 1.4vh; min-width: 30vw; max-width: 56vw; padding: 5vh 5vw 4.6vh; border-radius: 2.4vw; background: #fff; color: #1f2530; text-align: center; box-shadow: 0 3vh 12vh rgba(0,0,0,.5); animation: spot-card 6.5s cubic-bezier(.16,1,.3,1) both; }
@@ -72,7 +74,7 @@
 .scr__spotav { display: grid; place-items: center; width: 9vw; max-width: 15vh; aspect-ratio: 1; margin-block: .6vh; border-radius: 2vw; background: color-mix(in srgb, var(--accent) 18%, #fff); color: color-mix(in srgb, var(--accent) 70%, #000); font-size: clamp(36px, 4.6vw, 120px); font-weight: 800; }
 .scr__spotcard strong { font-size: clamp(34px, 4.4vw, 116px); line-height: 1.05; font-weight: 800; }
 .scr__spottask { font-size: clamp(18px, 2vw, 52px); color: #4a5263; font-weight: 600; }
-.scr__spotcard em { font-style: normal; font-size: clamp(30px, 3.6vw, 96px); font-weight: 800; color: var(--accent); animation: spot-pts 1s .4s cubic-bezier(.3,1.6,.5,1) both; }
+.scr__spotcard em { font-style: normal; font-size: clamp(60px, 8vw, 220px); line-height: 1; font-weight: 800; color: var(--accent); animation: spot-pts 1s .4s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes spot-life { 0% { opacity: 0; } 6%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes spot-card { 0% { transform: translateY(8vh) scale(.82); opacity: 0; } 8% { transform: none; opacity: 1; } 90% { transform: none; opacity: 1; } 100% { transform: translateY(-3vh) scale(.96); opacity: 0; } }
 @keyframes spot-pts { from { transform: scale(.3); opacity: 0; } }

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Expand, Shrink } from 'lucide-react'
 import { usePublicView } from '../../features/live/usePublicView'
-import { CountNum, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
+import { CountNum, useLeadChange } from '../../features/live/liveFeel'
 import { tplClass } from '../../components/app/common'
 import { Qr } from '../../components/app/Qr'
 import { WordMark } from '../../components/ui/Logo'
@@ -41,26 +41,40 @@ export function ScreenPage({ slug }: { slug: string }) {
     return c.groups.map((g) => ({ ...g, points: s.groups.find((x) => x.id === g.id)?.points ?? 0 })).sort((a, b) => b.points - a.points)
   }, [c, s])
   const lead = useLeadChange(s?.groups)
-  const { shown, latest } = useFeedStream(s?.feed, 60_000)
-  type Feed = NonNullable<typeof s>['feed'][number]
-  const [spot, setSpot] = useState<{ f: Feed; k: number; example: boolean } | null>(null)
+  // Two moods. "opening" is for the launch event: the room fills up, so a burst of "N joined" is shown and the count is the hero.
+  // "results" is the normal running screen: goal, standings, top people. It never shows individual people joining.
+  const [forced, setForced] = useState<'opening' | 'results' | null>(() => {
+    const m = /[?&]mode=(opening|results)/.exec(location.hash)
+    return m ? (m[1] as 'opening' | 'results') : null
+  })
+  const startedMs = c ? Date.parse(c.startsAt) : NaN
+  const autoOpening = Number.isFinite(startedMs) && now - startedMs < 2 * 3600_000
+  const mode: 'opening' | 'results' = forced ?? (autoOpening ? 'opening' : 'results')
+  const [spot, setSpot] = useState<{ n: number; k: number; example: boolean } | null>(null)
   const seq = useRef(0)
   const spotTimer = useRef<number | undefined>(undefined)
-  const show = (f: Feed, example: boolean) => {
+  const prevN = useRef<number | null>(null)
+  const show = (n: number, example: boolean) => {
     window.clearTimeout(spotTimer.current)
-    setSpot({ f, k: ++seq.current, example })
-    spotTimer.current = window.setTimeout(() => setSpot(null), 6500)
+    setSpot({ n, k: ++seq.current, example })
+    spotTimer.current = window.setTimeout(() => setSpot(null), 6000)
   }
-  useEffect(() => { if (latest) show(latest, false) }, [latest?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Demo only: walk through the sample feed so the stage can be judged. Labelled "לדוגמה"; real campaigns never do this.
-  const demoFeed = s?.demo ? s.feed : undefined
+  const joined = s?.participants
   useEffect(() => {
-    if (!demoFeed?.length) return
-    let i = 0
-    const t0 = window.setTimeout(() => show(demoFeed[i++ % demoFeed.length], true), 2500)
-    const t = window.setInterval(() => show(demoFeed[i++ % demoFeed.length], true), 12000)
+    if (joined == null) return
+    const before = prevN.current
+    prevN.current = joined
+    if (mode === 'opening' && before != null && joined > before) show(joined - before, false)
+  }, [joined, mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Demo only: shows how the opening moment looks. Labelled "לדוגמה"; real campaigns never invent joins.
+  const isDemo = !!s?.demo
+  useEffect(() => {
+    if (!isDemo || mode !== 'opening') return
+    const t0 = window.setTimeout(() => show(3, true), 2500)
+    const t = window.setInterval(() => show(2 + Math.floor(Math.random() * 4), true), 20000)
     return () => { window.clearTimeout(t0); window.clearInterval(t) }
-  }, [demoFeed?.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isDemo, mode]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (mode !== 'opening') setSpot(null) }, [mode])
   useEffect(() => () => window.clearTimeout(spotTimer.current), [])
 
   if (view.status === 'loading') return <div className="scr tpl tpl-night" aria-busy="true" />
@@ -74,8 +88,10 @@ export function ScreenPage({ slug }: { slug: string }) {
   const showGroups = groups.length > 1 && (c.competition === 'group' || c.competition === 'both')
   const joinUrl = link.shareUrl(c.slug)
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {})
-  const bigValue = goal ? goal.value : s.approvedPoints
+  const opening = mode === 'opening'
+  const bigValue = opening ? s.participants : goal ? goal.value : s.approvedPoints
   const bigLabel = goal ? goal.label : 'נקודות מאושרות'
+  const people = [...s.people].sort((a, b) => b.points - a.points).slice(0, 3)
 
   return (
     <div className={`scr ${tplClass(c.template)} ${idle ? 'is-idle' : ''} ${spot ? 'is-spot' : ''}`}>
@@ -91,17 +107,17 @@ export function ScreenPage({ slug }: { slug: string }) {
 
       <main className="scr__stage" aria-label="התקדמות הקמפיין">
         <div className="scr__big">
-          <small>הושג עד כה</small>
+          <small>{opening ? 'כבר איתנו' : 'הושג עד כה'}</small>
           <b className="num"><CountNum value={bigValue} ms={2400} /></b>
-          {goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
+          {opening ? <span>משתתפים בקמפיין. סורקים ומצטרפים!</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
         </div>
-        {goal && (
+        {goal && !opening && (
           <div className="scr__goal" role="progressbar" aria-label={`התקדמות ליעד ${goal.label}`} aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100}>
             <span className="scr__goalbar"><i style={{ transform: `scaleX(${Math.max(0.01, p)})` }} /></span>
             <b className="scr__pct num" style={{ insetInlineStart: `clamp(3vw, ${p * 100}%, calc(100% - 3vw))` }}><CountNum value={Math.round(p * 100)} ms={2400} />%</b>
           </div>
         )}
-        {showGroups && (
+        {showGroups && !opening && (
           <ol className="scr__teams" aria-label="מרוץ הקבוצות">
             {groups.slice(0, 6).map((g, i) => (
               <li key={g.id} className={lead?.id === g.id ? 'is-lead' : ''} style={{ ['--c' as string]: `var(--${g.color})`, ['--p' as string]: g.points / top }}>
@@ -120,9 +136,11 @@ export function ScreenPage({ slug }: { slug: string }) {
           <Qr value={joinUrl} label={`קוד QR להצטרפות לקמפיין ${c.name}`} download={false} />
           <p><b>סרקו והצטרפו</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
         </div>
-        <ul className="scr__recent" aria-label="הצטרפו לאחרונה" aria-live="off">
-          {shown.slice(0, 3).map((f) => <li key={f.id}><i>{f.name.trim().charAt(0)}</i><span><b>{f.name}</b><small>{f.task}</small></span><em className="num">+{f.points}</em></li>)}
-        </ul>
+        {!opening && people.length > 0 ? (
+          <ol className="scr__recent" aria-label="המובילים">
+            {people.map((x, i) => <li key={x.name + i}><i>{i + 1}</i><span><b>{x.name}</b></span><em className="num">{num(x.points)}</em></li>)}
+          </ol>
+        ) : <span />}
         <div className="scr__end">
           {left != null && (
             <div className="scr__clock" aria-label="זמן שנותר">
@@ -137,17 +155,17 @@ export function ScreenPage({ slug }: { slug: string }) {
           <span className="logo logo--light" aria-label="GiveMitz"><span className="logo__word scr__brand"><WordMark /></span></span>
         </div>
       </footer>
+      <button type="button" className="scr__mode" onClick={() => setForced(opening ? 'results' : 'opening')}>{opening ? 'מעבר לתוצאות' : 'מצב פתיחה'}</button>
       <button type="button" className="scr__fs" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>
 
-      {spot && (
+      {spot && opening && (
         <div className="scr__spot" key={spot.k} role="status" aria-live="polite">
           <div className="scr__spotcard">
             <span className="scr__conf" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</span>
-            <small className="scr__spotkick">{spot.example ? 'הצטרפות לדוגמה' : 'הצטרפות חדשה!'}</small>
-            <span className="scr__spotav">{spot.f.name.trim().charAt(0)}</span>
-            <strong>{spot.f.name}</strong>
-            <span className="scr__spottask">{spot.f.task}</span>
-            <em className="num">+{spot.f.points}</em>
+            <small className="scr__spotkick">{spot.example ? 'הצטרפות לדוגמה' : 'ברוכים הבאים!'}</small>
+            <em className="num">+{spot.n}</em>
+            <strong>{spot.n === 1 ? 'משתתף חדש הצטרף' : 'משתתפים חדשים הצטרפו'}</strong>
+            <span className="scr__spottask">כבר {num(s.participants)} איתנו</span>
           </div>
         </div>
       )}
