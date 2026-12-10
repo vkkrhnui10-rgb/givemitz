@@ -75,3 +75,18 @@ test('R50: the webhook settles instead of activating; only a running paid period
  assert.match(fn,/'activated',false/);
  assert.match(fn,/interval '30 days'/);
 });
+
+// R51: late activation counts the paid 30 days from the end of the 30-day window.
+const r51=strip(read('supabase/candidates/r51_late_paid_activation_candidate.sql'));
+test('R51 is guarded on the exact paid redemption and keeps it service-role only',()=>{
+ assert.match(r51,/R51_VERSION_DRIFT/);
+ assert.match(r51,/37f11898af481da5a35f41e83da3bd40/);
+ assert.match(r51,/^BEGIN;[\s\S]*COMMIT;\s*$/m);
+ assert.doesNotMatch(r51,/GRANT[^;]*\bTO\b[^;]*\b(anon|authenticated|PUBLIC)\b/);
+ assert.match(r51,/REVOKE ALL ON FUNCTION public\.gm_apply_verified_order\(uuid,uuid,uuid\) FROM PUBLIC,anon,authenticated/);
+});
+test('R51 only changes a late activation with no running paid period',()=>{
+ assert.match(r51,/if v_deadline=v_now\+interval '30 days' and v_now>v_order\.verified_at\+interval '30 days' then/);
+ assert.match(r51,/v_deadline:=v_order\.verified_at\+interval '60 days'/);
+ assert.match(r51,/'Paid activation period passed' using errcode='23514'/);
+});

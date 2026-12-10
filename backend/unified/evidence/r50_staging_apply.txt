@@ -1,0 +1,25 @@
+R50 on givemitz-staging (npzqmbtnmmdonupjpvlz), 2026-12-10 22:13 UTC, on the owner's yes ("להחיל", 22:12 UTC).
+
+Before (read-only): guards matched the candidate.
+  gm_admin_campaign_record 116805abc618250d84e2f0e64331691d
+  gm_grow_order_status     e5ffda7a1068cd17404dc87c9790fd62
+  gm_apply_verified_order  37f11898af481da5a35f41e83da3bd40
+  payment_orders rows: 0; last migration 20261210215022.
+
+Applied: migration r50_paid_activation_window_candidate (file sha256 d35f1f30c50e5ff8046a27e265bb2a283368a191dde53bd949ed94adb438e62c),
+recorded as 20261210221321.
+
+Read-back (identical to the disposable local PG16 database with the same candidates):
+  gm_settle_verified_order c32acf43c8dd93c855ddbc7e665674f2
+  gm_admin_campaign_record 8c7067ed878b033c1101be23b01e2c22
+  gm_grow_order_status     5d4533d5972980a822ec86e466cee2c0
+  gm_apply_verified_order  37f11898af481da5a35f41e83da3bd40 (unchanged)
+  anon / authenticated EXECUTE on gm_settle_verified_order: false / false
+
+Edge: grow-make-billing v4 -> v5 (verify_jwt false, as before), single file index.ts from this branch
+(sha256 b52fd367da58b1a57fe11c72fbfa9bee368e5a68766f868b40092cc575cf283c). v4 was older than the branch base:
+v5 also carries the base's pinned supabase-js 2.57.4, stricter bearer parsing, bounded checkout response
+reading and the order-state allow list, besides the R50 settle call. Read back after deploy: same content.
+
+Not done: no HTTP calls to the function and no payment test (this session has no network path to *.supabase.co,
+and payments stay sandbox-only). No data written. R51 (late activation) is a separate candidate, not applied.
