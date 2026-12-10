@@ -62,6 +62,8 @@ export interface Campaign {
   privacy?: 'full' | 'initials' | 'hidden'
   coverUrl?: string
   logoUrl?: string
+  /** owner-defined ranks for personal progress (default ranks when absent; live backend support pending) */
+  levels?: Level[]
   /** owner opted in to appear in Google search (default off; live backend support pending, see docs/R44) */
   searchable?: boolean
   rules?: string
@@ -123,3 +125,24 @@ export const TEMPLATE_LABEL: Record<TemplateId, string> = { branch: 'סניף', 
 export const TEMPLATES: TemplateId[] = ['branch', 'happy', 'night', 'luxury', 'garden', 'goodday', 'blank']
 export const STATE_LABEL: Record<CampaignState, string> = { draft: 'טיוטה', ready: 'מוכן להפעלה', active: 'פעיל', results: 'תצוגת תוצאות', cancelled: 'בוטל' }
 export const COLORS: Color[] = ['spark', 'sky', 'coral', 'sun']
+
+export interface Level { at: number; name: string; icon: string }
+export const DEFAULT_LEVELS: Level[] = [
+  { at: 0, name: 'מתחיל', icon: '🌱' },
+  { at: 50, name: 'ארד', icon: '🥉' },
+  { at: 150, name: 'כסף', icon: '🥈' },
+  { at: 300, name: 'זהב', icon: '🥇' },
+  { at: 600, name: 'יהלום', icon: '💎' },
+]
+export const LEVELS_MAX = 8
+/** Always returns a usable ladder: 2 to 8 ranks, sorted, strictly increasing, starting at 0, trimmed names. Falls back to the defaults. */
+export function normalizeLevels(input?: Level[] | null): Level[] {
+  if (!Array.isArray(input) || input.length < 2) return DEFAULT_LEVELS
+  const rows = input.slice(0, LEVELS_MAX).map((l) => ({ at: Math.max(0, Math.min(1_000_000, Math.round(Number(l.at) || 0))), name: String(l.name ?? '').trim().slice(0, 16), icon: String(l.icon ?? '').trim().slice(0, 4) }))
+    .filter((l) => l.name).sort((a, b) => a.at - b.at)
+  const out: Level[] = []
+  for (const l of rows) if (!out.length || l.at > out[out.length - 1].at) out.push(l)
+  if (out.length < 2) return DEFAULT_LEVELS
+  out[0] = { ...out[0], at: 0 }
+  return out
+}

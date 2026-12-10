@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText } from '../../../lib/errors'
-import type { Campaign, Competition, TemplateId } from '../../../domain/app'
-import { STATE_LABEL, TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
+import type { Campaign, Competition, Level, TemplateId } from '../../../domain/app'
+import { DEFAULT_LEVELS, LEVELS_MAX, STATE_LABEL, TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
 import { hoursLabel, planById } from '../../../config/plans'
 import { CampaignPreview, tplClass } from '../../../components/app/common'
 import { PlanCards } from '../../../components/app/Billing'
@@ -14,8 +14,8 @@ import { slugify } from '../../../lib/slug'
 import { fmtDate, useDash } from '../ctx'
 import { TeamPanel } from '../parts/TeamPanel'
 
-type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable'>
-const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false })
+type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable' | 'levels'>
+const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, levels: c.levels })
 const TPL: TemplateId[] = TEMPLATES
 
 export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
@@ -137,6 +137,7 @@ function Rules({ d, set }: P) {
         <Field label="מועד התחלה" hint={c.entitlement.activatedAt ? 'הקמפיין כבר הופעל' : undefined}>{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" disabled={!!c.entitlement.activatedAt} value={d.startsAt.slice(0, 16)} onChange={(e) => e.target.value && set({ startsAt: new Date(e.target.value).toISOString() })} />}</Field>
         <Field label="משך הפעילות" hint={`בחבילה: עד ${hoursLabel(max)}`}>{(id, h) => <select id={id} aria-describedby={h} className="ui-input ui-select" value={d.durationHours} onChange={(e) => set({ durationHours: Number(e.target.value) })}>{opts.map((o) => <option key={o} value={o}>{hoursLabel(o)}</option>)}</select>}</Field>
       </div>
+      <LevelsEditor d={d} set={set} />
       <Field label="כללי הקמפיין (לא חובה)" hint="מופיע בדף הקמפיין תחת 'איך זה עובד'">{(id, h) => <textarea id={id} aria-describedby={h} className="ui-textarea" rows={3} maxLength={400} value={d.rules ?? ''} onChange={(e) => set({ rules: e.target.value || undefined })} placeholder="למשל: מדווחים רק על מה שעשיתם היום. דיווח כפול יידחה." />}</Field>
     </section>
   )
@@ -212,5 +213,40 @@ function GoogleCard({ d, set }: P) {
       </div>
       <p className="ui-field__hint">מופיעים רק שם הקמפיין, התיאור והארגון. שמות משתתפים, לוחות תוצאות ודפי קבוצות לא נשלחים לגוגל. הכותרת והתיאור נבנים אוטומטית מההגדרות. גוגל מחליטה מתי ואם להציג, ולרוב זה לוקח ימים עד שבועות.</p>
     </section>
+  )
+}
+
+function LevelsEditor({ d, set }: P) {
+  const { c } = useDash()
+  const live = !c.demo
+  const custom = !!d.levels
+  const rows: Level[] = d.levels ?? DEFAULT_LEVELS
+  const upd = (i: number, p: Partial<Level>) => set({ levels: rows.map((r, k) => (k === i ? { ...r, ...p } : r)) })
+  return (
+    <div className="ui-stack lv">
+      <div className="st2__row">
+        <div><b>דרגות אישיות</b><small>{live ? 'מחכה לעדכון שרת, עוד לא אפשר לשנות' : custom ? 'הדרגות שלכם מופיעות לכל משתתף, ליד הנקודות שלו' : 'ברירת המחדל: מתחיל, ארד, כסף, זהב, יהלום'}</small></div>
+        <Toggle checked={custom} disabled={live} label="דרגות מותאמות אישית" onChange={(v) => set({ levels: v ? DEFAULT_LEVELS.map((l) => ({ ...l })) : undefined })} />
+      </div>
+      {custom && (
+        <>
+          <ul className="lv__list">
+            {rows.map((r, i) => (
+              <li key={i}>
+                <input className="ui-input lv__ico" aria-label={`סמל לדרגה ${i + 1}`} value={r.icon} maxLength={4} onChange={(e) => upd(i, { icon: e.target.value })} />
+                <input className="ui-input" aria-label={`שם לדרגה ${i + 1}`} value={r.name} maxLength={16} onChange={(e) => upd(i, { name: e.target.value })} />
+                <span className="lv__at"><input className="ui-input num" type="number" min={0} aria-label={`נקודות לדרגה ${i + 1}`} value={r.at} disabled={i === 0} onChange={(e) => upd(i, { at: Math.max(0, Number(e.target.value)) })} /><small>נק׳</small></span>
+                <Btn variant="ghost" size="sm" aria-label={`הסרת דרגה ${i + 1}`} disabled={i === 0 || rows.length <= 2} onClick={() => set({ levels: rows.filter((_, k) => k !== i) })}><X size={16} /></Btn>
+              </li>
+            ))}
+          </ul>
+          <div className="st2__row">
+            <Btn variant="ghost" size="sm" disabled={rows.length >= LEVELS_MAX} onClick={() => set({ levels: [...rows, { at: (rows[rows.length - 1]?.at ?? 0) + 500, name: 'דרגה חדשה', icon: '⭐' }] })}>+ דרגה</Btn>
+            <Btn variant="ghost" size="sm" onClick={() => set({ levels: DEFAULT_LEVELS.map((l) => ({ ...l })) })}>איפוס לברירת המחדל</Btn>
+          </div>
+          <p className="ui-field__hint">הדרגה הראשונה תמיד מתחילה מ-0. הסדר נקבע לפי הנקודות. הדרגות לא משנות ניקוד או דירוג.</p>
+        </>
+      )}
+    </div>
   )
 }

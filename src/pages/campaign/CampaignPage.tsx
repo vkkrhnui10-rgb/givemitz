@@ -4,6 +4,7 @@ import { api, capsFor, RejectedError, UncertainError, type PublicView } from '..
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
 import { usePublicView } from '../../features/live/usePublicView'
+import { normalizeLevels } from '../../domain/app'
 import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
@@ -632,13 +633,6 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 }
 
 /** Display levels from server-approved points. Thresholds are config, not scoring. */
-const LEVELS = [
-  { at: 0, name: 'מתחיל', icon: '🌱' },
-  { at: 50, name: 'ארד', icon: '🥉' },
-  { at: 150, name: 'כסף', icon: '🥈' },
-  { at: 300, name: 'זהב', icon: '🥇' },
-  { at: 600, name: 'יהלום', icon: '💎' },
-]
 
 /**
  * Private personal goal (only on campaigns that have a collective goal; competitions use the levels instead).
@@ -693,6 +687,7 @@ function MyProgress({ me, c, onOpen, onNew }: { me: ReturnType<typeof usePartici
   const stuck = me.mine.filter((r) => r.status === 'queued')
   const g = c.groups.find((x) => x.id === me.active?.groupId)
   const pts = me.approved
+  const LEVELS = normalizeLevels(c.levels)
   const li = LEVELS.reduce((k, l, i) => (pts >= l.at ? i : k), 0)
   const lvl = LEVELS[li], next = LEVELS[li + 1]
   const others = me.profiles.filter((p) => p.id !== me.active?.id)
