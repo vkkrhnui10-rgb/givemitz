@@ -1,17 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { formats } from 'gm/studio/editor-model.mjs'
-import type { FlyerDoc } from '../../../domain/studio'
-import { paintFlyer } from './render'
-import { FLYER_FONT } from './util'
+import type { ProDoc } from '../../../domain/studio'
+import { paintPro, type ProResources } from './proRender'
 
-/** A small live rendering of a flyer document (templates, suggestions, the home preview). */
-export function Thumb({ doc, facts, bg, logo, width = 140, fontTick = 0, label }: { doc: FlyerDoc; facts: Record<string, unknown>; bg?: HTMLImageElement | null; logo?: HTMLImageElement | null; width?: number; fontTick?: number; label?: string }) {
+/** A small live rendering of a flyer (templates, suggestions, the ready flyer on the studio home). */
+export function ProThumb({ doc, facts, res, width = 140, label }: { doc: ProDoc; facts: Record<string, unknown>; res: ProResources; width?: number; label?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const [W, H] = formats[doc.format]
+  const [W, H] = formats[doc.base.format]
   useEffect(() => {
     if (!ref.current) return
     const scale = Math.min(1, (width * Math.min(2, window.devicePixelRatio || 1)) / W)
-    try { paintFlyer(ref.current, doc, facts, { font: FLYER_FONT, background: bg, logo, scale }) } catch { /* not paintable mid-edit */ }
-  }, [doc, facts, bg, logo, width, W, fontTick])
+    try { paintPro(ref.current, doc, facts, res, scale) } catch { /* not paintable mid-edit */ }
+  }, [doc, facts, res, width, W])
   return <canvas ref={ref} className="sd-thumb" style={{ aspectRatio: `${W} / ${H}` }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />
 }

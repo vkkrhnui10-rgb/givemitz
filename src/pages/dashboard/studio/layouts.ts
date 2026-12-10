@@ -59,7 +59,6 @@ export function layoutOf(d: FlyerDoc): LayoutId {
 
 export interface Template { look: StudioTheme; layout: LayoutId }
 export const templateDoc = (d: FlyerDoc, t: Template) => applyLayout(applyLook(d, t.look), t.layout)
-export const sameTemplate = (d: FlyerDoc, t: Template) => d.theme === t.look && layoutOf(d) === t.layout
 
 /** The looks in the order the templates sheet shows them (the campaign's own look first). */
 export function lookOrder(first: StudioTheme): StudioTheme[] {

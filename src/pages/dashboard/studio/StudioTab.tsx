@@ -11,7 +11,7 @@ import { factsFor, makeDocument } from 'gm/studio/editor-model.mjs'
 import { decodeImage } from 'gm/studio/editor-render.mjs'
 import { textColor } from 'gm/studio/brand-model.mjs'
 import { api } from '../../../api'
-import type { FlyerDoc, FlyerDraft, FlyerType, StudioDocMeta, StudioOptions, StudioTheme } from '../../../domain/studio'
+import type { FlyerDoc, FlyerDraft, FlyerType, ProDoc, StudioDoc, StudioDocMeta, StudioFont, StudioOptions, StudioTheme } from '../../../domain/studio'
 import { TYPE_HINT, TYPE_LABEL } from '../../../domain/studio'
 import { Badge, Banner, Btn, DemoBadge, Empty, Skel, SubTabs, useToast } from '../../../components/ui/kit'
 import { isExample, useDash } from '../ctx'
@@ -19,10 +19,13 @@ import { FlyerEditor, type BrandState } from './FlyerEditor'
 import { MessageStudio } from './MessageStudio'
 import { CertStudio } from './CertStudio'
 import { ExportSheet } from './ExportSheet'
-import { Thumb } from './Thumb'
+import { ProThumb } from './Thumb'
+import { compose } from './compose'
+import { loadStudioFont } from './fonts'
+import type { ProResources } from './proRender'
 import { LOOKS, TEMPLATE_LOOK } from './render'
 import { LAYOUT_LABEL, readLayout, templateDoc } from './layouts'
-import { dateHe, loadFlyerFont, studioError, timeHe } from './util'
+import { FLYER_FONT, dateHe, loadFlyerFont, studioError, timeHe } from './util'
 
 type Mode = 'flyer' | 'message' | 'cert'
 const MODE_KEY = 'givemitz:studio-mode'
@@ -46,7 +49,7 @@ export function StudioTab() {
 }
 
 /* ---------- flyers: a ready flyer, the campaign template, saved designs, editor ---------- */
-type Editing = { meta: { id: string; version: number; name: string }; doc: FlyerDoc }
+type Editing = { meta: { id: string; version: number; name: string }; doc: StudioDoc }
 
 /** A new flyer document for a type, in the campaign's template (look from the brand kit or the campaign page, layout last chosen). */
 function campaignDoc(draft: FlyerDraft, look: StudioTheme, brand: BrandState['brand'], cid: string): FlyerDoc {
@@ -55,6 +58,7 @@ function campaignDoc(draft: FlyerDraft, look: StudioTheme, brand: BrandState['br
     // A brand kit may hold its own colours; text follows its background and the number its accent.
     const fg = textColor(brand.palette.bg)
     doc = { ...doc, palette: { ...brand.palette }, layers: doc.layers.map((l) => ({ ...l, color: l.id === 'value' || l.id === 'badge' ? brand.palette.accent : fg })) }
+    doc.fontId = brand.fontId; doc.numberFontId = brand.numberFontId
     if (brand.logo) { doc.logo = brand.logo; doc.layers = doc.layers.map((l) => (l.id === 'logo' ? { ...l, visible: true } : l)) }
     if (brand.background) doc.background = brand.background
   }
@@ -74,10 +78,9 @@ function FlyerHome() {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const [autoType, setAutoType] = useState<FlyerType | null>(null)
-  const [auto, setAuto] = useState<{ draft: FlyerDraft; doc: FlyerDoc } | null>(null)
+  const [auto, setAuto] = useState<{ draft: FlyerDraft; doc: ProDoc } | null>(null)
   const [autoErr, setAutoErr] = useState<string | null>(null)
   const [share, setShare] = useState(false)
-  const [imgs, setImgs] = useState<{ bg: HTMLImageElement | null; logo: HTMLImageElement | null }>({ bg: null, logo: null })
   const [fontTick, setFontTick] = useState(0)
   useEffect(() => { loadFlyerFont().then(() => setFontTick((t) => t + 1)) }, [])
 
@@ -98,14 +101,20 @@ function FlyerHome() {
     if (!type || !brandRead || editing) return
     let on = true
     setAutoErr(null)
-    api.studio.draft(c.id, type).then((d) => { if (on) setAuto({ draft: d, doc: campaignDoc(d, look, brand?.brand ?? null, c.id) }) }).catch((e) => { if (on) setAutoErr(studioError(e)) })
+    api.studio.draft(c.id, type).then((d) => { if (on) { const f = factsFor({ metrics: d.metrics, group_scoped: d.groupScoped }); setAuto({ draft: d, doc: compose(campaignDoc(d, look, brand?.brand ?? null, c.id), { value: !!f.value, unit: !!f.unit, second: !!f.second, third: !!f.third }) }) } }).catch((e) => { if (on) setAutoErr(studioError(e)) })
     return () => { on = false }
   }, [c.id, type, brandRead, look, brand, editing, tick])
+  const [fonts, setFonts] = useState<StudioFont[]>([])
+  useEffect(() => { let on = true; api.studio.fonts(c.id).then((f) => on && setFonts(f), () => {}); return () => { on = false } }, [c.id])
+  const [res, setRes] = useState<ProResources>({ font: FLYER_FONT, numberFont: FLYER_FONT, imgs: {} })
   useEffect(() => {
     let on = true
-    Promise.all([decodeImage(auto?.doc.background ?? null), decodeImage(auto?.doc.logo ?? null)]).then(([bg, logo]) => on && setImgs({ bg, logo }), () => {})
+    const b = auto?.doc.base
+    const byId = (id: string | null | undefined) => fonts.find((f) => f.id === id) ?? null
+    Promise.all([decodeImage(b?.background ?? null).catch(() => null), decodeImage(b?.logo ?? null).catch(() => null), loadStudioFont(byId(b?.fontId)), loadStudioFont(byId(b?.numberFontId))])
+      .then(([background, logo, font, numberFont]) => on && setRes({ font, numberFont, imgs: { background, logo } }))
     return () => { on = false }
-  }, [auto?.doc.background, auto?.doc.logo])
+  }, [auto?.doc.base, fonts, fontTick])
   const autoFacts = useMemo(() => (auto ? factsFor({ metrics: auto.draft.metrics, group_scoped: auto.draft.groupScoped }) : {}), [auto])
 
   const open = async (m: StudioDocMeta) => {
@@ -123,7 +132,7 @@ function FlyerHome() {
       {(!opts || type) && (
         <section className="ui-card sd-auto" aria-labelledby="sd-auto-h">
           <div className="sd-auto__pic">
-            {auto ? <Thumb doc={auto.doc} facts={autoFacts} bg={imgs.bg} logo={imgs.logo} fontTick={fontTick} width={520} label={`הפלייר המוכן: ${auto.doc.content.headline}`} /> : autoErr ? <div className="sd-auto__err"><Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>{autoErr}</Banner></div> : <Skel h={320} r={14} />}
+            {auto ? <ProThumb doc={auto.doc} facts={autoFacts} res={res} width={520} label={`הפלייר המוכן: ${auto.doc.base.content.headline}`} /> : autoErr ? <div className="sd-auto__err"><Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>{autoErr}</Banner></div> : <Skel h={320} r={14} />}
           </div>
           <div className="sd-auto__side">
             <div>
@@ -168,7 +177,7 @@ function FlyerHome() {
         )}
       </section>
 
-      {share && auto && <ExportSheet doc={auto.doc} name={newMeta(auto.draft.type).name} onClose={() => setShare(false)} />}
+      {share && auto && <ExportSheet doc={auto.doc} name={newMeta(auto.draft.type).name} fonts={fonts} onClose={() => setShare(false)} />}
     </div>
   )
 }

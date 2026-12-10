@@ -4,16 +4,18 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Check, Download, Share2, X } from 'lucide-react'
-import { factsFor, validateDocument } from 'gm/studio/editor-model.mjs'
+import { factsFor } from 'gm/studio/editor-model.mjs'
+import { validatePro } from 'gm/studio/pro-model.mjs'
 import { decodeImage } from 'gm/studio/editor-render.mjs'
 import { api } from '../../../api'
-import type { FlyerDoc, FlyerDraft } from '../../../domain/studio'
+import type { FlyerDraft, ProDoc, StudioFont } from '../../../domain/studio'
 import { Banner, Btn, IconBtn, Skel, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
-import { exportFlyer } from './render'
-import { FLYER_FONT, downloadBlob, loadFlyerFont, shareBlob, studioError, timeHe } from './util'
+import { exportPro } from './proRender'
+import { loadStudioFont } from './fonts'
+import { downloadBlob, loadFlyerFont, shareBlob, studioError, timeHe } from './util'
 
-export function ExportSheet({ doc, name, onClose }: { doc: FlyerDoc; name: string; onClose: () => void }) {
+export function ExportSheet({ doc, name, fonts, onClose }: { doc: ProDoc; name: string; fonts: StudioFont[]; onClose: () => void }) {
   const { c } = useDash()
   const toast = useToast()
   const [draft, setDraft] = useState<FlyerDraft | null>(null)
@@ -28,16 +30,19 @@ export function ExportSheet({ doc, name, onClose }: { doc: FlyerDoc; name: strin
     let on = true
     ;(async () => {
       try {
-        const d = await api.studio.draft(c.id, doc.type)
+        const d = await api.studio.draft(c.id, doc.base.type)
         await loadFlyerFont()
-        const v = validateDocument(doc)
-        const [background, logo] = await Promise.all([decodeImage(v.background), decodeImage(v.logo)])
-        const blob = await exportFlyer(v, factsFor({ metrics: d.metrics, group_scoped: d.groupScoped }), { font: FLYER_FONT, background, logo })
+        const v: ProDoc = validatePro(doc)
+        const byId = (id: string | null) => fonts.find((f) => f.id === id) ?? null
+        const [font, numberFont] = await Promise.all([loadStudioFont(byId(v.base.fontId)), loadStudioFont(byId(v.base.numberFontId))])
+        const list: [string, string | null][] = [['background', v.base.background], ['logo', v.base.logo], ...v.assets.map((a) => [a.id, a.data] as [string, string])]
+        const imgs = Object.fromEntries(await Promise.all(list.map(async ([k, s]) => [k, await decodeImage(s).catch(() => null)] as const)))
+        const blob = await exportPro(v, factsFor({ metrics: d.metrics, group_scoped: d.groupScoped }), { font, numberFont, imgs })
         if (on) { setDraft(d); setPng({ blob, url: URL.createObjectURL(blob) }) }
       } catch (e) { if (on) setErr(studioError(e)) }
     })()
     return () => { on = false }
-  }, [c.id, doc])
+  }, [c.id, doc, fonts])
   useEffect(() => () => { if (png) URL.revokeObjectURL(png.url) }, [png])
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null

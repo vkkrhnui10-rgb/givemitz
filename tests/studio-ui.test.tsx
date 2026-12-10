@@ -45,10 +45,30 @@ describe('studio tab', () => {
     await act(async () => { btn(cv, 'יוקרתי ומכובד').click() }); await tick(200)
     expect(cv.querySelectorAll('.cv-tpl').length).toBe(4)
     expect(cv.textContent).toContain('בלי עלות')
+    // add a heading and a sticker, pick a font: real layers on top of the template
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'טקסט').click() }); await tick(100)
+    await act(async () => { btn(cv, 'הוספת כותרת').click() }); await tick(100)
+    expect(cv.querySelector('.cv__sel')).toBeTruthy()
+    const ta = cv.querySelector<HTMLTextAreaElement>('textarea[aria-label="הטקסט"]')!
+    expect(ta.value).toBe('כותרת')
+    await act(async () => { btn(cv, 'ביטול הבחירה').click() }); await tick(50)
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'אלמנטים').click() }); await tick(50)
+    await act(async () => { btn(cv, 'מדבקה 🎉').click() }); await tick(50)
+    await act(async () => { btn(cv, 'ביטול הבחירה').click() }); await tick(50)
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'גופנים').click() }); await tick(300)
+    expect(cv.querySelectorAll('.cv-fonts li').length).toBe(18)
+    await act(async () => { cv.querySelectorAll<HTMLButtonElement>('.cv-fonts button')[2].click() }); await tick(50)
     await act(async () => { cv.querySelector<HTMLButtonElement>('.cv__save')!.click() })
     await tick(1200)
     expect(cv.querySelector('.cv__name')?.textContent).toContain('נשמר')
-    expect((await api.studio.list('demo')).length).toBe(1)
+    const list = await api.studio.list('demo')
+    expect(list.length).toBe(1)
+    const saved = (await api.studio.get('demo', list[0].id)).document
+    expect(saved.schema).toBe(2)
+    if (saved.schema === 2) {
+      expect(saved.scene.filter((l) => l.id.startsWith('u-')).length).toBe(2)
+      expect(saved.base.fontId).toMatch(/^[0-9a-f-]{36}$/)
+    }
     await act(async () => { btn(cv, 'יציאה מהעורך').click() }); await tick(1500)
     expect(el.querySelector('.cv')).toBeFalsy()
     // message and certificate panels render too
