@@ -1,9 +1,20 @@
 /*
+  DEV-ONLY font layer (`npm run dev`). Every `vite build` (build, build:public, build:staging)
+  swaps this file for fonts-public.css (see vite.config.ts), so nothing below is ever shipped.
+
   Polin — Hafontia (הפונטיה). TRIAL FILES: evaluation and sketches only.
   Not allowed on a live site, in a repo, or at a client until a web licence is bought.
-  The whole site reads the family from --font-sans in tokens.css, so swapping the
-  font later is a one-line change here + there.
+  The files live in src/assets/fonts/polin/ (gitignored). Without them the page falls back to Heebo.
+  Bingo — logo wordmark only, no licence on record.
+  The site reads every family from the tokens below, so swapping a font is a change here only.
 */
+@import '@fontsource-variable/heebo/index.css';
+:root {
+  --font-sans: 'Polin', 'Heebo Variable', 'Assistant', system-ui, sans-serif;
+  --font-num: 'Polin Condensed', 'Polin', 'Heebo Variable', system-ui, sans-serif;
+  --font-logo: 'Bingo', 'Heebo Variable', system-ui, sans-serif;
+  --font-features: "ss01";   /* Polin stylistic set 1 (owner's choice) */
+}
 @font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Extralight.otf') format('opentype'); font-weight: 200; font-display: swap; }
 @font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Light.otf') format('opentype'); font-weight: 300; font-display: swap; }
 @font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Regular.otf') format('opentype'); font-weight: 400; font-display: swap; }

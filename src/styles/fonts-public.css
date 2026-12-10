@@ -1,6 +1,13 @@
-/* Public build: Heebo (OFL, free) bundled as the site's own files, standing in for the Polin trial. */
+/*
+  Font layer of EVERY build (build, build:public, build:staging): licensed fonts only.
+  Heebo (SIL OFL 1.1, @fontsource-variable/heebo) is bundled as the site's own files.
+  No Polin (trial) and no Bingo (unlicensed) here: the logo wordmark falls back to Heebo.
+  scripts/check-font-licence.mjs fails the build if either ever reaches the output.
+*/
 @import '@fontsource-variable/heebo/index.css';
 :root {
   --font-sans: 'Heebo Variable', system-ui, sans-serif;
   --font-num: 'Heebo Variable', system-ui, sans-serif;
+  --font-logo: 'Heebo Variable', system-ui, sans-serif;
+  --font-features: normal;
 }

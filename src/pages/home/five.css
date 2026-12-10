@@ -2,21 +2,21 @@
 .five__card {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(20px, 3.5vw, 52px);
   padding: clamp(24px, 3.4vw, 44px) clamp(24px, 4vw, 56px);
-  border-radius: 14px; background: var(--ink); color: var(--white);
+  border-radius: var(--r-md); background: var(--ink); color: var(--white);
 }
 .five__timer { position: relative; width: clamp(96px, 10vw, 124px); aspect-ratio: 1; flex: none; }
 .five__timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.five__track { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 7; }
+.five__track { fill: none; stroke: rgb(var(--white-rgb) / .14); stroke-width: 7; }
 .five__arc { fill: none; stroke: var(--spark); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1.6s var(--ease-out) .3s; }
 .five__card.in .five__arc, html:not(.anim) .five__arc { stroke-dashoffset: 8; }
-.five__tick { stroke: rgba(255,255,255,.5); stroke-width: 2; stroke-linecap: round; }
+.five__tick { stroke: rgb(var(--white-rgb) / .5); stroke-width: 2; stroke-linecap: round; }
 .five__num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: clamp(38px, 4vw, 48px); font-weight: var(--fw-head); line-height: .9; }
-.five__num small { display: block; margin-top: 4px; font-size: 13px; font-weight: var(--fw-meta); color: rgba(255,255,255,.7); }
+.five__num small { display: block; margin-top: 4px; font-size: 13px; font-weight: var(--fw-meta); color: rgb(var(--white-rgb) / .7); }
 .five__body h2 { font-size: clamp(24px, 2.6vw, 34px); font-weight: var(--fw-head); line-height: 1.2; letter-spacing: -.01em; }
-.five__body p { margin-top: 10px; max-width: 46em; font-size: 16.5px; line-height: 1.6; color: rgba(255,255,255,.78); }
+.five__body p { margin-top: 10px; max-width: 46em; font-size: 16.5px; line-height: 1.6; color: rgb(var(--white-rgb) / .78); }
 .five__steps { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 18px; }
 .five__steps li { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: var(--fw-ui); }
-.five__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--spark); color: #1f2530; font-size: 13px; font-weight: var(--fw-head); }
+.five__n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--spark); color: var(--on-color); font-size: 13px; font-weight: var(--fw-head); }
 
 @media (max-width: 900px) {
   .five__card { grid-template-columns: auto 1fr; }

@@ -1,6 +1,6 @@
 /* ---------- logo ---------- */
 .logo { display: inline-flex; align-items: center; gap: 10px; }
-.logo__word { font-family: 'Bingo', var(--font-sans); font-weight: 400; font-size: 34px; letter-spacing: 0; line-height: 1; direction: ltr; color: var(--text); }
+.logo__word { font-family: var(--font-logo); font-weight: 400; font-size: 34px; letter-spacing: 0; line-height: 1; direction: ltr; color: var(--text); }
 .logo__g { position: relative; display: inline-block; line-height: 1; }
 .logo__g svg { position: absolute; left: 48.6%; top: .53em; width: .2em; height: .2em; translate: -50% 0; color: var(--spark); }
 .logo__dot { color: var(--spark); }
@@ -13,7 +13,7 @@
   --h: 50px;
   display: inline-flex; align-items: center; justify-content: center; gap: 12px;
   height: var(--h); padding-inline: 26px 20px;
-  border-radius: 6px;
+  border-radius: var(--r-btn);
   font-weight: var(--fw-meta); font-size: 17px; line-height: 1;
   white-space: nowrap;
   transition: background-color .2s, color .2s, box-shadow .2s;
@@ -25,7 +25,7 @@
 .btn:hover .btn__chev { transform: translateX(-3px); }
 .btn:active { transform: translateY(1px); }
 
-.btn--primary { background: var(--spark); color: var(--text); box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); }
+.btn--primary { background: var(--spark); color: var(--on-color); box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); }
 .btn--primary:hover { background: var(--brand-btn-hover); }
 
 .btn--dark { background: var(--ink); color: var(--white); }
@@ -34,8 +34,8 @@
 .btn--ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
 .btn--ghost:hover { background: var(--white); }
 
-.btn--ghost-light { color: var(--white); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.8); }
-.btn--ghost-light:hover { background: rgba(255,255,255,.08); }
+.btn--ghost-light { color: var(--white); box-shadow: inset 0 0 0 1.5px rgb(var(--white-rgb) / .8); }
+.btn--ghost-light:hover { background: rgb(var(--white-rgb) / .08); }
 
 /* ---------- chips / badges ---------- */
 .demo-badge {
