@@ -1,0 +1,253 @@
+{
+  "axe": "4.14.1",
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "results": {
+    "home": {
+      "html": 50913,
+      "h1": 1,
+      "text": "דילוג לתוכןכניסההרשמהפתחו קמפיין בחינםפתחו קמפיין בחינםכניסהאיך זה עובדדוגמאותיכ",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".hdr__inner > .logo.logo--ink[href=\"/\"] :: <a href=\"/\" class=\"logo logo--ink\" aria-label=\"GiveMitz — דף הבית\">"
+          ]
+        }
+      ]
+    },
+    "campaign": {
+      "html": 34359,
+      "h1": 1,
+      "text": "יעד הקמפיין2,000הושג עד כה1,248מעשים טובים יעד בונוס2,50062%🏆⭐🔥🚩🎉💫givemitz.",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 2,
+          "targets": [
+            ".pod :: <div class=\"pod\" aria-label=\"שלושת המובילים\">",
+            ".tick :: <div class=\"tick\" aria-label=\"פעילות אחרונה\">"
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".cp__brand :: <a href=\"#\" class=\"cp__brand\" aria-label=\"GiveMitz\">"
+          ]
+        }
+      ]
+    },
+    "group": {
+      "html": 9763,
+      "h1": 1,
+      "text": "אgivemitz. סיירת עם כלביא קבוצהאלונים🥇 מקום 1 מתוך 41,240נקודות לשבט אנחנו מובי",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".gp__rank :: <div class=\"gp__rank\" aria-label=\"מיקום\"><span class=\"gp__pos is-first\"><span class=\"gp__medal\" aria-hidden=\"true\">🥇</span> מקום <b class=\""
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".cp__brand :: <a href=\"#\" class=\"cp__brand\" aria-label=\"GiveMitz\">"
+          ]
+        }
+      ]
+    },
+    "screen": {
+      "html": 9555,
+      "h1": 1,
+      "text": "תוצאות זמניות · מתעדכן אוטומטית · לדוגמהסיירת עם כלביאהושג עד כה1,248מתוך 2,000 ",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 2,
+          "targets": [
+            ".scr__clock :: <div class=\"scr__clock\" aria-label=\"זמן שנותר\"><span><b class=\"num\">26</b><small>ימים</small></span><span><b class=\"num\">23</b><small>שעות</",
+            ".logo :: <span class=\"logo logo--light\" aria-label=\"GiveMitz\">"
+          ]
+        }
+      ]
+    },
+    "start": {
+      "html": 3662,
+      "h1": 1,
+      "text": "givemitz.שלב 1 מתוך 5 יציאהשאלה ראשונה ✦למי הקמפיין?נתאים לכם את ההתחלה.gתנועת נ",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".wz__prog :: <div class=\"wz__prog\" aria-label=\"שלב 1 מתוך 5\"><ol aria-hidden=\"true\"><li class=\"on\"></li><li class=\"\"></li><li class=\"\"></li><li class=\"\">"
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            "a :: <a href=\"#\" class=\"appbar__logo\" aria-label=\"GiveMitz, לדף הבית\">"
+          ]
+        }
+      ]
+    },
+    "branches": {
+      "html": 23528,
+      "h1": 1,
+      "text": "דילוג לתוכןהקימו מבצעgivemitz.לסניפים, קומונריות וקומונריםהמבצע הבא של הסניף שלכ",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".brh__in > .logo.logo--ink[href=\"/\"] :: <a href=\"/\" class=\"logo logo--ink\" aria-label=\"GiveMitz — דף הבית\">"
+          ]
+        }
+      ]
+    },
+    "login": {
+      "html": 1694,
+      "h1": 1,
+      "text": "givemitz.פתיחת קמפייןשמחים שחזרתםהתחברו כדי לנהל את הקמפיינים שלכם.התחברות עם Go",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".appbar__logo :: <a href=\"#\" class=\"appbar__logo\" aria-label=\"GiveMitz, לדף הבית\">"
+          ]
+        }
+      ]
+    },
+    "help": {
+      "html": 5059,
+      "h1": 1,
+      "text": "givemitz.הקמפיינים שלימרכז העזרהתשובות קצרות לשאלות שעולות הכי הרבה.איך פותחים ק",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".appbar__logo :: <a href=\"#\" class=\"appbar__logo\" aria-label=\"GiveMitz, לדף הבית\">"
+          ]
+        }
+      ]
+    },
+    "campaigns": {
+      "html": 6249,
+      "h1": 1,
+      "text": "givemitz.עזרההקמפיינים שלישלום מנהל הדגמה. כל קמפיין עם קישור, חבילה ונתונים משל",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".appbar__logo :: <a href=\"#\" class=\"appbar__logo\" aria-label=\"GiveMitz, לדף הבית\">"
+          ]
+        }
+      ]
+    },
+    "dashboard": {
+      "html": 41719,
+      "h1": 1,
+      "text": "givemitz.הקמפייןסיירת עם כלביאפעילסקירהמשימות ודיווחיםמשתתפים וקבוצותפיצ׳רים והפ",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".dsh__slogo :: <a href=\"#/campaigns\" class=\"dsh__slogo\" aria-label=\"GiveMitz, הקמפיינים שלי\">"
+          ]
+        }
+      ]
+    },
+    "pricing": {
+      "html": 20087,
+      "h1": 0,
+      "text": "דילוג לתוכןפתחו קמפיין בחינםgivemitz.מתחילים בחינם. משלמים רק כשגדלים.תשלום חד־פ",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".brh__in > .logo.logo--ink[href=\"/\"] :: <a href=\"/\" class=\"logo logo--ink\" aria-label=\"GiveMitz — דף הבית\">"
+          ]
+        }
+      ]
+    },
+    "schools": {
+      "html": 17323,
+      "h1": 1,
+      "text": "דילוג לתוכןפתחו מבצע בחינםgivemitz.למנהלות, למנהלים ולרכזי חינוך חברתיהמבצע שכל ",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".brh__in > .logo.logo--ink[href=\"/\"] :: <a href=\"/\" class=\"logo logo--ink\" aria-label=\"GiveMitz — דף הבית\">"
+          ]
+        }
+      ]
+    },
+    "accessibility": {
+      "html": 4839,
+      "h1": 1,
+      "text": "דילוג לתוכןפתחו קמפיין בחינםgivemitz.בעמוד הזה1. המחויבות שלנו2. מה עשינו באתר3.",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "nodes": 1,
+          "targets": [
+            ".brh__in > .logo.logo--ink[href=\"/\"] :: <a href=\"/\" class=\"logo logo--ink\" aria-label=\"GiveMitz — דף הבית\">"
+          ]
+        }
+      ]
+    },
+    "notfound": {
+      "html": 848,
+      "h1": 1,
+      "text": "הדף הזה לא קייםאולי הקישור שגוי או שהדף הועבר. בואו נחזור למקום מוכר.לדף הביתמרכ",
+      "violations": [],
+      "incomplete": []
+    }
+  }
+}
