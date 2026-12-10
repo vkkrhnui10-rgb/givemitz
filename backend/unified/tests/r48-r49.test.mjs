@@ -55,3 +55,23 @@ test('edge: organizer actions take the owner from the session',()=>{
  }
  assert.match(action('admin-double-hour',"b.action==='admin-set-search'"),/\['read','start','stop'\]\.includes/);
 });
+
+// R50: 30-day activation window after payment.
+const r50=strip(read('supabase/candidates/r50_paid_activation_window_candidate.sql'));
+const grow=read('supabase/functions/grow-make-billing/index.ts');
+test('R50 is guarded, transactional and never widens grants',()=>{
+ assert.match(r50,/R50_VERSION_DRIFT/);
+ assert.match(r50,/md5\(pg_get_functiondef\('public\.gm_apply_verified_order/);
+ assert.match(r50,/^BEGIN;[\s\S]*COMMIT;\s*$/m);
+ assert.doesNotMatch(r50,/GRANT[^;]*\bTO\b[^;]*\b(anon|authenticated|PUBLIC)\b/);
+ assert.doesNotMatch(r50,/CREATE (OR REPLACE )?FUNCTION public\.gm_apply_verified_order/);
+});
+test('R50: the webhook settles instead of activating; only a running paid period is applied at once',()=>{
+ const hook=grow.slice(grow.indexOf("b.action==='verified-payment'"),grow.indexOf("if(!cors)return fail(403"));
+ assert.match(hook,/gm_settle_verified_order/);
+ assert.doesNotMatch(hook,/gm_apply_verified_order/);
+ const fn=r50.slice(r50.indexOf('CREATE FUNCTION public.gm_settle_verified_order'));
+ assert.match(fn,/entitlement_kind='PAID' AND r\.entitlement_deadline_at>clock_timestamp\(\)/);
+ assert.match(fn,/'activated',false/);
+ assert.match(fn,/interval '30 days'/);
+});

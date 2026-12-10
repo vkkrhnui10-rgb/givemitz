@@ -279,6 +279,10 @@
     {
       "path": "unified/supabase/candidates/r49_double_hour_candidate.sql",
       "sha256": "65b355ca14f50d59085c1f457be49b18b95a77cbe1aa3f8068fc6982417e5332"
+    },
+    {
+      "path": "unified/supabase/candidates/r50_paid_activation_window_candidate.sql",
+      "sha256": "d35f1f30c50e5ff8046a27e265bb2a283368a191dde53bd949ed94adb438e62c"
     }
   ],
   "operator_review_only": [
