@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react'
-import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X, Tv, UsersRound } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X, Tv, UsersRound, Zap } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText, decideText } from '../../../lib/errors'
 import { planById, hoursLabel } from '../../../config/plans'
 import { KindIcon } from '../../../components/app/common'
-import { Badge, Btn, DemoBadge, Empty, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
+import { Badge, Btn, DemoBadge, Empty, Modal, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
 import { fmtDate, hoursLeft, isExample, useDash } from '../ctx'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
 import { ResultsCertify } from '../parts/ResultsCertify'
+import { clock, left, useNow, windowState } from '../../../components/campaign/DoubleHour'
+import { RejectedError, UnavailableError, type DoubleHour } from '../../../api/contracts'
 
 export function Overview({ participants, onActivate }: { participants: number; onActivate: () => void }) {
   const { c, snap, reports, people, upgrade, share, go, save } = useDash()
@@ -162,6 +164,8 @@ export function Overview({ participants, onActivate }: { participants: number; o
             <div className="ov__annf"><small className="num">{ann.length}/180</small><Btn size="sm" variant="dark" disabled={ann === (c.announcement ?? '')} onClick={() => save({ announcement: ann.trim() || undefined }, ann.trim() ? 'ההודעה פורסמה' : 'ההודעה הוסרה')}>{ann.trim() ? 'פרסום' : 'הסרה'}</Btn></div>
           </section>
 
+          <DoubleHourCard />
+
           {groupsRanked.length > 0 && (
             <section className="ui-card">
               <div className="ui-card__head"><h2 className="ui-card__title">דירוג הקבוצות</h2>{ex && <DemoBadge>לדוגמה</DemoBadge>}</div>
@@ -250,6 +254,54 @@ function Setup({ participants }: { participants: number }) {
           </li>
         ))}
       </ol>
+    </section>
+  )
+}
+
+/** "שעת כפל" (R49): the organizer opens the next hour at x2. Only reports SENT inside the hour count double. */
+function DoubleHourCard() {
+  const { c, snap } = useDash()
+  const toast = useToast()
+  const [dh, setDh] = useState<DoubleHour | null>(null)
+  const [off, setOff] = useState<string | null>(null)
+  const [ask, setAsk] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const active = c.state === 'active'
+  const now = useNow(1000, !!dh?.window)
+  useEffect(() => {
+    if (!active) return
+    let live = true
+    api.campaigns.doubleHour(c.id, 'read').then((d) => live && setDh(d), (e) => live && setOff(e instanceof UnavailableError ? errorText(e) : 'לא הצלחנו לטעון את מצב שעת הכפל.'))
+    return () => { live = false }
+  }, [c.id, active])
+  if (!active) return null
+  const st = windowState(dh?.window, now)
+  const act = async (op: 'start' | 'stop') => {
+    setBusy(true)
+    try {
+      const d = await api.campaigns.doubleHour(c.id, op); setDh(d); setAsk(false); snap.reload()
+      toast(op === 'start' ? 'שעת הכפל התחילה. המשתתפים יראו אותה בדף בעוד כמה דקות' : 'שעת הכפל נעצרה', 'info')
+    } catch (e) { toast(errorText(e), e instanceof RejectedError ? 'info' : 'err') } finally { setBusy(false) }
+  }
+  const leftN = dh ? Math.max(0, dh.max - dh.used) : 0
+  return (
+    <section className="ui-card ov__dh">
+      <div className="ui-card__head"><h2 className="ui-card__title"><Zap size={18} /> שעת כפל</h2>{st === 'on' && <Badge tone="sun">פעילה</Badge>}</div>
+      {off ? <p className="ui-card__sub">{off}</p> : !dh ? <Skel h={44} /> : st === 'on' && dh.window ? (
+        <div className="ov__dhrow">
+          <p>כל משימה שמדווחת עכשיו שווה פי 2. נגמרת ב־<b className="num">{clock(dh.window.endsAt)}</b>, עוד <b className="num" dir="ltr">{left(Date.parse(dh.window.endsAt) - now)}</b>.</p>
+          <Btn size="sm" variant="ghost" busy={busy} onClick={() => act('stop')}>לעצור עכשיו</Btn>
+        </div>
+      ) : st === 'soon' && dh.window ? (
+        <p className="ui-card__sub">שעת כפל מתוכננת ל־<b className="num">{clock(dh.window.startsAt)}</b>.</p>
+      ) : (
+        <div className="ov__dhrow">
+          <p>מפעילים לשעה אחת מעכשיו: כל משימה שתדווח בה שווה פי 2 כשהיא מאושרת. {leftN > 0 ? <>אפשר עוד <b className="num">{leftN}</b> פעמים בקמפיין.</> : 'נוצלו כל הפעמים בקמפיין הזה.'}</p>
+          <Btn size="sm" variant="dark" disabled={leftN === 0} onClick={() => setAsk(true)}><Zap /> להפעיל</Btn>
+        </div>
+      )}
+      <Modal open={ask} onClose={() => setAsk(false)} title="להפעיל שעת כפל עכשיו?" sub={<>מעכשיו ועד <b className="num">{clock(new Date(Date.now() + 36e5).toISOString())}</b>, כל משימה שתדווח תהיה שווה פי 2 כשתאושר. אפשר לעצור באמצע, ודיווחים שכבר נשלחו בשעה הזאת נשארים כפולים.</>}
+        foot={<><Btn variant="ghost" onClick={() => setAsk(false)}>לא עכשיו</Btn><Btn variant="dark" busy={busy} onClick={() => act('start')}><Zap /> להפעיל</Btn></>} width={440} />
     </section>
   )
 }

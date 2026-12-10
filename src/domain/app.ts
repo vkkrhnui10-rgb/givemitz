@@ -66,6 +66,10 @@ export interface Campaign {
   levels?: Level[]
   /** owner opted in to appear in Google search (default off; live backend support pending, see docs/R44) */
   searchable?: boolean
+  /** "שעת כפל": the open or next double-hour window from the public snapshot (R49). Reports SENT inside it count x2 once approved. */
+  doubleHour?: { startsAt: string; endsAt: string } | null
+  /** organizer lets participants set a private personal goal (default on). undefined on live = the server has no switch yet (R48), so the switch stays locked */
+  personalGoal?: boolean
   rules?: string
   /** what the winners get; shown on the public page when the 'prizes' feature is on */
   prizes?: { title: string; desc: string }[]

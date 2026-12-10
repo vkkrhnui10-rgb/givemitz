@@ -24,6 +24,9 @@ const REJECTED: Record<string, string> = {
   REPORT_UNCONFIRMED: 'יש דיווח של פרופיל אחר שעוד לא ברור אם נקלט. לחצו "נסו שוב", ואז אפשר להמשיך.',
   IMAGE_TOO_LARGE: 'התמונה גדולה מדי גם אחרי כיווץ. נסו תמונה קטנה יותר.',
   INVALID_IMAGE: 'לא הצלחנו לקרוא את התמונה. נסו קובץ JPG, PNG או WEBP.',
+  INVALID_GOAL: 'היעד צריך להיות מספר שלם של נקודות, לפחות 1.',
+  DOUBLE_HOUR_NOT_NOW: 'אי אפשר להפעיל שעת כפל עכשיו: יש כבר שעה פתוחה, הקמפיין לא פעיל, נשארו פחות מ־5 דקות, או שנוצלו כל 5 הפעמים.',
+  PERSONAL_GOAL_OFF: 'המארגנים כיבו את היעד האישי בקמפיין הזה.',
 }
 const UNAVAILABLE: Record<string, string> = {
   CHECKOUT_NOT_ACCEPTED: 'התשלום המקוון עוד לא פתוח. אפשר להתחיל במסלול החינמי, או לפנות אלינו לשדרוג.',
@@ -36,6 +39,8 @@ const UNAVAILABLE: Record<string, string> = {
   DEMO_TEAM: 'בקמפיין לדוגמה אי אפשר להצטרף לצוות. בקמפיין אמיתי זה עובד מהקישור שקיבלתם.',
   RESULTS_NOT_ACCEPTED: 'אישור התוצאות עוד לא פתוח בשרת הזה.',
   MEDIA_NOT_ACCEPTED: 'העלאת תמונות לקמפיין אמיתי עוד לא פתוחה. השאר נשמר כרגיל.',
+  DOUBLE_HOUR_NOT_CONNECTED: 'שעת כפל עוד לא פתוחה בשרת הזה.',
+  PERSONAL_GOAL_NOT_CONNECTED: 'שמירת היעד האישי עוד לא פתוחה בשרת הזה.',
   STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',
 }
 

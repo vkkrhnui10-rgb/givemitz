@@ -14,8 +14,8 @@ import { slugify } from '../../../lib/slug'
 import { fmtDate, useDash } from '../ctx'
 import { TeamPanel } from '../parts/TeamPanel'
 
-type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable' | 'levels'>
-const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, levels: c.levels })
+type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable' | 'levels' | 'personalGoal'>
+const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, levels: c.levels, personalGoal: c.personalGoal })
 const TPL: TemplateId[] = TEMPLATES
 
 export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
@@ -138,6 +138,7 @@ function Rules({ d, set }: P) {
           <Field label="כמה">{(id) => <input id={id} className="ui-input num" type="number" min={1} value={d.goal!.target} onChange={(e) => set({ goal: { ...d.goal!, target: Math.max(1, Number(e.target.value)) } })} />}</Field>
         </div>
       )}
+      {d.goal && <PersonalGoalSwitch d={d} set={set} />}
       <div className="ui-field"><span className="ui-field__label">תחרות</span>
         <Seg<Competition> label="סוג תחרות" value={d.competition} onChange={(v) => set({ competition: v })} items={[{ id: 'none', label: 'בלי תחרות' }, { id: 'group', label: 'בין קבוצות' }, { id: 'personal', label: 'אישית' }, { id: 'both', label: 'שתיהן' }]} />
       </div>
@@ -197,6 +198,19 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; o
         <input className="ui-input" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="שם הקמפיין לאישור" />
         {end === 'cancelled' && <p style={{ marginTop: 10 }}><Badge tone="coral">פעולה שאי אפשר לבטל</Badge></p>}
       </Modal>
+    </div>
+  )
+}
+
+/** R48: participants may set a private personal goal (only they see it). Locked on live until the server reports the switch. */
+function PersonalGoalSwitch({ d, set }: P) {
+  const { c } = useDash()
+  const locked = !c.demo && typeof c.personalGoal !== 'boolean'
+  const on = d.personalGoal !== false
+  return (
+    <div className="st2__row">
+      <div><b>יעד אישי למשתתפים</b><small>{locked ? 'מחכה לעדכון שרת, בינתיים היעד נשמר רק במכשיר של המשתתף' : on ? 'כל משתתף יכול לקבוע לעצמו יעד. רק הוא רואה אותו' : 'כבוי: המשתתפים לא יראו את היעד האישי'}</small></div>
+      <Toggle checked={on} disabled={locked} onChange={(v) => set({ personalGoal: v })} label="יעד אישי למשתתפים" />
     </div>
   )
 }

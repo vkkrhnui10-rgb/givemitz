@@ -34,6 +34,8 @@ export interface GiveMitzApi {
     create(input: CampaignInput): Promise<Campaign>
     update(id: string, patch: Partial<Campaign>): Promise<Campaign>
     setState(id: string, state: CampaignState): Promise<Campaign>
+    /** "שעת כפל" (R49): read, start now for one hour, or stop early. Live: refused as unavailable until the server has it. */
+    doubleHour(id: string, op: 'read' | 'start' | 'stop'): Promise<DoubleHour>
   }
   snapshot(campaignId: string): Promise<Snapshot>
   /** Subscribe to the public page of a campaign. Returns unsubscribe; call it on unmount. */
@@ -52,6 +54,10 @@ export interface GiveMitzApi {
     restore(campaignId: string, code: string): Promise<Profile | null>
     register(campaignId: string, p: Profile, opts?: EnrollOptions): Promise<Profile>
     assign(campaignId: string, profileId: string, groupId: string): Promise<void>
+    /** The profile's private personal goal. Live: kept on the server (R48), never shown to the organizer or on public pages.
+     *  `server: false` means this server cannot store it yet, and the goal stays in this browser only. */
+    goal(campaignId: string, profileId: string): Promise<{ server: boolean; enabled: boolean; goal: number | null }>
+    setGoal(campaignId: string, profileId: string, goal: number | null): Promise<number | null>
   }
   features: {
     list(campaignId: string): Promise<FeatureState[]>
@@ -104,6 +110,9 @@ export interface GiveMitzApi {
     checkout(campaignId: string, plan: PlanId, outcome?: 'success' | 'failed'): Promise<CheckoutResult>
   }
 }
+
+/** A double-hour state from the server. `window` is the open or the next window; at most `max` windows per campaign. */
+export interface DoubleHour { active: boolean; window: { startsAt: string; endsAt: string } | null; used: number; max: number }
 
 export class NetworkError extends Error { constructor() { super('network') } }
 export class ForbiddenError extends Error { constructor() { super('forbidden') } }

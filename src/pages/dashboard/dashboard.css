@@ -394,3 +394,7 @@
 /* the page is rendered at a real phone width (390) and scaled down to fit the frame */
 .st2__phone iframe { position: absolute; left: 8px; top: 8px; width: 390px; height: 802px; border: 0; border-radius: 26px; background: #fff; transform: scale(.728); transform-origin: 0 0; }
 .st2__pvn { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+/* R49 double hour */
+.ov__dhrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.ov__dhrow p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--tx2, inherit); }
+@media (max-width: 520px) { .ov__dhrow { flex-direction: column; align-items: stretch; } }

@@ -271,6 +271,14 @@
     {
       "path": "unified/supabase/candidates/r47_queue_index_candidate.sql",
       "sha256": "16b7afcc5164d0f122c8d7237103b56743076a958f5c5579c0ec0c1db79bd8db"
+    },
+    {
+      "path": "unified/supabase/candidates/r48_personal_goal_candidate.sql",
+      "sha256": "ad0fc3a72c97855b47eea529ccf768eb3aa1451aa78b3474c8c42996d2a32a07"
+    },
+    {
+      "path": "unified/supabase/candidates/r49_double_hour_candidate.sql",
+      "sha256": "65b355ca14f50d59085c1f457be49b18b95a77cbe1aa3f8068fc6982417e5332"
     }
   ],
   "operator_review_only": [

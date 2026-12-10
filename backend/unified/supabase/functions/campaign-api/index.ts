@@ -458,6 +458,19 @@ Deno.serve(async req=>{
       if(error)throw error;
       return respond({progress:data},200,origin);
     }
+    if(b.action==='participant-set-goal'){
+      // R48: the participant's private personal goal. Needs candidates/r48_personal_goal_candidate.sql; the database validates again.
+      const run=uuid(b.run_id),profile=uuid(b.profile_id);
+      const token=typeof b.device_token==='string'?b.device_token:'';
+      const goal=b.goal;
+      if(!run||!profile||!/^[0-9a-f]{64}$/i.test(token)||!(goal===null||(Number.isSafeInteger(goal)&&goal>=1&&goal<=1_000_000)))
+        return respond({error:'Invalid goal'},400,origin);
+      const {data,error}=await api.rpc('gm_set_personal_goal',{p_run:run,p_profile:profile,p_credential_hash:await tokenHash(token),p_target:goal});
+      if(error){const code=(error as {code?:string}).code;if(code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);if(code==='22023')return respond({error:'Invalid goal'},400,origin);
+        if(code==='42501')return respond({error:'Unauthorized profile'},403,origin);if(code==='23514')return respond({error:'Personal goal is off'},409,origin);throw error;}
+      if(!data||!(data.goal===null||Number.isSafeInteger(data.goal))||typeof data.changed!=='boolean')throw new Error('Invalid goal acknowledgment');
+      return respond({goal:data.goal,changed:data.changed},200,origin);
+    }
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
     if(b.action==='admin-list-participants'){
@@ -566,6 +579,29 @@ Deno.serve(async req=>{
       if(error){const code=(error as {code?:string}).code;if(code==='22023')return respond({error:'Invalid levels'},400,origin);if(code==='42501')return respond({error:'Levels are not available for this campaign'},403,origin);throw error;}
       if(!data||data.campaign_id!==campaign.toLowerCase()||!Array.isArray(data.levels))throw new Error('Invalid levels acknowledgment');
       return respond({levels:data.levels,changed:data.changed===true},200,origin);
+    }
+    if(b.action==='admin-set-personal-goal'){
+      // R48: organizer switch for the private personal goal. Needs candidates/r48_personal_goal_candidate.sql; fails closed without it.
+      const campaign=uuid(b.campaign_id);
+      if(!campaign||typeof b.on!=='boolean')return respond({error:'Invalid campaign request'},400,origin);
+      const {data,error}=await api.rpc('gm_set_campaign_personal_goal',{p_owner:user.id,p_campaign:campaign,p_on:b.on});
+      if(error){const code=(error as {code?:string}).code;if(code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);if(code==='42501')return respond({error:'Personal goal switch is not available for this campaign'},403,origin);throw error;}
+      if(!data||data.campaign_id!==campaign.toLowerCase()||typeof data.personal_goal_enabled!=='boolean')throw new Error('Invalid personal goal acknowledgment');
+      return respond({personal_goal_enabled:data.personal_goal_enabled,changed:data.changed===true},200,origin);
+    }
+    if(b.action==='admin-double-hour'){
+      // R49: "שעת כפל". Needs candidates/r49_double_hour_candidate.sql (on R33's bonus windows); fails closed without it.
+      const campaign=uuid(b.campaign_id),op=b.op;
+      if(!campaign||!['read','start','stop'].includes(op as string))return respond({error:'Invalid campaign request'},400,origin);
+      const {data,error}=await api.rpc('gm_r49_double_hour',{p_actor:user.id,p_campaign:campaign,p_action:op});
+      if(error){const code=(error as {code?:string}).code;if(code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);if(code==='42501')return respond({error:'Double hour is not available for this campaign'},403,origin);
+        if(code==='23505'||code==='23514')return respond({code:'CONFLICT',error:'Double hour cannot start now'},409,origin);throw error;}
+      const iso=(x:unknown)=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(x);
+      const w=data?.window;
+      if(!data||data.campaign_id!==campaign.toLowerCase()||typeof data.active!=='boolean'||typeof data.changed!=='boolean'||
+         !Number.isSafeInteger(data.used)||!Number.isSafeInteger(data.max)||!(w===null||(w&&iso(w.starts_at)&&iso(w.ends_at))))
+        throw new Error('Invalid double hour acknowledgment');
+      return respond({double_hour:{active:data.active,window:w?{starts_at:w.starts_at,ends_at:w.ends_at}:null,used:data.used,max:data.max,multiplier:2,changed:data.changed}},200,origin);
     }
     if(b.action==='admin-set-search'){
       // R44: owner opt-in for appearing in Google. Needs candidates/r44_campaign_search_candidate.sql; fails closed without it.

@@ -15,7 +15,8 @@ import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, S
 import { ROLE_PERMS } from '../../domain/team'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 import * as creds from './credentials'
-import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
+import { validGoal } from '../../lib/goal'
+import { campaignFromAdmin, canonical, doubleHourFrom, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -243,6 +244,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const story: Partial<Pick<Campaign, 'rules' | 'announcement' | 'prizes'>> = {}
         const unsupported: string[] = []
         let searchOn: boolean | undefined
+        let personalGoalOn: boolean | undefined
         let levelsSet: unknown[] | undefined
         const same = (k: string, v: unknown) => JSON.stringify(v ?? null) === JSON.stringify((c as unknown as Record<string, unknown>)[k] ?? null)
         for (const [k, v] of Object.entries(patch)) {
@@ -254,6 +256,13 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if (k === 'levels') {
             if (same(k, v)) continue
             if (Array.isArray(c.levels)) levelsSet = (v as Level[]).length ? normalizeLevels(v as Level[]) : []
+            else unsupported.push(k)
+            continue
+          }
+          if (k === 'personalGoal') {
+            if (same(k, v)) continue
+            // R48: only writable once the server reports the switch; otherwise refuse before any write.
+            if (typeof c.personalGoal === 'boolean') personalGoalOn = !!v
             else unsupported.push(k)
             continue
           }
@@ -295,6 +304,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if ('rules' in story) await sc.api.campaign('admin-set-modules', { overrides: { campaign_rules: !!(story.rules ?? '').trim() } })
         }
         if (searchOn !== undefined) await sc.api.campaign('admin-set-search', { on: searchOn })
+        if (personalGoalOn !== undefined) await sc.api.campaign('admin-set-personal-goal', { on: personalGoalOn })
         if (levelsSet !== undefined) await sc.api.campaign('admin-set-levels', { levels: levelsSet.length ? levelsSet : null })
         if (patch.slug && patch.slug !== c.slug) {
           try { await sc.api.campaign('admin-set-slug', { slug: patch.slug }) } catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError ? new RejectedError(m.code) : m }
@@ -325,6 +335,22 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         } else if (state === 'cancelled') await sc.api.campaign('cancel-public-campaign')
         else throw new UnavailableError('STATE_CHANGE_NOT_SUPPORTED')
         return loadOwner(id)
+      }),
+      // R49: "שעת כפל". Until the server has it (old Edge: unsupported action; new Edge without SQL: MODULE_LOCKED) it is unavailable.
+      doubleHour: (id, op) => run(op === 'read' ? 'read' : 'write', async () => {
+        needUuid(id)
+        let res
+        try { res = await (await scopeFor(id)).api.campaign('admin-double-hour', { op }) }
+        catch (e) {
+          const m = mapError(e, op === 'read' ? 'read' : 'write')
+          if (m instanceof RejectedError && (m.code === 'MODULE_LOCKED' || m.code === 'INVALID_INPUT')) throw new UnavailableError('DOUBLE_HOUR_NOT_CONNECTED')
+          if (m instanceof RejectedError && m.code === 'CONFLICT') throw new RejectedError('DOUBLE_HOUR_NOT_NOW')
+          throw m
+        }
+        const d = res?.double_hour
+        const w = d?.window === null ? null : doubleHourFrom(d?.window)
+        if (!d || typeof d.active !== 'boolean' || w === undefined || !Number.isSafeInteger(d.used) || !Number.isSafeInteger(d.max)) throw new UnavailableError('DOUBLE_HOUR_NOT_CONNECTED')
+        return { active: d.active, window: w, used: d.used, max: d.max }
       }),
     },
 
@@ -478,6 +504,29 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return { id: d.profile_id.toLowerCase(), name: String(d.alias ?? ''), groupId: d.group_id ?? existing?.groupId, color, restoreCode: d.recovery_key }
       },
       assign: (campaignId, profileId, groupId) => run('write', async () => { await (await scopeFor(campaignId)).api.campaign('admin-assign-group', { profile_id: profileId, group_id: groupId || null }) }),
+      // R48: private personal goal on the server. Until the server reports goal_enabled, the goal stays in this browser.
+      async goal(campaignId, profileId) {
+        const p = creds.findProfile(campaignId, profileId, local)
+        if (!p) throw new ForbiddenError()
+        let res
+        try { res = await transport({ action: 'participant-progress', run_id: p.runId, profile_id: p.profileId, device_token: p.deviceToken }) } catch { throw new NetworkError() }
+        if (res.status === 403) throw new ForbiddenError()
+        const g = res.status === 200 ? res.data?.progress : undefined
+        if (!g || typeof g.goal_enabled !== 'boolean') return { server: false, enabled: true, goal: null }
+        return { server: true, enabled: g.goal_enabled, goal: validGoal(g.goal) ? g.goal : null }
+      },
+      async setGoal(campaignId, profileId, goal) {
+        if (goal !== null && !validGoal(goal)) throw new RejectedError('INVALID_GOAL')
+        const p = creds.findProfile(campaignId, profileId, local)
+        if (!p) throw new ForbiddenError()
+        let res
+        try { res = await transport({ action: 'participant-set-goal', run_id: p.runId, profile_id: p.profileId, device_token: p.deviceToken, goal }) } catch { throw new NetworkError() }
+        if (res.status === 409) throw res.data?.code === 'MODULE_LOCKED' ? new UnavailableError('PERSONAL_GOAL_NOT_CONNECTED') : new RejectedError('PERSONAL_GOAL_OFF')
+        if (res.status === 403) throw new ForbiddenError()
+        if (res.status === 400) throw new RejectedError('INVALID_GOAL')
+        if (res.status !== 200 || !(res.data?.goal === null || validGoal(res.data?.goal))) throw new UnavailableError('PERSONAL_GOAL_NOT_CONNECTED')
+        return res.data.goal
+      },
     },
 
     features: {

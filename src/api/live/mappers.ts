@@ -86,6 +86,8 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     searchable: typeof (rec as Record<string, unknown>).search_indexable === 'boolean' ? (rec as Record<string, unknown>).search_indexable as boolean : undefined,
     // Owner-defined ranks: present only once the server stores them; undefined keeps the editor locked.
     // [] = the server supports ranks and the campaign uses the defaults.
+    // R48: the organizer switch for the private personal goal; undefined keeps the switch locked.
+    personalGoal: typeof (rec as Record<string, unknown>).personal_goal_enabled === 'boolean' ? (rec as Record<string, unknown>).personal_goal_enabled as boolean : undefined,
     levels: Array.isArray((rec as Record<string, unknown>).levels) ? (((rec as Record<string, unknown>).levels as Level[]).length ? normalizeLevels((rec as Record<string, unknown>).levels as Level[]) : []) : undefined,
     coverUrl: str(rec.cover_url) || undefined,
     logoUrl: str(rec.logo_url) || undefined,
@@ -119,6 +121,15 @@ export function storyPatch(patch: Partial<Pick<Campaign, 'rules' | 'announcement
   }
   if ('prizes' in patch) out.prizes = (patch.prizes ?? []).filter((p) => p.title.trim()).slice(0, 8).map((p) => ({ title: p.title.trim().slice(0, 90), description: (p.desc ?? '').trim().slice(0, 260) }))
   return out
+}
+
+const ISO_MS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
+/** R49 window: exactly {starts_at, ends_at} as canonical UTC strings, otherwise nothing (never a guessed window). */
+export function doubleHourFrom(w: unknown): Campaign['doubleHour'] {
+  if (w === null) return null
+  const x = w as J | undefined
+  if (!x || typeof x !== 'object' || !ISO_MS.test(String(x.starts_at)) || !ISO_MS.test(String(x.ends_at)) || Date.parse(String(x.ends_at)) <= Date.parse(String(x.starts_at))) return undefined
+  return { startsAt: String(x.starts_at), endsAt: String(x.ends_at) }
 }
 
 /** Server modules → product features. Features with no server module stay off and are shown as unavailable. */
@@ -155,6 +166,8 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
   const campaign: Campaign = {
     id: str(c.id), slug: str(d.slug), name: str(c.name), orgKind: (ORGS as string[]).includes(str(c.org_kind)) ? (c.org_kind as OrgKind) : 'other',
     levels: Array.isArray(c.levels) && (c.levels as Level[]).length ? normalizeLevels(c.levels as Level[]) : undefined,
+    personalGoal: typeof c.personal_goal_enabled === 'boolean' ? c.personal_goal_enabled : undefined,
+    doubleHour: doubleHourFrom(c.double_hour),
     template: templateFromServer(c.theme_key), description: str(c.description), taskKinds: [...new Set(tasks.map((t) => t.kind))], tasks,
     goal: typeof c.goal === 'number' && mods.goal_progress === true ? { label: str(c.goal_unit) || 'מעשים טובים', target: c.goal } : undefined,
     groups: groupsFrom(rawGroups), competition: competitionFrom(mods, rawGroups.length), startsAt: start, durationHours: hours,
