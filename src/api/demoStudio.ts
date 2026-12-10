@@ -9,6 +9,7 @@ import { NetworkError, RejectedError, type StudioApi } from './contracts'
 const wait = (ms = 220 + Math.random() * 260) => new Promise((r) => setTimeout(r, ms))
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine)
 const key = (cid: string) => `givemitz:demo:studio:${cid}`
+const bkey = (cid: string) => `givemitz:demo:studio-brand:${cid}`
 type Row = StudioDocMeta & { document: FlyerDoc }
 const read = (cid: string): Row[] => { try { return JSON.parse(localStorage.getItem(key(cid)) ?? '[]') } catch { return [] } }
 const write = (cid: string, rows: Row[]) => {
@@ -89,6 +90,19 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       if (!cur || cur.version !== version) throw new RejectedError('LIMIT_OR_CONFLICT')
       write(cid, rows.filter((x) => x.id !== id))
     },
-    async brand() { return { brand: null, version: 0, canEdit: true } },
+    async brand(cid) {
+      await wait(120)
+      try { const s = JSON.parse(localStorage.getItem(bkey(cid)) ?? 'null'); if (s && Number.isInteger(s.version)) return { brand: s.brand, version: s.version, canEdit: true } } catch { /* ignore */ }
+      return { brand: null, version: 0, canEdit: true }
+    },
+    async saveBrand(cid, brand, version) {
+      await wait()
+      if (!online()) throw new NetworkError()
+      const cur = await this.brand(cid)
+      if (cur.version !== version) throw new RejectedError('LIMIT_OR_CONFLICT')
+      const next = { brand: structuredClone(brand), version: version + 1 }
+      try { localStorage.setItem(bkey(cid), JSON.stringify(next)) } catch { throw new RejectedError('STUDIO_DEMO_STORAGE_FULL') }
+      return { ...next, canEdit: true }
+    },
   }
 }

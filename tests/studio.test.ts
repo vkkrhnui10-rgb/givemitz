@@ -11,6 +11,8 @@ import { RejectedError, UnavailableError, UncertainError } from '../src/api/cont
 import { errorText } from '../src/lib/errors'
 import type { Campaign, Snapshot } from '../src/domain/app'
 import type { FlyerDoc } from '../src/domain/studio'
+import { LAYOUTS, layoutOf, suggestTemplates, templateDoc } from '../src/pages/dashboard/studio/layouts'
+import { LOOKS } from '../src/pages/dashboard/studio/render'
 
 const URL_ = 'https://abcdefghijklmnop.supabase.co/'
 const KEY = 'sb_publishable_test_key_123'
@@ -77,6 +79,18 @@ describe('live studio', () => {
     answer = { id: DOC, name: 'הישג', version: 5 }
     await expect(h.api.studio.save(CAMPAIGN, { id: DOC, version: 1, name: 'הישג', document: doc() })).rejects.toBeInstanceOf(UncertainError)
   })
+  it('saves the campaign template to the brand kit and trusts only the exact receipt', async () => {
+    let answer: Record<string, unknown> = { brand: null, version: 4, can_edit: true }
+    const h = harness({ 'brand-save': (b) => json({ ...answer, brand: b.brand }) })
+    const brand = { schema: 1 as const, theme: 'night' as const, palette: { bg: '#101a3d', accent: '#ffc933' }, fontId: null, numberFontId: null, logo: null, background: null }
+    const r = await h.api.studio.saveBrand(CAMPAIGN, brand, 3)
+    expect(r).toMatchObject({ version: 4, canEdit: true, brand: { theme: 'night' } })
+    expect(h.calls[0].body).toMatchObject({ action: 'brand-save', campaign_id: CAMPAIGN, version: 3, brand: { theme: 'night' } })
+    answer = { brand: null, version: 9, can_edit: true }
+    await expect(h.api.studio.saveBrand(CAMPAIGN, brand, 3)).rejects.toBeInstanceOf(UncertainError)
+    await expect(h.api.studio.saveBrand(CAMPAIGN, { ...brand, palette: { bg: 'red', accent: '#fff' } }, 3)).rejects.toBeInstanceOf(RejectedError)
+    expect(h.calls.length).toBe(2)
+  })
   it('a version conflict is a refusal with its own Hebrew text, not a success', async () => {
     const h = harness({ save: () => json({ code: 'LIMIT_OR_CONFLICT', error: 'x' }, 409) })
     const e = await h.api.studio.save(CAMPAIGN, { id: DOC, version: 1, name: 'a', document: doc() }).catch((x) => x)
@@ -120,5 +134,27 @@ describe('demo studio', () => {
   it('offers goal only when the campaign has one and computes it from the marked demo numbers', async () => {
     expect((await s.options('demo')).flyer).toContain('goal')
     expect((await s.draft('demo', 'goal')).metrics[0].value).toBe('30%')
+  })
+})
+
+describe('templates', () => {
+  it('every look on every layout in every size is a document the server accepts', () => {
+    for (const format of ['square', 'portrait', 'story'] as const) {
+      const d = makeDocument(DRAFT, { theme: 'youth', format })
+      for (const look of Object.keys(LOOKS) as (keyof typeof LOOKS)[]) for (const layout of LAYOUTS) {
+        const t = templateDoc(d, { look, layout })
+        expect(() => validateDocument(t)).not.toThrow()
+        expect(t.theme).toBe(look)
+        expect(layoutOf(t)).toBe(layout)
+        expect(t.content).toEqual(d.content)
+      }
+    }
+  })
+  it('suggestions follow the words of the request, and always give four choices', () => {
+    const lux = suggestTemplates('משהו יוקרתי עם המספר בגדול', 'youth')
+    expect(lux).toHaveLength(4)
+    expect(lux[0]).toEqual({ look: 'premium', layout: 'hero' })
+    expect(new Set(suggestTemplates('', 'night').map((t) => t.look)).size).toBe(4)
+    expect(suggestTemplates('', 'night')[0].look).toBe('night')
   })
 })

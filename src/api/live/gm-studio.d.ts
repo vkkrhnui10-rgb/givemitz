@@ -30,6 +30,7 @@ declare module 'gm/studio/editor-render.mjs' {
 declare module 'gm/studio/brand-model.mjs' {
   import type { FlyerDoc } from '../../domain/studio'
   export function applyBrand(d: FlyerDoc, brand: unknown, o?: { resetLayout?: boolean }): FlyerDoc
+  export function validateBrand(b: unknown): any
   export function validateBrandState(s: unknown): { version: number; can_edit: boolean; brand: any }
   export function textColor(bg: string): string
   export function contrast(a: string, b: string): number

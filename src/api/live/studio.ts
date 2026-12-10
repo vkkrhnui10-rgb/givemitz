@@ -5,7 +5,7 @@
  */
 import type { AccountScope, CampaignScope } from 'gm/integration/product-runtime.mjs'
 import { validateDocument } from 'gm/studio/editor-model.mjs'
-import { validateBrandState } from 'gm/studio/brand-model.mjs'
+import { validateBrand, validateBrandState } from 'gm/studio/brand-model.mjs'
 import type { StudioApi } from '../contracts'
 import { RejectedError, UncertainError, UnavailableError } from '../contracts'
 import { FLYER_TYPES, MESSAGE_TYPES, type FlyerDraft, type FlyerType, type MessageType, type StudioDocMeta } from '../../domain/studio'
@@ -95,6 +95,14 @@ export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Pro
     }),
     brand: (campaignId) => run('read', async () => {
       const s = validateBrandState(await editor(campaignId, 'brand-get'))
+      return { brand: s.brand, version: s.version, canEdit: s.can_edit }
+    }),
+    saveBrand: (campaignId, brand, version) => run('write', async () => {
+      let b: unknown
+      try { b = validateBrand(brand) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
+      const s = validateBrandState(await editor(campaignId, 'brand-save', { version, brand: b }))
+      // Only a receipt for exactly this write counts as saved.
+      if (s.version !== version + 1) throw new UncertainError('SAVE_UNCONFIRMED')
       return { brand: s.brand, version: s.version, canEdit: s.can_edit }
     }),
   }

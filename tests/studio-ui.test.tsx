@@ -10,9 +10,10 @@ import { ToastProvider } from '../src/components/ui/kit'
 const tick = (ms = 700) => act(() => new Promise((r) => setTimeout(r, ms)))
 
 describe('studio tab', () => {
-  it('renders, creates a flyer in the editor and saves it', async () => {
+  it('shows a ready flyer, edits it full screen, pins the campaign template and saves', async () => {
     ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    HTMLCanvasElement.prototype.getContext = (() => null) as never
     await api.auth.signInWithGoogle()
     const c = (await api.campaigns.get('demo'))!
     const async = <T,>(data: T) => ({ data, loading: false, error: null, reload: () => {}, set: () => {} }) as any
@@ -22,17 +23,34 @@ describe('studio tab', () => {
     await act(async () => { root.render(<ToastProvider><Ctx.Provider value={ctx}><StudioTab /></Ctx.Provider></ToastProvider>) })
     await tick(1500)
     expect(el.textContent).toContain('העיצובים שלי')
-    const quick = el.querySelector<HTMLButtonElement>('.sd-quick__row .ui-opt')!
-    expect(quick).toBeTruthy()
-    await act(async () => { quick.click() })
-    await tick(1500)
-    expect(el.querySelector('.sd-ed')).toBeTruthy()
-    expect(el.textContent).toContain('מספרים מהשרת')
-    const saveBtn = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('שמירה'))!
-    await act(async () => { saveBtn.click() })
+    // a ready flyer waits without asking anything
+    expect(el.textContent).toContain('הפלייר שלכם מוכן')
+    const btn = (root: ParentNode, text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(text) || b.getAttribute('aria-label') === text)!
+    const edit = btn(el.querySelector('.sd-auto__acts')!, 'עריכה')
+    for (let i = 0; i < 20 && edit.disabled; i++) await tick(250)
+    expect(edit.disabled).toBe(false)
+    await act(async () => { edit.click() })
     await tick(1200)
-    expect(el.textContent).toContain('נשמר')
+    const cv = el.querySelector('.cv')!
+    expect(cv).toBeTruthy()
+    // tools: text shows the server numbers; templates and the AI designer give choices
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'טקסט').click() }); await tick(200)
+    expect(cv.textContent).toContain('מספרים מהשרת')
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'תבניות').click() }); await tick(200)
+    expect(cv.querySelectorAll('.cv-tpl').length).toBe(12)
+    await act(async () => { cv.querySelectorAll<HTMLButtonElement>('.cv-tpl')[3].click() }); await tick(100)
+    await act(async () => { btn(cv, 'לקבוע לקמפיין').click() }); await tick(900)
+    expect((await api.studio.brand('demo')).version).toBe(1)
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'מעצב AI').click() }); await tick(200)
+    await act(async () => { btn(cv, 'יוקרתי ומכובד').click() }); await tick(200)
+    expect(cv.querySelectorAll('.cv-tpl').length).toBe(4)
+    expect(cv.textContent).toContain('בלי עלות')
+    await act(async () => { cv.querySelector<HTMLButtonElement>('.cv__save')!.click() })
+    await tick(1200)
+    expect(cv.querySelector('.cv__name')?.textContent).toContain('נשמר')
     expect((await api.studio.list('demo')).length).toBe(1)
+    await act(async () => { btn(cv, 'יציאה מהעורך').click() }); await tick(1500)
+    expect(el.querySelector('.cv')).toBeFalsy()
     // message and certificate panels render too
     const tabs = el.querySelectorAll<HTMLButtonElement>('[role="tab"]')
     await act(async () => { tabs[1].click() }); await tick(1500)
