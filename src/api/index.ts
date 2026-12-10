@@ -99,6 +99,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       save: async (cid, v) => (await pick(cid)).studio.save(cid, v),
       remove: async (cid, id, v) => (await pick(cid)).studio.remove(cid, id, v),
       brand: async (cid) => (await pick(cid)).studio.brand(cid),
+      saveBrand: async (cid, b, v) => (await pick(cid)).studio.saveBrand(cid, b, v),
     },
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),

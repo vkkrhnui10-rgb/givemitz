@@ -156,8 +156,10 @@ export interface StudioApi {
   /** version 0 creates. A retry with the same id+version+content after an uncertain answer is idempotent. */
   save(campaignId: string, v: { id: string; version: number; name: string; document: FlyerDoc }): Promise<StudioDocMeta>
   remove(campaignId: string, id: string, version: number): Promise<void>
-  /** The campaign's brand kit (read only here). */
+  /** The campaign's brand kit. */
   brand(campaignId: string): Promise<StudioBrand>
+  /** Owner only. `version` is the version read; a stale version is LIMIT_OR_CONFLICT. Holds look and pictures only, never numbers. */
+  saveBrand(campaignId: string, brand: NonNullable<StudioBrand['brand']>, version: number): Promise<StudioBrand>
 }
 
 export class NetworkError extends Error { constructor() { super('network') } }
