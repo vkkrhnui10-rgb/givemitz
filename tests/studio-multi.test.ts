@@ -162,3 +162,13 @@ describe('ready designs', async () => {
     }
   })
 })
+
+describe('words of a request name a moment', async () => {
+  const { readyFor } = await import('../src/pages/dashboard/studio/ready')
+  it('finds Hanukkah, the last day and thanks, and nothing for plain words', () => {
+    expect(readyFor('חנוכה, לילה עם אורות').map((r) => r.id)).toEqual(['hanukkah'])
+    expect(readyFor('יום אחרון למבצע').map((r) => r.id)).toEqual(['lastday'])
+    expect(readyFor('תודה לכל המשתתפים').map((r) => r.id)).toEqual(['thanks'])
+    expect(readyFor('נקי ופשוט')).toEqual([])
+  })
+})

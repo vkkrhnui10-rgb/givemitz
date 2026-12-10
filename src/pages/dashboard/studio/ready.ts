@@ -79,3 +79,14 @@ export function applyReady(d: ProDoc, r: Ready, has: Has): ProDoc {
   const deco = readyLayers(next, r)
   return { ...next, scene: [...next.scene, ...deco] }
 }
+
+/** Ready designs whose moment the words of a request name (for the AI designer's free fallback). */
+const RWORDS: [RegExp, ReadyId][] = [
+  [/פתיח|מתחיל|יוצאים|השקה|לדרך/, 'launch'],
+  [/אחרון|נגמר|סיום|מסתיים|הזדמנות אחרונה/, 'lastday'],
+  [/תודה|הוקרה|מודים/, 'thanks'],
+  [/שיא|רקורד|הישג/, 'record'],
+  [/חנוכה|נר|אורים|סופגני/, 'hanukkah'],
+  [/שבת|שישי|נרות/, 'shabbat'],
+]
+export const readyFor = (prompt: string): Ready[] => RWORDS.filter(([re]) => re.test(prompt)).map(([, id]) => READY.find((r) => r.id === id)!)

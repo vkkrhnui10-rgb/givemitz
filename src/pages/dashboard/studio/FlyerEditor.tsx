@@ -36,7 +36,7 @@ import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyO
 import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
-import { READY, applyReady, type Ready } from './ready'
+import { READY, applyReady, readyFor, type Ready } from './ready'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
 import { fontNote, loadStudioFont } from './fonts'
@@ -659,7 +659,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
       {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
-      {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} />}
+      {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} />}
       {tool === 'text' && (
         <div className="cv-p">
           <div className="cv-addtext">
@@ -1008,11 +1008,15 @@ function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, onReady, p
  * request is matched by its words to the studio's own templates, and the screen says so. Nothing here costs money.
  */
 const AI_DESIGNER_LIVE = false
-const AI_EXAMPLES = ['חגיגי ושמח, המספר בגדול', 'יוקרתי ומכובד', 'נקי ופשוט', 'לילה עם כוכבים', 'כמו כתבה, מיושר לימין']
-function AiPanel({ doc, facts, res, has, campaignLook, onPick }: ThumbArgs & { campaignLook: StudioTheme; onPick: (t: Template) => void }) {
+const AI_EXAMPLES = ['חגיגי ושמח, המספר בגדול', 'יוקרתי ומכובד', 'יום אחרון למבצע', 'חנוכה, לילה עם אורות', 'תודה לכל המשתתפים', 'כמו כתבה, מיושר לימין']
+function AiPanel({ doc, facts, res, has, campaignLook, onPick, onReady }: ThumbArgs & { campaignLook: StudioTheme; onPick: (t: Template) => void; onReady: (r: Ready) => void }) {
   const [q, setQ] = useState('')
   const [out, setOut] = useState<{ t: Template; d: ProDoc }[] | null>(null)
-  const go = (s = q) => setOut(suggestTemplates(s, campaignLook).map((t) => ({ t, d: tplDoc(doc, t, has) })))
+  const [moments, setMoments] = useState<{ r: Ready; d: ProDoc }[]>([])
+  const go = (s = q) => {
+    setOut(suggestTemplates(s, campaignLook).map((t) => ({ t, d: tplDoc(doc, t, has) })))
+    setMoments(readyFor(s).map((r) => ({ r, d: applyReady(doc, r, has) })))
+  }
   return (
     <div className="cv-p">
       <div className="cv-ai">
@@ -1023,6 +1027,16 @@ function AiPanel({ doc, facts, res, has, campaignLook, onPick }: ThumbArgs & { c
         <Btn variant="dark" onClick={() => go()}><WandSparkles /> הצעות לעיצוב</Btn>
       </div>
       {!AI_DESIGNER_LIVE && <p className="cv-hint">מעצב ה-AI עוד לא מחובר, כי הוא שירות בתשלום שמחכה לאישור. בינתיים ההצעות נבחרות לפי המילים שכתבתם מתוך התבניות של GiveMitz, בלי עלות.</p>}
+      {moments.length > 0 && (
+        <div className="cv-tpls">
+          {moments.map(({ r, d }) => (
+            <button key={r.id} type="button" className="cv-tpl" onClick={() => onReady(r)}>
+              <ProThumb doc={d} facts={facts} res={res} width={150} />
+              <span>{r.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {out && (
         <div className="cv-tpls">
           {out.map(({ t, d }, i) => (
