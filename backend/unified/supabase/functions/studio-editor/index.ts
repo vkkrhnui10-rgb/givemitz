@@ -15,7 +15,8 @@ Deno.serve(async req=>{const origin=req.headers.get('origin')||'',headers={'cont
  }
  if(b&&typeof b==='object'&&!Array.isArray(b)&&['history-list','history-get'].includes(b.action)){
   if(!uuid(b.campaign_id)||!uuid(b.id)||(b.action==='history-get'&&(!Number.isSafeInteger(b.version)||b.version<1||b.version>2147483646)))return fail('INVALID_INPUT',400);
-  if(Deno.env.get('GIVEMITZ_R28_STUDIO_HISTORY_ENABLED')!=='true'||Deno.env.get('GIVEMITZ_R4_STUDIO_V2_SAVE_ENABLED')!=='true')return fail('DISABLED',409);
+  // R53: history serves schema-1 and schema-2 documents, so it no longer depends on the schema-2 save flag.
+  if(Deno.env.get('GIVEMITZ_R28_STUDIO_HISTORY_ENABLED')!=='true')return fail('DISABLED',409);
   const result=await api.rpc('gm_r28_studio_history_read',{p_actor:actor,p_campaign:b.campaign_id,p_id:b.id,p_version:b.action==='history-get'?b.version:null});
   if(result.error){const code=result.error.code;return fail(code==='42501'?'FORBIDDEN':code==='23514'?'LIMIT_OR_CONFLICT':['22023','22P02'].includes(code)?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:code==='23514'?409:['22023','22P02'].includes(code)?400:503)}return reply(result.data);
  }
