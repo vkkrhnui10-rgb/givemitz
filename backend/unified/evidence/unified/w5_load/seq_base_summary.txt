@@ -1,0 +1,18 @@
+seed_s=29
+data campaigns=50 profiles=6000 submissions=24000 ledger=24000
+submit c=16 T=20 76498 tx, failed=0, aborted_clients=0, lat_avg_ms=4.186, tps=3822.478842, approvals=0
+queue c=16 T=15 16674 tx, failed=0, aborted_clients=0, lat_avg_ms=14.405, tps=1110.717128, approvals=0
+snapshot c=16 T=15 13118 tx, failed=0, aborted_clients=0, lat_avg_ms=18.313, tps=873.695110, approvals=0
+progress c=16 T=15 122013 tx, failed=0, aborted_clients=0, lat_avg_ms=1.968, tps=8129.763859, approvals=0
+dashboard c=16 T=15 4205 tx, failed=0, aborted_clients=0, lat_avg_ms=57.232, tps=279.564159, approvals=0
+approve_same_campaign c=4 T=5 5 tx, failed=0, aborted_clients=0, lat_avg_ms=5729.246, tps=0.698172, approvals=89
+approve_random c=16 T=10 421 tx, failed=0, aborted_clients=0, lat_avg_ms=1537.759, tps=10.404750, approvals=8244
+approve_distinct_c1 c=1 T=3 4767 tx, failed=0, aborted_clients=0, lat_avg_ms=0.629, tps=1590.023975, approvals=1324
+approve_distinct c=16 T=3 2830 tx, failed=0, aborted_clients=0, lat_avg_ms=17.086, tps=936.457550, approvals=13780
+mixed c=16 T=30 40020 tx, failed=6
+6
+0
+0
+0
+0, aborted_clients=0, lat_avg_ms=12.094, tps=1322.788311, approvals=29968
+data after: submissions=132532 pending=55127 ledger=77405

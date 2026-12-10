@@ -1,0 +1,3 @@
+\set i random(1, 50)
+\set k random(1, 120)
+SELECT public.gm_submit(c, r, m, p, md5(:i||':'||:k)||md5(:k||':'||:i), gen_random_uuid(), 1, '{"quantity":1}') FROM public.zz_load_map WHERE i=:i AND k=:k;
