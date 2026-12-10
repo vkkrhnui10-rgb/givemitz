@@ -195,8 +195,10 @@ export const demoAdapter: GiveMitzApi = {
       await wait(400); const d = load(); const c = d.campaigns.find((x) => x.id === id)!
       const credit = c.entitlement.paidPending
       if (state === 'active' && credit) {
+        // Owner's rule (Dec 10): activating after the 30-day window still works, but the days count from the window's end.
         const p = planById(credit.plan), a = new Date(), hours = p.hours ?? 720
-        c.entitlement = { plan: credit.plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + hours * 36e5).toISOString() }
+        const from = Math.min(a.getTime(), Date.parse(credit.activateBy))
+        c.entitlement = { plan: credit.plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: a.toISOString(), expiresAt: new Date(from + hours * 36e5).toISOString() }
       } else if (state === 'active' && !c.entitlement.activatedAt) {
         const a = new Date(); c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + c.entitlement.hours * 36e5).toISOString() }
       }
