@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 export type Route =
   | { name: 'home' }
   | { name: 'start' }
+  | { name: 'branches' }
   | { name: 'login' }
   | { name: 'campaigns' }
   | { name: 'dashboard'; id?: string; tab?: string; sub?: string }
@@ -22,6 +23,7 @@ export function parse(hash: string): Route {
   switch (a) {
     case '': return { name: 'home' }
     case 'start': return { name: 'start' }
+    case 'branches': return { name: 'branches' }
     case 'login': return { name: 'login' }
     case 'campaigns': return { name: 'campaigns' }
     case 'dashboard': return { name: 'dashboard', id: b || undefined, tab: c || undefined, sub: d || undefined }

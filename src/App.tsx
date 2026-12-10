@@ -7,6 +7,7 @@ import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
 
 // Organiser-only screens load on demand, so a participant opening a campaign link downloads only what it needs.
+const BranchesPage = lazy(() => import('./pages/branches/BranchesPage').then((m) => ({ default: m.BranchesPage })))
 const StartPage = lazy(() => import('./pages/start/StartPage').then((m) => ({ default: m.StartPage })))
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const CampaignsPage = lazy(() => import('./pages/misc/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
@@ -27,6 +28,7 @@ export default function App() {
       {r.name === 'notfound' && <NotFoundPage />}
       <Suspense fallback={<div className="route-wait" aria-busy="true" />}>
         {r.name === 'start' && <StartPage />}
+        {r.name === 'branches' && <BranchesPage />}
         {r.name === 'campaigns' && <CampaignsPage />}
         {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} sub={r.sub} />}
         {r.name === 'team' && <TeamAcceptPage token={r.token} />}
