@@ -155,7 +155,10 @@ function curatedSnapshotV2(data:any,cfg:any,stats:any,flags:Record<string,boolea
       task_kind:['tehillim','torah','good-deed','volunteer','quiz','group','event','custom'].includes(m.task_kind)?m.task_kind:'custom',
       repeat_mode:['once','daily','unlimited'].includes(m.repeat_mode)?m.repeat_mode:'unlimited',
       daily_limit:m.repeat_mode==='daily'&&Number.isInteger(m.daily_limit)&&m.daily_limit>=1&&m.daily_limit<=50?m.daily_limit:null,
-      scheduled_from:base.scheduled_from,is_special:base.is_special,verify_mode:base.verify_mode,field_schema:base.field_schema};
+      scheduled_from:base.scheduled_from,is_special:base.is_special,verify_mode:base.verify_mode,field_schema:base.field_schema,
+      // Owner decision 10.12.2026: the public page may say a task needs a photo. Only the enum is
+      // published (never a key, hash or proof row), and only when the SQL projection reports it.
+      ...(['NONE','OPTIONAL','REQUIRED'].includes(m.proof_mode)?{proof_mode:m.proof_mode}:{})};
   });
   const feed=flags.approved_activity_feed?data.feed.map((f:any)=>{
     if(typeof f.mission!=='string'||!Number.isFinite(f.points)||typeof f.minute!=='string'||!Number.isFinite(Date.parse(f.minute))||Date.parse(f.minute)>Date.now()-120000)throw new Error('Invalid delayed feed');

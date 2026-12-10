@@ -64,6 +64,8 @@ const preferWebp = (): Plugin => {
  * JS/CSS chunks in parallel with the entry, so lazy loading costs no extra round trip. On home and the
  * marked example campaign it also preloads the cover photo, which is the LCP image there.
  * Routes it does not know (organiser screens) just load on demand as before.
+ * URLs are taken relative to the entry script, so /c/<slug> pages served by campaign-seo (which makes the
+ * entry src absolute) preload the same files instead of /c/assets/... 404s.
  */
 type Chunk = { type: 'chunk'; fileName: string; facadeModuleId: string | null; imports: string[]; isEntry: boolean; viteMetadata?: { importedCss: Set<string> } }
 const routePreload = (): Plugin => ({
@@ -95,7 +97,7 @@ const routePreload = (): Plugin => ({
       }
       const cover = Object.keys(bundle).find((f) => /(^|\/)ariel-photo-[\w-]+\.(webp|jpe?g)$/.test(f))
       const script = `(function(){var r=(${ROUTE_KEY_JS})(location.hash,location.pathname),k=r[0];`
-        + `var M=${JSON.stringify(map)}[k];if(!M)return;function L(x,f,a){var l=document.createElement('link');l.rel=x;l.href='./'+f;if(a)l.as=a;if(x==='modulepreload')l.crossOrigin='';document.head.appendChild(l);return l}`
+        + `var M=${JSON.stringify(map)}[k];if(!M)return;var S=document.querySelector('script[type="module"][src]'),D=S?S.src.replace(/[^/]*$/,''):'./assets/';function L(x,f,a){var l=document.createElement('link');l.rel=x;l.href=D+f.replace(/^assets\\//,'');if(a)l.as=a;if(x==='modulepreload')l.crossOrigin='';document.head.appendChild(l);return l}`
         + `M.css.forEach(function(f){L('preload',f,'style')});M.js.forEach(function(f){L('modulepreload',f)});`
         + (cover ? `if(k==='home'||(k==='campaign'&&r[1]==='demo'))L('preload',${JSON.stringify(cover)},'image').setAttribute('fetchpriority','high');` : '')
         + `})()`
