@@ -93,3 +93,17 @@
   .scr__pct { height: 44px; min-width: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .scr__bg img, .scr__glow, .scr__live, .scr__teams li.is-lead, .scr__recent li, .scr__conf i { animation: none; } .scr__goalbar i, .scr__pct { transition: none; } .scr__conf { display: none; } }
+
+/* ----- opening lobby: names pop in as people join ----- */
+.scr__lobby { width: min(84vw, 2000px); }
+.scr__wall { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vh 1vw; max-height: 34vh; overflow: hidden; }
+.scr__wall li { padding: .9vh 1.6vw; border-radius: var(--r); background: rgba(255,255,255,.92); color: #1f2530; font-size: clamp(16px, 1.9vw, 50px); font-weight: 800; white-space: nowrap; box-shadow: 0 .6vh 2vh rgba(0,0,0,.25); }
+.scr__wall li.is-new { animation: wall-pop .7s cubic-bezier(.3,1.6,.5,1) both; }
+.scr__wall li.is-new:last-child { background: var(--accent); color: var(--on-accent); }
+.scr__wall .scr__waiting { background: transparent; box-shadow: none; color: var(--hero-sub); font-weight: 700; }
+@keyframes wall-pop { from { opacity: 0; transform: translateY(3vh) scale(.5); } }
+.scr__big--open > b { font-size: clamp(70px, 9vw, 240px); }
+.scr__join--open { }
+@media (prefers-reduced-motion: reduce) { .scr__wall li.is-new { animation: none; } }
+.scr--open .scr__join { transform: scale(1.3); transform-origin: bottom right; }
+.scr--open .scr__foot { padding-bottom: 1.5vh; }

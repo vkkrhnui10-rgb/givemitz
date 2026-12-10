@@ -50,33 +50,35 @@ export function ScreenPage({ slug }: { slug: string }) {
   const startedMs = c ? Date.parse(c.startsAt) : NaN
   const autoOpening = Number.isFinite(startedMs) && now - startedMs < 2 * 3600_000
   const mode: 'opening' | 'results' = forced ?? (autoOpening ? 'opening' : 'results')
-  const [spot, setSpot] = useState<{ n: number; k: number; example: boolean } | null>(null)
+  // Lobby wall (opening mode, like a quiz lobby): every participant's name appears as it joins. Names come from the public
+  // snapshot and already follow the campaign's privacy setting. New names pop in; the rest are shown from the start.
+  const allNames = useMemo(() => (s?.people ?? []).map((x) => x.name), [s?.people])
+  const [wall, setWall] = useState<{ name: string; k: number; fresh: boolean }[]>([])
   const seq = useRef(0)
-  const spotTimer = useRef<number | undefined>(undefined)
-  const prevN = useRef<number | null>(null)
-  const show = (n: number, example: boolean) => {
-    window.clearTimeout(spotTimer.current)
-    setSpot({ n, k: ++seq.current, example })
-    spotTimer.current = window.setTimeout(() => setSpot(null), 6000)
-  }
-  const joined = s?.participants
-  useEffect(() => {
-    if (joined == null) return
-    const before = prevN.current
-    prevN.current = joined
-    if (mode === 'opening' && before != null && joined > before) show(joined - before, false)
-  }, [joined, mode]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Demo only: shows how the opening moment looks. Labelled "לדוגמה"; real campaigns never invent joins.
+  const seenNames = useRef<Set<string> | null>(null)
   const isDemo = !!s?.demo
   useEffect(() => {
-    if (!isDemo || mode !== 'opening') return
-    const t0 = window.setTimeout(() => show(3, true), 2500)
-    const t = window.setInterval(() => show(2 + Math.floor(Math.random() * 4), true), 20000)
-    return () => { window.clearTimeout(t0); window.clearInterval(t) }
-  }, [isDemo, mode]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (mode !== 'opening') setSpot(null) }, [mode])
-  useEffect(() => () => window.clearTimeout(spotTimer.current), [])
-
+    if (mode !== 'opening' || !allNames.length) return
+    if (isDemo) return
+    const first = seenNames.current === null
+    const seen = seenNames.current ?? (seenNames.current = new Set())
+    const add = allNames.filter((n) => !seen.has(n))
+    if (!add.length) return
+    add.forEach((n) => seen.add(n))
+    setWall((w) => [...w, ...add.map((name) => ({ name, k: ++seq.current, fresh: !first }))])
+  }, [allNames, mode, isDemo])
+  // Demo only: names arrive one by one so the lobby can be judged. Labelled "לדוגמה"; real campaigns never invent joins.
+  useEffect(() => {
+    if (!isDemo || mode !== 'opening' || !allNames.length) return
+    setWall([])
+    let i = 0
+    const t = window.setInterval(() => {
+      setWall((w) => [...w, { name: allNames[i % allNames.length] + (i >= allNames.length ? ` ${Math.floor(i / allNames.length) + 1}` : ''), k: ++seq.current, fresh: true }])
+      i++
+    }, 1300)
+    return () => window.clearInterval(t)
+  }, [isDemo, mode, allNames])
+  useEffect(() => { if (mode !== 'opening') { setWall([]); seenNames.current = null } }, [mode])
   if (view.status === 'loading') return <div className="scr tpl tpl-night" aria-busy="true" />
   if (!c || !s) return <StateScreen icon={<Expand />} title="אין מה להציג" actions={<Btn onClick={retry}>לנסות שוב</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת.</StateScreen>
 
@@ -94,7 +96,7 @@ export function ScreenPage({ slug }: { slug: string }) {
   const people = [...s.people].sort((a, b) => b.points - a.points).slice(0, 3)
 
   return (
-    <div className={`scr ${tplClass(c.template)} ${idle ? 'is-idle' : ''} ${spot ? 'is-spot' : ''}`}>
+    <div className={`scr ${tplClass(c.template)} ${idle ? 'is-idle' : ''} ${opening ? 'scr--open' : ''}`}>
       <div className="scr__bg" aria-hidden="true">
         {c.coverUrl && <img src={c.coverUrl} alt="" />}
         <i className="scr__glow scr__glow--a" /><i className="scr__glow scr__glow--b" />
@@ -106,10 +108,18 @@ export function ScreenPage({ slug }: { slug: string }) {
       </header>
 
       <main className="scr__stage" aria-label="התקדמות הקמפיין">
-        <div className="scr__big">
-          <small>{opening ? 'כבר איתנו' : 'הושג עד כה'}</small>
+        {opening && (
+          <div className="scr__lobby">
+            <ul className="scr__wall" aria-label="מי כבר הצטרף" aria-live="polite">
+              {wall.slice(-48).map((w) => <li key={w.k} className={w.fresh ? 'is-new' : ''}>{w.name}</li>)}
+              {wall.length === 0 && <li className="scr__waiting">מחכים למצטרפים הראשונים...</li>}
+            </ul>
+          </div>
+        )}
+        <div className={`scr__big${opening ? ' scr__big--open' : ''}`}>
+          <small>{opening ? 'כבר בפנים' : 'הושג עד כה'}</small>
           <b className="num"><CountNum value={bigValue} ms={2400} /></b>
-          {opening ? <span>משתתפים בקמפיין. סורקים ומצטרפים!</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
+          {opening ? <span>משתתפים. סורקים את הקוד ונכנסים!</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
         </div>
         {goal && !opening && (
           <div className="scr__goal" role="progressbar" aria-label={`התקדמות ליעד ${goal.label}`} aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -158,17 +168,6 @@ export function ScreenPage({ slug }: { slug: string }) {
       <button type="button" className="scr__mode" onClick={() => setForced(opening ? 'results' : 'opening')}>{opening ? 'מעבר לתוצאות' : 'מצב פתיחה'}</button>
       <button type="button" className="scr__fs" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>
 
-      {spot && opening && (
-        <div className="scr__spot" key={spot.k} role="status" aria-live="polite">
-          <div className="scr__spotcard">
-            <span className="scr__conf" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</span>
-            <small className="scr__spotkick">{spot.example ? 'הצטרפות לדוגמה' : 'ברוכים הבאים!'}</small>
-            <em className="num">+{spot.n}</em>
-            <strong>{spot.n === 1 ? 'משתתף חדש הצטרף' : 'משתתפים חדשים הצטרפו'}</strong>
-            <span className="scr__spottask">כבר {num(s.participants)} איתנו</span>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
