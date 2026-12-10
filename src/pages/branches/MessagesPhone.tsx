@@ -8,8 +8,8 @@ import type { ReactNode } from 'react'
 import { BarChart3, Camera, Gift, Puzzle, Rocket, Sparkles, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-type Msg = { id: string; i: LucideIcon; t: string; d: string; body: ReactNode }
-const MSGS: Msg[] = [
+export type Msg = { id: string; i: LucideIcon; t: string; d: string; body: ReactNode }
+export const BRANCH_MSGS: Msg[] = [
   {
     id: 'start', i: Rocket, t: 'פתיחת המבצע', d: 'הקישור יוצא, וכולם בפנים',
     body: <><b>המבצע התחיל! 🎉</b><p>מהיום ועד חמישי בלילה, כל פרק תהילים, כל מעשה טוב וכל חידה שפותרים מוסיפים נקודות לשבט.</p><p>נכנסים מהקישור, בלי להוריד אפליקציה.</p><span className="mph__link">כניסה למבצע</span></>,
@@ -40,7 +40,7 @@ const MSGS: Msg[] = [
   },
 ]
 
-export function MessagesPhone() {
+export function MessagesPhone({ items: MSGS = BRANCH_MSGS, group = 'קבוצת הסניף', members = 'מדריכים וחניכים', av = 'ס' }: { items?: Msg[]; group?: string; members?: string; av?: string }) {
   const [cur, setCur] = useState(0)
   const [auto, setAuto] = useState(true)
   const [paused, setPaused] = useState(false)
@@ -59,7 +59,7 @@ export function MessagesPhone() {
     if (!auto || paused || !seen || matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const t = setTimeout(() => setCur((c) => (c + 1) % MSGS.length), 4800)
     return () => clearTimeout(t)
-  }, [cur, auto, paused, seen])
+  }, [cur, auto, paused, seen, MSGS.length])
 
   const pick = (i: number) => { setAuto(false); setCur(i) }
   const onKey = (e: React.KeyboardEvent) => {
@@ -86,7 +86,7 @@ export function MessagesPhone() {
       <div className="mph__phone">
         <span className="mph__tag">דוגמה להמחשה</span>
         <div className="mph__screen">
-          <div className="mph__head"><span className="mph__av" aria-hidden="true">ס</span><span><b>קבוצת הסניף</b><small>מדריכים וחניכים</small></span></div>
+          <div className="mph__head"><span className="mph__av" aria-hidden="true">{av}</span><span><b>{group}</b><small>{members}</small></span></div>
           <div className="mph__chat" id="mph-panel" role="tabpanel" aria-labelledby={`mph-t-${m.id}`}>
             <div className="mph__bubble" key={m.id}>{m.body}</div>
           </div>
