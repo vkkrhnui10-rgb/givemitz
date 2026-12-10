@@ -2,7 +2,7 @@
 -- Covers, through the same RPCs the Edge API calls (as service_role): signup (auth user fixture), wizard,
 -- free campaign, participant join, report, manual approval, automatic approval (R39), public page/TV snapshot,
 -- ranks (R46), personal goal (R48), double hour (R49, synthetic clock fixture like the R49 staging variant),
--- studio save/history (S47/R28), team & permissions (S42). Not covered here: HTTP/Edge layer, UI, Turnstile, MFA.
+-- studio save/history (S47/R28, schema-1 history needs R53), team & permissions (S42). Not covered here: HTTP/Edge layer, UI, Turnstile, MFA.
 BEGIN;
 INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ('ce2e0000-0000-4000-8000-000000000001','e2e-owner@example.invalid',now()),('ce2e0000-0000-4000-8000-000000000002','e2e-guide@example.invalid',now()),('ce2e0000-0000-4000-8000-000000000003','e2e-stranger@example.invalid',now());
 CREATE TEMP TABLE e2e(k text PRIMARY KEY, v uuid);
@@ -48,8 +48,13 @@ BEGIN
  PERFORM public.gm_s47_document(g,c,'save',did,0,'E2E flyer',doc);
  PERFORM public.gm_s47_document(g,c,'save',did,1,'E2E flyer 2',doc);
  IF public.gm_s47_document(g,c,'get',did,NULL,NULL,NULL)->>'version'<>'2' THEN RAISE EXCEPTION 'studio save/readback'; END IF;
- -- KNOWN GAP (evidence e2e_staging_2026-12-10): R28 history only serves schema-2 documents; the studio UI saves schema 1.
- BEGIN PERFORM public.gm_r28_studio_history_read(g,c,did,NULL); RAISE EXCEPTION 'schema-1 history now served: update this test'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ -- Studio history for schema 1 (R53; was the KNOWN GAP of e2e_staging_2026-12-10): the UI's schema-1 flyer keeps its previous version.
+ j:=public.gm_r28_studio_history_read(g,c,did,NULL);
+ IF j->>'current_version'<>'2' OR jsonb_array_length(j->'revisions')<>1 OR j->'revisions'->0->>'version'<>'1' OR j->'revisions'->0->>'name'<>'E2E flyer' THEN RAISE EXCEPTION 'schema-1 history list: %', j; END IF;
+ j:=public.gm_r28_studio_history_read(g,c,did,1);
+ IF j->>'version'<>'1' OR j->'document'<>doc OR j->'document'->>'schema'<>'1' THEN RAISE EXCEPTION 'schema-1 history get'; END IF;
+ BEGIN PERFORM public.gm_r28_studio_history_read(x,c,did,NULL); RAISE EXCEPTION 'stranger read flyer history'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.gm_r28_studio_history_read(g,c,did,2); RAISE EXCEPTION 'current version served as history'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  BEGIN PERFORM public.gm_s47_document(x,c,'get',did,NULL,NULL,NULL); RAISE EXCEPTION 'stranger read flyer'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  -- double hour opens
  j:=public.gm_r49_double_hour(o,c,'start'); IF j->>'active'<>'true' THEN RAISE EXCEPTION 'double hour'; END IF;

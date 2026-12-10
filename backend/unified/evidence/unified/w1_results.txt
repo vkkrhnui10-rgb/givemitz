@@ -1,0 +1,74 @@
+W1 (server) results — 2026-12-10T23:23:02Z. Branch claude/ws-server. Local PG16 16.15 disposable cluster (/tmp/pg16-w1, port 54331). NOT PG17, NOT staging. No cloud call made.
+
+HARNESS: PGSOCK=/tmp/pg16-w1 PGPORT=54331 bash tools/local_pg16_harness.sh (now generic: GM_UNIFIED_DIR/PGSOCK/PGPORT/GM_DB; creates the API roles anon/authenticated/service_role if missing).
+ Applied with no error: 44 migrations (2 extension preflights skipped, as before) + 28 candidates R3..R51, R52, R53, R54. Template gm_tpl; each test on a fresh copy.
+
+CANDIDATES (apply order)  sha256 / md5(file)
+ r52_snapshot_proof_type_candidate.sql  7989a1b1f4dad61cb4d957800e5ed3f71c7b31e70b683ac9131657c3b7e5a6b8 / 6a9751b5fafbb2746d7846b8739c500e
+ r53_studio_history_schema1_candidate.sql  98d5774159b1f1cac163eb82b5621c4e42f37f2b6ad4ca7aed725728b7884592 / feaf0778bb9db2d3767c93c4bde7d7e7
+ r54_game_modules_candidate.sql  9fa3e4e1ce5fbae61d2d94a73f2cab57dea195f7f1908399739a6160a9be4c48 / c5b9850480242b44a834f6a97896c233
+
+DRIFT GUARDS: md5(pg_get_functiondef) before -> after
+ R52 gm_public_snapshot_payload_v2(uuid)                b23c9b7b0f7dc09a4ba38ea8282746de -> e26ec0aaae9bba76fe41e87852779151
+ R53 gm_r28_archive_studio()                            6ba4e975548140f2d6bc5eeb03151483 -> b5ec5c82560fcfaec7ae1c2c4f02f865
+     gm_r28_studio_history_read(uuid,uuid,uuid,integer) 13ee37de62a3a1904f32084e9185c997 -> fe90227973d172a8c735e45c2b809ebf
+     (+ requires snapshot v2 = e26ec0aa… i.e. R52, and the exact R28 history CHECK text)
+ R54 gm_public_snapshot_payload_v2(uuid)                e26ec0aaae9bba76fe41e87852779151 -> 3d41c8f3510d284213148d6c7662cd48
+     gm_admin_campaign_record(uuid,uuid)                8c7067ed878b033c1101be23b01e2c22 -> 7f4ccdbe75c7690bfcb78b0bdae8a7e7
+     gm_admin_mission_catalog(uuid,uuid)                66a67a5b616777a76fe33e03691fd68f -> 83358c10b26a72d0acbcf8140585692d
+     gm_enforce_mission_schedule()                      b8c4112da3f06343d20f5ca845b8f71a -> 8c7b6edcaa2644c7137156b291fc75fc
+     unchanged but pinned: gm_r33_apply_bonus 8220cbb4d04eadf7c3f897193cc5bc5f, gm_approve a20ca0455d99e7ae37fa1d4bdfdb6901,
+     gm_reject_submission b9678531c571ceae77a785e051c38662, gm_set_campaign_modules 978e090d4de51b2bcf47a38879147449
+ Re-apply of each: refused (R52/R53/R54_VERSION_DRIFT). R53/R54 also refuse without their predecessor.
+
+DB TESTS (*_pg17.sql, each on a fresh copy of the full template, BEGIN..ROLLBACK)
+ PASS tests/e2e_flow_staging_pg17.sql
+ PASS tests/private_proof_pg17.sql
+ PASS tests/pro_pg17.sql
+ PASS tests/r13_style_pg17.sql
+ PASS tests/r17_final_stretch_pg17.sql
+ PASS tests/r27_raffle_pg17.sql
+ PASS tests/r28_history_pg17.sql
+ PASS tests/r29_daily_raffle_pg17.sql
+ PASS tests/r2_media_pg17.sql
+ PASS tests/r31_reward_shop_pg17.sql
+ PASS tests/r33_bonus_config_pg17.sql
+ FAIL tests/r35_creation_idempotency_pg17.sql :: psql:tests/r35_creation_idempotency_pg17.sql:7: ERROR:  column "active" does not exist CONTEXT:  PL/pgSQL function inline_code_block line 2 at IF 
+ PASS tests/r36_final_raffle_pg17.sql
+ PASS tests/r37_raffle_eligibility_pg17.sql
+ PASS tests/r45_multiline_rules_pg17.sql
+ PASS tests/r46_levels_pg17.sql
+ PASS tests/r48_personal_goal_pg17.sql
+ PASS tests/r49_double_hour_pg17.sql
+ PASS tests/r49_double_hour_staging_pg17.sql
+ PASS tests/r50_paid_activation_window_pg17.sql
+ PASS tests/r51_late_paid_activation_pg17.sql
+ PASS tests/r52_snapshot_proof_type_pg17.sql
+ PASS tests/r53_studio_history_schema1_pg17.sql
+ PASS tests/r54_modules_pg17.sql
+ PASS tests/s41_integrated_pg17.sql
+ PASS tests/s42_pg17.sql
+ PASS tests/s46_pg17.sql
+ PASS tests/s47_pg17.sql
+ PASS tests/s48_pg17.sql
+ PASS tests/s49_pg17.sql
+ PASS tests/s50_pg17.sql
+ TOTAL pass=30 fail=1
+ r35: the file refuses by its own preflight (needs cron.job.active and PG17 on 127.0.0.1; not bypassed). Informational only:
+      in a db named givemitz_r35_qa over 127.0.0.1 with cron.job.active added, the unmodified file refuses ("Refusing non-disposable
+      local PG17", version check); a temp copy with only the version bound widened to PG16 printed R35_CREATION_IDEMPOTENCY_PG17_PASS.
+      Not acceptance evidence (PG16, edited copy, not committed).
+ Negative controls: private_proof FAILS on the template without R52 ("snapshot boundary failure") and PASSES unchanged with R52;
+      r53_studio_history_schema1 FAILS without R53 ("Document unavailable").
+ e2e_flow_staging_pg17.sql now asserts schema-1 history (list, get, stranger refused, current version not served) and needs R53.
+
+NODE: node --test tests/*.test.mjs -> 556 tests, 556 pass, 0 fail (was 540 before the new files; +16: r52-r54.test.mjs 13, r52-r54-publisher.test.mjs 3).
+ROOT: npx tsc -b OK; npm test (vitest) 14 files / 112 tests pass; npm run build OK; npm run build:public OK (dist-public changes reverted, not committed).
+RELEASE VERIFIER: on this branch FAIL CANDIDATE_SET_OR_ORDER (expected: 3 new candidate files, plan is the integrator's).
+ Scratch copy with the requested plan entries + ORDER 52,53,54: "VERIFIED SOURCE ONLY: 46 baseline migrations, 28 ordered candidates".
+
+EDGE FUNCTIONS CHANGED (deploy needs owner approval): campaign-api, snapshot-publisher, studio-editor. Unchanged: campaign-workspace and the rest.
+COST: see w1_r54_cost_pg16.txt (50 campaigns x 120 participants; snapshot v2 avg 4.19 ms; report+approve with challenge 1.15 ms; quiz answer 1.40 ms).
+PAID ACTIVATION: see w1_paid_activation_review.txt (R50+R51 = option A; no new candidate).
+PG16 vs PG17: nothing used here is PG17-specific. Drift guards hash pg_get_functiondef text; R48/R49/R50/R51 guards written the same way
+ applied on staging PG17, so the "before" hashes are expected to match there (not verified on staging by W1: no staging access).

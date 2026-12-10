@@ -1,0 +1,31 @@
+W1 review: 30-day paid activation window vs owner's option A (10.12.2026). Source review + local PG16 run. No staging.
+Option A: a payment not activated within its 30 days can still be activated by a click; the paid period is counted from the
+end of the window; no server-side scheduling; once that period has fully passed there are no days left (refusal is correct).
+
+CONCLUSION: R50 + R51 implement option A. No new candidate needed. One Edge mapping improved (below). One edge case for the owner.
+
+Lines checked
+ R50 r50_paid_activation_window_candidate.sql
+  :37  settle applies at once ONLY when a paid period is running now (upgrade / early renewal); otherwise
+  :41  returns activated:false, activate_by = verified_at + 30 days  -> nothing starts by itself, order stays a VERIFIED credit.
+  :59  owner record paid_credit {order_id, plan_code, activate_by} for the oldest unredeemed VERIFIED order (still shown after
+       activate_by, so the owner can still click).
+  :73  gm_grow_order_status.activate_by while VERIFIED and not activated.
+  :11  header "OPEN ... nothing expires on its own" = superseded by R51 (comment only; behaviour below).
+ R51 r51_late_paid_activation_candidate.sql (gm_apply_verified_order = the click, 'activate-paid')
+  :68-70 deadline = greatest(now, running PAID/COMPLIMENTARY deadline) + 30 days (unchanged renewal rule)
+  :73  if no period is running (deadline = now+30d) AND now > verified_at + 30 days (window over):
+  :74    deadline := verified_at + 60 days   -> the 30 paid days are counted from the END of the window
+  :75-76 if that is already <= now: 'Paid activation period passed' (23514) -> no days left, refusal.
+ Scheduling: no cron / pg_net / job in R50 or R51 (grep cron|net.http|schedule: none). grow-make-billing/index.ts:55 calls
+  gm_settle_verified_order once per verified webhook; campaign-api 'activate-paid' calls gm_apply_verified_order on the owner's click.
+ Frontend src/pages/dashboard/ctx.ts creditState: open until activate_by, 'late' for 30 more days, then 'closed' = same rule.
+
+Local run (PG16 disposable, all candidates through R54): tests/r50_paid_activation_window_pg17.sql PASS, tests/r51_late_paid_activation_pg17.sql PASS.
+
+Edge change (campaign-api failure()): 23514 'Paid activation period passed' now answers 409 CONFLICT instead of 400 INVALID_INPUT,
+so the dashboard can show "cannot be done in the current state" rather than "invalid request". Test: tests/r52-r54.test.mjs.
+
+OPEN QUESTION for the owner (edge case, not a contradiction of A): a LATE activation while ANOTHER paid or complimentary period
+is running stacks the 30 days on top of that running period (renewal rule, R51 :68-70), not "from the window end". Reaching this
+needs a second order or a complimentary grant started after this payment. Keep (more generous) or cap at verified_at+60 days?

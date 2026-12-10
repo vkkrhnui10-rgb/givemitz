@@ -1,0 +1,114 @@
+W1 local PG16 cost check for R52-R54 (NOT PG17, NOT staging). 2026-12-10T23:20:45Z. Disposable cluster /tmp/pg16-w1 port 54331, db wload.
+Data: tools/local_load_seed.sql for 50 campaigns x 120 participants = 6,000 participants, 24,000 approved reports (gm_free_entitlement_bounds dropped in this throwaway DB only, as in R47's load run).
+Then every campaign: 3 special tasks + daily challenge ON, 1 quiz task with a key, 1 flash task (1h window), reward shop ON (via the R54/R30 RPCs).
+
+RESULTS
+ snapshot v2 build (publisher, once per due campaign): avg 4.19 ms, max 22.90 ms over 50 campaigns, max payload 5,164 bytes (R47 run before: avg 3.4 ms with 1 task per campaign; now 6 tasks each).
+ today's challenge lookup (inside the score_ledger trigger): 0.057 ms, Bitmap Index Scan on gm_r54_missions_special_idx (campaign_id) rows=3.
+ quiz single-attempt check (inside the submissions BEFORE trigger): 0.045 ms, Bitmap Index Scan on idx_submissions_profile (profile_id) rows=4.
+ report insert + approve on today's challenge (all triggers incl. R33, R54 multiplier): 200 cycles, avg 1.152 ms; all 200 doubled (audited in gm_r33_bonus_base).
+ participant quiz answer (gm_r54_quiz_answer -> gm_submit -> grade -> gm_approve/gm_reject): 300 answers, avg 1.399 ms, 200 correct, 0 left pending.
+ owner record + mission catalog: avg 0.418 ms.
+ Every new query is keyed by campaign_id, profile_id or mission_id (PK); none grows with the number of campaigns on the platform.
+
+RAW EXPLAIN OUTPUT
+SET
+DO
+RESET
+ANALYZE
+ special_missions 
+------------------
+              150
+(1 row)
+
+Timing is on.
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Result (actual time=14.143..14.144 rows=1 loops=1)
+   Buffers: shared hit=1717
+   InitPlan 1 (returns $0)
+     ->  Limit (actual time=0.026..0.027 rows=1 loops=1)
+           Buffers: shared hit=3
+           ->  Index Only Scan Backward using gm_r22_campaign_page_idx on campaigns (actual time=0.025..0.025 rows=1 loops=1)
+                 Heap Fetches: 1
+                 Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=17
+ Planning Time: 0.143 ms
+ Execution Time: 14.159 ms
+(12 rows)
+
+Time: 15.006 ms
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Result (actual time=0.218..0.219 rows=1 loops=1)
+   Buffers: shared hit=5
+   InitPlan 1 (returns $0)
+     ->  Limit (actual time=0.012..0.012 rows=1 loops=1)
+           Buffers: shared hit=3
+           ->  Index Only Scan Backward using gm_r22_campaign_page_idx on campaigns (actual time=0.011..0.011 rows=1 loops=1)
+                 Heap Fetches: 1
+                 Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.059 ms
+ Execution Time: 0.229 ms
+(12 rows)
+
+Time: 0.556 ms
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Subquery Scan on sp (actual time=0.033..0.035 rows=1 loops=1)
+   Filter: (sp.rn = mod((CURRENT_DATE - '2000-01-01'::date), (sp.n)::integer))
+   Rows Removed by Filter: 2
+   ->  WindowAgg (actual time=0.030..0.032 rows=3 loops=1)
+         InitPlan 1 (returns $0)
+           ->  Limit (actual time=0.010..0.010 rows=1 loops=1)
+                 ->  Index Only Scan Backward using gm_r22_campaign_page_idx on campaigns (actual time=0.009..0.010 rows=1 loops=1)
+                       Heap Fetches: 1
+         ->  WindowAgg (actual time=0.025..0.027 rows=3 loops=1)
+               ->  Sort (actual time=0.023..0.023 rows=3 loops=1)
+                     Sort Key: m.created_at, m.id
+                     Sort Method: quicksort  Memory: 25kB
+                     ->  Bitmap Heap Scan on missions m (actual time=0.018..0.019 rows=3 loops=1)
+                           Recheck Cond: ((campaign_id = $0) AND is_special AND is_active)
+                           Heap Blocks: exact=1
+                           ->  Bitmap Index Scan on gm_r54_missions_special_idx (actual time=0.015..0.015 rows=3 loops=1)
+                                 Index Cond: (campaign_id = $0)
+ Planning Time: 0.129 ms
+ Execution Time: 0.057 ms
+(19 rows)
+
+Time: 0.478 ms
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on submissions s (actual time=0.029..0.030 rows=0 loops=1)
+   Recheck Cond: (profile_id = $1)
+   Filter: ((campaign_id = $0) AND (mission_id = $2))
+   Rows Removed by Filter: 4
+   Heap Blocks: exact=1
+   InitPlan 1 (returns $0)
+     ->  Limit (actual time=0.001..0.001 rows=1 loops=1)
+           ->  Seq Scan on participant_profiles (actual time=0.001..0.001 rows=1 loops=1)
+   InitPlan 2 (returns $1)
+     ->  Limit (actual time=0.004..0.004 rows=1 loops=1)
+           ->  Seq Scan on participant_profiles participant_profiles_1 (actual time=0.004..0.004 rows=1 loops=1)
+   InitPlan 3 (returns $2)
+     ->  Limit (actual time=0.011..0.011 rows=1 loops=1)
+           ->  Seq Scan on missions (actual time=0.011..0.011 rows=1 loops=1)
+                 Filter: (title = 'Quiz'::text)
+                 Rows Removed by Filter: 53
+   ->  Bitmap Index Scan on idx_submissions_profile (actual time=0.012..0.012 rows=4 loops=1)
+         Index Cond: (profile_id = $1)
+ Planning Time: 0.183 ms
+ Execution Time: 0.045 ms
+(20 rows)
+
+Time: 0.461 ms
+SET
+Time: 0.093 ms
+psql:/tmp/pg16-w1/r54_explain.sql:40: NOTICE:  report+approve with daily challenge: 200 cycles, avg 1.152 ms
+DO
+Time: 233.502 ms
+RESET
+Time: 0.097 ms
