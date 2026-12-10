@@ -502,9 +502,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         <div className="cp__col">
           {isExample ? (
             <Banner tone="demo"><b>קמפיין לדוגמה.</b> השמות, הדירוגים והפעילות בעמוד הזה להמחשה בלבד. דיווחים שתשלחו כאן נשמרים רק בדפדפן שלכם.</Banner>
-          ) : (
+          ) : api.mode === 'demo' ? (
             <Banner tone="demo">מצב הדגמה: עדיין אין שרת מחובר, ולכן הנתונים נשמרים רק בדפדפן הזה.</Banner>
-          )}
+          ) : null}
           {!live && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
           {live && <DoubleHourBanner w={c.doubleHour} />}
           {c.announcement && on('announcements') && (
@@ -541,7 +541,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
                       <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? `עד ${t.dailyLimit ?? 1} ביום` : 'כמה שרוצים'}{t.approval === 'manual' && ' · באישור'}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
-                    <button className="cp__do" disabled={!live} onClick={() => doReport(t.id)} aria-label={`דיווח: ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>
+                    <button className="cp__do" disabled={!live} onClick={() => doReport(t.id)} aria-label={`עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>
                     {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )

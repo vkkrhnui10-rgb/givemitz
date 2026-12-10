@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
@@ -14,6 +15,11 @@ const publicFont = (): Plugin => ({
   transformIndexHtml(html) {
     return html
       .replace(/\s*<link rel="preload" href="\/fonts\/polin[^>]*>/g, '')
+      .replace('href="/favicon.svg"', 'href="./favicon.svg"')
+  },
+  // publicDir is off here so no trial font files leak into the public build; the favicon is the one file it needs.
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'favicon.svg', source: readFileSync(new URL('./public/favicon.svg', import.meta.url)) })
   },
 })
 
