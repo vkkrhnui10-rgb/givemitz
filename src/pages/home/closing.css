@@ -71,6 +71,7 @@
 .final__text strong, .final__who b { color: var(--white); }
 .final__who, .final__fine { color: rgb(var(--white-rgb) / .92); }
 .final__link { color: var(--white); }
+.final__card :focus-visible { outline-color: var(--white); } /* the blue ring is too faint on teal */
 .final__people i { border-color: var(--spark-deep); box-shadow: 0 0 0 1px rgb(var(--white-rgb) / .35); }
 
 .final__people i { overflow: hidden; background: var(--white); padding: 0; }

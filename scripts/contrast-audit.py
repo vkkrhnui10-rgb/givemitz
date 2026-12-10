@@ -134,6 +134,13 @@ TOKEN_PAIRS = [
     ('--on-wa', '--wa', 'WhatsApp button'), ('--text', '--sun-soft', 'demo banner'), ('--white', '--sky', 'white on sky (avoid for text)'),
     ('--on-color', '--sky', 'dark on sky (avoid for small text)'),
 ]
+NONTEXT_PAIRS = [  # WCAG 1.4.11: 3:1 for component boundaries and focus indicators
+    ('--line-input', '--white', 'text field / switch outline'), ('--spark-ink', '--white', 'focused field outline'),
+    ('--coral', '--white', 'invalid field outline'), ('--focus', '--white', 'focus ring on white'), ('--focus', '--paper', 'focus ring on page'),
+    ('--focus', '--ink', 'focus ring on dark sections'), ('--focus', '--ink-deep', 'focus ring on deepest slate'),
+    ('--focus', '--spark-soft', 'focus ring on teal tint'), ('--focus', '--sky-soft', 'focus ring on blue tint'),
+    ('--white', '--spark-deep', 'focus ring inside the final CTA card'), ('--spark', '--ink', 'shirt-entrance focus on dark'), ('--line', '--white', 'card hairline (decorative, not required)'),
+]
 
 def main():
     rows_tok, rows_tpl, rows_rule = [], [], []
@@ -141,6 +148,10 @@ def main():
         a, b = resolve(f'var({t})', {}), resolve(f'var({s})', {})
         r = ratio(a[0], b[0])
         rows_tok.append((t, hexs(a[0]), s, hexs(b[0]), r, use))
+    rows_nt = []
+    for t, s_, use in NONTEXT_PAIRS:
+        a, b = resolve(f'var({t})', {}), resolve(f'var({s_})', {})
+        rows_nt.append((t, hexs(a[0]), s_, hexs(b[0]), ratio(a[0], b[0]), use))
     # template palettes
     app = open(os.path.join(ROOT, 'src/components/app/app.css')).read()
     base_tpl = {}
@@ -172,16 +183,21 @@ def main():
             lg = large(d)
             need = 3.0 if lg else 4.5
             rows_rule.append((rel, sel[:70], ctx[:30], hexs(col), hexs(bgc), r, need, note))
-    return rows_tok, rows_tpl, rows_rule
+    return rows_tok, rows_tpl, rows_rule, rows_nt
 
 if __name__ == '__main__':
-    tok, tpl, rules = main()
+    tok, tpl, rules, nt = main()
     md = []
     md.append('### Design-system token pairs\n')
     md.append('| text token | value | on surface | value | ratio | AA normal (4.5) | AA large (3.0) | used for |')
     md.append('|---|---|---|---|---|---|---|---|')
     for t, tv, s, sv, r, use in tok:
         md.append(f'| `{t}` | {tv} | `{s}` | {sv} | {r:.2f} | {"PASS" if r >= 4.5 else "fail"} | {"PASS" if r >= 3 else "fail"} | {use} |')
+    md.append('\n### Non-text contrast (WCAG 1.4.11, needs 3:1)\n')
+    md.append('| colour | value | against | value | ratio | 3:1 | used for |')
+    md.append('|---|---|---|---|---|---|---|')
+    for t, tv, s_, sv, r, use in nt:
+        md.append(f'| `{t}` | {tv} | `{s_}` | {sv} | {r:.2f} | {"PASS" if r >= 3 else ("n/a" if "decorative" in use else "fail")} | {use} |')
     md.append('\n### Campaign template palettes (.tpl-*)\n')
     md.append('| template | text | value | surface | value | ratio | result | used for |')
     md.append('|---|---|---|---|---|---|---|---|')

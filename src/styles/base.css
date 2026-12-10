@@ -27,7 +27,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 a { color: inherit; text-decoration: none; }
 input, select, textarea { font: inherit; font-feature-settings: inherit; }
 
-:focus-visible { outline: 2.5px solid var(--sky); outline-offset: 3px; border-radius: var(--r-btn); }
+:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; border-radius: var(--r-btn); }
 /* landmarks focused by script (skip link, closed dialogs) take focus without drawing a ring round the whole page */
 main[tabindex='-1']:focus, section[tabindex='-1']:focus, h1[tabindex='-1']:focus { outline: none; }
 
