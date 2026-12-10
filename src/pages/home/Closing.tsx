@@ -100,6 +100,7 @@ export function Footer() {
               <p className="ftr__h">המוצר</p>
               <a href="#how">איך זה עובד</a>
               <a href="#examples">דוגמאות לקמפיינים</a>
+              <a href="#/branches">לסניפי תנועות נוער</a>
               <a href="#pricing">מסלולים ומחירים</a>
             </div>
             <div>
