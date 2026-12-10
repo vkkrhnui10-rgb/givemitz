@@ -36,6 +36,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       create: async (input) => (await ready).campaigns.create(input),
       update: async (id, patch) => (await pick(id)).campaigns.update(id, patch),
       setState: async (id, st) => (await pick(id)).campaigns.setState(id, st),
+      doubleHour: async (id, op) => (await pick(id)).campaigns.doubleHour(id, op),
     },
     snapshot: async (id) => (await pick(id)).snapshot(id),
     watchPublic: (slug, listener) => {
@@ -56,6 +57,9 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       register: async (cid, p, o) => (await pick(cid)).profiles.register(cid, p, o),
       restore: async (cid, code) => (await pick(cid)).profiles.restore(cid, code),
       assign: async (cid, pid, gid) => (await pick(cid)).profiles.assign(cid, pid, gid),
+      goal: async (cid, pid) => (await pick(cid)).profiles.goal(cid, pid),
+      setGoal: async (cid, pid, g) => (await pick(cid)).profiles.setGoal(cid, pid, g),
+      adjust: async (cid, pid, d, r) => (await pick(cid)).profiles.adjust(cid, pid, d, r),
     },
     features: { list: async (cid) => (await pick(cid)).features.list(cid), set: async (cid, f, on) => (await pick(cid)).features.set(cid, f, on) },
     media: { upload: async (cid, kind, file) => (await pick(cid)).media.upload(cid, kind, file) },

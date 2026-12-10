@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Crown, Download, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
+import { Crown, Download, Gift, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
 import type { Color, Group } from '../../../domain/app'
 import { COLORS } from '../../../domain/app'
@@ -7,6 +7,8 @@ import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, ago, n
 import { MAX_GROUPS, previewGroups } from '../../../domain/groupsImport'
 import { downloadCsv, toCsv } from '../../../lib/csv'
 import { isExample, useDash } from '../ctx'
+import { errorText } from '../../../lib/errors'
+import { RejectedError, type ParticipantRow } from '../../../api/contracts'
 
 export function PeopleTab() {
   const [sub, setSub] = useState<'people' | 'groups' | 'access'>('people')
@@ -28,6 +30,8 @@ function People() {
   const rows = useMemo(() => (people.data ?? []).filter((p) => (!q || p.name.includes(q)) && (g === 'all' || (g === 'none' ? !p.groupId : p.groupId === g))).sort((a, b) => b.approvedPoints - a.approvedPoints), [people.data, q, g])
   const assign = async (pid: string, gid: string) => { await api.profiles.assign(c.id, pid, gid); toast('השיוך עודכן'); people.reload(); snap.reload(); reports.reload() }
   const total = people.data?.length ?? 0
+  const [bonusFor, setBonusFor] = useState<ParticipantRow | null>(null)
+  const canBonus = c.state === 'active' || c.state === 'results'
   const gname = (id?: string) => c.groups.find((x) => x.id === id)?.name ?? ''
   const exportCsv = () => {
     const head = ['מקום', 'שם', ...(c.groups.length ? ['קבוצה'] : []), 'נקודות מאושרות', 'דיווחים', 'פעילות אחרונה']
@@ -58,7 +62,7 @@ function People() {
       ) : rows.length === 0 ? <Empty icon={<Search />} title="לא נמצאו משתתפים">נסו חיפוש אחר.</Empty> : (
         <div className="ui-scroll-x">
           <table className="ui-table">
-            <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th><th>דיווחים</th><th>פעילות אחרונה</th></tr></thead>
+            <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th><th>דיווחים</th><th>פעילות אחרונה</th>{canBonus && <th><span className="sr-only">בונוס</span></th>}</tr></thead>
             <tbody>
               {rows.map((p, i) => (
                 <tr key={p.profileId}>
@@ -68,12 +72,14 @@ function People() {
                   <td className="num"><b>{num(p.approvedPoints)}</b></td>
                   <td className="num">{p.reports}</td>
                   <td className="ui-muted">{p.lastAt ? ago(p.lastAt) : '–'}</td>
+                  {canBonus && <td><Btn size="sm" variant="ghost" onClick={() => setBonusFor(p)} aria-label={`בונוס או תיקון נקודות ל${p.name}`}><Gift /> בונוס</Btn></td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <BonusModal row={bonusFor} onClose={() => setBonusFor(null)} onDone={() => { people.reload(); snap.reload(); reports.reload() }} />
     </section>
   )
 }
@@ -167,5 +173,38 @@ function Access() {
         </ul>
       </section>
     </div>
+  )
+}
+
+/** Organizer bonus or correction for one participant. Same server path as score corrections: one ledger, audited reason. */
+function BonusModal({ row, onClose, onDone }: { row: ParticipantRow | null; onClose: () => void; onDone: () => void }) {
+  const { c } = useDash()
+  const toast = useToast()
+  const [sign, setSign] = useState<1 | -1>(1)
+  const [n, setN] = useState('')
+  const [why, setWhy] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pts = Number(n)
+  const ok = Number.isSafeInteger(pts) && pts >= 1 && pts <= 5000 && why.trim().length >= 5 && (sign === 1 || pts <= (row?.approvedPoints ?? 0))
+  const close = () => { setN(''); setWhy(''); setSign(1); onClose() }
+  const send = async () => {
+    if (!row || !ok) return
+    setBusy(true)
+    try {
+      const r = await api.profiles.adjust(c.id, row.profileId, sign * pts, why.trim())
+      toast(r.replayed ? 'הפעולה כבר נקלטה קודם. לא נוספו נקודות פעמיים' : sign === 1 ? `${row.name} קיבל/ה ${num(pts)} נקודות בונוס` : `הורדו ${num(pts)} נקודות מ${row.name}`, 'ok')
+      onDone(); close()
+    } catch (e) { toast(errorText(e), e instanceof RejectedError ? 'info' : 'err') } finally { setBusy(false) }
+  }
+  return (
+    <Modal open={!!row} onClose={close} title={row ? `נקודות ל${row.name}` : ''} sub="הסיבה נשמרת ביומן הקמפיין. לשליחה חוזרת אחרי תקלה אין חשש, היא לא תיספר פעמיים." width={440}
+      foot={<><Btn variant="ghost" onClick={close}>ביטול</Btn><Btn variant="dark" busy={busy} disabled={!ok} onClick={send}>{sign === 1 ? 'הוספת בונוס' : 'הורדת נקודות'}</Btn></>}>
+      <div className="ui-stack">
+        <Seg<'add' | 'sub'> label="סוג" value={sign === 1 ? 'add' : 'sub'} onChange={(v) => setSign(v === 'add' ? 1 : -1)} items={[{ id: 'add', label: 'בונוס' }, { id: 'sub', label: 'תיקון (הורדה)' }]} />
+        <label className="ui-field"><span className="ui-field__label">כמה נקודות</span><input className="ui-input num" inputMode="numeric" value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="50" /></label>
+        <label className="ui-field"><span className="ui-field__label">על מה</span><input className="ui-input" maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="למשל: הגיע/ה ראשון/ה לפעולה" /></label>
+        {sign === -1 && row && pts > row.approvedPoints && <p className="ui-field__hint">אי אפשר להוריד יותר מהנקודות שיש ({num(row.approvedPoints)}).</p>}
+      </div>
+    </Modal>
   )
 }

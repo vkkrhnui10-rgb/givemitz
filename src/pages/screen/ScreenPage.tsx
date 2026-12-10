@@ -8,8 +8,9 @@ import { usePublicView } from '../../features/live/usePublicView'
 import { CountNum, useLeadChange } from '../../features/live/liveFeel'
 import { tplClass } from '../../components/app/common'
 import { Qr } from '../../components/app/Qr'
+import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
 import { WordMark } from '../../components/ui/Logo'
-import { StateScreen, Btn, ago, num } from '../../components/ui/kit'
+import { StateScreen, Btn, num } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import './screen.css'
 
@@ -105,6 +106,7 @@ export function ScreenPage({ slug }: { slug: string }) {
       <header className="scr__top">
         <p className="scr__kick"><i className="scr__live" />{ready.provisional ? 'תוצאות זמניות · מתעדכן אוטומטית' : 'עכשיו בקמפיין'}{s.demo && ' · לדוגמה'}</p>
         <h1>{c.name}</h1>
+        {!opening && <div className="scr__dh"><DoubleHourBanner w={c.doubleHour} big /></div>}
       </header>
 
       <main className="scr__stage" aria-label="התקדמות הקמפיין">

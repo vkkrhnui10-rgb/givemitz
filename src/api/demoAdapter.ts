@@ -6,13 +6,14 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import { planById } from '../config/plans'
-import { UnavailableError } from './contracts'
+import { RejectedError, UnavailableError } from './contracts'
 import type { Account, CampaignInput, GiveMitzApi, InviteRow, ParticipantRow, PublicView, ResultsView } from './contracts'
 import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
+import { readLocalGoal, validGoal, writeLocalGoal } from '../lib/goal'
 
 const KEY = 'givemitz:db:v1'
-type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]> }
+type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]>; doubleHours?: Record<string, number> }
 
 const wait = (ms = 250 + Math.random() * 350) => new Promise((r) => setTimeout(r, ms))
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine)
@@ -198,6 +199,19 @@ export const demoAdapter: GiveMitzApi = {
       }
       c.state = state; save(d); return settle(c)
     },
+    // Demo simulation of R49: one window at a time, one hour, at most 5 per campaign.
+    async doubleHour(id, op) {
+      await wait(250); const d = load(); const c = d.campaigns.find((x) => x.id === id)!
+      const used = (d.doubleHours ??= {})[id] ?? 0
+      const now = Date.now(), w = c.doubleHour && Date.parse(c.doubleHour.endsAt) > now ? c.doubleHour : null
+      if (op === 'start') {
+        if (c.state !== 'active' || w || used >= 5) throw new RejectedError('DOUBLE_HOUR_NOT_NOW')
+        c.doubleHour = { startsAt: new Date(now).toISOString(), endsAt: new Date(now + 36e5).toISOString() }; d.doubleHours[id] = used + 1; save(d)
+        return { active: true, window: c.doubleHour, used: used + 1, max: 5 }
+      }
+      if (op === 'stop' && w) { c.doubleHour = null; save(d); return { active: false, window: null, used, max: 5 } }
+      return { active: !!w && Date.parse(w.startsAt) <= now, window: w, used, max: 5 }
+    },
   },
   async snapshot(campaignId) {
     await wait(300); const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!
@@ -209,7 +223,9 @@ export const demoAdapter: GiveMitzApi = {
       if (!online()) throw new NetworkError()
       const d = load(); const c = d.campaigns.find((x) => x.id === r.campaignId)!
       const task = c.tasks.find((t) => t.id === r.taskId)
-      const rep: Report = { ...r, status: task?.approval === 'manual' ? 'pending' : 'approved' }
+      // Same rule as the server (R33/R49): a report SENT inside a double hour is worth x2.
+      const dh = c.doubleHour, x2 = !!dh && r.createdAt >= Date.parse(dh.startsAt) && r.createdAt < Date.parse(dh.endsAt)
+      const rep: Report = { ...r, points: x2 ? r.points * 2 : r.points, status: task?.approval === 'manual' ? 'pending' : 'approved' }
       d.reports.push(rep); save(d); return rep
     },
     async forProfile(campaignId, profileId) { await wait(150); return load().reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId) },
@@ -236,6 +252,27 @@ export const demoAdapter: GiveMitzApi = {
     async assign(campaignId, profileId, groupId) {
       await wait(200); const d = load(); const p = (d.profiles[campaignId] ?? []).find((x) => x.id === profileId); if (p) p.groupId = groupId
       d.reports.forEach((r) => { if (r.campaignId === campaignId && r.profileId === profileId) r.groupId = groupId }); save(d)
+    },
+    async adjust(campaignId, profileId, delta, reason) {
+      await wait(300)
+      if (!Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 5000 || reason.trim().length < 5) throw new RejectedError('INVALID_ADJUSTMENT')
+      const d = load(); const p = (d.profiles[campaignId] ?? []).find((x) => x.id === profileId)
+      if (!p) throw new RejectedError('INVALID_ADJUSTMENT')
+      d.reports.push({ id: crypto.randomUUID(), campaignId, taskId: 'bonus', taskTitle: reason.trim(), profileId, profileName: p.name, groupId: p.groupId, createdAt: Date.now(), status: 'approved', points: delta })
+      save(d)
+      return { points: d.reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId && r.status === 'approved').reduce((a, r) => a + r.points, 0), replayed: false }
+    },
+    // Demo: the personal goal is a simulation kept in this browser (live keeps it on the server, R48).
+    async goal(campaignId, profileId) {
+      const c = load().campaigns.find((x) => x.id === campaignId)
+      return { server: false, enabled: c?.personalGoal !== false, goal: readLocalGoal(campaignId, profileId) }
+    },
+    async setGoal(campaignId, profileId, goal) {
+      const c = load().campaigns.find((x) => x.id === campaignId)
+      if (goal !== null && c?.personalGoal === false) throw new RejectedError('PERSONAL_GOAL_OFF')
+      if (goal !== null && !validGoal(goal)) throw new RejectedError('INVALID_GOAL')
+      writeLocalGoal(campaignId, profileId, goal)
+      return goal
     },
   },
   features: {

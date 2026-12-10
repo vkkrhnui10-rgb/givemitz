@@ -640,3 +640,90 @@ describe('owner-defined ranks after R46', () => {
     expect(saved[0]).toMatchObject({ action: 'admin-set-levels', levels: null })
   })
 })
+
+describe('private personal goal (R48)', () => {
+  const cred = (h: ReturnType<typeof harness>) => h.local.setItem(`gm:live:cred:v1:${CAMPAIGN}`, JSON.stringify({ v: 1, profiles: [{ profileId: PROFILE, runId: RUN, deviceToken: TOKEN, recoveryKey: 'k', name: 'נועה', color: 'spark' }], activeId: PROFILE }))
+  it('before R48 the server reports no goal fields: the goal stays in this browser (server:false), nothing is written', async () => {
+    const h = harness({ 'participant-progress': () => json({ progress: { score: 0, entries: 0, impact: 0, approved: 0, pending: 0 } }) })
+    cred(h)
+    expect(await h.api.profiles.goal(CAMPAIGN, PROFILE)).toEqual({ server: false, enabled: true, goal: null })
+    expect(h.calls.filter((c) => c.body?.action === 'participant-set-goal')).toHaveLength(0)
+  })
+  it('after R48: reads and writes with the profile credential only, never an owner token', async () => {
+    let stored: number | null = 40
+    const h = harness({
+      'participant-progress': () => json({ progress: { score: 12, entries: 0, impact: 0, approved: 2, pending: 0, goal_enabled: true, goal: stored } }),
+      'participant-set-goal': (b) => { stored = b.goal; return json({ goal: b.goal, changed: true }) },
+    })
+    cred(h)
+    expect(await h.api.profiles.goal(CAMPAIGN, PROFILE)).toEqual({ server: true, enabled: true, goal: 40 })
+    expect(await h.api.profiles.setGoal(CAMPAIGN, PROFILE, 100)).toBe(100)
+    expect(await h.api.profiles.setGoal(CAMPAIGN, PROFILE, null)).toBeNull()
+    const sets = h.calls.filter((c) => c.body?.action === 'participant-set-goal')
+    expect(sets.map((c) => c.body!.goal)).toEqual([100, null])
+    for (const c of h.calls) { expect(c.body).toMatchObject({ run_id: RUN, profile_id: PROFILE, device_token: TOKEN }); expect(c.headers.authorization).toBeUndefined() }
+  })
+  it('an invalid goal is refused before any write; an organizer switch-off maps to PERSONAL_GOAL_OFF', async () => {
+    const h = harness({ 'participant-set-goal': () => json({ error: 'off' }, 409) })
+    cred(h)
+    await expect(h.api.profiles.setGoal(CAMPAIGN, PROFILE, 0)).rejects.toBeInstanceOf(RejectedError)
+    await expect(h.api.profiles.setGoal(CAMPAIGN, PROFILE, 1.5)).rejects.toBeInstanceOf(RejectedError)
+    expect(h.calls).toHaveLength(0)
+    await expect(h.api.profiles.setGoal(CAMPAIGN, PROFILE, 20)).rejects.toMatchObject({ code: 'PERSONAL_GOAL_OFF' })
+  })
+  it('a profile that is not on this device is forbidden, with no request', async () => {
+    const h = harness({})
+    await expect(h.api.profiles.goal(CAMPAIGN, PROFILE)).rejects.toBeInstanceOf(ForbiddenError)
+    expect(h.calls).toHaveLength(0)
+  })
+  it('organizer switch: locked until the server reports it; then only a real change goes to admin-set-personal-goal', async () => {
+    const saved: any[] = []
+    const locked = harness({ 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog) })
+    expect((await locked.api.campaigns.get(CAMPAIGN))!.personalGoal).toBeUndefined()
+    const before = locked.calls.length
+    await expect(locked.api.campaigns.update(CAMPAIGN, { personalGoal: false })).rejects.toBeInstanceOf(UnavailableError)
+    expect(locked.calls.length).toBe(before)
+    const h = harness({
+      'get-admin-campaign': () => json({ campaign: record({ personal_goal_enabled: true }) }),
+      'admin-mission-catalog': () => json(catalog),
+      'admin-set-personal-goal': (b) => { saved.push(b); return json({ personal_goal_enabled: b.on, changed: true }) },
+    })
+    expect((await h.api.campaigns.get(CAMPAIGN))!.personalGoal).toBe(true)
+    await h.api.campaigns.update(CAMPAIGN, { personalGoal: true })
+    expect(saved).toHaveLength(0)
+    await h.api.campaigns.update(CAMPAIGN, { personalGoal: false })
+    expect(saved).toEqual([expect.objectContaining({ action: 'admin-set-personal-goal', on: false, campaign_id: CAMPAIGN })])
+  })
+  it('the public snapshot carries only the switch, never a participant goal', () => {
+    const v = fromSnapshotV2(snap({ campaign: { ...snap().campaign, personal_goal_enabled: false } }))
+    expect(v.campaign.personalGoal).toBe(false)
+  })
+})
+
+describe('organizer bonus / correction (existing server correction path)', () => {
+  const base = (handler: Handler) => harness({
+    'get-admin-campaign': () => json({ campaign: record({ status: 'FREE_ACTIVE' }) }),
+    'admin-mission-catalog': () => json(catalog),
+    'admin-adjust-score': handler,
+  })
+  it('invalid input is refused before any write', async () => {
+    const h = base(() => json({}))
+    await h.api.campaigns.get(CAMPAIGN)
+    const before = h.calls.length
+    for (const [d, r] of [[0, 'סיבה טובה'], [5001, 'סיבה טובה'], [10, 'קצר'], [1.5, 'סיבה טובה']] as const) await expect(h.api.profiles.adjust(CAMPAIGN, PROFILE, d, r)).rejects.toBeInstanceOf(RejectedError)
+    expect(h.calls.length).toBe(before)
+  })
+  it('an uncertain answer keeps the SAME request id for the explicit retry; success clears it', async () => {
+    const ids: string[] = []
+    let n = 0
+    const h = base((b) => { ids.push(b.request_id); if (++n === 1) throw new TypeError('network'); return json({ correction: { id: U(40), already_applied: true, current_points: 60 } }) })
+    await h.api.campaigns.get(CAMPAIGN)
+    await expect(h.api.profiles.adjust(CAMPAIGN, PROFILE, 50, 'הגיע ראשון לפעולה')).rejects.toBeInstanceOf(UncertainError)
+    expect(await h.api.profiles.adjust(CAMPAIGN, PROFILE, 50, 'הגיע ראשון לפעולה')).toEqual({ points: 60, replayed: true })
+    expect(ids[1]).toBe(ids[0])
+    const sent = h.calls.filter((c) => c.body?.action === 'admin-adjust-score')
+    expect(sent[1].body).toMatchObject({ run_id: RUN, profile_id: PROFILE, delta: 50, reason: 'הגיע ראשון לפעולה', campaign_id: CAMPAIGN })
+    await h.api.profiles.adjust(CAMPAIGN, PROFILE, 50, 'הגיע ראשון לפעולה')
+    expect(ids[2]).not.toBe(ids[0])
+  })
+})

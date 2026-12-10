@@ -49,10 +49,12 @@ Deno.serve(async(req:Request)=>{
    if(b.environment!=='sandbox'||b.status!=='PAID'||!uuid(b.order_id)||!identifier(b.link_id)||!identifier(b.transaction_id)||!Number.isSafeInteger(b.amount_agorot)||b.amount_agorot<=0||b.currency!=='ILS')return fail(400,'INVALID_INPUT');
    const receipt=await rpc('gm_accept_grow_payment',{p_order:b.order_id,p_link:b.link_id,p_transaction:b.transaction_id,p_amount:b.amount_agorot,p_currency:b.currency});
    if(!receipt||receipt.order_id!==b.order_id.toLowerCase()||receipt.state!=='VERIFIED'||!uuid(receipt.owner_id)||!uuid(receipt.campaign_id))return fail(503,'UNAVAILABLE');
-   // Receipt commits first; activation is independently idempotent and can be retried.
-   const activation=await rpc('gm_apply_verified_order',{p_owner:receipt.owner_id,p_campaign:receipt.campaign_id,p_order:receipt.order_id});
-   if(!activation||!uuid(activation.run_id))return fail(503,'UNAVAILABLE');
-   return result(200,{order_id:receipt.order_id,state:'VERIFIED',activated:true});
+   // Receipt commits first; settling is independently idempotent and can be retried.
+   // R50: a first purchase is NOT started by the payment; the owner has 30 days to activate (activate-paid).
+   // Only an upgrade or early renewal of a running paid period is applied at once.
+   const settled=await rpc('gm_settle_verified_order',{p_owner:receipt.owner_id,p_campaign:receipt.campaign_id,p_order:receipt.order_id});
+   if(!settled||typeof settled.activated!=='boolean'||(settled.activated&&!uuid(settled.run_id))||(!settled.activated&&typeof settled.activate_by!=='string'))return fail(503,'UNAVAILABLE');
+   return result(200,{order_id:receipt.order_id,state:'VERIFIED',activated:settled.activated,...(settled.activated?{}:{activate_by:settled.activate_by})});
   }
   if(!cors)return fail(403,'FORBIDDEN');
   const bearer=/^Bearer ([^ ]+)$/i.exec(req.headers.get('authorization')||'');if(!bearer||bearer[1].length>16384||bearer[1].split('.').length!==3||!bearer[1].split('.').every(Boolean))return fail(401,'UNAUTHENTICATED',cors);

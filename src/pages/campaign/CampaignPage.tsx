@@ -8,12 +8,14 @@ import { normalizeLevels } from '../../domain/app'
 import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
+import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
 import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
+import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
@@ -500,10 +502,11 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         <div className="cp__col">
           {isExample ? (
             <Banner tone="demo"><b>קמפיין לדוגמה.</b> השמות, הדירוגים והפעילות בעמוד הזה להמחשה בלבד. דיווחים שתשלחו כאן נשמרים רק בדפדפן שלכם.</Banner>
-          ) : (
+          ) : api.mode === 'demo' ? (
             <Banner tone="demo">מצב הדגמה: עדיין אין שרת מחובר, ולכן הנתונים נשמרים רק בדפדפן הזה.</Banner>
-          )}
+          ) : null}
           {!live && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
+          {live && <DoubleHourBanner w={c.doubleHour} />}
           {c.announcement && on('announcements') && (
             <div className="cp__ann"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
           )}
@@ -538,7 +541,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
                       <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? `עד ${t.dailyLimit ?? 1} ביום` : 'כמה שרוצים'}{t.approval === 'manual' && ' · באישור'}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
-                    <button className="cp__do" disabled={!live} onClick={() => doReport(t.id)} aria-label={`דיווח: ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>
+                    <button className="cp__do" disabled={!live} onClick={() => doReport(t.id)} aria-label={`עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>
                     {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )
@@ -636,33 +639,63 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
 /**
  * Private personal goal (only on campaigns that have a collective goal; competitions use the levels instead).
- * Stored in this browser only for now: it never touches scoring and is never shown on public boards.
+ * Live: kept on the server with the profile credential (R48), never shown to the organizer or on public boards.
+ * Until the server can store it (or in the demo) it stays in this browser. It never touches scoring.
  */
 const GOAL_CHOICES = [20, 50, 100]
 function PersonalGoal({ campaignId, profileId, points }: { campaignId: string; profileId: string; points: number }) {
-  const key = `givemitz:mygoal:${campaignId}:${profileId}`
-  const read = () => { try { const v = Number(localStorage.getItem(key)); return Number.isFinite(v) && v > 0 ? v : 0 } catch { return 0 } }
-  const [goal, setGoal] = useState(read)
+  const toast = useToast()
+  // undefined = still loading; null = no goal yet
+  const [goal, setGoal] = useState<number | null | undefined>(undefined)
+  const [state, setState] = useState<{ server: boolean; enabled: boolean }>({ server: false, enabled: true })
   const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [custom, setCustom] = useState('')
-  useEffect(() => { setGoal(read()); setEditing(false) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  const save = (n: number) => { try { if (n > 0) localStorage.setItem(key, String(n)); else localStorage.removeItem(key) } catch { /* ignore */ } setGoal(n > 0 ? n : 0); setEditing(false); setCustom('') }
+  useEffect(() => {
+    let live = true
+    setGoal(undefined); setEditing(false)
+    api.profiles.goal(campaignId, profileId).then(async (r) => {
+      if (!live) return
+      setState({ server: r.server, enabled: r.enabled })
+      if (!r.server) { setGoal(readLocalGoal(campaignId, profileId)); return }
+      // One-time move of a goal that was saved in this browser before the server could store it.
+      const old = readLocalGoal(campaignId, profileId)
+      if (r.enabled && r.goal === null && old !== null) {
+        try { const g = await api.profiles.setGoal(campaignId, profileId, old); writeLocalGoal(campaignId, profileId, null); if (live) setGoal(g); return } catch { /* keep the server's answer */ }
+      }
+      setGoal(r.goal)
+    }, () => { if (live) setGoal(null) })
+    return () => { live = false }
+  }, [campaignId, profileId])
+  if (goal === undefined || !state.enabled) return null
+  const save = async (n: number | null) => {
+    if (n !== null && !validGoal(n)) return
+    const prev = goal
+    setGoal(n); setEditing(false); setCustom(''); setBusy(true)
+    try { setGoal(await api.profiles.setGoal(campaignId, profileId, n)) }
+    catch (x) {
+      setGoal(prev)
+      if (x instanceof RejectedError && x.code === 'PERSONAL_GOAL_OFF') { setState((s) => ({ ...s, enabled: false })); toast('המארגנים כיבו את היעד האישי בקמפיין הזה', 'info') }
+      else toast(errorText(x), 'err')
+    } finally { setBusy(false) }
+  }
   if (!goal || editing) {
     return (
-      <div className="mg">
+      <div className="mg" aria-busy={busy}>
         <span className="mg__t">{goal ? 'משנים את היעד האישי שלי' : 'רוצה לקבוע לעצמך יעד? רק את/ה רואה אותו'}</span>
         <span className="mg__chips">
-          {GOAL_CHOICES.map((n) => <button key={n} type="button" onClick={() => save(n)}><span className="num">{n}</span> נק׳</button>)}
+          {GOAL_CHOICES.map((n) => <button key={n} type="button" disabled={busy} onClick={() => save(n)}><span className="num">{n}</span> נק׳</button>)}
           <input inputMode="numeric" aria-label="יעד אחר בנקודות" placeholder="אחר" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, '').slice(0, 5))} onKeyDown={(e) => { if (e.key === 'Enter' && Number(custom) > 0) save(Number(custom)) }} />
-          {custom && <button type="button" onClick={() => save(Number(custom))}>קבע</button>}
-          {goal ? <button type="button" onClick={() => save(0)}>הסרה</button> : null}
+          {custom && Number(custom) > 0 && <button type="button" disabled={busy} onClick={() => save(Number(custom))}>קבע</button>}
+          {goal ? <button type="button" disabled={busy} onClick={() => save(null)}>הסרה</button> : null}
+          {goal ? <button type="button" disabled={busy} onClick={() => setEditing(false)}>ביטול</button> : null}
         </span>
       </div>
     )
   }
   const done = points >= goal
   return (
-    <div className={`mg ${done ? 'is-done' : ''}`}>
+    <div className={`mg ${done ? 'is-done' : ''}`} aria-busy={busy}>
       <span className="mg__t">{done ? '🎉 הגעת ליעד האישי שלך!' : 'היעד האישי שלי'}<button type="button" className="mg__edit" onClick={() => setEditing(true)}>שינוי</button></span>
       <span className="mg__n num">{num(Math.min(points, goal))} / {num(goal)}</span>
       <div className="mg__bar" role="progressbar" aria-label="התקדמות ליעד האישי" aria-valuenow={Math.min(100, Math.round((points / goal) * 100))} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.min(1, Math.max(0.02, points / goal))})` }} /></div>
@@ -710,7 +743,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew }: { me: ReturnType<typeof u
         <div className="me__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={next ? Math.round(((pts - lvl.at) / (next.at - lvl.at)) * 100) : 100} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ transform: `scaleX(${next ? Math.max(0.02, (pts - lvl.at) / (next.at - lvl.at)) : 1})` }} />
         </div>
-        {c.goal && goalsOn && me.active && <PersonalGoal campaignId={c.id} profileId={me.active.id} points={pts} />}
+        {c.goal && goalsOn && c.personalGoal !== false && me.active && <PersonalGoal campaignId={c.id} profileId={me.active.id} points={pts} />}
       </div>
       {stuck.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={me.retry}><RefreshCw /> נסו שוב</Btn>}>{stuck.length} דיווחים עוד לא נשלחו.</Banner>}
       <div className="me__foot">
