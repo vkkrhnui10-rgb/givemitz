@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
-  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
+  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Grid3x3, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
   LockOpen, Minus, Paintbrush, Palette, PenLine, Pencil, Pin, Plus, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, SquareDashedMousePointer, Trash2, Type,
   Undo2, Unlock, WandSparkles, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
@@ -23,7 +23,7 @@ import { decodeImage, importImage } from 'gm/studio/editor-render.mjs'
 import { resolveColor, sizeEstimate, snapPosition, validatePro } from 'gm/studio/pro-model.mjs'
 import { textColor } from 'gm/studio/brand-model.mjs'
 import { api } from '../../../api'
-import type { ColorRef, FlyerDoc, FlyerDraft, ProDoc, ProLayer, ProShadow, ProText, StudioBrand, StudioDoc, StudioDocMeta, StudioFont, StudioFormat, StudioTheme } from '../../../domain/studio'
+import type { ColorRef, FlyerDoc, FlyerDraft, ProDoc, ProLayer, ProShadow, ProShape, ProText, StudioBrand, StudioDoc, StudioDocMeta, StudioFont, StudioFormat, StudioTheme } from '../../../domain/studio'
 import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, TYPE_LABEL } from '../../../domain/studio'
 import { Banner, Btn, IconBtn, Modal, Skel, cx, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
@@ -63,7 +63,23 @@ const ET: Record<ETool, { label: string; icon: LucideIcon }> = {
 const etoolsFor = (l: ProLayer | undefined): ETool[] => !l ? [] : l.kind === 'text'
   ? [...(isFact(l) ? [] : ['edit' as ETool]), 'font', 'size', 'color', 'format', 'effects', 'opacity', 'position']
   : l.kind === 'shape' ? ['fill', 'stroke', 'opacity', 'position'] : ['edit', 'fit', 'opacity', 'position']
-const STICKERS = ['⭐', '🎉', '❤️', '🏆', '🔥', '👏', '✨', '📣', '🙏', '💪', '🎯', '🍕', '🎁', '📖', '🕯️', '🇮🇱', '😊', '🥳', '💯', '✅']
+const STICKERS: [string, string[]][] = [
+  ['חגיגה', ['🎉', '🥳', '🎊', '🎈', '✨', '⭐', '🌟', '🏆', '🥇', '💯', '🔥', '🎯']],
+  ['תודה ולב', ['❤️', '🧡', '💛', '💚', '💙', '💜', '🙏', '👏', '🤝', '😊', '🤗', '💪']],
+  ['חגים ומסורת', ['🕎', '🕯️', '✡️', '📜', '📖', '🍷', '🍎', '🍯', '🌙', '🕍', '🎭', '🇮🇱']],
+  ['מבצע ועשייה', ['📣', '📌', '✅', '🎁', '📦', '🧹', '🌱', '♻️', '🍲', '🧸', '📚', '🍕']],
+  ['סימנים', ['⬅️', '➡️', '⬆️', '⬇️', '✔️', '❗', '❓', '💡', '⏰', '📅', '📍', '🔔']],
+]
+const CLEAR = { from: '@bg', to: '@bg', angle: 0, fromOpacity: 0, toOpacity: 0 }
+const isClear = (g: ProShape['gradient']) => !!g && g.fromOpacity === 0 && g.toOpacity === 0
+/** Background in a colour blend: one locked full-size layer right above the background picture, kept by the colours tool. */
+const BG_GRAD = 'u-bggrad'
+const BG_PRESETS: { id: string; label: string; g: NonNullable<ProShape['gradient']> }[] = [
+  { id: 'corner', label: 'זוהר מהפינה', g: { from: '@accent', to: '@accent', angle: 135, fromOpacity: 0, toOpacity: 0.6 } },
+  { id: 'bottom', label: 'מלמטה', g: { from: '@accent', to: '@accent', angle: 90, fromOpacity: 0, toOpacity: 0.7 } },
+  { id: 'dark', label: 'כהה למטה', g: { from: '#000000', to: '#000000', angle: 90, fromOpacity: 0, toOpacity: 0.55 } },
+  { id: 'light', label: 'אור למעלה', g: { from: '#ffffff', to: '#ffffff', angle: 90, fromOpacity: 0.35, toOpacity: 0 } },
+]
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 function useWide() {
@@ -108,6 +124,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const clip = useRef<Clip | null>(null)
   const [marq, setMarq] = useState<Box | null>(null)
   const [keysOpen, setKeysOpen] = useState(false)
+  const [grid, setGrid] = useState(false)
   const [tool, setTool] = useState<Tool>('templates')
   const [etool, setEtool] = useState<ETool>('edit')
   const [sheet, setSheet] = useState(false)
@@ -411,7 +428,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     commit({ ...d, scene: [...d.scene, text(id, { x: 0.5, y: 0.5, w: 0.8, h: p.h, text: p.text, size: p.size, weight: p.weight, color: '@fg', direction: 'rtl' })] })
     select(id); setEtool('edit'); setSheet(true)
   }
-  const addShape = (kind: 'rect' | 'round' | 'ellipse' | 'line' | 'pill') => {
+  const addShape = (kind: 'rect' | 'round' | 'ellipse' | 'line' | 'pill' | 'frame' | 'frameRound' | 'ring') => {
     const id = newId(), d = docRef.current, ar = W / H
     const s = {
       rect: () => shape(id, { x: 0.5, y: 0.5, w: 0.4, h: 0.4 * ar, fill: '@accent' }),
@@ -419,6 +436,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       pill: () => shape(id, { x: 0.5, y: 0.5, w: 0.5, h: 0.1 * ar, fill: '@accent', radius: 0.5 }),
       ellipse: () => shape(id, { x: 0.5, y: 0.5, w: 0.35, h: 0.35 * ar, fill: '@accent', shape: 'ellipse' }),
       line: () => shape(id, { x: 0.5, y: 0.5, w: 0.6, h: 0.01, shape: 'line', fill: '@fg', stroke: '@fg', strokeWidth: 6 }),
+      frame: () => shape(id, { x: 0.5, y: 0.5, w: 0.6, h: 0.4 * ar, fill: '@bg', stroke: '@accent', strokeWidth: 8, gradient: CLEAR }),
+      frameRound: () => shape(id, { x: 0.5, y: 0.5, w: 0.6, h: 0.4 * ar, fill: '@bg', stroke: '@accent', strokeWidth: 8, radius: 0.14, gradient: CLEAR }),
+      ring: () => shape(id, { x: 0.5, y: 0.5, w: 0.4, h: 0.4 * ar, shape: 'ellipse', fill: '@bg', stroke: '@accent', strokeWidth: 8, gradient: CLEAR }),
     }[kind]()
     commit({ ...d, scene: [...d.scene, s] })
     select(id)
@@ -621,8 +641,18 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <button type="button" aria-label="גלולה" onClick={() => addShape('pill')}><i className="is-pill" /></button>
             <button type="button" aria-label="קו" onClick={() => addShape('line')}><i className="is-line" /></button>
           </div>
-          <h3 className="cv-h">מדבקות</h3>
-          <div className="cv-stickers">{STICKERS.map((s) => <button key={s} type="button" aria-label={`מדבקה ${s}`} onClick={() => addSticker(s)}>{s}</button>)}</div>
+          <h3 className="cv-h">מסגרות</h3>
+          <div className="cv-shapes">
+            <button type="button" aria-label="מסגרת" onClick={() => addShape('frame')}><i className="is-rect is-out" /></button>
+            <button type="button" aria-label="מסגרת מעוגלת" onClick={() => addShape('frameRound')}><i className="is-round is-out" /></button>
+            <button type="button" aria-label="טבעת" onClick={() => addShape('ring')}><i className="is-ellipse is-out" /></button>
+          </div>
+          {STICKERS.map(([t, list]) => (
+            <div key={t} className="cv-stickset">
+              <h3 className="cv-h">{t}</h3>
+              <div className="cv-stickers">{list.map((x) => <button key={x} type="button" aria-label={`מדבקה ${x}`} onClick={() => addSticker(x)}>{x}</button>)}</div>
+            </div>
+          ))}
         </div>
       )}
       {tool === 'images' && (
@@ -641,6 +671,29 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           <h3 className="cv-h">צבע הדגשה</h3>
           <p className="cv-hint">המספר, התגית והקישוטים נצבעים בו, וגם כל מה שצבעתם "בצבע ההדגשה".</p>
           <Swatches label="צבע הדגשה" value={pal.accent} colors={[...new Set(Object.values(LOOKS).map((l) => l.accent))]} onPick={(v, k) => setPalette({ accent: v }, k)} />
+          <h3 className="cv-h">רקע במעבר צבע</h3>
+          {(() => {
+            const g = doc.scene.find((l) => l.id === BG_GRAD) as ProShape | undefined
+            const put = (gr: NonNullable<ProShape['gradient']> | null, key?: string) => {
+              const d = docRef.current, rest = d.scene.filter((l) => l.id !== BG_GRAD)
+              if (!gr) { commit({ ...d, scene: rest }, key); return }
+              const floor = rest.filter((l) => BACKDROP.has(l.id)).length
+              const layer = shape(BG_GRAD, { x: 0.5, y: 0.5, w: 1, h: 1, fill: gr.from, gradient: gr, locked: true })
+              commit({ ...d, scene: [...rest.slice(0, floor), layer, ...rest.slice(floor)] }, key)
+            }
+            return <>
+              <div className="cv-bgg" style={{ ['--c-bg' as string]: pal.bg, ['--c-ac' as string]: pal.accent }}>
+                <button type="button" aria-pressed={!g} onClick={() => put(null)}><i /><small>בלי</small></button>
+                {BG_PRESETS.map((p) => <button key={p.id} type="button" aria-pressed={!!g?.gradient && same({ ...g.gradient, angle: 0 }, { ...p.g, angle: 0 })} onClick={() => put(p.g)}><i className={`is-${p.id}`} /><small>{p.label}</small></button>)}
+              </div>
+              {g?.gradient && <>
+                <Stepper label="כיוון" suffix="°" value={g.gradient.angle} min={0} max={360} onLive={(v) => liveL(BG_GRAD, { gradient: { ...g.gradient!, angle: v } })} onEnd={liveEnd} onStep={(v) => put({ ...g.gradient!, angle: v }, 'bgg')} />
+                <Stepper label="עוצמה" suffix="%" value={Math.round(Math.max(g.gradient.fromOpacity, g.gradient.toOpacity) * 100)} min={5} max={100}
+                  onLive={(v) => { const gr = g.gradient!; const k = v / 100 / Math.max(0.01, Math.max(gr.fromOpacity, gr.toOpacity)); liveL(BG_GRAD, { gradient: { ...gr, fromOpacity: Math.min(1, gr.fromOpacity * k), toOpacity: Math.min(1, gr.toOpacity * k) } }) }} onEnd={liveEnd}
+                  onStep={(v) => { const gr = g.gradient!; const k = v / 100 / Math.max(0.01, Math.max(gr.fromOpacity, gr.toOpacity)); put({ ...gr, fromOpacity: Math.min(1, gr.fromOpacity * k), toOpacity: Math.min(1, gr.toOpacity * k) }, 'bgg') }} />
+              </>}
+            </>
+          })()}
           {(() => { const v = doc.scene.find((l) => l.id === 'o-veil'); return v ? <Stepper label="שכבת הצבע על תמונת הרקע" suffix="%" value={Math.round(v.opacity * 100)} min={0} max={100} onLive={(x) => liveL('o-veil', { opacity: x / 100 })} onEnd={liveEnd} onStep={(x) => setL('o-veil', { opacity: x / 100 }, 'veil')} /> : null })()}
         </div>
       )}
@@ -654,20 +707,21 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
               </button>
             ))}
           </div>
+          <Toggle2 label="קווי עזר על הפלייר: שלישים ושוליים בטוחים" on={grid} onChange={setGrid} />
           <p className="cv-hint">"סטטוס" מתאים לסטטוס ב-WhatsApp. במעבר גודל חלקי התבנית מסתדרים מחדש, ומה שהוספתם נשאר במקומו היחסי.</p>
         </div>
       )}
       {tool === 'layers' && (
         <div className="cv-p">
-          <p className="cv-hint">מה שלמעלה ברשימה נמצא מעל. לוחצים על שכבה כדי לבחור אותה.</p>
+          <p className="cv-hint">מה שלמעלה ברשימה נמצא מעל. לוחצים על שכבה כדי לבחור אותה{wide ? ', ועם Shift מוסיפים אותה לבחירה' : ''}.</p>
           <ul className="cv-layers">
             {[...doc.scene].reverse().map((l) => (
               <li key={l.id} className={cx(!l.visible && 'is-off')}>
-                <button className="cv-layers__name" onClick={() => { if (BACKDROP.has(l.id)) { openTool('colors'); return } select(l.id); if (!wide) setSheet(false) }}>
+                <button className="cv-layers__name" onClick={(e) => { if (BACKDROP.has(l.id) || l.id === BG_GRAD) { openTool('colors'); return } if (e.shiftKey && !l.locked) { toggle(l.id); return } select(l.id); if (!wide) setSheet(false) }}>
                   <span className="cv-layers__sw" style={{ background: l.kind === 'shape' ? show(l.fill) : l.kind === 'text' ? show(l.color) : 'var(--line)' }} aria-hidden="true" />
                   <b>{layerName(l)}</b>
                 </button>
-                {!BACKDROP.has(l.id) && <>
+                {!BACKDROP.has(l.id) && l.id !== BG_GRAD && <>
                   <IconBtn label={`${layerName(l)} למעלה`} onClick={() => commit(moveLayer(doc, l.id, 'up'))}><ArrowUp /></IconBtn>
                   <IconBtn label={`${layerName(l)} למטה`} onClick={() => commit(moveLayer(doc, l.id, 'down'))}><ArrowDown /></IconBtn>
                   <IconBtn label={l.locked ? `שחרור ${layerName(l)}` : `נעילת ${layerName(l)}`} onClick={() => setL(l.id, { locked: !l.locked })}>{l.locked ? <Lock /> : <LockOpen />}</IconBtn>
@@ -747,6 +801,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; setGuides({ x: [], y: [] }); setMarq(null) }}
             onDoubleClick={(e) => { const p = rel(e); const id = hitLayer(doc, p.x, p.y); const l = doc.scene.find((x) => x.id === id); if (l && etoolsFor(l).includes('edit')) { select(l.id); openE('edit') } }}>
             <canvas ref={canvas} role="img" aria-label={`פלייר: ${doc.base.content.headline}`} />
+            {grid && <span className="cv__grid" aria-hidden="true"><i className="is-v1" /><i className="is-v2" /><i className="is-h1" /><i className="is-h2" /><b /></span>}
             {guides.x.map((g, i) => <span key={`x${i}`} className="cv__guide is-x" style={{ left: `${g * 100}%` }} aria-hidden="true" />)}
             {guides.y.map((g, i) => <span key={`y${i}`} className="cv__guide is-y" style={{ top: `${g * 100}%` }} aria-hidden="true" />)}
             {box && layer && (
@@ -794,6 +849,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <button type="button" className="num" title="גודל אמיתי" onClick={() => setZoom(Math.min(4, W / fit))}>{Math.round((fw / W) * 100)}%</button>
             <button type="button" aria-label="הגדלה" title="הגדלה (Ctrl +)" disabled={zoom >= 4} onClick={() => zoomBy(1.25)}><ZoomIn /></button>
             <button type="button" aria-label="התאמה למסך" title="התאמה למסך (Ctrl 0)" aria-pressed={zoom === 1} onClick={() => zoomBy(0)}><Maximize /></button>
+            <button type="button" aria-label="קווי עזר" title="קווי עזר: שלישים ושוליים בטוחים" aria-pressed={grid} onClick={() => setGrid((v) => !v)}><Grid3x3 /></button>
           </div>
         )}
       </div>
@@ -1027,9 +1083,10 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
       </>}
       {tool === 'fill' && l.kind === 'shape' && <>
         {l.shape !== 'line'
-          ? <Swatches label="צבע המילוי" value={l.fill} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ fill: v, gradient: null }, k)} />
+          ? !isClear(l.gradient) && <Swatches label="צבע המילוי" value={l.fill} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ fill: v, gradient: null }, k)} />
           : <Swatches label="צבע הקו" value={l.stroke} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ stroke: v, fill: v }, k)} />}
-        {l.shape !== 'line' && <Toggle2 label="מעבר צבע" on={!!l.gradient && l.gradient.toOpacity > 0} onChange={(v) => set({ gradient: v ? { from: l.fill, to: l.fill === '@accent' ? '@bg' : '@accent', angle: 90, fromOpacity: 1, toOpacity: 1 } : null })} />}
+        {l.shape !== 'line' && <Toggle2 label="רק קו, בלי מילוי" on={isClear(l.gradient)} onChange={(v) => set(v ? { gradient: CLEAR, strokeWidth: Math.max(6, l.strokeWidth), stroke: l.strokeWidth ? l.stroke : l.fill } : { gradient: null })} />}
+        {l.shape !== 'line' && !isClear(l.gradient) && <Toggle2 label="מעבר צבע" on={!!l.gradient && l.gradient.toOpacity > 0} onChange={(v) => set({ gradient: v ? { from: l.fill, to: l.fill === '@accent' ? '@bg' : '@accent', angle: 90, fromOpacity: 1, toOpacity: 1 } : null })} />}
         {l.shape === 'rect' && <Stepper label="פינות מעוגלות" suffix="%" value={Math.round(l.radius * 200)} min={0} max={100} onLive={(v) => onLive({ radius: v / 200 })} onEnd={onLiveEnd} onStep={(v) => set({ radius: v / 200 })} />}
       </>}
       {tool === 'stroke' && l.kind === 'shape' && <>

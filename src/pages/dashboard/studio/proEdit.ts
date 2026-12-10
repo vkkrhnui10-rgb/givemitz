@@ -13,7 +13,7 @@ export const BACKDROP = new Set(['photo', 'o-veil'])
 /** A frame is a transparent shape with a line: only its line is a target, so taps inside it reach what is inside. */
 const isFrame = (l: ProLayer) => l.kind === 'shape' && l.gradient?.fromOpacity === 0 && l.gradient?.toOpacity === 0 && l.strokeWidth > 0
 
-const ORN: Record<string, string> = { 'o-cell': 'רקע למספר', 'o-second': 'רקע לנתון השני', 'o-third': 'רקע לנתון השלישי', 'o-tick': 'קו הדגשה', 'o-badge': 'רקע לתגית', 'o-footer': 'קו מעל השורה התחתונה', 'o-frame': 'מסגרת', 'o-frame2': 'מסגרת פנימית', 'o-rule': 'פס עליון', 'o-blob': 'עיגול', 'o-blob2': 'עיגול קטן', 'o-leaf': 'עלה', 'o-leaf2': 'עלה', 'o-veil': 'שכבת צבע על התמונה', photo: 'תמונת רקע' }
+const ORN: Record<string, string> = { 'o-cell': 'רקע למספר', 'o-second': 'רקע לנתון השני', 'o-third': 'רקע לנתון השלישי', 'o-tick': 'קו הדגשה', 'o-badge': 'רקע לתגית', 'o-footer': 'קו מעל השורה התחתונה', 'o-frame': 'מסגרת', 'o-frame2': 'מסגרת פנימית', 'o-rule': 'פס עליון', 'o-blob': 'עיגול', 'o-blob2': 'עיגול קטן', 'o-leaf': 'עלה', 'o-leaf2': 'עלה', 'o-veil': 'שכבת צבע על התמונה', photo: 'תמונת רקע', 'u-bggrad': 'רקע במעבר צבע' }
 export function layerName(l: ProLayer): string {
   if (l.kind === 'text' && l.binding) return LAYER_LABEL[l.binding]
   if (l.id === 'logo') return 'לוגו'

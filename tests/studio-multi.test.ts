@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { makeDocument } from 'gm/studio/editor-model.mjs'
 import { validatePro } from 'gm/studio/pro-model.mjs'
 import type { FlyerDoc, ProDoc, ProText } from '../src/domain/studio'
-import { compose, image, shape, text } from '../src/pages/dashboard/studio/compose'
+import { compose, image, recompose, shape, text } from '../src/pages/dashboard/studio/compose'
 import { COMBOS, align, applyStyle, boxAround, boxOf, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors } from '../src/pages/dashboard/studio/multi'
 
 const DRAFT = { type: 'achievement', title: 'מבצע', headline: 'עשינו', metrics: [{ value: '1,240', label: 'נקודות' }] }
@@ -105,5 +105,17 @@ describe('ready-made text designs', () => {
         expect(b.x0).toBeGreaterThan(0); expect(b.x1).toBeLessThan(1); expect(b.y0).toBeGreaterThan(0); expect(b.y1).toBeLessThan(1)
       }
     }
+  })
+})
+
+describe('background blend', () => {
+  it('stays right above the background picture when the template changes', () => {
+    const b = { ...base(), background: 'data:image/png;base64,AA==' }
+    const d = compose(b, { value: true })
+    const withBg: ProDoc = { ...d, scene: [...d.scene.slice(0, 2), shape('u-bggrad', { x: 0.5, y: 0.5, w: 1, h: 1, locked: true, gradient: { from: '@accent', to: '@accent', angle: 90, fromOpacity: 0, toOpacity: 0.6 } }), ...d.scene.slice(2), text('u-t', { x: 0.5, y: 0.5, w: 0.3, h: 0.1, text: 'x' })] }
+    const n = recompose(withBg, { ...b, theme: 'night' }, { value: true })
+    expect(n.scene.slice(0, 3).map((l) => l.id)).toEqual(['photo', 'o-veil', 'u-bggrad'])
+    expect(n.scene.at(-1)!.id).toBe('u-t')
+    expect(() => validatePro(n)).not.toThrow()
   })
 })

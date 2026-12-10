@@ -68,6 +68,15 @@ describe('studio tab', () => {
     await key('KeyC'); await key('KeyV'); await tick(50)
     expect(cv.querySelectorAll('.cv__gm').length).toBe(2)
     await act(async () => { btn(cv, 'ביטול הבחירה').click() }); await tick(50)
+    // a background blend, and a frame from the elements
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'צבעים').click() }); await tick(50)
+    await act(async () => { btn(cv, 'זוהר מהפינה').click() }); await tick(50)
+    expect(cv.textContent).toContain('עוצמה')
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'אלמנטים').click() }); await tick(50)
+    await act(async () => { btn(cv, 'מסגרת').click() }); await tick(50)
+    await act(async () => { btn(el.querySelector('.cv__bar')!, 'מילוי').click() }); await tick(50)
+    expect(cv.querySelector<HTMLInputElement>('.cv-toggle input, [role="switch"]')).toBeTruthy()
+    await act(async () => { btn(cv, 'ביטול הבחירה').click() }); await tick(50)
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'גופנים').click() }); await tick(300)
     expect(cv.querySelectorAll('.cv-fonts li').length).toBe(18)
     await act(async () => { cv.querySelectorAll<HTMLButtonElement>('.cv-fonts button')[2].click() }); await tick(50)
@@ -79,7 +88,7 @@ describe('studio tab', () => {
     const saved = (await api.studio.get('demo', list[0].id)).document
     expect(saved.schema).toBe(2)
     if (saved.schema === 2) {
-      expect(saved.scene.filter((l) => l.id.startsWith('u-')).length).toBe(6)
+      expect(saved.scene.filter((l) => l.id.startsWith('u-')).length).toBe(8)
       expect(saved.base.fontId).toMatch(/^[0-9a-f-]{36}$/)
     }
     await act(async () => { btn(cv, 'יציאה מהעורך').click() }); await tick(1500)

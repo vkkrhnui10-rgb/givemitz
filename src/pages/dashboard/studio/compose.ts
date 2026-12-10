@@ -91,8 +91,11 @@ export function compose(base: FlyerDoc, has: Has = { value: true, unit: true }):
 /** Re-apply a template's layers while keeping everything the person added (layers whose id starts with "u-"). */
 export function recompose(pro: ProDoc, base: FlyerDoc, has: Has): ProDoc {
   const next = compose(base, has)
-  const extras = pro.scene.filter((l) => l.id.startsWith('u-'))
-  return { ...next, scene: [...next.scene, ...extras], assets: pro.assets.filter((a) => extras.some((l) => l.kind === 'image' && l.source === a.id)) }
+  const extras = pro.scene.filter((l) => l.id.startsWith('u-') && l.id !== 'u-bggrad')
+  // The background blend stays right above the background picture; everything else added stays on top.
+  const bg = pro.scene.filter((l) => l.id === 'u-bggrad')
+  const floor = next.scene.filter((l) => l.id === 'photo' || l.id === 'o-veil').length
+  return { ...next, scene: [...next.scene.slice(0, floor), ...bg, ...next.scene.slice(floor), ...extras], assets: pro.assets.filter((a) => extras.some((l) => l.kind === 'image' && l.source === a.id)) }
 }
 
 /** What schema 1 can keep: the nine template parts as they are now placed and coloured. */
