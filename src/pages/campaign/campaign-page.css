@@ -559,7 +559,7 @@
 .cp:has(.gs) .cp__hero { padding-top: 22px; }
 
 /* ===== live pops: compact stack on the right, newest at the bottom ===== */
-.pops { position: fixed; z-index: 45; right: 20px; left: auto; bottom: 24px; display: flex; flex-direction: column; align-items: flex-end; width: min(300px, calc(100vw - 24px)); pointer-events: none; }
+.pops { position: fixed; z-index: 45; right: 20px; left: auto; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; width: min(300px, calc(100vw - 24px)); pointer-events: none; }
 .pop { display: grid; grid-template-rows: 1fr; width: 100%; pointer-events: auto; animation: pop-in .5s cubic-bezier(.2,.9,.25,1) both; transition: grid-template-rows .34s ease, opacity .3s ease, transform .34s ease; }
 .pop.is-out { grid-template-rows: 0fr; opacity: 0; transform: translateX(18px); }
 .pop__in { position: relative; min-height: 0; overflow: visible; display: flex; align-items: flex-start; gap: 12px; margin-top: 8px; padding: 12px 14px 12px 12px; border-radius: var(--r-xs); background: #fff; color: var(--ink); box-shadow: 0 12px 30px rgba(15,20,35,.22); border: 1px solid var(--line); border-inline-start: 5px solid var(--accent); }
@@ -593,7 +593,15 @@
   .gs__bonus small { font-size: 12px; } .gs__bonus b { font-size: 17px; }
   .gs__pct { width: 48px; height: 48px; border-width: 3px; } .gs__pct b { font-size: 17px; }
   .gs__bar { height: 10px; }
-  .pops { right: 12px; bottom: 92px; width: min(276px, calc(100vw - 24px)); }
+  .pops { right: 8px; top: 50%; bottom: auto; width: min(176px, calc(100vw - 16px)); }
+  .pops .pop:nth-last-child(n+2) { display: none; }
+  .pop__in { gap: 8px; padding: 8px 9px 8px 8px; border-inline-start-width: 4px; }
+  .pop__av { width: 28px; height: 28px; font-size: 13px; border-radius: 6px; }
+  .pop__t b { font-size: 12.5px; }
+  .pop__task { font-size: 11px; }
+  .pop__t small { font-size: 10px; }
+  .pop em { font-size: 12px; padding: 1px 5px; }
+  .pop__tag { font-size: 9px; line-height: 14px; padding: 0 5px; }
 }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; transition: none; } .gs__bar > i, .gs__pct { transition: none; } }
 .gs__in { padding-block: 10px 18px; }
