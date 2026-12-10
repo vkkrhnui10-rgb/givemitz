@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Copy, RefreshCw, Send } from 'lucide-react'
+import { Copy, RefreshCw, RotateCcw, Send } from 'lucide-react'
 import { api } from '../../../api'
 import type { MessageOpts, MessageType, StudioMessage } from '../../../domain/studio'
 import { TYPE_LABEL } from '../../../domain/studio'
@@ -42,7 +42,11 @@ export function MessageStudio() {
       <div className="sd-msg__opts ui-card">
         <div className="sd-head"><h3 className="ui-card__title">הודעה ל-WhatsApp</h3><p className="ui-card__sub">השרת מנסח מהמספרים העדכניים, ואתם עורכים ושולחים.</p></div>
         <div className="ui-field"><span className="ui-field__label">על מה ההודעה</span>
-          {!types ? <Skel h={44} /> : type && <Seg label="סוג ההודעה" value={type} onChange={(t: MessageType) => setType(t)} items={types.map((t) => ({ id: t, label: TYPE_LABEL[t] }))} />}
+          {!types ? <Skel h={44} /> : (
+            <div className="sd-auto__types" role="radiogroup" aria-label="סוג ההודעה">
+              {types.map((t) => <button key={t} type="button" role="radio" aria-checked={t === type} onClick={() => setType(t)}>{TYPE_LABEL[t]}</button>)}
+            </div>
+          )}
         </div>
         <div className="ui-field"><span className="ui-field__label">סגנון</span><Seg label="סגנון" value={o.tone} onChange={(v) => setO({ ...o, tone: v })} items={[...TONES]} /></div>
         <div className="ui-field"><span className="ui-field__label">אורך</span><Seg label="אורך" value={o.length} onChange={(v) => setO({ ...o, length: v })} items={[...LENGTHS]} /></div>
@@ -55,7 +59,7 @@ export function MessageStudio() {
           <div className="sd-wa__bubble">
             {!msg && <><Skel h={18} /><Skel w="80%" h={18} /><Skel w="60%" h={18} /></>}
             {msg && <textarea aria-label="טקסט ההודעה, אפשר לערוך" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(16, Math.max(6, text.split('\n').length + 1))} />}
-            {msg && <span className="sd-wa__time num">{timeHe(msg.asOf)}</span>}
+            {msg && <span className="sd-wa__time num">{timeHe(msg.asOf)} · {text.length} תווים</span>}
           </div>
         </div>
         {msg && <p className="sd-note">המספרים נכונים לשעה {timeHe(msg.asOf)} ומגיעים מהשרת. אפשר לשנות כל מילה בטקסט. {edited ? 'ערכתם את הטקסט, אז כדאי לוודא שהמספרים נשארו נכונים.' : ''}{msg.groupScoped ? ' ההודעה מתייחסת לקבוצה שלכם בלבד.' : ''}</p>}
@@ -64,6 +68,7 @@ export function MessageStudio() {
           <Btn variant="wa" href={msg ? waHref(text) : undefined} disabled={!msg}><Send /> פתיחה ב-WhatsApp</Btn>
           <Btn variant="ghost" disabled={!msg} onClick={async () => toast((await copyText(text)) ? 'הטקסט הועתק' : 'לא הצלחנו להעתיק', 'ok')}><Copy /> העתקה</Btn>
           <Btn variant="ghost" busy={busy} disabled={!type} onClick={() => make()}><RefreshCw /> רענון המספרים</Btn>
+          {edited && <Btn variant="ghost" onClick={() => msg && setText(msg.text)}><RotateCcw /> חזרה לנוסח המקורי</Btn>}
         </div>
       </div>
     </div>

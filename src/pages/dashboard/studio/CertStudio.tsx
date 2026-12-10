@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, Users } from 'lucide-react'
 import { normalizeLevels } from '../../../domain/app'
 import { Certificate } from '../../../components/app/Certificate'
@@ -14,6 +14,9 @@ export function CertStudio() {
   const shown = q.trim() ? rows.filter((p) => p.name.includes(q.trim())) : rows
   const sel = rows.find((p) => p.profileId === pick) ?? null
   const levels = normalizeLevels(c.levels)
+  const pv = useRef<HTMLDivElement>(null)
+  // On a phone the preview sits under the list: bring it into view when someone is picked.
+  useEffect(() => { if (pick && pv.current && matchMedia?.('(max-width: 1000px)').matches) pv.current.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }) }, [pick])
 
   if (people.loading && !people.data) return <div className="ui-stack"><Skel h={48} /><Skel h={48} /><Skel h={48} /></div>
   if (!rows.length) return <Empty icon={<Users />} title="עוד אין למי להכין תעודה">תעודה מוכנים למשתתף שיש לו לפחות דיווח אחד מאושר. ברגע שיאושרו דיווחים, המשתתפים יופיעו כאן.</Empty>
@@ -37,7 +40,7 @@ export function CertStudio() {
           {!shown.length && <li className="sd-note">אין משתתף בשם הזה.</li>}
         </ul>
       </div>
-      <div className="sd-cert__pv">
+      <div className="sd-cert__pv" ref={pv}>
         {sel && lvl
           ? <Certificate key={sel.profileId} data={{ name: sel.name, campaign: c.name, points: sel.approvedPoints, level: lvl.name, levelIcon: lvl.icon, group, example: isExample(c) }} fileName={`תעודה - ${sel.name}`} />
           : <p className="sd-cert__empty">בוחרים משתתף מהרשימה, והתעודה שלו מופיעה כאן, מוכנה להורדה.</p>}
