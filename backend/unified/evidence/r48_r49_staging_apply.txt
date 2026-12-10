@@ -1,0 +1,25 @@
+R48 + R49 on givemitz-staging (npzqmbtnmmdonupjpvlz), 2026-12-10, applied on the owner's explicit yes.
+
+Before: 67 migrations (last r47_queue_index_candidate), 0 campaigns. campaign-api v24 -> v25 (branch r39-auto-approval, same evening).
+Guards checked on staging before writing: gm_admin_campaign_record 5f2368f1..., gm_public_snapshot_payload_v2 76e4b8e2...,
+ gm_participant_progress c8969627..., gm_r33_bonus_config 66fec1b9..., gm_r33_apply_bonus 8220cbb4... (all equal to the local PG16 build).
+
+Applied (apply_migration, file content of this branch):
+ r48_personal_goal_candidate  sha256 ad0fc3a72c97855b47eea529ccf768eb3aa1451aa78b3474c8c42996d2a32a07
+ r49_double_hour_candidate    sha256 65b355ca14f50d59085c1f457be49b18b95a77cbe1aa3f8068fc6982417e5332
+
+Read back on staging == local PG16 after the same files (md5 of pg_get_functiondef):
+ gm_public_snapshot_payload_v2 b23c9b7b0f7dc09a4ba38ea8282746de
+ gm_admin_campaign_record      116805abc618250d84e2f0e64331691d
+ gm_participant_progress       9fd29b8c80ed405e0dd49cf556351eb2
+ gm_set_personal_goal          283723755fe5c660041b0892c9f9e4c6
+ gm_set_campaign_personal_goal 971fc6a01b62feab663c815077ad8528
+ gm_r49_double_hour            88ae1680dfff71a43a7f0668e131eef8
+ anon SELECT on gm_personal_goals: false; anon EXECUTE gm_r49_double_hour: false. Campaigns: 0 (no data written).
+
+campaign-api v26 deployed (entry campaign-api/index.ts + _shared/final-ticket-wallet.mjs + _shared/reward-shop.mjs);
+ read back from staging: all three files sha256-identical to this branch (index.ts 7a301f5e...).
+
+Behaviour evidence is local only: tests/r48_personal_goal_pg17.sql and tests/r49_double_hour_pg17.sql pass on PG16;
+ the full *_pg17.sql suite has the same 3 pre-existing failures with and without R48/R49 (private_proof, r35, s41).
+Not done: rollback tests on staging, live HTTP calls (this session cannot reach *.supabase.co), browser E2E.
