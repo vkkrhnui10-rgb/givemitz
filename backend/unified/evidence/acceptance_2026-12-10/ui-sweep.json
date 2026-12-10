@@ -1,0 +1,934 @@
+{
+ "generated_at": "2026-12-10T22:05:46.927Z",
+ "note": "Local builds only; every backend call mocked or absent. Not database, Edge, Turnstile or staging acceptance.",
+ "demo": [
+  {
+   "route": "#/",
+   "width": 390,
+   "label": "mobile",
+   "errors": [
+    "console: http 404 /favicon.svg"
+   ],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מערכת\ng\nגיוס ההמונים\nהראשונה בעולם\nלמעשים טובים!",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מערכת גיוס ההמונים\nהראשונה בעולם\ng\nלמעשים טובים!",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מערכת גיוס ההמונים\nהראשונה בעולם\ng\nלמעשים טובים!",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/start",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "פותחים קמפיין בכמה דקות",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/start",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "פותחים קמפיין בכמה דקות",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/start",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "פותחים קמפיין בכמה דקות",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/branches",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "המבצע הבא של הסניף שלכם\nמתחיל כאן",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "nodes": 3,
+     "sample": ".brsteps__s:nth-child(1) > .brsteps__n.num"
+    }
+   ]
+  },
+  {
+   "route": "#/branches",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "המבצע הבא של הסניף שלכם\nמתחיל כאן",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "nodes": 3,
+     "sample": ".brsteps__s:nth-child(1) > .brsteps__n.num"
+    }
+   ]
+  },
+  {
+   "route": "#/branches",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "המבצע הבא של הסניף שלכם\nמתחיל כאן",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "color-contrast",
+     "impact": "serious",
+     "nodes": 3,
+     "sample": ".brsteps__s:nth-child(1) > .brsteps__n.num"
+    }
+   ]
+  },
+  {
+   "route": "#/campaigns",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "צריך להתחבר",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/campaigns",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "צריך להתחבר",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/campaigns",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "צריך להתחבר",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/c/demo",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "סיירת עם כלביא",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "nodes": 6,
+     "sample": "button[aria-label=\"דיווח: פרק תהילים\"]"
+    }
+   ]
+  },
+  {
+   "route": "#/c/demo",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "סיירת עם כלביא",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "nodes": 6,
+     "sample": "button[aria-label=\"דיווח: פרק תהילים\"]"
+    }
+   ]
+  },
+  {
+   "route": "#/c/demo",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "סיירת עם כלביא",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "nodes": 6,
+     "sample": "button[aria-label=\"דיווח: פרק תהילים\"]"
+    }
+   ]
+  },
+  {
+   "route": "#/c/demo/g/g2",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "אלונים",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/c/demo/g/g2",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "אלונים",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/c/demo/g/g2",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "אלונים",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/c/demo/tv",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "סיירת עם כלביא",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/c/demo/tv",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "סיירת עם כלביא",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/c/demo/tv",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "סיירת עם כלביא",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/dashboard/demo",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "אין לכם הרשאה לדף הזה",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/dashboard/demo",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "אין לכם הרשאה לדף הזה",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/dashboard/demo",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "אין לכם הרשאה לדף הזה",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/help",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מרכז העזרה",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/help",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מרכז העזרה",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/help",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מרכז העזרה",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/login",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "שמחים שחזרתם",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/login",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "שמחים שחזרתם",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/login",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "שמחים שחזרתם",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/no-such-page",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "הדף הזה לא קיים",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/no-such-page",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "הדף הזה לא קיים",
+   "overflowX": 0,
+   "axe": []
+  },
+  {
+   "route": "#/no-such-page",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "הדף הזה לא קיים",
+   "overflowX": 0,
+   "axe": []
+  }
+ ],
+ "live": [
+  {
+   "route": "#/c/qa-fixture",
+   "width": 390,
+   "label": "mobile",
+   "errors": [
+    "console: http 404 /favicon.svg"
+   ],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "קמפיין בדיקה QA",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "nodes": 1,
+     "sample": ".cp__do"
+    }
+   ],
+   "scenario": "snapshot-ok",
+   "shows_fixture_name": true,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [
+    "211",
+    "777",
+    "401",
+    "212"
+   ],
+   "shows_demo_banner": true,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture/tv",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "קמפיין בדיקה QA",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "snapshot-ok-tv",
+   "shows_fixture_name": true,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [
+    "211",
+    "777",
+    "401",
+    "212"
+   ],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "משהו השתבש בטעינה",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "backend-down",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/missing-campaign",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/missing-campaign"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "הקישור לא תקין",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "unknown-slug",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מערכת\ng\nגיוס ההמונים\nהראשונה בעולם\nלמעשים טובים!",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "home",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/start",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "פותחים קמפיין בכמה דקות",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "start",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/control",
+   "width": 390,
+   "label": "mobile",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "כניסת מפעיל",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "control",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "קמפיין בדיקה QA",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "nodes": 1,
+     "sample": ".cp__do"
+    }
+   ],
+   "scenario": "snapshot-ok",
+   "shows_fixture_name": true,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [
+    "211",
+    "777",
+    "401",
+    "212"
+   ],
+   "shows_demo_banner": true,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture/tv",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "קמפיין בדיקה QA",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "snapshot-ok-tv",
+   "shows_fixture_name": true,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [
+    "211",
+    "777",
+    "401",
+    "212"
+   ],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "משהו השתבש בטעינה",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "backend-down",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/missing-campaign",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/missing-campaign"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "הקישור לא תקין",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "unknown-slug",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מערכת גיוס ההמונים\nהראשונה בעולם\ng\nלמעשים טובים!",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "home",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/start",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "פותחים קמפיין בכמה דקות",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "start",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/control",
+   "width": 768,
+   "label": "tablet",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "כניסת מפעיל",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "control",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "קמפיין בדיקה QA",
+   "overflowX": 0,
+   "axe": [
+    {
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "nodes": 1,
+     "sample": ".cp__do"
+    }
+   ],
+   "scenario": "snapshot-ok",
+   "shows_fixture_name": true,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [
+    "211",
+    "777",
+    "401",
+    "212"
+   ],
+   "shows_demo_banner": true,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture/tv",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "קמפיין בדיקה QA",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "snapshot-ok-tv",
+   "shows_fixture_name": true,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [
+    "211",
+    "777",
+    "401",
+    "212"
+   ],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/qa-fixture",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/qa-fixture.json"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "משהו השתבש בטעינה",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "backend-down",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/c/missing-campaign",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [
+    "GET https://mockproject00000000.supabase.co/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/missing-campaign"
+   ],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "הקישור לא תקין",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "unknown-slug",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "מערכת גיוס ההמונים\nהראשונה בעולם\ng\nלמעשים טובים!",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "home",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/start",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "פותחים קמפיין בכמה דקות",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "start",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  },
+  {
+   "route": "#/control",
+   "width": 1440,
+   "label": "desktop",
+   "errors": [],
+   "external_requests": [],
+   "dir": "rtl",
+   "lang": "he",
+   "h1": "כניסת מפעיל",
+   "overflowX": 0,
+   "axe": [],
+   "scenario": "control",
+   "shows_fixture_name": false,
+   "shows_fixture_participants": false,
+   "fixture_numbers_seen": [],
+   "shows_demo_banner": false,
+   "shows_demo_marker": false
+  }
+ ],
+ "summary": {
+  "pages": 54,
+  "with_page_errors": [],
+  "with_console_errors": 2,
+  "axe_violations": [
+   "demo #/branches @390: color-contrast(serious)x3",
+   "demo #/branches @768: color-contrast(serious)x3",
+   "demo #/branches @1440: color-contrast(serious)x3",
+   "demo #/c/demo @390: label-content-name-mismatch(serious)x6",
+   "demo #/c/demo @768: label-content-name-mismatch(serious)x6",
+   "demo #/c/demo @1440: label-content-name-mismatch(serious)x6",
+   "snapshot-ok #/c/qa-fixture @390: label-content-name-mismatch(serious)x1",
+   "snapshot-ok #/c/qa-fixture @768: label-content-name-mismatch(serious)x1",
+   "snapshot-ok #/c/qa-fixture @1440: label-content-name-mismatch(serious)x1"
+  ],
+  "horizontal_overflow": [],
+  "missing_h1": [],
+  "not_rtl": [],
+  "live_demo_leak": [],
+  "live_demo_banner": [
+   "snapshot-ok @390",
+   "snapshot-ok @768",
+   "snapshot-ok @1440"
+  ],
+  "live_snapshot_rendered": [
+   "@390: name=true numbers=211/777/401/212",
+   "@768: name=true numbers=211/777/401/212",
+   "@1440: name=true numbers=211/777/401/212"
+  ],
+  "live_backend_down_shows_fixture": 0
+ }
+}
