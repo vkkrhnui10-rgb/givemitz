@@ -135,3 +135,30 @@ describe('unsaved copy on this device', () => {
     expect(readAutosave('c2')).toBeNull()
   })
 })
+
+describe('ready designs', async () => {
+  const { READY, applyReady, isReadyLayer } = await import('../src/pages/dashboard/studio/ready')
+  it('are valid in every size, keep the person’s own layers, replace their own decorations, and leave the texts uncovered', () => {
+    for (const f of ['square', 'portrait', 'story'] as const) {
+      const d = withScene([text('u-mine', { x: 0.5, y: 0.5, w: 0.3, h: 0.1, text: 'שלי' })], f)
+      for (const r of READY) {
+        const n = applyReady(d, r, { value: true, unit: true })
+        expect(() => validatePro(n), `${r.id} ${f}`).not.toThrow()
+        expect(n.base.theme).toBe(r.look)
+        expect(n.scene.some((l) => l.id === 'u-mine')).toBe(true)
+        const deco = n.scene.filter(isReadyLayer)
+        expect(deco.length).toBeGreaterThan(0)
+        const again = applyReady(n, READY[0], { value: true, unit: true })
+        expect(again.scene.filter(isReadyLayer).length).toBe(applyReady(d, READY[0], { value: true, unit: true }).scene.filter(isReadyLayer).length)
+        // stickers never sit on a template text
+        const texts = n.scene.filter((l) => l.kind === 'text' && l.binding && l.visible)
+        for (const s of deco.filter((l) => l.kind === 'text' && l.w < 0.2)) {
+          for (const t of texts) {
+            const over = Math.abs(s.x - t.x) < (s.w + t.w) / 2 && Math.abs(s.y - t.y) < (s.h + t.h) / 2
+            expect(over, `${r.id} ${f} sticker on ${t.id}`).toBe(false)
+          }
+        }
+      }
+    }
+  })
+})

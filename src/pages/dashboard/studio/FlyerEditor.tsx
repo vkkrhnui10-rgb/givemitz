@@ -36,6 +36,7 @@ import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyO
 import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
+import { READY, applyReady, type Ready } from './ready'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
 import { fontNote, loadStudioFont } from './fonts'
@@ -657,7 +658,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
-      {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
+      {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
       {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} />}
       {tool === 'text' && (
         <div className="cv-p">
@@ -953,16 +954,26 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
 /* ---------- panels ---------- */
 type ThumbArgs = { doc: ProDoc; facts: Record<string, unknown>; res: ProResources; has: Has }
 const tplDoc = (d: ProDoc, t: Template, has: Has) => recompose(d, applyLayout(applyLook(d.base, t.look), t.layout), has)
-function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, pinned, canPin, canEdit, pinning, onPin }: ThumbArgs & {
-  campaignLook: StudioTheme; onPick: (t: Template) => void; pinned: boolean; canPin: boolean; canEdit: boolean; pinning: boolean; onPin: () => void
+function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, onReady, pinned, canPin, canEdit, pinning, onPin }: ThumbArgs & {
+  campaignLook: StudioTheme; onPick: (t: Template) => void; onReady: (r: Ready) => void; pinned: boolean; canPin: boolean; canEdit: boolean; pinning: boolean; onPin: () => void
 }) {
   const layout = layoutOf(doc.base)
   const key = JSON.stringify([doc.base, doc.scene.filter((l) => l.id.startsWith('u-')).length, has])
   // Thumbnails follow the design's texts, fonts and size, but not every drag.
   const looks = useMemo(() => lookOrder(campaignLook).map((look) => ({ look, d: tplDoc(doc, { look, layout }, has) })), [key, campaignLook, layout]) // eslint-disable-line react-hooks/exhaustive-deps
   const lays = useMemo(() => LAYOUTS.map((l) => ({ l, d: tplDoc(doc, { look: doc.base.theme, layout: l }, has) })), [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = useMemo(() => READY.map((r) => ({ r, d: applyReady(doc, r, has) })), [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="cv-p">
+      <h3 className="cv-h">מוכנים לרגע הנכון</h3>
+      <div className="cv-tpls">
+        {ready.map(({ r, d }) => (
+          <button key={r.id} type="button" className="cv-tpl" onClick={() => onReady(r)}>
+            <ProThumb doc={d} facts={facts} res={res} width={150} />
+            <span>{r.label}</span>
+          </button>
+        ))}
+      </div>
       <h3 className="cv-h">סגנון</h3>
       <div className="cv-tpls">
         {looks.map(({ look, d }) => (
