@@ -13,7 +13,7 @@ export interface LiveConfig {
   /** Approved public origin for share links/QR, e.g. https://givemitz.co.il. Never guessed from location. */
   publicOrigin: string | null
   /** Server features accepted for THIS deployment (set at build time after acceptance, never by a user). */
-  accepted?: { autoApproval?: boolean; publicMedia?: boolean; results?: boolean }
+  accepted?: { autoApproval?: boolean; publicMedia?: boolean; results?: boolean; /** hosted checkout (Grow page via Make). Set only after a sandbox payment was accepted end to end. */ billing?: boolean }
 }
 
 function validUrl(u: string | undefined) {
@@ -34,7 +34,7 @@ export function readLiveConfig(e: Record<string, string | undefined> = env): Liv
   if (!projectUrl || !publishableKey) return null
   const site = e.VITE_GM_TURNSTILE_SITE_KEY?.trim()
   const accepted = new Set((e.VITE_GM_ACCEPTED ?? '').split(',').map((x) => x.trim()))
-  return { projectUrl, publishableKey, turnstileSiteKey: site && /^[0-9A-Za-z_-]{10,100}$/.test(site) ? site : null, publicOrigin: validOrigin(e.VITE_GM_PUBLIC_ORIGIN), accepted: { autoApproval: accepted.has('auto-approval'), publicMedia: accepted.has('public-media'), results: accepted.has('results') } }
+  return { projectUrl, publishableKey, turnstileSiteKey: site && /^[0-9A-Za-z_-]{10,100}$/.test(site) ? site : null, publicOrigin: validOrigin(e.VITE_GM_PUBLIC_ORIGIN), accepted: { autoApproval: accepted.has('auto-approval'), publicMedia: accepted.has('public-media'), results: accepted.has('results'), billing: accepted.has('billing') } }
 }
 
 export const LIVE = readLiveConfig()

@@ -6,7 +6,7 @@ import { planById, hoursLabel } from '../../../config/plans'
 import { KindIcon } from '../../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Modal, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
-import { fmtDate, hoursLeft, isExample, useDash } from '../ctx'
+import { creditState, fmtDate, hoursLeft, isExample, lateEndOf, useDash } from '../ctx'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
 import { ResultsCertify } from '../parts/ResultsCertify'
 import { clock, left, useNow, windowState } from '../../../components/campaign/DoubleHour'
@@ -39,6 +39,8 @@ export function Overview({ participants, onActivate }: { participants: number; o
   }
   const pct = c.goal && s ? Math.min(100, Math.round(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
   const hl = hoursLeft(c)
+  const [nowAt] = useState(() => Date.now())
+  const cs = creditState(c, nowAt)
   const plan = planById(c.entitlement.plan)
   const ex = isExample(c)
 
@@ -136,13 +138,13 @@ export function Overview({ participants, onActivate }: { participants: number; o
             <h2 className="ui-card__title">מצב הקמפיין</h2>
             <dl className="ov__dl">
               <div><dt>חבילה</dt><dd>{plan.name} · עד <span className="num">{num(c.entitlement.maxParticipants)}</span></dd></div>
-              <div><dt>זכאות</dt><dd>{c.entitlement.activatedAt ? (hl !== null && hl > 0 ? `עד ${fmtDate(c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
+              <div><dt>זכאות</dt><dd>{c.entitlement.paidPending ? (cs === 'open' ? `${planById(c.entitlement.paidPending.plan).name} שולמה, להפעלה עד ${fmtDate(c.entitlement.paidPending.activateBy)}` : cs === 'late' ? `${planById(c.entitlement.paidPending.plan).name} שולמה, פעילה עד ${fmtDate(lateEndOf(c.entitlement.paidPending.activateBy))} מרגע ההפעלה` : 'חלון ההפעלה נסגר') : c.entitlement.activatedAt ? (hl !== null && hl > 0 ? `עד ${fmtDate(c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
               <div><dt>קישור</dt><dd dir="ltr" className="ui-ellipsis">{link.publicUrl(c.slug)}</dd></div>
             </dl>
             <div className="ui-stack" style={{ gap: 8 }}>
-              {c.state === 'ready' && <Btn variant="primary" block onClick={onActivate}><Rocket /> הפעלת הקמפיין</Btn>}
+              {(c.state === 'ready' || cs === 'open' || cs === 'late') && <Btn variant="primary" block onClick={onActivate}><Rocket /> הפעלת הקמפיין</Btn>}
               <Btn variant="dark" block onClick={share}><Share2 /> שיתוף הקישור</Btn>
-              {c.entitlement.plan !== 'extended' && c.state !== 'cancelled' && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
+              {c.entitlement.plan !== 'extended' && c.state !== 'cancelled' && !c.entitlement.paidPending && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
             </div>
           </section>
 

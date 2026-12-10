@@ -20,7 +20,7 @@ declare module 'gm/integration/product-runtime.mjs' {
   export interface CampaignScope {
     campaignId: string
     results: { preview(): Promise<any>; approve(o: { confirmed: true; requestId: string; digest: string; version: number }): Promise<any> }
-    api: { dashboard(): Promise<any>; queue(cursor?: Record<string, unknown>): Promise<any>; participants(cursor?: Record<string, unknown>): Promise<any>; missions(): Promise<any>; workspace(action: string, fields?: Record<string, unknown>): Promise<any>; campaign(action: string, fields?: Record<string, unknown>): Promise<any> }
+    api: { dashboard(): Promise<any>; queue(cursor?: Record<string, unknown>): Promise<any>; participants(cursor?: Record<string, unknown>): Promise<any>; missions(): Promise<any>; ownerPrices(): Promise<any>; workspace(action: string, fields?: Record<string, unknown>): Promise<any>; campaign(action: string, fields?: Record<string, unknown>): Promise<any> }
     close(): void
   }
   export interface AccountScope { userId: string; api: WorkspaceApi; openCampaign(id: string): CampaignScope; close(): void }

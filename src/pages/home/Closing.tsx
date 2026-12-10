@@ -101,7 +101,8 @@ export function Footer() {
               <a href="#how">איך זה עובד</a>
               <a href="#examples">דוגמאות לקמפיינים</a>
               <a href="#/branches">לסניפי תנועות נוער</a>
-              <a href="#pricing">מסלולים ומחירים</a>
+              <a href="#/schools">לבתי ספר</a>
+              <a href="#/pricing">מסלולים ומחירים</a>
             </div>
             <div>
               <p className="ftr__h">עזרה</p>
@@ -110,9 +111,9 @@ export function Footer() {
             </div>
             <div>
               <p className="ftr__h">משפטי</p>
-              <a href="/terms">תנאי שימוש</a>
-              <a href="/privacy">פרטיות</a>
-              <a href="/accessibility">הצהרת נגישות</a>
+              <a href="#/terms">תנאי שימוש</a>
+              <a href="#/privacy">פרטיות</a>
+              <a href="#/accessibility">הצהרת נגישות</a>
             </div>
           </nav>
           <div className="ftr__brand">
@@ -124,9 +125,9 @@ export function Footer() {
         <div className="ftr__bottom">
           <span>© {new Date().getFullYear()} {brand.name}</span>
           <span className="ftr__legal">
-            <a href="/privacy">מדיניות פרטיות</a>
-            <a href="/terms">תנאי שימוש</a>
-            <a href="/accessibility">הצהרת נגישות</a>
+            <a href="#/privacy">מדיניות פרטיות</a>
+            <a href="#/terms">תנאי שימוש</a>
+            <a href="#/accessibility">הצהרת נגישות</a>
           </span>
         </div>
       </div>

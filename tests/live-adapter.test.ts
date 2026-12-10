@@ -28,7 +28,7 @@ class MemStorage implements Storage {
 }
 
 type Handler = (body: Record<string, any>, url: string, init: RequestInit) => Response | Promise<Response>
-function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean; auto?: boolean; results?: boolean } = {}) {
+function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean; auto?: boolean; results?: boolean; billing?: boolean } = {}) {
   const calls: { url: string; body: Record<string, any> | null; headers: Record<string, string> }[] = []
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input)
@@ -41,7 +41,7 @@ function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean;
   }) as unknown as typeof fetch
   let session: any = { userId: USER, sessionId: SESSION, accessToken: 'header.payload.sig', email: 'a@b.co', emailVerified: true, name: 'מנהלת' }
   const local = new MemStorage(), tab = new MemStorage()
-  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null, accepted: { autoApproval: !!opts.auto, results: !!opts.results } }, {
+  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null, accepted: { autoApproval: !!opts.auto, results: !!opts.results, billing: !!opts.billing } }, {
     fetchImpl, local, tab,
     session: { read: async () => session, signInWithGoogle: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn() } as any,
   })
@@ -178,6 +178,83 @@ describe('manager journey', () => {
     h = harness({ 'get-admin-campaign': () => json({ campaign: record({ plan_code: 'regular' }) }), 'admin-mission-catalog': () => json(catalog) })
     await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(UnavailableError)
     await expect(h.api.billing.checkout(CAMPAIGN, 'regular')).rejects.toBeInstanceOf(UnavailableError)
+    expect(h.calls.some((c) => c.url.includes('grow-make-billing'))).toBe(false)
+  })
+  describe('hosted checkout (Grow page via Make), when the deployment accepted billing', () => {
+    const ORDER = U(30)
+    const buyer = { name: '  ישראל   ישראלי ', phone: '050-123 4567' }
+    const pay = 'https://pay.grow.example/abc'
+    it('opens one order, redirects to the provider page and keeps the same request id on retry', async () => {
+      const seen: Record<string, any>[] = []
+      h = harness({ 'create-checkout': (b) => { seen.push(b); return json({ order_id: ORDER, state: 'PENDING', amount_agorot: 24900, checkout_url: pay }) } }, { billing: true })
+      const r = await h.api.billing.checkout(CAMPAIGN, 'regular', { buyer })
+      expect(r).toEqual({ status: 'redirect', url: pay, orderId: ORDER, amountAgorot: 24900 })
+      expect(seen[0]).toMatchObject({ action: 'create-checkout', campaign_id: CAMPAIGN, plan_code: 'regular', upgrade: false, buyer_name: 'ישראל ישראלי', buyer_phone: '0501234567' })
+      expect(h.calls[0].url).toBe(URL_ + 'functions/v1/grow-make-billing')
+      expect(h.calls[0].headers.authorization).toBe('Bearer header.payload.sig')
+      await h.api.billing.checkout(CAMPAIGN, 'regular', { buyer })
+      expect(seen[1].request_id).toBe(seen[0].request_id)
+      expect(JSON.parse(h.local.getItem('gm:live:pay:v1')!)).toMatchObject({ orderId: ORDER, campaignId: CAMPAIGN, plan: 'regular' })
+    })
+    it('refuses bad buyer details and plans that are not sold here before any request', async () => {
+      h = harness({}, { billing: true })
+      await expect(h.api.billing.checkout(CAMPAIGN, 'regular', { buyer: { name: '', phone: '0501234567' } })).rejects.toMatchObject({ code: 'BUYER_NAME' })
+      await expect(h.api.billing.checkout(CAMPAIGN, 'regular', { buyer: { name: 'א', phone: '12' } })).rejects.toMatchObject({ code: 'BUYER_PHONE' })
+      await expect(h.api.billing.checkout(CAMPAIGN, 'org', { buyer })).rejects.toMatchObject({ code: 'PLAN_NOT_FOR_SALE' })
+      expect(h.calls).toHaveLength(0)
+    })
+    it('never treats a link outside https, or a missing order, as a checkout', async () => {
+      h = harness({ 'create-checkout': () => json({ order_id: ORDER, state: 'PENDING', amount_agorot: 24900, checkout_url: 'javascript:alert(1)' }) }, { billing: true })
+      await expect(h.api.billing.checkout(CAMPAIGN, 'regular', { buyer })).rejects.toBeInstanceOf(UnavailableError)
+      expect(h.local.getItem('gm:live:pay:v1')).toBeNull()
+    })
+    it('maps a conflicting open order and an unclear answer honestly', async () => {
+      h = harness({ 'create-checkout': () => json({ error: 'x', code: 'CONFLICT' }, 409) }, { billing: true })
+      await expect(h.api.billing.checkout(CAMPAIGN, 'extended', { buyer, upgrade: true })).rejects.toMatchObject({ code: 'CHECKOUT_CONFLICT' })
+      h = harness({ 'create-checkout': () => json({ error: 'x', code: 'UNAVAILABLE' }, 503) }, { billing: true })
+      await expect(h.api.billing.checkout(CAMPAIGN, 'regular', { buyer })).rejects.toBeInstanceOf(UncertainError)
+    })
+    it('reads the order state only from the server, and a settled order frees the next purchase', async () => {
+      let state = 'PENDING'
+      const ids: string[] = []
+      h = harness({
+        'create-checkout': (b) => { ids.push(b.request_id); return json({ order_id: ORDER, state: 'PENDING', amount_agorot: 24900, checkout_url: pay }) },
+        'payment-status': () => json({ order: { order_id: ORDER, state, amount_agorot: 24900, plan_code: 'regular', activated: state === 'VERIFIED' } }),
+      }, { billing: true })
+      await h.api.billing.checkout(CAMPAIGN, 'regular', { buyer })
+      expect(await h.api.billing.status(ORDER)).toMatchObject({ state: 'PENDING', activated: false })
+      state = 'VERIFIED'
+      expect(await h.api.billing.status(ORDER)).toEqual({ orderId: ORDER, state: 'VERIFIED', activated: true, plan: 'regular', amountAgorot: 24900 })
+      await h.api.billing.checkout(CAMPAIGN, 'regular', { buyer })
+      expect(ids[1]).not.toBe(ids[0])
+    })
+    it('a verified purchase waits for the organiser, who activates it within the 30-day window', async () => {
+      const credit = { order_id: ORDER, plan_code: 'regular', activate_by: '2027-01-09T22:00:00Z' }
+      const calls: Record<string, any>[] = []
+      h = harness({
+        'get-admin-campaign': () => json({ campaign: record({ status: 'DRAFT', paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog),
+        'activate-paid': (b) => { calls.push(b); return json({ entitlement: { run_id: RUN, kind: 'INITIAL' } }) },
+        'payment-status': () => json({ order: { order_id: ORDER, state: 'VERIFIED', amount_agorot: 24900, plan_code: 'regular', activated: false, activate_by: credit.activate_by } }),
+      }, { billing: true })
+      const c = await h.api.campaigns.get(CAMPAIGN)
+      expect(c?.entitlement.paidPending).toEqual({ orderId: ORDER, plan: 'regular', activateBy: '2027-01-09T22:00:00.000Z' })
+      await h.api.campaigns.setState(CAMPAIGN, 'active')
+      expect(calls[0]).toEqual({ action: 'activate-paid', campaign_id: CAMPAIGN, order_id: ORDER })
+      expect(h.calls.find((x) => x.body?.action === 'activate-paid')!.url).toBe(URL_ + 'functions/v1/campaign-api')
+      expect(await h.api.billing.status(ORDER)).toMatchObject({ state: 'VERIFIED', activated: false, activateBy: '2027-01-09T22:00:00.000Z' })
+    })
+    it('a closed activation window is an honest refusal, and nothing activates while billing is not accepted', async () => {
+      const credit = { order_id: ORDER, plan_code: 'extended', activate_by: '2027-01-09T22:00:00Z' }
+      h = harness({ 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog), 'activate-paid': () => json({ error: 'window', code: 'CONFLICT' }, 409) }, { billing: true })
+      await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toMatchObject({ code: 'PAID_WINDOW_CLOSED' })
+      h = harness({ 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog) })
+      await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(UnavailableError)
+      expect(h.calls.some((x) => x.body?.action === 'activate-paid')).toBe(false)
+    })
+    it('quotes the server price for this campaign, including its discount', async () => {
+      h = harness({ 'owner-prices': () => json([{ code: 'regular', list_price_agorot: 24900, discount_basis_points: 2000, amount_agorot: 19920 }, { code: 'bogus', amount_agorot: 1 }]) })
+      expect(await h.api.billing.quote(CAMPAIGN)).toEqual([{ code: 'regular', listAgorot: 24900, discountPercent: 20, amountAgorot: 19920 }])
+    })
   })
   it('free activation maps the server email rule to a clear refusal', async () => {
     h = harness({ 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog), 'activate-free': () => json({ error: 'Email verification required', code: 'EMAIL_NOT_VERIFIED' }, 403) })

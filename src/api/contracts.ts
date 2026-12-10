@@ -12,7 +12,27 @@ export type CampaignInput = Omit<Campaign, 'id' | 'state' | 'entitlement' | 'cre
 
 export interface ParticipantRow { profileId: string; name: string; groupId?: string; approvedPoints: number; reports: number; lastAt?: number }
 
-export type CheckoutResult = { status: 'success'; entitlementHours: number } | { status: 'failed'; reason: string }
+/**
+ * Outcome of asking to pay for ONE campaign.
+ * - demo: settles locally (success / failed), never charges.
+ * - live: the server prepares an order and returns the payment provider's hosted page (`redirect`).
+ *   Nothing is "paid" until the provider webhook marks the order VERIFIED on the server (`paid`).
+ */
+export type CheckoutResult =
+  | { status: 'success'; entitlementHours: number }
+  | { status: 'failed'; reason: string }
+  | { status: 'redirect'; url: string; orderId: string; amountAgorot: number }
+  | { status: 'paid'; orderId: string }
+
+/** Price the server will charge THIS campaign (list price, campaign discount, final amount). Agorot = 1/100 ILS. */
+export interface PriceQuote { code: 'regular' | 'extended' | 'upgrade'; listAgorot: number; discountPercent: number; amountAgorot: number }
+
+export type OrderState = 'PENDING' | 'VERIFIED' | 'REFUNDED' | 'CANCELLED'
+export interface OrderStatus { orderId: string; state: OrderState; /** the paid period was applied to the campaign */ activated: boolean; plan: PlanId; amountAgorot: number; /** verified and waiting for the organiser to activate, until this time */ activateBy?: string }
+
+/** Details the payment page needs to issue a receipt. Sent to the provider only, never stored by GiveMitz. */
+export interface Buyer { name: string; phone: string }
+export interface CheckoutOptions { /** demo only: simulate a failed payment */ outcome?: 'success' | 'failed'; /** regular → extended on a running paid campaign (server prices it as an upgrade) */ upgrade?: boolean; buyer?: Buyer }
 
 export interface GiveMitzApi {
   mode: 'demo' | 'live'
@@ -113,7 +133,11 @@ export interface GiveMitzApi {
   studio: StudioApi
   billing: {
     /** Hosted checkout. Never collects card data in this UI. */
-    checkout(campaignId: string, plan: PlanId, outcome?: 'success' | 'failed'): Promise<CheckoutResult>
+    checkout(campaignId: string, plan: PlanId, opts?: CheckoutOptions): Promise<CheckoutResult>
+    /** What the server will charge this campaign for each plan (includes an active campaign discount). */
+    quote(campaignId: string): Promise<PriceQuote[]>
+    /** Server state of an order this account started (after returning from the payment page). */
+    status(orderId: string): Promise<OrderStatus>
   }
 }
 
