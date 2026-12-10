@@ -6,7 +6,7 @@
 import '@fontsource-variable/heebo/index.css'
 import './studio.css'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, Image as ImageIcon, LayoutTemplate, Pencil, RefreshCw, RotateCcw, Share2, WifiOff } from 'lucide-react'
+import { LayoutTemplate, Pencil, RefreshCw, RotateCcw, Share2, WifiOff } from 'lucide-react'
 import { factsFor, makeDocument } from 'gm/studio/editor-model.mjs'
 import { decodeImage } from 'gm/studio/editor-render.mjs'
 import { textColor } from 'gm/studio/brand-model.mjs'
@@ -20,6 +20,7 @@ import { MessageStudio } from './MessageStudio'
 import { CertStudio } from './CertStudio'
 import { ExportSheet } from './ExportSheet'
 import { ProThumb } from './Thumb'
+import { DocCard } from './DocCard'
 import { compose } from './compose'
 import { loadStudioFont } from './fonts'
 import type { ProResources } from './proRender'
@@ -123,6 +124,11 @@ function FlyerHome() {
     setOpening(m.id)
     try { const r = await api.studio.get(c.id, m.id); setEditing({ meta: { id: r.id, version: r.version, name: r.name }, doc: r.document }) } catch (e) { toast(studioError(e), 'err') } finally { setOpening(null) }
   }
+  const copyDoc = async (m: StudioDocMeta) => {
+    if ((list?.length ?? 0) >= 20) { toast('אפשר לשמור עד 20 עיצובים. אפשר למחוק עיצוב ישן ואז ליצור עותק.', 'info'); return }
+    setOpening(m.id)
+    try { const r = await api.studio.get(c.id, m.id); setEditing({ meta: { id: crypto.randomUUID(), version: 0, name: `עותק של ${r.name}`.slice(0, 100) }, doc: r.document }) } catch (e) { toast(studioError(e), 'err') } finally { setOpening(null) }
+  }
   const onSaved = useCallback((m: StudioDocMeta) => setList((l) => [m, ...(l ?? []).filter((x) => x.id !== m.id)]), [])
 
   if (editing) return <FlyerEditor key={editing.meta.id} initial={editing} brand={brand} onBrand={setBrand} onClose={() => { setEditing(null); setRecover(readAutosave(c.id)); setTick((t) => t + 1) }} onSaved={onSaved} />
@@ -175,16 +181,8 @@ function FlyerHome() {
         {!list && <div className="ui-stack"><Skel h={48} /><Skel h={48} /></div>}
         {list && list.length === 0 && <p className="ui-muted">עוד לא שמרתם עיצוב. פלייר שתשמרו בעורך יחכה כאן, ואפשר לחזור אליו ולשתף אותו שוב עם מספרים מעודכנים.</p>}
         {list && list.length > 0 && (
-          <ul className="sd-docs">
-            {list.map((m) => (
-              <li key={m.id}>
-                <button onClick={() => open(m)} disabled={opening === m.id} aria-busy={opening === m.id}>
-                  <ImageIcon className="sd-docs__ico" aria-hidden="true" />
-                  <span className="sd-docs__t"><b>{m.name}</b>{m.updatedAt && <small>עודכן {dateHe(m.updatedAt)}</small>}</span>
-                  <ChevronLeft className="sd-docs__go" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+          <ul className="sd-cards">
+            {list.map((m) => <DocCard key={m.id} cid={c.id} m={m} fonts={fonts} busy={opening === m.id} onOpen={() => open(m)} onCopy={() => copyDoc(m)} />)}
           </ul>
         )}
       </section>

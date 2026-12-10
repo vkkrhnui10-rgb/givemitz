@@ -93,6 +93,13 @@ describe('studio tab', () => {
     }
     await act(async () => { btn(cv, 'יציאה מהעורך').click() }); await tick(1500)
     expect(el.querySelector('.cv')).toBeFalsy()
+    // the saved design shows as a card; a copy opens as a new, unsaved design
+    expect(el.querySelectorAll('.sd-card').length).toBe(1)
+    await act(async () => { btn(el, `עותק של ${list[0].name}`).click() }); await tick(800)
+    expect(el.querySelector('.cv__name')?.textContent).toContain('עותק של')
+    await act(async () => { btn(el, 'יציאה מהעורך').click() }); await tick(300)
+    await act(async () => { btn(document.body, 'יציאה בלי שמירה').click() }); await tick(1500)
+    expect(el.querySelector('.cv')).toBeFalsy()
     // message and certificate panels render too
     const tabs = el.querySelectorAll<HTMLButtonElement>('[role="tab"]')
     await act(async () => { tabs[1].click() }); await tick(1500)

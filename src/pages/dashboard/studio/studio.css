@@ -103,3 +103,14 @@
 .sd-recover > div { flex: 1 1 240px; display: grid; gap: 2px; }
 .sd-recover b { font-size: 15.5px; font-weight: var(--fw-ui); }
 .sd-recover small { font-size: 13.5px; color: var(--text-2); }
+.sd-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+.sd-card { position: relative; }
+.sd-card__open { display: grid; gap: 8px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: start; color: var(--ink); cursor: pointer; }
+.sd-card__pic { display: grid; place-items: center; min-height: 120px; padding: 10px; border-radius: 14px; background: var(--paper); transition: box-shadow .15s; }
+.sd-card__pic .sd-thumb { width: 100%; height: auto; max-height: 220px; object-fit: contain; border-radius: 8px; box-shadow: 0 2px 10px rgba(20,27,43,.14); }
+.sd-card__open:hover .sd-card__pic { box-shadow: 0 0 0 2px var(--spark); }
+.sd-card__open:focus-visible { outline: 3px solid var(--spark); outline-offset: 3px; border-radius: 14px; }
+.sd-card__t { display: grid; min-width: 0; padding-inline: 2px; }
+.sd-card__t b { font-size: 14.5px; font-weight: var(--fw-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-card__t small { font-size: 12.5px; color: var(--muted); }
+.sd-card > .ui-icon-btn { position: absolute; top: 6px; inset-inline-start: 6px; background: #fff; box-shadow: var(--sh-1); }
