@@ -26,6 +26,7 @@ const REJECTED: Record<string, string> = {
   INVALID_IMAGE: 'לא הצלחנו לקרוא את התמונה. נסו קובץ JPG, PNG או WEBP.',
   INVALID_GOAL: 'היעד צריך להיות מספר שלם של נקודות, לפחות 1.',
   DOUBLE_HOUR_NOT_NOW: 'אי אפשר להפעיל שעת כפל עכשיו: יש כבר שעה פתוחה, הקמפיין לא פעיל, נשארו פחות מ־5 דקות, או שנוצלו כל 5 הפעמים.',
+  INVALID_ADJUSTMENT: 'צריך מספר נקודות (עד 5,000) וסיבה של לפחות 5 תווים.',
   PERSONAL_GOAL_OFF: 'המארגנים כיבו את היעד האישי בקמפיין הזה.',
 }
 const UNAVAILABLE: Record<string, string> = {

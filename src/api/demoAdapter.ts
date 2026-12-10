@@ -253,6 +253,15 @@ export const demoAdapter: GiveMitzApi = {
       await wait(200); const d = load(); const p = (d.profiles[campaignId] ?? []).find((x) => x.id === profileId); if (p) p.groupId = groupId
       d.reports.forEach((r) => { if (r.campaignId === campaignId && r.profileId === profileId) r.groupId = groupId }); save(d)
     },
+    async adjust(campaignId, profileId, delta, reason) {
+      await wait(300)
+      if (!Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 5000 || reason.trim().length < 5) throw new RejectedError('INVALID_ADJUSTMENT')
+      const d = load(); const p = (d.profiles[campaignId] ?? []).find((x) => x.id === profileId)
+      if (!p) throw new RejectedError('INVALID_ADJUSTMENT')
+      d.reports.push({ id: crypto.randomUUID(), campaignId, taskId: 'bonus', taskTitle: reason.trim(), profileId, profileName: p.name, groupId: p.groupId, createdAt: Date.now(), status: 'approved', points: delta })
+      save(d)
+      return { points: d.reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId && r.status === 'approved').reduce((a, r) => a + r.points, 0), replayed: false }
+    },
     // Demo: the personal goal is a simulation kept in this browser (live keeps it on the server, R48).
     async goal(campaignId, profileId) {
       const c = load().campaigns.find((x) => x.id === campaignId)

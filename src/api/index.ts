@@ -59,6 +59,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       assign: async (cid, pid, gid) => (await pick(cid)).profiles.assign(cid, pid, gid),
       goal: async (cid, pid) => (await pick(cid)).profiles.goal(cid, pid),
       setGoal: async (cid, pid, g) => (await pick(cid)).profiles.setGoal(cid, pid, g),
+      adjust: async (cid, pid, d, r) => (await pick(cid)).profiles.adjust(cid, pid, d, r),
     },
     features: { list: async (cid) => (await pick(cid)).features.list(cid), set: async (cid, f, on) => (await pick(cid)).features.set(cid, f, on) },
     media: { upload: async (cid, kind, file) => (await pick(cid)).media.upload(cid, kind, file) },

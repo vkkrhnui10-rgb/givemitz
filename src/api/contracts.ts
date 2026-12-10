@@ -58,6 +58,9 @@ export interface GiveMitzApi {
      *  `server: false` means this server cannot store it yet, and the goal stays in this browser only. */
     goal(campaignId: string, profileId: string): Promise<{ server: boolean; enabled: boolean; goal: number | null }>
     setGoal(campaignId: string, profileId: string, goal: number | null): Promise<number | null>
+    /** Organizer bonus or correction on one participant (-5000..5000, never 0), with a reason (5..300 chars) kept in the audit log.
+     *  Live: the existing server correction (admin-adjust-score). A retry after an uncertain answer is the same request. */
+    adjust(campaignId: string, profileId: string, delta: number, reason: string): Promise<{ points: number; replayed: boolean }>
   }
   features: {
     list(campaignId: string): Promise<FeatureState[]>

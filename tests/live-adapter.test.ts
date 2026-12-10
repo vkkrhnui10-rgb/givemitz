@@ -699,3 +699,31 @@ describe('private personal goal (R48)', () => {
     expect(v.campaign.personalGoal).toBe(false)
   })
 })
+
+describe('organizer bonus / correction (existing server correction path)', () => {
+  const base = (handler: Handler) => harness({
+    'get-admin-campaign': () => json({ campaign: record({ status: 'FREE_ACTIVE' }) }),
+    'admin-mission-catalog': () => json(catalog),
+    'admin-adjust-score': handler,
+  })
+  it('invalid input is refused before any write', async () => {
+    const h = base(() => json({}))
+    await h.api.campaigns.get(CAMPAIGN)
+    const before = h.calls.length
+    for (const [d, r] of [[0, 'סיבה טובה'], [5001, 'סיבה טובה'], [10, 'קצר'], [1.5, 'סיבה טובה']] as const) await expect(h.api.profiles.adjust(CAMPAIGN, PROFILE, d, r)).rejects.toBeInstanceOf(RejectedError)
+    expect(h.calls.length).toBe(before)
+  })
+  it('an uncertain answer keeps the SAME request id for the explicit retry; success clears it', async () => {
+    const ids: string[] = []
+    let n = 0
+    const h = base((b) => { ids.push(b.request_id); if (++n === 1) throw new TypeError('network'); return json({ correction: { id: U(40), already_applied: true, current_points: 60 } }) })
+    await h.api.campaigns.get(CAMPAIGN)
+    await expect(h.api.profiles.adjust(CAMPAIGN, PROFILE, 50, 'הגיע ראשון לפעולה')).rejects.toBeInstanceOf(UncertainError)
+    expect(await h.api.profiles.adjust(CAMPAIGN, PROFILE, 50, 'הגיע ראשון לפעולה')).toEqual({ points: 60, replayed: true })
+    expect(ids[1]).toBe(ids[0])
+    const sent = h.calls.filter((c) => c.body?.action === 'admin-adjust-score')
+    expect(sent[1].body).toMatchObject({ run_id: RUN, profile_id: PROFILE, delta: 50, reason: 'הגיע ראשון לפעולה', campaign_id: CAMPAIGN })
+    await h.api.profiles.adjust(CAMPAIGN, PROFILE, 50, 'הגיע ראשון לפעולה')
+    expect(ids[2]).not.toBe(ids[0])
+  })
+})
