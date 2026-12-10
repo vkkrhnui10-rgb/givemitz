@@ -44,7 +44,7 @@
 @keyframes typing { from { max-width: 0; } to { max-width: 12em; } }
 .wz__caret { width: 2px; height: 24px; background: var(--spark); animation: blink 1s steps(1) infinite; }
 
-.wz__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wz__tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .wz__tile { display: flex; align-items: center; gap: 12px; padding: 18px 16px; border-radius: var(--r); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 600; font-size: 16px; }
 .wz__tile.is-on { box-shadow: inset 0 0 0 2px var(--c); background: color-mix(in srgb, var(--c) 9%, white); }
 .wz__tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-xs); box-shadow: inset 0 0 0 1.5px var(--line); }
@@ -60,7 +60,7 @@
 .wz__group--add { color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); border: 0; background: repeating-linear-gradient(90deg, transparent 0 0); outline: 1.5px dashed var(--line-dash); outline-offset: -1.5px; box-shadow: none; }
 .wz__group--add svg { width: 16px; height: 16px; }
 
-.wz__seg { display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; border-radius: var(--r-md); background: var(--paper); }
+.wz__seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 5px; border-radius: var(--r-md); background: var(--paper); }
 .wz__seg span { display: grid; place-items: center; height: 44px; border-radius: var(--r-sm); font-weight: 600; font-size: 15px; color: var(--text-2); }
 .wz__seg span.is-on { background: var(--white); color: var(--ink); box-shadow: var(--sh-1); font-weight: 700; }
 .wz__note { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); font-weight: 600; margin-top: 4px; }
@@ -70,7 +70,7 @@
 .wz__back { font-weight: 600; color: var(--muted); }
 .wz__next { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding-inline: 22px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-weight: 600; transition: background-color .3s; }
 .wz__next svg { width: 18px; height: 18px; }
-.wz__next.is-final { background: var(--spark); color: var(--ink); }
+.wz__next.is-final { background: var(--spark); color: var(--on-color); }
 
 .how__after { display: flex; align-items: center; gap: 10px; margin-top: 26px; color: var(--white); font-weight: 600; font-size: 15px; padding-inline: 8px; position: relative; }
 .how__after-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--spark); flex: none; }

@@ -42,7 +42,7 @@
 .ftr__brand { display: grid; gap: 12px; justify-items: start; }
 .ftr__tag { font-weight: var(--fw-head); color: var(--text); }
 .ftr__brand p { color: var(--text-2); max-width: 26em; }
-.ftr__cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.ftr__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .ftr__cols div { display: grid; gap: 14px; align-content: start; }
 .ftr__h { font-weight: var(--fw-head); margin-bottom: 4px; }
 .ftr__cols a { color: var(--text-2); font-size: 15.5px; width: fit-content; }
@@ -61,7 +61,7 @@
 @media (max-width: 640px) {
   .faq__item p { padding-inline-end: 0; }
   .final__act .btn { width: 100%; }
-  .ftr__cols { grid-template-columns: 1fr 1fr; }
+  .ftr__cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 /* final cta: white type on deeper teal + large translucent g */

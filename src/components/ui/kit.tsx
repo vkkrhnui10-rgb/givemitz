@@ -200,13 +200,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
     const id = Date.now() + Math.random()
     setList((l) => [...l.slice(-2), { id, text, tone }])
-    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), 3200)
+    // errors stay up longer: there is no other copy of the message on screen
+    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), tone === 'err' ? 7000 : 3200)
   }, [])
   return (
     <ToastCtx.Provider value={push}>
       {children}
       <div className="ui-toasts" aria-live="polite">
-        {list.map((t) => <div key={t.id} className={`ui-toast ui-toast--${t.tone}`}>{t.tone === 'ok' ? <Check /> : t.tone === 'err' ? <CircleAlert /> : <Info />}{t.text}</div>)}
+        {list.map((t) => <div key={t.id} className={`ui-toast ui-toast--${t.tone}`} role={t.tone === 'err' ? 'alert' : undefined}>{t.tone === 'ok' ? <Check /> : t.tone === 'err' ? <CircleAlert /> : <Info />}{t.text}</div>)}
       </div>
     </ToastCtx.Provider>
   )

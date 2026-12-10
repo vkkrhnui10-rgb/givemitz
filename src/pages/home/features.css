@@ -38,7 +38,7 @@
 
 .fv__bulk { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 14px 14px 10px; border-radius: var(--r); background: var(--ink); color: var(--white); font-weight: 600; }
 .fv__bulk b { font-size: 20px; color: var(--spark); }
-.fv__bulk-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding-inline: 16px; border-radius: var(--r-pill); background: var(--spark); color: var(--ink); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.fv__bulk-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding-inline: 16px; border-radius: var(--r-pill); background: var(--spark); color: var(--on-color); font-weight: 600; font-size: 14px; white-space: nowrap; }
 .fv__bulk-btn svg { width: 16px; height: 16px; stroke-width: 3; }
 .fv__report { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--line); }
 .fv__rtxt { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
@@ -46,7 +46,7 @@
 .fv__ract { display: flex; gap: 6px; }
 .fv__no, .fv__yes { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-md); }
 .fv__no { background: var(--paper); color: var(--muted); }
-.fv__yes { background: var(--mint); color: var(--ink); }
+.fv__yes { background: var(--mint); color: var(--on-color); }
 .fv__no svg, .fv__yes svg { width: 18px; height: 18px; stroke-width: 3; }
 .fv__demo-note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 4px; }
 
@@ -60,7 +60,7 @@
 .fv__raffle { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-radius: var(--r); background: var(--paper); font-weight: 600; }
 .fv__raffle b { font-size: 20px; }
 
-.fv--fame { grid-template-columns: repeat(3, 1fr); }
+.fv--fame { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fv__badge { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 26px 12px 22px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--c) 12%, white); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 35%, white); }
 .fv__badge:nth-child(2) { transform: translateY(-18px); }
 .fv__medal { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--c); color: var(--ink); margin-bottom: 10px; }
@@ -69,13 +69,13 @@
 .fv__badge b { font-size: 18px; font-weight: 700; }
 .fv__badge small { font-size: 13px; color: var(--text-2); }
 
-.fv__pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.fv__pgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .fv__prof { display: grid; justify-items: center; gap: 10px; padding: 20px 8px 16px; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 600; font-size: 15px; }
 .fv__prof.is-on { box-shadow: inset 0 0 0 2.5px var(--ink); }
 .fv__prof--new { color: var(--muted); box-shadow: none; outline: 1.5px dashed var(--line-dash); outline-offset: -1.5px; }
 .fv__plus { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--paper); }
 .fv__plus svg { width: 22px; height: 22px; }
-.fv__pcta { display: grid; place-items: center; height: 52px; border-radius: var(--r-pill); background: var(--spark); color: var(--ink); font-weight: 600; margin-top: 6px; }
+.fv__pcta { display: grid; place-items: center; height: 52px; border-radius: var(--r-pill); background: var(--spark); color: var(--on-color); font-weight: 600; margin-top: 6px; }
 
 .fv__alert { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r); background: var(--white); box-shadow: var(--sh-2); line-height: 1.35; }
 .fv__alert:nth-child(2) { margin-inline-end: 28px; }
@@ -99,7 +99,7 @@
   .fv__pbar { display: none; }
   .fv--fame { grid-template-columns: 1fr; }
   .fv__badge:nth-child(2) { transform: none; }
-  .fv__pgrid { grid-template-columns: repeat(2, 1fr); }
+  .fv__pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fv__alert:nth-child(n) { margin-inline-end: 0; }
   .fv__bulk { flex-direction: column; align-items: stretch; text-align: center; }
 }

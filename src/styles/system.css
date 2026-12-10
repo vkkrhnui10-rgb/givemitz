@@ -222,3 +222,10 @@
 }
 @media (max-width: 520px) { .ui-seg { gap: 6px; } .ui-seg button { height: 40px; padding-inline: 12px; font-size: 14px; } }
 .route-wait { min-height: 100vh; background: var(--paper); }
+
+/* Very narrow phones (<= 380px): a button label that does not fit wraps onto a second line instead of
+   spilling out of the button or pushing the page sideways. Wider screens keep single-line buttons. */
+@media (max-width: 380px) {
+  .ui-btn, .btn { white-space: normal; height: auto; min-height: var(--h); padding-block: 8px; line-height: 1.2; text-align: center; }
+  .ui-badge { white-space: normal; height: auto; min-height: 26px; padding-block: 3px; line-height: 1.25; }
+}
