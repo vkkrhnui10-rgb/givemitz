@@ -7,13 +7,17 @@ import { normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
 import type { FlyerDoc, LayerId, StudioTheme } from '../../../domain/studio'
 import { LOOKS, applyLook } from './render'
 
-export const LAYOUTS = ['classic', 'hero', 'side', 'headline'] as const
+export const LAYOUTS = ['classic', 'hero', 'side', 'headline', 'top', 'poster', 'split', 'photo'] as const
 export type LayoutId = (typeof LAYOUTS)[number]
 export const LAYOUT_LABEL: Record<LayoutId, { t: string; d: string }> = {
   classic: { t: 'מאוזן', d: 'כותרת, מספר ופרטים במרכז' },
   hero: { t: 'מספר גדול', d: 'המספר הוא הדבר הראשון שרואים' },
   side: { t: 'מיושר לימין', d: 'כמו כתבה, הכל לצד אחד' },
   headline: { t: 'כותרת גדולה', d: 'המסר למעלה, המספר מתחת' },
+  top: { t: 'מספר למעלה', d: 'המספר בראש הפלייר, המסר מתחתיו' },
+  poster: { t: 'פוסטר', d: 'כותרת ענקית, כמו מודעה' },
+  split: { t: 'שני טורים', d: 'המספר בצד אחד והמסר בצד השני' },
+  photo: { t: 'תמונה למעלה', d: 'מקום פנוי לתמונה, הטקסט למטה' },
 }
 
 type Box = [x: number, y: number, w: number, h: number, size: number, align?: 'left' | 'center' | 'right']
@@ -38,6 +42,26 @@ const P: Record<LayoutId, Record<LayerId, Box>> = {
     title: [0.5, 0.89, 0.7, 0.05, 40], headline: [0.5, 0.22, 0.88, 0.2, 120], value: [0.5, 0.5, 0.88, 0.26, 260],
     unit: [0.5, 0.67, 0.85, 0.08, 64], second: [0.5, 0.76, 0.82, 0.055, 44], third: [0.5, 0.82, 0.82, 0.05, 40],
     footer: [0.5, 0.945, 0.88, 0.045, 34], badge: [0.83, 0.07, 0.24, 0.055, 34], logo: [0.14, 0.075, 0.17, 0.1, 40],
+  },
+  top: {
+    title: [0.5, 0.065, 0.56, 0.05, 38], value: [0.5, 0.28, 0.9, 0.26, 300], unit: [0.5, 0.45, 0.85, 0.08, 64],
+    headline: [0.5, 0.62, 0.86, 0.16, 100], second: [0.5, 0.76, 0.82, 0.055, 44], third: [0.5, 0.82, 0.82, 0.05, 40],
+    footer: [0.5, 0.935, 0.88, 0.055, 40], badge: [0.84, 0.065, 0.22, 0.05, 30], logo: [0.13, 0.065, 0.16, 0.09, 40],
+  },
+  poster: {
+    title: [0.5, 0.07, 0.6, 0.05, 38], headline: [0.5, 0.26, 0.92, 0.3, 150], value: [0.5, 0.57, 0.88, 0.18, 200],
+    unit: [0.5, 0.7, 0.85, 0.07, 58], second: [0.5, 0.785, 0.82, 0.05, 40], third: [0.5, 0.845, 0.82, 0.045, 36],
+    footer: [0.5, 0.935, 0.8, 0.05, 36], badge: [0.17, 0.07, 0.24, 0.05, 30], logo: [0.86, 0.07, 0.16, 0.09, 40],
+  },
+  split: {
+    title: [0.72, 0.2, 0.48, 0.06, 44, 'right'], headline: [0.72, 0.43, 0.48, 0.3, 88, 'right'], value: [0.27, 0.42, 0.46, 0.22, 200],
+    unit: [0.27, 0.58, 0.46, 0.07, 52], second: [0.5, 0.74, 0.84, 0.055, 42], third: [0.5, 0.81, 0.84, 0.05, 38],
+    footer: [0.5, 0.93, 0.88, 0.055, 38], badge: [0.83, 0.07, 0.24, 0.055, 32], logo: [0.14, 0.075, 0.17, 0.1, 40],
+  },
+  photo: {
+    title: [0.5, 0.075, 0.6, 0.05, 40], headline: [0.5, 0.6, 0.88, 0.12, 96], value: [0.5, 0.75, 0.86, 0.14, 180],
+    unit: [0.5, 0.845, 0.8, 0.055, 50], second: [0.27, 0.905, 0.42, 0.045, 34], third: [0.73, 0.905, 0.42, 0.045, 34],
+    footer: [0.5, 0.962, 0.88, 0.035, 28], badge: [0.83, 0.075, 0.24, 0.05, 30], logo: [0.14, 0.075, 0.17, 0.1, 40],
   },
 }
 
@@ -85,6 +109,9 @@ const LWORDS: [RegExp, LayoutId][] = [
   [/כותרת|מסר|משפט/, 'headline'],
   [/ימין|צד|כתבה|מגזין/, 'side'],
   [/מאוזן|מרכז|סימטר/, 'classic'],
+  [/תמונה|צילום|תמונת/, 'photo'],
+  [/פוסטר|מודעה|שלט/, 'poster'],
+  [/טורים|שני צדדים|חצי/, 'split'],
 ]
 export function suggestTemplates(prompt: string, campaignLook: StudioTheme): Template[] {
   const looks: StudioTheme[] = [], layouts: LayoutId[] = []

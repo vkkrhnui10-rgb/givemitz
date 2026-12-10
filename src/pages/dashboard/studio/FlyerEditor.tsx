@@ -13,9 +13,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
-  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Keyboard, Layers, LayoutTemplate, Lock,
+  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
   LockOpen, Minus, Paintbrush, Palette, PenLine, Pencil, Pin, Plus, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, SquareDashedMousePointer, Trash2, Type,
-  Undo2, Unlock, WandSparkles, X,
+  Undo2, Unlock, WandSparkles, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { formats, factsFor, validateDocument } from 'gm/studio/editor-model.mjs'
@@ -218,7 +218,19 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     return () => ro.disconnect()
   }, [])
   const pad = wide ? 56 : 26
-  const fw = Math.max(160, Math.min(area.w - pad * 2, ((area.h - pad * 2) * W) / H))
+  const fit = Math.max(160, Math.min(area.w - pad * 2, ((area.h - pad * 2) * W) / H))
+  // Zoom on a computer: 1 is "fit to the screen"; the stage scrolls when the flyer is bigger than it.
+  const [zoom, setZoom] = useState(1)
+  const z = wide ? zoom : 1
+  const fw = fit * z
+  const zoomBy = useCallback((f: number) => setZoom((v) => Math.max(0.5, Math.min(4, f === 0 ? 1 : v * f))), [])
+  useEffect(() => {
+    const el = wrap.current
+    if (!el || !wide) return
+    const h = (e: WheelEvent) => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 1 / 1.1) }
+    el.addEventListener('wheel', h, { passive: false })
+    return () => el.removeEventListener('wheel', h)
+  }, [wide, zoomBy])
   useEffect(() => {
     if (!canvas.current) return
     const scale = Math.min(1, Math.max(0.3, (fw * (window.devicePixelRatio || 1)) / W))
@@ -511,6 +523,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       if (k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo() }
       if (k === 'y') { e.preventDefault(); redo() }
       if (k === 's') { e.preventDefault(); save() }
+      if (wide && (e.code === 'Equal' || e.code === 'NumpadAdd')) { e.preventDefault(); zoomBy(1.25) }
+      if (wide && (e.code === 'Minus' || e.code === 'NumpadSubtract')) { e.preventDefault(); zoomBy(0.8) }
+      if (wide && (e.code === 'Digit0' || e.code === 'Numpad0')) { e.preventDefault(); zoomBy(0) }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
@@ -773,6 +788,14 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             </div>
           )}
         </div>
+        {wide && (
+          <div className="cv__zoom" role="group" aria-label="זום">
+            <button type="button" aria-label="הקטנה" title="הקטנה (Ctrl -)" disabled={zoom <= 0.5} onClick={() => zoomBy(0.8)}><ZoomOut /></button>
+            <button type="button" className="num" title="גודל אמיתי" onClick={() => setZoom(Math.min(4, W / fit))}>{Math.round((fw / W) * 100)}%</button>
+            <button type="button" aria-label="הגדלה" title="הגדלה (Ctrl +)" disabled={zoom >= 4} onClick={() => zoomBy(1.25)}><ZoomIn /></button>
+            <button type="button" aria-label="התאמה למסך" title="התאמה למסך (Ctrl 0)" aria-pressed={zoom === 1} onClick={() => zoomBy(0)}><Maximize /></button>
+          </div>
+        )}
       </div>
 
       {!wide && (
@@ -1119,7 +1142,7 @@ function ComboArt({ id }: { id: ComboId }) {
 const KEYS: [string, string][] = [
   ['Ctrl + Z', 'ביטול הפעולה האחרונה'], ['Ctrl + Y', 'שחזור'], ['Ctrl + S', 'שמירה'],
   ['Ctrl + C / X / V', 'העתקה, גזירה והדבקה'], ['Ctrl + D', 'שכפול'], ['Ctrl + A', 'בחירת הכל'],
-  ['Ctrl + Alt + C / V', 'העתקת סגנון והדבקתו'], ['Shift + לחיצה', 'הוספה לבחירה'], ['גרירה על מקום ריק', 'בחירה של כמה רכיבים'],
+  ['Ctrl + Alt + C / V', 'העתקת סגנון והדבקתו'], ['Ctrl + גלגלת, Ctrl + / -', 'זום'], ['Ctrl + 0', 'התאמה למסך'], ['Shift + לחיצה', 'הוספה לבחירה'], ['גרירה על מקום ריק', 'בחירה של כמה רכיבים'],
   ['חיצים', 'הזזה קטנה (עם Shift: גדולה)'], ['Delete', 'מחיקה'], ['Enter', 'עריכת הטקסט'], ['Esc', 'ביטול הבחירה'], ['?', 'החלון הזה'],
 ]
 
