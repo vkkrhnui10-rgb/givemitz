@@ -501,6 +501,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     if (!c?.layers.length) return
     const r = paste(docRef.current, c)
     if (!r.ids.length) { toast('אין מקום לעוד תמונה בעיצוב הזה.', 'err'); return }
+    // The next paste lands a step further, not on top of this one.
+    clip.current = { ...c, layers: c.layers.map((l) => ({ ...l, x: l.x + 0.03, y: l.y + 0.03 })) }
     commit(r.doc)
     pickMany(r.ids)
     if (r.skipped) toast('חלק מהתמונות לא הודבקו: לוגו ותמונת רקע יש רק אחד, ואפשר עד 12 תמונות בעיצוב.', 'info')
@@ -1148,6 +1150,17 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
           ] as const).map(([t, I, p]) => <button key={t} type="button" disabled={l.locked} onClick={() => set(p)}><I aria-hidden="true" />{t}</button>)}
         </div>
         <Stepper label="סיבוב" suffix="°" value={Math.round(l.rotation)} min={-180} max={180} onLive={(v) => onLive({ rotation: v })} onEnd={onLiveEnd} onStep={(v) => set({ rotation: v })} />
+        <h3 className="cv-h">מיקום וגודל מדויקים</h3>
+        <div className="cv-xywh">
+          {([['x', 'המרכז, מימין', -50, 150], ['y', 'המרכז, מלמעלה', -50, 150], ['w', 'רוחב', 1, 200], ['h', 'גובה', 1, 200]] as const).map(([k, t, lo, hi]) => (
+            <label key={k}><span>{t}</span>
+              <input className="ui-input num" type="number" inputMode="decimal" dir="ltr" min={lo} max={hi} step={0.5} disabled={l.locked}
+                value={Math.round((k === 'x' ? 1 - l.x : l[k]) * 1000) / 10}
+                onChange={(e) => { const v = Number(e.target.value); if (!Number.isFinite(v)) return; const c = Math.max(lo, Math.min(hi, v)) / 100; set({ [k]: k === 'x' ? 1 - c : c } as Partial<ProLayer>, `xywh:${l.id}:${k}`) }} />
+              <em>%</em>
+            </label>
+          ))}
+        </div>
         <h3 className="cv-h">סדר השכבות</h3>
         <div className="cv-grid3 is-4">
           <button type="button" onClick={() => onMove('front')}><BringToFront aria-hidden="true" />הכי קדימה</button>

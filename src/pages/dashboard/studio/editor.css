@@ -338,3 +338,7 @@
 .sd-exp__note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .cv__fit { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 12px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 13.5px; font-weight: var(--fw-ui); box-shadow: var(--sh-2); cursor: pointer; }
 .cv__fit svg { width: 16px; height: 16px; }
+.cv-xywh { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cv-xywh label { position: relative; display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.cv-xywh input { padding-inline-end: 28px; text-align: end; }
+.cv-xywh em { position: absolute; bottom: 12px; inset-inline-end: 10px; font-style: normal; font-size: 13px; color: var(--muted); }
