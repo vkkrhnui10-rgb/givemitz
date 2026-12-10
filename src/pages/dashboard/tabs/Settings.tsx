@@ -5,7 +5,7 @@ import { errorText } from '../../../lib/errors'
 import type { Campaign, Competition, Level, TemplateId } from '../../../domain/app'
 import { DEFAULT_LEVELS, LEVELS_MAX, STATE_LABEL, TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
 import { hoursLabel, planById } from '../../../config/plans'
-import { CampaignPreview, tplClass } from '../../../components/app/common'
+import { tplClass } from '../../../components/app/common'
 import { PlanCards } from '../../../components/app/Billing'
 import { Badge, Btn, Field, Modal, Seg, SubTabs, Toggle, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
@@ -34,6 +34,7 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
     const t = setTimeout(() => api.campaigns.slugAvailable(d.slug, c.id).then(setSlugOk), 350)
     return () => clearTimeout(t)
   }, [d.slug, c.slug, c.id])
+  const liveKey = JSON.stringify(pick(c))
   const valid = d.name.trim().length > 1 && slugOk === true && (!d.goal || d.goal.target > 0)
 
   return (
@@ -47,8 +48,15 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
       </div>
       <aside className="st2__side" aria-label="תצוגה מקדימה חיה">
         <div className="st2__pv">
-          <p className="st2__pvh">כך זה ייראה <a href={link.campaign(c.slug)}>לדף המלא</a></p>
-          <CampaignPreview c={{ ...c, ...d, name: d.name, description: d.description }} />
+          <p className="st2__pvh">הדף האמיתי <a href={link.campaign(c.slug)}>לדף המלא</a></p>
+          {c.state === 'active' || c.state === 'results' ? (
+            <>
+              <div className="st2__phone"><iframe key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
+              <small className="st2__pvn">זה הדף כפי שהמשתתפים רואים אותו. מתעדכן אחרי שמירה.</small>
+            </>
+          ) : (
+            <p className="st2__pvn">הדף האמיתי יוצג כאן אחרי שהקמפיין יוצא לדרך. עד אז אפשר להשתמש ב"צפייה בדף" למעלה.</p>
+          )}
         </div>
       </aside>
       {dirty && (

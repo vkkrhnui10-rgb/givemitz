@@ -388,3 +388,9 @@
 .lv__at { display: flex; align-items: center; gap: 6px; }
 .lv__at small { color: var(--muted); }
 @media (max-width: 520px) { .lv__list li { grid-template-columns: 52px minmax(0, 1fr) 90px auto; } }
+
+/* real page preview (iframe in a phone frame) */
+.st2__phone { position: relative; width: 300px; max-width: 100%; aspect-ratio: 300 / 600; border-radius: 28px; padding: 8px; background: #1b2233; box-shadow: 0 10px 30px rgba(15,20,35,.25); overflow: hidden; }
+/* the page is rendered at a real phone width (390) and scaled down to fit the frame */
+.st2__phone iframe { position: absolute; left: 8px; top: 8px; width: 390px; height: 802px; border: 0; border-radius: 26px; background: #fff; transform: scale(.728); transform-origin: 0 0; }
+.st2__pvn { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
