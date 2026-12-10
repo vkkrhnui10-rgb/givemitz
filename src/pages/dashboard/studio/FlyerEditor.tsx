@@ -3,15 +3,17 @@
  * server facts read fresh for display and again right before export; they are never typed in or saved.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlignCenter, AlignLeft, AlignRight, ArrowRight, Download, Eye, EyeOff, ImagePlus, RefreshCw, Redo2, Save, Share2, Trash2, Undo2 } from 'lucide-react'
+import { AlertTriangle, AlignCenter, AlignLeft, AlignRight, ArrowRight, Check, Download, ImagePlus, RefreshCw, Redo2, Share2, Trash2, Undo2, X } from 'lucide-react'
 import { formats, factsFor, hitTest, normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
 import { decodeImage, importImage } from 'gm/studio/editor-render.mjs'
 import { textColor } from 'gm/studio/brand-model.mjs'
-import { LOOKS, applyLook, exportFlyer, paintFlyer } from './render'
+import { TEMPLATE_LOOK, applyLook, exportFlyer, paintFlyer } from './render'
+import { tplClass } from '../../../components/app/common'
+import { TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
 import { api } from '../../../api'
-import type { FlyerDoc, FlyerDraft, LayerId, StudioDocMeta, StudioFormat, StudioLayer, StudioTheme } from '../../../domain/studio'
-import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, THEMES, TYPE_LABEL } from '../../../domain/studio'
-import { Banner, Btn, IconBtn, Modal, Seg, Skel, Toggle, cx, useToast } from '../../../components/ui/kit'
+import type { FlyerDoc, FlyerDraft, LayerId, StudioDocMeta, StudioFormat, StudioLayer } from '../../../domain/studio'
+import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, TYPE_LABEL } from '../../../domain/studio'
+import { Badge, Banner, Btn, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, cx, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { FLYER_FONT, downloadBlob, isCode, loadFlyerFont, shareBlob, studioError, timeHe } from './util'
 
@@ -35,6 +37,7 @@ export function FlyerEditor({ initial, onClose, onSaved }: { initial: { meta: Me
   const [leave, setLeave] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [delOpen, setDelOpen] = useState(false)
+  const [tab, setTab] = useState<'text' | 'look' | 'parts'>('text')
   const dirty = JSON.stringify([meta.name, doc]) !== saved
   useEffect(() => {
     if (!dirty) return
@@ -186,26 +189,105 @@ export function FlyerEditor({ initial, onClose, onSaved }: { initial: { meta: Me
   const fg = textColor(doc.palette.bg)
   const box = layer && layer.visible ? { left: `${(layer.x - layer.w / 2) * 100}%`, top: `${(layer.y - layer.h / 2) * 100}%`, width: `${layer.w * 100}%`, height: `${layer.h * 100}%` } : null
   const unavailable = draftErr === 'unavailable'
+  const revert = () => { if (initial.meta.version > 0 || saved) { const [n, d] = JSON.parse(saved || JSON.stringify([initial.meta.name, initial.doc])); setMeta((m) => ({ ...m, name: n })); commit(d) } }
 
   return (
     <div className="sd-ed">
-      <div className="sd-ed__bar">
-        <IconBtn label="חזרה לרשימת העיצובים" onClick={() => (dirty ? setLeave(true) : onClose())}><ArrowRight /></IconBtn>
-        <input className="sd-ed__name" aria-label="שם העיצוב" value={meta.name} maxLength={100} onChange={(e) => setMeta((m) => ({ ...m, name: e.target.value }))} />
-        <span className="sd-ed__type">{TYPE_LABEL[doc.type]}</span>
-        <span className="sd-ed__tools">
-          <IconBtn label="ביטול פעולה" onClick={undo} disabled={!past.length}><Undo2 /></IconBtn>
-          <IconBtn label="שחזור פעולה" onClick={redo} disabled={!future.length}><Redo2 /></IconBtn>
-          <Btn size="sm" variant={dirty ? 'dark' : 'ghost'} busy={saving} onClick={save} disabled={!dirty && meta.version > 0}><Save /> {dirty || meta.version === 0 ? 'שמירה' : 'נשמר'}</Btn>
-          <Btn size="sm" variant="primary" onClick={() => setExportOpen(true)} disabled={!draft}><Share2 /> <span className="sd-hide-s">הורדה ושיתוף</span></Btn>
-        </span>
+      <div className="sd-ed__main ui-stack">
+        <section className="ui-card sd-ed__head">
+          <IconBtn label="חזרה לרשימת העיצובים" onClick={() => (dirty ? setLeave(true) : onClose())}><ArrowRight /></IconBtn>
+          <label className="sd-ed__name"><span className="sr-only">שם העיצוב</span><input className="ui-input" value={meta.name} maxLength={100} onChange={(e) => setMeta((m) => ({ ...m, name: e.target.value }))} /></label>
+          <Badge>{TYPE_LABEL[doc.type]}</Badge>
+          <span className="sd-ed__undo">
+            <IconBtn label="ביטול פעולה" onClick={undo} disabled={!past.length}><Undo2 /></IconBtn>
+            <IconBtn label="שחזור פעולה" onClick={redo} disabled={!future.length}><Redo2 /></IconBtn>
+          </span>
+        </section>
+
+        {unavailable && <Banner tone="warn">פלייר מסוג "{TYPE_LABEL[doc.type]}" לא זמין בשלב הזה של הקמפיין, ולכן אין לו מספרים. אפשר לערוך ולשמור, אבל לא להוריד או לשתף.</Banner>}
+        {draftErr && !unavailable && <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={loadDraft}><RefreshCw /> לנסות שוב</Btn>}>{draftErr}</Banner>}
+
+        <SubTabs label="עריכת הפלייר" value={tab} onChange={setTab} items={[{ id: 'text', label: 'טקסטים ומספרים' }, { id: 'look', label: 'עיצוב' }, { id: 'parts', label: 'רכיבים' }]} />
+
+        {tab === 'text' && <>
+          <section className="ui-card ui-stack">
+            <div className="sd-head"><h3 className="ui-card__title">טקסטים</h3><p className="ui-card__sub">מה שכתוב על הפלייר. המספרים מגיעים מהשרת.</p></div>
+            {EDITABLE.map((k) => (
+              <Field key={k} label={LAYER_LABEL[k]} hint={<span className="num">{doc.content[k].length}/{TEXT_MAX[k]}</span>}>
+                {(id, h) => k === 'headline'
+                  ? <textarea id={id} aria-describedby={h} className="ui-textarea" rows={2} value={doc.content[k]} maxLength={TEXT_MAX[k]} onFocus={() => setSel(k)} onChange={(e) => setText(k, e.target.value)} />
+                  : <input id={id} aria-describedby={h} className="ui-input" value={doc.content[k]} maxLength={TEXT_MAX[k]} placeholder={k === 'badge' ? 'למשל: שבוע 2' : undefined} onFocus={() => setSel(k)} onChange={(e) => setText(k, e.target.value)} />}
+              </Field>
+            ))}
+          </section>
+          <section className="ui-card ui-stack">
+            <div className="ui-card__head"><div><h3 className="ui-card__title">מספרים מהשרת</h3><p className="ui-card__sub">{draft ? `נכון לשעה ${timeHe(draft.asOf)}. רק דיווחים מאושרים נספרים.` : 'נטען…'}</p></div><Btn size="sm" variant="ghost" onClick={loadDraft}><RefreshCw /> רענון</Btn></div>
+            {!draft && !draftErr && <><Skel h={44} /><Skel h={44} /></>}
+            {draft && (draft.metrics.length
+              ? <ul className="sd-facts">{draft.metrics.map((m, i) => <li key={i}><b className="num" dir="ltr">{m.value}</b><span>{m.label}</span></li>)}</ul>
+              : <p className="ui-muted">לסוג הזה אין מספרים. הפלייר יציג רק טקסט.</p>)}
+            {draft && <p className="ui-field__hint">המספרים לא נשמרים בעיצוב. הם נקראים שוב לפני כל הורדה, כדי שהפלייר תמיד יהיה מעודכן.{draft.groupScoped ? ' הנתונים של הקבוצה שלכם בלבד, וזה כתוב על הפלייר.' : ''}</p>}
+            {draft?.provisional && <Banner tone="warn">התוצאות עוד לא סופיות. על הפלייר כתוב "עד כה".</Banner>}
+          </section>
+        </>}
+
+        {tab === 'look' && <>
+          <section className="ui-card ui-stack">
+            <div className="ui-field">
+              <span className="ui-field__label">תבנית עיצוב</span>
+              <div className="st2__tpls" role="radiogroup" aria-label="תבנית עיצוב">
+                {TEMPLATES.map((t) => {
+                  const th = TEMPLATE_LOOK[t]
+                  return (
+                    <button key={t} type="button" role="radio" aria-checked={doc.theme === th} onClick={() => { if (th !== doc.theme) commit(applyLook(doc, th)) }}>
+                      <span className={`st2__sw ${tplClass(t)}`}><i /><i /></span>{TEMPLATE_LABEL[t]}
+                    </button>
+                  )
+                })}
+              </div>
+              <span className="ui-field__hint">אותן תבניות כמו בדף הקמפיין. החלפה שומרת על המיקומים.</span>
+            </div>
+            <div className="ui-grid-2">
+              <ColorField label="צבע רקע" value={doc.palette.bg} onChange={(v) => commit({ ...doc, palette: { ...doc.palette, bg: v } }, 'palette:bg')} />
+              <ColorField label="צבע הדגשה" value={doc.palette.accent} onChange={(v) => commit({ ...doc, palette: { ...doc.palette, accent: v }, layers: doc.layers.map((l) => (l.color.toLowerCase() === doc.palette.accent.toLowerCase() ? { ...l, color: v } : l)) }, 'palette:accent')} />
+            </div>
+            <div className="ui-field"><span className="ui-field__label">גודל</span>
+              <Seg label="גודל הפלייר" value={doc.format} onChange={(f: StudioFormat) => commit({ ...doc, format: f })} items={FORMATS.map((f) => ({ id: f, label: FORMAT_LABEL[f].t }))} />
+              <span className="ui-field__hint">{FORMAT_LABEL[doc.format].d} פיקסלים. "סטטוס" מתאים לסטטוס ב-WhatsApp.</span>
+            </div>
+            <div className="st2__imgs">
+              <ImageBox wide label="תמונת רקע" value={doc.background} onPick={(f) => pickImage('background', f)} onClear={() => commit({ ...doc, background: null })} />
+              <ImageBox label="לוגו" value={doc.logo} onPick={(f) => pickImage('logo', f)} onClear={() => commit({ ...doc, logo: null })} />
+            </div>
+          </section>
+          {meta.version > 0 && (
+            <section className="ui-card st2__danger">
+              <div className="st2__row"><div><b>מחיקת העיצוב</b><small>העיצוב והגרסאות הקודמות שלו יימחקו.</small></div><Btn variant="danger" size="sm" onClick={() => setDelOpen(true)}><Trash2 /> מחיקה</Btn></div>
+            </section>
+          )}
+        </>}
+
+        {tab === 'parts' && (
+          <section className="ui-card ui-stack">
+            <div className="sd-head"><h3 className="ui-card__title">רכיבים</h3><p className="ui-card__sub">בוחרים רכיב כדי לשנות גודל, צבע ומיקום. אפשר גם ללחוץ עליו בפלייר.</p></div>
+            <ul className="sd-parts">
+              {ORDER.map((id) => {
+                const l = doc.layers.find((x) => x.id === id)!
+                const empty = FACT_LAYERS.includes(id) ? !facts[id] : id === 'logo' ? !doc.logo : !doc.content[id as 'title']
+                return (
+                  <li key={id} className={cx(sel === id && 'is-sel')}>
+                    <button className="sd-parts__name" onClick={() => setSel(id)} aria-pressed={sel === id}><b>{LAYER_LABEL[id]}</b><small>{empty ? 'ריק' : FACT_LAYERS.includes(id) ? 'מהשרת' : l.visible ? 'מוצג' : 'מוסתר'}</small></button>
+                    <Toggle checked={l.visible} label={`${LAYER_LABEL[id]} מוצג`} onChange={(v) => setLayer(id, { visible: v })} />
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
       </div>
 
-      {unavailable && <Banner tone="warn">פלייר מסוג "{TYPE_LABEL[doc.type]}" לא זמין בשלב הזה של הקמפיין, ולכן אין לו מספרים. אפשר לערוך ולשמור, אבל לא להוריד או לשתף.</Banner>}
-      {draftErr && !unavailable && <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={loadDraft}><RefreshCw /> לנסות שוב</Btn>}>{draftErr}</Banner>}
-
-      <div className="sd-ed__grid">
-        <div className="sd-ed__stagecol">
+      <aside className="sd-ed__side" aria-label="הפלייר">
+        <section className="ui-card sd-pv">
           <div className="sd-stage" style={{ ['--arw' as string]: String(W / H) }}>
             <div ref={stage} className={cx('sd-stage__frame', sel && 'has-sel')} dir="ltr" tabIndex={0} aria-label="תצוגת הפלייר. לחיצה בוחרת רכיב, גרירה מזיזה, חיצים מזיזים את הרכיב הנבחר"
               onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null }} onKeyDown={onKey}>
@@ -213,121 +295,54 @@ export function FlyerEditor({ initial, onClose, onSaved }: { initial: { meta: Me
               {box && <span className="sd-stage__sel" data-box="1" style={box}><i /><i /><i /><i /></span>}
             </div>
           </div>
-          <p className="sd-stage__hint">{sel ? `נבחר: ${LAYER_LABEL[sel]}. גוררים כדי להזיז.` : 'לוחצים על רכיב בפלייר כדי לבחור אותו.'}</p>
-        </div>
+          <p className="ui-field__hint sd-pv__hint">{sel ? `נבחר: ${LAYER_LABEL[sel]}. גוררים כדי להזיז.` : 'לוחצים על רכיב בפלייר כדי לבחור אותו.'}</p>
+          <Btn variant="primary" block onClick={() => setExportOpen(true)} disabled={!draft}><Share2 /> הורדה ושיתוף</Btn>
+        </section>
 
-        <div className="sd-ed__panel">
-          {layer && (
-            <section className="sd-sec sd-sec--sel" aria-labelledby="sd-sel-h">
-              <div className="sd-sec__top"><h3 id="sd-sel-h" className="sd-sec__h">{LAYER_LABEL[layer.id]}</h3><button className="sd-link" onClick={() => setSel(null)}>סגירה</button></div>
-              {(EDITABLE as string[]).includes(layer.id) && (
-                <label className="ui-field"><span className="ui-field__label">טקסט</span>
-                  {layer.id === 'headline'
-                    ? <textarea className="ui-input ui-textarea sd-ta" rows={2} value={doc.content.headline} maxLength={TEXT_MAX.headline} onChange={(e) => setText('headline', e.target.value)} />
-                    : <input className="ui-input" value={doc.content[layer.id as 'title']} maxLength={TEXT_MAX[layer.id as 'title']} onChange={(e) => setText(layer.id as 'title', e.target.value)} />}
-                </label>
-              )}
-              {FACT_LAYERS.includes(layer.id) && <p className="sd-note">המספר מגיע מהשרת ומתעדכן לבד. אפשר לשנות מיקום, גודל וצבע, לא את התוכן.</p>}
-              {layer.id === 'logo' && (
-                <div className="sd-row">
-                  <FileBtn label={doc.logo ? 'החלפת לוגו' : 'העלאת לוגו'} onFile={(f) => pickImage('logo', f)} />
-                  {doc.logo && <Btn size="sm" variant="ghost" onClick={() => commit({ ...doc, logo: null })}><Trash2 /> הסרה</Btn>}
+        {layer && (
+          <section className="ui-card ui-stack sd-sel" aria-labelledby="sd-sel-h">
+            <div className="ui-card__head"><h3 id="sd-sel-h" className="ui-card__title">{LAYER_LABEL[layer.id]}</h3><IconBtn label="סגירה" onClick={() => setSel(null)}><X /></IconBtn></div>
+            {(EDITABLE as string[]).includes(layer.id) && (
+              <Field label="טקסט">{(id) => layer.id === 'headline'
+                ? <textarea id={id} className="ui-textarea" rows={2} value={doc.content.headline} maxLength={TEXT_MAX.headline} onChange={(e) => setText('headline', e.target.value)} />
+                : <input id={id} className="ui-input" value={doc.content[layer.id as 'title']} maxLength={TEXT_MAX[layer.id as 'title']} onChange={(e) => setText(layer.id as 'title', e.target.value)} />}</Field>
+            )}
+            {FACT_LAYERS.includes(layer.id) && <p className="ui-field__hint">המספר מגיע מהשרת ומתעדכן לבד. אפשר לשנות מיקום, גודל וצבע.</p>}
+            {layer.id === 'logo' && <ImageBox label="לוגו" value={doc.logo} onPick={(f) => pickImage('logo', f)} onClear={() => commit({ ...doc, logo: null })} />}
+            <div className="st2__row"><div><b>מוצג בפלייר</b></div><Toggle checked={layer.visible} label="מוצג בפלייר" onChange={(v) => setLayer(layer.id, { visible: v })} /></div>
+            {layer.id !== 'logo' && <>
+              <Range label="גודל אות" min={18} max={360} value={layer.size} onLive={(v) => live(withLayer(layer.id, { size: v }))} onEnd={liveEnd} />
+              <Range label="רוחב" min={8} max={100} value={Math.round(layer.w * 100)} suffix="%" onLive={(v) => live(withLayer(layer.id, { w: v / 100 }))} onEnd={liveEnd} />
+              <div className="ui-field"><span className="ui-field__label">יישור</span>
+                <div className="ui-seg sd-icons" role="group" aria-label="יישור">
+                  {([['right', AlignRight, 'ימין'], ['center', AlignCenter, 'מרכז'], ['left', AlignLeft, 'שמאל']] as const).map(([a, I, t]) => (
+                    <button key={a} type="button" aria-pressed={layer.align === a} aria-label={`יישור ל${t}`} onClick={() => setLayer(layer.id, { align: a })}><I /></button>
+                  ))}
                 </div>
-              )}
-              <Toggle checked={layer.visible} label="מוצג בפלייר" onChange={(v) => setLayer(layer.id, { visible: v })} />
-              {layer.id !== 'logo' && <>
-                <Range label="גודל אות" min={18} max={360} value={layer.size} onLive={(v) => live(withLayer(layer.id, { size: v }))} onEnd={liveEnd} />
-                <Range label="רוחב" min={8} max={100} value={Math.round(layer.w * 100)} suffix="%" onLive={(v) => live(withLayer(layer.id, { w: v / 100 }))} onEnd={liveEnd} />
-                <div className="sd-row sd-row--between">
-                  <div className="ui-seg sd-icons" role="group" aria-label="יישור">
-                    {([['right', AlignRight, 'ימין'], ['center', AlignCenter, 'מרכז'], ['left', AlignLeft, 'שמאל']] as const).map(([a, I, t]) => (
-                      <button key={a} type="button" aria-pressed={layer.align === a} aria-label={`יישור ל${t}`} onClick={() => setLayer(layer.id, { align: a })}><I /></button>
-                    ))}
-                  </div>
-                  <Seg label="עובי" value={String(layer.weight) as '400' | '700' | '900'} onChange={(v) => setLayer(layer.id, { weight: Number(v) as 400 | 700 | 900 })} items={[{ id: '400', label: 'רגיל' }, { id: '700', label: 'בולט' }, { id: '900', label: 'כבד' }]} />
-                </div>
+              </div>
+              <div className="ui-field"><span className="ui-field__label">עובי</span>
+                <Seg label="עובי" value={String(layer.weight) as '400' | '700' | '900'} onChange={(v) => setLayer(layer.id, { weight: Number(v) as 400 | 700 | 900 })} items={[{ id: '400', label: 'רגיל' }, { id: '700', label: 'בולט' }, { id: '900', label: 'כבד' }]} />
+              </div>
+              <div className="ui-field"><span className="ui-field__label">צבע</span>
                 <div className="sd-colors" role="group" aria-label="צבע">
-                  {[...new Set([doc.palette.accent, fg, '#ffffff', '#142033'])].map((col) => (
+                  {[...new Set([doc.palette.accent, fg, '#ffffff', '#1f2530'])].map((col) => (
                     <button key={col} type="button" className="sd-dot" style={{ background: col }} aria-label={`צבע ${col}`} aria-pressed={layer.color.toLowerCase() === col.toLowerCase()} onClick={() => setLayer(layer.id, { color: col })} />
                   ))}
                   <label className="sd-dot sd-dot--pick" title="צבע אחר"><input type="color" aria-label="צבע אחר" value={layer.color} onChange={(e) => setLayer(layer.id, { color: e.target.value }, `color:${layer.id}`)} /></label>
                 </div>
-              </>}
-            </section>
-          )}
-
-          <section className="sd-sec" aria-labelledby="sd-txt-h">
-            <h3 id="sd-txt-h" className="sd-sec__h">טקסטים</h3>
-            {EDITABLE.map((k) => (
-              <label key={k} className="ui-field"><span className="ui-field__label">{LAYER_LABEL[k]} <small className="sd-count">{doc.content[k].length}/{TEXT_MAX[k]}</small></span>
-                {k === 'headline'
-                  ? <textarea className="ui-input ui-textarea sd-ta" rows={2} value={doc.content[k]} maxLength={TEXT_MAX[k]} onFocus={() => setSel(k)} onChange={(e) => setText(k, e.target.value)} />
-                  : <input className="ui-input" value={doc.content[k]} maxLength={TEXT_MAX[k]} placeholder={k === 'badge' ? 'למשל: שבוע 2' : undefined} onFocus={() => setSel(k)} onChange={(e) => setText(k, e.target.value)} />}
-              </label>
-            ))}
-          </section>
-
-          <section className="sd-sec" aria-labelledby="sd-facts-h">
-            <div className="sd-sec__top"><h3 id="sd-facts-h" className="sd-sec__h">מספרים מהשרת</h3><button className="sd-link" onClick={loadDraft}><RefreshCw size={14} /> רענון</button></div>
-            {!draft && !draftErr && <><Skel h={18} /><Skel w="70%" h={18} /></>}
-            {draft && (draft.metrics.length
-              ? <ul className="sd-facts">{draft.metrics.map((m, i) => <li key={i}><b className="num" dir="ltr">{m.value}</b><span>{m.label}</span></li>)}</ul>
-              : <p className="sd-note">לסוג הזה אין מספרים. הפלייר יציג רק טקסט.</p>)}
-            {draft && <p className="sd-note">נכון לשעה {timeHe(draft.asOf)}. רק דיווחים מאושרים נספרים, והמספרים נקראים שוב לפני כל הורדה.{draft.groupScoped ? ' הנתונים של הקבוצה שלכם בלבד, וזה כתוב על הפלייר.' : ''}</p>}
-            {draft?.provisional && <Banner tone="warn">התוצאות עוד לא סופיות. על הפלייר כתוב "עד כה".</Banner>}
-          </section>
-
-          <section className="sd-sec" aria-labelledby="sd-layers-h">
-            <h3 id="sd-layers-h" className="sd-sec__h">רכיבים</h3>
-            <ul className="sd-layers">
-              {ORDER.map((id) => {
-                const l = doc.layers.find((x) => x.id === id)!
-                const empty = FACT_LAYERS.includes(id) ? !facts[id] : id === 'logo' ? !doc.logo : !doc.content[id as 'title']
-                return (
-                  <li key={id} className={cx(sel === id && 'is-sel', (!l.visible || empty) && 'is-off')}>
-                    <button className="sd-layers__name" onClick={() => setSel(id)}>{LAYER_LABEL[id]}{empty && <small>ריק</small>}</button>
-                    <button className="sd-layers__eye" aria-label={l.visible ? `הסתרת ${LAYER_LABEL[id]}` : `הצגת ${LAYER_LABEL[id]}`} onClick={() => setLayer(id, { visible: !l.visible })}>{l.visible ? <Eye /> : <EyeOff />}</button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-
-          <section className="sd-sec" aria-labelledby="sd-look-h">
-            <h3 id="sd-look-h" className="sd-sec__h">מראה</h3>
-            <div className="sd-themes" role="group" aria-label="סגנון">
-              {THEMES.map((t: StudioTheme) => (
-                <button key={t} type="button" aria-pressed={doc.theme === t} onClick={() => { if (t !== doc.theme) commit(applyLook(doc, t)) }}>
-                  <span className="sd-themes__sw" style={{ background: LOOKS[t].bg }}><i style={{ background: LOOKS[t].accent }} /><b style={{ background: LOOKS[t].fg }} /></span>{LOOKS[t].label}
-                </button>
-              ))}
-            </div>
-            <div className="sd-row">
-              <ColorField label="רקע" value={doc.palette.bg} onChange={(v) => commit({ ...doc, palette: { ...doc.palette, bg: v } }, 'palette:bg')} />
-              <ColorField label="צבע הדגשה" value={doc.palette.accent} onChange={(v) => commit({ ...doc, palette: { ...doc.palette, accent: v }, layers: doc.layers.map((l) => (l.color.toLowerCase() === doc.palette.accent.toLowerCase() ? { ...l, color: v } : l)) }, 'palette:accent')} />
-            </div>
-            <div className="ui-field"><span className="ui-field__label">גודל</span>
-              <Seg label="גודל הפלייר" value={doc.format} onChange={(f: StudioFormat) => commit({ ...doc, format: f })} items={FORMATS.map((f) => ({ id: f, label: `${FORMAT_LABEL[f].t}` }))} />
-              <span className="ui-field__hint">{FORMAT_LABEL[doc.format].d} פיקסלים. סטטוס מתאים לסטטוס ב-WhatsApp.</span>
-            </div>
-            <div className="ui-field"><span className="ui-field__label">תמונת רקע</span>
-              <div className="sd-row">
-                <FileBtn label={doc.background ? 'החלפת תמונה' : 'העלאת תמונה'} onFile={(f) => pickImage('background', f)} />
-                {doc.background && <Btn size="sm" variant="ghost" onClick={() => commit({ ...doc, background: null })}><Trash2 /> הסרה</Btn>}
               </div>
-              <span className="ui-field__hint">התמונה מוכהית מעט כדי שהטקסט ייקרא. נשמרת רק בעיצוב הזה.</span>
-            </div>
-            <div className="ui-field"><span className="ui-field__label">לוגו</span>
-              <div className="sd-row">
-                <FileBtn label={doc.logo ? 'החלפת לוגו' : 'העלאת לוגו'} onFile={(f) => pickImage('logo', f)} />
-                {doc.logo && <Btn size="sm" variant="ghost" onClick={() => commit({ ...doc, logo: null })}><Trash2 /> הסרה</Btn>}
-              </div>
-            </div>
+            </>}
           </section>
+        )}
+      </aside>
 
-          {meta.version > 0 && <button className="sd-danger" onClick={() => setDelOpen(true)}><Trash2 size={16} /> מחיקת העיצוב</button>}
+      {(dirty || meta.version === 0) && (
+        <div className="st2__save" role="region" aria-label="שינויים שלא נשמרו">
+          <span><AlertTriangle size={17} /> {meta.version === 0 ? 'הפלייר עוד לא נשמר' : 'יש שינויים שלא נשמרו'}</span>
+          {meta.version > 0 && <Btn variant="ghost" size="sm" onClick={revert}>ביטול</Btn>}
+          <Btn variant="primary" size="sm" busy={saving} onClick={save}><Check /> שמירה</Btn>
         </div>
-      </div>
+      )}
 
       <Modal open={leave} onClose={() => setLeave(false)} title="לצאת בלי לשמור?" sub="השינויים האחרונים לא נשמרו בשרת."
         foot={<><Btn variant="ghost" onClick={() => { setLeave(false); onClose() }}>יציאה בלי שמירה</Btn><Btn variant="dark" busy={saving} onClick={async () => { await save(); setLeave(false) }}>שמירה</Btn></>} />
@@ -395,14 +410,21 @@ function Range({ label, value, min, max, onLive, onEnd, suffix = '' }: { label: 
   )
 }
 function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return <label className="sd-color"><input type="color" value={value} onChange={(e) => onChange(e.target.value)} /><span>{label}</span></label>
-}
-function FileBtn({ label, onFile }: { label: string; onFile: (f?: File) => void }) {
-  const ref = useRef<HTMLInputElement>(null)
   return (
-    <>
-      <Btn size="sm" variant="soft" onClick={() => ref.current?.click()}><ImagePlus /> {label}</Btn>
-      <input ref={ref} hidden type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = '' }} />
-    </>
+    <label className="ui-field"><span className="ui-field__label">{label}</span>
+      <span className="sd-color"><input type="color" value={value} onChange={(e) => onChange(e.target.value)} /><span className="num" dir="ltr">{value.toUpperCase()}</span></span>
+    </label>
+  )
+}
+function ImageBox({ label, value, onPick, onClear, wide }: { label: string; value: string | null; onPick: (f?: File) => void; onClear: () => void; wide?: boolean }) {
+  return (
+    <div className="ui-field">
+      <span className="ui-field__label">{label}</span>
+      <div className={`img ${wide ? 'img--wide' : ''}`}>
+        {value ? <img src={value} alt="" /> : <ImagePlus aria-hidden="true" />}
+        <label className="img__btn">{value ? 'החלפה' : 'העלאה'}<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { onPick(e.target.files?.[0]); e.target.value = '' }} /></label>
+        {value && <button type="button" className="img__rm" aria-label={`הסרת ${label}`} onClick={onClear}><X /></button>}
+      </div>
+    </div>
   )
 }

@@ -23,6 +23,7 @@ export function CertStudio() {
   return (
     <div className="sd-cert">
       <div className="ui-card sd-cert__list">
+        <div className="sd-head"><h3 className="ui-card__title">תעודת השתתפות</h3><p className="ui-card__sub">בוחרים משתתף, והתעודה מוכנה להורדה.</p></div>
         <label className="sd-search"><Search aria-hidden="true" /><input className="ui-input" placeholder="חיפוש לפי שם" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש משתתף" /></label>
         <ul role="listbox" aria-label="משתתפים">
           {shown.map((p) => (

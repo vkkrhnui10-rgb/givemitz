@@ -22,7 +22,7 @@ describe('studio tab', () => {
     await act(async () => { root.render(<ToastProvider><Ctx.Provider value={ctx}><StudioTab /></Ctx.Provider></ToastProvider>) })
     await tick(1500)
     expect(el.textContent).toContain('העיצובים שלי')
-    const quick = el.querySelector<HTMLButtonElement>('.sd-qc')!
+    const quick = el.querySelector<HTMLButtonElement>('.sd-quick__row .ui-opt')!
     expect(quick).toBeTruthy()
     await act(async () => { quick.click() })
     await tick(1500)

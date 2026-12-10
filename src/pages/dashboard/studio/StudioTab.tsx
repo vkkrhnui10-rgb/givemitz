@@ -6,21 +6,25 @@
 import '@fontsource-variable/heebo/index.css'
 import './studio.css'
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, FilePlus2, Image as ImageIcon, RefreshCw, WifiOff } from 'lucide-react'
+import { CalendarDays, ChevronLeft, FilePlus2, Heart, Image as ImageIcon, Megaphone, RefreshCw, Rocket, Sparkles, Target, Timer, Trophy, WifiOff } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { makeDocument } from 'gm/studio/editor-model.mjs'
 import { api } from '../../../api'
 import type { FlyerDoc, FlyerType, StudioBrand, StudioDocMeta, StudioFormat, StudioOptions, StudioTheme } from '../../../domain/studio'
-import { FLYER_TYPES, FORMATS, FORMAT_LABEL, THEMES, TYPE_HINT, TYPE_LABEL } from '../../../domain/studio'
-import { Banner, Btn, DemoBadge, Empty, Modal, Skel, SubTabs, cx, useToast } from '../../../components/ui/kit'
+import { FLYER_TYPES, FORMATS, FORMAT_LABEL, TYPE_HINT, TYPE_LABEL } from '../../../domain/studio'
+import { TEMPLATES, TEMPLATE_LABEL } from '../../../domain/app'
+import { tplClass } from '../../../components/app/common'
+import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, SubTabs, cx, useToast } from '../../../components/ui/kit'
 import { isExample, useDash } from '../ctx'
 import { FlyerEditor } from './FlyerEditor'
 import { MessageStudio } from './MessageStudio'
 import { CertStudio } from './CertStudio'
-import { LOOKS, TEMPLATE_LOOK, applyLook } from './render'
+import { TEMPLATE_LOOK, applyLook } from './render'
 import { dateHe, studioError } from './util'
 
 type Mode = 'flyer' | 'message' | 'cert'
 const MODE_KEY = 'givemitz:studio-mode'
+const TYPE_ICON: Record<FlyerType, { i: LucideIcon; c: string }> = { teaser: { i: Megaphone, c: 'sky' }, launch: { i: Rocket, c: 'spark' }, encourage: { i: Sparkles, c: 'sun' }, 'daily-summary': { i: CalendarDays, c: 'sky' }, achievement: { i: Trophy, c: 'sun' }, countdown: { i: Timer, c: 'coral' }, goal: { i: Target, c: 'spark' }, thanks: { i: Heart, c: 'coral' } }
 
 export function StudioTab() {
   const { c } = useDash()
@@ -28,12 +32,7 @@ export function StudioTab() {
   const setMode = (m: Mode) => { setModeRaw(m); try { localStorage.setItem(MODE_KEY, m) } catch { /* ignore */ } }
   return (
     <div className="sd">
-      <div className="sd__head">
-        <div>
-          <h2 className="sd__title">סטודיו {isExample(c) && <DemoBadge>נתוני דוגמה</DemoBadge>}</h2>
-          <p className="sd__lead">פלייר, הודעה ותעודה מהמספרים האמיתיים של הקמפיין. שום דבר לא נשלח לבד: אתם מורידים, מעתיקים או פותחים את WhatsApp.</p>
-        </div>
-      </div>
+      <p className="ft__lead">פלייר, הודעה ותעודה מהמספרים האמיתיים של הקמפיין. שום דבר לא נשלח לבד: אתם מורידים, מעתיקים או פותחים את WhatsApp. {isExample(c) && <DemoBadge>נתוני דוגמה</DemoBadge>}</p>
       <SubTabs label="מה מכינים" value={mode} onChange={setMode} items={[{ id: 'flyer', label: 'פלייר' }, { id: 'message', label: 'הודעת WhatsApp' }, { id: 'cert', label: 'תעודה' }]} />
       {/* Stays mounted while switching to the message or certificate, so an open flyer keeps its unsaved edits. */}
       <div hidden={mode !== 'flyer'}><FlyerHome /></div>
@@ -89,22 +88,21 @@ function FlyerHome() {
     <div className="ui-stack">
       {opts && allowed.length === 0 && <Banner tone="info">בשלב הזה של הקמפיין אין סוג פלייר זמין. אחרי שהקמפיין מתחיל יופיעו כאן אפשרויות.</Banner>}
       {opts && allowed.length > 0 && (
-        <section aria-labelledby="sd-quick" className="sd-quick">
-          <h3 id="sd-quick" className="sd-sec__h">פלייר חדש</h3>
+        <section aria-labelledby="sd-quick" className="ui-card">
+          <div className="ui-card__head"><div><h3 id="sd-quick" className="ui-card__title">פלייר חדש</h3><p className="ui-card__sub">בצבעים של דף הקמפיין, עם המספרים העדכניים.</p></div><Btn size="sm" variant="ghost" onClick={() => setNewOpen(true)}><FilePlus2 /> בחירה מלאה</Btn></div>
           <div className="sd-quick__row">
-            {allowed.slice(0, 4).map((t) => (
-              <QuickCard key={t} type={t} theme={defaultTheme} onPick={async () => { try { await create(t, 'square', defaultTheme) } catch (e) { toast(studioError(e), 'err') } }} />
+            {allowed.map((t) => (
+              <QuickCard key={t} type={t} onPick={async () => { try { await create(t, 'square', defaultTheme) } catch (e) { toast(studioError(e), 'err') } }} />
             ))}
-            <button className="sd-quick__more" onClick={() => setNewOpen(true)}><FilePlus2 /><span>בחירה מלאה<small>סוג, גודל וסגנון</small></span></button>
           </div>
         </section>
       )}
-      {!opts && <div className="sd-quick__row">{[0, 1, 2].map((i) => <Skel key={i} h={132} r={14} />)}</div>}
+      {!opts && <div className="ui-card ui-stack"><Skel w={160} h={22} /><div className="sd-quick__row">{[0, 1, 2].map((i) => <Skel key={i} h={78} r={16} />)}</div></div>}
 
       <section aria-labelledby="sd-mine" className="ui-card sd-mine">
-        <div className="sd-sec__top"><h3 id="sd-mine" className="sd-sec__h">העיצובים שלי</h3>{list && <span className="sd-count">{list.length}/20</span>}</div>
+        <div className="ui-card__head"><div><h3 id="sd-mine" className="ui-card__title">העיצובים שלי</h3><p className="ui-card__sub">פרטיים לכם. המספרים לא נשמרים בעיצוב, הם נקראים מחדש בכל פתיחה ובכל הורדה.</p></div>{list && <Badge>{list.length}/20</Badge>}</div>
         {!list && <div className="ui-stack"><Skel h={48} /><Skel h={48} /></div>}
-        {list && list.length === 0 && <p className="sd-note">עוד לא שמרתם עיצוב. פלייר שתשמרו יחכה כאן, ואפשר לחזור אליו ולהוריד אותו שוב עם מספרים מעודכנים.</p>}
+        {list && list.length === 0 && <p className="ui-muted">עוד לא שמרתם עיצוב. פלייר שתשמרו יחכה כאן, ואפשר לחזור אליו ולהוריד אותו שוב עם מספרים מעודכנים.</p>}
         {list && list.length > 0 && (
           <ul className="sd-docs">
             {list.map((m) => (
@@ -118,7 +116,6 @@ function FlyerHome() {
             ))}
           </ul>
         )}
-        <p className="sd-note">העיצובים פרטיים לכם. המספרים לא נשמרים בעיצוב, הם נקראים מחדש בכל פתיחה ובכל הורדה.</p>
       </section>
 
       {newOpen && opts && <NewFlyer allowed={allowed} theme={defaultTheme} onClose={() => setNewOpen(false)} onCreate={create} />}
@@ -126,15 +123,13 @@ function FlyerHome() {
   )
 }
 
-function QuickCard({ type, theme, onPick }: { type: FlyerType; theme: StudioTheme; onPick: () => Promise<void> }) {
+function QuickCard({ type, onPick }: { type: FlyerType; onPick: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
-  const sw = LOOKS[theme]
+  const { i: I, c } = TYPE_ICON[type]
   return (
-    <button className="sd-qc" disabled={busy} aria-busy={busy} onClick={async () => { setBusy(true); await onPick(); setBusy(false) }}>
-      <span className="sd-qc__thumb" style={{ background: sw.bg, color: sw.fg }} aria-hidden="true">
-        <i style={{ background: sw.accent }} />{type === 'goal' || type === 'countdown' ? <u style={{ borderColor: sw.accent }} /> : <em style={{ color: sw.accent, background: `${sw.fg}1f` }} />}<s style={{ background: sw.fg }} />
-      </span>
-      <span className="sd-qc__t"><b>{TYPE_LABEL[type]}</b><small>{busy ? 'מכינים…' : TYPE_HINT[type]}</small></span>
+    <button className="ui-opt" style={{ ['--c' as string]: `var(--${c})` }} disabled={busy} aria-busy={busy} onClick={async () => { setBusy(true); await onPick(); setBusy(false) }}>
+      <span className="ui-opt__tile" aria-hidden="true"><I /></span>
+      <span className="ui-opt__text"><b>{TYPE_LABEL[type]}</b><small>{busy ? 'מכינים…' : TYPE_HINT[type]}</small></span>
     </button>
   )
 }
@@ -149,19 +144,20 @@ function NewFlyer({ allowed, theme: theme0, onClose, onCreate }: { allowed: Flye
   return (
     <Modal open onClose={onClose} title="פלייר חדש" width={620} foot={<><Btn variant="ghost" onClick={onClose}>ביטול</Btn><Btn variant="dark" busy={busy} onClick={go}>יצירה</Btn></>}>
       <div className="ui-stack">
-        <fieldset className="sd-fs"><legend className="sd-sec__h">על מה הפלייר</legend>
+        <fieldset className="sd-fs"><legend className="ui-field__label">על מה הפלייר</legend>
           <div className="sd-types">
             {FLYER_TYPES.map((t) => {
-              const ok = allowed.includes(t)
+              const ok = allowed.includes(t), { i: I, c } = TYPE_ICON[t]
               return (
-                <button key={t} type="button" className="sd-type" aria-pressed={type === t} disabled={!ok} onClick={() => setType(t)}>
-                  <b>{TYPE_LABEL[t]}</b><small>{ok ? TYPE_HINT[t] : 'לא בשלב הזה של הקמפיין'}</small>
+                <button key={t} type="button" className="ui-opt" style={{ ['--c' as string]: `var(--${c})` }} aria-pressed={type === t} disabled={!ok} onClick={() => setType(t)}>
+                  <span className="ui-opt__tile" aria-hidden="true"><I /></span>
+                  <span className="ui-opt__text"><b>{TYPE_LABEL[t]}</b><small>{ok ? TYPE_HINT[t] : 'לא בשלב הזה של הקמפיין'}</small></span>
                 </button>
               )
             })}
           </div>
         </fieldset>
-        <fieldset className="sd-fs"><legend className="sd-sec__h">גודל</legend>
+        <fieldset className="sd-fs"><legend className="ui-field__label">גודל</legend>
           <div className="sd-formats">
             {FORMATS.map((f) => (
               <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)}>
@@ -170,11 +166,11 @@ function NewFlyer({ allowed, theme: theme0, onClose, onCreate }: { allowed: Flye
             ))}
           </div>
         </fieldset>
-        <fieldset className="sd-fs"><legend className="sd-sec__h">סגנון</legend>
-          <div className="sd-themes">
-            {THEMES.map((t) => (
-              <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>
-                <span className="sd-themes__sw" style={{ background: LOOKS[t].bg }}><i style={{ background: LOOKS[t].accent }} /><b style={{ background: LOOKS[t].fg }} /></span>{LOOKS[t].label}
+        <fieldset className="sd-fs"><legend className="ui-field__label">תבנית עיצוב</legend>
+          <div className="st2__tpls" role="radiogroup" aria-label="תבנית עיצוב">
+            {TEMPLATES.map((t) => (
+              <button key={t} type="button" role="radio" aria-checked={theme === TEMPLATE_LOOK[t]} onClick={() => setTheme(TEMPLATE_LOOK[t])}>
+                <span className={`st2__sw ${tplClass(t)}`}><i /><i /></span>{TEMPLATE_LABEL[t]}
               </button>
             ))}
           </div>

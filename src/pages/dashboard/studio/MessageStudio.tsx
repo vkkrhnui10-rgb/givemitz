@@ -40,12 +40,9 @@ export function MessageStudio() {
   return (
     <div className="sd-msg">
       <div className="sd-msg__opts ui-card">
+        <div className="sd-head"><h3 className="ui-card__title">הודעה ל-WhatsApp</h3><p className="ui-card__sub">השרת מנסח מהמספרים העדכניים, ואתם עורכים ושולחים.</p></div>
         <div className="ui-field"><span className="ui-field__label">על מה ההודעה</span>
-          {!types ? <Skel h={40} /> : (
-            <div className="sd-chips" role="group" aria-label="סוג ההודעה">
-              {types.map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)}>{TYPE_LABEL[t]}</button>)}
-            </div>
-          )}
+          {!types ? <Skel h={44} /> : type && <Seg label="סוג ההודעה" value={type} onChange={(t: MessageType) => setType(t)} items={types.map((t) => ({ id: t, label: TYPE_LABEL[t] }))} />}
         </div>
         <div className="ui-field"><span className="ui-field__label">סגנון</span><Seg label="סגנון" value={o.tone} onChange={(v) => setO({ ...o, tone: v })} items={[...TONES]} /></div>
         <div className="ui-field"><span className="ui-field__label">אורך</span><Seg label="אורך" value={o.length} onChange={(v) => setO({ ...o, length: v })} items={[...LENGTHS]} /></div>
