@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Menu, User, X } from 'lucide-react'
 import { Logo } from '../../components/ui/Logo'
 import { Button } from '../../components/ui/Button'
@@ -18,6 +18,7 @@ const links = [
 export function Header() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const burger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 12)
@@ -28,7 +29,8 @@ export function Header() {
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    // Escape closes the menu and gives focus back to the button that opened it
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && open) { setOpen(false); burger.current?.focus() } }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [open])
@@ -46,7 +48,7 @@ export function Header() {
       <div className="hdr__inner">
         <a href={brand.startHref} className="hdr__block">פתחו קמפיין בחינם</a>
         <a href={brand.loginHref} className="hdr__login"><User aria-hidden="true" /><span>כניסה</span></a>
-        <button className="hdr__burger" aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} aria-expanded={open} aria-controls="mnav" onClick={() => setOpen((o) => !o)}>
+        <button ref={burger} className="hdr__burger" aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} aria-expanded={open} aria-controls="mnav" onClick={() => setOpen((o) => !o)}>
           {open ? <X /> : <Menu />}
         </button>
         <nav className="hdr__nav" aria-label="ניווט ראשי">

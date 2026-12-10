@@ -34,3 +34,17 @@ export function Logo({ tone = 'ink' }: { tone?: 'ink' | 'light' }) {
     </a>
   )
 }
+
+/**
+ * The wordmark as a picture (not a link), e.g. on the big screen or a campaign header.
+ * role="img" makes screen readers read its name; an aria-label on a plain <span> would be ignored.
+ */
+export function LogoMark({ tone = 'ink', className = '' }: { tone?: 'ink' | 'light'; className?: string }) {
+  return (
+    <span className={`logo logo--${tone}`} role="img" aria-label={brand.name}>
+      <span className={`logo__word ${className}`.trim()} aria-hidden="true">
+        <WordMark />
+      </span>
+    </span>
+  )
+}

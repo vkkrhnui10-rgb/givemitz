@@ -11,15 +11,15 @@
   transition: flex-grow .7s var(--ease-out), background-color .3s;
 }
 .act--sky { --c: var(--sky); --on: var(--white); }
-.act--coral { --c: var(--coral); --on: #1f2530; }
-.act--spark { --c: var(--spark); --on: #1f2530; }
+.act--coral { --c: var(--coral); --on: var(--ink-deep); }
+.act--spark { --c: var(--spark); --on: var(--ink-deep); }
 .act.is-on { flex-grow: 3.2; }
 .act__hit { position: absolute; inset: 0; z-index: 3; border-radius: inherit; }
 .act__hit:focus-visible { outline-offset: -4px; outline-color: var(--white); }
 
 .act__icon {
   position: absolute; top: 22px; inset-inline-start: 22px; z-index: 2;
-  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--r);
   background: var(--white); color: var(--ink); box-shadow: 0 6px 18px -8px rgba(0,0,0,.35);
 }
 .act__icon svg { width: 24px; height: 24px; }

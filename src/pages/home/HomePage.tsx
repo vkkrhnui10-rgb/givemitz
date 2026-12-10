@@ -1,5 +1,6 @@
 import { CtaBand } from './CtaBand'
 import { useReveal } from '../../components/ui/useReveal'
+import { SkipLink } from '../../components/ui/a11y'
 import { Header } from './Header'
 import { Hero } from './Hero'
 import { HowItWorks } from './HowItWorks'
@@ -18,7 +19,7 @@ export function HomePage() {
   useReveal()
   return (
     <>
-      <a href="#main" className="skip">דילוג לתוכן</a>
+      <SkipLink />
       <Header />
       <main id="main">
         <Hero />

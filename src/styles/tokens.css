@@ -1,7 +1,9 @@
 :root {
-  /* type */
-  --font-sans: 'Polin', 'Heebo', 'Assistant', system-ui, sans-serif;
-  --font-num: 'Polin Condensed', 'Polin', system-ui, sans-serif;
+  /* type — the font layer (fonts.css in dev, fonts-public.css in every build) may override these */
+  --font-sans: 'Heebo Variable', 'Heebo', 'Assistant', system-ui, sans-serif;
+  --font-num: var(--font-sans);
+  --font-logo: var(--font-sans);          /* Latin wordmark "givemitz." and the big "g" marks */
+  --font-features: normal;                /* OpenType features of the brand face (Polin: "ss01") */
 
   /* color — soft slate (calm, professional) + fresh teal (brand) */
   --ink: #343e4e;
@@ -11,6 +13,7 @@
   --text: #2f3846;
   --text-2: #4b5566;
   --muted: #5f6878;
+  --muted-2: #838c9a;        /* quiet LARGE text only (>= 24px or 19px bold): 3.2:1 on paper */
   --muted-on-ink: #b4bcc9;
   --line: #e1e5eb;
   --line-2: #edf0f4;
@@ -34,13 +37,42 @@
   --mint: #16b89d;           /* success */
   --mint-soft: #e2f6f1;
 
-  /* radii */
+  /* deep tones + status inks (contrast ratios: backend/unified/evidence/unified/w4_contrast.md) */
+  --ink-deep: #1f2530;       /* deepest slate: text on colour fills, device frames */
+  --on-color: var(--ink-deep); /* text on --spark / --sun / --coral fills (>= 5:1) */
+  --spark-deep: #087260;     /* = --spark-ink; teal surface under white text (5.86:1) */
+  --spark-bright: #4fd8bf;   /* highlight end of teal gradients (decorative) */
+  --sun-ink: #7a5600;        /* text on --sun-soft */
+  --sky-ink: #1d4fd1;        /* text on --sky-soft / white */
+  --sky-deep: #173a91;       /* body text on --sky-soft */
+  --ok-deep: #075c4d;        /* body text on --spark-soft */
+  --danger-ink: #c0263a;     /* error text, destructive buttons (white, --coral-soft) */
+  --danger-deep: #7d1424;    /* body text on --coral-soft, error toast surface */
+  --danger-line: #f3c3ca;    /* destructive button outline */
+  --focus: #4a84ff;          /* focus ring: >= 3:1 on white, paper, ink, ink-deep, spark-soft and sky-soft */
+  --line-input: #8a93a0;     /* outline of text fields and switches: 3.1:1 on white (WCAG 1.4.11 non-text contrast) */
+  --line-dash: #cfd5dd;      /* dashed dividers and empty-slot outlines on paper/white */
+  --wa: #25d366;             /* WhatsApp green (their brand colour) */
+  --on-wa: #0d2b18;
+
+  /* translucent colour channels: rgb(var(--ink-rgb) / .3) */
+  --ink-rgb: 52 62 78;       /* = --ink */
+  --ink-deep-rgb: 31 37 48;  /* = --ink-deep */
+  --white-rgb: 255 255 255;
+  --scrim: rgb(var(--ink-deep-rgb) / .58);  /* behind dialogs, sheets, the tour, photo covers */
+
+  /* radii — one scale; values in between snap to the nearest step */
+  --r-2xs: 4px;     /* bars, ticks, tiny marks */
+  --r-btn: 6px;     /* marketing .btn (compact, small radius by design) */
   --r-xs: 8px;
-  --r-sm: 10px;
-  --r: 16px;
-  --r-lg: 24px;
-  --r-xl: 32px;
+  --r-sm: 10px;     /* inputs, app buttons */
+  --r-md: 12px;
+  --r: 16px;        /* cards */
+  --r-lg: 24px;     /* large cards, sheets */
+  --r-xl: 32px;     /* bands, hero blocks */
+  --r-device: 40px; /* phone mockup frames */
   --r-pill: 999px;
+  --r-round: 50%;
 
   /* shadow (flat-premium: soft and low, no glows) */
   --sh-1: 0 1px 2px rgba(20, 27, 43, 0.06), 0 2px 8px rgba(20, 27, 43, 0.05);

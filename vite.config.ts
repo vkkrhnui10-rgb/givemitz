@@ -6,9 +6,11 @@ import { defineConfig, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
 
 /**
- * `npm run build:public` — a build that can be hosted publicly:
- * the Polin trial files are NOT copied, and Heebo (Google Fonts, free) is used instead.
- * `npm run dev` / `npm run build` keep Polin for local sketching.
+ * Fonts: Polin is a TRIAL font and Bingo has no licence, so neither may reach any build output.
+ * Only the dev server (`npm run dev`) loads src/styles/fonts.css (Polin/Bingo, if the files are present locally).
+ * Every `vite build` — `npm run build`, `build:public`, `build:staging` — swaps it for fonts-public.css (Heebo, OFL).
+ * `npm run build:public` additionally turns publicDir off and writes to dist-public.
+ * scripts/check-font-licence.mjs verifies the outputs.
  */
 const PUBLIC_FONT = process.env.VITE_PUBLIC_FONT === '1'
 
@@ -123,16 +125,19 @@ const hostHeaders = (): Plugin => ({
   generateBundle() { this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS }) },
 })
 
-export default defineConfig({
-  base: './',
-  plugins: [preferWebp(), react(), routePreload(), hostHeaders(), ...(PUBLIC_FONT ? [publicFont()] : [])],
-  publicDir: PUBLIC_FONT ? false : 'public',
-  resolve: {
-    alias: [
-      // Vendored backend integration (R37+), synced by scripts/sync-integration.mjs. Never edited by hand.
-      { find: /^gm\//, replacement: fileURLToPath(new URL('./src/vendor/gm/', import.meta.url)) },
-      ...(PUBLIC_FONT ? [{ find: /^\.\/styles\/fonts\.css$/, replacement: fileURLToPath(new URL('./src/styles/fonts-public.css', import.meta.url)) }] : []),
-    ],
-  },
-  build: { outDir: PUBLIC_FONT ? 'dist-public' : 'dist' },
+export default defineConfig(({ command }) => {
+  const licensedFontsOnly = command === 'build' || PUBLIC_FONT
+  return {
+    base: './',
+    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), ...(PUBLIC_FONT ? [publicFont()] : [])],
+    publicDir: PUBLIC_FONT ? false : 'public',
+    resolve: {
+      alias: [
+        // Vendored backend integration (R37+), synced by scripts/sync-integration.mjs. Never edited by hand.
+        { find: /^gm\//, replacement: fileURLToPath(new URL('./src/vendor/gm/', import.meta.url)) },
+        ...(licensedFontsOnly ? [{ find: /^\.\/styles\/fonts\.css$/, replacement: fileURLToPath(new URL('./src/styles/fonts-public.css', import.meta.url)) }] : []),
+      ],
+    },
+    build: { outDir: PUBLIC_FONT ? 'dist-public' : 'dist' },
+  }
 })

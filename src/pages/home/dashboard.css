@@ -2,19 +2,19 @@
 .dash__head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: end; gap: 40px; margin-bottom: clamp(32px, 4vw, 52px); }
 .dash__head .lead { justify-self: end; }
 .dash__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 26px); }
-.dash__side { padding: clamp(24px, 3vw, 40px); border-radius: 12px; background: var(--white); box-shadow: 0 0 0 1px var(--ink); }
+.dash__side { padding: clamp(24px, 3vw, 40px); border-radius: var(--r-md); background: var(--white); box-shadow: 0 0 0 1px var(--ink); }
 .dash__side h3 { margin-bottom: 18px; font-size: clamp(22px, 2.2vw, 28px); font-weight: var(--fw-head); }
 .dash__side p { display: flex; gap: 12px; align-items: flex-start; font-size: 17px; line-height: 1.6; color: var(--text-2); }
 .dash__side p + p { margin-top: 14px; }
-.dash__tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; background: var(--spark); color: #1f2530; }
+.dash__tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; background: var(--spark); color: var(--on-color); }
 .dash__tick svg { width: 14px; height: 14px; stroke-width: 3.2; }
 .dash__foot { margin-top: 28px; text-align: center; font-size: 18px; font-weight: var(--fw-ui); }
 @media (max-width: 800px) { .dash__head { grid-template-columns: 1fr; gap: 16px; } .dash__head .lead { justify-self: start; } .dash__sides { grid-template-columns: 1fr; } }
 
-.seal { position: absolute; top: -62px; left: 50%; translate: -50% 0; z-index: 3; display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 7px var(--paper), 0 14px 30px -12px rgba(52,62,78,.4); }
+.seal { position: absolute; top: -62px; left: 50%; translate: -50% 0; z-index: 3; display: grid; place-items: center; width: 124px; height: 124px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 7px var(--paper), 0 14px 30px -12px rgb(var(--ink-rgb) / .4); }
 .seal__ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: sealSpin 30s linear infinite; }
 .seal__ring text { direction: ltr; unicode-bidi: plaintext; font-size: 9.6px; font-weight: 700; fill: var(--ink); }
-.seal__g { font-family: 'Bingo', sans-serif; font-size: 52px; line-height: 1; padding-bottom: 14px; color: var(--spark); }
+.seal__g { font-family: var(--font-logo); font-size: 52px; line-height: 1; padding-bottom: 14px; color: var(--spark); }
 @keyframes sealSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .seal__ring { animation: none; } }
 @media (max-width: 640px) { .seal { width: 104px; height: 104px; top: -52px; } .seal__g { font-size: 44px; padding-bottom: 12px; } }

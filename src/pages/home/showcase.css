@@ -4,21 +4,21 @@
 .show .hl { color: var(--spark-ink); }
 
 .show__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 28px); }
-.scard { display: flex; flex-direction: column; overflow: hidden; border-radius: 8px; background: var(--white); box-shadow: 0 0 0 1px var(--ink); transition: transform .35s var(--ease-out), box-shadow .35s; }
-.scard:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--ink), 0 18px 34px -18px rgba(52,62,78,.45); }
+.scard { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-xs); background: var(--white); box-shadow: 0 0 0 1px var(--ink); transition: transform .35s var(--ease-out), box-shadow .35s; }
+.scard:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--ink), 0 18px 34px -18px rgb(var(--ink-rgb) / .45); }
 
-.scard__cover { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 220px; padding: 18px 20px; background: var(--c); color: #1f2530; border-bottom: 1px solid var(--ink); }
-.scard__kicker { align-self: flex-start; padding: 5px 12px; border-radius: var(--r-pill); background: rgba(255,255,255,.72); font-size: 13px; font-weight: var(--fw-ui); }
+.scard__cover { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 220px; padding: 18px 20px; background: var(--c); color: var(--on-color); border-bottom: 1px solid var(--ink); }
+.scard__kicker { align-self: flex-start; padding: 5px 12px; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .72); font-size: 13px; font-weight: var(--fw-ui); }
 .scard__big { font-size: clamp(76px, 7.4vw, 112px); font-weight: var(--fw-head); line-height: .9; letter-spacing: -.02em; }
 .scard__org { font-size: 15px; font-weight: var(--fw-ui); }
 
 .scard__body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; }
-.scard__badge { align-self: flex-start; padding: 4px 11px; border-radius: var(--r-pill); background: var(--sun); color: #1f2530; font-size: 12.5px; font-weight: var(--fw-ui); }
+.scard__badge { align-self: flex-start; padding: 4px 11px; border-radius: var(--r-pill); background: var(--sun); color: var(--on-color); font-size: 12.5px; font-weight: var(--fw-ui); }
 .scard h3 { margin-top: 14px; font-size: 21px; font-weight: var(--fw-ui); line-height: 1.25; color: var(--text); }
 .scard__pct { margin-top: 10px; font-size: 44px; font-weight: var(--fw-head); line-height: 1; color: var(--text); letter-spacing: -.01em; }
 .scard__pct small { font-size: 22px; font-weight: var(--fw-ui); }
-.scard__bar { height: 12px; margin-top: 14px; overflow: hidden; border-radius: 99px; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); }
-.scard__bar span { display: block; height: 100%; border-radius: 99px; background: var(--c); border-inline-end: 1.5px solid var(--ink); }
+.scard__bar { height: 12px; margin-top: 14px; overflow: hidden; border-radius: var(--r-pill); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.scard__bar span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--c); border-inline-end: 1.5px solid var(--ink); }
 .scard__stat { margin-top: 14px; font-size: 15.5px; line-height: 1.5; color: var(--text-2); }
 .scard__meta { margin-top: 2px; font-size: 14px; color: var(--muted); }
 .scard__cta { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 22px; font-size: 16px; font-weight: var(--fw-ui); color: var(--text); }
@@ -51,7 +51,7 @@
 .scard__bar .scard__pend { background: repeating-linear-gradient(135deg, var(--c) 0 3px, var(--white) 3px 7px); }
 .scard__bar .scard__done:only-child { border-inline-end: 0; }
 .scard__legend { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--muted); }
-.scard__legend i { width: 10px; height: 10px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--ink); }
+.scard__legend i { width: 10px; height: 10px; border-radius: var(--r-2xs); box-shadow: inset 0 0 0 1px var(--ink); }
 .scard__legend i.done { background: var(--c); }
 .scard__legend i.pend { background: repeating-linear-gradient(135deg, var(--c) 0 2px, var(--white) 2px 4px); margin-inline-start: 10px; }
 .scard__cta { margin: auto -24px 0; padding: 18px 24px; border-top: 1px solid var(--line); font-size: 16.5px; font-weight: var(--fw-head); }
@@ -59,11 +59,11 @@
 .scard__badge--real { background: var(--spark) !important; }
 
 /* single real campaign */
-.wide { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; border-radius: 12px; background: var(--white); box-shadow: 0 0 0 1px var(--ink); transition: transform .35s var(--ease-out), box-shadow .35s; }
-.wide:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--ink), 0 24px 44px -24px rgba(52,62,78,.45); }
+.wide { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; border-radius: var(--r-md); background: var(--white); box-shadow: 0 0 0 1px var(--ink); transition: transform .35s var(--ease-out), box-shadow .35s; }
+.wide:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--ink), 0 24px 44px -24px rgb(var(--ink-rgb) / .45); }
 .wide__photo { position: relative; min-height: 360px; border-inline-end: 1px solid var(--ink); }
 .wide__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
-.wide__badge { position: absolute; inset: 16px 16px auto auto; padding: 5px 14px; border-radius: var(--r-pill); background: var(--spark); color: #1f2530; font-size: 13px; font-weight: var(--fw-ui); }
+.wide__badge { position: absolute; inset: 16px 16px auto auto; padding: 5px 14px; border-radius: var(--r-pill); background: var(--spark); color: var(--on-color); font-size: 13px; font-weight: var(--fw-ui); }
 .wide__body { display: flex; flex-direction: column; padding: clamp(24px, 3vw, 44px); }
 .wide__org { font-size: clamp(20px, 2vw, 26px); font-weight: var(--fw-head); }
 .wide__big { margin-top: 18px; font-size: clamp(52px, 6vw, 84px); font-weight: var(--fw-head); line-height: 1; letter-spacing: -.02em; }
