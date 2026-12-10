@@ -858,7 +858,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           <div className="cv__pb">{panel}</div>
         </section>
 
-        <div ref={wrap} className="cv__stage" onPointerDown={(e) => { if (e.target === e.currentTarget) select(null) }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+        <div ref={wrap} className="cv__stage" onPointerDown={(e) => { if (e.target === e.currentTarget && !drag.current && !pinch.current) select(null) }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           <div ref={frame} className={cx('cv__frame', sel && 'has-sel')} style={{ width: fw, height: (fw * H) / W }} dir="ltr" tabIndex={0}
             aria-label="הפלייר. לחיצה בוחרת שכבה, גרירה מזיזה, הידיות משנות גודל ומסובבות, חיצים מזיזים, Delete מסיר"
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; setGuides({ x: [], y: [] }); setMarq(null) }}
