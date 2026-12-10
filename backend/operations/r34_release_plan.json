@@ -287,6 +287,18 @@
     {
       "path": "unified/supabase/candidates/r51_late_paid_activation_candidate.sql",
       "sha256": "c5fa3552697ddfb43a1dc07d31d83b8eb9569cf5fad7119d27f75ba911ab7a40"
+    },
+    {
+      "path": "unified/supabase/candidates/r52_snapshot_proof_type_candidate.sql",
+      "sha256": "7989a1b1f4dad61cb4d957800e5ed3f71c7b31e70b683ac9131657c3b7e5a6b8"
+    },
+    {
+      "path": "unified/supabase/candidates/r53_studio_history_schema1_candidate.sql",
+      "sha256": "98d5774159b1f1cac163eb82b5621c4e42f37f2b6ad4ca7aed725728b7884592"
+    },
+    {
+      "path": "unified/supabase/candidates/r54_game_modules_candidate.sql",
+      "sha256": "9fa3e4e1ce5fbae61d2d94a73f2cab57dea195f7f1908399739a6160a9be4c48"
     }
   ],
   "operator_review_only": [
