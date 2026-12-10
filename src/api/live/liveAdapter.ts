@@ -17,6 +17,7 @@ import { ForbiddenError, NetworkError, RejectedError, UnavailableError, Uncertai
 import * as creds from './credentials'
 import { campaignFromAdmin, canonical, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
+import { createLiveStudio } from './studio'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -633,6 +634,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return res.public_url
       }),
     },
+    studio: createLiveStudio({ run, scopeFor, acct }),
     billing: { async checkout() { throw new UnavailableError('CHECKOUT_NOT_ACCEPTED') } },
   }
   return api

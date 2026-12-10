@@ -1,0 +1,94 @@
+/**
+ * Demo studio: the same contract as the live studio, local to this browser and built from the demo campaign's
+ * own (marked) numbers. Saved flyers live in localStorage under the campaign id. Never used for a live campaign.
+ */
+import type { Campaign, Snapshot } from '../domain/app'
+import type { FlyerDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta } from '../domain/studio'
+import { NetworkError, RejectedError, type StudioApi } from './contracts'
+
+const wait = (ms = 220 + Math.random() * 260) => new Promise((r) => setTimeout(r, ms))
+const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine)
+const key = (cid: string) => `givemitz:demo:studio:${cid}`
+type Row = StudioDocMeta & { document: FlyerDoc }
+const read = (cid: string): Row[] => { try { return JSON.parse(localStorage.getItem(key(cid)) ?? '[]') } catch { return [] } }
+const write = (cid: string, rows: Row[]) => {
+  try { localStorage.setItem(key(cid), JSON.stringify(rows)) } catch { throw new RejectedError('STUDIO_DEMO_STORAGE_FULL') }
+}
+const fmt = (n: number) => new Intl.NumberFormat('he-IL').format(Math.round(n))
+
+function phase(c: Campaign): 'prelaunch' | 'active' | 'ended' {
+  if (c.state === 'results' || c.state === 'cancelled') return 'ended'
+  return Date.parse(c.startsAt) > Date.now() || c.state === 'draft' || c.state === 'ready' ? (c.id === 'demo' ? 'active' : 'prelaunch') : 'active'
+}
+function types(c: Campaign): { flyer: FlyerType[]; message: MessageType[] } {
+  const p = phase(c)
+  if (p === 'prelaunch') return { flyer: ['teaser'], message: ['teaser'] }
+  if (p === 'ended') return { flyer: ['achievement', 'thanks'], message: ['final-results', 'thanks'] }
+  const base: FlyerType[] = ['launch', 'encourage', 'daily-summary', 'achievement', 'countdown']
+  if (c.goal?.target) base.push('goal')
+  return { flyer: base, message: [...base, 'participants'] }
+}
+const HEAD: Record<MessageType, string> = {
+  teaser: 'משהו טוב מתחיל בקרוב', launch: 'יוצאים לדרך!', encourage: 'ממשיכים ביחד', 'daily-summary': 'מה עשינו היום', achievement: 'תראו כמה כבר עשינו',
+  countdown: 'הזמן כמעט נגמר', goal: 'מתקרבים ליעד', participants: 'כל כך הרבה הצטרפו', thanks: 'תודה לכולם!', 'final-results': 'זה מה שעשינו ביחד',
+}
+function metrics(c: Campaign, s: Snapshot, t: MessageType) {
+  const end = Date.parse(c.startsAt) + c.durationHours * 36e5
+  if (t === 'countdown') { const h = Math.max(0, Math.floor((end - Date.now()) / 36e5)); return [{ value: String(h), label: h === 1 ? 'שעה לסיום (בקירוב)' : 'שעות לסיום (בקירוב)' }] }
+  if (t === 'goal' && c.goal) { const v = s.goalValue ?? s.approvedReports; return [{ value: `${Math.floor((v / c.goal.target) * 100)}%`, label: 'מהיעד' }, { value: `${fmt(v)} מתוך ${fmt(c.goal.target)}`, label: c.goal.label }] }
+  if (t === 'participants') return [{ value: fmt(s.participants), label: 'משתתפים רשומים' }]
+  if (['daily-summary', 'achievement', 'final-results', 'thanks'].includes(t)) return [{ value: fmt(s.approvedPoints), label: 'נקודות מאושרות' }, { value: fmt(s.approvedReports), label: 'מעשים טובים שאושרו' }, { value: fmt(s.participants), label: 'משתתפים' }]
+  return []
+}
+
+export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | null>; snap: (id: string) => Promise<Snapshot> }): StudioApi {
+  const facts = async (cid: string): Promise<[Campaign, Snapshot]> => {
+    if (!online()) throw new NetworkError()
+    await wait()
+    const [c, s] = await Promise.all([src.get(cid), src.snap(cid)])
+    if (!c) throw new RejectedError('STUDIO_NOT_FOUND')
+    return [c, s]
+  }
+  return {
+    async options(cid) { const [c] = await facts(cid); return { ...types(c), groupScoped: false } },
+    async draft(cid, type) {
+      const [c, s] = await facts(cid)
+      if (!types(c).flyer.includes(type)) throw new RejectedError('MESSAGE_UNAVAILABLE')
+      const d: FlyerDraft = { type, title: c.name, headline: HEAD[type], metrics: metrics(c, s, type), groupScoped: false, provisional: false, asOf: new Date().toISOString() }
+      return d
+    },
+    async message(cid, type, o) {
+      const [c, s] = await facts(cid)
+      if (!types(c).message.includes(type)) throw new RejectedError('MESSAGE_UNAVAILABLE')
+      const m = metrics(c, s, type)
+      const head = HEAD[type] + (o.emoji ? ' 🙌' : '')
+      const greet = o.tone === 'formal' ? 'שלום לכולם,' : o.tone === 'energetic' ? 'היי חברים!!' : 'היי לכולם,'
+      const lines = [`*${head}*`, c.name]
+      if (o.length !== 'short') lines.push(greet)
+      lines.push(type === 'teaser' ? 'עוד מעט מתחילים, ואנחנו רוצים שתהיו חלק מזה.' : 'רצינו לעדכן איפה הקמפיין עומד.')
+      if (m.length) lines.push(...m.map((x) => `${x.value} ${x.label}`))
+      if (o.length === 'long') lines.push('כל מעשה קטן מצטרף לתמונה גדולה. תודה שאתם חלק מזה.')
+      lines.push(type === 'thanks' || type === 'final-results' ? 'תודה ענקית לכל מי שלקח חלק!' : 'ממשיכים ביחד, כל מעשה נחשב.')
+      return { type, text: lines.join('\n\n'), headline: head, groupScoped: false, provisional: false, asOf: new Date().toISOString() }
+    },
+    async list(cid) { if (!online()) throw new NetworkError(); await wait(120); return read(cid).map(({ document: _d, ...m }) => m).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))) },
+    async get(cid, id) { await wait(120); const r = read(cid).find((x) => x.id === id); if (!r) throw new RejectedError('STUDIO_NOT_FOUND'); return structuredClone(r) },
+    async save(cid, v) {
+      if (!online()) throw new NetworkError()
+      await wait()
+      const rows = read(cid), cur = rows.find((x) => x.id === v.id)
+      if ((cur ? cur.version : 0) !== v.version) throw new RejectedError('LIMIT_OR_CONFLICT')
+      if (!cur && rows.length >= 20) throw new RejectedError('LIMIT_OR_CONFLICT')
+      const row: Row = { id: v.id, name: v.name.trim(), version: v.version + 1, updatedAt: new Date().toISOString(), document: structuredClone(v.document) }
+      write(cid, [row, ...rows.filter((x) => x.id !== v.id)])
+      return { id: row.id, name: row.name, version: row.version, updatedAt: row.updatedAt }
+    },
+    async remove(cid, id, version) {
+      await wait()
+      const rows = read(cid), cur = rows.find((x) => x.id === id)
+      if (!cur || cur.version !== version) throw new RejectedError('LIMIT_OR_CONFLICT')
+      write(cid, rows.filter((x) => x.id !== id))
+    },
+    async brand() { return { brand: null, version: 0, canEdit: true } },
+  }
+}

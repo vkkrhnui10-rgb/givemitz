@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store, Brush } from 'lucide-react'
+import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
@@ -98,5 +98,4 @@ export function FeaturesTab() {
 const NEXT = [
   { t: 'שעות בונוס כפול', d: 'עד 5 חלונות זמן קבועים מראש שבהם כל דיווח מאושר שווה פי 2. יוצגו למשתתפים לפני שהקמפיין מתחיל.', icon: Timer, c: 'sun' },
   { t: 'חנות פרסים', d: 'המשתתפים "קונים" פרסים בנקודות שצברו, בלי שזה מוריד אותם בדירוג.', icon: Store, c: 'coral' },
-  { t: 'סטודיו לפליירים', d: 'פלייר, הודעה ותעודה בעיצוב של הקמפיין, מוכנים לשליחה ב-WhatsApp.', icon: Brush, c: 'sky' },
 ] as const

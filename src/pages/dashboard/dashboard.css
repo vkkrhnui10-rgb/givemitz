@@ -229,7 +229,7 @@
 @media (max-width: 760px) {
   .dsh__tabs { display: none; }
   .dsh { padding-bottom: 110px; }
-  .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
+  .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
   .dsh__bnav a { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: var(--r-sm); font-size: 11.5px; font-weight: var(--fw-ui); color: var(--muted); text-decoration: none; }
   .dsh__bnav a span { position: relative; display: grid; place-items: center; width: 44px; height: 30px; border-radius: var(--r-pill); transition: background .2s; }
   .dsh__bnav a svg { width: 21px; height: 21px; }

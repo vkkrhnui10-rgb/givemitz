@@ -9,7 +9,7 @@ import { CountNum, useLeadChange } from '../../features/live/liveFeel'
 import { tplClass } from '../../components/app/common'
 import { Qr } from '../../components/app/Qr'
 import { WordMark } from '../../components/ui/Logo'
-import { StateScreen, Btn, ago, num } from '../../components/ui/kit'
+import { StateScreen, Btn, num } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import './screen.css'
 
