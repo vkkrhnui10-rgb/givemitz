@@ -119,7 +119,7 @@ export function ScreenPage({ slug }: { slug: string }) {
         <div className={`scr__big${opening ? ' scr__big--open' : ''}`}>
           <small>{opening ? 'כבר בפנים' : 'הושג עד כה'}</small>
           <b className="num"><CountNum value={bigValue} ms={2400} /></b>
-          {opening ? <span>משתתפים. סורקים את הקוד ונכנסים!</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
+          {opening ? <span>משתתפים<br />סורקים את הקוד ונכנסים!</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
         </div>
         {goal && !opening && (
           <div className="scr__goal" role="progressbar" aria-label={`התקדמות ליעד ${goal.label}`} aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100}>
