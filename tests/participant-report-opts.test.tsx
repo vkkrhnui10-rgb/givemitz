@@ -1,0 +1,61 @@
+/**
+ * ws-fix-app R2 (D6): useParticipant().report(taskId, { id, before }) — the photo upload runs first with the report's
+ * own id, and a failed upload queues nothing. Demo campaign (no network, api mocked); proofReady stays false there.
+ * jsdom only, no browser.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Campaign, Report } from '../src/domain/app'
+
+const submit = vi.fn(async (r: Report) => ({ ...r, status: 'pending' as const }))
+vi.mock('../src/api', async (orig) => {
+  const real = await orig<typeof import('../src/api')>()
+  return {
+    ...real,
+    api: {
+      ...real.api,
+      reports: { ...real.api.reports, submit: (r: Report) => submit(r), forProfile: async () => [] },
+      profiles: { ...real.api.profiles, register: async (_c: string, p: unknown) => p },
+    },
+  }
+})
+const { useParticipant } = await import('../src/features/participant/useParticipant')
+
+const RID = '00000000-0000-4000-8000-0000000000e9'
+const camp = { id: 'demo-opts', slug: 'demo-opts', name: 'x', demo: true, tasks: [{ id: 't1', title: 'משימה', points: 10 }], groups: [] } as unknown as Campaign
+
+let root: Root | null = null
+let el: HTMLDivElement
+beforeAll(() => { (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true })
+afterEach(() => { act(() => root?.unmount()); root = null; el?.remove(); localStorage.clear(); submit.mockClear() })
+
+function mount() {
+  const ref: { me: ReturnType<typeof useParticipant> | null } = { me: null }
+  function H() { ref.me = useParticipant(camp); return null }
+  el = document.createElement('div'); document.body.append(el)
+  root = createRoot(el)
+  act(() => root!.render(<H />))
+  return ref
+}
+
+describe('report with options', () => {
+  it('before() runs first with the fixed id; the report is sent with that same id; demo is not proofReady', async () => {
+    const ref = mount()
+    expect(ref.me!.proofReady).toBe(false)
+    await act(async () => { await ref.me!.createProfile('דנה') })
+    const order: string[] = []
+    submit.mockImplementationOnce(async (r: Report) => { order.push('submit:' + r.id); return { ...r, status: 'pending' as const } })
+    let out: Report | null = null
+    await act(async () => { out = await ref.me!.report('t1', { id: RID, before: async (id) => { order.push('before:' + id) } }) })
+    expect(order).toEqual(['before:' + RID, 'submit:' + RID])
+    expect(out!.id).toBe(RID)
+  })
+  it('a failing before() rejects and queues nothing', async () => {
+    const ref = mount()
+    await act(async () => { await ref.me!.createProfile('דנה') })
+    await act(async () => { await expect(ref.me!.report('t1', { before: async () => { throw new Error('upload unsure') } })).rejects.toThrow('upload unsure') })
+    expect(submit).not.toHaveBeenCalled()
+    expect(JSON.parse(localStorage.getItem('givemitz:outbox:demo-opts') ?? '[]')).toEqual([])
+  })
+})

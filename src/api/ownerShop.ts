@@ -3,8 +3,8 @@
  * src/api/live/** so the demo store can use the rules without pulling the live adapter into its bundle.
  * The reward shop (R30/R31, campaign-workspace `shop-*` routes, D5). Spending never lowers ranking:
  * the wallet is earned − spent and lives apart from the score ledger (server rule, WS_SERVER_CONTRACTS 3.4).
- * Not (yet) part of ModulesApi in src/api/modules.ts: requests/ws-fix-app.md asks the integrator to add it there and
- * to pass it through src/api/routedModules.ts. Until then `ownerShopOf()` finds it only where an adapter has it.
+ * Not part of ModulesApi in src/api/modules.ts; src/api/routedModules.ts passes it through for the routed live
+ * build, and `ownerShopOf()` finds it on any adapter that has it.
  */
 export interface OwnerShopItem { id: string; name: string; description: string; points: number; stock: number; available: number; active: boolean; version: number; perProfileLimit: number | null; imageUrl?: string }
 export interface OwnerShopCatalog { enabled: boolean; /** shop row version; 0 = the shop was never set up */ version: number; items: OwnerShopItem[] }

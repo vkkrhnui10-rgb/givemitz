@@ -175,7 +175,10 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
 
   function missionSpec(t: Task, prev?: Task) {
     const auto = !!cfg.accepted?.autoApproval
-    const base = { verify_mode: auto && t.approval === 'auto' ? 'AUTO_TRUSTED' : 'MANUAL', title: t.title.trim().slice(0, 120), description: (t.description ?? '').trim().slice(0, 400), points_per_step: Math.max(0, Math.round(t.points)), repeat_mode: t.repeat, daily_limit: t.repeat === 'daily' ? Math.max(1, Math.min(50, t.dailyLimit ?? 1)) : null, is_special: !!t.special, is_active: t.active, scheduled_from: t.scheduledFrom ? new Date(t.scheduledFrom).toISOString() : null }
+    // D6: the proof type goes out only where this deployment accepted 'private-proof'; a photo task is always MANUAL
+    // (DB check: proof_mode='NONE' OR verify_mode='MANUAL').
+    const proof = cfg.accepted?.privateProof && t.proof ? t.proof : undefined
+    const base = { verify_mode: auto && t.approval === 'auto' && (!proof || proof === 'none') ? 'AUTO_TRUSTED' : 'MANUAL', title: t.title.trim().slice(0, 120), description: (t.description ?? '').trim().slice(0, 400), points_per_step: Math.max(0, Math.round(t.points)), repeat_mode: t.repeat, daily_limit: t.repeat === 'daily' ? Math.max(1, Math.min(50, t.dailyLimit ?? 1)) : null, is_special: !!t.special, is_active: t.active, scheduled_from: t.scheduledFrom ? new Date(t.scheduledFrom).toISOString() : null, ...(proof ? { proof_mode: proof.toUpperCase() } : {}) }
     if (prev) return base
     return { ...base, task_kind: t.kind, activity_key: KIND_ACTIVITY[t.kind] ?? 'custom', impact_unit: KIND_UNIT[t.kind] ?? 'פעולות', step_size: 1, entries_per_step: 0, field_schema: [{ id: 'quantity', type: 'number', required: true }] }
   }

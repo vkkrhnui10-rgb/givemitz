@@ -5,14 +5,14 @@
   Polin — Hafontia (הפונטיה). TRIAL FILES: evaluation and sketches only.
   Not allowed on a live site, in a repo, or at a client until a web licence is bought.
   The files live in src/assets/fonts/polin/ (gitignored). Without them the page falls back to Heebo.
-  Bingo — logo wordmark only, no licence on record.
+  The logo wordmark uses Heebo until the owner picks a licensed logo font (Bingo has no licence on record: removed).
   The site reads every family from the tokens below, so swapping a font is a change here only.
 */
 @import '@fontsource-variable/heebo/index.css';
 :root {
   --font-sans: 'Polin', 'Heebo Variable', 'Assistant', system-ui, sans-serif;
   --font-num: 'Polin Condensed', 'Polin', 'Heebo Variable', system-ui, sans-serif;
-  --font-logo: 'Bingo', 'Heebo Variable', system-ui, sans-serif;
+  --font-logo: 'Heebo Variable', system-ui, sans-serif;
   --font-features: "ss01";   /* Polin stylistic set 1 (owner's choice) */
 }
 @font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Extralight.otf') format('opentype'); font-weight: 200; font-display: swap; }
@@ -25,5 +25,3 @@
 @font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Black.otf') format('opentype'); font-weight: 900; font-display: swap; }
 @font-face { font-family: 'Polin Condensed'; src: url('../assets/fonts/polin/Polin-CondensedBold.otf') format('opentype'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Polin Condensed'; src: url('../assets/fonts/polin/Polin-CondensedBlack.otf') format('opentype'); font-weight: 900; font-display: swap; }
-/* Bingo — logo wordmark only. Check the licence before launch. */
-@font-face { font-family: 'Bingo'; src: url('../assets/fonts/bingo/Bingo-Regular.otf') format('opentype'); font-weight: 400; font-display: block; }

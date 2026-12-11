@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, NetworkError, UncertainError } from '../../api'
 import { errorText } from '../../lib/errors'
 import { findProfile, forgetProfile, readStore, writeStore } from '../../api/live/credentials'
+import { LIVE } from '../../config/live'
 import type { Campaign, Profile, Report } from '../../domain/app'
 import { COLORS } from '../../domain/app'
 import { randomCode } from '../../lib/slug'
@@ -99,12 +100,15 @@ export function useParticipant(c: Campaign | null | undefined) {
     }
   }, [])
 
-  const report = async (taskId: string) => {
+  /** `o.id`: a fixed report id (a retry after an unsure photo upload reuses it). `o.before`: runs first with that id
+   *  (the private photo upload); if it throws, nothing is queued and the error goes back to the caller. */
+  const report = async (taskId: string, o?: { id?: string; before?: (reportId: string) => Promise<void> }) => {
     if (!c || !active) return null
     if (live && !findProfile(cid, active.id)) return null
     const task = c.tasks.find((t) => t.id === taskId)!
-    const r: Report = { id: crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: task.points, status: navigator.onLine ? 'sending' : 'queued' }
-    setOutbox((o) => [...o, r])
+    const r: Report = { id: o?.id ?? crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: task.points, status: navigator.onLine ? 'sending' : 'queued' }
+    if (o?.before) await o.before(r.id)
+    setOutbox((q) => [...q, r])
     if (!navigator.onLine) return r
     const saved = await send(r)
     // In live, the runtime's flush already carried earlier unsent reports (same ids) with this one.
@@ -132,5 +136,7 @@ export function useParticipant(c: Campaign | null | undefined) {
   const approved = server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
   const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected').reduce((s, r) => s + r.points, 0)
 
-  return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, mine, approved, waiting, refresh, live }
+  return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, mine, approved, waiting, refresh, live,
+    /** The photo-proof flow may run: a live campaign in a deployment that accepted 'private-proof' (never the demo). */
+    proofReady: live && LIVE?.accepted?.privateProof === true }
 }

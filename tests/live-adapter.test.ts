@@ -28,7 +28,7 @@ class MemStorage implements Storage {
 }
 
 type Handler = (body: Record<string, any>, url: string, init: RequestInit) => Response | Promise<Response>
-function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean; auto?: boolean; results?: boolean; billing?: boolean } = {}) {
+function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean; auto?: boolean; results?: boolean; billing?: boolean; proof?: boolean } = {}) {
   const calls: { url: string; body: Record<string, any> | null; headers: Record<string, string> }[] = []
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input)
@@ -41,7 +41,7 @@ function harness(handlers: Record<string, Handler>, opts: { turnstile?: boolean;
   }) as unknown as typeof fetch
   let session: any = { userId: USER, sessionId: SESSION, accessToken: 'header.payload.sig', email: 'a@b.co', emailVerified: true, name: 'מנהלת' }
   const local = new MemStorage(), tab = new MemStorage()
-  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null, accepted: { autoApproval: !!opts.auto, results: !!opts.results, billing: !!opts.billing } }, {
+  const api = createLiveAdapter({ projectUrl: URL_, publishableKey: KEY, turnstileSiteKey: opts.turnstile === false ? null : '0x4AAAAAAAtestsitekey', publicOrigin: null, accepted: { autoApproval: !!opts.auto, results: !!opts.results, billing: !!opts.billing, privateProof: !!opts.proof } }, {
     fetchImpl, local, tab,
     session: { read: async () => session, signInWithGoogle: vi.fn(), signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn() } as any,
   })
@@ -383,6 +383,27 @@ describe('automatic approval (R39)', () => {
     expect(saved.at(-1)).toMatchObject({ action: 'admin-save-draft-mission', mission_id: MISSION, spec: { verify_mode: 'AUTO_TRUSTED' } })
     await h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'manual', points: 6 }] })
     expect(saved.at(-1).spec.verify_mode).toBe('MANUAL')
+  })
+  it('proof_mode (D6): never sent without private-proof acceptance', async () => {
+    const saved: any[] = []
+    const h = harness(handlers(saved), { auto: true })
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    await h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'auto', proof: 'required' }] })
+    expect(saved.at(-1).spec).not.toHaveProperty('proof_mode')
+    expect(saved.at(-1).spec.verify_mode).toBe('AUTO_TRUSTED')
+  })
+  it('proof_mode with private-proof accepted: NONE goes out (AUTO allowed); a photo task is refused IN THE CLIENT today', async () => {
+    // Known gap (requests/integrator-followups.md F1): the vendored feature-policy lets admin-save-draft-mission carry
+    // proof_mode OPTIONAL/REQUIRED only when capabilities.proof, which needs proof && reportRecovery in acceptedFeatures;
+    // the adapter passes neither, so the save stops before any request. Update this test when F1 is resolved.
+    const saved: any[] = []
+    const h = harness(handlers(saved), { auto: true, proof: true })
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    await h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'auto', proof: 'none' }] })
+    expect(saved.at(-1).spec).toMatchObject({ proof_mode: 'NONE', verify_mode: 'AUTO_TRUSTED' })
+    const n = saved.length
+    await expect(h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'auto', proof: 'required', points: 7 }] })).rejects.toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
+    expect(saved).toHaveLength(n)
   })
   it('reads AUTO_TRUSTED from the config only through the accepted list, never from the browser', () => {
     expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY, VITE_GM_ACCEPTED: 'auto-approval' })?.accepted?.autoApproval).toBe(true)

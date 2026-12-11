@@ -9,6 +9,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Campaign, Task } from '../src/domain/app'
 import { withModules, DEMO_CAPS, type ModuleCaps } from '../src/domain/modules'
 import { createLiveModules } from '../src/api/live/modules'
+import { routedModules } from '../src/api/routedModules'
 import { ownerShopOf, shopItemInputError } from '../src/api/ownerShop'
 import { RejectedError, UnavailableError } from '../src/api/contracts'
 
@@ -52,6 +53,16 @@ describe('live owner shop (fake campaign-workspace)', () => {
     expect(deps.owner).toHaveBeenLastCalledWith('read', CID, 'shop-orders', { after_id: null, limit: 50 })
     expect(await m.shopResolve(CID, OR, 'FULFILLED')).toEqual({ orderId: OR, state: 'FULFILLED' })
     expect(deps.owner).toHaveBeenLastCalledWith('write', CID, 'shop-resolve', { order_id: OR, state: 'FULFILLED', confirmed: true })
+  })
+  it('the routed live entry passes the owner shop calls through (R1); a modules object without them → not connected', async () => {
+    const { deps, m } = live(async (_k, _c, action) => { if (action === 'shop-catalog') return srvCat(); throw new Error(action) })
+    const routed = routedModules(Promise.resolve({ modules: m }), () => localStorage)
+    expect(ownerShopOf(routed)).not.toBeNull()
+    expect((await routed.shopCatalog(CID)).version).toBe(3)
+    expect(deps.owner).toHaveBeenLastCalledWith('read', CID, 'shop-catalog', {})
+    const { shopCatalog: _a, shopToggle: _b, shopSaveItem: _c, shopOrders: _d, shopResolve: _e, ...bare } = m
+    await expect(routedModules(Promise.resolve({ modules: bare }), () => localStorage).shopCatalog(CID)).rejects.toBeInstanceOf(UnavailableError)
+    await expect(routedModules(Promise.resolve({}), () => localStorage).shopOrders(CID)).rejects.toBeInstanceOf(UnavailableError)
   })
   it('env gate off (409 DISABLED) or R30 missing → "not connected", never success; bad input never sent', async () => {
     const off = live(async () => { throw new RejectedError('DISABLED') })

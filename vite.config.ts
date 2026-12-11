@@ -7,7 +7,7 @@ import { ROUTE_KEY_JS } from './scripts/route-key.ts'
 
 /**
  * Fonts: Polin is a TRIAL font and Bingo has no licence, so neither may reach any build output.
- * Only the dev server (`npm run dev`) loads src/styles/fonts.css (Polin/Bingo, if the files are present locally).
+ * Only the dev server (`npm run dev`) loads src/styles/fonts.css (Polin trial, if the files are present locally; no Bingo).
  * Every `vite build` — `npm run build`, `build:public`, `build:staging` — swaps it for fonts-public.css (Heebo, OFL).
  * `npm run build:public` additionally turns publicDir off and writes to dist-public.
  * scripts/check-font-licence.mjs verifies the outputs.
