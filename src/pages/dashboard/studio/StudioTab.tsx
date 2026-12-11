@@ -21,6 +21,7 @@ import { CertStudio } from './CertStudio'
 import { ExportSheet } from './ExportSheet'
 import { ProThumb } from './Thumb'
 import { DocCard } from './DocCard'
+import { liveFrom } from './live'
 import { compose } from './compose'
 import { loadStudioFont } from './fonts'
 import type { ProResources } from './proRender'
@@ -85,6 +86,8 @@ function FlyerHome() {
   const [share, setShare] = useState(false)
   const [fontTick, setFontTick] = useState(0)
   const [recover, setRecover] = useState<Autosave | null>(() => readAutosave(c.id))
+  const { snap } = useDash()
+  const liveNow = useMemo(() => (snap.data ? (() => { const l = liveFrom(c, snap.data!); return { ...l, group: l.groups[0] ?? null } })() : null), [c, snap.data])
   useEffect(() => { loadFlyerFont().then(() => setFontTick((t) => t + 1)) }, [])
 
   useEffect(() => {
@@ -182,7 +185,7 @@ function FlyerHome() {
         {list && list.length === 0 && <p className="ui-muted">עוד לא שמרתם עיצוב. פלייר שתשמרו בעורך יחכה כאן, ואפשר לחזור אליו ולשתף אותו שוב עם מספרים מעודכנים.</p>}
         {list && list.length > 0 && (
           <ul className="sd-cards">
-            {list.map((m) => <DocCard key={m.id} cid={c.id} m={m} fonts={fonts} busy={opening === m.id} onOpen={() => open(m)} onCopy={() => copyDoc(m)} />)}
+            {list.map((m) => <DocCard key={m.id} cid={c.id} m={m} fonts={fonts} live={liveNow} busy={opening === m.id} onOpen={() => open(m)} onCopy={() => copyDoc(m)} />)}
           </ul>
         )}
       </section>

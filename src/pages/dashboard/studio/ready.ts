@@ -12,10 +12,16 @@ import type { Has } from './compose'
 import { recompose, shape, text } from './compose'
 import { applyLayout, type LayoutId } from './layouts'
 import { applyLook } from './render'
+import { liveLayer } from './live'
 
-export type ReadyId = 'launch' | 'lastday' | 'thanks' | 'record' | 'hanukkah' | 'shabbat'
-export interface Ready { id: ReadyId; label: string; look: StudioTheme; layout: LayoutId; tag?: { text: string; kind: 'pill' | 'stamp' }; stickers: string[] }
+export type ReadyId = 'launch' | 'lastday' | 'thanks' | 'record' | 'hanukkah' | 'shabbat' | 'leaders' | 'daily' | 'raffle' | 'group'
+/** extra: a live leaderboard, a box for today's task, or the group's own name (live, for a flyer per group). */
+export interface Ready { id: ReadyId; label: string; look: StudioTheme; layout: LayoutId; tag?: { text: string; kind: 'pill' | 'stamp' }; stickers: string[]; extra?: 'rank' | 'task' | 'group' }
 export const READY: Ready[] = [
+  { id: 'leaders', label: 'טבלת מובילים', look: 'youth', layout: 'photo', tag: { text: 'הקבוצות המובילות', kind: 'pill' }, stickers: ['🏆'], extra: 'rank' },
+  { id: 'daily', label: 'משימת היום', look: 'minimal', layout: 'headline', tag: { text: 'משימת היום', kind: 'pill' }, stickers: ['📌'], extra: 'task' },
+  { id: 'raffle', label: 'הגרלה ופרסים', look: 'bright', layout: 'hero', tag: { text: 'הגרלה בין המשתתפים', kind: 'stamp' }, stickers: ['🎁', '🎟️'] },
+  { id: 'group', label: 'פלייר לקבוצה', look: 'school', layout: 'top', stickers: ['💪'], extra: 'group' },
   { id: 'launch', label: 'יוצאים לדרך', look: 'school', layout: 'hero', tag: { text: 'יוצאים לדרך!', kind: 'pill' }, stickers: ['🎉', '✨'] },
   { id: 'lastday', label: 'יום אחרון', look: 'bright', layout: 'poster', tag: { text: 'יום אחרון!', kind: 'stamp' }, stickers: ['⏰'] },
   { id: 'thanks', label: 'תודה', look: 'community', layout: 'headline', tag: { text: 'תודה לכל מי שהשתתף', kind: 'pill' }, stickers: ['❤️', '🙏'] },
@@ -23,7 +29,8 @@ export const READY: Ready[] = [
   { id: 'hanukkah', label: 'חנוכה', look: 'night', layout: 'classic', tag: { text: 'חג אורים שמח', kind: 'pill' }, stickers: ['🕎', '✨'] },
   { id: 'shabbat', label: 'שבת', look: 'torah', layout: 'side', tag: { text: 'שבת שלום', kind: 'pill' }, stickers: ['🕯️', '🕯️'] },
 ]
-export const isReadyLayer = (l: ProLayer) => l.id.startsWith('u-rd-')
+export const isReadyLayer = (l: ProLayer) => l.id.startsWith('u-rd-') || /^u-live-[a-z]+-rd/.test(l.id)
+const rdLive = (l: ProText): ProText => ({ ...l, id: l.id.replace(/^(u-live-[a-z]+-)/, '$1rd') })
 let n = 0
 const rid = () => `u-rd-${(++n).toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
@@ -57,14 +64,27 @@ export function freeCorners(d: ProDoc, size: number): { x: number; y: number }[]
 export function readyLayers(d: ProDoc, r: Ready): ProLayer[] {
   const [W, H] = formats[d.base.format], ar = W / H
   const out: ProLayer[] = []
+  const band = freeBand(d)
+  // With an extra part, the tag takes the top of the empty band and the part fills the rest.
+  let room = { y0: band.y - band.h / 2, y1: band.y + band.h / 2 }
   if (r.tag) {
-    const band = freeBand(d)
-    const th = Math.min(0.085 * ar, Math.max(0.045, band.h * 0.8)), tw = Math.min(0.72, 0.14 + r.tag.text.length * 0.028)
-    const y = band.h >= 0.05 ? band.y : 0.93
+    const th = Math.min(0.085 * ar, Math.max(0.045, (r.extra ? band.h * 0.22 : band.h * 0.8))), tw = Math.min(0.72, 0.14 + r.tag.text.length * 0.028)
+    const y = band.h < 0.05 ? 0.93 : r.extra ? room.y0 + th / 2 + 0.012 : band.y
+    if (r.extra) room = { y0: y + th / 2 + 0.015, y1: room.y1 }
     const rot = r.tag.kind === 'stamp' ? -5 : 0
     if (r.tag.kind === 'pill') out.push(shape(rid(), { x: 0.5, y, w: tw, h: th, fill: '@accent', radius: 0.5 }))
     else out.push(shape(rid(), { x: 0.5, y, w: tw, h: th, fill: '@bg', stroke: '@accent', strokeWidth: 6, radius: 0.08, rotation: rot, gradient: { from: '@bg', to: '@bg', angle: 0, fromOpacity: 0, toOpacity: 0 } }))
     out.push(text(rid(), { x: 0.5, y, w: tw * 0.9, h: th * 0.72, text: r.tag.text, size: Math.round(th * H * 0.55), weight: 900, color: r.tag.kind === 'pill' ? '@onAccent' : '@accent', direction: 'rtl', rotation: rot, spacing: r.tag.kind === 'stamp' ? 3 : 0 }))
+  }
+  if (r.extra) {
+    const h = Math.max(0.06, room.y1 - room.y0 - 0.01), y = (room.y0 + room.y1) / 2
+    if (r.extra === 'rank') { const l = liveLayer('rank', d.base.format); out.push({ ...rdLive(l), y, h: Math.min(h, 0.34), size: Math.round(Math.min(72, (Math.min(h, 0.34) * H) / 4.2)) }) }
+    if (r.extra === 'task') out.push(text(rid(), { x: 0.5, y, w: 0.8, h: Math.min(h, 0.2), text: 'כאן כותבים את המשימה של היום', size: Math.round(Math.min(80, (Math.min(h, 0.2) * H) / 2.6)), weight: 700, direction: 'rtl', lineHeight: 1.2 }))
+    if (r.extra === 'group') {
+      const g = liveLayer('gname', d.base.format), p = liveLayer('grank', d.base.format), gh = Math.min(h * 0.6, 0.12)
+      out.push({ ...rdLive(g), y: room.y0 + gh / 2, h: gh, size: Math.round((gh * H) / 1.5) })
+      out.push({ ...rdLive(p), y: room.y0 + gh + 0.05, h: 0.06, size: 52, color: '@highlight' })
+    }
   }
   const size = 0.13
   const spots = freeCorners(d, size)

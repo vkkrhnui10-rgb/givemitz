@@ -343,3 +343,14 @@
 .cv-xywh input { padding-inline-end: 28px; text-align: end; }
 .cv-xywh em { position: absolute; bottom: 12px; inset-inline-end: 10px; font-style: normal; font-size: 13px; color: var(--muted); }
 .cv-qr { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .cv-qr select { flex: 1 1 160px; }
+.cv-live { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cv-live button { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; text-align: start; color: var(--ink); cursor: pointer; }
+.cv-live button:hover { border-color: var(--spark); background: var(--spark-soft); }
+.cv-live b { font-size: 14px; font-weight: var(--fw-ui); }
+.cv-live small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-exp__groups { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.sd-exp__groups > div:first-child { display: flex; gap: 10px; align-items: flex-start; }
+.sd-exp__groups > div:first-child svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--spark-ink); }
+.sd-exp__groups span { display: grid; gap: 2px; }
+.sd-exp__groups b { font-size: 14.5px; font-weight: var(--fw-ui); }
+.sd-exp__groups small { font-size: 13px; color: var(--muted); }

@@ -10,6 +10,7 @@ import { ProThumb } from './Thumb'
 import { compose } from './compose'
 import { loadStudioFont } from './fonts'
 import type { ProResources } from './proRender'
+import type { LiveData } from './live'
 import { FLYER_FONT, dateHe, loadFlyerFont } from './util'
 
 // The numbers for a flyer type, read once per campaign and type while the home is open.
@@ -20,7 +21,7 @@ const factsOf = (cid: string, type: FlyerType) => {
   return drafts.get(k)!
 }
 
-export function DocCard({ cid, m, fonts, busy, onOpen, onCopy }: { cid: string; m: StudioDocMeta; fonts: StudioFont[]; busy: boolean; onOpen: () => void; onCopy: () => void }) {
+export function DocCard({ cid, m, fonts, live, busy, onOpen, onCopy }: { cid: string; m: StudioDocMeta; fonts: StudioFont[]; live: LiveData | null; busy: boolean; onOpen: () => void; onCopy: () => void }) {
   const ref = useRef<HTMLLIElement>(null)
   const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined')
   const [pic, setPic] = useState<{ doc: ProDoc; facts: Record<string, unknown>; res: ProResources } | null>(null)
@@ -50,7 +51,7 @@ export function DocCard({ cid, m, fonts, busy, onOpen, onCopy }: { cid: string; 
   return (
     <li ref={ref} className="sd-card">
       <button type="button" className="sd-card__open" onClick={onOpen} disabled={busy} aria-busy={busy} aria-label={`פתיחת ${m.name}`}>
-        <span className="sd-card__pic">{pic ? <ProThumb doc={pic.doc} facts={pic.facts} res={pic.res} width={220} /> : <Skel h={160} r={10} />}</span>
+        <span className="sd-card__pic">{pic ? <ProThumb doc={pic.doc} facts={pic.facts} res={{ ...pic.res, live }} width={220} /> : <Skel h={160} r={10} />}</span>
         <span className="sd-card__t"><b>{m.name}</b>{m.updatedAt && <small>עודכן {dateHe(m.updatedAt)}</small>}</span>
       </button>
       <IconBtn label={`עותק של ${m.name}`} onClick={onCopy}><Copy /></IconBtn>

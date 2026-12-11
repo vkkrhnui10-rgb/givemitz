@@ -37,6 +37,7 @@ import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
 import { READY, applyReady, readyFor, type Ready } from './ready'
+import { GROUP_QR, LIVE, isLive, labelsOnly, liveFrom, liveKind, liveLabel, liveLayer, liveText, type LiveData, type LiveKind } from './live'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
 import { fontNote, loadStudioFont } from './fonts'
@@ -65,7 +66,7 @@ const ET: Record<ETool, { label: string; icon: LucideIcon }> = {
   fit: { label: 'התאמה', icon: Scaling }, opacity: { label: 'שקיפות', icon: Circle }, position: { label: 'מיקום', icon: AlignCenterHorizontal },
 }
 const etoolsFor = (l: ProLayer | undefined): ETool[] => !l ? [] : l.kind === 'text'
-  ? [...(isFact(l) ? [] : ['edit' as ETool]), 'font', 'size', 'color', 'format', 'effects', 'opacity', 'position']
+  ? [...(isFact(l) || isLive(l) ? [] : ['edit' as ETool]), 'font', 'size', 'color', 'format', 'effects', 'opacity', 'position']
   : l.kind === 'shape' ? ['fill', 'stroke', 'opacity', 'position'] : ['edit', 'fit', 'opacity', 'position']
 const STICKERS: [string, string[]][] = [
   ['חגיגה', ['🎉', '🥳', '🎊', '🎈', '✨', '⭐', '🌟', '🏆', '🥇', '💯', '🔥', '🎯']],
@@ -110,7 +111,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   onClose: () => void
   onSaved: (m: StudioDocMeta) => void
 }) {
-  const { c } = useDash()
+  const { c, snap } = useDash()
   const toast = useToast()
   const wide = useWide()
   const proSave = api.studio.features(c.id).proSave
@@ -229,7 +230,27 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     Promise.all(list.map(([k, v]) => decodeImage(v).then((i) => [k, i] as const, () => [k, null] as const))).then((r) => on && setImgs(Object.fromEntries(r)))
     return () => { on = false }
   }, [imgKey])
-  const res: ProResources = useMemo(() => ({ font: fam.font, numberFont: fam.numberFont, imgs }), [fam, imgs])
+  /* ---------- live campaign numbers (see live.ts): the group leaderboard and the group a per-group flyer shows ---------- */
+  const [previewGroup, setPreviewGroup] = useState('')
+  const liveData: LiveData | null = useMemo(() => {
+    if (!snap.data) return null
+    const l = liveFrom(c, snap.data)
+    return { ...l, group: l.groups.find((g) => g.id === previewGroup) ?? l.groups[0] ?? null }
+  }, [c, snap.data, previewGroup])
+  // A QR that changes with the group shows the preview group's code.
+  const [groupQr, setGroupQr] = useState<HTMLImageElement | null>(null)
+  const hasGroupQr = doc.assets.some((a) => a.id.startsWith(GROUP_QR))
+  useEffect(() => {
+    if (!hasGroupQr || !liveData?.group) { setGroupQr(null); return }
+    let on = true
+    try { decodeImage(qrDataUrl(link.shareUrl(c.slug, liveData.group.id))).then((i) => on && setGroupQr(i), () => {}) } catch { /* no canvas */ }
+    return () => { on = false }
+  }, [hasGroupQr, liveData?.group, c.slug])
+  const res: ProResources = useMemo(() => {
+    const all = { ...imgs }
+    if (groupQr) for (const a of doc.assets) if (a.id.startsWith(GROUP_QR)) all[a.id] = groupQr
+    return { font: fam.font, numberFont: fam.numberFont, imgs: all, live: liveData }
+  }, [fam, imgs, liveData, groupQr, doc.assets])
 
   /* ---------- stage ---------- */
   const [W, H] = formats[doc.base.format]
@@ -486,13 +507,20 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     select(id)
   }
 
-  /** A QR code to the campaign page (or a group's), with a short line under it, picked together. */
+  const addLive = (k: LiveKind) => {
+    const l = liveLayer(k, docRef.current.base.format)
+    commit({ ...docRef.current, scene: [...docRef.current.scene, l] })
+    select(l.id)
+  }
+  /** A QR code to the campaign page (or a group's), with a short line under it, picked together. "each" changes with the group. */
   const addQr = (groupId?: string) => {
     const d = docRef.current
     if (d.assets.length >= 12) { toast('אין מקום לעוד תמונה בעיצוב הזה.', 'err'); return }
+    const each = groupId === '*'
+    const target = each ? liveData?.group?.id ?? c.groups[0]?.id : groupId
     let data: string
-    try { data = qrDataUrl(link.shareUrl(c.slug, groupId)) } catch { toast('לא הצלחנו ליצור את הקוד', 'err'); return }
-    const aid = `a-${Math.random().toString(36).slice(2, 9)}`, ar = W / H, w = 0.26
+    try { data = qrDataUrl(link.shareUrl(c.slug, target)) } catch { toast('לא הצלחנו ליצור את הקוד', 'err'); return }
+    const aid = `${each ? GROUP_QR : 'a-'}${Math.random().toString(36).slice(2, 9)}`, ar = W / H, w = 0.26
     const img = image(newId(), { x: 0.5, y: 0.5, w, h: w * ar, source: aid, fit: 'contain', radius: 0.06 })
     const cap = text(newId(), { x: 0.5, y: 0.5 + (w * ar) / 2 + 0.035, w: 0.5, h: 0.05, text: groupId ? 'סורקים ומצטרפים לקבוצה' : 'סורקים ומצטרפים', size: 40, weight: 700, color: '@fg', direction: 'rtl' })
     commit({ ...d, assets: [...d.assets, { id: aid, data }], scene: [...d.scene, img, cap] })
@@ -572,7 +600,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     const d = docRef.current
     let document: StudioDoc
     try {
-      if (proSave) document = validatePro(d)
+      // Live parts keep only their label: no number is ever stored in a design.
+      if (proSave) document = validatePro(labelsOnly(d))
       else {
         if (!allowBase && hasExtras(d, has)) { setBaseOnly(true); return }
         document = validateDocument(syncBase(d))
@@ -654,7 +683,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         onLock={(v) => commit({ ...docRef.current, scene: docRef.current.scene.map((l) => (group.includes(l.id) ? { ...l, locked: v } : l)) })}
         onCopy={() => doCopy(group)} onDup={() => dupMany(group)} onDel={() => delMany(group)} />
     : layer
-    ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
+    ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used} live={liveData}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
@@ -693,17 +722,33 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <button type="button" aria-label="גלולה" onClick={() => addShape('pill')}><i className="is-pill" /></button>
             <button type="button" aria-label="קו" onClick={() => addShape('line')}><i className="is-line" /></button>
           </div>
+          <h3 className="cv-h">נתונים חיים מהמבצע</h3>
+          <p className="cv-hint">מתעדכנים לבד: בכל פתיחה ובכל שיתוף הם נקראים מחדש. הם לא נשמרים בעיצוב ואי אפשר להקליד אותם.</p>
+          <div className="cv-live">
+            {LIVE.filter((x) => (x.kind === 'rank' ? c.groups.length > 1 : x.group ? c.groups.length > 0 : x.kind === 'goal' ? !!c.goal : true)).map((x) => (
+              <button key={x.kind} type="button" onClick={() => addLive(x.kind)}><b>{x.label}</b><small>{liveData ? liveText(x.kind, liveData).split('\n')[0] : x.hint}</small></button>
+            ))}
+          </div>
+          {c.groups.length > 0 && (
+            <label className="cv-field"><span className="cv-h">הקבוצה שמוצגת בעורך</span>
+              <select className="ui-select" value={previewGroup} onChange={(e) => setPreviewGroup(e.target.value)}>
+                {c.groups.map((g, i) => <option key={g.id} value={i === 0 && !previewGroup ? '' : g.id}>{g.name}</option>)}
+              </select>
+              <small className="cv-hint">בשיתוף אפשר להפיק פלייר לכל קבוצה, כל אחד עם השם, הנקודות והקוד של הקבוצה.</small>
+            </label>
+          )}
           <h3 className="cv-h">קוד QR להצטרפות</h3>
           <div className="cv-qr">
             {c.groups.length > 0 && (
               <select className="ui-select" value={qrGroup} onChange={(e) => setQrGroup(e.target.value)} aria-label="לאן הקוד מוביל">
                 <option value="">לדף הקמפיין</option>
+                <option value="*">לכל קבוצה הדף שלה (בפלייר לכל קבוצה)</option>
                 {c.groups.map((g) => <option key={g.id} value={g.id}>לקבוצה: {g.name}</option>)}
               </select>
             )}
             <Btn size="sm" variant="ghost" onClick={() => addQr(qrGroup || undefined)}><QrCode /> הוספת קוד QR</Btn>
           </div>
-          <p className="cv-hint">מי שסורק את הקוד מהפלייר מגיע ישר לדף ההצטרפות{qrGroup ? ' ומצטרף לקבוצה' : ''}.</p>
+          <p className="cv-hint">מי שסורק את הקוד מהפלייר מגיע ישר לדף ההצטרפות{qrGroup === '*' ? ' של הקבוצה שהפלייר שלה' : qrGroup ? ' ומצטרף לקבוצה' : ''}.</p>
           <h3 className="cv-h">מסגרות</h3>
           <div className="cv-shapes">
             <button type="button" aria-label="מסגרת" onClick={() => addShape('frame')}><i className="is-rect is-out" /></button>
@@ -1101,8 +1146,8 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
-  layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
+function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, live, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
+  layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; live: LiveData | null; onCopyStyle: () => void
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
   onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onBase: (b: Partial<FlyerDoc>) => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
@@ -1124,6 +1169,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
         ? <ImageBox label="לוגו" value={doc.base.logo} onPick={onImage} onClear={() => set({ visible: false })} />
         : <label className="cv-upload"><ImagePlus aria-hidden="true" /><span><b>החלפת התמונה</b><small>אותו מקום ואותו גודל, תמונה אחרת.</small></span><input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = '' }} /></label>)}
       {tool === 'font' && l.kind === 'text' && <>
+        {isLive(l) && <div className="cv-fact"><b>{liveText(liveKind(l)!, live).split('\n')[0]}</b><span>{`נתון חי: ${liveLabel(liveKind(l)!)}. הוא נקרא מהמבצע בכל פתיחה ובכל שיתוף, ואי אפשר להקליד אותו.`}</span></div>}
         {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהשרת, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}
         <h3 className="cv-h">הגופן של הטקסט הזה</h3>
         <div className="cv-seg" role="group" aria-label="גופן">

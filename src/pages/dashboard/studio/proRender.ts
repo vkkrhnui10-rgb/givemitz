@@ -8,8 +8,9 @@ import { formats } from 'gm/studio/editor-model.mjs'
 import { resolveColor, textFor } from 'gm/studio/pro-model.mjs'
 import { contrast, textColor } from 'gm/studio/brand-model.mjs'
 import type { ProDoc, ProGradient, ProLayer, ProText } from '../../../domain/studio'
+import { withLive, type LiveData } from './live'
 
-export interface ProResources { font: string; numberFont: string; imgs: Record<string, HTMLImageElement | null | undefined> }
+export interface ProResources { font: string; numberFont: string; imgs: Record<string, HTMLImageElement | null | undefined>; /** live campaign numbers for live parts (see live.ts) */ live?: LiveData | null }
 const alpha = (hex: string, a: number) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0')
 
 function resolve<T extends ProLayer>(l: T, p: { bg: string; accent: string }): T {
@@ -57,7 +58,8 @@ export function layoutText(c: CanvasRenderingContext2D, l: ProText, t: string, w
   return { size: sz, lines: ls, width, height }
 }
 
-export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<string, unknown>, res: ProResources, scale = 1) {
+export function paintPro(canvas: HTMLCanvasElement, doc: ProDoc, facts: Record<string, unknown>, res: ProResources, scale = 1) {
+  const d = withLive(doc, res.live)
   const [W, H] = formats[d.base.format]
   const s = Math.max(0.1, Math.min(1, scale))
   const cw = Math.round(W * s), ch = Math.round(H * s)
@@ -107,8 +109,8 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
   c.save(); c.globalAlpha = 0.5; c.fillStyle = ink; c.font = `600 22px "${res.font}", system-ui, sans-serif`; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('givemitz', 44, H - 34); c.restore()
 }
 
-export async function exportPro(d: ProDoc, facts: Record<string, unknown>, res: ProResources): Promise<Blob> {
+export async function exportPro(d: ProDoc, facts: Record<string, unknown>, res: ProResources, type: 'image/png' | 'image/jpeg' = 'image/png'): Promise<Blob> {
   const cv = document.createElement('canvas')
   paintPro(cv, d, facts, res, 1)
-  return new Promise((resolve, reject) => cv.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG'))), 'image/png'))
+  return new Promise((resolve, reject) => cv.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG'))), type, 0.93))
 }

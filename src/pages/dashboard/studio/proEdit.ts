@@ -2,6 +2,7 @@
 import { formats } from 'gm/studio/editor-model.mjs'
 import type { ProDoc, ProLayer } from '../../../domain/studio'
 import { LAYER_LABEL } from '../../../domain/studio'
+import { liveLabel, type LiveKind } from './live'
 
 export const FACT_BINDINGS = ['value', 'unit', 'second', 'third'] as const
 export const CONTENT_BINDINGS = ['title', 'headline', 'footer', 'badge'] as const
@@ -15,6 +16,7 @@ const isFrame = (l: ProLayer) => l.kind === 'shape' && l.gradient?.fromOpacity =
 
 const ORN: Record<string, string> = { 'o-cell': 'רקע למספר', 'o-second': 'רקע לנתון השני', 'o-third': 'רקע לנתון השלישי', 'o-tick': 'קו הדגשה', 'o-badge': 'רקע לתגית', 'o-footer': 'קו מעל השורה התחתונה', 'o-frame': 'מסגרת', 'o-frame2': 'מסגרת פנימית', 'o-rule': 'פס עליון', 'o-blob': 'עיגול', 'o-blob2': 'עיגול קטן', 'o-leaf': 'עלה', 'o-leaf2': 'עלה', 'o-veil': 'שכבת צבע על התמונה', photo: 'תמונת רקע', 'u-bggrad': 'רקע במעבר צבע' }
 export function layerName(l: ProLayer): string {
+  if (l.kind === 'text' && l.id.startsWith('u-live-')) return `נתון חי: ${liveLabel(l.id.split('-')[2] as LiveKind)}`
   if (l.kind === 'text' && l.binding) return LAYER_LABEL[l.binding]
   if (l.id === 'logo') return 'לוגו'
   if (ORN[l.id]) return ORN[l.id]
