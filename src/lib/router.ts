@@ -22,6 +22,10 @@ export type Route =
   | { name: 'accessibility' }
   | { name: 'schools' }
   | { name: 'notfound' }
+  // ---- ws-generator ----
+  | { name: 'generator' }
+  | { name: 'pack'; id: string }
+  | { name: 'duplicate'; id: string }
 
 export function parse(hash: string): Route {
   if (!hash.startsWith('#/')) return { name: 'home' }
@@ -44,6 +48,10 @@ export function parse(hash: string): Route {
     case 'privacy': return { name: 'privacy' }
     case 'accessibility': return { name: 'accessibility' }
     case 'schools': return { name: 'schools' }
+    // ---- ws-generator ----
+    case 'new': return { name: 'generator' }
+    case 'pack': return b ? { name: 'pack', id: b } : { name: 'notfound' }
+    case 'duplicate': return b ? { name: 'duplicate', id: b } : { name: 'notfound' }
     default: return { name: 'notfound' }
   }
 }

@@ -21,6 +21,10 @@ const PayReturnPage = lazy(() => import('./pages/misc/PayReturnPage').then((m) =
 const PricingPage = lazy(() => import('./pages/launch/PricingPage').then((m) => ({ default: m.PricingPage })))
 const LegalPage = lazy(() => import('./pages/launch/LegalPage').then((m) => ({ default: m.LegalPage })))
 const SchoolsPage = lazy(() => import('./pages/launch/SchoolsPage').then((m) => ({ default: m.SchoolsPage })))
+// ---- ws-generator ----
+const GeneratorPage = lazy(() => import('./pages/generator/GeneratorPage').then((m) => ({ default: m.GeneratorPage })))
+const PackPage = lazy(() => import('./pages/generator/PackPage').then((m) => ({ default: m.PackPage })))
+const DuplicatePage = lazy(() => import('./pages/generator/DuplicatePage').then((m) => ({ default: m.DuplicatePage })))
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
 
 export default function App() {
@@ -46,6 +50,9 @@ export default function App() {
         {r.name === 'pricing' && <PricingPage />}
         {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} />}
         {r.name === 'schools' && <SchoolsPage />}
+        {r.name === 'generator' && <GeneratorPage />}
+        {r.name === 'pack' && <PackPage key={r.id} id={r.id} />}
+        {r.name === 'duplicate' && <DuplicatePage key={r.id} id={r.id} />}
       </Suspense>
     </ToastProvider>
   )

@@ -222,3 +222,7 @@ export interface EnrollOptions { /** fresh human-verification token for THIS att
 // ---- ws-boxes ----
 /** R56 surprise boxes (live). Demo campaigns use src/api/demoBoxes.ts through boxesFor(); absent = not connected. */
 export interface GiveMitzApi { boxes?: import('./boxes').BoxesApi }
+// ---- ws-generator ----
+import type { GeneratorApi } from './generator'
+/** R57 generator (plan, owner templates, duplication, AI adapter off). Absent = not connected: controls stay hidden. */
+export interface GiveMitzApi { generator?: GeneratorApi }

@@ -242,3 +242,7 @@
 /* Minimal one-question-per-screen: centered, big, calm */
 .wz { grid-template-columns: minmax(0, 560px); justify-content: center; }
 .wz .st__card { max-width: 560px; margin-inline: auto; }
+
+/* ---- ws-generator ---- */
+.wz__alt { margin: -14px 0 18px; font-size: 15px; }
+.wz__alt a { color: var(--spark-ink); text-decoration: underline; text-underline-offset: 3px; }
