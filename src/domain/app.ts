@@ -137,6 +137,7 @@ export interface Snapshot {
 export type FeatureId =
   | 'daily-challenge' | 'surprise-button' | 'bonus' | 'flash' | 'quiz' | 'achievements' | 'milestones'
   | 'prizes' | 'raffle-tickets' | 'wheel' | 'draw' | 'hall-of-fame' | 'group-alerts' | 'announcements' | 'goals'
+  | 'streak' // ws-participant: server module `streaks`
 
 export interface FeatureState { id: FeatureId; enabled: boolean; /** set by the server only */ legalApproved?: boolean; /** live: false when the server has no module for it yet (shown as 'coming soon', never toggled) */ available?: boolean }
 

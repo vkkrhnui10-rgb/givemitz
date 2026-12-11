@@ -38,6 +38,7 @@ const REJECTED: Record<string, string> = {
   MISSION_LOCKED: 'המשימה הזאת עוד נעולה: קודם צריך לסיים את המשימה שלפניה.',
   MISSION_COMPLETE: 'המשימה הזאת כבר הושלמה.',
   PROOF_REQUIRED: 'במשימה הזאת צריך לצרף תמונה.',
+  NOT_FOUND: 'לא מצאנו את זה. ייתכן שכבר נמחק.',
   // studio
   LIMIT_OR_CONFLICT: 'לא נשמר: העיצוב השתנה בחלון אחר, או שכבר יש 20 עיצובים בקמפיין. פתחו אותו מחדש מהרשימה.',
   MESSAGE_UNAVAILABLE: 'הסוג הזה לא זמין בשלב הנוכחי של הקמפיין.',

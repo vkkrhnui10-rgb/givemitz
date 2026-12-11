@@ -25,8 +25,8 @@ const now = () => Date.now()
 
 const LEGAL_LOCKED: FeatureId[] = ['raffle-tickets', 'wheel', 'draw']
 const DEFAULT_FEATURES: FeatureState[] = (
-  ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals'] as FeatureId[]
-).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge', 'group-alerts'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
+  ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals', 'streak'] as FeatureId[]
+).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge', 'group-alerts', 'streak'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
 
 const DEMO_PRIZES = [
   { title: 'הפרס לשבט המנצח', desc: 'ערב שבט עם צ׳יפס ונקניקיות' },
@@ -297,10 +297,12 @@ export const demoAdapter: GiveMitzApi = {
     },
   },
   features: {
-    async list(campaignId) { await wait(250); return load().features[campaignId] ?? DEFAULT_FEATURES },
+    // ws-participant: a list saved before a feature existed gets its default (e.g. 'streak')
+    async list(campaignId) { await wait(250); const l = load().features[campaignId]; return l ? [...l, ...DEFAULT_FEATURES.filter((f) => !l.some((x) => x.id === f.id))] : DEFAULT_FEATURES },
     async set(campaignId, id, enabled) {
       await wait(250); const d = load(); const list = d.features[campaignId] ?? (d.features[campaignId] = DEFAULT_FEATURES.map((f) => ({ ...f })))
-      const f = list.find((x) => x.id === id)!
+      let f = list.find((x) => x.id === id)
+      if (!f) { f = { ...DEFAULT_FEATURES.find((x) => x.id === id)! }; list.push(f) } // ws-participant: backfill
       if (f.legalApproved === false) return f // server refuses: cannot be enabled from the UI
       f.enabled = enabled; save(d); return f
     },

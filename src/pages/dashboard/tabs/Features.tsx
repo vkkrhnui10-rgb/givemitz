@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store } from 'lucide-react'
+import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
@@ -10,6 +10,8 @@ import { capsOf, modulesOf, withModules } from '../../../domain/modules'
 import { modulesFor } from '../../../api/modules'
 import { moduleErrorText } from '../../../components/campaign/modules'
 import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardShop'
+// ---- ws-participant ----
+import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
 
 /** R54 modules that are not module flags on the server: they open only from the owner record's capabilities. */
 const PER_TASK: FeatureId[] = ['flash', 'quiz']
@@ -18,11 +20,12 @@ type Meta = { t: string; d: string; icon: LucideIcon; c: string; pv: string }
 const META: Record<FeatureId, Meta> = {
   'daily-challenge': { t: 'אתגר יומי', d: 'משימה אחת מודגשת שמתחלפת כל יום, עם נקודות כפולות.', icon: CalendarDays, c: 'sky', pv: 'אתגר היום: 3 פרקים לפני השינה · x2' },
   'surprise-button': { t: 'כפתור הפתעה יומי', d: 'פעם ביום כל משתתף פותח הפתעה: בונוס, משימת בזק או מילה טובה.', icon: Gift, c: 'coral', pv: '🎁 הפתעה יומית' },
-  bonus: { t: 'בונוסים', d: 'נקודות נוספות לקבוצה או למשתתף, על ידי המארגנים, עם הסבר.', icon: Sparkles, c: 'sun', pv: '+50 לאלונים · על הגעה לפעולה' },
+  bonus: { t: 'בונוס אישי', d: 'נקודות נוספות (או תיקון) למשתתף, על ידי המארגנים, עם סיבה שנשמרת ביומן.', icon: Sparkles, c: 'sun', pv: '+50 ליוסי · על הגעה לפעולה' },
   flash: { t: 'משימות בזק', d: 'משימה עם שעון עצר. מי שמספיק בזמן מקבל יותר.', icon: Zap, c: 'sun', pv: '⚡ 00:14:32 נשארו' },
   quiz: { t: 'חידונים', d: 'שאלות עם תשובה נכונה, נבדקות בשרת.', icon: Lightbulb, c: 'sun', pv: 'מי בנה את המשכן?' },
   achievements: { t: 'הישגים ותגים', d: 'תגים אישיים על רצף, כמות וגיוון. מגיעים מהשרת.', icon: Medal, c: 'spark', pv: '🏅 רצף 3 ימים' },
   milestones: { t: 'אבני דרך', d: 'רגע חגיגה כשהקמפיין עובר 25%, 50%, 75% ו-100% מהיעד.', icon: Flag, c: 'spark', pv: '🎉 עברנו חצי מהיעד!' },
+  streak: { t: 'רצף יומי', d: 'כל משתתף רואה כמה ימים ברצף הוא עושה טוב. רק לעצמו, לא בדירוג.', icon: Flame, c: 'coral', pv: '🔥 3 ימים ברצף' },
   goals: { t: 'יעדים אישיים וקבוצתיים', d: 'כל משתתף יכול להציב לעצמו יעד אישי, וכל קבוצה רואה כמה נשאר לה עד היעד שלה.', icon: Target, c: 'sky', pv: 'ארזים: עוד 120 לבונוס' },
   'hall-of-fame': { t: 'היכל תהילה', d: 'מציג את המובילים של היום ושל כל הקמפיין.', icon: Crown, c: 'sun', pv: '👑 יוסף מ. מוביל היום' },
   announcements: { t: 'הודעות מנהל', d: 'הודעה בראש דף הקמפיין. עורכים אותה בלשונית הסקירה.', icon: Megaphone, c: 'ink-3', pv: 'מחר בשמונה: פעולה מיוחדת' },
@@ -34,7 +37,7 @@ const META: Record<FeatureId, Meta> = {
 }
 const GROUPS: { t: string; ids: FeatureId[] }[] = [
   { t: 'אתגרים ומשחק', ids: ['daily-challenge', 'surprise-button', 'flash', 'quiz', 'bonus'] },
-  { t: 'הישגים ויעדים', ids: ['achievements', 'milestones', 'goals', 'hall-of-fame'] },
+  { t: 'הישגים ויעדים', ids: ['achievements', 'streak', 'milestones', 'goals', 'hall-of-fame'] },
   { t: 'תקשורת', ids: ['announcements', 'group-alerts'] },
   { t: 'פרסים והגרלות', ids: ['prizes', 'raffle-tickets', 'wheel', 'draw'] },
 ]
@@ -90,12 +93,15 @@ export function FeaturesTab() {
               const f = id === 'daily-challenge' && liveDaily ? { id, enabled: modulesOf(c)?.dailyChallengeOn === true } : f0
               const soon = capOk === false ? !locked : f0?.available === false && !locked
               const perTask = PER_TASK.includes(id) && capOk === true
+              // ws-participant: 'bonus' is not a module: the personal bonus is the server's audited correction (People tab).
+              // 'surprise-button' in a live campaign: the server keeps that module locked with the raffles (it is a raffle ticket).
+              const isBonus = id === 'bonus', surpriseLocked = id === 'surprise-button' && !c.demo
               const I = m.icon
               return (
                 <article key={id} className={`ui-card ft ${f?.enabled ? 'is-on' : ''} ${locked || soon ? 'is-locked' : ''}`} style={{ ['--c' as string]: `var(--${m.c})` }}>
                   <div className="ft__top">
                     <span className="ft__ico" aria-hidden="true"><I /></span>
-                    {!list ? <Skel w={44} h={26} r={99} /> : locked ? <Badge><Lock size={12} /> ממתין לאישור</Badge> : soon ? <Badge><Clock3 size={12} /> בקרוב</Badge>
+                    {!list ? <Skel w={44} h={26} r={99} /> : surpriseLocked ? <Badge><Lock size={12} /> נעול</Badge> : isBonus ? <Badge tone="spark">זמין</Badge> : locked ? <Badge><Lock size={12} /> ממתין לאישור</Badge> : soon ? <Badge><Clock3 size={12} /> בקרוב</Badge>
                       : perTask ? <Badge tone="spark">זמין</Badge>
                       : id === 'daily-challenge' && liveDaily ? <Toggle checked={!!f?.enabled} disabled={dcBusy} label={m.t} onChange={setDaily} />
                       : <Toggle checked={!!f?.enabled} disabled={busy === id} label={m.t} onChange={(v) => set(id, v)} />}
@@ -104,10 +110,13 @@ export function FeaturesTab() {
                   <p>{m.d}</p>
                   {id === 'daily-challenge' && !soon && !locked && <p className="ft__note">האתגר מתחלף כל יום בין המשימות המיוחדות (⭐). מסמנים משימה כמיוחדת בעריכת המשימה.</p>}
                   {perTask && <Btn size="sm" variant="ghost" onClick={() => go('tasks')}>מגדירים בכל משימה (✨)</Btn>}
-                  {m.pv && !locked && !soon && !perTask && <div className="ft__pv" role="group" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
+                  {isBonus && <><p className="ft__note">בונוס לקבוצה שלמה עוד לא קיים בשרת. אפשר לתת בונוס אישי לכל משתתף.</p><Btn size="sm" variant="ghost" onClick={() => go('people')}>נותנים בלשונית המשתתפים</Btn></>}
+                  {surpriseLocked && <p className="ft__note">בשרת, ההפתעה היומית היא כרטיס להגרלה, ולכן היא נעולה יחד עם ההגרלות. במקומה אפשר להפעיל את האתגר היומי.</p>}
+                  {m.pv && !locked && !soon && !perTask && !surpriseLocked && <div className="ft__pv" role="group" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
                 </article>
               )
             })}
+            {g.t === 'אתגרים ומשחק' && <><AdvancedTasksCard c={c} onOpenTasks={() => go('tasks')} /><DoubleHourCard onOpen={() => go('overview')} /><ProofPolicyCard c={c} /></>}
           </div>
         </section>
       ))}

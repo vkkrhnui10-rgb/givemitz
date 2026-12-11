@@ -75,6 +75,7 @@ export function ProofSheet({ task, campaignId, profileId, api, report, onClose, 
         <Btn busy={busy} disabled={!file} onClick={() => send(true)}><Camera size={16} /> {err ? 'לנסות שוב' : 'שליחה עם התמונה'}</Btn>
       </>}>
       <div className="ui-stack md-proof-sheet">
+        <p className="md-proof-sheet__note">התמונה נשלחת רק למארגנים ולא מוצגת בדף הקמפיין או למשתתפים אחרים.</p>
         <input ref={input} id={`proof-${task.id}`} className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setErr(null); setWaitNet(false) }} />
         <label htmlFor={`proof-${task.id}`} className="md-proof-sheet__pick">
           {preview ? <img src={preview} alt="התמונה שבחרתם" /> : <ImagePlus aria-hidden="true" />}

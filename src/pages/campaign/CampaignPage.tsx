@@ -18,6 +18,12 @@ import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, S
 import { WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
+// ---- ws-participant ----
+import { useMissionRules } from '../../features/participant/useMissionRules'
+import { RuleTag, ruleBlocks } from '../../features/participant/RuleTag'
+import { MyArea } from '../../features/participant/MyArea'
+import { onNote } from '../../features/participant/notes'
+import { lockText } from '../../api/participantKit'
 import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
@@ -383,6 +389,11 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const [burst, setBurst] = useState<{ id: string; t: string; k: number } | null>(null)
   const [quiz, setQuiz] = useState<Task | null>(null)
   const [proofTask, setProofTask] = useState<Task | null>(null)
+  const [area, setArea] = useState(false)
+  // ws-participant: advanced tasks (R59) state for the active profile, from the server; in-app notes as toasts
+  const rules = useMissionRules(c, me.active?.id)
+  const titleOf = (id: string) => c.tasks.find((t) => t.id === id)?.title ?? ''
+  useEffect(() => onNote((n) => { if (n.toast) toast(n.text) }), [toast])
   const ends = useEndsIn(c.entitlement.expiresAt)
   const on = (id: FeatureId) => !!feats.data?.find((f) => f.id === id && f.enabled)
   const live = c.state === 'active'
@@ -429,6 +440,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     setDone({ r, task })
     if (r.status === 'approved') setFire((f) => f + 1)
     if (r.status === 'approved' || r.status === 'pending') snap.reload()
+    void rules.refresh()
   }
   const doReport = async (taskId: string) => {
     if (!live) return
@@ -436,6 +448,8 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     if (!me.active) { setPendingTask(taskId); setSheet(me.profiles.length ? 'pick' : 'new'); return }
     const task = c.tasks.find((t) => t.id === taskId)!
     // R54 quiz: answered through its own sheet (one answer, graded on the server), never a plain "done" report.
+    // ws-participant: a locked or finished advanced task explains itself instead of sending (the server refuses it anyway)
+    if (ruleBlocks(rules.byTask[task.id])) { toast(lockText(rules.byTask[task.id], titleOf) ?? 'המשימה הזאת לא פתוחה כרגע.', 'err'); return }
     if (task.quiz) { setQuiz(task); return }
     if (flashState(task).kind === 'closed') { toast('משימת הבזק כבר נסגרה.', 'err'); return }
     if (withProof && (task.proof === 'required' || task.proof === 'optional')) { setProofTask(task); return }
@@ -524,7 +538,8 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
       </div>
 
-      {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} /></div>}
+      {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
+      <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
       {s && <Ticker items={stream.shown} example={isExample} />}
 
       <main className="container cp__grid">
@@ -559,12 +574,13 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
                       <span className="cp__pts num">+{t.points}</span>
                     </div>
                     <h3>{t.title}</h3>
-                    {(fl.kind !== 'none' || t.proof === 'required' || t.quiz || daily?.task.id === t.id) && (
+                    {(fl.kind !== 'none' || t.proof === 'required' || t.quiz || daily?.task.id === t.id || !!rules.byTask[t.id]) && (
                       <div className="md-tags">
                         <FlashTag state={fl} />
                         {t.quiz && <QuizTag answered={ans} />}
                         <ProofBadge task={t} />
                         {daily?.task.id === t.id && <span className="md-flash"><Zap aria-hidden="true" /> האתגר של היום ×2</span>}
+                        <RuleTag p={rules.byTask[t.id]} titleOf={titleOf} />
                       </div>
                     )}
                     <p>{t.description ?? m.hint}</p>
@@ -574,7 +590,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
                     </div>
                     {t.quiz
                       ? <button className="cp__do cp__do--quiz" disabled={!live || shut || !!ans} onClick={() => doReport(t.id)} aria-label={`${verb}: ${t.title}`}><Lightbulb size={18} strokeWidth={2.6} /> {verb}</button>
-                      : <button className="cp__do" disabled={!live || shut} onClick={() => doReport(t.id)} aria-label={`עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>}
+                      : <button className="cp__do" disabled={!live || shut || ruleBlocks(rules.byTask[t.id])} onClick={() => doReport(t.id)} aria-label={`עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>}
                     {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )
@@ -648,7 +664,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
       <Modal open={quick} onClose={() => setQuick(false)} title="על מה מדווחים?" sub={me.active ? `מדווח/ת: ${me.active.name}` : 'אחרי הבחירה נשאל רק איך קוראים לך.'} width={460}>
         <ul className="cp__qlist">
-          {reportable.filter((t) => !answered(t)).map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.quiz ? 'חידון · תשובה אחת' : t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}{t.proof === 'required' ? ' · דורש תמונה' : ''}</small></span><em className="num">+{t.points}</em></button></li>)}
+          {reportable.filter((t) => !answered(t) && !ruleBlocks(rules.byTask[t.id])).map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.quiz ? 'חידון · תשובה אחת' : t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}{t.proof === 'required' ? ' · דורש תמונה' : ''}</small></span><em className="num">+{t.points}</em></button></li>)}
         </ul>
       </Modal>
 
@@ -667,9 +683,28 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           ? <><Btn variant="ghost" onClick={() => setDone(null)}>אחר כך</Btn><Btn onClick={() => { setDone(null); void me.retry() }}><RefreshCw /> נסו שוב עכשיו</Btn></>
           : <Btn onClick={() => setDone(null)}>מעולה</Btn>} width={440} />
 
-      <Modal open={surprise} onClose={() => setSurprise(false)} title="ההפתעה של היום" sub="משימת בונוס קטנה למי שרוצה עוד: התקשרו היום למישהו שלא דיברתם איתו מזמן ותגידו לו מילה טובה." foot={<Btn onClick={() => setSurprise(false)}>אני על זה</Btn>} width={440} />
+      <Modal open={surprise} onClose={() => setSurprise(false)} title="ההפתעה של היום" sub={surpriseOfDay()} foot={<Btn onClick={() => setSurprise(false)}>אני על זה</Btn>} width={440} />
     </div>
   )
+}
+
+/**
+ * ws-participant: the daily surprise is a small kind act for the day, the SAME for everyone on the same day (by the
+ * calendar day, never random, no points, no prize). Live campaigns cannot turn it on (the server keeps that module
+ * locked with the raffles), so it appears only where the campaign has it on (the demo).
+ */
+const SURPRISES = [
+  'התקשרו היום למישהו שלא דיברתם איתו מזמן ותגידו לו מילה טובה.',
+  'עזרו היום בבית במשהו שאף אחד לא ביקש.',
+  'כתבו פתק תודה קצר למורה, למדריך או לשכן.',
+  'חייכו ותגידו "בוקר טוב" לחמישה אנשים.',
+  'שתפו חבר במשהו טוב שקרה לכם השבוע.',
+  'החזירו למקום משהו שמישהו אחר שכח.',
+  'הקדישו חמש דקות לעזור לאח, לאחות או לחבר.',
+]
+export function surpriseOfDay(d = new Date()): string {
+  const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2000, 0, 1)) / 864e5)
+  return 'משימת בונוס קטנה למי שרוצה עוד: ' + SURPRISES[((day % SURPRISES.length) + SURPRISES.length) % SURPRISES.length]
 }
 
 /** Display levels from server-approved points. Thresholds are config, not scoring. */
@@ -740,7 +775,7 @@ function PersonalGoal({ campaignId, profileId, points }: { campaignId: string; p
   )
 }
 
-function MyProgress({ me, c, goalsOn, onOpen, onNew }: { me: ReturnType<typeof useParticipant>; c: Campaign; goalsOn: boolean; onOpen: () => void; onNew: () => void }) {
+function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<typeof useParticipant>; c: Campaign; goalsOn: boolean; onOpen: () => void; onNew: () => void; onArea: () => void }) {
   const [hist, setHist] = useState(false)
   const toast = useToast()
   const [cert, setCert] = useState(false)
@@ -789,6 +824,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew }: { me: ReturnType<typeof u
         </ul>
         <div className="me__acts">
           <span className="me__links">
+            <button className="cp__histbtn" onClick={onArea}><UserRound size={17} /> האזור שלי <ChevronLeft size={16} /></button>
             <button className="cp__histbtn" onClick={() => setHist(true)}><History size={17} /> ההיסטוריה שלי <ChevronLeft size={16} /></button>
             {pts > 0 && <button className="cp__histbtn" onClick={() => setCert(true)}><ScrollText size={17} /> התעודה שלי <ChevronLeft size={16} /></button>}
           </span>

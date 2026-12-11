@@ -139,10 +139,10 @@ describe('ProofSheet', () => {
 })
 
 describe('owner proof-mode control', () => {
-  it('hidden in this build (no private-proof acceptance), in the demo, and when the server does not report proof_mode', async () => {
+  it('hidden in this build (no private-proof acceptance) and when the server does not report proof_mode; shown in the demo (local simulation, ws-participant)', async () => {
     const { proofEditable } = await import('../src/pages/dashboard/tabs/Tasks')
     expect(proofEditable({ demo: false, tasks: [task()] })).toBe(false) // LIVE is null under vitest
-    expect(proofEditable({ demo: true, tasks: [task()] })).toBe(false)
+    expect(proofEditable({ demo: true, tasks: [task()] })).toBe(true)
     const cfg: LiveConfig = on
     expect(proofAccepted(cfg)).toBe(true)
   })
