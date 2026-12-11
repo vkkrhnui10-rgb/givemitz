@@ -11,6 +11,8 @@ import { BoxOpener } from '../src/features/boxes/BoxOpener'
 import { orderForReveal } from '../src/features/boxes/reveal'
 import { Stage, TIERS, tierOf } from '../src/features/boxes/stage'
 import { buzz, setHaptics } from '../src/features/boxes/haptics'
+import { EMBLEMS } from '../src/features/boxes/emblem'
+import { Backdrop } from '../src/features/boxes/backdrop'
 
 let reduce = false
 const vibrate = vi.fn(() => true)
@@ -186,6 +188,35 @@ describe('Canvas stage (headless)', () => {
     expect(s.cards.length).toBe(0)
     expect(s.flash).toBeLessThanOrEqual(0.6)
     s.reset(); expect(s.sum.length).toBe(0)
+  })
+})
+
+describe('character and backdrop (ws-boxes3)', () => {
+  it('every design has a character emblem; its mood follows the phases; a still frame does not blink', () => {
+    for (const d of ['gift', 'treasure', 'gold', 'parcel', 'trophy', 'hanukkah', 'festive', 'brand'] as const) {
+      expect(typeof EMBLEMS[d]).toBe('function')
+      const { canvas } = fakeCanvas(360, 640)
+      const s = new Stage(canvas, d, look, { full: true })
+      expect(s.spec.em.part).toBeLessThan(s.spec.parts)
+      for (const m of [{ blink: 0.5, joy: 0, squint: 0, look: 0.4, t: 1 }, { blink: 0, joy: 1, squint: 0, look: 0, t: 2 }, { blink: 0, joy: 0, squint: 1, look: 0, t: 3 }]) EMBLEMS[d](canvas.getContext('2d')!, m)
+      let t = 1000
+      const run = (n: number) => { for (let i = 0; i < n; i++) { t += 16.7; s.frame(t, 1) } }
+      run(10); expect(s.mood.joy).toBe(0)
+      s.tap(1); run(1); expect(s.mood.squint).toBe(1)
+      s.windup(); run(5); expect(s.mood.squint).toBe(1)
+      s.burst(3); run(20); expect(s.mood.joy).toBe(1)
+      s.frame(t + 50, 0); expect(s.mood.blink).toBe(0); expect(s.mood.look).toBe(0)
+    }
+  })
+  it('the backdrop drifts only with dt (static under reduced motion) and is skipped on shelf thumbnails', () => {
+    const b = new Backdrop(), g = fakeCanvas().canvas.getContext('2d')!
+    b.draw(g, 360, 640, 0, ['#222', '#000'], [40, 30, 80], [255, 220, 140], 180, 300, 100, 0.5, 1, false)
+    expect(b.clock).toBe(0)
+    b.draw(g, 360, 640, 60, ['#222', '#000'], [40, 30, 80], [255, 220, 140], 180, 300, 100, 0.5, 1, true)
+    expect(b.clock).toBe(1)
+    const full = fakeCanvas(), thumb = fakeCanvas(120, 120)
+    new Stage(full.canvas, 'gift', look).frame(1000, 1); new Stage(thumb.canvas, 'gift', look, { compact: true }).frame(1000, 1)
+    expect(full.rec.draws).toBeGreaterThan(thumb.rec.draws)
   })
 })
 
