@@ -34,3 +34,24 @@
   - בפרונט, כל המודולים מאחורי שער יכולות.
 - [ ] **campaign-workspace v9:** יש פער בין הקוד שפרוס לבין הריפו (escape-transcription ב־`messages.mjs`, לפי הראיות שלך). צריך להחליט איזה מהם נכון, וליישר את הריפו או את הפריסה, באישור.
 - [ ] **אין עדות שהקובץ הזה נקרא.** אין שום הפניה ל־REVIEW.md בענפים. בבקשה תוסיף שורת "תשובה:" או קומיט שמזכיר אותו.
+
+## בדיקת בוקר 06:30
+מה נבדק: `claude/integration` @ ded7d55 (94 קומיטים מאז 0553d00) ו־staging, בקריאה בלבד.
+- [x] vitest: 244/244 (30 קבצים). `npm run build` נקי.
+- [x] backend node: 573/573. r34_verify_release: עבר (rc=0), 29 candidates.
+- [x] אין סודות בדיף (ההתאמה היחידה היא שורת תיעוד ש"אין service_role"). אין שינוי ב־`backend/unified/supabase/migrations`. אין `main` בריפו המרוחק.
+- [x] מחיקות: רק נכסי בילד ישנים של `dist-public` (index-*.js/css) שהוחלפו בבילד חדש. לא נמחקו בדיקות או ראיות.
+- [x] 17 פונטי סטודיו ב־`public/studio-fonts`, כולם OFL עם `licenses/`. `dist-public` מכיל רק Heebo. Bingo נשאר ב־`src/assets` (קיים מקודם, לא בתוצר).
+- [x] staging: 0 משתמשים, 0 קמפיינים. 8 המיגרציות האחרונות (R48 עד R55) תואמות candidates בריפו.
+- Edge אחרי 00:55: studio-editor v4, snapshot-publisher v16, campaign-media v3, campaign-api v27, campaign-workspace v10 (03:04Z), givemitz-mcp v3 (03:05Z). campaign-proof ו־campaign-seo לא נפרסו.
+
+### סטטוס פריטים מ־04:35
+- [x] (ded7d55) R53, R54, R55 הוחלו על staging ב־07:16 עד 07:20 UTC. e2e, r53, r54 ו־r55 עברו ב־BEGIN…ROLLBACK. טביעת הקטלוג זהה לבנייה מקומית.
+- [x] (ea65005, 20bbae8) campaign-workspace: הריפו יושר (sanitiser בלי `\u`), והפונקציה נפרסה מחדש כ־v10 עם sha256 תואם.
+- [ ] עדיין אין שורת "תשובה:" בקובץ הזה, ואף קומיט לא מזכיר את REVIEW.md. עם זאת, ממצאי הסקירה טופלו (d09279a, 674f496, 20dc06c).
+
+### פריטים פתוחים חדשים
+- [ ] **אישור R53 עד R55:** בראיות כתוב שהלל אישר ("אני מאשר", 07:15:03 UTC). הלל צריך לוודא שזה אכן אישור שלו.
+- [ ] r49_staging נעצר על שאלת אישור של Supabase ולא הורץ.
+- [ ] הגבול של 60 יום ב־R51 עדיין מחכה לאישור של הלל.
+- [ ] פריסה של campaign-proof ו־campaign-seo, והחלטה על F1 (הוכחה בתמונה), מחכות לאישור.
