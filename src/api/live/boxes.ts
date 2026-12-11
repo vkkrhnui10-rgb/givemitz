@@ -65,14 +65,15 @@ const toGrant = (g: J): BoxGrantRow => ({
 
 /** Owner-side: the routes are missing (old campaign-api) or R56 is not applied -> "not connected yet", never a failure. */
 function ownerError(e: unknown): Error {
-  if (e instanceof RejectedError && (e.code === 'MODULE_LOCKED' || e.code === 'INVALID_INPUT' && /Unsupported action/.test(e.message))) return new UnavailableError('MODULE_NOT_CONNECTED')
+  if (e instanceof RejectedError && e.code === 'MODULE_LOCKED') return new UnavailableError('MODULE_NOT_CONNECTED')
   return e as Error
 }
 function participantError(res: { status: number; data: any }): Error {
   const code = typeof res.data?.code === 'string' ? res.data.code : ''
   if (res.status === 403) return new ForbiddenError()
   if (res.status === 409 && code === 'MODULE_LOCKED') return new UnavailableError('MODULE_NOT_CONNECTED')
-  if (res.status === 400 && !code) return new UnavailableError('MODULE_NOT_CONNECTED')
+  // our requests are validated before sending: a 400 here means this campaign-api has no box routes yet
+  if (res.status === 400) return new UnavailableError('MODULE_NOT_CONNECTED')
   if (res.status === 429) return new RejectedError('RATE_LIMITED')
   if (res.status >= 500) return new UncertainError(code || 'UNAVAILABLE')
   return new RejectedError(code || 'REJECTED')
@@ -82,7 +83,7 @@ export function createLiveBoxes(d: LiveBoxesDeps): BoxesApi {
   const need = (...ids: string[]) => { if (ids.some((i) => !UUID.test(i))) throw new RejectedError('INVALID_ID') }
   const owner = async <T,>(kind: 'read' | 'write', cid: string, action: string, body: J, map: (x: any) => T): Promise<T> => {
     let x: any
-    try { x = await d.owner(kind, cid, action, body) } catch (e) { throw ownerError(e) }
+    try { x = await d.owner(kind, cid, action, body) } catch (e) { throw action === 'admin-boxes' && e instanceof RejectedError && e.code === 'INVALID_INPUT' ? new UnavailableError('MODULE_NOT_CONNECTED') : ownerError(e) }
     try { return map(x) } catch { throw kind === 'write' ? new UncertainError('INVALID_ACK') : new UncertainError('INVALID_ACK') }
   }
   const cred = (cid: string, pid: string) => { const p = d.findProfile(cid, pid); if (!p) throw new ForbiddenError(); return p }
@@ -92,6 +93,7 @@ export function createLiveBoxes(d: LiveBoxesDeps): BoxesApi {
     mode: 'live',
     async list(cid) {
       need(cid)
+      // an older campaign-api answers 400 (unknown action) for the list: that is "not connected yet", never a failure
       return owner('read', cid, 'admin-boxes', {}, (x) => {
         if (!Array.isArray(x?.boxes)) bad()
         return { role: String(x.role), canManage: x.can_manage === true, editable: x.editable === true, boxes: x.boxes.map(toBox), hiddenMissions: (x.hidden_missions ?? []).filter((m: unknown) => typeof m === 'string'), levels: (x.levels ?? []).filter(Number.isSafeInteger), demo: false }
