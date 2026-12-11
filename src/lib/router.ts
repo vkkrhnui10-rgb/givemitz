@@ -29,6 +29,9 @@ export type Route =
   | { name: 'generator' }
   | { name: 'pack'; id: string }
   | { name: 'duplicate'; id: string }
+  // ---- ws-schools ----
+  | { name: 'teach'; id: string }
+  | { name: 'claim'; slug: string }
 
 /** ws-commerce: landing page slugs are lowercase words joined by hyphens (src/content/audiences.ts). */
 const AUDIENCE_SLUG = /^[a-z]+(?:-[a-z]+){0,4}$/
@@ -61,6 +64,8 @@ export function parse(hash: string): Route {
     case 'duplicate': return b ? { name: 'duplicate', id: b } : { name: 'notfound' }
     case 'purchases': return { name: 'purchases' } // ws-commerce
     case 'for': return b && AUDIENCE_SLUG.test(b) ? { name: 'audience', slug: b } : { name: 'notfound' } // ws-commerce
+    case 'teach': return b ? { name: 'teach', id: b } : { name: 'notfound' } // ws-schools
+    case 'claim': return b ? { name: 'claim', slug: b } : { name: 'notfound' } // ws-schools
     default: return { name: 'notfound' }
   }
 }

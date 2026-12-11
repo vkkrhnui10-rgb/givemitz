@@ -62,6 +62,14 @@ export const TOPIC_TASKS: Record<Topic, CatalogTask[]> = {
     T('good-deed', 'הפתעה קטנה להורים', 25, 'once', 'manual'),
   ],
   holiday: [],
+  // ---- ws-schools: remote learning, trust based (no Zoom connection). The organiser chooses per task who reports it:
+  // the students, the teacher (she marks her class), or both (dashboard › משתתפים וקבוצות › בית ספר).
+  'remote-learning': [
+    T('event', 'נכנסתי לשיעור בזום', 10, 'daily', 'auto', { dailyLimit: 1, description: 'נכנסתי לשיעור המקוון בזמן. אפשר שהמורה תסמן במקום התלמידים.', topic: 'remote-learning' }),
+    T('custom', 'הגשתי מטלה', 15, 'daily', 'auto', { dailyLimit: 1, description: 'הגשתי את המטלה של היום', topic: 'remote-learning' }),
+    T('custom', 'השתתפתי בשיעור (המורה מסמנת)', 10, 'daily', 'auto', { dailyLimit: 1, description: 'המורה מסמנת מי השתתף בשיעור', topic: 'remote-learning' }),
+    T('custom', 'שאלתי שאלה טובה בשיעור', 5, 'daily', 'auto', { dailyLimit: 2, topic: 'remote-learning' }),
+  ],
 }
 
 /** Tasks that belong to an occasion (added before topic tasks). */
@@ -153,9 +161,9 @@ export const OCCASIONS: Record<Occasion, OccasionMeta> = {
 
 export const TOPIC_LABEL: Record<Topic, string> = {
   torah: 'לימוד תורה', prayer: 'תפילה', 'good-deeds': 'מעשים טובים', tehillim: 'תהילים', reading: 'קריאה', volunteering: 'התנדבות',
-  chesed: 'חסד', 'shmirat-halashon': 'שמירת הלשון', 'kibud-horim': 'כיבוד הורים', holiday: 'מנהגי החג',
+  chesed: 'חסד', 'shmirat-halashon': 'שמירת הלשון', 'kibud-horim': 'כיבוד הורים', holiday: 'מנהגי החג', 'remote-learning': 'למידה מרחוק', // ws-schools
 }
-export const TOPIC_GOAL_LABEL: Partial<Record<Topic, string>> = { torah: 'שעות לימוד', tehillim: 'פרקי תהילים', reading: 'דקות קריאה', volunteering: 'שעות התנדבות', prayer: 'תפילות' }
+export const TOPIC_GOAL_LABEL: Partial<Record<Topic, string>> = { torah: 'שעות לימוד', tehillim: 'פרקי תהילים', reading: 'דקות קריאה', volunteering: 'שעות התנדבות', prayer: 'תפילות', 'remote-learning': 'שיעורים והגשות' }
 
 /** Level ladders (2..8, server R46 rules: name ≤16, icon ≤4 code points). */
 export const LEVEL_SETS: { id: string; levels: Omit<Level, 'at'>[] }[] = [
@@ -185,7 +193,9 @@ export const QUIZZES: Partial<Record<Occasion | 'torah' | 'tehillim', { question
 }
 
 /** Daily challenge ideas (a different one each day; shown in the per-day message, the task stays one special task). */
-export const CHALLENGES: Record<'default' | 'kids' | 'hanukkah' | 'calm', string[]> = {
+export const CHALLENGES: Record<'default' | 'kids' | 'hanukkah' | 'calm' | 'remote', string[]> = {
+  // ws-schools: one line a day for the daily message / flyer brief of a remote-learning campaign
+  remote: ['להיכנס לשיעור בזמן, עם מצלמה פתוחה אם אפשר', 'להגיש את המטלה של היום לפני הערב', 'לשאול שאלה אחת בשיעור', 'לעזור לחבר שלא הבין את החומר', 'לסדר פינת למידה שקטה בבית', 'להגיד תודה למורה בסוף השיעור', 'לחזור על החומר עשר דקות עם בן משפחה'],
   default: ['לעזור למישהו בלי שיבקש', 'להגיד תודה לשלושה אנשים', 'ללמוד משהו חדש ולספר עליו', 'להתקשר לסבא, לסבתא או לקרוב משפחה', 'לפרגן בפומבי לחבר', 'לוותר בנחת למישהו', 'להשאיר מקום נקי יותר משמצאתם', 'לשמח מישהו בודד', 'להתפלל לשלום מישהו אחר', 'ללמוד חצי שעה עם חבר'],
   kids: ['לסדר את החדר בלי שיבקשו', 'לצייר ציור למישהו שאוהבים', 'להגיד תודה להורים', 'לעזור לאח או לאחות', 'לשתף בצעצוע או בממתק', 'לחייך לשלושה אנשים', 'לעזור לערוך שולחן', 'להגיד מילה טובה לגננת או למורה'],
   hanukkah: ['להדליק נר עם מישהו שלא מדליק לבד', 'לספר את סיפור הנס בארוחת הערב', 'לתת מתנה קטנה לחבר', 'ללמוד הלכה אחת של חנוכה', 'לשיר מעוז צור עם המשפחה', 'לעזור בהכנת הלביבות או הסופגניות', 'להוסיף מעשה טוב אחד בכל ערב', 'לפרסם את הנס: לשתף תמונה של החנוכייה'],

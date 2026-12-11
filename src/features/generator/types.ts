@@ -10,7 +10,7 @@ export type Occasion =
   | 'none' | 'hanukkah' | 'purim' | 'pesach' | 'omer' | 'lag-baomer' | 'shavuot' | 'tishrei' | 'elul' | 'tu-bishvat'
   | 'summer' | 'school-year' | 'memorial' | 'sick' | 'emergency' | 'good-deeds-day'
 export type Audience = 'kids' | 'youth' | 'teens' | 'adults' | 'family' | 'mixed'
-export type Topic = 'torah' | 'prayer' | 'good-deeds' | 'tehillim' | 'reading' | 'volunteering' | 'chesed' | 'shmirat-halashon' | 'kibud-horim' | 'holiday'
+export type Topic = 'torah' | 'prayer' | 'good-deeds' | 'tehillim' | 'reading' | 'volunteering' | 'chesed' | 'shmirat-halashon' | 'kibud-horim' | 'holiday' | /* ws-schools */ 'remote-learning'
 
 export interface BlueprintTask {
   /** stable key inside the draft (t1, t2…), used by follow-up edits and the apply step */

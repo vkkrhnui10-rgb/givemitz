@@ -29,6 +29,7 @@ import { opsAcceptedFrom } from '../opsAccepted' // ws-ops
 // ---- ws-participant ----
 import { createLiveParticipantKit, liveProofCalls } from './participantKit'
 import { createLiveAdmin, createLiveCommerce } from './commerce' // ws-commerce
+import { createLiveSchools } from './schools' // ws-schools
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -140,6 +141,10 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     accepted: opsAcceptedFrom(), uuid: () => crypto.randomUUID(),
   })
 
+  // ws-schools (R63): organiser/teacher calls through the same scoped runtime; the class-code claim stores the device credential like enrollment.
+  const schools = createLiveSchools({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), tab,
+    saveProfile: (id, p) => creds.saveProfile(id, { ...p, color: COLORS[creds.readStore(id, local).profiles.length % 4] }, local), publicBase: () => (cfg.publicOrigin ? `${cfg.publicOrigin}/` : `${location.origin}${location.pathname}`) })
+
   // ---- ws-participant: advanced tasks (R59), standing, private photo review/policy ----
   const participantKit = createLiveParticipantKit({
     owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)),
@@ -222,6 +227,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     boxes, // ws-boxes
     ops, // ws-ops
     participantKit, // ws-participant
+    schools, // ws-schools
     capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null

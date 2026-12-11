@@ -39,6 +39,8 @@ const TOPIC_RULES: [Topic, RegExp][] = [
   ['chesed', W('חסד|חסדים|גמילות חסדים|ביקור חולים|קשישים|בודדים')],
   ['shmirat-halashon', /שמירת הלשון|לשון הרע/],
   ['kibud-horim', /כיבוד הורים|כבוד הורים/],
+  // ws-schools: remote learning (lesson in Zoom, assignment, attendance)
+  ['remote-learning', /זום|zoom|למידה מרחוק|למידה מקוונת|שיעור מקוון|שיעורים מקוונים|מטלה|מטלות|הגשת|הגשה|נוכחות|שיעור בזום|לימוד מרחוק/i],
 ]
 
 const GROUP_WORDS: { word: string; plural: string[]; org?: OrgKind }[] = [
@@ -103,6 +105,9 @@ export function analyze(prompt: string, today: string): Intent {
   const occasion = detectOccasion(t)
   const topics: Topic[] = []
   for (const [topic, re] of TOPIC_RULES) if (has(t, re)) topics.push(topic)
+  // ws-schools: in a remote-learning request "שיעור" means a school lesson, not Torah study (unless Torah words are there too)
+  if (topics.includes('remote-learning') && topics.includes('torah') && !has(t, W('תורה|משניות|משנה|גמרא|חומש|הלכה|הלכות|פרשה|פרשת|חברותא|דף יומי'))) topics.splice(topics.indexOf('torah'), 1)
+  if (topics.includes('remote-learning')) topics.unshift(...topics.splice(topics.indexOf('remote-learning'), 1))
   // "מעשים טובים" also matches chesed words; keep the order the manager used where both appear
   // Only a plural ("שבטים", "6 כיתות") makes a group structure; "חברה מהכיתה" is not a competition between classes.
   const gw = GROUP_WORDS.find((g) => g.plural.some((p) => has(t, W(p))))
@@ -165,7 +170,7 @@ export function analyze(prompt: string, today: string): Intent {
 
 export const OCC_LABEL: Record<Occasion, string> = { none: 'כללי', hanukkah: 'חנוכה', purim: 'פורים', pesach: 'פסח', omer: 'ספירת העומר', 'lag-baomer': 'ל"ג בעומר', shavuot: 'שבועות', elul: 'אלול', tishrei: 'חגי תשרי', 'tu-bishvat': 'ט"ו בשבט', summer: 'החופש הגדול', 'school-year': 'פתיחת שנה', memorial: 'הנצחה', sick: 'למען החולים', emergency: 'תקופת חירום', 'good-deeds-day': 'יום המעשים הטובים' }
 export const AUD_LABEL: Record<Audience, string> = { kids: 'ילדים צעירים', youth: 'ילדים ונוער', teens: 'תיכון וישיבה', adults: 'מבוגרים וקהילה', family: 'משפחות', mixed: 'כל הגילאים' }
-const TOPIC_HE: Record<Topic, string> = { torah: 'לימוד', prayer: 'תפילה', 'good-deeds': 'מעשים טובים', tehillim: 'תהילים', reading: 'קריאה', volunteering: 'התנדבות', chesed: 'חסד', 'shmirat-halashon': 'שמירת הלשון', 'kibud-horim': 'כיבוד הורים', holiday: 'החג' }
+const TOPIC_HE: Record<Topic, string> = { torah: 'לימוד', prayer: 'תפילה', 'good-deeds': 'מעשים טובים', tehillim: 'תהילים', reading: 'קריאה', volunteering: 'התנדבות', chesed: 'חסד', 'shmirat-halashon': 'שמירת הלשון', 'kibud-horim': 'כיבוד הורים', holiday: 'החג', 'remote-learning': 'למידה מרחוק' }
 const COMP_HE: Record<Competition, string> = { none: 'בלי תחרות, יעד משותף', group: 'תחרות בין קבוצות', personal: 'תחרות אישית', both: 'תחרות קבוצתית ואישית' }
 
 /** At most three essential questions, only for what is materially missing. Each has a default, so nothing blocks. */

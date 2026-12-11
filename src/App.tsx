@@ -30,6 +30,8 @@ const PurchasesPage = lazy(() => import('./pages/account/PurchasesPage').then((m
 const AudiencePage = lazy(() => import('./pages/launch/AudiencePage').then((m) => ({ default: m.AudiencePage }))) // ws-commerce
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
 const TransferAcceptPage = lazy(() => import('./features/ops/TransferAcceptPage').then((m) => ({ default: m.TransferAcceptPage }))) // ws-ops
+const TeacherPage = lazy(() => import('./features/schools/TeacherPage').then((m) => ({ default: m.TeacherPage }))) // ws-schools
+const ClaimPage = lazy(() => import('./features/schools/ClaimPage').then((m) => ({ default: m.ClaimPage }))) // ws-schools
 
 export default function App() {
   const r = useRoute()
@@ -62,6 +64,8 @@ export default function App() {
         {r.name === 'duplicate' && <DuplicatePage key={r.id} id={r.id} />}
         {r.name === 'purchases' && <PurchasesPage />}
         {r.name === 'audience' && <AudiencePage key={r.slug} slug={r.slug} />}
+        {r.name === 'teach' && <TeacherPage key={r.id} id={r.id} />}{/* ws-schools */}
+        {r.name === 'claim' && <ClaimPage key={r.slug} slug={r.slug} />}{/* ws-schools */}
       </Suspense>
       </RouteBoundary>
     </ToastProvider>
