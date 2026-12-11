@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
+import { marketingPages } from './scripts/marketing-pages.ts' // ws-commerce: /for/<slug> landing pages
 
 /**
  * Fonts: Polin is a TRIAL font and Bingo has no licence, so neither may reach any build output.
@@ -125,11 +126,13 @@ const hostHeaders = (): Plugin => ({
   generateBundle() { this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS }) },
 })
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   const licensedFontsOnly = command === 'build' || PUBLIC_FONT
+  // ws-commerce: the approved public origin (https, no path) makes the landing pages indexable; without it they are noindex.
+  const origin = ((o) => { try { const u = new URL(o ?? ''); return u.protocol === 'https:' && u.pathname === '/' && !u.search && !u.hash ? u.origin : null } catch { return null } })(loadEnv(mode, process.cwd(), 'VITE_').VITE_GM_PUBLIC_ORIGIN)
   return {
     base: './',
-    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), ...(PUBLIC_FONT ? [publicFont()] : [])],
+    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin)],
     publicDir: PUBLIC_FONT ? false : 'public',
     resolve: {
       alias: [

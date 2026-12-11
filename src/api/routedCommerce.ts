@@ -8,7 +8,8 @@ import type { AdminApi, CommerceApi } from './commerceTypes'
 import { UnavailableError } from './contracts'
 
 type Has = { commerce?: CommerceApi; admin?: AdminApi }
-function proxy<T extends object>(get: () => Promise<T>, sync: Partial<T>): T {
+/** An API object whose async methods wait for `get()`; `sync` answers synchronous members (available, demo) at once. */
+export function proxy<T extends object>(get: () => Promise<T>, sync: Partial<T>): T {
   return new Proxy(sync as T, {
     get(target, k: string) {
       if (k in target) return (target as Record<string, unknown>)[k]

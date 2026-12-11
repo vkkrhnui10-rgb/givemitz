@@ -22,7 +22,11 @@ export type Route =
   | { name: 'accessibility' }
   | { name: 'schools' }
   | { name: 'purchases' } // ws-commerce
+  | { name: 'audience'; slug: string } // ws-commerce: /for/<slug> landing pages
   | { name: 'notfound' }
+
+/** ws-commerce: landing page slugs are lowercase words joined by hyphens (src/content/audiences.ts). */
+const AUDIENCE_SLUG = /^[a-z]+(?:-[a-z]+){0,4}$/
 
 export function parse(hash: string): Route {
   if (!hash.startsWith('#/')) return { name: 'home' }
@@ -46,6 +50,7 @@ export function parse(hash: string): Route {
     case 'accessibility': return { name: 'accessibility' }
     case 'schools': return { name: 'schools' }
     case 'purchases': return { name: 'purchases' } // ws-commerce
+    case 'for': return b && AUDIENCE_SLUG.test(b) ? { name: 'audience', slug: b } : { name: 'notfound' } // ws-commerce
     default: return { name: 'notfound' }
   }
 }
@@ -55,7 +60,10 @@ const initialHash = () => {
   const h = window.location.hash
   if (h.startsWith('#/')) return h
   const m = /^\/c\/([a-z0-9-]{6,100})\/?$/.exec(window.location.pathname)
-  return m ? `#/c/${m[1]}` : h
+  if (m) return `#/c/${m[1]}`
+  // ws-commerce: /for/<slug>/ (static landing page with its own head tags) opens the same page as #/for/<slug>.
+  const f = /\/for\/([a-z-]{3,40})\/?(?:index\.html)?$/.exec(window.location.pathname)
+  return f ? `#/for/${f[1]}` : h
 }
 
 export function useRoute() {
