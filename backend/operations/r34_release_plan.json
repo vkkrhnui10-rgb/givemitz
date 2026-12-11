@@ -343,6 +343,10 @@
     {
       "path": "unified/supabase/candidates/r66_mcp_tools_candidate.sql",
       "sha256": "f2bd9e3a68833c6842a36aa125a26f59a0bf071961268e4128529c7e468183b0"
+    },
+    {
+      "path": "unified/supabase/candidates/r67_city_campaigns_candidate.sql",
+      "sha256": "4fd484e695049edd222f6a6ba57360d97bdd79c194cf558c26d506d968e2e5d4"
     }
   ],
   "operator_review_only": [
