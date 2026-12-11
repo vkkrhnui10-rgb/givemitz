@@ -6,6 +6,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
 import { pwa } from './scripts/pwa-plugin.ts' // ws-participant
 import { marketingPages } from './scripts/marketing-pages.ts' // ws-commerce: /for/<slug> landing pages
+import { contentSecurityPolicy, inlineScripts, securityBlock, sha256, supabaseOrigin } from './scripts/security-headers.ts' // ws-infra
 
 /**
  * Fonts: Polin is a TRIAL font and Bingo has no licence, so neither may reach any build output.
@@ -111,29 +112,44 @@ const routePreload = (): Plugin => ({
 })
 
 /**
- * Cloudflare Pages / Netlify `_headers`: hashed assets are immutable (long cache), plus a few
- * low-risk security headers. No CSP yet (needs a browser pass with Turnstile + Supabase first).
+ * Cloudflare Pages / Netlify `_headers`: hashed assets are immutable (long cache), plus the security headers.
+ * The `/*` block is filled by securityHeaders() below once every HTML file of the build exists (CSP needs the hashes
+ * of the inline scripts). The artifact host ignores/rejects `_headers`; it is kept for Cloudflare Pages.
  */
 const HEADERS = `/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  X-Frame-Options: SAMEORIGIN
+__SECURITY__
 `
 const hostHeaders = (): Plugin => ({
   name: 'host-headers',
   apply: 'build',
   generateBundle() { this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS }) },
 })
+/** ws-infra: CSP + security headers. enforce:'post' and listed after marketingPages, so every HTML asset is final here. */
+const securityHeaders = (supabase: string | null): Plugin => ({
+  name: 'security-headers',
+  apply: 'build',
+  enforce: 'post',
+  generateBundle(_o, bundle) {
+    const files = Object.values(bundle) as { type: string; fileName: string; source?: string | Uint8Array }[]
+    const html = files.filter((f) => f.type === 'asset' && f.fileName.endsWith('.html'))
+    const hashes = html.flatMap((f) => inlineScripts(String(f.source)).map(sha256))
+    const h = files.find((f) => f.fileName === '_headers')
+    if (!h || typeof h.source !== 'string' || !h.source.includes('__SECURITY__') || !html.some((f) => f.fileName === 'index.html')) this.error('security-headers: _headers or index.html missing')
+    h.source = String(h.source).replace('__SECURITY__\n', securityBlock(contentSecurityPolicy({ supabase, scriptHashes: hashes })))
+    if (h.source.includes('__SECURITY__')) this.error('security-headers: placeholder not replaced')
+  },
+})
 
 export default defineConfig(({ command, mode }) => {
   const licensedFontsOnly = command === 'build' || PUBLIC_FONT
   // ws-commerce: the approved public origin (https, no path) makes the landing pages indexable; without it they are noindex.
+  const env = loadEnv(mode, process.cwd(), 'VITE_') // ws-infra: the Supabase origin of this build goes into connect-src
   const origin = ((o) => { try { const u = new URL(o ?? ''); return u.protocol === 'https:' && u.pathname === '/' && !u.search && !u.hash ? u.origin : null } catch { return null } })(loadEnv(mode, process.cwd(), 'VITE_').VITE_GM_PUBLIC_ORIGIN)
   return {
     base: './',
-    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin)],
+    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
     publicDir: PUBLIC_FONT ? false : 'public',
     resolve: {
       alias: [

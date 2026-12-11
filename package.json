@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/check-font-licence.mjs dist",
+    "build": "tsc -b && vite build && node scripts/check-font-licence.mjs dist && node scripts/check-security-headers.mjs dist",
     "lint": "oxlint",
     "preview": "vite preview",
-    "build:public": "tsc -b && VITE_PUBLIC_FONT=1 vite build && node scripts/check-font-licence.mjs dist-public",
+    "build:public": "tsc -b && VITE_PUBLIC_FONT=1 vite build && node scripts/check-font-licence.mjs dist-public && node scripts/check-security-headers.mjs dist-public",
     "test": "vitest run",
-    "build:staging": "tsc -b && vite build --mode staging --outDir dist-staging && node scripts/check-font-licence.mjs dist-staging"
+    "build:staging": "tsc -b && vite build --mode staging --outDir dist-staging && node scripts/check-font-licence.mjs dist-staging && node scripts/check-security-headers.mjs dist-staging"
   },
   "dependencies": {
     "@fontsource-variable/heebo": "^5.3.0",
