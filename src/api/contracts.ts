@@ -232,3 +232,8 @@ export interface GiveMitzApi { boxes?: import('./boxes').BoxesApi }
 import type { GeneratorApi } from './generator'
 /** R57 generator (plan, owner templates, duplication, AI adapter off). Absent = not connected: controls stay hidden. */
 export interface GiveMitzApi { generator?: GeneratorApi }
+// ---- ws-commerce ----
+// Purchase journeys (commerce-api) and the platform admin console (platform-admin), R60. Types in commerceTypes.ts.
+import type { AdminApi, CommerceApi } from './commerceTypes'
+export interface GiveMitzApi { commerce?: CommerceApi; admin?: AdminApi }
+export type * from './commerceTypes'

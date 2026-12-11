@@ -47,7 +47,18 @@ Deno.serve(async(req:Request)=>{
    if(origin||!await validSignature(req,raw))return fail(403,'FORBIDDEN');
    // The authenticated Make scenario MUST obtain these fields from a fresh Grow lookup, not from the incoming untrusted callback.
    if(b.environment!=='sandbox'||b.status!=='PAID'||!uuid(b.order_id)||!identifier(b.link_id)||!identifier(b.transaction_id)||!Number.isSafeInteger(b.amount_agorot)||b.amount_agorot<=0||b.currency!=='ILS')return fail(400,'INVALID_INPUT');
-   const receipt=await rpc('gm_accept_grow_payment',{p_order:b.order_id,p_link:b.link_id,p_transaction:b.transaction_id,p_amount:b.amount_agorot,p_currency:b.currency});
+   let receipt:any;
+   try{receipt=await rpc('gm_accept_grow_payment',{p_order:b.order_id,p_link:b.link_id,p_transaction:b.transaction_id,p_amount:b.amount_agorot,p_currency:b.currency});}
+   catch(e){
+    // R60: a signed, provider-verified payment the order ledger refuses (a cancelled order paid late, a second transaction
+    // on a paid order, a wrong amount or link, an unknown order) is money taken: record it once for an operator to refund.
+    // It never activates anything. If R60 is not applied, the original refusal stands.
+    const code=typeof e==='object'&&e&&'code' in e?String((e as any).code):'';
+    if(!['23514','23505','42501'].includes(code))throw e;
+    let x:any=null;try{x=await rpc('gm_r60_record_payment_exception',{p_order:b.order_id,p_link:b.link_id,p_transaction:b.transaction_id,p_amount:b.amount_agorot,p_currency:b.currency});}catch{throw e;}
+    if(!x||!uuid(x.exception_id)||typeof x.reason!=='string')throw e;
+    return result(409,{code:'PAYMENT_EXCEPTION_RECORDED',error:messages.CONFLICT,reason:x.reason});
+   }
    if(!receipt||receipt.order_id!==b.order_id.toLowerCase()||receipt.state!=='VERIFIED'||!uuid(receipt.owner_id)||!uuid(receipt.campaign_id))return fail(503,'UNAVAILABLE');
    // Receipt commits first; settling is independently idempotent and can be retried.
    // R50: a first purchase is NOT started by the payment; the owner has 30 days to activate (activate-paid).

@@ -11,6 +11,8 @@ import { useAsync } from '../../lib/useAsync'
 import { AppBar } from '../../components/app/common'
 import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, num, useToast } from '../../components/ui/kit'
 import './control.css'
+import { ADMIN_TABS, AdminTab, type AdminTabId } from './admin/AdminTabs' // ws-commerce
+import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
 
 const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
 const PLAN_HE: Record<string, string> = { free: 'חינם', regular: 'רגילה', extended: 'מורחבת' }
@@ -22,7 +24,8 @@ export function ControlPage() {
   const [err, setErr] = useState('')
   useEffect(() => { if (acc.data && api.mode === 'live') api.control.mfaState().then(setMfa, (x) => setErr(errorText(x))) }, [acc.data])
 
-  if (api.mode !== 'live') return <StateScreen icon={<ShieldAlert />} title="ממשק המפעיל" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>ממשק המפעיל עובד רק מול השרת האמיתי, לא בהדגמה.</StateScreen>
+  // ws-commerce: the demo build shows the R60 console over this browser's demo data, clearly marked as a demo.
+  if (api.mode !== 'live') return api.admin?.available() ? <Console /> : <StateScreen icon={<ShieldAlert />} title="ממשק המפעיל" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>ממשק המפעיל עובד רק מול השרת האמיתי, לא בהדגמה.</StateScreen>
   if (acc.loading) return <div className="ctl" aria-busy="true" />
   if (!acc.data) return <StateScreen icon={<KeyRound />} color="sky" title="כניסת מפעיל" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/control') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>התחברו עם חשבון המפעיל. אחרי ההתחברות נבקש קוד אימות דו-שלבי.</StateScreen>
   if (err) return <StateScreen icon={<ShieldAlert />} color="coral" title="לא הצלחנו לבדוק את האימות" actions={<Btn onClick={() => location.reload()}><RefreshCw /> לנסות שוב</Btn>}>{err}</StateScreen>
@@ -73,21 +76,29 @@ function MfaGate({ state, onDone }: { state: Exclude<MfaState, { status: 'ok' }>
   )
 }
 
-type Tab = 'overview' | 'accounts' | 'campaigns' | 'prices'
+type Tab = 'overview' | 'accounts' | 'campaigns' | 'prices' | AdminTabId
 function Console() {
-  const [tab, setTab] = useState<Tab>('overview')
+  const live = api.mode === 'live'
+  // ws-commerce (R60): the extended console appears only where this build accepted it (live) or as the marked demo.
+  const admin = !!api.admin?.available()
+  const base: { id: Tab; label: string }[] = live ? [{ id: 'overview', label: 'סקירה' }, { id: 'accounts', label: 'חשבונות' }, { id: 'campaigns', label: 'קמפיינים' }, ...(admin ? [] : [{ id: 'prices' as Tab, label: 'מחירים' }])] : []
+  const items = [...base, ...(admin ? ADMIN_TABS : [])]
+  const [tab, setTab] = useState<Tab>(items[0]?.id ?? 'overview')
   return (
+    <SensitiveProvider>
     <div className="ctl">
-      <AppBar center={<Badge tone="coral">מפעיל</Badge>}><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
+      <AppBar center={<Badge tone={live ? 'coral' : 'demo'}>{live ? 'מפעיל' : 'מפעיל · הדגמה'}</Badge>}><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="container ctl__main ui-stack">
-        <header><h1>Control</h1><p className="ui-muted">כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.</p></header>
-        <SubTabs label="ממשק המפעיל" value={tab} onChange={setTab} items={[{ id: 'overview', label: 'סקירה' }, { id: 'accounts', label: 'חשבונות' }, { id: 'campaigns', label: 'קמפיינים' }, { id: 'prices', label: 'מחירים' }]} />
+        <header><h1>Control</h1><p className="ui-muted">{live ? 'כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.' : 'הדגמה: הנתונים הם של הדפדפן הזה בלבד.'}{admin && live ? ' פעולות רגישות דורשות אימות מחדש מהאפליקציה.' : ''}</p></header>
+        <SubTabs label="ממשק המפעיל" value={tab} onChange={setTab} items={items} />
         {tab === 'overview' && <Overview />}
         {tab === 'accounts' && <Accounts />}
         {tab === 'campaigns' && <Campaigns />}
         {tab === 'prices' && <Prices />}
+        {ADMIN_TABS.some((t) => t.id === tab) && <AdminTab tab={tab as AdminTabId} />}
       </main>
     </div>
+    </SensitiveProvider>
   )
 }
 

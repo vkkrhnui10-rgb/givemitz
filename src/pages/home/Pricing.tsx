@@ -1,9 +1,12 @@
 import { Check } from 'lucide-react'
-import { PLANS, hoursLabel, priceLabel } from '../../config/plans'
+import { PLANS, hoursLabel } from '../../config/plans'
+import { planPriceLabel, usePublicPrices } from '../../features/commerce/usePublicPrices'
 import { brand } from '../../config/brand'
 import './pricing.css'
 
 export function Pricing() {
+  // One price source: the server catalog when connected, its mirror otherwise (src/config/priceCatalog.ts).
+  const prices = usePublicPrices()
   return (
     <section className="prc" id="pricing" aria-labelledby="prc-title">
       <div className="container">
@@ -17,7 +20,7 @@ export function Pricing() {
               {p.id === 'regular' && <span className="prc__tag">הכי נבחרת</span>}
               <h3>{p.name}</h3>
               <p className="prc__blurb">{p.blurb}</p>
-              <p className="prc__price"><b>{priceLabel(p)}</b>{p.price ? <small>לקמפיין</small> : null}</p>
+              <p className="prc__price"><b>{planPriceLabel(prices, p.id)}</b>{p.price ? <small>לקמפיין</small> : null}</p>
               <p className="prc__meta">{p.participants ? `עד ${p.participants} משתתפים` : 'מספר משתתפים לפי צורך'} · {hoursLabel(p.hours)}</p>
               <ul>{p.perks.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul>
               <a className={`prc__cta ${p.id === 'free' ? 'is-main' : ''}`} href={p.id === 'org' ? 'https://wa.me/972527926282' : brand.startHref} target={p.id === 'org' ? '_blank' : undefined} rel={p.id === 'org' ? 'noopener noreferrer' : undefined}>

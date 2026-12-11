@@ -1,6 +1,7 @@
 import { Check, CreditCard, Lock, Plus, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
-import { PLANS, UPGRADE_PRICE, hoursLabel, priceLabel } from '../../config/plans'
+import { PLANS, hoursLabel } from '../../config/plans'
+import { planPriceLabel, usePublicPrices } from '../../features/commerce/usePublicPrices'
 import { brand } from '../../config/brand'
 import { Pricing } from '../home/Pricing'
 import { LaunchShell } from './LaunchShell'
@@ -16,17 +17,20 @@ const steps = [
   { i: RefreshCw, t: 'מפעילים כשמוכנים', d: 'אחרי התשלום יש 30 ימים להפעיל, מתי שרוצים. ימי הפעילות נספרים מההפעלה, והקישור והנתונים נשארים.' },
 ]
 
-const faqs: [string, string][] = [
+const faqsFor = (upgradeIls: number): [string, string][] => [
   ['זה מנוי?', 'לא. כל תשלום הוא לקמפיין אחד ולתקופה אחת. אין חיוב חודשי ואין חידוש אוטומטי.'],
   ['מתי מתחילה התקופה?', 'כשמפעילים את הקמפיין. אחרי התשלום יש 30 ימים להפעיל אותו מתי שרוצים, כך שאפשר לקנות מראש, גם כמה שבועות לפני האירוע. אם עבר החלון, אפשר עדיין להפעיל בחודש שאחריו, אבל הימים נספרים מסוף החלון.'],
   ['מה קורה כשמגיעים למגבלת המשתתפים?', 'מי שכבר הצטרף ממשיך כרגיל. משתתפים חדשים יוכלו להצטרף אחרי שדרוג למסלול גדול יותר.'],
-  ['אפשר לשדרג באמצע?', `כן. ממסלול רגיל למורחב משלמים רק את ההפרש (₪${UPGRADE_PRICE}), ותאריך הסיום לא משתנה.`],
+  ['אפשר לשדרג באמצע?', `כן. ממסלול רגיל למורחב משלמים רק את ההפרש (₪${upgradeIls}), ותאריך הסיום לא משתנה.`],
   ['ומה אם רוצים עוד זמן?', 'רוכשים תקופה נוספת. אם התקופה עוד פעילה, 30 הימים החדשים מתווספים לסוף שלה ולא הולכים לאיבוד.'],
   ['איך משלמים?', 'בכרטיס אשראי, בעמוד המאובטח של חברת הסליקה Grow. אנחנו לא רואים ולא שומרים את פרטי הכרטיס. הקבלה נשלחת מחברת הסליקה.'],
   ['יש מחיר לרשת או לתנועה ארצית?', 'כן. במסלול הארגוני בונים יחד חבילה לכמה קמפיינים ולמספר משתתפים גדול. דברו איתנו.'],
 ]
 
 export function PricingPage() {
+  const prices = usePublicPrices()
+  const upgradeIls = prices.upgrade / 100
+  const faqs = faqsFor(upgradeIls)
   return (
     <LaunchShell title="מסלולים ומחירים · GiveMitz">
       {/* The page's own h1 (the Pricing section is shared with the home page, where it is an h2 under the hero h1). */}
@@ -52,11 +56,11 @@ export function PricingPage() {
             <table>
               <thead><tr><th scope="col"><span className="sr-only">מסלול</span></th>{PLANS.map((p) => <th key={p.id} scope="col" className={p.id === 'regular' ? 'is-hot' : undefined}>{p.name}</th>)}</tr></thead>
               <tbody>
-                <tr><th scope="row">מחיר לקמפיין</th>{PLANS.map((p) => <td key={p.id} className="num">{priceLabel(p)}</td>)}</tr>
+                <tr><th scope="row">מחיר לקמפיין</th>{PLANS.map((p) => <td key={p.id} className="num">{planPriceLabel(prices, p.id)}</td>)}</tr>
                 <tr><th scope="row">משתתפים</th>{PLANS.map((p) => <td key={p.id}>{p.participants ? <>עד <span className="num">{p.participants}</span></> : 'לפי צורך'}</td>)}</tr>
                 <tr><th scope="row">משך</th>{PLANS.map((p) => <td key={p.id}>{hoursLabel(p.hours)}</td>)}</tr>
                 <tr><th scope="row">חידוש אוטומטי</th>{PLANS.map((p) => <td key={p.id}>אין</td>)}</tr>
-                <tr><th scope="row">שדרוג באמצע</th>{PLANS.map((p) => <td key={p.id}>{p.id === 'free' ? 'לכל מסלול' : p.id === 'regular' ? <>למורחבת, <span className="num">₪{UPGRADE_PRICE}</span></> : p.id === 'extended' ? '—' : 'בהתאמה'}</td>)}</tr>
+                <tr><th scope="row">שדרוג באמצע</th>{PLANS.map((p) => <td key={p.id}>{p.id === 'free' ? 'לכל מסלול' : p.id === 'regular' ? <>למורחבת, <span className="num">₪{upgradeIls}</span></> : p.id === 'extended' ? '—' : 'בהתאמה'}</td>)}</tr>
               </tbody>
             </table>
           </div>

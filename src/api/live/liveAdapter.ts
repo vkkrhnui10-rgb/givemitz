@@ -27,6 +27,7 @@ import { createLiveOps } from './ops' // ws-ops
 import { opsAcceptedFrom } from '../opsAccepted' // ws-ops
 // ---- ws-participant ----
 import { createLiveParticipantKit, liveProofCalls } from './participantKit'
+import { createLiveAdmin, createLiveCommerce } from './commerce' // ws-commerce
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -754,6 +755,9 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     studio: createLiveStudio({ run, scopeFor, acct, proSave: !!cfg.accepted?.studioPro }),
     // ---- ws-generator: R57 actions on campaign-api, owner from the verified token; off unless the build accepted 'generator'.
     generator: createLiveGenerator({ call: (kind, action, body) => run(kind, async () => (await acct()).api.campaign(action, body)), accepted: !!cfg.accepted?.generator }),
+    // ws-commerce (R60): organiser purchase journeys and the platform admin console.
+    commerce: createLiveCommerce({ cfg, fetchImpl, tab, readToken: async () => (await deps.session.read())?.accessToken ?? null }),
+    admin: createLiveAdmin({ cfg, fetchImpl, tab, readToken: async () => (await deps.session.read())?.accessToken ?? null, mfa: deps.session.mfa }),
     billing: {
       checkout: (campaignId, plan, opts) => run('write', () => billing.checkout(campaignId, plan, opts)),
       quote: (campaignId) => run('read', () => billing.quote(campaignId)),

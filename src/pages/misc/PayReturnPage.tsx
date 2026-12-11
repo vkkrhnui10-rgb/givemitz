@@ -58,6 +58,8 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
   const toCampaign = campaignId ? link.dashboard(campaignId) : '#/campaigns'
   const again = <Btn variant="dark" onClick={() => { setV({ k: 'wait' }); setRound((n) => n + 1) }}>לבדוק שוב</Btn>
   const talk = <Btn variant="ghost" href={WA}>כתבו לנו בוואטסאפ</Btn>
+  // ws-commerce: purchases page (continue paying, abandon to change plan, service request), when this build has it.
+  const mine = api.commerce?.available() ? <Btn variant="ghost" href="#/purchases">הרכישות שלי</Btn> : null
 
   let screen
   if (v.k === 'none') screen = <StateScreen icon={<Compass />} title="לא מצאנו תשלום לבדוק" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>אם שילמתם ממכשיר אחר, היכנסו לקמפיין. המצב שלו מתעדכן לבד אחרי שהתשלום מאושר.</StateScreen>
@@ -81,9 +83,9 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
         <StateScreen icon={<PartyPopper />} color="spark" title="התשלום אושר, הקמפיין פעיל!" actions={<Btn variant="dark" href={toCampaign}>{campaignId ? 'חזרה לקמפיין' : 'לקמפיינים שלי'}</Btn>}>חבילת {p.name} פעילה: עד {p.participants} משתתפים. הקישור, המשתתפים והנקודות נשארו כמו שהם. הקבלה נשלחת מחברת הסליקה.</StateScreen>
       </>
     } else if (o.state === 'VERIFIED') {
-      screen = <StateScreen icon={<Clock />} color="sun" title="התשלום התקבל, ההפעלה מתעכבת" actions={<>{again}{talk}</>}>החיוב נקלט אצלנו. אם החבילה לא פעילה בעוד כמה דקות, כתבו לנו ונסדר את זה ידנית. לא צריך לשלם שוב.</StateScreen>
+      screen = <StateScreen icon={<Clock />} color="sun" title="התשלום התקבל, ההפעלה מתעכבת" actions={<>{again}{mine ?? talk}</>}>החיוב נקלט אצלנו. אם החבילה לא פעילה בעוד כמה דקות, כתבו לנו ונסדר את זה ידנית. לא צריך לשלם שוב.</StateScreen>
     } else if (o.state === 'PENDING') {
-      screen = <StateScreen icon={<Clock />} color="sun" title="עוד לא קיבלנו אישור" actions={<>{again}<Btn variant="ghost" href={toCampaign}>חזרה</Btn></>}>אם השלמתם את התשלום, האישור יכול להגיע תוך כמה דקות. אם יצאתם מעמוד התשלום לפני הסוף, לא חויבתם, ואפשר לנסות שוב מהקמפיין.</StateScreen>
+      screen = <StateScreen icon={<Clock />} color="sun" title="עוד לא קיבלנו אישור" actions={<>{again}{mine}<Btn variant="ghost" href={toCampaign}>חזרה</Btn></>}>אם השלמתם את התשלום, האישור יכול להגיע תוך כמה דקות. אם יצאתם מעמוד התשלום לפני הסוף, לא חויבתם, ואפשר לנסות שוב מהקמפיין{api.commerce?.available() ? ', או לחזור לעמוד התשלום מ"הרכישות שלי"' : ''}.</StateScreen>
     } else {
       screen = <StateScreen icon={<CircleAlert />} color="coral" title={o.state === 'REFUNDED' ? 'התשלום הוחזר' : 'ההזמנה בוטלה'} actions={<><Btn variant="dark" href={toCampaign}>חזרה לקמפיין</Btn>{talk}</>}>{o.state === 'REFUNDED' ? 'הכסף הוחזר לאמצעי התשלום. החבילה לא הופעלה.' : 'ההזמנה הזאת לא חויבה. אפשר להתחיל תשלום חדש מהקמפיין.'}</StateScreen>
     }

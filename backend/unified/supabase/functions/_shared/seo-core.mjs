@@ -49,4 +49,5 @@ export function sitemapXml(origin,rows){
   const urls=rows.filter(r=>SLUG_RE.test(r.slug)).map(r=>`  <url><loc>${esc(`${o}/c/${r.slug}`)}</loc><lastmod>${new Date(r.lastmod).toISOString().slice(0,10)}</lastmod></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }
-export const robotsTxt=origin=>`User-agent: *\nAllow: /\n\nSitemap: ${String(origin).replace(/\/+$/,'')}/sitemap.xml\n`;
+// ws-commerce: the static landing pages (/for/<slug>/) are listed in /sitemap-pages.xml, written by the web build.
+export const robotsTxt=origin=>`User-agent: *\nAllow: /\n\nSitemap: ${String(origin).replace(/\/+$/,'')}/sitemap.xml\nSitemap: ${String(origin).replace(/\/+$/,'')}/sitemap-pages.xml\n`;
