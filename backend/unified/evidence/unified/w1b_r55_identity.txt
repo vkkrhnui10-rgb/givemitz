@@ -1,0 +1,316 @@
+# W1 round 2 — R55 identity proof (local PG16 16.15, disposable cluster /tmp/pg16-w1:54331; NOT staging, NOT PG17)
+# 2026-12-11T01:32:05Z  command: PGSOCK=/tmp/pg16-w1 PGPORT=54331 tools/w1b_r55/run_identity.sh
+# Two data variants of the same seed: s = ledger rows share times (3 per instant, like one approval batch), u = every time unique.
+# Each (function,input) line: md5 of the output of the 8th call on one connection (generic plan); 1st and 8th call are asserted equal.
+# Expected and found: variant u identical everywhere; variant s identical everywhere except the v1 feed where rows tie on time
+# (old order = plan order, admissible; new = newest id first = exact_ref). Approve batch results and resulting ledgers identical.
+seeded campaigns=6 profiles=470 archived=140 submissions=1665 approved=1157 pending=336 ledger=1163 adjustments=18
+== data variant s (ties: 3 ledger rows per instant)
+md5 of the four replaced functions after R55:
+gm_approve_batch(uuid,uuid[]) 7f5bb07446b3118459679f412d971158
+gm_public_snapshot_payload(uuid) b0c92398dde1eaa3fe06a0be2eec0bbc
+gm_public_snapshot_payload_v2(uuid) 72c1c15beb66b8d7d1850ed5c4e2381b
+gm_s45_team_dashboard(uuid,uuid) 83eb82499454978ab0dd6b8ad8e6f0c2
+outputs: 103 (function,input) pairs; lines that differ before/after:
+< c01 snapshot_v1|472664564c53d40d62d0a5648af85619|bytes=3155
+< c01 snapshot_v1.feed|376dd5b7b496cf96c00ccd806e657223|items=6
+> c01 snapshot_v1|4a180c5deed69d0d36c4afc473171154|bytes=3155
+> c01 snapshot_v1.feed|3cb351d4926aecf6a5239c34b9206e15|items=6
+< c02 snapshot_v1|84ea7a1ce32634bc38668942cffb26f5|bytes=3162
+< c02 snapshot_v1.feed|f6dfba62d6ee93fb9bd134886adc63bb|items=6
+> c02 snapshot_v1|ad261545309a211ffbbcbd4c5d47b518|bytes=3162
+> c02 snapshot_v1.feed|28601a32a717832d480deb2f9456614d|items=6
+< c03 snapshot_v1|93fb7e85238c8fa2ac6f686adece7f46|bytes=3160
+< c03 snapshot_v1.feed|8e61b68956e3fe351023d1aeae74157b|items=6
+> c03 snapshot_v1|64928b2a44da0d77905b8a1a7d409027|bytes=3160
+> c03 snapshot_v1.feed|a32b87d1cbd6f31eb836b6ca6192dbdf|items=6
+< c04 snapshot_v1|4ea9076fbb7dc1e6d369f83e44c6a94f|bytes=2227
+< c04 snapshot_v1.feed|0b01b56a89d2b43f96d1c0a30fd0276b|items=6
+> c04 snapshot_v1|86d1db95482621a1a180b1447d9c0746|bytes=2227
+> c04 snapshot_v1.feed|2da0898ae955ca89a217f001b6d646f9|items=6
+v1 feed check before:
+c01 v1_feed items=6 boundary_tie=true admissible=true exact_ref=false
+c02 v1_feed items=6 boundary_tie=true admissible=true exact_ref=false
+c03 v1_feed items=6 boundary_tie=true admissible=true exact_ref=false
+c04 v1_feed items=6 boundary_tie=true admissible=true exact_ref=false
+c05 v1_feed items=6 boundary_tie=true admissible=true exact_ref=false
+c06 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+v1 feed check after:
+c01 v1_feed items=6 boundary_tie=true admissible=true exact_ref=true
+c02 v1_feed items=6 boundary_tie=true admissible=true exact_ref=true
+c03 v1_feed items=6 boundary_tie=true admissible=true exact_ref=true
+c04 v1_feed items=6 boundary_tie=true admissible=true exact_ref=true
+c05 v1_feed items=6 boundary_tie=true admissible=true exact_ref=true
+c06 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+v2 feed path after:
+c01 v2_feed ledger_rows=163 qualifying_in_newest_200=147 path=bounded
+c02 v2_feed ledger_rows=135 qualifying_in_newest_200=120 path=bounded
+c03 v2_feed ledger_rows=142 qualifying_in_newest_200=117 path=bounded
+c04 v2_feed ledger_rows=140 qualifying_in_newest_200=122 path=bounded
+c05 v2_feed ledger_rows=215 qualifying_in_newest_200=183 path=bounded
+c06 v2_feed ledger_rows=368 qualifying_in_newest_200=0 path=fallback(unchanged statement)
+approve batch (results + resulting ledgers), before/after diff:
+  IDENTICAL
+c01 approve_batch.guide|2bb54bbac24609d7cadd44ce4d4fbdfb|APPROVED=5 REJECTED=15
+c01 approve_batch.owner|1dfe2ba0b90b1ce24d12ca9ea7fed5ee|APPROVED=17 REJECTED=3
+c02 approve_batch.owner|059d1276088a4ee977a1095ee6da7c09|APPROVED=17 REJECTED=3
+c03 approve_batch.owner|c8f8d03cf7c55071e367b2b805b9b4eb|APPROVED=17 REJECTED=3
+c04 approve_batch.owner|251909fcabff27b8261dd9e5eeab76e9|APPROVED=17 REJECTED=3
+c05 approve_batch.guide|c0501e15b5364e80e0e75a6526e74a8e|REJECTED=20
+c05 approve_batch.owner|47bb4655ce816bfd0adebe7d9db5616c|APPROVED=17 REJECTED=3
+c06 approve_batch.owner|f30c92affa49704ab3e440df3be7e927|APPROVED=17 REJECTED=3
+state.impact_ledger|17c6ab0322912b7909b77531875d1174|rows=1270
+state.reward_ledger|28f021897d31ee043343151dfc4575d3|rows=1270
+state.score_ledger|25086a9cede05bf0ae4dc8a91294b32c|rows=1270
+state.submissions|b2496e3020149754a8c2b9859e5b0b33|rows=1665
+all outputs (after):
+c01 participants.all|a1fa181dca2250c3986d54382c074771|rows=53
+c01 participants.group|6380572999fe26cb1a80c89f1e8549df|rows=15
+c01 participants.search|655d89b78270da414f6c825def832d81|rows=10
+c01 progress.p11|fa2cc7133af4d2be7c099497f426646c|score=30 impact=6.00
+c01 progress.p12|572bd3893ed078bd795e624c6d6a9c6b|score=10 impact=2.00
+c01 progress.p18|5a689c1c8adac2973383cf2f399e1cdc|score=10 impact=2.00
+c01 progress.p25|6b86bc4ed7bacbeb17c45b3a53fcac1e|score=55 impact=11.00
+c01 progress.p30|b43733ebe6c08b18c367cf93f98447e7|score=6 impact=2.00
+c01 progress.p34|42585655912604dbc59b839c7994971f|score=5 impact=1.00
+c01 progress.p49|b3777b52ba4b433062feed44fad7d7f0|score=20 impact=4.00
+c01 progress.p55|87e303e1779354cf7c99e86e33dc3546|score=36 impact=5.00
+c01 queue.pending|ee1c4f10aee786f3694743927e8bfe20|bytes=29680
+c01 snapshot_v1|4a180c5deed69d0d36c4afc473171154|bytes=3155
+c01 snapshot_v1.feed|3cb351d4926aecf6a5239c34b9206e15|items=6
+c01 snapshot_v2|8502deb6fdfdf5891c7eff531e8aa552|bytes=7652
+c01 snapshot_v2.feed|63085b693aedb82015b42ccdf6a38a47|items=12
+c01 team_dashboard.guide|2e63348f9f06fea72592d54e0f22a4e1|participants=15 pending=9 points=389
+c01 team_dashboard.owner|3a20991f768f868a45b931d3a63f35e2|participants=60 pending=47 points=1634
+c02 participants.all|3e8e852adfe37c30de6b3e6771452b4e|rows=53
+c02 participants.group|9c721b9b014db7ada6b54d5e0fad2f32|rows=15
+c02 participants.search|6eef8706f01aacc2105408b845f6552e|rows=9
+c02 progress.p33|5d040a241101a986444e5dfa99411528|score=18 impact=3.00
+c02 progress.p42|2f94a7367be78e396087ceae54b8f18c|score=18 impact=6.00
+c02 progress.p43|5d040a241101a986444e5dfa99411528|score=18 impact=3.00
+c02 progress.p50|72f28b19d7d2ba2346127708e554aa56|score=15 impact=3.00
+c02 progress.p51|61c7536cef1f1feacce4555906c75be6|score=6 impact=2.00
+c02 progress.p53|9a693001fa3540f884d3292e678b1aa4|score=47 impact=9.00
+c02 progress.p54|2fbd71149c1e28a71c2756c9bcbb51c1|score=3 impact=1.00
+c02 progress.p9|6f1165b6b2176aa9012d00b64f45d355|score=9 impact=1.00
+c02 queue.pending|b2843738199423d68b46d9eedf410ad5|bytes=24661
+c02 snapshot_v1|ad261545309a211ffbbcbd4c5d47b518|bytes=3162
+c02 snapshot_v1.feed|28601a32a717832d480deb2f9456614d|items=6
+c02 snapshot_v2|ab260ad485cc7c9969fdc893a7b144c1|bytes=7399
+c02 snapshot_v2.feed|2cc704a00d5f52e945c04d7999a4cbc7|items=12
+c02 team_dashboard.owner|056e76a9462c3ce6b6477d7644fb3f1a|participants=60 pending=39 points=1369
+c03 participants.all|5d0d8df4e0aed03b81ab1952f6943210|rows=53
+c03 participants.group|e4346ad1c21d38d4597dd32149bd8482|rows=14
+c03 participants.search|bccc10930153bcba8a1c9808cc93b375|rows=10
+c03 progress.p1|f3d83a07424d141bf8b5e370f74c864c|score=13 impact=3.00
+c03 progress.p24|5aafb96c89655eac81900ea624ac2e69|score=24 impact=4.00
+c03 progress.p33|d9c47ad5254bf99026cf314acc969b28|score=45 impact=6.00
+c03 progress.p34|8a956e305ccb755eef34a9db7e84c1d9|score=29 impact=6.00
+c03 progress.p35|1e6285ed72e71074e62a1c5b9f97afef|score=38 impact=6.00
+c03 progress.p4|35ef3a49c38cdee166d4522f6c197f3a|score=10 impact=2.00
+c03 progress.p50|1291e68e3a8335d691c20bd03b2f49f5|score=6 impact=0
+c03 progress.p9|0606846e9388c4b5668fe4bdfdc37585|score=5 impact=1.00
+c03 queue.pending|c3f9b9d86a0d60961be7c29418917c41|bytes=25904
+c03 snapshot_v1|64928b2a44da0d77905b8a1a7d409027|bytes=3160
+c03 snapshot_v1.feed|a32b87d1cbd6f31eb836b6ca6192dbdf|items=6
+c03 snapshot_v2|f2f1f8c955f9b8be9109b6398eca53f5|bytes=4608
+c03 snapshot_v2.feed|c6cec94916b0315ef1dbe6528869fc13|items=12
+c03 team_dashboard.owner|436d119d4b7f890689259c486a16a93e|participants=60 pending=41 points=1389
+c04 participants.all|0026af656d045a8b3e73af0294555c41|rows=53
+c04 participants.search|40a522e0dee7e312a18a8c2881bf1f38|rows=10
+c04 progress.p12|bb3062b982ce26f59da1e1a568b5b291|score=35 impact=7.00
+c04 progress.p13|131f264b800d9c91d68329f60ba060cf|score=36 impact=8.00
+c04 progress.p19|98594a8918b533a05b7a571764b6da72|score=41 impact=7.00
+c04 progress.p31|5c49b9c7557bf595c863415b1db1d9fc|score=27 impact=5.00
+c04 progress.p33|122b790b6078fe270b5430346d91f8b7|score=23 impact=5.00
+c04 progress.p35|5b708c168d6b5f79176c8a9055adfe11|score=8 impact=2.00
+c04 progress.p36|ca91cfd0c529cc1b23a65f21829d41fa|score=17 impact=2.00
+c04 progress.p5|0606846e9388c4b5668fe4bdfdc37585|score=5 impact=1.00
+c04 queue.pending|62efc73bb4e8313c52114d892b55a717|bytes=24518
+c04 snapshot_v1|86d1db95482621a1a180b1447d9c0746|bytes=2227
+c04 snapshot_v1.feed|2da0898ae955ca89a217f001b6d646f9|items=6
+c04 snapshot_v2|03184f109df518e4f52f258540d572a0|bytes=5058
+c04 snapshot_v2.feed|76d722840d3ec628b34057cd02a5384a|items=12
+c04 team_dashboard.owner|01ff735304374b56e39cb72640856a6e|participants=60 pending=41 points=1473
+c05 participants.all|6aee053fc6a58d52ba985098fd972448|rows=80
+c05 participants.group|57674f85603ecf388fffa24129670ccc|rows=7
+c05 participants.search|fcf77bfaabed9a3f2043b758eff3ca57|rows=9
+c05 progress.p11|81f6ab641810e2f5f8d934ac070fa400|score=12 impact=3.00
+c05 progress.p24|56b7120f7b243d50ea2888e3cef266ec|score=15 impact=5.00
+c05 progress.p33|7839a2787c580f3a34cc9f1686bba448|score=24 impact=4.00
+c05 progress.p52|34e59e131664ceaca249fdc02c14e4ad|score=6 impact=0
+c05 progress.p59|6cb1cd29771b6c482a38a42397682fa0|score=27 impact=5.00
+c05 progress.p64|0dd9471a7a23a87b96c1b080cc446bbd|score=30 impact=3.00
+c05 progress.p80|4c5baee52a91c758d6f741c7f397fb42|score=35 impact=5.00
+c05 progress.p83|310cd4ae4ed5ce660cf7f81a75ad49f6|score=55 impact=9.00
+c05 queue.pending|44a0e5afcc27741646ad041532b6dfc5|bytes=31688
+c05 snapshot_v1|9fe636d664db2a614c9f1390f350e5c3|bytes=5020
+c05 snapshot_v1.feed|56e428271b69bf0eacca278a4ccfe6ea|items=6
+c05 snapshot_v2|a5d817268eed87dcbef2f56278568629|bytes=10597
+c05 snapshot_v2.feed|2907f3b243a1c63a8f881145a2b83378|items=12
+c05 team_dashboard.guide|029e6e50b242785856491873d89b7a69|participants=7 pending=4 points=240
+c05 team_dashboard.owner|780970fcae997ea444fced126cf3d8ee|participants=90 pending=62 points=2274
+c06 participants.all|5e2182433d29f2edbdb35ce8f6aa411b|rows=38
+c06 participants.group|0a08a297e0e2a59c1217eed6ee561b98|rows=20
+c06 participants.search|87910b790443823206f9893e5350a4d8|rows=17
+c06 progress.p102|572bd3893ed078bd795e624c6d6a9c6b|score=10 impact=2.00
+c06 progress.p126|7839a2787c580f3a34cc9f1686bba448|score=24 impact=4.00
+c06 progress.p13|7a8f25d09d56e133deea38e318be487c|score=14 impact=4.00
+c06 progress.p15|57dfa57833f58ea82317524ed85f0975|score=11 impact=3.00
+c06 progress.p24|36f65ef453bff8584c84cc489bce0367|score=7 impact=1.00
+c06 progress.p69|870b8b75b04366aa6381465d84b48d00|score=3 impact=1.00
+c06 progress.p72|708d24356bfa3bc3d739e6122fca056b|score=10 impact=2.00
+c06 progress.p88|3b7fbed438830194b7a3e25c915b0943|score=69 impact=11.00
+c06 queue.pending|29023d26d4569b284e04bc3ba5bccf22|bytes=31734
+c06 snapshot_v1|a576ea5fa6246997f082b5e4abad4a75|bytes=2695
+c06 snapshot_v1.feed|89bef37cf0c3136bd53ec8a611e44a77|items=6
+c06 snapshot_v2|279462d48924cdd75437d031318e3a49|bytes=6033
+c06 snapshot_v2.feed|419d0f83645b7762dbe50761f3e5b911|items=12
+c06 team_dashboard.owner|8196b29e2490aa8cb1d1b309f80a2b14|participants=140 pending=106 points=3582
+== data variant u (no ties)
+md5 of the four replaced functions after R55:
+gm_approve_batch(uuid,uuid[]) 7f5bb07446b3118459679f412d971158
+gm_public_snapshot_payload(uuid) b0c92398dde1eaa3fe06a0be2eec0bbc
+gm_public_snapshot_payload_v2(uuid) 72c1c15beb66b8d7d1850ed5c4e2381b
+gm_s45_team_dashboard(uuid,uuid) 83eb82499454978ab0dd6b8ad8e6f0c2
+outputs: 103 (function,input) pairs; lines that differ before/after:
+  none (IDENTICAL)
+v1 feed check before:
+c01 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c02 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c03 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c04 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c05 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c06 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+v1 feed check after:
+c01 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c02 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c03 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c04 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c05 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+c06 v1_feed items=6 boundary_tie=false admissible=true exact_ref=true
+v2 feed path after:
+c01 v2_feed ledger_rows=163 qualifying_in_newest_200=147 path=bounded
+c02 v2_feed ledger_rows=135 qualifying_in_newest_200=120 path=bounded
+c03 v2_feed ledger_rows=142 qualifying_in_newest_200=117 path=bounded
+c04 v2_feed ledger_rows=140 qualifying_in_newest_200=122 path=bounded
+c05 v2_feed ledger_rows=215 qualifying_in_newest_200=183 path=bounded
+c06 v2_feed ledger_rows=368 qualifying_in_newest_200=0 path=fallback(unchanged statement)
+approve batch (results + resulting ledgers), before/after diff:
+  IDENTICAL
+c01 approve_batch.guide|2bb54bbac24609d7cadd44ce4d4fbdfb|APPROVED=5 REJECTED=15
+c01 approve_batch.owner|1dfe2ba0b90b1ce24d12ca9ea7fed5ee|APPROVED=17 REJECTED=3
+c02 approve_batch.owner|059d1276088a4ee977a1095ee6da7c09|APPROVED=17 REJECTED=3
+c03 approve_batch.owner|c8f8d03cf7c55071e367b2b805b9b4eb|APPROVED=17 REJECTED=3
+c04 approve_batch.owner|251909fcabff27b8261dd9e5eeab76e9|APPROVED=17 REJECTED=3
+c05 approve_batch.guide|c0501e15b5364e80e0e75a6526e74a8e|REJECTED=20
+c05 approve_batch.owner|47bb4655ce816bfd0adebe7d9db5616c|APPROVED=17 REJECTED=3
+c06 approve_batch.owner|f30c92affa49704ab3e440df3be7e927|APPROVED=17 REJECTED=3
+state.impact_ledger|17c6ab0322912b7909b77531875d1174|rows=1270
+state.reward_ledger|28f021897d31ee043343151dfc4575d3|rows=1270
+state.score_ledger|25086a9cede05bf0ae4dc8a91294b32c|rows=1270
+state.submissions|b2496e3020149754a8c2b9859e5b0b33|rows=1665
+all outputs (after):
+c01 participants.all|a1fa181dca2250c3986d54382c074771|rows=53
+c01 participants.group|6380572999fe26cb1a80c89f1e8549df|rows=15
+c01 participants.search|655d89b78270da414f6c825def832d81|rows=10
+c01 progress.p11|fa2cc7133af4d2be7c099497f426646c|score=30 impact=6.00
+c01 progress.p12|572bd3893ed078bd795e624c6d6a9c6b|score=10 impact=2.00
+c01 progress.p18|5a689c1c8adac2973383cf2f399e1cdc|score=10 impact=2.00
+c01 progress.p25|6b86bc4ed7bacbeb17c45b3a53fcac1e|score=55 impact=11.00
+c01 progress.p30|b43733ebe6c08b18c367cf93f98447e7|score=6 impact=2.00
+c01 progress.p34|42585655912604dbc59b839c7994971f|score=5 impact=1.00
+c01 progress.p49|b3777b52ba4b433062feed44fad7d7f0|score=20 impact=4.00
+c01 progress.p55|87e303e1779354cf7c99e86e33dc3546|score=36 impact=5.00
+c01 queue.pending|ee1c4f10aee786f3694743927e8bfe20|bytes=29680
+c01 snapshot_v1|f908309ecb5692d220a3bddbc08b5cdc|bytes=3155
+c01 snapshot_v1.feed|fa5b72855553b89aa0801d2508b83710|items=6
+c01 snapshot_v2|361bb7b516db20ac469dfea495e87cfb|bytes=7653
+c01 snapshot_v2.feed|dc62c85cbccc3432beb011bc8d57f5d0|items=12
+c01 team_dashboard.guide|2e63348f9f06fea72592d54e0f22a4e1|participants=15 pending=9 points=389
+c01 team_dashboard.owner|3a20991f768f868a45b931d3a63f35e2|participants=60 pending=47 points=1634
+c02 participants.all|3e8e852adfe37c30de6b3e6771452b4e|rows=53
+c02 participants.group|9c721b9b014db7ada6b54d5e0fad2f32|rows=15
+c02 participants.search|6eef8706f01aacc2105408b845f6552e|rows=9
+c02 progress.p33|5d040a241101a986444e5dfa99411528|score=18 impact=3.00
+c02 progress.p42|2f94a7367be78e396087ceae54b8f18c|score=18 impact=6.00
+c02 progress.p43|5d040a241101a986444e5dfa99411528|score=18 impact=3.00
+c02 progress.p50|72f28b19d7d2ba2346127708e554aa56|score=15 impact=3.00
+c02 progress.p51|61c7536cef1f1feacce4555906c75be6|score=6 impact=2.00
+c02 progress.p53|9a693001fa3540f884d3292e678b1aa4|score=47 impact=9.00
+c02 progress.p54|2fbd71149c1e28a71c2756c9bcbb51c1|score=3 impact=1.00
+c02 progress.p9|6f1165b6b2176aa9012d00b64f45d355|score=9 impact=1.00
+c02 queue.pending|b2843738199423d68b46d9eedf410ad5|bytes=24661
+c02 snapshot_v1|84ea7a1ce32634bc38668942cffb26f5|bytes=3162
+c02 snapshot_v1.feed|f6dfba62d6ee93fb9bd134886adc63bb|items=6
+c02 snapshot_v2|8c33ebebcd51b785d524ca1a1a1eedbe|bytes=7399
+c02 snapshot_v2.feed|14f529b91ef002ff4a1c9cb1c90e1cf8|items=12
+c02 team_dashboard.owner|056e76a9462c3ce6b6477d7644fb3f1a|participants=60 pending=39 points=1369
+c03 participants.all|5d0d8df4e0aed03b81ab1952f6943210|rows=53
+c03 participants.group|e4346ad1c21d38d4597dd32149bd8482|rows=14
+c03 participants.search|bccc10930153bcba8a1c9808cc93b375|rows=10
+c03 progress.p1|f3d83a07424d141bf8b5e370f74c864c|score=13 impact=3.00
+c03 progress.p24|5aafb96c89655eac81900ea624ac2e69|score=24 impact=4.00
+c03 progress.p33|d9c47ad5254bf99026cf314acc969b28|score=45 impact=6.00
+c03 progress.p34|8a956e305ccb755eef34a9db7e84c1d9|score=29 impact=6.00
+c03 progress.p35|1e6285ed72e71074e62a1c5b9f97afef|score=38 impact=6.00
+c03 progress.p4|35ef3a49c38cdee166d4522f6c197f3a|score=10 impact=2.00
+c03 progress.p50|1291e68e3a8335d691c20bd03b2f49f5|score=6 impact=0
+c03 progress.p9|0606846e9388c4b5668fe4bdfdc37585|score=5 impact=1.00
+c03 queue.pending|c3f9b9d86a0d60961be7c29418917c41|bytes=25904
+c03 snapshot_v1|8c1c1914692a4360941d0caaf43f7942|bytes=3160
+c03 snapshot_v1.feed|d245452f722c7adda0e886bc8d6abd02|items=6
+c03 snapshot_v2|8185965032c3f13c5da2d49b82221a44|bytes=4609
+c03 snapshot_v2.feed|228ee88209d04612b795fc6989af7af4|items=12
+c03 team_dashboard.owner|436d119d4b7f890689259c486a16a93e|participants=60 pending=41 points=1389
+c04 participants.all|0026af656d045a8b3e73af0294555c41|rows=53
+c04 participants.search|40a522e0dee7e312a18a8c2881bf1f38|rows=10
+c04 progress.p12|bb3062b982ce26f59da1e1a568b5b291|score=35 impact=7.00
+c04 progress.p13|131f264b800d9c91d68329f60ba060cf|score=36 impact=8.00
+c04 progress.p19|98594a8918b533a05b7a571764b6da72|score=41 impact=7.00
+c04 progress.p31|5c49b9c7557bf595c863415b1db1d9fc|score=27 impact=5.00
+c04 progress.p33|122b790b6078fe270b5430346d91f8b7|score=23 impact=5.00
+c04 progress.p35|5b708c168d6b5f79176c8a9055adfe11|score=8 impact=2.00
+c04 progress.p36|ca91cfd0c529cc1b23a65f21829d41fa|score=17 impact=2.00
+c04 progress.p5|0606846e9388c4b5668fe4bdfdc37585|score=5 impact=1.00
+c04 queue.pending|62efc73bb4e8313c52114d892b55a717|bytes=24518
+c04 snapshot_v1|4e9371a057abe1b055f477d3835670c7|bytes=2227
+c04 snapshot_v1.feed|6332a13c34ad8a8ff9b12b6ac322a81b|items=6
+c04 snapshot_v2|72185043f4de0f103424c3bdcd580965|bytes=5060
+c04 snapshot_v2.feed|9063c6d21c07507fe58e2274c1b49181|items=12
+c04 team_dashboard.owner|01ff735304374b56e39cb72640856a6e|participants=60 pending=41 points=1473
+c05 participants.all|6aee053fc6a58d52ba985098fd972448|rows=80
+c05 participants.group|57674f85603ecf388fffa24129670ccc|rows=7
+c05 participants.search|fcf77bfaabed9a3f2043b758eff3ca57|rows=9
+c05 progress.p11|81f6ab641810e2f5f8d934ac070fa400|score=12 impact=3.00
+c05 progress.p24|56b7120f7b243d50ea2888e3cef266ec|score=15 impact=5.00
+c05 progress.p33|7839a2787c580f3a34cc9f1686bba448|score=24 impact=4.00
+c05 progress.p52|34e59e131664ceaca249fdc02c14e4ad|score=6 impact=0
+c05 progress.p59|6cb1cd29771b6c482a38a42397682fa0|score=27 impact=5.00
+c05 progress.p64|0dd9471a7a23a87b96c1b080cc446bbd|score=30 impact=3.00
+c05 progress.p80|4c5baee52a91c758d6f741c7f397fb42|score=35 impact=5.00
+c05 progress.p83|310cd4ae4ed5ce660cf7f81a75ad49f6|score=55 impact=9.00
+c05 queue.pending|44a0e5afcc27741646ad041532b6dfc5|bytes=31688
+c05 snapshot_v1|40a2699635eae3680594822a528afa09|bytes=5020
+c05 snapshot_v1.feed|f2aa3d8c84d0783dda1e22a23c3ae051|items=6
+c05 snapshot_v2|2cfefb5fca7c6d2a57cb2a364ceb1943|bytes=10597
+c05 snapshot_v2.feed|2feff48c2f6d139ead0d24bfc7857f2d|items=12
+c05 team_dashboard.guide|029e6e50b242785856491873d89b7a69|participants=7 pending=4 points=240
+c05 team_dashboard.owner|780970fcae997ea444fced126cf3d8ee|participants=90 pending=62 points=2274
+c06 participants.all|5e2182433d29f2edbdb35ce8f6aa411b|rows=38
+c06 participants.group|0a08a297e0e2a59c1217eed6ee561b98|rows=20
+c06 participants.search|87910b790443823206f9893e5350a4d8|rows=17
+c06 progress.p102|572bd3893ed078bd795e624c6d6a9c6b|score=10 impact=2.00
+c06 progress.p126|7839a2787c580f3a34cc9f1686bba448|score=24 impact=4.00
+c06 progress.p13|7a8f25d09d56e133deea38e318be487c|score=14 impact=4.00
+c06 progress.p15|57dfa57833f58ea82317524ed85f0975|score=11 impact=3.00
+c06 progress.p24|36f65ef453bff8584c84cc489bce0367|score=7 impact=1.00
+c06 progress.p69|870b8b75b04366aa6381465d84b48d00|score=3 impact=1.00
+c06 progress.p72|708d24356bfa3bc3d739e6122fca056b|score=10 impact=2.00
+c06 progress.p88|3b7fbed438830194b7a3e25c915b0943|score=69 impact=11.00
+c06 queue.pending|29023d26d4569b284e04bc3ba5bccf22|bytes=31734
+c06 snapshot_v1|a576ea5fa6246997f082b5e4abad4a75|bytes=2695
+c06 snapshot_v1.feed|89bef37cf0c3136bd53ec8a611e44a77|items=6
+c06 snapshot_v2|bea169ce4a409d59ab46cad8d77548eb|bytes=6033
+c06 snapshot_v2.feed|228442ea45a468d6ea204b52fa0395f9|items=12
+c06 team_dashboard.owner|8196b29e2490aa8cb1d1b309f80a2b14|participants=140 pending=106 points=3582

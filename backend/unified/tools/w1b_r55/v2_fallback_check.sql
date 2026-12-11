@@ -1,0 +1,5 @@
+-- W1 round 2, R55: which v2 feed path each campaign takes (bounded window of 200 newest rows, or the exact fallback).
+WITH c AS (SELECT ca.id,right(o.owner_id::text,2) n,(SELECT r.id FROM public.campaign_runs r WHERE r.campaign_id=ca.id ORDER BY created_at DESC,id DESC LIMIT 1) run FROM public.campaigns ca JOIN public.organizations o ON o.id=ca.organization_id),
+w AS (SELECT c.n,l.* ,row_number() OVER (PARTITION BY c.n ORDER BY l.created_at DESC,l.id DESC) rn FROM c JOIN public.score_ledger l ON l.campaign_id=c.id AND l.run_id=c.run WHERE l.created_at<=clock_timestamp()-interval '120 seconds')
+SELECT 'c'||n||' v2_feed ledger_rows='||count(*)||' qualifying_in_newest_200='||count(*) FILTER (WHERE rn<=200 AND q)||' path='||CASE WHEN count(*) FILTER (WHERE rn<=200 AND q)>=12 OR count(*)<=200 THEN 'bounded' ELSE 'fallback(unchanged statement)' END
+FROM (SELECT w.*,EXISTS(SELECT 1 FROM public.submissions s JOIN public.participant_profiles p ON p.id=w.profile_id AND p.archived_at IS NULL WHERE s.id=w.submission_id AND s.status='APPROVED') q FROM w) z GROUP BY n ORDER BY n;

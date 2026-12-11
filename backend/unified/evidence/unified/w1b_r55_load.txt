@@ -1,0 +1,84 @@
+# W1 round 2 — R55 under W5's load scenario (tools/w5_load), before/after. LOCAL ONLY.
+# Disposable PostgreSQL 16.15 cluster /tmp/pg16-w1:54331 (4 CPU container, shared_buffers 128MB, deadlock_timeout 1s, fsync on).
+# NOT staging, NOT PG17, NOT Supabase Free hardware: absolute numbers will be lower there; compare base vs r55 columns.
+# Template gm_tpl = 46 migrations + R3..R54. Fresh DB per sequence, same seed (50 campaigns x 120 participants, 24,000
+# approved reports; load-only: gm_free_entitlement_bounds dropped in the throwaway DB, as W5 did).
+# base = R54 state as is; r55 = the same + supabase/candidates/r55_scale_locks_indexes_candidate.sql (applied after the seed).
+# Commands:
+#   PGSOCK=/tmp/pg16-w1 PGPORT=54331 OUT=/tmp/w1b/load tools/w1b_r55/bench_w1b.sh base
+#   PGSOCK=/tmp/pg16-w1 PGPORT=54331 OUT=/tmp/w1b/load tools/w1b_r55/bench_w1b.sh r55 supabase/candidates/r55_scale_locks_indexes_candidate.sql
+#   PGSOCK=/tmp/pg16-w1 PGPORT=54331 tools/w1b_r55/screens_w1b.sh gmload_<label>   (then tools/w5_load/seed_51_100.sql, vacuum analyze, again = "x2")
+# deadlocks = pg_stat_database.deadlocks delta over the phase (each one cost deadlock_timeout and, in a batch, a RETRY item).
+
+## Sequence: base (R54)
+seed_s=23
+data campaigns=50 profiles=6000 submissions=24000 ledger=24000
+submit c=16 T=20 88858 tx, failed=0, lat_avg_ms=3.603, tps=4440.886280, approvals=0, deadlocks=0
+queue c=16 T=15 20256 tx, failed=0, lat_avg_ms=11.854, tps=1349.705711, approvals=0, deadlocks=0
+snapshot c=16 T=15 16292 tx, failed=0, lat_avg_ms=14.739, tps=1085.583449, approvals=0, deadlocks=0
+progress c=16 T=15 160291 tx, failed=0, lat_avg_ms=1.498, tps=10679.076855, approvals=0, deadlocks=0
+dashboard c=16 T=15 4942 tx, failed=0, lat_avg_ms=48.620, tps=329.085607, approvals=0, deadlocks=0
+approve_same_campaign c=4 T=5 6 tx, failed=0, lat_avg_ms=6053.201, tps=0.660807, approvals=107, deadlocks=12
+approve_random c=16 T=10 298 tx, failed=0, lat_avg_ms=2050.497, tps=7.802987, approvals=5809, deadlocks=70
+approve_distinct_c1 c=1 T=3 4878 tx, failed=0, lat_avg_ms=0.615, tps=1627.008203, approvals=1670, deadlocks=0
+approve_distinct c=16 T=3 2603 tx, failed=0, lat_avg_ms=18.711, tps=855.123712, approvals=14220, deadlocks=0
+mixed c=16 T=30 37962 tx, failed=2, lat_avg_ms=12.650, tps=1264.732601, approvals=29560, deadlocks=46
+data after: submissions=143170 pending=67804 ledger=75366
+
+## Sequence: r55
+seed_s=22
+applied r55_scale_locks_indexes_candidate.sql
+data campaigns=50 profiles=6000 submissions=24000 ledger=24000
+submit c=16 T=20 83183 tx, failed=0, lat_avg_ms=3.847, tps=4158.796294, approvals=0, deadlocks=0
+queue c=16 T=15 19186 tx, failed=0, lat_avg_ms=12.517, tps=1278.234877, approvals=0, deadlocks=0
+snapshot c=16 T=15 14748 tx, failed=0, lat_avg_ms=16.277, tps=982.973261, approvals=0, deadlocks=0
+progress c=16 T=15 156434 tx, failed=0, lat_avg_ms=1.533, tps=10439.671580, approvals=0, deadlocks=0
+dashboard c=16 T=15 14867 tx, failed=0, lat_avg_ms=16.151, tps=990.667191, approvals=0, deadlocks=0
+approve_same_campaign c=4 T=5 47891 tx, failed=0, lat_avg_ms=0.417, tps=9590.961734, approvals=1698, deadlocks=0
+approve_random c=16 T=10 2588 tx, failed=0, lat_avg_ms=62.122, tps=257.557466, approvals=49792, deadlocks=0
+approve_distinct_c1 c=1 T=3 5557 tx, failed=0, lat_avg_ms=0.539, tps=1854.168961, approvals=378, deadlocks=0
+approve_distinct c=16 T=3 8050 tx, failed=0, lat_avg_ms=5.972, tps=2679.324171, approvals=8611, deadlocks=0
+mixed c=16 T=30 62313 tx, failed=0, lat_avg_ms=7.708, tps=2075.872537, approvals=44935, deadlocks=0
+data after: submissions=156814 pending=27400 ledger=129414
+
+## Summary (base -> r55)
+- approve, 4 reviewers on the SAME campaign: 6 batches in 5 s (6.05 s per batch), 12 deadlocks -> 47,891 calls (queue of the
+  campaign drained: 1,698 approvals; then empty batches), 0.42 ms per call, 0 deadlocks.
+- approve, 16 reviewers on random campaigns: 5,809 approvals, 2,050 ms per batch, 70 deadlocks -> 49,792 approvals, 62 ms, 0 deadlocks.
+- approve, 16 reviewers on distinct campaigns: 855 -> 2,679 tps, 0 deadlocks in both (no shared rows).
+- mixed 30 s (80% submit, 8% progress, 6% queue, 4% approve, 2% snapshot): 1,265 tps, 2 failed, 46 deadlocks ->
+  2,076 tps, 0 failed, 0 deadlocks.
+- team dashboard: 329 -> 991 tps (48.6 -> 16.2 ms under 16 clients).
+- submit/queue/snapshot/progress throughput: within run-to-run noise (+-8%); these phases run on the seed before any approval.
+
+## Main screens, single call (campaign #7), generic plan after 8 warm calls; "x2" = +50 campaigns / +6,000 participants
+## (tools/w5_load/seed_51_100.sql) with campaign #7's own data unchanged. A column that grows from 1x to x2 reads other campaigns.
+## (The r55 DB holds more approved reports for #7 than base after its faster approve phases: compare growth within a pair.)
+screen                 base 1x                       base x2                       r55 1x                     r55 x2
+snapshot_v2            avg_ms=25.746 buffers=27510 avg_ms=33.518 buffers=36662 avg_ms=6.870 buffers=1173  avg_ms=6.509 buffers=1312
+snapshot_v1            avg_ms=10.898 buffers=12602 avg_ms=11.566 buffers=12596 avg_ms=5.596 buffers=1032  avg_ms=5.046 buffers=1025
+owner_record           avg_ms=0.480 buffers=7     avg_ms=0.491 buffers=7     avg_ms=0.435 buffers=7     avg_ms=0.437 buffers=7
+queue_pending          avg_ms=2.682 buffers=419   avg_ms=2.680 buffers=422   avg_ms=2.562 buffers=419   avg_ms=2.863 buffers=422
+queue_all              avg_ms=2.703 buffers=389   avg_ms=2.759 buffers=392   avg_ms=3.637 buffers=380   avg_ms=2.519 buffers=383
+participants           avg_ms=8.476 buffers=8596  avg_ms=15.240 buffers=12848 avg_ms=3.205 buffers=2359  avg_ms=3.004 buffers=2360
+participants_search    avg_ms=5.451 buffers=5472  avg_ms=9.965 buffers=8193  avg_ms=2.547 buffers=1484  avg_ms=2.327 buffers=1485
+participants_group     avg_ms=4.073 buffers=3449  avg_ms=6.433 buffers=5150  avg_ms=1.990 buffers=990   avg_ms=1.966 buffers=991
+group_totals_overview  avg_ms=10.360 buffers=5013  avg_ms=9.630 buffers=5012  avg_ms=14.936 buffers=6853  avg_ms=13.011 buffers=7774
+participant_progress   avg_ms=0.845 buffers=148   avg_ms=0.730 buffers=156   avg_ms=0.790 buffers=137   avg_ms=0.663 buffers=145
+participant_history    avg_ms=0.641 buffers=79    avg_ms=0.562 buffers=79    avg_ms=0.832 buffers=154   avg_ms=0.892 buffers=154
+studio_list            avg_ms=0.802 buffers=19    avg_ms=0.678 buffers=22    avg_ms=0.740 buffers=19    avg_ms=0.668 buffers=22
+list_campaigns         avg_ms=0.734 buffers=19    avg_ms=0.569 buffers=22    avg_ms=0.741 buffers=19    avg_ms=0.684 buffers=22
+team_dashboard         avg_ms=91.633 buffers=143934 avg_ms=99.789 buffers=170935 avg_ms=3.562 buffers=3818  avg_ms=3.557 buffers=3820
+team_participants      avg_ms=0.764 buffers=16    avg_ms=1.014 buffers=17    avg_ms=0.659 buffers=16    avg_ms=0.631 buffers=17
+
+## Reading
+- L2 team dashboard: 91.6 ms / 143,934 buffers, growing to 170,935 at x2 -> 3.6 ms / 3,818 buffers, flat at x2.
+- L3 participants list: 8.5 -> 15.2 ms (8,596 -> 12,848 buffers) at x2 -> 3.2 / 3.0 ms (2,359 / 2,360 buffers), flat.
+  Name search and group filter likewise (5,472 -> 8,193 vs 1,484 / 1,485; 3,449 -> 5,150 vs 990 / 991).
+- L4 snapshot v2: 25.7 ms / 27,510 buffers, growing to 36,662 at x2 -> 6.9 ms / 1,173 (1,312 at x2). v1: 10.9 ms / 12,602 -> 5.6 ms / 1,032.
+- L5 participant progress: 148 -> 137 buffers (small, as W5 measured; it bounds the growth with the campaign size).
+- Analytics and history read more in the r55 DB because campaign #7 holds more approved reports there (2,781 ledger rows),
+  not because of R55: neither function is changed, and analytics in the r55 x2 DB reads the same 7,757 buffers with the two
+  R55 indexes dropped inside a rolled-back transaction. Its 6,853 -> 7,774 step in the r55 pair came with the vacuum analyze
+  between the 1x and x2 measurements (base pair flat).
+- Not measured: Supabase Free hardware, PG17, staging (not allowed). No FOR SHARE variant was tried (R55 keeps FOR UPDATE).
