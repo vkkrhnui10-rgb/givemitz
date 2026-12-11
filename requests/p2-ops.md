@@ -5,9 +5,9 @@ Branch `claude/ws-ops` (from `claude/integration` @ d09c352). Evidence: `backend
 ## Release plan (do not edit yourself was my rule; please add)
 Append to `backend/operations/r34_release_plan.json` → `candidates` (after R55, and after any R56/R57 of other workers):
 ```
-{"path": "unified/supabase/candidates/r58_automations_analytics_candidate.sql", "sha256": "<sha256 of the file at merge>"}
+{"path": "unified/supabase/candidates/r58_automations_analytics_candidate.sql", "sha256": "6318d91a402736295c693b22d7ba86cf5dd321640075a277b25f9ddb2cdd7a4e"}
 ```
-sha256 at my last commit: see the final report (recomputed after the last edit). R58 redefines no function, so it does not
+sha256 at my last commit: `6318d91a402736295c693b22d7ba86cf5dd321640075a277b25f9ddb2cdd7a4e` (unchanged since f285f65). R58 redefines no function, so it does not
 depend on the md5 of anything another worker changes; it needs R55's chain (R30/R31, R33, R46, R47, R49, R54, S42/S45/S46).
 `backend/unified/tools/r58/scheduler_template.sql` is an operator template (not a migration). If you want it under
 `backend/operations/` + `operator_review_only`, r34_verify_release.py hard-codes that list (line 13) and needs the same edit.
@@ -57,3 +57,9 @@ shown publicly only when the campaign's "הודעות מנהל" module is on (th
 3. Ownership transfer is refused for the organization's free campaign and while a payment is pending; the previous owner
    loses access (can be re-invited as staff). OK?
 4. Activity-drop check runs once a day at 20:00 Israel time; new-record needs at least 5 reports that day. OK?
+
+## Not done / remaining
+- No real-browser check (phone 360/414 and desktop); jsdom + axe only.
+- Staff page (guides): the server scopes analytics per group (tested), but `StaffPage` has no analytics view yet.
+- Control console panel for `ops-platform-failures` (route + SQL exist and are tested).
+- Box grant needs worker A's function name/signature (stub guarded by `to_regprocedure`).

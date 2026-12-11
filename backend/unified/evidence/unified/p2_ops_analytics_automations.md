@@ -16,7 +16,7 @@ the queue is never read for numbers.
 
 ## 2. Server candidate R58 (`backend/unified/supabase/candidates/r58_automations_analytics_candidate.sql`)
 Redefines NO existing function (drift guard = presence/absence of objects). New: 7 tables (RLS on, no API-role grants),
-1 index on submissions, 4 AFTER triggers, 31 `gm_r58_*` functions (service_role only; internal ones not even that).
+1 index on submissions, 4 AFTER triggers, 30 `gm_r58_*` functions (service_role only; internal ones not even that).
 
 ### pg17 test (`backend/unified/tests/r58_automations_analytics_pg17.sql`, BEGIN ... ROLLBACK)
 ```
