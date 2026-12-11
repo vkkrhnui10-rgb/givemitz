@@ -19,7 +19,7 @@ export function BoxStatsCard({ raw }: { raw: unknown }) {
       <h3 id="gl-bx-t" className="ui-card__title">🎁 קופסאות הפתעה</h3>
       {b.granted === 0 ? <p className="ui-muted">עוד לא ניתנה אף קופסה ({num(b.activeBoxes)} {b.activeBoxes === 1 ? 'קופסה פעילה' : 'קופסאות פעילות'}).</p> : (
         <>
-          <dl className="gl-stats">
+          <dl className="ui-facts">
             <div><dt>ניתנו</dt><dd className="num">{num(b.granted)}</dd></div>
             <div><dt>נפתחו</dt><dd><span className="num">{num(b.opened)}</span> <small>({pct(b.opened, b.granted)}%)</small></dd></div>
             <div><dt>מחכות לפתיחה</dt><dd className="num">{num(b.sealed)}</dd></div>
@@ -29,7 +29,7 @@ export function BoxStatsCard({ raw }: { raw: unknown }) {
             <div><dt>פרסים שנמסרו</dt><dd className="num">{num(b.prizesRedeemed)}</dd></div>
           </dl>
           <p className="ui-muted">אוטומטיות: <span className="num">{num(b.auto)}</span> · ידניות ואוטומציות: <span className="num">{num(b.manual)}</span></p>
-          {b.byBox.length > 0 && <table className="gl-table"><thead><tr><th>קופסה</th><th>ניתנו</th><th>נפתחו</th></tr></thead><tbody>{b.byBox.map((x) => <tr key={x.boxId}><td>{x.title}</td><td className="num">{num(x.granted)}</td><td className="num">{num(x.opened)}</td></tr>)}</tbody></table>}
+          {b.byBox.length > 0 && <div className="ui-scroll-x"><table className="ui-table"><thead><tr><th>קופסה</th><th>ניתנו</th><th>נפתחו</th></tr></thead><tbody>{b.byBox.map((x) => <tr key={x.boxId}><td>{x.title}</td><td className="num">{num(x.granted)}</td><td className="num">{num(x.opened)}</td></tr>)}</tbody></table></div>}
         </>
       )}
     </section>

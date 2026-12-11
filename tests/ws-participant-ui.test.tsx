@@ -178,7 +178,7 @@ describe('owner: advanced task editor and private photo review (demo)', () => {
     await click('דיווחים')
     await click('התמונה בדיווח של דנה', 600)
     expect(text()).toContain('פרטית')
-    expect(document.querySelector('.pv img, .pv [role="alert"], .pv .ui-banner')).toBeTruthy()
+    expect(document.querySelector('.pa-pv img, .pa-pv [role="alert"], .pa-pv .ui-banner')).toBeTruthy()
   }, 15_000)
 })
 

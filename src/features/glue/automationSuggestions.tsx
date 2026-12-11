@@ -25,9 +25,9 @@ export function AutomationPreview({ bp }: { bp: Blueprint }) {
   if (!list.length) return null
   return (
     <section className="gl-au" aria-labelledby="gl-au-p">
-      <h3 id="gl-au-p"><Wand2 size={18} aria-hidden="true" /> אוטומציות מוצעות</h3>
+      <h3 id="gl-au-p" className="ui-h3"><Wand2 size={18} aria-hidden="true" /> אוטומציות מוצעות</h3>
       <ul>{list.map((s) => <li key={s.key}><b>{s.title}</b><small>{s.why}</small></li>)}</ul>
-      <p className="gl-au__fine">אחרי השמירה אפשר להפעיל אותן בלחיצה אחת, או לבחור רק חלק.</p>
+      <p className="ui-fine">אחרי השמירה אפשר להפעיל אותן בלחיצה אחת, או לבחור רק חלק.</p>
     </section>
   )
 }
@@ -56,8 +56,8 @@ export function AutomationApply({ bp, campaign }: { bp: Blueprint; campaign: Cam
   const chosen = list.filter((s) => on[s.key] && state[s.key] !== 'done').length
   return (
     <section className="gl-au" aria-labelledby="gl-au-a">
-      <h3 id="gl-au-a"><Wand2 size={18} aria-hidden="true" /> אוטומציות מוצעות {campaign.demo && <small>(הדגמה)</small>}</h3>
-      {!au ? <p className="gl-au__fine">מרכז האוטומציות לא זמין בשרת הזה. ההצעות מופיעות כאן לעיון בלבד.</p> : null}
+      <h3 id="gl-au-a" className="ui-h3"><Wand2 size={18} aria-hidden="true" /> אוטומציות מוצעות {campaign.demo && <small>(הדגמה)</small>}</h3>
+      {!au ? <p className="ui-fine">מרכז האוטומציות לא זמין בשרת הזה. ההצעות מופיעות כאן לעיון בלבד.</p> : null}
       <ul>
         {list.map((s) => (
           <li key={s.key}>

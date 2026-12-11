@@ -158,9 +158,9 @@ export function ProofViewer({ c, reportId, who, onClose }: { c: Pick<Campaign, '
   }, [kit, c.id, reportId])
   return (
     <Modal open={!!reportId} onClose={onClose} title="התמונה בדיווח" sub={who ? `של ${who}. פרטית: לא נשמרת אצלכם ולא מופיעה בשום דף.` : undefined} width={560}>
-      <div className="pv">
+      <div className="pa-pv">
         {err ? <Banner tone="warn">{err}</Banner> : url ? <img src={url} alt="התמונה שצורפה לדיווח" /> : <Skel h={240} r={12} />}
-        <p className="pa__note">אחרי אישור או דחייה התמונה נמחקת לפי מדיניות הקמפיין.</p>
+        <p className="ui-fine">אחרי אישור או דחייה התמונה נמחקת לפי מדיניות הקמפיין.</p>
       </div>
     </Modal>
   )

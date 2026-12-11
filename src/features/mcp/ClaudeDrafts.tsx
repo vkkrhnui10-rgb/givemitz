@@ -38,8 +38,8 @@ export function ClaudeDrafts({ campaign }: { campaign?: Pick<Campaign, 'id' | 'd
   useEffect(() => { void refresh() }, [refresh])
 
   if (!api || load.status === 'hidden') return null
-  if (load.status === 'loading') return <section className="mcp" aria-busy="true" aria-label="טיוטות מ-Claude"><Skel h={22} w="40%" /><Skel h={64} /></section>
-  if (load.status === 'error') return <section className="mcp" aria-labelledby="mcp-h"><h2 id="mcp-h" className="mcp__h"><Bot aria-hidden="true" /> טיוטות מ-Claude</h2><Banner tone="warn" action={<Btn size="sm" variant="ghost" onClick={() => void refresh()}>ניסיון חוזר</Btn>}>לא הצלחנו לטעון את הטיוטות. {load.message}</Banner></section>
+  if (load.status === 'loading') return <section className="mcp ui-card" aria-busy="true" aria-label="טיוטות מ-Claude"><Skel h={22} w="40%" /><Skel h={64} /></section>
+  if (load.status === 'error') return <section className="mcp ui-card" aria-labelledby="mcp-h"><h2 id="mcp-h" className="ui-card__title"><Bot aria-hidden="true" /> טיוטות מ-Claude</h2><Banner tone="warn" action={<Btn size="sm" variant="ghost" onClick={() => void refresh()}>ניסיון חוזר</Btn>}>לא הצלחנו לטעון את הטיוטות. {load.message}</Banner></section>
   const pending = load.drafts.filter((d) => d.status === 'pending')
   const decided = load.drafts.filter((d) => d.status !== 'pending').slice(0, 5)
   if (!pending.length && !decided.length) return null
@@ -47,20 +47,20 @@ export function ClaudeDrafts({ campaign }: { campaign?: Pick<Campaign, 'id' | 'd
   const onDone = (d: McpDraft, msg: string) => { setLoad({ status: 'ready', drafts: load.drafts.map((x) => (x.id === d.id ? d : x)) }); setLive(msg); head.current?.focus() }
 
   return (
-    <section className="mcp" aria-labelledby="mcp-h">
+    <section className="mcp ui-card" aria-labelledby="mcp-h">
       <div className="mcp__top">
-        <h2 id="mcp-h" className="mcp__h" tabIndex={-1} ref={head}><Bot aria-hidden="true" /> טיוטות מ-Claude {pending.length > 0 && <Badge tone="sky">{pending.length} ממתינות</Badge>}</h2>
+        <h2 id="mcp-h" className="ui-card__title" tabIndex={-1} ref={head}><Bot aria-hidden="true" /> טיוטות מ-Claude {pending.length > 0 && <Badge tone="sky">{pending.length} ממתינות</Badge>}</h2>
         {demo && <DemoBadge>דוגמה</DemoBadge>}
       </div>
-      <p className="mcp__fine">{demo ? 'כך ייראו טיוטות ש-Claude מכין כשמחברים אותו לחשבון. ' : ''}Claude מכין טיוטות בלבד. שום דבר לא פורסם, נשלח או הופעל עד שתלחצו כאן.</p>
+      <p className="ui-card__sub">{demo ? 'כך ייראו טיוטות ש-Claude מכין כשמחברים אותו לחשבון. ' : ''}Claude מכין טיוטות בלבד. שום דבר לא פורסם, נשלח או הופעל עד שתלחצו כאן.</p>
       <p className="sr-only" aria-live="polite">{live}</p>
-      {pending.length === 0 ? <p className="mcp__empty">אין טיוטות שממתינות לך.</p> : (
+      {pending.length === 0 ? <p className="ui-muted">אין טיוטות שממתינות לך.</p> : (
         <ul className="mcp__list">{pending.map((d) => <li key={d.id}><DraftCard d={d} api={api} campaign={campaign ?? null} onDone={onDone} /></li>)}</ul>
       )}
       {decided.length > 0 && (
         <details className="mcp__past"><summary>טופלו לאחרונה ({decided.length})</summary>
           <ul>{decided.map((d) => <li key={d.id}><span>{KIND_LABEL[d.kind]}: {d.title}</span> <Badge tone={d.status === 'applied' ? 'spark' : 'ink'}>{d.status === 'applied' ? 'הוחלה' : 'נדחתה'}</Badge>
-            {d.kind === 'campaign' && d.appliedRef && <a href={link.dashboard(d.appliedRef)}>לקמפיין</a>}</li>)}</ul>
+            {d.kind === 'campaign' && d.appliedRef && <a className="ui-link" href={link.dashboard(d.appliedRef)}>לקמפיין</a>}</li>)}</ul>
         </details>
       )}
     </section>

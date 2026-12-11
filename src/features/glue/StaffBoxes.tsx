@@ -77,12 +77,12 @@ export function StaffBoxes({ campaignId, demo }: { campaignId: string; demo: boo
             <div className="ui-field">
               <label className="ui-field__label" htmlFor="gl-sb-q">למי</label>
               {pick ? (
-                <p className="gl-sb__pick"><b>{pick.alias}</b> <button type="button" className="gl-sb__x" onClick={() => setPick(null)}>להחליף</button></p>
+                <p className="gl-sb__pick"><b>{pick.alias}</b> <button type="button" className="ui-link" onClick={() => setPick(null)}>להחליף</button></p>
               ) : (
                 <>
                   <input id="gl-sb-q" className="ui-input" placeholder="חיפוש לפי שם" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
                   {found && (found.length ? (
-                    <ul className="gl-sb__list" aria-label="משתתפים">{found.map((p) => <li key={p.profileId}><button type="button" onClick={() => setPick(p)}>{p.alias} <small className="num">{p.points} נק׳</small></button></li>)}</ul>
+                    <ul className="gl-sb__list" aria-label="משתתפים">{found.map((p) => <li key={p.profileId}><button type="button" className="ui-chip" onClick={() => setPick(p)}>{p.alias} <small className="num">{p.points} נק׳</small></button></li>)}</ul>
                   ) : <small className="ui-field__hint">לא נמצאו משתתפים בקבוצה שלכם.</small>)}
                 </>
               )}
@@ -93,7 +93,7 @@ export function StaffBoxes({ campaignId, demo }: { campaignId: string; demo: boo
         ) : <p className="ui-muted">מתן קופסה מהצוות דורש את רשימת המשתתפים של השרת, שעוד לא מחוברת כאן. המארגנים יכולים לתת קופסה מהדשבורד.</p>
       )}
       <div>
-        <h3 className="gl-sb__h"><PackageCheck size={18} aria-hidden="true" /> פרסים למסירה</h3>
+        <h3 className="ui-h3"><PackageCheck size={18} aria-hidden="true" /> פרסים למסירה</h3>
         {!pending.length ? <p className="ui-muted">אין פרסים שמחכים למסירה.</p> : (
           <ul className="gl-sb__prizes">
             {pending.map((g) => (

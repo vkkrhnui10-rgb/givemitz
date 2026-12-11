@@ -56,7 +56,7 @@ export function DuplicatePage({ id }: { id: string }) {
   if (done) return (
     <div className="gn"><AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="gn__main container">
-        <section className="gn-result gn-done" aria-labelledby="dp-done">
+        <section className="ui-card gn-result gn-done" aria-labelledby="dp-done">
           <h1 id="dp-done">{done.replayed ? 'העותק כבר נוצר' : 'העותק מוכן כטיוטה'}</h1>
           <p>נוצר קמפיין חדש, בלי משתתפים, דיווחים, נקודות, צוות או חבילה. ההפעלה בדשבורד.</p>
           {done.skipped.length > 0 && <ul className="gn-steps">{done.skipped.map((s, k) => <li key={k} className="is-skipped"><span aria-hidden="true">–</span> {s.item ? `${s.item}: ` : ''}{reasonText(s.reason)}</li>)}</ul>}
@@ -73,11 +73,13 @@ export function DuplicatePage({ id }: { id: string }) {
     <div className="gn">
       <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="gn__main container">
-        <header className="gn__head">
+        <header className="ui-page-head gn__head">
+          <div className="ui-page-head__t">
           <h1>שכפול מתקדם: {p.name}</h1>
-          <p>בוחרים מה להעתיק, ותאריך התחלה חדש. כל המשימות המתוזמנות, משימות הבזק ושעות הכפל זזים יחד לתאריך החדש.</p>
+          <p className="ui-page-head__sub">בוחרים מה להעתיק, ותאריך התחלה חדש. כל המשימות המתוזמנות, משימות הבזק ושעות הכפל זזים יחד לתאריך החדש.</p>
+          </div>
         </header>
-        <section className="gn-card" aria-labelledby="dp-what">
+        <section className="ui-card gn-card" aria-labelledby="dp-what">
           <h2 id="dp-what">מה להעתיק</h2>
           <ul className="gn-pick">
             {offered.map((c) => (
@@ -87,17 +89,17 @@ export function DuplicatePage({ id }: { id: string }) {
           </ul>
           <Banner tone="ok">לעולם לא מועתקים: {p.neverCopied.map((x) => NEVER_COPIED_LABEL[x] ?? x).join(', ')}. העותק נפתח כטיוטה חינמית.</Banner>
         </section>
-        <section className="gn-card" aria-labelledby="dp-when">
+        <section className="ui-card gn-card" aria-labelledby="dp-when">
           <h2 id="dp-when">שם ותאריך</h2>
           <div className="gn-form">
             <label>שם הקמפיין החדש<input value={name} maxLength={100} placeholder={`${p.name} (עותק)`} onChange={(e) => setName(e.target.value)} /></label>
-            <fieldset className="gn-chips" aria-label="מתי מתחילים"><button type="button" aria-pressed={when === 'now'} onClick={() => setWhen('now')}>מהיום</button><button type="button" aria-pressed={when === 'date'} onClick={() => setWhen('date')}>בתאריך אחר</button></fieldset>
+            <fieldset className="ui-chips" aria-label="מתי מתחילים"><button type="button" className="ui-chip" aria-pressed={when === 'now'} onClick={() => setWhen('now')}>מהיום</button><button type="button" className="ui-chip" aria-pressed={when === 'date'} onClick={() => setWhen('date')}>בתאריך אחר</button></fieldset>
             {when === 'date' && <label>תאריך התחלה<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} /></label>}
           </div>
           <div className="gn-acts"><Btn size="lg" busy={busy} onClick={run}><CopyPlus aria-hidden="true" /> יצירת העותק</Btn></div>
         </section>
         {caps.templates && (
-          <section className="gn-card" aria-labelledby="dp-tpl">
+          <section className="ui-card gn-card" aria-labelledby="dp-tpl">
             <h2 id="dp-tpl">שמירה כתבנית</h2>
             <p className="gn-meta">תבנית שומרת רק את ההגדרות (משימות, ניקוד, קבוצות, דרגות, תקנון, הודעות). בלי משתתפים ובלי תאריכים.</p>
             <div className="gn-row"><input aria-label="שם התבנית" value={tplName} maxLength={60} placeholder={p.name.slice(0, 60)} onChange={(e) => setTplName(e.target.value)} />

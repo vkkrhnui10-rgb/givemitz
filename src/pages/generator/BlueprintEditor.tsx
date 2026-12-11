@@ -33,8 +33,8 @@ function Section({ id, title, summary, issues, children, editor, onReset }: { id
         <h3 id={hid}>{title}</h3>
         {summary && <span className="gn-sec__sum">{summary}</span>}
         <span className="gn-sec__acts">
-          {onReset && <button type="button" className="gn-link" onClick={onReset}><RotateCcw size={15} aria-hidden="true" /> לבנות מחדש</button>}
-          {editor && <button type="button" className="gn-link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <><Check size={15} aria-hidden="true" /> סיום</> : <><Pencil size={15} aria-hidden="true" /> עריכה</>}</button>}
+          {onReset && <button type="button" className="ui-link gn-link" onClick={onReset}><RotateCcw size={15} aria-hidden="true" /> לבנות מחדש</button>}
+          {editor && <button type="button" className="ui-link gn-link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <><Check size={15} aria-hidden="true" /> סיום</> : <><Pencil size={15} aria-hidden="true" /> עריכה</>}</button>}
         </span>
       </header>
       {mine.length > 0 && <ul className="gn-issues" role="alert">{mine.map((i, k) => <li key={k}>{i.message}</li>)}</ul>}
@@ -45,7 +45,7 @@ function Section({ id, title, summary, issues, children, editor, onReset }: { id
 
 function Copyable({ text, label }: { text: string; label: string }) {
   const toast = useToast()
-  return <button type="button" className="gn-copy" onClick={async () => toast((await copyText(text)) ? 'הועתק' : 'לא הצלחנו להעתיק', 'ok')} aria-label={`העתקת ${label}`}><Copy size={15} aria-hidden="true" /> העתקה</button>
+  return <button type="button" className="ui-btn ui-btn--sm ui-btn--ghost gn-copy" onClick={async () => toast((await copyText(text)) ? 'הועתק' : 'לא הצלחנו להעתיק', 'ok')} aria-label={`העתקת ${label}`}><Copy size={15} aria-hidden="true" /> העתקה</button>
 }
 
 export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
@@ -73,8 +73,8 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
       <Section id="groups" title="תחרות וקבוצות" issues={issues} summary={COMP_LABEL[bp.competition]}
         editor={() => (
           <div className="gn-form">
-            <fieldset className="gn-chips" aria-label="סוג התחרות">
-              {(['group', 'both', 'personal', 'none'] as const).map((c) => <button key={c} type="button" aria-pressed={bp.competition === c} onClick={() => set({ competition: c, groups: (c === 'group' || c === 'both') && bp.groups.length < 2 ? [{ name: `${bp.groupWord} א׳`, color: 'spark' }, { name: `${bp.groupWord} ב׳`, color: 'sky' }] : bp.groups })}>{COMP_LABEL[c]}</button>)}
+            <fieldset className="ui-chips" aria-label="סוג התחרות">
+              {(['group', 'both', 'personal', 'none'] as const).map((c) => <button key={c} type="button" className="ui-chip" aria-pressed={bp.competition === c} onClick={() => set({ competition: c, groups: (c === 'group' || c === 'both') && bp.groups.length < 2 ? [{ name: `${bp.groupWord} א׳`, color: 'spark' }, { name: `${bp.groupWord} ב׳`, color: 'sky' }] : bp.groups })}>{COMP_LABEL[c]}</button>)}
             </fieldset>
             {(bp.competition === 'group' || bp.competition === 'both') && (
               <ul className="gn-list">
@@ -82,10 +82,10 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
                   <li key={k} className="gn-row">
                     <input aria-label={`שם קבוצה ${k + 1}`} value={g.name} maxLength={80} onChange={(e) => set({ groups: bp.groups.map((x, i) => (i === k ? { ...x, name: e.target.value } : x)) })} />
                     <select aria-label={`צבע קבוצה ${k + 1}`} value={g.color} onChange={(e) => set({ groups: bp.groups.map((x, i) => (i === k ? { ...x, color: e.target.value as Color } : x)) })}>{COLORS.map((c) => <option key={c} value={c}>{c}</option>)}</select>
-                    <button type="button" className="gn-icon" aria-label={`מחיקת ${g.name}`} disabled={bp.groups.length <= 2} onClick={() => set({ groups: bp.groups.filter((_, i) => i !== k) })}><Trash2 size={16} /></button>
+                    <button type="button" className="ui-icon-btn gn-icon" aria-label={`מחיקת ${g.name}`} disabled={bp.groups.length <= 2} onClick={() => set({ groups: bp.groups.filter((_, i) => i !== k) })}><Trash2 size={16} /></button>
                   </li>
                 ))}
-                {bp.groups.length < 40 && <li><button type="button" className="gn-link" onClick={() => set({ groups: [...bp.groups, { name: `${bp.groupWord} ${bp.groups.length + 1}`, color: COLORS[bp.groups.length % 4] }] })}><Plus size={15} aria-hidden="true" /> קבוצה</button></li>}
+                {bp.groups.length < 40 && <li><button type="button" className="ui-link gn-link" onClick={() => set({ groups: [...bp.groups, { name: `${bp.groupWord} ${bp.groups.length + 1}`, color: COLORS[bp.groups.length % 4] }] })}><Plus size={15} aria-hidden="true" /> קבוצה</button></li>}
               </ul>
             )}
           </div>
@@ -105,11 +105,11 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
                   <label>תדירות<select value={t.repeat} onChange={(e) => setTask(k, { repeat: e.target.value as BlueprintTask['repeat'], ...(e.target.value === 'daily' ? { dailyLimit: t.dailyLimit ?? 1 } : {}) })}>{(['once', 'daily', 'unlimited'] as const).map((x) => <option key={x} value={x}>{REPEAT_LABEL[x]}</option>)}</select></label>
                   {t.repeat === 'daily' && <label>עד ביום<input type="number" min={1} max={50} value={t.dailyLimit ?? 1} onChange={(e) => setTask(k, { dailyLimit: Math.max(1, Math.min(50, Math.round(Number(e.target.value) || 1))) })} /></label>}
                   <label>אישור<select value={t.approval} disabled={!!t.quiz} onChange={(e) => setTask(k, { approval: e.target.value as 'auto' | 'manual' })}><option value="auto">נספר מיד</option><option value="manual">אחרי אישור</option></select></label>
-                  <button type="button" className="gn-icon" aria-label={`מחיקת המשימה ${t.title}`} disabled={bp.tasks.length <= 1} onClick={() => set({ tasks: bp.tasks.filter((_, i) => i !== k).map((x, i) => ({ ...x, key: `t${i + 1}` })) })}><Trash2 size={16} /></button>
+                  <button type="button" className="ui-icon-btn gn-icon" aria-label={`מחיקת המשימה ${t.title}`} disabled={bp.tasks.length <= 1} onClick={() => set({ tasks: bp.tasks.filter((_, i) => i !== k).map((x, i) => ({ ...x, key: `t${i + 1}` })) })}><Trash2 size={16} /></button>
                 </div>
               </li>
             ))}
-            {bp.tasks.length < 12 && <li><button type="button" className="gn-link" onClick={() => set({ tasks: [...bp.tasks, { key: `t${bp.tasks.length + 1}`, kind: 'good-deed', title: 'משימה חדשה', points: 10, repeat: 'daily', dailyLimit: 1, approval: 'auto' }] })}><Plus size={15} aria-hidden="true" /> משימה</button></li>}
+            {bp.tasks.length < 12 && <li><button type="button" className="ui-link gn-link" onClick={() => set({ tasks: [...bp.tasks, { key: `t${bp.tasks.length + 1}`, kind: 'good-deed', title: 'משימה חדשה', points: 10, repeat: 'daily', dailyLimit: 1, approval: 'auto' }] })}><Plus size={15} aria-hidden="true" /> משימה</button></li>}
           </ul>
         )}>
         <ul className="gn-tasks">
@@ -153,17 +153,17 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
         editor={() => (
           <div className="gn-form">
             {!bp.levels.length ? <p className="gn-meta">צריך דרגות כדי לחבר אליהן תיבות.</p> : (
-              <fieldset className="gn-chips" aria-label="איפה יש תיבות">
-                <button type="button" aria-pressed={!bp.boxes} onClick={() => set({ boxes: null })}>בלי תיבות</button>
-                <button type="button" aria-pressed={!!bp.boxes && bp.boxes.items.length === bp.levels.length - 1} onClick={() => set({ boxes: makeBoxes(bp.levels, 'every', bp.audience) })}>בכל דרגה</button>
-                <button type="button" aria-pressed={!!bp.boxes && bp.boxes.items.length !== bp.levels.length - 1} onClick={() => set({ boxes: makeBoxes(bp.levels, 'every-2', bp.audience) })}>בכל דרגה שנייה</button>
+              <fieldset className="ui-chips" aria-label="איפה יש תיבות">
+                <button type="button" className="ui-chip" aria-pressed={!bp.boxes} onClick={() => set({ boxes: null })}>בלי תיבות</button>
+                <button type="button" className="ui-chip" aria-pressed={!!bp.boxes && bp.boxes.items.length === bp.levels.length - 1} onClick={() => set({ boxes: makeBoxes(bp.levels, 'every', bp.audience) })}>בכל דרגה</button>
+                <button type="button" className="ui-chip" aria-pressed={!!bp.boxes && bp.boxes.items.length !== bp.levels.length - 1} onClick={() => set({ boxes: makeBoxes(bp.levels, 'every-2', bp.audience) })}>בכל דרגה שנייה</button>
               </fieldset>
             )}
             {bp.boxes?.items.map((b, k) => <label key={k}>{b.title}<input value={b.content} maxLength={120} onChange={(e) => set({ boxes: { ...bp.boxes!, items: bp.boxes!.items.map((x, i) => (i === k ? { ...x, content: e.target.value } : x)) } }, { regen: false })} /></label>)}
           </div>
         )}>
         {bp.boxes ? <ul className="gn-boxes">{bp.boxes.items.map((b, k) => <li key={k}><b>{b.title}</b> <small>בדרגת {b.levelName}</small><span>{b.content}</span></li>)}</ul> : <p className="gn-meta">אפשר להוסיף בכתיבה חופשית: "תיבת הפתעה בכל דרגה שנייה".</p>}
-        <p className="gn-fine">כשמחילים את התוכנית, כל תיבה נוצרת בקמפיין כקופסה אמיתית בדרגה שלה. אם הקמפיין לא תומך בקופסאות, היא נשמרת כתוכנית ותופיע על כך הודעה. אין בהן הגרלה ואי אפשר לקנות אותן.</p>
+        <p className="ui-fine">כשמחילים את התוכנית, כל תיבה נוצרת בקמפיין כקופסה אמיתית בדרגה שלה. אם הקמפיין לא תומך בקופסאות, היא נשמרת כתוכנית ותופיע על כך הודעה. אין בהן הגרלה ואי אפשר לקנות אותן.</p>
       </Section>
 
       <Section id="daily" title="תוכנית יומית" issues={issues} summary={`${bp.daily.length} ימים${bp.doubleHours.length ? ` · ${bp.doubleHours.length} שעות כפל` : ''}`}>
@@ -177,10 +177,10 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
               <li key={k} className="gn-row">
                 <input aria-label={`שם פרס ${k + 1}`} value={p.title} maxLength={90} onChange={(e) => set({ prizes: bp.prizes.map((x, i) => (i === k ? { ...x, title: e.target.value } : x)) })} />
                 <input aria-label={`תיאור פרס ${k + 1}`} value={p.desc} maxLength={260} onChange={(e) => set({ prizes: bp.prizes.map((x, i) => (i === k ? { ...x, desc: e.target.value } : x)) })} />
-                <button type="button" className="gn-icon" aria-label={`מחיקת ${p.title}`} onClick={() => set({ prizes: bp.prizes.filter((_, i) => i !== k) })}><Trash2 size={16} /></button>
+                <button type="button" className="ui-icon-btn gn-icon" aria-label={`מחיקת ${p.title}`} onClick={() => set({ prizes: bp.prizes.filter((_, i) => i !== k) })}><Trash2 size={16} /></button>
               </li>
             ))}
-            {bp.prizes.length < 8 && <li><button type="button" className="gn-link" onClick={() => set({ prizes: [...bp.prizes, { title: 'פרס', desc: 'יוענק בטקס הסיום. הפרס נקבע מראש, בלי הגרלה.' }] })}><Plus size={15} aria-hidden="true" /> פרס</button></li>}
+            {bp.prizes.length < 8 && <li><button type="button" className="ui-link gn-link" onClick={() => set({ prizes: [...bp.prizes, { title: 'פרס', desc: 'יוענק בטקס הסיום. הפרס נקבע מראש, בלי הגרלה.' }] })}><Plus size={15} aria-hidden="true" /> פרס</button></li>}
           </ul>
         )}>
         {bp.prizes.length ? <ul className="gn-plain">{bp.prizes.map((p, k) => <li key={k}><b>{p.title}</b> {p.desc}</li>)}</ul> : <p className="gn-meta">בלי פרסים.</p>}
@@ -213,7 +213,7 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
             </li>
           ))}
         </ul>
-        <p className="gn-fine">אלה תקצירים לעיצוב (טקסט, צבעים וסוג). מעצבים אותם בסטודיו של הקמפיין אחרי השמירה; המספרים נלקחים מהשרת בזמן העיצוב.</p>
+        <p className="ui-fine">אלה תקצירים לעיצוב (טקסט, צבעים וסוג). מעצבים אותם בסטודיו של הקמפיין אחרי השמירה; המספרים נלקחים מהשרת בזמן העיצוב.</p>
       </Section>
 
       <Section id="messages" title="הודעות וואטסאפ" issues={issues} summary={`${bp.messages.daily.length + 3} הודעות${locked.messages ? ' · נערך ידנית' : ''}`} onReset={locked.messages ? () => onChange(bp, { regen: true, unlock: 'messages' }) : undefined}
@@ -228,8 +228,8 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
           <li><div className="gn-bubble">{bp.messages.opening}</div><Copyable text={bp.messages.opening} label="הודעת הפתיחה" /></li>
           {bp.messages.daily.slice(0, 3).map((d) => <li key={d.day}><div className="gn-bubble">{d.text}</div><Copyable text={d.text} label={`הודעת יום ${d.day}`} /></li>)}
         </ul>
-        {bp.messages.daily.length > 3 && <p className="gn-fine">ועוד {bp.messages.daily.length - 3} הודעות יומיות. אחרי השמירה: חבילת ההודעות המלאה עם הקישור האמיתי.</p>}
-        <p className="gn-fine">"{LINK}" יוחלף בקישור האמיתי אחרי שמירת הקמפיין.</p>
+        {bp.messages.daily.length > 3 && <p className="ui-fine">ועוד {bp.messages.daily.length - 3} הודעות יומיות. אחרי השמירה: חבילת ההודעות המלאה עם הקישור האמיתי.</p>}
+        <p className="ui-fine">"{LINK}" יוחלף בקישור האמיתי אחרי שמירת הקמפיין.</p>
       </Section>
 
       <Section id="certificate" title="תעודת השתתפות" issues={issues} summary={locked.certificate ? 'נערך ידנית' : undefined} onReset={locked.certificate ? () => onChange(bp, { regen: true, unlock: 'certificate' }) : undefined}
