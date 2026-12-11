@@ -24,6 +24,7 @@ import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
+import { MyBoxesSlot } from '../../features/boxes' // ws-boxes
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
 const SWITCH_BLOCKED = 'יש דיווח של הפרופיל הנוכחי שעוד לא ברור אם נקלט. נסו שוב כשיש חיבור, ואז אפשר להחליף פרופיל.'
@@ -525,6 +526,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
       </div>
 
       {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} /></div>}
+      {me.active && <div className="container"><MyBoxesSlot c={c} profileId={me.active.id} points={me.approved} /></div>}{/* ws-boxes */}
       {s && <Ticker items={stream.shown} example={isExample} />}
 
       <main className="container cp__grid">

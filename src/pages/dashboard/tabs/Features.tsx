@@ -10,6 +10,7 @@ import { capsOf, modulesOf, withModules } from '../../../domain/modules'
 import { modulesFor } from '../../../api/modules'
 import { moduleErrorText } from '../../../components/campaign/modules'
 import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardShop'
+import { BoxesFeatureCard } from '../../../features/boxes' // ws-boxes
 
 /** R54 modules that are not module flags on the server: they open only from the owner record's capabilities. */
 const PER_TASK: FeatureId[] = ['flash', 'quiz']
@@ -111,6 +112,7 @@ export function FeaturesTab() {
           </div>
         </section>
       ))}
+      <BoxesFeatureCard c={c} />{/* ws-boxes */}
       <section aria-labelledby="ft-next">
         <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>
         <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>

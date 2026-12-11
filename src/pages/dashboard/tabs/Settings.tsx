@@ -13,6 +13,7 @@ import { buildSeo, googlePreview } from '../../../lib/seo'
 import { slugify } from '../../../lib/slug'
 import { fmtDate, useDash } from '../ctx'
 import { TeamPanel } from '../parts/TeamPanel'
+import { LevelBoxes } from '../../../features/boxes' // ws-boxes
 
 type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable' | 'levels' | 'personalGoal'>
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, levels: c.levels, personalGoal: c.personalGoal })
@@ -269,6 +270,7 @@ function LevelsEditor({ d, set }: P) {
           <p className="ui-field__hint">הדרגה הראשונה תמיד מתחילה מ-0. הסדר נקבע לפי הנקודות. הדרגות לא משנות ניקוד או דירוג.</p>
         </>
       )}
+      <LevelBoxes c={c} levels={rows} />{/* ws-boxes */}
     </div>
   )
 }
