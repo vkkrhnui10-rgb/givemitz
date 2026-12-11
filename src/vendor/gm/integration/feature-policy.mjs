@@ -1,8 +1,8 @@
 // Only deployed/accepted paths may be exposed. These values are a build-time contract,
 // not claims of live acceptance and not permission flags derived from localStorage.
-export const candidateCapabilities=Object.freeze({proof:false,studioV2Save:false,studioHistory:false,styleLibrary:false,milestones:false,publicMedia:false,billingLive:false,mcpLive:false,aiLive:false,resultsCertification:false,resourceHealth:false,reportRecovery:false,raffleDraws:false,dailyRaffles:false,finalRaffles:false,dailySurpriseClaim:false,rewardShop:false,bonusWindows:false});
+export const candidateCapabilities=Object.freeze({proof:false,studioV2Save:false,studioHistory:false,styleLibrary:false,milestones:false,publicMedia:false,billingLive:false,mcpLive:false,aiLive:false,resultsCertification:false,resourceHealth:false,reportRecovery:false,raffleDraws:false,dailyRaffles:false,finalRaffles:false,dailySurpriseClaim:false,rewardShop:false,bonusWindows:false,proofMode:false});
 // Deployment configuration only. Unknown keys and unimplemented paths stay closed.
-const configurable=['studioV2Save','studioHistory','styleLibrary','raffleDraws','dailyRaffles','finalRaffles','dailySurpriseClaim','rewardShop','bonusWindows','reportRecovery','proof','resultsCertification','resourceHealth','milestones'];
+const configurable=['studioV2Save','studioHistory','styleLibrary','raffleDraws','dailyRaffles','finalRaffles','dailySurpriseClaim','rewardShop','bonusWindows','reportRecovery','proof','resultsCertification','resourceHealth','milestones','proofMode'];
 export function resolveCapabilities(input={}){
  const c={...candidateCapabilities};for(const k of configurable)c[k]=Object.hasOwn(input??{},k)&&input[k]===true;
  // The dependent feature is not advertised if its prerequisite is unavailable.
@@ -21,7 +21,8 @@ export function routeAllowed(c,method,args){
  const [action,fields]=args;
  if(method==='checkout')return false;
  if(method==='campaign'&&reservedCampaign.has(action))return false;
- if(method==='campaign'&&action==='admin-save-draft-mission'&&fields?.spec?.proof_mode!=null&&fields.spec.proof_mode!=='NONE'&&!c.proof)return false;
+ // R59 (F1): the owner's photo setting on a task has its own gate (proofMode); the participant runtime proof queue keeps proof+reportRecovery.
+ if(method==='campaign'&&action==='admin-save-draft-mission'&&fields?.spec?.proof_mode!=null&&fields.spec.proof_mode!=='NONE'&&!c.proof&&!c.proofMode)return false;
  if(method==='studioEditor'){
   if(['history-list','history-get'].includes(action))return c.studioHistory===true;
   if(action==='save'&&fields?.document?.schema===2)return c.studioV2Save===true;

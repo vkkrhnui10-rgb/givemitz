@@ -115,6 +115,8 @@ export interface Report {
   /** live: mission title as the server stored it (queues/history) */
   taskTitle?: string
   reason?: string
+  /** ws-participant: the report carries a private photo (owner/guide queue only; never public) */
+  hasProof?: boolean
 }
 
 /** Periodic public snapshot (CDN). Feed items are real events with their real time. */
@@ -135,6 +137,7 @@ export interface Snapshot {
 export type FeatureId =
   | 'daily-challenge' | 'surprise-button' | 'bonus' | 'flash' | 'quiz' | 'achievements' | 'milestones'
   | 'prizes' | 'raffle-tickets' | 'wheel' | 'draw' | 'hall-of-fame' | 'group-alerts' | 'announcements' | 'goals'
+  | 'streak' // ws-participant: server module `streaks`
 
 export interface FeatureState { id: FeatureId; enabled: boolean; /** set by the server only */ legalApproved?: boolean; /** live: false when the server has no module for it yet (shown as 'coming soon', never toggled) */ available?: boolean }
 

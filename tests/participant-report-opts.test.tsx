@@ -1,6 +1,6 @@
 /**
  * ws-fix-app R2 (D6): useParticipant().report(taskId, { id, before }) — the photo upload runs first with the report's
- * own id, and a failed upload queues nothing. Demo campaign (no network, api mocked); proofReady stays false there.
+ * own id, and a failed upload queues nothing. Demo campaign (no network, api mocked); the demo simulates the photo flow.
  * jsdom only, no browser.
  */
 import { act } from 'react'
@@ -40,9 +40,9 @@ function mount() {
 }
 
 describe('report with options', () => {
-  it('before() runs first with the fixed id; the report is sent with that same id; demo is not proofReady', async () => {
+  it('before() runs first with the fixed id; the report is sent with that same id; the demo simulates the photo flow (proofReady)', async () => {
     const ref = mount()
-    expect(ref.me!.proofReady).toBe(false)
+    expect(ref.me!.proofReady).toBe(true)
     await act(async () => { await ref.me!.createProfile('דנה') })
     const order: string[] = []
     submit.mockImplementationOnce(async (r: Report) => { order.push('submit:' + r.id); return { ...r, status: 'pending' as const } })

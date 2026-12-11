@@ -156,8 +156,9 @@ const MODULE_OF: Partial<Record<FeatureId, string>> = {
   'surprise-button': 'daily_surprise_button', achievements: 'personal_levels', milestones: 'goal_progress', goals: 'goal_progress',
   prizes: 'prize_gallery', 'raffle-tickets': 'raffle_tickets', draw: 'random_raffle', 'hall-of-fame': 'individual_leaderboard',
   'group-alerts': 'leader_change_alert', announcements: 'campaign_notifications',
+  streak: 'streaks', // ws-participant
 }
-const ALL_FEATURES: FeatureId[] = ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals']
+const ALL_FEATURES: FeatureId[] = ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals', 'streak']
 export const featureModule = (id: FeatureId) => MODULE_OF[id] ?? null
 export function featuresFromModules(mods: unknown): FeatureState[] {
   const m = (mods && typeof mods === 'object' ? mods : {}) as J

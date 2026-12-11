@@ -9,11 +9,15 @@ import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, a
 import { fmtDate, useDash } from '../ctx'
 import { TaskModuleTags, TaskModulesModal, hasTaskModules } from '../parts/TaskModules'
 import { proofAccepted } from '../../../api/live/proof'
+// ---- ws-participant ----
+import { ProofViewer, RuleSummary, TaskRulesEditor, useOwnerRules } from '../../../features/participant/OwnerCards'
+import type { OwnerMissionRule } from '../../../api/participantKit'
+import { Camera } from 'lucide-react'
 
 /** A task that asks for a photo stays on manual approval (server rule: proof_mode NONE or verify MANUAL). */
 const hasProof = (t: Task) => t.proof === 'required' || t.proof === 'optional'
 /** D6: the owner may set the photo mode only on a live campaign whose server reports it and whose deployment accepted private proof. */
-export const proofEditable = (c: { demo?: boolean; tasks: Task[] }) => !c.demo && proofAccepted() && c.tasks.some((t) => t.proof !== undefined)
+export const proofEditable = (c: { demo?: boolean; tasks: Task[] }) => !!c.demo || (proofAccepted() && c.tasks.some((t) => t.proof !== undefined)) // ws-participant: the demo simulates it
 
 const REPEAT = { once: 'פעם אחת', daily: 'פעם ביום', unlimited: 'ללא הגבלה' } as const
 const STATUS: Record<ReportStatus, { l: string; t: 'neutral' | 'spark' | 'sun' | 'coral' | 'sky' }> = {
@@ -39,6 +43,9 @@ function TaskList() {
   const { c, save } = useDash()
   const [edit, setEdit] = useState<Task | 'new' | null>(null)
   const [mods, setMods] = useState<string | null>(null)
+  const [rulesTick, setRulesTick] = useState(0)
+  const owned = useOwnerRules(c, rulesTick) // ws-participant: advanced task rules (R59)
+  const ruleOf = (id: string) => (owned && typeof owned === 'object' ? owned.rules.find((r) => r.taskId === id) : undefined)
   const withMods = hasTaskModules(c)
   const tasks = c.tasks
   const put = (next: Task[], msg?: string) => save({ tasks: next }, msg)
@@ -77,6 +84,7 @@ function TaskList() {
                 <b className="ui-ellipsis">{t.title}{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>
                 <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
                 <TaskModuleTags t={t} />
+                <RuleSummary r={ruleOf(t.id)} c={c} />
                 {canAuto && !t.quiz && !hasProof(t) && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.title}: ${t.approval === 'auto' ? 'נספרת מיד' : 'באישור שלכם'}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
               </span>
               <span className="tk__end">
@@ -90,7 +98,7 @@ function TaskList() {
       )}
       {mods && tasks.some((x) => x.id === mods) && <TaskModulesModal task={tasks.find((x) => x.id === mods)!} onClose={() => setMods(null)} />}
       {edit && (
-        <TaskModal task={edit === 'new' ? null : edit} onClose={() => setEdit(null)}
+        <TaskModal task={edit === 'new' ? null : edit} rule={edit === 'new' ? undefined : ruleOf(edit.id)} rulesOn={!!owned && typeof owned === 'object'} onRulesSaved={() => setRulesTick((x) => x + 1)} onClose={() => setEdit(null)}
           onSave={(t) => { put(edit === 'new' ? [...tasks, t] : tasks.map((x) => (x.id === t.id ? t : x)), edit === 'new' ? 'המשימה נוספה' : 'המשימה עודכנה'); setEdit(null) }}
           onDelete={edit === 'new' ? undefined : () => { put(tasks.filter((x) => x.id !== (edit as Task).id), 'המשימה נמחקה'); setEdit(null) }} />
       )}
@@ -98,7 +106,7 @@ function TaskList() {
   )
 }
 
-function TaskModal({ task, onClose, onSave, onDelete }: { task: Task | null; onClose: () => void; onSave: (t: Task) => void; onDelete?: () => void }) {
+function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSaved }: { task: Task | null; onClose: () => void; onSave: (t: Task) => void; onDelete?: () => void; rule?: OwnerMissionRule; rulesOn?: boolean; onRulesSaved?: () => void }) {
   const dash = useDash()
   const [t, setT] = useState<Task>(() => task ?? { id: Math.random().toString(36).slice(2, 9), kind: 'good-deed', title: '', points: 15, repeat: 'daily', approval: capsFor(dash.c.id).autoApproval ? 'auto' : 'manual', active: true })
   const [del, setDel] = useState(false)
@@ -137,6 +145,7 @@ function TaskModal({ task, onClose, onSave, onDelete }: { task: Task | null; onC
           </div>
         )}
         <label className="tk__chk"><input type="checkbox" checked={!!t.special} onChange={(e) => set({ special: e.target.checked || undefined })} /> משימה מיוחדת (מודגשת בדף הקמפיין)</label>
+        {rulesOn && <TaskRulesEditor c={dash.c} task={task} current={rule} repeatOnce={(task ?? t).repeat === 'once'} onSaved={() => onRulesSaved?.()} />}
       </div>
     </Modal>
   )
@@ -151,6 +160,7 @@ function Reports() {
   const [busy, setBusy] = useState(false)
   const [reject, setReject] = useState<string[] | null>(null)
   const [reason, setReason] = useState('')
+  const [photo, setPhoto] = useState<{ id: string; who: string } | null>(null) // ws-participant: private photo review
   const all = reports.data ?? []
   const rows = useMemo(() => all.filter((r) => (f === 'all' || r.status === f) && (!q || r.profileName.includes(q) || (c.tasks.find((t) => t.id === r.taskId)?.title ?? '').includes(q))), [all, f, q, c.tasks])
   const count = (s: string) => all.filter((r) => s === 'all' || r.status === s).length
@@ -201,7 +211,7 @@ function Reports() {
                     <td className="num">{r.points}</td>
                     <td className="rp__when">{ago(r.createdAt)}</td>
                     <td><Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>{r.reason && <small className="rp__why">{reasonText(r.reason)}</small>}</td>
-                    <td className="rp__act">{r.status === 'pending' && <>
+                    <td className="rp__act">{r.hasProof && <button className="ov__no" aria-label={`התמונה בדיווח של ${r.profileName}`} onClick={() => setPhoto({ id: r.id, who: r.profileName })}><Camera /></button>}{r.status === 'pending' && <>
                       <button className="ov__no" aria-label="דחייה" disabled={busy} onClick={() => setReject([r.id])}><X /></button>
                       <button className="ov__yes" aria-label="אישור" disabled={busy} onClick={() => decide([r.id], 'approved')}><Check /></button>
                     </>}</td>
@@ -212,6 +222,7 @@ function Reports() {
           </table>
         </div>
       )}
+      <ProofViewer c={c} reportId={photo?.id ?? null} who={photo?.who} onClose={() => setPhoto(null)} />
       <Modal open={!!reject} onClose={() => setReject(null)} title={reject && reject.length > 1 ? `לדחות ${reject.length} דיווחים?` : 'לדחות את הדיווח?'} sub="המשתתף יראה שהדיווח נדחה. סיבה קצרה עוזרת לו לתקן."
         foot={<><Btn variant="ghost" onClick={() => setReject(null)}>ביטול</Btn><Btn variant="danger" busy={busy} onClick={() => decide(reject!, 'rejected', reason.trim() || undefined)}>דחייה</Btn></>}>
         <Field label="סיבה (לא חובה)">{(id) => <input id={id} className="ui-input" value={reason} maxLength={80} onChange={(e) => setReason(e.target.value)} placeholder="למשל: דווח פעמיים" />}</Field>

@@ -11,6 +11,8 @@ import { routedModules } from './routedModules'
 import { routedBoxes } from './boxes' // ws-boxes
 import { routedOps } from './routedOps' // ws-ops
 import { opsAcceptedFrom } from './opsAccepted' // ws-ops
+// ---- ws-participant ----
+import { routedParticipantKit } from './routedParticipantKit'
 
 const DEMO_ID = 'demo'
 type Live = GiveMitzApi
@@ -113,6 +115,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     modules: routedModules(ready),
     boxes: routedBoxes(ready), // ws-boxes
     ops: routedOps(ready, opsAcceptedFrom()), // ws-ops
+    participantKit: routedParticipantKit(ready, { privateProof: !!cfg.accepted?.privateProof }), // ws-participant
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
       quote: async (cid) => (await pick(cid)).billing.quote(cid),

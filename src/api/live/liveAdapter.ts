@@ -25,6 +25,8 @@ import { createLiveBoxes } from './boxes' // ws-boxes
 import { createLiveGenerator } from './generator' // ---- ws-generator ----
 import { createLiveOps } from './ops' // ws-ops
 import { opsAcceptedFrom } from '../opsAccepted' // ws-ops
+// ---- ws-participant ----
+import { createLiveParticipantKit, liveProofCalls } from './participantKit'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -77,7 +79,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
     confirmExport: async () => false,
     // Only features accepted for THIS deployment open a runtime gate; everything else stays closed.
-    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop },
+    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop, /* ws-participant F1 */ proofMode: !!cfg.accepted?.privateProof },
   })
   const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
 
@@ -130,6 +132,15 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     campaign: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body ?? {})),
     account: (kind, action, body) => run(kind, async () => (await acct()).api.campaign(action, body ?? {})),
     accepted: opsAcceptedFrom(), uuid: () => crypto.randomUUID(),
+  })
+
+  // ---- ws-participant: advanced tasks (R59), standing, private photo review/policy ----
+  const participantKit = createLiveParticipantKit({
+    owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)),
+    transport: (body) => transport(body),
+    findProfile: (id, pid) => creds.findProfile(id, pid, local),
+    accepted: { missionRules: !!cfg.accepted?.missionRules, privateProof: !!cfg.accepted?.privateProof },
+    proof: liveProofCalls({ url: new URL('/functions/v1/campaign-proof', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl, token: async () => (await deps.session.read())?.accessToken ?? null }),
   })
 
   // One owner load per campaign at a time: parallel callers (dashboard + queue mapping) share it instead of re-reading.
@@ -204,6 +215,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     modules,
     boxes, // ws-boxes
     ops, // ws-ops
+    participantKit, // ws-participant
     capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null
@@ -466,6 +478,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           return {
             id: String(x.id), campaignId, taskId: one?.id ?? '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
             createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: one?.points ?? 0,
+            ...(x.has_proof === true ? { hasProof: true } : {}), // ws-participant: R3 queue flag (metadata only)
           }
         })
       }),
@@ -629,7 +642,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
       queue: (campaignId) => run('read', async () => {
         const r = await (await scopeFor(campaignId)).api.workspace('team-queue')
-        return (Array.isArray(r) ? r : []).map((q: Record<string, unknown>) => ({ id: String(q.id), task: String(q.mission_title ?? ''), alias: String(q.participant_alias ?? ''), groupId: typeof q.group_id === 'string' ? q.group_id : undefined, quantity: Number(q.quantity) || 1, at: String(q.created_at) }))
+        return (Array.isArray(r) ? r : []).map((q: Record<string, unknown>) => ({ id: String(q.id), task: String(q.mission_title ?? ''), alias: String(q.participant_alias ?? ''), groupId: typeof q.group_id === 'string' ? q.group_id : undefined, quantity: Number(q.quantity) || 1, at: String(q.created_at), ...(q.has_proof === true ? { hasProof: true } : {}) }))
       }),
     },
     control: {

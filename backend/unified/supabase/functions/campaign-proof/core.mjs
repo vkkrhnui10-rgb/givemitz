@@ -40,3 +40,7 @@ export async function signedRequest(cfg,method,key,body=new Uint8Array(),now=new
  const headers={host,'x-amz-content-sha256':hash,'x-amz-date':date,...(method==='PUT'?{'cache-control':'private, no-store','content-type':'image/png'}:{})};const names=Object.keys(headers).sort(),signed=names.join(';'),canonical=[method,path,'',names.map(k=>`${k}:${headers[k]}\n`).join(''),signed,hash].join('\n');
  const signing=await hmac(await hmac(await hmac(await hmac(enc.encode('AWS4'+cfg.secret),day),'auto'),'s3'),'aws4_request');const signature=hex(await hmac(signing,['AWS4-HMAC-SHA256',date,scope,await sha(canonical)].join('\n')));const {host:_,...send}=headers;return {url:`https://${host}${path}`,headers:{...send,authorization:`AWS4-HMAC-SHA256 Credential=${cfg.access}/${scope}, SignedHeaders=${signed}, Signature=${signature}`}};
 }
+// R59 retention sweep helpers. The key is a private scheduler secret (>=32 chars); compared in constant time.
+export const RETENTION_BATCH=25, RETENTION_ROUNDS=4;
+export function retentionKeyOk(given,secret){if(typeof secret!=='string'||secret.length<32||typeof given!=='string'||given.length!==secret.length)return false;let d=0;for(let i=0;i<secret.length;i++)d|=given.charCodeAt(i)^secret.charCodeAt(i);return d===0}
+export function retentionRow(r){if(!r||typeof r!=='object'||!uuid(r.id)||typeof r.key!=='string')return null;const m=/^proofs\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.png$/.exec(r.key);return m&&uuid(m[1])&&m[2]===String(r.id).toLowerCase()?{id:String(r.id).toLowerCase(),key:r.key}:null}

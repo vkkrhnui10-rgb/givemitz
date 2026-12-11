@@ -8,7 +8,9 @@
  * 'private-proof'). campaign-proof is not deployed on staging yet, so every current build keeps this OFF and no photo
  * control appears. The proof is private: nothing about it (path, hash, id, state) is ever shown publicly.
  */
-import { createPrivateProofClient, prepareProofImage } from 'gm/integration/private-proof-client.mjs'
+import { createPrivateProofClient } from 'gm/integration/private-proof-client.mjs'
+import { compressImage, PROOF_PNG, DEMO_JPEG, blobToDataUrl } from '../../lib/imageCompress'
+import { demoProofs } from '../demoParticipantKit'
 import { LIVE, type LiveConfig } from '../../config/live'
 import { ForbiddenError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 import { findProfile } from './credentials'
@@ -39,7 +41,8 @@ export function proofApiFor(c: { demo?: boolean } | null | undefined, deps: Proo
   if (!c || c.demo || !cfg || !proofAccepted(cfg)) return null
   const local = deps.local ?? localStorage
   const client = createPrivateProofClient({ supabaseUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, getAccessToken: async () => null, fetchImpl: deps.fetchImpl ?? fetch.bind(globalThis) })
-  const prepare = deps.prepareImpl ?? prepareProofImage
+  // ws-participant: our own canvas compression (≤1600px, ≤2 MP, PNG ≤2 MB, no EXIF/location), same limits as the server.
+  const prepare = deps.prepareImpl ?? ((f: Blob) => compressImage(f, PROOF_PNG))
   return {
     async prepare(file) {
       try { return await prepare(file) } catch (e) { throw proofError(e) }
@@ -56,7 +59,26 @@ export function proofApiFor(c: { demo?: boolean } | null | undefined, deps: Proo
   }
 }
 
+/**
+ * ws-participant: DEMO photo proof. The same steps as live (compress → upload with the report's own id → report), but the
+ * photo is a small JPEG kept in this browser only and shown to the demo organiser. Labelled demo by the page.
+ */
+export function demoProofApi(campaignId: string, deps: { prepareImpl?: (f: Blob) => Promise<Blob> } = {}): ProofApi {
+  const prepare = deps.prepareImpl ?? ((f: Blob) => compressImage(f, DEMO_JPEG))
+  return {
+    async prepare(file) { try { return await prepare(file) } catch (e) { throw proofError(e) } },
+    async upload({ requestId, image }) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new UncertainError('OFFLINE')
+      demoProofs.put(campaignId, requestId, await blobToDataUrl(image))
+    },
+  }
+}
+
+/** ws-participant: the photo API for a campaign (demo store for the demo, live only where accepted). */
+export const proofFor = (c: { id: string; demo?: boolean } | null | undefined, deps: ProofDeps = {}): ProofApi | null => (c?.demo ? demoProofApi(c.id, { prepareImpl: deps.prepareImpl }) : proofApiFor(c, deps))
+
 function proofError(e: unknown): Error {
+  if (e instanceof UncertainError || e instanceof RejectedError || e instanceof ForbiddenError || e instanceof UnavailableError) return e
   const m = (e as Error)?.message ?? ''
   if (m === 'INVALID_IMAGE') return new RejectedError('INVALID_IMAGE')
   if (m === 'REQUEST_TOO_LARGE') return new RejectedError('IMAGE_TOO_LARGE')
@@ -77,6 +99,7 @@ export function proofErrorText(e: unknown): string {
   }
   if (e instanceof ForbiddenError) return 'הפרופיל במכשיר הזה לא מחובר לקמפיין. נסו להיכנס מחדש.'
   if (e instanceof UnavailableError) return 'שליחת תמונות עוד לא פתוחה בשרת הזה.'
+  if (e instanceof UncertainError && e.code === 'OFFLINE') return 'אין חיבור לאינטרנט. שום דבר לא נשלח, והתמונה נשארת כאן. ננסה שוב לבד כשהחיבור יחזור.'
   if (e instanceof UncertainError) return 'לא בטוח שהתמונה הגיעה. אפשר לנסות שוב, באותה תמונה, בלי לשלוח פעמיים.'
   return 'לא הצלחנו לשלוח את התמונה. נסו שוב.'
 }

@@ -5,6 +5,8 @@ import {participantBoxRoute,adminBoxRoute} from '../_shared/surprise-boxes.mjs';
 // ---- ws-generator (R57) ----
 import {generatorAction} from '../_shared/campaign-generator.mjs';
 import {handleOpsAction} from '../_shared/ops-routes.mjs';
+// ---- ws-participant (R59) ----
+import {missionRulesInput,participantMissions,adminMissionRules,savedMissionRules} from '../_shared/mission-rules.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -509,6 +511,14 @@ Deno.serve(async req=>{
       return respond({submission_id:data.submission_id,correct:data.correct,status:data.status,points:data.points,replayed:data.replayed},200,origin);
     }
     if(typeof b.action==='string'&&b.action.startsWith('participant-box')){ const boxes=await participantBoxRoute(b,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
+    // ---- ws-participant (R59): own progress on multi-step / unlocked-by / group / shared tasks (credential only) ----
+    if(b.action==='participant-missions'){
+      const run=uuid(b.run_id),profile=uuid(b.profile_id),token=typeof b.device_token==='string'?b.device_token:'';
+      if(!run||!profile||!/^[0-9a-f]{64}$/i.test(token))return respond({error:'Invalid profile credential'},400,origin);
+      const {data,error}=await api.rpc('gm_r59_participant_missions',{p_run:run,p_profile:profile,p_credential_hash:await tokenHash(token)});
+      if(error){if((error as {code?:string}).code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
+      return respond({missions:participantMissions(data)},200,origin);
+    }
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
     if(typeof b.action==='string'&&b.action.startsWith('admin-box')){ const boxes=await adminBoxRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
@@ -673,6 +683,17 @@ Deno.serve(async req=>{
       if(error){const code=(error as {code?:string}).code;if(code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
       if(!data||data.mission_id!==mission.toLowerCase()||!Number.isSafeInteger(data.version)||typeof data.changed!=='boolean')throw new Error('Invalid flash acknowledgment');
       return respond({mission_id:data.mission_id,version:data.version,scheduled_from:data.scheduled_from??null,available_until:data.available_until??null,changed:data.changed},200,origin);
+    }
+    if(b.action==='admin-mission-rules'){
+      // ---- ws-participant (R59): owner reads all rules (+progress) or saves one mission's rules (optimistic version) ----
+      const campaign=uuid(b.campaign_id),op=b.op,mission=op==='save'?uuid(b.mission_id):null,version=b.expected_version;
+      const rules=op==='save'?missionRulesInput(b.rules):null;
+      if(!campaign||!['read','save'].includes(op as string)||(op==='save'&&(!mission||!rules||!Number.isSafeInteger(version as number)||(version as number)<0||(version as number)>2147483646)))
+        return respond({error:'Invalid mission rules'},400,origin);
+      const {data,error}=op==='read'?await api.rpc('gm_r59_admin_mission_rules',{p_owner:user.id,p_campaign:campaign})
+        :await api.rpc('gm_r59_save_mission_rules',{p_owner:user.id,p_campaign:campaign,p_mission:mission,p_version:version,p_rules:rules});
+      if(error){if((error as {code?:string}).code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
+      return respond(op==='read'?{mission_rules:adminMissionRules(data)}:{mission_rule:savedMissionRules(data,mission!)},200,origin);
     }
     if(b.action==='admin-quiz'){
       // R54: quiz answer key (owner only). The key is returned only here, to the owner.

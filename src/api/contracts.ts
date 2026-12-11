@@ -5,6 +5,7 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import type { ModulesApi } from './modules'
+import type { ParticipantKitApi } from './participantKit'
 import type { FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions, StudioDoc, StudioFont, StudioHistoryApi } from '../domain/studio'
 
 export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
@@ -136,6 +137,9 @@ export interface GiveMitzApi {
   modules?: ModulesApi
   // ---- ws-ops ---- R58 analytics, automations, organization view and transfer (src/api/ops.ts). Absent = not connected.
   ops?: import('./ops').OpsApi
+  // ---- ws-participant ----
+  /** advanced tasks (R59), standing, private photo review/policy. Demo campaigns use participantKitFor(). */
+  participantKit?: ParticipantKitApi
   billing: {
     /** Hosted checkout. Never collects card data in this UI. */
     checkout(campaignId: string, plan: PlanId, opts?: CheckoutOptions): Promise<CheckoutResult>
@@ -208,7 +212,7 @@ export interface StaffRow { userId: string; role: StaffRole; groupId?: string; p
 export interface DecideResult { done: string[]; retry: string[]; skipped: string[] }
 export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
 export interface StaffOverview extends StaffCampaign { status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
-export interface StaffQueueRow { id: string; task: string; alias: string; groupId?: string; quantity: number; at: string }
+export interface StaffQueueRow { id: string; task: string; alias: string; groupId?: string; quantity: number; at: string; /** ws-participant: R3 queue flag (metadata only) */ hasProof?: boolean }
 export interface ControlOverview { campaigns: number; active: number; organizations: number; verifiedAgorot: number; pendingReports: number }
 export interface ControlHealth { snapshotDue: number; snapshotFailures: number; paymentPending: number; verifiedUnapplied: number; suspendedAccounts: number; grants: number }
 export interface ControlAccount { id: string; ownerId: string; name: string; createdAt: string; suspended: boolean }
