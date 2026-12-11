@@ -9,7 +9,7 @@
 .gn__tab[aria-selected='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
 .gn__tab:focus-visible, .gn-chip:focus-visible, .gn-chips button:focus-visible, .gn-link:focus-visible, .gn-lib__card:focus-visible, .gn-icon:focus-visible, .gn-copy:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 .gn-card, .gn-result { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg, 20px); padding: var(--card-pad, 20px); display: grid; gap: 14px; }
-.gn-result h2, .gn-card h2 { margin: 0; font-size: 22px; color: var(--ink); }
+.gn-result h2, .gn-card h2, .gn-done h1 { margin: 0; font-size: 22px; color: var(--ink); }
 .gn-result h2:focus { outline: none; }
 .gn__lbl { font-weight: var(--fw-ui, 600); font-size: 16px; }
 .gn__prompt, .gn-form input, .gn-form select, .gn-form textarea, .gn-row > input, .gn-list input, .gn-list select, .gn-task-ed input, .gn-task-ed select, .gn-follow input {

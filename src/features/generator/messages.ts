@@ -98,7 +98,8 @@ export function buildCertificate(bp: Blueprint): Certificate {
 /** Fill a certificate for one participant or group. Points appear only when the manager asks for them. */
 export function fillCertificate(c: Certificate, v: { name?: string; group?: string; points?: number; showPoints?: boolean }, forGroup = false): string {
   const pts = v.showPoints && typeof v.points === 'number' ? `${v.points.toLocaleString('he-IL')} נקודות` : ''
-  const body = (forGroup ? c.groupBody : c.body)
+  const tpl = forGroup ? c.groupBody : c.body
+  const body = (pts && !tpl.includes('{points}') ? `${tpl}\n{points}` : tpl)
     .replaceAll('{name}', v.name ?? '')
     .replaceAll('{group}', forGroup ? (v.group ?? '') : v.group ? ` (${v.group})` : '')
     .replaceAll('{points}', pts)

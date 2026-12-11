@@ -78,6 +78,16 @@ export function reasonText(reason?: string): string | undefined {
   return /^[A-Z][A-Z0-9_]+$/.test(reason) ? errorText(new RejectedError(reason)) : reason
 }
 
+// ---- ws-generator (R57 plan / templates / duplication) ----
+Object.assign(REJECTED, {
+  FORBIDDEN: 'אין הרשאה לפעולה הזאת. רק בעלי הקמפיין יכולים.',
+  MODULE_LOCKED: 'האפשרות הזאת עוד לא זמינה בשרת הזה.',
+  TEMPLATE_LIMIT: 'אפשר לשמור עד 50 תבניות. מחקו תבנית ישנה ונסו שוב.',
+  CAMPAIGN_CANNOT_BE_TEMPLATE: 'אי אפשר לשמור את הקמפיין כתבנית: יש בו טקסט עם קישור או כתובת מייל. ערכו ונסו שוב.',
+  INVALID_START: 'תאריך ההתחלה צריך להיות מהיום והלאה.',
+  INVALID_ACK: 'התשובה מהשרת לא הייתה תקינה. רעננו את הדף ובדקו אם הפעולה נשמרה.',
+})
+
 export function errorText(e: unknown): string {
   if (e instanceof UncertainError) return 'לא בטוח שהפעולה נקלטה. בדקו את החיבור ונסו שוב. זה בטוח: היא לא תיספר פעמיים.'
   if (e instanceof NetworkError) return 'אין חיבור לשרת כרגע. נסו שוב בעוד רגע.'

@@ -57,7 +57,7 @@ export function DuplicatePage({ id }: { id: string }) {
     <div className="gn"><AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="gn__main container">
         <section className="gn-result gn-done" aria-labelledby="dp-done">
-          <h2 id="dp-done">{done.replayed ? 'העותק כבר נוצר' : 'העותק מוכן כטיוטה'}</h2>
+          <h1 id="dp-done">{done.replayed ? 'העותק כבר נוצר' : 'העותק מוכן כטיוטה'}</h1>
           <p>נוצר קמפיין חדש, בלי משתתפים, דיווחים, נקודות, צוות או חבילה. ההפעלה בדשבורד.</p>
           {done.skipped.length > 0 && <ul className="gn-steps">{done.skipped.map((s, k) => <li key={k} className="is-skipped"><span aria-hidden="true">–</span> {s.item ? `${s.item}: ` : ''}{reasonText(s.reason)}</li>)}</ul>}
           <div className="gn-acts">

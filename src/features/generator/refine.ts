@@ -103,13 +103,13 @@ const RULES: Rule[] = [
     return d && d !== b.startDate ? { b: { ...b, startDate: d }, change: `תאריך ההתחלה: ${d.split('-').reverse().join('.')}.` } : null
   } },
   { id: 'duration', test: /(ימים|יומיים|שבועיים|חודש|לשבוע|במשך|משך|להאריך|לקצר)/, run: (b, t) => {
-    if (/(תאריך|תזיז|תדחה|תקדים).{0,14}שבוע/.test(t) || /הודעות? (לכל|בכל) יום/.test(t)) return null
+    if (/(תאריך|תזיז|תדחה|תקדים).{0,14}שבוע/.test(t) || /הודע(ה|ות) (לכל|בכל|כל) יום/.test(t)) return null
     const d = parseDays(t)
     if (!d || d === b.days) return null
     const days = Math.max(1, Math.min(30, d))
     return { b: { ...b, days, tasks: b.tasks.map((x) => (x.dayOffset !== undefined && x.dayOffset >= days ? { ...x, dayOffset: days - 1 } : x)), doubleHours: b.doubleHours.filter((h) => h.day < days), levels: b.levels.length ? makeLevels(b.levels.length, b.tasks, days, levelSetFor(b.occasion, b.audience, [])) : [] }, change: `משך הקמפיין: ${days === 7 ? 'שבוע' : days === 1 ? 'יום אחד' : `${days} ימים`}.` }
   } },
-  { id: 'messages-daily', test: /הודעות? (לכל|בכל) יום|הודעה יומית|הודעות יומיות/, run: (b) => ({ b, change: `חבילת וואטסאפ: הודעה לכל אחד מ-${Math.min(b.days, 31)} הימים, ועוד פתיחה, תזכורת וסיום.` }) },
+  { id: 'messages-daily', test: /הודע(ה|ות) (לכל|בכל|כל) יום|הודעה יומית|הודעות יומיות/, run: (b) => ({ b, change: `חבילת וואטסאפ: הודעה לכל אחד מ-${Math.min(b.days, 31)} הימים, ועוד פתיחה, תזכורת וסיום.` }) },
   { id: 'quiz', test: new RegExp(`${ADD}.{0,8}חידון`), run: (b) => {
     const q = QUIZZES[b.occasion as keyof typeof QUIZZES] ?? QUIZZES.torah!
     const x = addTask(b, { kind: 'quiz', title: `חידון: ${q.question}`, points: 30, repeat: 'once', approval: 'manual', quiz: { ...q, options: [...q.options] } })

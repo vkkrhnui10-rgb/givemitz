@@ -52,6 +52,14 @@ const GROUP_WORDS: { word: string; plural: string[]; org?: OrgKind }[] = [
   { word: 'שכבה', plural: ['שכבות'], org: 'school' },
 ]
 
+const FEM = ['כיתה', 'קבוצה', 'פלוגה', 'משפחה', 'חברותא', 'שכבה']
+function prizeTitle(t: string, word: string | null): string {
+  const m = /ל(שבט|כיתה|קבוצה|צוות|פלוגה|משפחה|שכבה)\s+ה?מנצח/.exec(t)
+  const w = m?.[1] ?? word
+  if (!w) return /מנצח|זוכה/.test(t) ? 'פרס למנצחים' : 'פרס'
+  return `פרס ל${w} ${FEM.includes(w) ? 'המנצחת' : 'המנצח'}`
+}
+
 export function detectOccasion(t: string): Occasion {
   for (const [o, re] of OCCASION_RULES) if (has(t, re)) return o
   return 'none'
@@ -96,7 +104,8 @@ export function analyze(prompt: string, today: string): Intent {
   const topics: Topic[] = []
   for (const [topic, re] of TOPIC_RULES) if (has(t, re)) topics.push(topic)
   // "מעשים טובים" also matches chesed words; keep the order the manager used where both appear
-  const gw = GROUP_WORDS.find((g) => g.plural.some((p) => has(t, W(p))) || has(t, W(g.word)))
+  // Only a plural ("שבטים", "6 כיתות") makes a group structure; "חברה מהכיתה" is not a competition between classes.
+  const gw = GROUP_WORDS.find((g) => g.plural.some((p) => has(t, W(p))))
   const groupWord = gw?.word ?? null
   let groupCount = gw ? (countBefore(t, gw.plural) ?? countAfter(t, gw.plural)) : null
   const genericCount = countBefore(t, ['קבוצות', 'צוותים'])
@@ -110,7 +119,9 @@ export function analyze(prompt: string, today: string): Intent {
   }
   const audience = detectAudience(t)
   const orgKind = detectOrg(t) ?? gw?.org ?? null
-  const competition = detectCompetition(t, !!groupWord)
+  const quietOcc = occasion === 'memorial' || occasion === 'sick' || occasion === 'emergency'
+  // In a memorial / prayer-for-the-sick / emergency campaign, groups mean "who is taking part", not a race: no competition unless asked.
+  const competition = quietOcc && !/(תחרות|מתחרים|להתחרות|מנצח)/.test(t) ? (/(אישי|טבלת מובילים)/.test(t) ? 'personal' : 'none') : detectCompetition(t, !!groupWord)
   let days = parseDays(t)
   let startDate = parseStart(t, today)
   if (occasion !== 'none' && /(כל ה?חג|כל ימי|לאורך החג|לחג כולו)/.test(t) && !days) {
@@ -122,12 +133,12 @@ export function analyze(prompt: string, today: string): Intent {
     boxes: /(תיבות|תיבה|קופסאות|קופסת) הפתעה|תיבות הפתעה|תיבת הפתעה/.test(t) ? (/כל דרגה שנייה|בכל דרגה שניה/.test(t) ? 'every-2' : /בכל דרגה/.test(t) ? 'every' : 'some') : null,
     dailyTasks: /(משימות? יומיות?|משימה יומית|אתגר יומי|אתגרים יומיים|כל יום משימה|משימה בכל יום|משימה לכל יום)/.test(t),
     dailySurprise: /(הפתעה בכל יום|הפתעה כל יום|הפתעה יומית|הפתעות יומיות)/.test(t),
-    prize: /פרס|פרסים|זוכה|מנצח/.test(t) ? (/(לשבט|לכיתה|לקבוצה)\s+ה?מנצח/.test(t) ? `פרס ל${gw?.word ?? 'קבוצה'} המנצח${gw?.word === 'כיתה' || gw?.word === 'קבוצה' || gw?.word === 'פלוגה' || gw?.word === 'שכבה' || gw?.word === 'משפחה' ? 'ת' : ''}` : 'פרס') : null,
+    prize: /פרס|פרסים|זוכה|מנצח/.test(t) ? prizeTitle(t, gw?.word ?? null) : null,
     flyers: /(פלייר|פליירים|פלאייר|מודעה|מודעות|כרזה|כרזות|עיצוב)/.test(t),
     quiz: /(חידון|חידונים|חידות|שאלון)/.test(t),
     flash: /(משימת בזק|משימות בזק|בזק|ספרינט)/.test(t),
     doubleHour: /(שעת כפל|שעות כפל|כפל נקודות|ניקוד כפול|דאבל)/.test(t),
-    messagesDaily: /(הודעות? (לכל|בכל) יום|הודעה יומית|הודעות יומיות|וואטסאפ|ווטסאפ|whatsapp)/i.test(t),
+    messagesDaily: /(הודע(?:ה|ות) (?:לכל|בכל|כל) יום|הודעה יומית|הודעות יומיות|וואטסאפ|ווטסאפ|whatsapp)/i.test(t),
     certificate: /(תעודה|תעודות|תעודת)/.test(t),
     personalGoal: /(יעד אישי|מטרה אישית)/.test(t) ? true : null,
   }

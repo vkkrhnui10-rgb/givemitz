@@ -96,8 +96,8 @@ export function parseStart(text: string, today: string): string | null {
       if (check.getMonth() === mo - 1) return day
     }
   }
-  if (/(^|\s)(מחר|ממחר)(\s|$)/.test(t)) return addDays(today, 1)
-  if (/(^|\s)(היום|מהיום|עכשיו|מעכשיו|כבר עכשיו)(\s|$)/.test(t)) return today
+  if (/(^|[^א-ת])(מחר|ממחר)(?![א-ת])/.test(t)) return addDays(today, 1)
+  if (/(^|[^א-ת])(היום|מהיום|עכשיו|מעכשיו)(?![א-ת])/.test(t)) return today
   const after = /בעוד\s+(\S+)\s+(ימים|יום)/.exec(t)
   if (after) { const n = toNumber(after[1]); if (n) return addDays(today, n) }
   if (/בעוד שבוע|בשבוע הבא|משבוע הבא/.test(t)) {

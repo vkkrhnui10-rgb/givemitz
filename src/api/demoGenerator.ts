@@ -6,7 +6,7 @@
  */
 import type { Campaign, Task } from '../domain/app'
 import type { GiveMitzApi } from './contracts'
-import { RejectedError } from './contracts'
+import { ForbiddenError, RejectedError } from './contracts'
 import type { CampaignPlan, ComponentId, DuplicateOptions, DuplicatePreview, DuplicateResult, GeneratorApi, TemplateMeta } from './generator'
 
 const KEY = 'givemitz:demo-generator:v1'
@@ -22,7 +22,7 @@ const has = (c: Campaign) => ({
 })
 
 export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
-  const owned = async (id: string) => { const c = await getApi().campaigns.get(id); if (!c) throw new RejectedError('FORBIDDEN'); return c }
+  const owned = async (id: string) => { const c = await getApi().campaigns.get(id); if (!c) throw new ForbiddenError(); return c }
   const api: GeneratorApi = {
     mode: 'demo',
     capabilities: async () => ({ plan: true, templates: true, duplicate: true, ai: false, templateLimit: 50 }),
@@ -36,7 +36,7 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
       return { version: version + 1, doubleHours: plan.double_hours?.length ? 'applied' : 'none' }
     },
     async listTemplates() { return read().templates.map(({ blueprint: _b, ...m }) => m).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) },
-    async getTemplate(id) { const t = read().templates.find((x) => x.id === id); if (!t) throw new RejectedError('FORBIDDEN'); return t },
+    async getTemplate(id) { const t = read().templates.find((x) => x.id === id); if (!t) throw new ForbiddenError(); return t },
     async saveTemplate(v) {
       const s = read(); const i = s.templates.findIndex((x) => x.id === v.id)
       const json = JSON.stringify(v.blueprint ?? null)
@@ -44,7 +44,7 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
       const now = new Date().toISOString(), tasks = Array.isArray((v.blueprint as { tasks?: unknown[] })?.tasks) ? (v.blueprint as { tasks: unknown[] }).tasks.length : 0
       if (v.version === 0) {
         if (i >= 0) throw new RejectedError('VERSION_CONFLICT')
-        if (s.templates.length >= 50) throw new RejectedError('LIMIT')
+        if (s.templates.length >= 50) throw new RejectedError('TEMPLATE_LIMIT')
         s.templates.push({ id: v.id, name: v.name.trim(), description: v.description.trim(), version: 1, updatedAt: now, tasks, sourceKind: 'generator', blueprint: v.blueprint }); write(s); return { id: v.id, version: 1 }
       }
       if (i < 0 || s.templates[i].version !== v.version) throw new RejectedError('VERSION_CONFLICT')
