@@ -299,6 +299,10 @@
     {
       "path": "unified/supabase/candidates/r54_game_modules_candidate.sql",
       "sha256": "9fa3e4e1ce5fbae61d2d94a73f2cab57dea195f7f1908399739a6160a9be4c48"
+    },
+    {
+      "path": "unified/supabase/candidates/r55_scale_locks_indexes_candidate.sql",
+      "sha256": "d7de9d2ab966806cf8e6d5a407818f340a0794711286dc8e08b06200f7ffec88"
     }
   ],
   "operator_review_only": [
