@@ -2,7 +2,7 @@
 .bx-demo { display: inline-block; font-size: var(--fs-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); background: var(--sun-soft); color: var(--sun-ink); vertical-align: middle; }
 
 /* ---------- opener overlay ---------- */
-.bx-op { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+.bx-op { position: fixed; inset: 0; z-index: 220; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
   background: radial-gradient(120% 90% at 50% 35%, #2b1d4a 0%, #120b22 60%, #07050d 100%); color: #fff; animation: bx-in .35s var(--ease-out, ease-out) both; }
 .bx-op--treasure { background: radial-gradient(120% 90% at 50% 35%, #3a240f 0%, #160d05 60%, #070402 100%); }
 .bx-op--gold { background: radial-gradient(120% 90% at 50% 35%, #3a300b 0%, #151103 60%, #070601 100%); }

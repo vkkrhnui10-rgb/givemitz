@@ -76,16 +76,19 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
+    const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     setTimeout(() => (openBtn.current ?? doneBtn.current ?? closeBtn.current)?.focus(), 40)
     const hint = setTimeout(() => { const s = stage(); if (s && phaseRef.current === 'ready') s.hint = true }, BOX_MOTION.hintAfter)
     return () => {
       alive.current = false; clearTimeout(hint); if (hold.current) clearInterval(hold.current); sfx.riserStop()
-      document.body.style.overflow = ''; prev?.focus?.()
+      document.body.style.overflow = prevOverflow; prev?.focus?.()
     }
   }, [])
   useEffect(() => {
+    // capture phase: the opener is the top dialog (it may open from inside the personal-area modal), so Escape and Tab are ours
     const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Tab') e.stopPropagation()
       if (e.key === 'Escape') { e.preventDefault(); onClose() }
       if (e.key === 'Tab' && dialog.current) {
         const f = dialog.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')
@@ -94,8 +97,8 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
       }
     }
-    document.addEventListener('keydown', k)
-    return () => document.removeEventListener('keydown', k)
+    document.addEventListener('keydown', k, true)
+    return () => document.removeEventListener('keydown', k, true)
   }, [onClose])
 
   /** A wait that a tap ("hurry") or skip ends early. */

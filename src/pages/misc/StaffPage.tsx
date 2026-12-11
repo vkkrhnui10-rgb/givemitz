@@ -15,6 +15,8 @@ import './misc.css'
 // ---- ws-participant: a guide sees the private photo of a report in their own group (server-scoped) ----
 import { Camera } from 'lucide-react'
 import { ProofViewer } from '../../features/participant/OwnerCards'
+// ---- ws-glue: boxes for staff with 'review' (grant inside their group, hand over prizes) ----
+import { StaffBoxes } from '../../features/glue/StaffBoxes'
 
 export function StaffPage({ id }: { id: string }) {
   const toast = useToast()
@@ -76,6 +78,7 @@ export function StaffPage({ id }: { id: string }) {
               </ul>
             )}
         </section>
+        {o && canReview && <StaffBoxes campaignId={id} demo={api.mode === 'demo'} />}{/* ws-glue */}
       </main>
       <ProofViewer c={{ id, demo: false }} reportId={photo?.id ?? null} who={photo?.alias} onClose={() => setPhoto(null)} />
     </div>

@@ -5,6 +5,8 @@
  * The same rules as the server: one aggregate over ALL reports (no sample), Asia/Jerusalem days and hours,
  * bonuses through the demo adapter's own correction path, double hour through its own R49 stand-in, drafts only.
  */
+import { demoBoxes } from './demoBoxes' // ws-glue
+import { demoBoxStats } from '../features/glue/boxStatsData' // ws-glue
 import type { Campaign, Report } from '../domain/app'
 import type { ParticipantRow } from './contracts'
 import { RejectedError } from './contracts'
@@ -176,7 +178,11 @@ async function act(s: Store, c: Campaign, ru: Rule, it: Item): Promise<{ status:
   if (c.state !== 'active') return { status: 'skipped', code: 'CAMPAIGN_NOT_ACTIVE' }
   switch (ru.action) {
     case 'grant_bonus': if (!it.subject) return { status: 'skipped', code: 'NOT_ALLOWED' }; await demoAdapter.profiles.adjust(c.id, it.subject, Number(ru.actionParams.points), `אוטומציה: ${ru.name}`); return { status: 'done', code: 'BONUS_GRANTED' }
-    case 'grant_box': return { status: 'skipped', code: 'BOX_MODULE_ABSENT' }
+    case 'grant_box': { // ws-glue: the demo boxes store, same rules as R56 (manual grant, fixed content)
+      if (!it.subject) return { status: 'skipped', code: 'NOT_ALLOWED' }
+      if (!ru.actionParams.box_id) return { status: 'skipped', code: 'BOX_NOT_SET' }
+      try { await demoBoxes.grant(c.id, String(ru.actionParams.box_id), it.subject); return { status: 'done', code: 'BOX_GRANTED' } } catch { return { status: 'skipped', code: 'BOX_UNAVAILABLE' } }
+    }
     case 'double_hour': try { await demoAdapter.campaigns.doubleHour(c.id, 'start'); return { status: 'done', code: 'DOUBLE_HOUR_STARTED' } } catch { return { status: 'skipped', code: 'CONFLICT' } }
     case 'open_challenge': return { status: 'done', code: 'CHALLENGE_OPENED' }
     case 'open_task': { const t = c.tasks.find((x) => x.id === ru.actionParams.mission_id); if (!t) return { status: 'skipped', code: 'TASK_MISSING' }; if (t.active) return { status: 'done', code: 'ALREADY_OPEN' }; await demoAdapter.campaigns.update(c.id, { tasks: c.tasks.map((x) => x.id === t.id ? { ...x, active: true } : x) }); return { status: 'done', code: 'TASK_OPENED' } }
@@ -225,7 +231,13 @@ async function tick(cid: string, via: RunRow['via']): Promise<{ processed: numbe
   return { processed, done }
 }
 
-async function analyticsOf(cid: string, days?: number) { const { c, reports, people } = await dataOf(cid); return computeAnalytics(c, reports, people, { days, demo: true }) }
+async function analyticsOf(cid: string, days?: number) {
+  const { c, reports, people } = await dataOf(cid)
+  const a = computeAnalytics(c, reports, people, { days, demo: true })
+  // ws-glue: the boxes counters, as R61 fills R58's extension point on the server
+  try { a.extensions = { ...a.extensions, boxes: await demoBoxStats(cid) } } catch { /* no boxes store: nothing to show */ }
+  return a
+}
 
 export const demoOps: OpsApi = {
   mode: 'demo',
@@ -234,7 +246,7 @@ export const demoOps: OpsApi = {
   automations: {
     async read(cid): Promise<Automations> {
       const s = load(), c = await demoAdapter.campaigns.get(cid)
-      return { demo: true, role: 'owner', timezone: TZ, rules: s.rules[cid] ?? [], upcoming: (s.queue[cid] ?? []).filter((x) => x.status === 'due').sort((a, b) => a.dueAt.localeCompare(b.dueAt)).map((x) => ({ ruleId: x.ruleId, key: x.key, kind: x.kind, dueAt: x.dueAt })), runs: s.runs[cid] ?? [], drafts: s.drafts[cid] ?? [], doubleHour: { used: 0, max: 5 }, caps: { grantBox: false, ownerActions: true, levels: c?.levels?.length ?? 0, goal: !!c?.goal, groups: !!c?.groups.length }, schedulerAt: null }
+      return { demo: true, role: 'owner', timezone: TZ, rules: s.rules[cid] ?? [], upcoming: (s.queue[cid] ?? []).filter((x) => x.status === 'due').sort((a, b) => a.dueAt.localeCompare(b.dueAt)).map((x) => ({ ruleId: x.ruleId, key: x.key, kind: x.kind, dueAt: x.dueAt })), runs: s.runs[cid] ?? [], drafts: s.drafts[cid] ?? [], doubleHour: { used: 0, max: 5 }, caps: { grantBox: true, ownerActions: true, levels: c?.levels?.length ?? 0, goal: !!c?.goal, groups: !!c?.groups.length }, schedulerAt: null }
     },
     async save(cid, op, input) {
       const s = load(), c = await demoAdapter.campaigns.get(cid)

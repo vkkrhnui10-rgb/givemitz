@@ -15,6 +15,7 @@ import { errorText } from '../../lib/errors'
 import type { Blueprint } from './types'
 import { addDays } from './hebrew'
 import { OCCASIONS } from './catalog'
+import { applyPlanBoxes } from '../glue/planBoxes' // ws-glue
 
 export interface ApplyStep { id: string; label: string; status: 'done' | 'skipped' | 'failed'; note?: string }
 export interface ApplyResult { campaign: Campaign; steps: ApplyStep[] }
@@ -112,12 +113,20 @@ export async function saveAsDraft(bp: Blueprint, today: string): Promise<ApplyRe
     })
   }
 
+  // 3b) ws-glue: planned boxes become real boxes when the campaign has the boxes capability (fixed content, one per level).
+  let boxPlan = bp.boxes
+  if (bp.boxes?.items.length) await step('boxes', `${bp.boxes.items.length} תיבות הפתעה בדרגות`, async () => {
+    const r = await applyPlanBoxes(fresh, bp.boxes!, bp.occasion, skip)
+    if (r.ids.length) boxPlan = { ...bp.boxes!, applied: true, boxIds: r.ids }
+    return r.note
+  })
+
   // 4) R57 plan: boxes plan, message pack, flyer briefs, certificate, daily plan, planned double hours.
   const gen = generatorApi()
   await step('plan', 'הודעות, פליירים, תעודה ותוכנית יומית', async () => {
     const caps57 = gen ? await gen.capabilities() : null
     if (!gen || !caps57?.plan) throw skip('שמירת התוכנית לא זמינה בשרת הזה. הטקסטים נשארים בעמוד הזה להעתקה.')
-    const r = await gen.savePlan(campaign.id, fitPlan(planOf(bp, today)), 0)
+    const r = await gen.savePlan(campaign.id, fitPlan(planOf({ ...bp, boxes: boxPlan }, today)), 0)
     return r.doubleHours === 'applied' ? 'שעות הכפל נקבעו מראש' : r.doubleHours === 'frozen' ? 'שעות הכפל לא נקבעו (הקמפיין כבר רץ)' : undefined
   })
 

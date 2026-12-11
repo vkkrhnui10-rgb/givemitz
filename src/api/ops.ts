@@ -122,6 +122,7 @@ export function ruleInputError(r: RuleInput, now = Date.now()): string | null {
   if (r.action === 'show_banner' || r.action === 'publish_message') { if (!plain(String(ap.text ?? ''), 220)) return 'כתבו הודעה קצרה (עד 220 תווים), בלי קישורים ובלי < >.'; if (r.action === 'show_banner') { const h = Number(ap.hours ?? 24); if (!(h >= 1 && h <= 72)) return 'באנר מוצג בין שעה ל-72 שעות.' } }
   if (r.action === 'grant_bonus') { const p = Number(ap.points); if (!Number.isInteger(p) || p < 1 || p > 500) return 'בונוס בין 1 ל-500 נקודות.' }
   if (r.action === 'open_task' && !ap.mission_id) return 'בחרו איזו משימה לפתוח.'
+  if (r.action === 'grant_box' && !ap.box_id) return 'בחרו איזו קופסה לתת.' // ws-glue: R58 gives the box through R56
   if (r.action === 'prepare_whatsapp') { const t = String(ap.template ?? ''); if ([...t].length > 600 || /[<>]/.test(t) || /(https?:\/\/|www\.)/i.test(t)) return 'נוסח עד 600 תווים, בלי קישורים (הקישור לקמפיין נכנס לבד במקום {קישור}).' }
   if (r.action === 'prepare_certificates') { const n = Number(ap.top ?? 10); if (!(n >= 1 && n <= 50)) return 'בין 1 ל-50 מצטיינים.' }
   return null

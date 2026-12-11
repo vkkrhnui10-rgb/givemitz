@@ -7,7 +7,7 @@ import type { ComponentType } from 'react'
 import type { Campaign } from '../../domain/app'
 
 export type SlotName = 'pending-boxes'
-export interface SlotProps { campaign: Campaign; profileId: string }
+export interface SlotProps { campaign: Campaign; profileId: string; /** ws-glue: approved points (refresh hint) and "report this task" */ points?: number; onMission?: (taskId: string) => void }
 const slots = new Map<SlotName, ComponentType<SlotProps>>()
 export function registerParticipantSlot(name: SlotName, C: ComponentType<SlotProps>) { slots.set(name, C) }
 export function ParticipantSlot({ name, ...p }: SlotProps & { name: SlotName }) {

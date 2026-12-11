@@ -30,7 +30,7 @@ import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
-import { MyBoxesSlot } from '../../features/boxes' // ws-boxes
+import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
 const SWITCH_BLOCKED = 'יש דיווח של הפרופיל הנוכחי שעוד לא ברור אם נקלט. נסו שוב כשיש חיבור, ואז אפשר להחליף פרופיל.'
@@ -393,6 +393,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const [area, setArea] = useState(false)
   // ws-participant: advanced tasks (R59) state for the active profile, from the server; in-app notes as toasts
   const rules = useMissionRules(c, me.active?.id)
+  // ws-glue: boxes of the active profile (one read): the teaser, and bonus tasks a box unlocked (hidden from the public list)
+  const boxes = useParticipantBoxes(c, me.active?.id, me.approved)
+  const taskById = (id: string) => c.tasks.find((t) => t.id === id) ?? boxes?.bonus.find((t) => t.id === id)
   const titleOf = (id: string) => c.tasks.find((t) => t.id === id)?.title ?? ''
   useEffect(() => onNote((n) => { if (n.toast) toast(n.text) }), [toast])
   const ends = useEndsIn(c.entitlement.expiresAt)
@@ -447,14 +450,15 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     if (!live) return
     setQuick(false)
     if (!me.active) { setPendingTask(taskId); setSheet(me.profiles.length ? 'pick' : 'new'); return }
-    const task = c.tasks.find((t) => t.id === taskId)!
+    const task = taskById(taskId) // ws-glue: includes this participant's box bonus tasks
+    if (!task) { toast('המשימה הזאת לא פתוחה כרגע.', 'err'); return }
     // R54 quiz: answered through its own sheet (one answer, graded on the server), never a plain "done" report.
     // ws-participant: a locked or finished advanced task explains itself instead of sending (the server refuses it anyway)
     if (ruleBlocks(rules.byTask[task.id])) { toast(lockText(rules.byTask[task.id], titleOf) ?? 'המשימה הזאת לא פתוחה כרגע.', 'err'); return }
     if (task.quiz) { setQuiz(task); return }
     if (flashState(task).kind === 'closed') { toast('משימת הבזק כבר נסגרה.', 'err'); return }
     if (withProof && (task.proof === 'required' || task.proof === 'optional')) { setProofTask(task); return }
-    settle(task, await me.report(taskId))
+    settle(task, await me.report(taskId, { task }))
   }
   const afterProfile = () => { setSheet(false); if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } }
   const shareLink = async () => {
@@ -540,7 +544,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
       </div>
 
       {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
-      {me.active && <div className="container"><MyBoxesSlot c={c} profileId={me.active.id} points={me.approved} /></div>}{/* ws-boxes */}
+      {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => setArea(true)} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}
       <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
       {s && <Ticker items={stream.shown} example={isExample} />}
 
@@ -666,11 +670,12 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
       <Modal open={quick} onClose={() => setQuick(false)} title="על מה מדווחים?" sub={me.active ? `מדווח/ת: ${me.active.name}` : 'אחרי הבחירה נשאל רק איך קוראים לך.'} width={460}>
         <ul className="cp__qlist">
+          {boxes?.bonus.map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>🗝️ {t.title}</b><small>משימת בונוס מקופסה · רק לך</small></span><em className="num">+{t.points}</em></button></li>)}{/* ws-glue */}
           {reportable.filter((t) => !answered(t) && !ruleBlocks(rules.byTask[t.id])).map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.quiz ? 'חידון · תשובה אחת' : t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}{t.proof === 'required' ? ' · דורש תמונה' : ''}</small></span><em className="num">+{t.points}</em></button></li>)}
         </ul>
       </Modal>
 
-      {withProof && <ProofSheet task={proofTask} campaignId={c.id} profileId={me.active?.id} api={withProof} demo={c.demo} report={me.report} onClose={() => setProofTask(null)} onDone={(t, r) => { setProofTask(null); settle(t, r) }} />}
+      {withProof && <ProofSheet task={proofTask} campaignId={c.id} profileId={me.active?.id} api={withProof} demo={c.demo} report={(id, o) => me.report(id, { ...o, task: taskById(id) })} onClose={() => setProofTask(null)} onDone={(t, r) => { setProofTask(null); settle(t, r) }} />}
       <QuizSheet c={c} task={quiz} profileId={me.active?.id} onClose={() => setQuiz(null)} onDone={(r) => { if (r.correct) { setFire((f) => f + 1); setBurst({ id: quiz!.id, t: `+${r.points}`, k: Date.now() }) } void me.refresh(); snap.reload() }} />
 
       <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} />

@@ -73,7 +73,7 @@ export function MyArea({ open, onClose, c, me, rules, answered, onReport, onSwit
     <Modal open={open} onClose={onClose} title="האזור שלי" sub={<>{active.name}{c.groups.find((g) => g.id === active.groupId) ? ` · ${c.groups.find((g) => g.id === active.groupId)!.name}` : ''}{c.demo && <> · הדגמה</>}</>} width={560}>
       <div className="pa">
         <SubTabs label="האזור שלי" value={tab} onChange={setTab} items={[{ id: 'progress', label: 'התקדמות' }, { id: 'tasks', label: 'משימות' }, { id: 'history', label: 'היסטוריה' }, { id: 'more', label: 'עוד' }]} />
-        {tab === 'progress' && <Progress c={c} me={me} standing={standing} />}
+        {tab === 'progress' && <Progress c={c} me={me} standing={standing} onMission={(id) => { onClose(); onReport(id) }} />}
         {tab === 'tasks' && <Tasks c={c} rules={rules} answered={answered} live={live} onReport={(id) => { onClose(); onReport(id) }} />}
         {tab === 'history' && <HistoryTab c={c} mine={me.mine} retry={me.retry} />}
         {tab === 'more' && <More c={c} me={me} onSwitch={() => { onClose(); onSwitch() }} onNew={() => { onClose(); onNew() }} onShare={onShare} />}
@@ -82,7 +82,7 @@ export function MyArea({ open, onClose, c, me, rules, answered, onReport, onSwit
   )
 }
 
-function Progress({ c, me, standing }: { c: Campaign; me: Me; standing: Standing | null }) {
+function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standing: Standing | null; onMission?: (taskId: string) => void }) {
   // Points: the server's own number when it reports one (live: participant-achievements); else the approved reports read.
   const pts = standing?.points ?? me.approved
   const levels = normalizeLevels(c.levels)
@@ -119,7 +119,7 @@ function Progress({ c, me, standing }: { c: Campaign; me: Me; standing: Standing
       <section aria-label="הישגים"><h3 className="pa__h"><Award size={17} aria-hidden="true" /> הישגים</h3>
         <ul className="pa__badges">{badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} aria-hidden="true" /><span><b>{b.t}</b><small>{b.ok ? 'הושג!' : b.hint}</small></span>{b.ok && <Check size={16} aria-label="הושג" />}</li>)}</ul>
       </section>
-      <ParticipantSlot name="pending-boxes" campaign={c} profileId={me.active!.id} />
+      <ParticipantSlot name="pending-boxes" campaign={c} profileId={me.active!.id} points={me.approved} onMission={onMission} />
       <PrizesWaiting c={c} profileId={me.active!.id} />
     </div>
   )
