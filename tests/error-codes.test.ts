@@ -13,7 +13,7 @@ describe('every error code the app throws has its own Hebrew text', () => {
   it('no thrown Rejected/Unavailable code falls back to the generic message', () => {
     // Module files (R54 game modules, worker 2) show their errors through moduleErrorText, which adds the module codes
     // on top of errorText. Every other file is held to errorText alone. (Request W2-R3 moves these texts into errors.ts.)
-    const MODULE_FILES = /[\\/](api[\\/](live[\\/])?modules\.ts|api[\\/]demoModules\.ts|components[\\/]campaign[\\/]modules\.tsx|pages[\\/]dashboard[\\/]parts[\\/]TaskModules\.tsx)$/
+    const MODULE_FILES = /[\\/](api[\\/](live[\\/])?modules\.ts|api[\\/]demoModules\.ts|api[\\/]routedModules\.ts|components[\\/]campaign[\\/]modules\.tsx|pages[\\/]dashboard[\\/]parts[\\/]TaskModules\.tsx)$/
     const all = files(join(__dirname, '../src')).map((f) => ({ f, src: readFileSync(f, 'utf8') }))
     const codes = all.flatMap(({ f, src }) => [...src.matchAll(/new (RejectedError|UnavailableError)\('([A-Z_]+)'\)/g)].map((m) => [m[1], m[2], MODULE_FILES.test(f)] as const))
     expect(codes.length).toBeGreaterThan(10)
