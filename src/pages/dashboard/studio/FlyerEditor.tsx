@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
-  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Grid3x3, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
+  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Eraser, Grid3x3, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
   LockOpen, Minus, Paintbrush, Palette, PenLine, Pencil, Pin, Plus, QrCode, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, SquareDashedMousePointer, Trash2, Type,
   Undo2, Unlock, WandSparkles, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
@@ -37,6 +37,7 @@ import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
 import { READY, applyReady, readyFor, type Ready } from './ready'
+import { bgAvailable, removeBackground, type BgProgress } from './bg/removeBg'
 import { GROUP_QR, LIVE, isLive, labelsOnly, liveFrom, liveKind, liveLabel, liveLayer, liveText, type LiveData, type LiveKind } from './live'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
@@ -507,6 +508,36 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     select(id)
   }
 
+  /* ---------- background removal, on this device (bg/) ---------- */
+  const [bg, setBg] = useState<{ p: BgProgress | null; started: number; err?: string } | null>(null)
+  const bgAbort = useRef<AbortController | null>(null)
+  const [, tickBg] = useState(0)
+  useEffect(() => { if (!bg || bg.err) return; const t = setInterval(() => tickBg((x) => x + 1), 500); return () => clearInterval(t) }, [bg])
+  const removeBg = async (l: ProLayer) => {
+    if (l.kind !== 'image') return
+    const d0 = docRef.current
+    const src = l.id === 'logo' ? d0.base.logo : d0.assets.find((a) => a.id === l.source)?.data
+    if (!src) return
+    const ac = new AbortController()
+    bgAbort.current = ac
+    setBg({ p: null, started: Date.now() })
+    try {
+      const est = sizeEstimate(d0)
+      const url = await removeBackground(src, (p) => setBg((b) => (b ? { ...b, p } : b)), ac.signal, 1200, Math.max(200_000, Math.min(1_150_000, est.remaining + src.length - 20_000)))
+      const d = docRef.current
+      if (l.id === 'logo') commit({ ...d, base: { ...d.base, logo: url } })
+      else {
+        const aid = `a-${Math.random().toString(36).slice(2, 9)}`
+        commit(removeUnused({ ...d, assets: [...d.assets, { id: aid, data: url }], scene: d.scene.map((x) => (x.id === l.id && x.kind === 'image' ? { ...x, source: aid, fit: 'contain' } : x)) }))
+      }
+      setBg(null)
+      toast('הרקע הוסר. לא מרוצים? ביטול פעולה מחזיר את התמונה המקורית.')
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') { setBg(null); return }
+      const m = (e as Error)?.message ?? ''
+      setBg((b) => (b ? { ...b, err: m === 'BG_TOO_BIG' ? 'התמונה בלי הרקע גדולה מדי לעיצוב הזה. אפשר להסיר תמונה אחרת מהעיצוב ולנסות שוב.' : /MODEL|fetch|network/i.test(m) ? 'לא הצלחנו להוריד את המודל להסרת רקע. כדאי לבדוק את החיבור ולנסות שוב.' : 'המכשיר לא הצליח להסיר את הרקע הפעם. אפשר לנסות שוב, או לנסות ממחשב.' } : b))
+    }
+  }
   const addLive = (k: LiveKind) => {
     const l = liveLayer(k, docRef.current.base.format)
     commit({ ...docRef.current, scene: [...docRef.current.scene, l] })
@@ -685,7 +716,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     : layer
     ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used} live={liveData}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
-        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
+        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onRemoveBg={bgAvailable() && layer.id !== 'photo' ? () => removeBg(layer) : undefined} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
       {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
       {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} />}
@@ -988,6 +1019,18 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         foot={<><Btn variant="ghost" onClick={() => setBaseOnly(false)}>ביטול</Btn><Btn variant="dark" busy={saving} onClick={async () => { setBaseOnly(false); await doSave(true) }}>לשמור את חלקי התבנית</Btn></>}>
         <p className="cv-hint">שיתוף והורדה כוללים את כל מה שרואים עכשיו, כך שאפשר לשתף את הפלייר המלא כבר עכשיו.</p>
       </Modal>
+      <Modal open={!!bg} onClose={() => { bgAbort.current?.abort(); setBg(null) }} title={bg?.err ? 'הסרת הרקע לא הצליחה' : 'מסירים את הרקע'} width={460}
+        foot={bg?.err ? <Btn variant="dark" onClick={() => setBg(null)}>סגירה</Btn> : <Btn variant="ghost" onClick={() => { bgAbort.current?.abort(); setBg(null) }}>ביטול</Btn>}>
+        {bg && (bg.err ? <p className="cv-hint">{bg.err}</p> : (
+          <div className="cv-bgp" role="status" aria-live="polite">
+            {bg.p?.stage === 'download'
+              ? <><progress max={bg.p.total || 1} value={bg.p.loaded} /><p>מורידים את כלי ההסרה, פעם אחת למכשיר: <span className="num">{Math.round(bg.p.loaded / 1048576)}</span> מתוך <span className="num">{Math.round((bg.p.total || 0) / 1048576)}</span> MB</p></>
+              : <><progress /><p>{bg.p?.stage === 'prepare' ? 'מכינים את כלי ההסרה…' : bg.p?.stage === 'run' ? 'מסירים את הרקע. בטלפון זה יכול לקחת עד דקה.' : bg.p?.stage === 'finish' ? 'כמעט מוכן…' : 'מתחילים…'}</p></>}
+            <small className="num">{Math.round((Date.now() - bg.started) / 1000)} שניות</small>
+            <p className="cv-hint">התמונה נשארת במכשיר שלכם. אפשר לבטל בכל רגע.</p>
+          </div>
+        ))}
+      </Modal>
       <Modal open={keysOpen} onClose={() => setKeysOpen(false)} title="קיצורי מקלדת" width={520} foot={<Btn variant="dark" onClick={() => setKeysOpen(false)}>סגירה</Btn>}>
         <dl className="cv-keys">{KEYS.map(([k, t]) => <div key={t}><dt dir="ltr">{k}</dt><dd>{t}</dd></div>)}</dl>
       </Modal>
@@ -1146,8 +1189,8 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, live, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
-  layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; live: LiveData | null; onCopyStyle: () => void
+function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, live, onRemoveBg, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
+  layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; live: LiveData | null; onRemoveBg?: () => void; onCopyStyle: () => void
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
   onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onBase: (b: Partial<FlyerDoc>) => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
@@ -1168,6 +1211,9 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, live,
       {tool === 'edit' && l.kind === 'image' && (l.id === 'logo'
         ? <ImageBox label="לוגו" value={doc.base.logo} onPick={onImage} onClear={() => set({ visible: false })} />
         : <label className="cv-upload"><ImagePlus aria-hidden="true" /><span><b>החלפת התמונה</b><small>אותו מקום ואותו גודל, תמונה אחרת.</small></span><input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = '' }} /></label>)}
+      {tool === 'edit' && l.kind === 'image' && onRemoveBg && (
+        <button type="button" className="cv-upload" onClick={onRemoveBg}><Eraser aria-hidden="true" /><span><b>הסרת רקע</b><small>על המכשיר שלכם, התמונה לא נשלחת לשום מקום. בפעם הראשונה מורידים את כלי ההסרה, וזה לוקח קצת זמן.</small></span></button>
+      )}
       {tool === 'font' && l.kind === 'text' && <>
         {isLive(l) && <div className="cv-fact"><b>{liveText(liveKind(l)!, live).split('\n')[0]}</b><span>{`נתון חי: ${liveLabel(liveKind(l)!)}. הוא נקרא מהמבצע בכל פתיחה ובכל שיתוף, ואי אפשר להקליד אותו.`}</span></div>}
         {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהשרת, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}

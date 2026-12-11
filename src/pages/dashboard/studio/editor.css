@@ -354,3 +354,8 @@
 .sd-exp__groups span { display: grid; gap: 2px; }
 .sd-exp__groups b { font-size: 14.5px; font-weight: var(--fw-ui); }
 .sd-exp__groups small { font-size: 13px; color: var(--muted); }
+button.cv-upload { width: 100%; border: 1.5px dashed var(--line); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.cv-bgp { display: grid; gap: 10px; }
+.cv-bgp progress { width: 100%; height: 10px; accent-color: var(--spark); }
+.cv-bgp p { margin: 0; font-size: 15px; }
+.cv-bgp small { font-size: 13px; color: var(--muted); }

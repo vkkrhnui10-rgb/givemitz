@@ -59,3 +59,10 @@ describe('files made in the browser', () => {
     expect(pdf).toContain('/MediaBox [0 0 810.00 1440.00]')
   })
 })
+
+describe('background removal is offered only where the deployment set a model', () => {
+  it('is off without VITE_GM_BG_MODEL, so nothing is downloaded or shown', async () => {
+    const { bgAvailable } = await import('../src/pages/dashboard/studio/bg/removeBg')
+    expect(bgAvailable()).toBe(false)
+  })
+})
