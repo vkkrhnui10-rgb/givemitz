@@ -50,7 +50,7 @@ export function parseCsv(text: string): Table {
 
 // ---------- XLSX (minimal reader) ----------
 async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
-  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
+  const stream = new ReadableStream<Uint8Array>({ start(c) { c.enqueue(data); c.close() } }).pipeThrough(new DecompressionStream('deflate-raw') as unknown as TransformStream<Uint8Array, Uint8Array>)
   const reader = stream.getReader(), parts: Uint8Array[] = []
   let total = 0
   for (;;) {

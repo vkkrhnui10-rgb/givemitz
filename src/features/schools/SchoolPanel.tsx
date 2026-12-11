@@ -16,6 +16,8 @@ import { ImportWizard } from './ImportWizard'
 import { AttendanceView } from './AttendanceView'
 import { PrintCards, type Card } from './PrintCards'
 import { schoolErrorText } from './text'
+import { boxesFor } from '../../api/boxes'
+import { Trophy } from 'lucide-react'
 import './schools.css'
 
 type Sec = 'start' | 'import' | 'tasks' | 'teachers' | 'cards' | 'attendance' | 'privacy'
@@ -72,6 +74,7 @@ function Overview({ c, s, go }: { c: Campaign; s: SchoolState; go: (x: Sec) => v
         {steps.map(([ok, t, to, I]) => <li key={to} className={ok ? 'is-ok' : ''}><I aria-hidden="true" /><span>{t}</span><Btn size="sm" variant={ok ? 'ghost' : 'soft'} onClick={() => go(to)}>{ok ? 'עריכה' : 'להתחיל'}</Btn></li>)}
       </ol>
       <div className="ui-row"><Btn variant="dark" href={`#/teach/${c.id}`}><ClipboardCheck /> מסך המורה</Btn><Btn variant="ghost" onClick={() => go('attendance')}><BarChart3 /> נוכחות לפי כיתה</Btn></div>
+      <WeekBox c={c} />
     </div>
   )
 }
@@ -251,6 +254,24 @@ function Privacy({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: Sch
       )}
       <Modal open={!!gone} onClose={() => setGone(null)} title={`להסיר את ${gone?.name ?? ''}?`} sub="השם וכל מה שמזהה את התלמיד נמחקים מיד ולא ניתן לשחזר. הנקודות נשארות בלי שם כדי שסכום הכיתה יישאר נכון."
         foot={<><Btn variant="danger" busy={busy} onClick={async () => { if (!gone) return; setBusy(true); try { await sch.removeStudent(c.id, gone.id); toast('התלמיד הוסר', 'ok'); setGone(null); people.reload(); onSaved() } catch (e) { toast(schoolErrorText(e), 'err') } finally { setBusy(false) } }}><Trash2 /> הסרה לצמיתות</Btn><Btn variant="ghost" onClick={() => setGone(null)}>ביטול</Btn></>} />
+    </div>
+  )
+}
+
+/** "שבוע מלא": a surprise box (R56) after 5 active days in a row: points + a badge + a greeting. Reuses the boxes engine. */
+export const WEEK_BOX = { design: 'trophy' as const, title: 'שבוע מלא', teaser: '5 ימים ברצף של למידה', rewards: [{ kind: 'points' as const, amount: 20 }, { kind: 'badge' as const, name: 'שבוע מלא', icon: '🏅' }, { kind: 'greeting' as const, text: 'כל הכבוד על שבוע מלא של למידה!' }], trigger: { kind: 'streak' as const, value: 5 }, prizeStock: null, maxGrants: null, active: true }
+function WeekBox({ c }: { c: Campaign }) {
+  const toast = useToast()
+  const bx = boxesFor(c)
+  const list = useAsync(() => (bx ? bx.list(c.id) : Promise.resolve(null)), [c.id])
+  const [busy, setBusy] = useState(false)
+  if (!bx || !list.data?.canManage) return null
+  const has = list.data.boxes.some((b) => b.trigger.kind === 'streak' && b.trigger.value === WEEK_BOX.trigger.value)
+  return (
+    <div className="ui-card ui-row sch-week">
+      <Trophy aria-hidden="true" />
+      <span><b>בונוס שבוע מלא</b><br /><small className="sch__hint">קופסת הפתעה אחרי 5 ימים ברצף: 20 נקודות, תג ומילה טובה. תוכן קבוע, בלי הגרלה.</small></span>
+      {has ? <Badge tone="spark">פעיל</Badge> : <Btn size="sm" busy={busy} onClick={async () => { setBusy(true); try { await bx.save(c.id, WEEK_BOX); toast('הקופסה נוצרה', 'ok'); list.reload() } catch (e) { toast(schoolErrorText(e), 'err') } finally { setBusy(false) } }}>הפעלה</Btn>}
     </div>
   )
 }

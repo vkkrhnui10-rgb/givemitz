@@ -122,3 +122,6 @@
 .scr__school li { display: grid; gap: .2vw; min-width: 8vw; padding: .6vw 1vw; border-radius: var(--r-md); background: rgba(255 255 255 / .08); }
 .scr__school b { font-size: max(20px, 2vw); }
 .scr__school small { opacity: .75; }
+.sch-week { align-items: center; gap: 12px; }
+.sch-week > svg { color: var(--sun-ink); flex: none; }
+.sch-week > span { flex: 1; }
