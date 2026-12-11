@@ -353,6 +353,41 @@ Deno.serve(async(req:Request)=>{
     if(ackError||ack!==true){console.error('Snapshot lease completion failed');return false;}
     return ok;
   },PUBLISH_MAX_JOBS,deadline,Date.now,PUBLISH_MAX_PARALLEL);
-  return json({claimed:publish.claimed,published:publish.succeeded,failed:publish.failed,...purgeStats,
-    ...(publish.claimError?{error:'Publisher unavailable'}:{})},publish.claimError||publish.failed||purge.failed?503:200);
+  // ws-city (R67): one public JSON per city campaign (cities/<slug>.json) + a small badge per unit campaign (city-badges/<id>.json),
+  // same bucket, after every campaign snapshot. Off unless GIVEMITZ_CITY_SNAPSHOTS_ENABLED=1 (set after R67 is applied and accepted).
+  // gm_r67_claim_city_snapshots throttles (90 s after a publish, 15 min heartbeat); the payload folds the unit counters first.
+  const cityOn=Deno.env.get('GIVEMITZ_CITY_SNAPSHOTS_ENABLED')==='1';
+  const cityMod:any=cityOn&&Date.now()<deadline?await import('../_shared/city.mjs').catch(()=>null):null;
+  const {curatedCitySnapshot,badgeOps,CITY_MAX_BYTES}=cityMod??{};
+  const city=cityMod?await runClaimWaves(async limit=>{
+    const r=await api.rpc('gm_r67_claim_city_snapshots',{p_limit:limit});
+    return (r.error as {code?:string}|null)?.code==='PGRST202'?{data:[],error:null}:r;
+  },async job=>{
+    if(!isUuid(job?.city_id)||!isUuid(job?.claim_token)||typeof job?.slug!=='string'||!/^city-[a-z0-9]{10}$/.test(job.slug))return false;
+    let ok=false,generatedAt:string|null=null;const done:{campaign_id:string;version:number}[]=[];
+    try{
+      const {data,error}=await api.rpc('gm_r67_city_snapshot_payload',{p_city:job.city_id,p_claim:job.claim_token});
+      if(error)throw error;
+      const pub=curatedCitySnapshot(data,job.slug);
+      const body=JSON.stringify(pub);
+      if(new TextEncoder().encode(body).byteLength>CITY_MAX_BYTES)throw new Error('City projection too large');
+      const {error:upErr}=await api.storage.from(BUCKET).upload(`cities/${job.slug}.json`,new Blob([body],{type:'application/json'}),
+        {contentType:'application/json',cacheControl:pub.city.phase==='RUNNING'?'60':'300',upsert:true});
+      if(upErr)throw upErr;
+      for(const b of badgeOps(data,pub)){
+        const path=`city-badges/${b.campaign_id}.json`;
+        const {error:bErr}=b.op==='put'
+          ?await api.storage.from(BUCKET).upload(path,new Blob([JSON.stringify(b.body)],{type:'application/json'}),{contentType:'application/json',cacheControl:'300',upsert:true})
+          :await api.storage.from(BUCKET).remove([path]);
+        if(!bErr)done.push({campaign_id:b.campaign_id,version:b.version});
+      }
+      generatedAt=pub.generated_at;ok=true;
+    }catch(e){console.error('City snapshot publish failed',e instanceof Error?e.name:'UNKNOWN');}
+    const {data:ack,error:ackError}=await api.rpc('gm_r67_complete_city_snapshot',{p_city:job.city_id,p_claim:job.claim_token,p_success:ok,p_generated_at:generatedAt,p_badges:done});
+    if(ackError||ack!==true){console.error('City snapshot lease completion failed');return false;}
+    return ok;
+  },10,deadline):{claimed:0,succeeded:0,failed:0,claimError:false};
+  const cityStats=cityOn?{city_claimed:city.claimed,city_published:city.succeeded,city_failed:city.failed,...(cityMod?{}:{city_error:'City module unavailable'})}:{};
+  return json({claimed:publish.claimed,published:publish.succeeded,failed:publish.failed,...purgeStats,...cityStats,
+    ...(publish.claimError?{error:'Publisher unavailable'}:{})},publish.claimError||publish.failed||purge.failed||(cityOn&&(!cityMod||city.failed||city.claimError))?503:200);
 });
