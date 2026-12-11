@@ -7,11 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Campaign } from '../../domain/app'
 import { normalizeLevels } from '../../domain/app'
 import { BOX_DESIGNS, DESIGN_LABEL, REWARD_LABEL, TRIGGER_LABEL, TRIGGER_RANGE, boxInputError, triggerText,
-  type BoxDef, type BoxEvent, type BoxGrantRow, type BoxInput, type BoxReward, type BoxesApi, type OwnerBoxes, type RewardKind, type TriggerKind } from '../../api/boxes'
+  type BoxDef, type BoxEvent, type BoxGrantRow, type BoxInput, type BoxReward, type BoxesApi, type OwnerBoxes, type RevealItem, type RewardKind, type TriggerKind } from '../../api/boxes'
 import { api as root } from '../../api'
 import { Badge, Banner, Btn, Field, Seg, Skel, Toggle, num, useToast } from '../../components/ui/kit'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
-import { campaignLook, tierOf } from './stage'
+import { campaignLook, itemWeight, tierOf } from './stage'
+import { orderForReveal } from './reveal'
 import { sfx } from './sound'
 import { boxErrorText } from './text'
 import './boxes.css'
@@ -120,15 +121,18 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
   const range = TRIGGER_RANGE[x.trigger.kind]
   const tryOpen = () => {
     const s = preview.current?.stage(); if (!s) return
-    if (reducedMotion()) { s.settle(); s.frame(performance.now(), 0); return }
-    // the same phases as the participant's opening, with this box's tier (display only)
-    const tr = tierOf(x.rewards.map((r) => (r.kind === 'points' ? { kind: 'points', amount: r.amount } : { kind: r.kind })))
+    // the same renderer and phases as the participant's opening, with this box's rewards as a sample (display only, no code shown)
+    const sample = orderForReveal(x.rewards.map((r): RevealItem => (r.kind === 'code' ? { kind: 'code', label: r.label, code: '' } : r.kind === 'unlock_mission' ? { kind: 'unlock_mission', missionId: r.missionId, title: '' } : r)))
+    const tr = tierOf(sample)
+    if (reducedMotion()) { s.settle(); s.summary(sample, true); s.frame(performance.now(), 0); return }
     s.reset(); preview.current?.kick()
     ;[0, 260, 520].forEach((ms, i) => setTimeout(() => { s.tap(i + 1); sfx.knock(i) }, ms))
     if (tr >= 4) setTimeout(() => { s.upgrade(tr); sfx.upgrade() }, 640)
     setTimeout(() => s.windup(), 860)
     setTimeout(() => { s.burst(tr); sfx.burst(tr) }, 1140)
-    setTimeout(() => { s.reset(); preview.current?.kick() }, 4200)
+    sample.forEach((r, i) => setTimeout(() => { s.reveal(r); sfx.reveal(i, itemWeight(r), sample.length) }, 1700 + i * 800))
+    setTimeout(() => s.summary(sample), 1700 + sample.length * 800)
+    setTimeout(() => { s.reset(); preview.current?.kick() }, 4200 + sample.length * 800)
   }
   const save = async () => {
     if (error) { toast(error, 'err'); return }

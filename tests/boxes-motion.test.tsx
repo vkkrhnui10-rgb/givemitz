@@ -7,7 +7,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoxesApi, MyBox, OpenResult, RevealItem } from '../src/api/boxes'
-import { BoxOpener, orderForReveal } from '../src/features/boxes/BoxOpener'
+import { BoxOpener } from '../src/features/boxes/BoxOpener'
+import { orderForReveal } from '../src/features/boxes/reveal'
 import { Stage, TIERS, tierOf } from '../src/features/boxes/stage'
 import { buzz, setHaptics } from '../src/features/boxes/haptics'
 
@@ -60,7 +61,7 @@ describe('opening phases', () => {
     await act(async () => { btn('נפתחת')!.click(); btn('נפתחת')!.click(); btn('נפתחת')!.click() })
     expect(open).toHaveBeenCalledTimes(1)
     expect(vibrate).toHaveBeenCalled() // knocks buzz (motion allowed, setting on)
-    await tick(1100)
+    await tick(1300)
     expect(onOpened).toHaveBeenCalledWith(result)
     expect(document.querySelectorAll('.bx-rc').length).toBe(1)
     expect(document.querySelector('.bx-rc')!.className).toContain('bx-rc--greet') // smallest first
@@ -138,8 +139,8 @@ describe('Canvas stage (headless)', () => {
       s.windup(); run(15)
       s.burst(5); run(2)
       expect(s.flash).toBeLessThanOrEqual(0.7)
-      expect(s.pool.filter((p) => p.on).length).toBeLessThanOrEqual(170)
-      expect(s.pool.length).toBe(170)
+      expect(s.pool.filter((p) => p.on).length).toBeLessThanOrEqual(180)
+      expect(s.pool.length).toBe(180)
       run(120)
       s.pop(true); run(10)
       expect(s.k).toBeGreaterThan(0.6) // the lid opened on its spring
@@ -164,4 +165,54 @@ describe('Canvas stage (headless)', () => {
     expect(big.shakeAmp).toBe(0) // no camera shake on low-end
     ;(window as any).devicePixelRatio = 1
   })
+  it('rewards rise as cards, the summary shows one medallion per item; full-screen stage follows its slot (ws-boxes2)', () => {
+    const { canvas } = fakeCanvas(360, 640)
+    const s = new Stage(canvas, 'treasure', look, { full: true })
+    s.setSlot({ x: 10, y: 120, w: 340, h: 400 })
+    let t = 1000
+    const run = (n: number) => { for (let i = 0; i < n; i++) { t += 16.7; s.frame(t, 1) } }
+    run(40)
+    const idleScale = s.scale
+    expect(idleScale).toBeGreaterThan(340 * 0.3) // the box fills most of the slot width
+    s.burst(4); run(30)
+    s.reveal({ kind: 'points', amount: 50 }); run(20)
+    expect(s.cards.length).toBe(1)
+    s.completeCard()
+    s.reveal({ kind: 'prize', name: 'כדור' }); run(40)
+    expect(s.cards.length).toBe(1) // the first card floated away
+    expect(s.scale).toBeLessThan(idleScale) // the box makes room for the card
+    s.summary([{ kind: 'points', amount: 50 }, { kind: 'prize', name: 'כדור' }]); run(40)
+    expect(s.sum.length).toBe(2)
+    expect(s.cards.length).toBe(0)
+    expect(s.flash).toBeLessThanOrEqual(0.6)
+    s.reset(); expect(s.sum.length).toBe(0)
+  })
+})
+
+describe('sound (ws-boxes2)', () => {
+  it('is off until turned on; when on, everything goes through one master gain and a limiter', async () => {
+    const made: string[] = []
+    const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} })
+    const node = (k: string) => { made.push(k); return { connect: (n: unknown) => n, start() {}, stop() {}, gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), type: '', buffer: null } }
+    class FakeCtx { currentTime = 0; sampleRate = 8000; state = 'running'; destination = {}; createGain() { return node('gain') } createOscillator() { return node('osc') } createBiquadFilter() { return node('filter') } createDynamicsCompressor() { return node('limiter') } createBufferSource() { return node('buffer') } createBuffer(_c: number, n: number) { const d = new Float32Array(n); return { getChannelData: () => d } } resume() { return Promise.resolve() } }
+    vi.stubGlobal('AudioContext', FakeCtx)
+    const { sfx, isMuted, setMuted, resetAudio } = await import('../src/features/boxes/sound')
+    resetAudio(); localStorage.clear()
+    expect(isMuted()).toBe(true)
+    sfx.burst(5); expect(made.length).toBe(0)
+    setMuted(false); sfx.knock(0); sfx.burst(5); sfx.reveal(2, 5, 3); sfx.fanfare(5)
+    expect(made.filter((k) => k === 'limiter').length).toBe(1)
+    expect(made.filter((k) => k === 'osc').length).toBeGreaterThan(10)
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('real renderer smoke (@napi-rs/canvas, dev tool)', () => {
+  let napi = true
+  try { require.resolve('@napi-rs/canvas') } catch { napi = false }
+  it.skipIf(!napi)('renders every design through every phase with non-empty frames and no exception', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const out = execFileSync(process.execPath, ['scripts/boxes-render.mjs', 'smoke'], { encoding: 'utf8', timeout: 170_000 })
+    for (const d of ['gift', 'treasure', 'gold', 'parcel', 'trophy', 'hanukkah', 'festive', 'brand']) expect(out).toMatch(new RegExp(`${d}: ok, [1-9]\\d* lit`))
+  }, 180_000)
 })

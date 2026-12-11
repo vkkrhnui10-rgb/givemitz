@@ -10,7 +10,8 @@ import type { BoxesApi, MyBox, OpenResult } from '../src/api/boxes'
 import { boxInputError, openReqKey } from '../src/api/boxes'
 import { createLiveBoxes } from '../src/api/live/boxes'
 import { ForbiddenError, RejectedError, UnavailableError, UncertainError } from '../src/api/contracts'
-import { BoxOpener, revealLine } from '../src/features/boxes/BoxOpener'
+import { BoxOpener } from '../src/features/boxes/BoxOpener'
+import { revealLine } from '../src/features/boxes/reveal'
 
 let reduce = true
 beforeAll(() => {
@@ -84,9 +85,14 @@ describe('BoxOpener', () => {
     expect(open).toHaveBeenCalledTimes(2)
     expect(document.querySelectorAll('.bx-rc').length).toBe(4)
   })
-  it('mute is remembered on the device and exposed with aria-pressed; Escape closes', async () => {
+  it('sound starts off (motion reference default), turning it on and off is remembered with aria-pressed; Escape closes', async () => {
     const onClose = vi.fn()
     await mount(<BoxOpener api={fakeApi(vi.fn())} campaignId={CID} profileId={PID} box={box} look={look} onClose={onClose} onOpened={() => {}} />)
+    const on = btn('הפעלת צלילים')!
+    expect(on.getAttribute('aria-pressed')).toBe('true')
+    expect(on.textContent).toContain('צלילים')
+    await act(async () => { on.click() })
+    expect(localStorage.getItem('gm:boxes:mute')).toBe('0')
     const m = btn('השתקת צלילים')!
     expect(m.getAttribute('aria-pressed')).toBe('false')
     await act(async () => { m.click() })
