@@ -8,28 +8,16 @@
 import { useState } from 'react'
 import { Wand2 } from 'lucide-react'
 import type { Campaign } from '../../domain/app'
-import { opsFor, ruleInputError, type RuleInput } from '../../api/ops'
+import { opsFor, ruleInputError } from '../../api/ops'
 import { Btn, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import type { Blueprint } from '../generator/types'
 import './glue.css'
+import { suggestAutomationRules, type Suggestion } from './automationRules' // ws-mcp: pure core shared with the MCP Edge bundle
 
-export interface Suggestion { key: string; title: string; why: string; rule: RuleInput }
-
+export type { Suggestion }
 /** Pure: which automations fit this blueprint. Every rule passes the same client check as the automations form. */
-export function suggestAutomations(bp: Blueprint): Suggestion[] {
-  const out: Suggestion[] = []
-  const name = bp.name.trim().slice(0, 40)
-  out.push({ key: 'opening', title: 'באנר פתיחה', why: 'ביום הראשון, 24 שעות בראש הדף',
-    rule: { name: 'באנר פתיחה', trigger: 'campaign_start', triggerParams: { after_minutes: 0 }, action: 'show_banner', actionParams: { text: `${name || 'הקמפיין'} התחיל! כל מעשה טוב נספר`.slice(0, 200), hours: 24 } } })
-  if (bp.days > 1 && (bp.daily.length > 0 || bp.messages.daily.length > 0)) out.push({ key: 'daily-message', title: 'הודעה יומית (טיוטה)', why: 'כל ערב ב-20:00 מוכנה טיוטת וואטסאפ עם המספרים של היום. שום דבר לא נשלח לבד.',
-    rule: { name: 'הודעה יומית', trigger: 'specific_day', triggerParams: { weekdays: [0, 1, 2, 3, 4, 5, 6], time: '20:00' }, action: 'prepare_whatsapp', actionParams: { template: 'עדכון מ{קמפיין}: כבר {משתתפים} משתתפים ו-{דיווחים} מעשים טובים! ממשיכים: {קישור}' } } })
-  out.push({ key: 'last-evening', title: 'שעת כפל בערב האחרון', why: 'שעתיים לפני הסיום נפתחת שעה שבה כל דיווח שווה פי 2 (במגבלות שעות הכפל)',
-    rule: { name: 'שעת כפל אחרונה', trigger: 'campaign_end', triggerParams: { before_minutes: 120 }, action: 'double_hour', actionParams: {} } })
-  if (bp.certificate) out.push({ key: 'certificates', title: 'תעודות למצטיינים (טיוטה)', why: 'שעה לפני הסיום מוכנה רשימת עשרת המובילים להדפסה',
-    rule: { name: 'תעודות סיום', trigger: 'campaign_end', triggerParams: { before_minutes: 60 }, action: 'prepare_certificates', actionParams: { top: 10 } } })
-  return out.filter((s) => !ruleInputError(s.rule))
-}
+export const suggestAutomations = (bp: Blueprint): Suggestion[] => suggestAutomationRules(bp, ruleInputError)
 
 /** Preview before saving (read only). */
 export function AutomationPreview({ bp }: { bp: Blueprint }) {

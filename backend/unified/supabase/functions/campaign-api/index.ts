@@ -5,6 +5,7 @@ import {participantBoxRoute,adminBoxRoute} from '../_shared/surprise-boxes.mjs';
 // ---- ws-generator (R57) ----
 import {generatorAction} from '../_shared/campaign-generator.mjs';
 import {handleOpsAction} from '../_shared/ops-routes.mjs';
+import {handleMcpDraftsAction} from '../_shared/mcp-drafts.mjs';
 // ---- ws-participant (R59) ----
 import {missionRulesInput,participantMissions,adminMissionRules,savedMissionRules} from '../_shared/mission-rules.mjs';
 // ---- ws-infra (R62): abuse limits (per-isolate memory + Postgres token buckets) ----
@@ -538,6 +539,9 @@ Deno.serve(async req=>{
     if(abuseGuard&&b.action==='ops-transfer'&&(b.op==='accept'||b.op==='decline')){const limited=await abuseGuard.check(req,'transfer','user:'+user.id);if(limited)return tooMany(limited,origin);}
     const opsResponse=typeof handleOpsAction==='function'?await handleOpsAction(b,{userId:user.id,token:(req.headers.get('authorization')||'').replace(/^Bearer /i,''),rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
     if(opsResponse)return opsResponse;
+    // ws-mcp (R66): the manager's inbox of drafts prepared by Claude (mcp-drafts, mcp-draft-decide). The SQL enforces every scope.
+    const mcpDrafts=typeof handleMcpDraftsAction==='function'?await handleMcpDraftsAction(b,{userId:user.id,rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
+    if(mcpDrafts)return mcpDrafts;
     if(b.action==='admin-list-participants'){
       const campaign=uuid(b.campaign_id),group=b.group_id==null?null:uuid(b.group_id);
       const cursor=b.cursor??null,limit=b.limit??50,q=b.q??'';
