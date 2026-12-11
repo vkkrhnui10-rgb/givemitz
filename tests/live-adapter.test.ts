@@ -392,18 +392,14 @@ describe('automatic approval (R39)', () => {
     expect(saved.at(-1).spec).not.toHaveProperty('proof_mode')
     expect(saved.at(-1).spec.verify_mode).toBe('AUTO_TRUSTED')
   })
-  it('proof_mode with private-proof accepted: NONE goes out (AUTO allowed); a photo task is refused IN THE CLIENT today', async () => {
-    // Known gap (requests/integrator-followups.md F1): the vendored feature-policy lets admin-save-draft-mission carry
-    // proof_mode OPTIONAL/REQUIRED only when capabilities.proof, which needs proof && reportRecovery in acceptedFeatures;
-    // the adapter passes neither, so the save stops before any request. Update this test when F1 is resolved.
+  it('proof_mode with private-proof accepted: NONE goes out (AUTO allowed); a photo task goes out as MANUAL (F1 resolved by proofMode)', async () => {
     const saved: any[] = []
     const h = harness(handlers(saved), { auto: true, proof: true })
     const c = (await h.api.campaigns.get(CAMPAIGN))!
     await h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'auto', proof: 'none' }] })
     expect(saved.at(-1).spec).toMatchObject({ proof_mode: 'NONE', verify_mode: 'AUTO_TRUSTED' })
-    const n = saved.length
-    await expect(h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'auto', proof: 'required', points: 7 }] })).rejects.toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
-    expect(saved).toHaveLength(n)
+    await h.api.campaigns.update(CAMPAIGN, { tasks: [{ ...c.tasks[0], approval: 'auto', proof: 'required', points: 7 }] })
+    expect(saved.at(-1).spec).toMatchObject({ proof_mode: 'REQUIRED', verify_mode: 'MANUAL' })
   })
   it('reads AUTO_TRUSTED from the config only through the accepted list, never from the browser', () => {
     expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY, VITE_GM_ACCEPTED: 'auto-approval' })?.accepted?.autoApproval).toBe(true)

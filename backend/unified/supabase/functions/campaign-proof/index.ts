@@ -1,19 +1,46 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
-import {uuid,MAX_BYTES,boundedRead,normalizePNG,sha,config,signedRequest,firstParty} from './core.mjs';
+import {uuid,MAX_BYTES,boundedRead,normalizePNG,sha,config,signedRequest,firstParty,retentionKeyOk,retentionRow,RETENTION_BATCH,RETENTION_ROUNDS} from './core.mjs';
 const env=(k:string)=>Deno.env.get(k)||'';
 const api=createClient(env('SUPABASE_URL')||'https://localhost.invalid',env('SUPABASE_SERVICE_ROLE_KEY')||'not-configured',{auth:{persistSession:false,autoRefreshToken:false}});
 const origins=env('GIVEMITZ_ALLOWED_ORIGINS').split(',').map(x=>x.trim()).filter(Boolean);
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')||'';
- const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','vary':'Origin',...(origins.includes(origin)?{'access-control-allow-origin':origin}:{}),'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type, x-proof-action, x-campaign-id, x-run-id, x-mission-id, x-profile-id, x-request-id, x-device-token, x-submission-id, x-proof-id, x-before-at, x-before-id'};
+ const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','vary':'Origin',...(origins.includes(origin)?{'access-control-allow-origin':origin}:{}),'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type, x-proof-action, x-campaign-id, x-run-id, x-mission-id, x-profile-id, x-request-id, x-device-token, x-submission-id, x-proof-id, x-before-at, x-before-id, x-delete-on-reject, x-policy-version'};
  const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'content-type':'application/json; charset=utf-8'}});
  const fail=(code:string,status:number)=>reply({code,error:'לא ניתן להשלים את פעולת התמונה'},status);
+ // R59 retention sweep: server-to-server only (scheduler with a private key, no browser origin). Deletes proofs whose
+ // retention ended (30 days after the run, delete-on-reject, unattached uploads), object first, verified 404, then DELETED.
+ if(req.headers.get('x-proof-action')==='retention'){
+  if(req.method!=='POST'||!retentionKeyOk(req.headers.get('x-retention-key'),env('GIVEMITZ_PROOF_RETENTION_KEY')))return fail('FORBIDDEN',403);
+  const rcfg=config(env);if(!rcfg||!env('SUPABASE_URL')||!env('SUPABASE_SERVICE_ROLE_KEY'))return fail('PROOF_NOT_CONFIGURED',503);
+  let deleted=0,failed=0,more=false;
+  try{
+   for(let round=0;round<RETENTION_ROUNDS;round++){
+    const {data:rows,error}=await api.rpc('gm_r59_proof_retention_claim',{p_limit:RETENTION_BATCH});if(error)throw error;
+    if(!Array.isArray(rows)||rows.length>RETENTION_BATCH)throw Error('Invalid DB acknowledgment');
+    for(const row of rows){
+     const r=retentionRow(row);if(!r){failed++;continue}
+     try{
+      const del=await signedRequest(rcfg,'DELETE',r.key);const removed=await fetch(del.url,{method:'DELETE',headers:del.headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+      if(!removed.ok&&removed.status!==404)throw Error('Unavailable');
+      const get=await signedRequest(rcfg,'GET',r.key);const check=await fetch(get.url,{method:'GET',headers:get.headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+      if(check.status!==404)throw Error('Deletion not confirmed');
+      const {data:done,error:e2}=await api.rpc('gm_r59_proof_retention_finish',{p_id:r.id});if(e2||done!==true)throw Error('Invalid DB acknowledgment');
+      deleted++;
+     }catch{failed++}
+    }
+    more=rows.length===RETENTION_BATCH;if(!more)break;
+   }
+  }catch(e){return (e as any)?.code==='PGRST202'?fail('MODULE_LOCKED',409):fail('UNAVAILABLE',503)}
+  // A failed row stays DELETING (never readable) and is claimed again on the next run.
+  return reply({deleted,failed,more});
+ }
  if(!origins.includes(origin))return fail('FORBIDDEN',403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(req.method!=='POST')return fail('METHOD_NOT_ALLOWED',405);
  const cfg=config(env);if(!cfg||!env('SUPABASE_URL')||!env('SUPABASE_SERVICE_ROLE_KEY'))return fail('PROOF_NOT_CONFIGURED',503);
  const action=req.headers.get('x-proof-action'),campaign=req.headers.get('x-campaign-id');
- if(!uuid(campaign)||!['upload','read','delete','inventory'].includes(action||''))return fail('INVALID_INPUT',400);
+ if(!uuid(campaign)||!['upload','read','delete','inventory','policy'].includes(action||''))return fail('INVALID_INPUT',400);
  const call=async(name:string,args:Record<string,unknown>)=>{const {data,error}=await api.rpc(name,args);if(error)throw error;return data};
  const objectKey=(key:unknown)=>typeof key==='string'&&key.startsWith(`proofs/${campaign!.toLowerCase()}/`)&&uuid(key.slice(44,-4))&&key.endsWith('.png');
  const requestObject=async(method:string,key:string,body?:Uint8Array)=>{if(!objectKey(key))throw Error('Invalid DB acknowledgment');const signed=await signedRequest(cfg,method,key,body);return fetch(signed.url,{method,headers:signed.headers,...(method==='PUT'?{body}:{}),redirect:'error',signal:AbortSignal.timeout(15000)})};
@@ -44,6 +71,14 @@ Deno.serve(async req=>{
    const body=await verifiedGet(proof.key,proof.hash,proof.bytes);
    const check=await call('gm_proof_read',args);if(check.key!==proof.key||check.hash!==proof.hash||check.bytes!==proof.bytes)throw Error('Proof changed');
    return new Response(body,{status:200,headers:{...headers,'content-type':'image/png','content-security-policy':"default-src 'none'; sandbox",'content-disposition':'inline; filename="proof.png"'}});
+  }
+  if(action==='policy'){
+   // R59: the campaign's photo deletion choice (owner only). No header = read.
+   const want=req.headers.get('x-delete-on-reject'),ver=req.headers.get('x-policy-version');
+   if(want!==null&&(!['true','false'].includes(want)||ver===null||!/^\d{1,10}$/.test(ver)||Number(ver)>2147483646))return fail('INVALID_INPUT',400);
+   const p=await call('gm_r59_proof_settings',{p_actor:actor,p_campaign:campaign,p_delete_on_reject:want===null?null:want==='true',p_version:want===null?null:Number(ver)});
+   if(!p||typeof p.delete_on_reject!=='boolean'||!Number.isSafeInteger(p.version)||!Number.isSafeInteger(p.retention_days_after_end)||typeof p.changed!=='boolean')throw Error('Invalid DB acknowledgment');
+   return reply({policy:{delete_on_reject:p.delete_on_reject,version:p.version,retention_days_after_end:p.retention_days_after_end,changed:p.changed}});
   }
   if(action==='inventory'){
    const before=req.headers.get('x-before-at'),beforeId=req.headers.get('x-before-id');if((before===null)!==(beforeId===null)||(before!==null&&(!Number.isFinite(Date.parse(before))||!uuid(beforeId))))return fail('INVALID_INPUT',400);
