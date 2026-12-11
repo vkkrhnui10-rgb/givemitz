@@ -13,6 +13,8 @@ const FILES = process.argv.slice(2).length ? process.argv.slice(2) : [
 ]
 /** Rules whose background comes from an ancestor (checked by hand, with the ratio on that background). */
 const CONTEXT = {
+  '.bx-tier--1': ['#403459', 'tier label on the dark opener: lightest stop #2b1d4a under its rgba(255,255,255,.1) pill = #403459'],
+  '.bx-tier--2': ['#403459', 'tier label on the dark opener: lightest stop #2b1d4a under its rgba(255,255,255,.1) pill = #403459'],
   '.bx-rc__big': ['#150e27', 'box reveal card on the dark opener (radial #3b2a64 to #150e27)'],
   '.bx-ed__preview .ui-btn': ['#3b2a64', 'button on the dark box preview (radial #3b2a64 to #150e27), lightest stop'],
 }
