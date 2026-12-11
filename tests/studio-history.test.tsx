@@ -133,6 +133,29 @@ const demoCampaign = { id: 'demo', name: 'דמו', state: 'live', startsAt: new 
 const demoSnap = { participants: 3, approvedPoints: 10, approvedReports: 2 } as unknown as Snapshot
 
 describe('demo history', () => {
+  it('a full browser drops old history versions first; a design save does not fail because of history (review finding 6)', async () => {
+    localStorage.clear()
+    const s = createDemoStudio({ get: async () => demoCampaign, snap: async () => demoSnap })
+    let v = 0
+    for (let i = 1; i <= 6; i++) v = (await s.save('c1', { id: DOC, version: v, name: `שם ${i}`, document: doc(`כותרת ${i}`) })).version
+    expect((await s.history('c1', DOC)).revisions).toHaveLength(HISTORY_KEEP)
+    // From now on the browser is "full": a write fits only if the total stays at or below what is stored now.
+    const used = () => Object.keys(localStorage).reduce((n, k) => n + k.length + (localStorage.getItem(k) ?? '').length, 0)
+    const limit = used()
+    const real = Storage.prototype.setItem
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, val: string) {
+      const other = Object.keys(this).filter((x) => x !== k).reduce((n, x) => n + x.length + (this.getItem(x) ?? '').length, 0)
+      if (other + k.length + val.length > limit) throw new DOMException('full', 'QuotaExceededError')
+      real.call(this, k, val)
+    })
+    try {
+      const NEW = U(21)
+      const m = await s.save('c1', { id: NEW, version: 0, name: 'חדש', document: doc('עיצוב חדש') })
+      expect(m.version).toBe(1)
+      expect((await s.list('c1')).map((x) => x.id)).toContain(NEW)
+      expect((await s.history('c1', DOC)).revisions.length).toBeLessThan(HISTORY_KEEP)
+    } finally { spy.mockRestore() }
+  })
   it('keeps the last 5 versions, newest first; restore saves a new version and deletes nothing', async () => {
     localStorage.clear()
     const s = createDemoStudio({ get: async () => demoCampaign, snap: async () => demoSnap })

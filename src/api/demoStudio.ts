@@ -39,6 +39,17 @@ function archive(cid: string, old: Row) {
   h[old.id] = [{ version: old.version, name: old.name, savedAt: old.updatedAt ?? new Date().toISOString(), document: old.document }, ...(h[old.id] ?? []).filter((r) => r.version !== old.version)].slice(0, HISTORY_KEEP)
   writeHist(cid, h)
 }
+/** Save the designs; when the browser is full, older history versions give way first (history never blocks a save). */
+function writeMakingRoom(cid: string, rows: Row[]) {
+  try { write(cid, rows); return } catch (e) { if (!(e instanceof RejectedError && e.code === 'STUDIO_DEMO_STORAGE_FULL')) throw e }
+  const h = readHist(cid)
+  for (let keep = HISTORY_KEEP - 1; keep >= 0; keep--) {
+    const cut = Object.fromEntries(Object.entries(h).map(([k, v]) => [k, v.slice(0, keep)]).filter(([, v]) => v.length))
+    try { if (Object.keys(cut).length) localStorage.setItem(hkey(cid), JSON.stringify(cut)); else localStorage.removeItem(hkey(cid)) } catch { continue }
+    try { write(cid, rows); return } catch (e) { if (!(e instanceof RejectedError && e.code === 'STUDIO_DEMO_STORAGE_FULL')) throw e }
+  }
+  write(cid, rows) // no history left to free: the browser is really full (STUDIO_DEMO_STORAGE_FULL)
+}
 const fmt = (n: number) => new Intl.NumberFormat('he-IL').format(Math.round(n))
 
 function phase(c: Campaign): 'prelaunch' | 'active' | 'ended' {
@@ -106,7 +117,7 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       if (!cur && rows.length >= 20) throw new RejectedError('LIMIT_OR_CONFLICT')
       try { if (v.document.schema === 2) validatePro(v.document); else validateDocument(v.document) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
       const row: Row = { id: v.id, name: v.name.trim(), version: v.version + 1, updatedAt: new Date().toISOString(), document: structuredClone(v.document) }
-      write(cid, [row, ...rows.filter((x) => x.id !== v.id)])
+      writeMakingRoom(cid, [row, ...rows.filter((x) => x.id !== v.id)])
       if (cur) archive(cid, cur)
       return { id: row.id, name: row.name, version: row.version, updatedAt: row.updatedAt }
     },
