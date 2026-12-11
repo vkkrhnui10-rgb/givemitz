@@ -7,6 +7,7 @@ import { useRef } from 'react'
 import { Download, Printer, RefreshCw } from 'lucide-react'
 import { Banner, Btn, Empty, Skel, num } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
+import { BoxReportSection } from '../glue/boxStats' // ws-glue
 import { useDash } from '../../pages/dashboard/ctx'
 import { useAnalytics } from './useAnalytics'
 import { dayLabel } from './charts'
@@ -49,6 +50,7 @@ export function ReportView() {
         <section><h2>המשימות</h2><table><thead><tr><th>משימה</th><th>אושרו</th></tr></thead><tbody>{a.tasks.filter((x) => x.approved > 0).map((x) => <tr key={x.id}><td>{x.title}</td><td>{num(x.approved)}</td></tr>)}</tbody></table></section>
         {best && best.reports > 0 && <section><h2>רגעים</h2><p>היום הכי פעיל: {dayLabel(best.date)}, עם {num(best.reports)} דיווחים.{a.byHour && (() => { const h = [...a.byHour].sort((x, y) => y.reports - x.reports)[0]; return h?.reports ? ` השעה הכי פעילה: ${String(h.hour).padStart(2, '0')}:00.` : '' })()}</p></section>}
         {a.shop && a.shop.orders - a.shop.cancelled > 0 && <section><h2>פרסים</h2><p>{num(a.shop.orders - a.shop.cancelled)} פרסים מומשו.</p></section>}
+        <BoxReportSection raw={a.extensions.boxes} />{/* ws-glue */}
         <footer>הופק ב-GiveMitz · {new Date(a.generatedAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}</footer>
       </div>
     </div>

@@ -22,7 +22,7 @@ export const ACTION: Record<ActionKind, { t: string; d: string }> = {
   open_challenge: { t: 'להפעיל אתגר יומי', d: 'משימה מיוחדת שווה כפול כל יום' },
   double_hour: { t: 'לפתוח שעת כפל', d: 'שעה שבה כל דיווח שווה כפול' },
   grant_bonus: { t: 'לתת בונוס נקודות', d: 'למשתתף, דרך מנגנון התיקונים הרגיל' },
-  grant_box: { t: 'לתת קופסה', d: 'רק כשמודול הקופסאות מחובר' },
+  grant_box: { t: 'לתת קופסה', d: 'קופסת הפתעה מוגדרת מראש, פעם אחת לכל אירוע' },
   prepare_whatsapp: { t: 'להכין הודעת WhatsApp', d: 'טיוטה להעתקה. לא נשלחת לבד' },
   prepare_flyer: { t: 'להכין פלייר', d: 'תזכורת עם הנתונים, לעיצוב בסטודיו' },
   prepare_certificates: { t: 'להכין תעודות', d: 'רשימת המצטיינים להדפסה' },
@@ -30,7 +30,7 @@ export const ACTION: Record<ActionKind, { t: string; d: string }> = {
 export const CODE: Record<string, string> = {
   DRAFT_READY: 'טיוטה מוכנה', BONUS_GRANTED: 'הבונוס ניתן', ALREADY_APPLIED: 'כבר ניתן', DOUBLE_HOUR_STARTED: 'שעת הכפל נפתחה', CHALLENGE_OPENED: 'האתגר הופעל',
   ALREADY_OPEN: 'כבר היה פתוח', TASK_OPENED: 'המשימה נפתחה', MESSAGE_PUBLISHED: 'פורסם בדף', MESSAGE_SAVED_HIDDEN: 'נשמר, אבל "הודעות מנהל" כבויות בדף',
-  CAMPAIGN_NOT_ACTIVE: 'דולג: הקמפיין לא פעיל', BOX_MODULE_ABSENT: 'דולג: מודול הקופסאות לא מחובר', CONFLICT: 'דולג: התנגש בכלל קיים (למשל כבר יש שעת כפל)',
+  CAMPAIGN_NOT_ACTIVE: 'דולג: הקמפיין לא פעיל', BOX_MODULE_ABSENT: 'דולג: מודול הקופסאות לא מחובר', BOX_GRANTED: 'הקופסה ניתנה', BOX_UNAVAILABLE: 'דולג: הקופסה לא זמינה (כבויה, מלאי או מכסה)', BOX_NOT_SET: 'דולג: לא נבחרה קופסה', CONFLICT: 'דולג: התנגש בכלל קיים (למשל כבר יש שעת כפל)',
   NOT_ALLOWED: 'דולג: אין הרשאה', INVALID: 'דולג: נתונים לא תקינים', REFUSED: 'דולג: השרת סירב', LOCKED: 'דולג: נעול', TASK_MISSING: 'דולג: המשימה לא קיימת',
   TEXT_INVALID: 'דולג: הטקסט לא תקין', OWNER_UNAVAILABLE: 'דולג: חשבון הבעלים לא זמין', NO_RUN: 'דולג: הקמפיין לא הופעל', ACTION_FAILED: 'נכשל, ננסה שוב', WATCH_FAILED: 'בדיקה נכשלה',
   PROCESS_ERROR: 'נכשל', UNKNOWN_ACTION: 'דולג',

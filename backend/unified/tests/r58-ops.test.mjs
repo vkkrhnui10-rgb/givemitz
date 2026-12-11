@@ -36,7 +36,10 @@ test('R58 candidate: points only through the canonical paths, multipliers throug
  assert.match(sql,/public\.gm_adjust_score\(v_owner/);
  assert.match(sql,/public\.gm_r49_double_hour\(v_owner,c\.id,'start'\)/);
  assert.doesNotMatch(sql,/INSERT INTO public\.gm_r33_bonus_windows/);
- assert.match(sql,/to_regprocedure\('public\.gm_box_grant\(uuid,uuid,uuid,uuid,text\)'\)/);
+ // ws-glue: the box action calls R56's own grant function (guarded), never a parallel grant path
+ assert.match(sql,/to_regprocedure\('public\.gm_r56_box_grant\(uuid,uuid,uuid,uuid,uuid\)'\)/);
+ assert.match(sql,/SELECT public\.gm_r56_box_grant\(\$1,\$2,\$3,\$4,\$5\)/);
+ assert.doesNotMatch(sql,/INSERT INTO public\.gm_r56_box_grants/);
  // participant names never reach a public text: placeholders are campaign-level facts only
  const fill=sql.slice(sql.indexOf('CREATE FUNCTION public.gm_r58_fill'),sql.indexOf('$f$;',sql.indexOf('CREATE FUNCTION public.gm_r58_fill')));
  assert.doesNotMatch(fill,/alias/);

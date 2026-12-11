@@ -15,7 +15,7 @@
 --   level; gm_score_adjustments insert = level; campaign_runs insert/update = start/end times). Execution happens in the tick, never
 --   inside an approval. Actions use the canonical paths only: gm_adjust_score (bonus), gm_r49_double_hour (double hour, R49 limits;
 --   R33/R54 triggers keep x2 max), gm_r54_set_daily_challenge, gm_set_campaign_story (banner / page message), missions (open task).
---   Box grant is a guarded stub (to_regprocedure). WhatsApp / flyer / certificates only create DRAFTS; nothing is ever sent.
+--   Box grant calls R56's gm_r56_box_grant (guarded by to_regprocedure: skipped BOX_MODULE_ABSENT without R56). WhatsApp / flyer / certificates only create DRAFTS; nothing is ever sent.
 --   Every run is logged (gm_r58_runs) and audited (audit_events 'automation.run'); failures stay for the platform admin.
 -- Package 4: gm_r58_org_goals (shared goal across the owner's campaigns), gm_r58_transfers (two-step ownership transfer, audited).
 BEGIN;
@@ -498,7 +498,7 @@ END $f$;
 -- Templates (WhatsApp) may hold line breaks; never markup or links other than the {קישור} placeholder filled on the device.
 CREATE FUNCTION public.gm_r58_validate(p_campaign uuid, p_trigger text, p_tp jsonb, p_action text, p_ap jsonb) RETURNS jsonb
 LANGUAGE plpgsql STABLE SET search_path TO '' AS $f$
-DECLARE c public.campaigns%ROWTYPE; tp jsonb:='{}'::jsonb; ap jsonb:='{}'::jsonb; k text; v_days int[]; v_n int; v_at timestamptz; v_txt text;
+DECLARE c public.campaigns%ROWTYPE; tp jsonb:='{}'::jsonb; ap jsonb:='{}'::jsonb; k text; v_days int[]; v_n int; v_at timestamptz; v_txt text; v_box uuid; v_ok boolean;
 BEGIN
  SELECT * INTO c FROM public.campaigns WHERE id=p_campaign;
  IF p_tp IS NULL OR jsonb_typeof(p_tp)<>'object' OR p_ap IS NULL OR jsonb_typeof(p_ap)<>'object' THEN RAISE EXCEPTION 'Invalid automation' USING errcode='22023'; END IF;
@@ -550,7 +550,17 @@ BEGIN
    IF v_txt<>'' AND NOT public.gm_story_plain_text(v_txt,200) THEN RAISE EXCEPTION 'Invalid automation: note' USING errcode='22023'; END IF;
    ap:=jsonb_build_object('note',v_txt);
   WHEN 'prepare_certificates' THEN v_n:=coalesce((p_ap->>'top')::int,10); IF v_n NOT BETWEEN 1 AND 50 THEN RAISE EXCEPTION 'Invalid automation: top' USING errcode='22023'; END IF; ap:=jsonb_build_object('top',v_n);
-  WHEN 'open_challenge','double_hour','grant_box' THEN NULL;
+  WHEN 'grant_box' THEN
+   -- With the boxes module (R56) the rule names ONE box of this campaign; it is given through R56's own grant function.
+   -- Without it the rule is kept as a stub that is skipped (BOX_MODULE_ABSENT) when it fires.
+   IF to_regprocedure('public.gm_r56_box_grant(uuid,uuid,uuid,uuid,uuid)') IS NOT NULL THEN
+    BEGIN v_box:=(p_ap->>'box_id')::uuid; EXCEPTION WHEN others THEN v_box:=NULL; END;
+    IF v_box IS NULL THEN RAISE EXCEPTION 'Invalid automation: box' USING errcode='22023'; END IF;
+    EXECUTE 'SELECT EXISTS(SELECT 1 FROM public.gm_r56_boxes WHERE id=$1 AND campaign_id=$2)' INTO v_ok USING v_box,p_campaign;
+    IF NOT v_ok THEN RAISE EXCEPTION 'Invalid automation: box' USING errcode='22023'; END IF;
+    ap:=jsonb_build_object('box_id',lower(v_box::text));
+   END IF;
+  WHEN 'open_challenge','double_hour' THEN NULL;
   ELSE RAISE EXCEPTION 'Invalid automation: action' USING errcode='22023';
  END CASE;
  RETURN jsonb_build_object('trigger_params',tp,'action_params',ap);
@@ -608,7 +618,7 @@ BEGIN
   'drafts',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',d.id,'kind',d.kind,'title',d.title,'body',d.body,'data',d.data,'at',d.created_at) ORDER BY d.created_at DESC,d.id),'[]'::jsonb)
     FROM (SELECT * FROM public.gm_r58_drafts WHERE campaign_id=p_campaign AND dismissed_at IS NULL ORDER BY created_at DESC,id LIMIT 20) d),
   'double_hour',coalesce(dh,jsonb_build_object('used',0,'max',5)),
-  'capabilities',jsonb_build_object('grant_box',to_regprocedure('public.gm_box_grant(uuid,uuid,uuid,uuid,text)') IS NOT NULL,'owner_actions',owner_,
+  'capabilities',jsonb_build_object('grant_box',to_regprocedure('public.gm_r56_box_grant(uuid,uuid,uuid,uuid,uuid)') IS NOT NULL,'owner_actions',owner_,
      'levels',coalesce(jsonb_array_length(c.levels),0),'goal',c.goal_amount IS NOT NULL AND c.goal_unit IS NOT NULL,'groups',EXISTS(SELECT 1 FROM public.campaign_groups WHERE campaign_id=p_campaign),
      'external_send',false),
   'scheduler',jsonb_build_object('last_tick_at',(SELECT last_tick_at FROM public.gm_r58_scheduler WHERE id=1)),
@@ -726,9 +736,15 @@ BEGIN
    RETURN jsonb_build_object('status','done','code',CASE WHEN (res->>'already_applied')::boolean THEN 'ALREADY_APPLIED' ELSE 'BONUS_GRANTED' END,
     'detail',jsonb_build_object('points',(ru.action_params->>'points')::int));
   WHEN 'grant_box' THEN
-   IF to_regprocedure('public.gm_box_grant(uuid,uuid,uuid,uuid,text)') IS NULL THEN RETURN jsonb_build_object('status','skipped','code','BOX_MODULE_ABSENT'); END IF;
-   EXECUTE 'SELECT public.gm_box_grant($1,$2,$3,$4,$5)' INTO res USING v_owner,c.id,q.subject_profile,v_req,left('אוטומציה: '||ru.name,300);
-   RETURN jsonb_build_object('status','done','code','BOX_GRANTED');
+   IF to_regprocedure('public.gm_r56_box_grant(uuid,uuid,uuid,uuid,uuid)') IS NULL THEN RETURN jsonb_build_object('status','skipped','code','BOX_MODULE_ABSENT'); END IF;
+   IF ru.action_params->>'box_id' IS NULL THEN RETURN jsonb_build_object('status','skipped','code','BOX_NOT_SET'); END IF;
+   -- The canonical grant path (R56: caller scope, run, idempotent per request id = this occurrence, stock/codes/limits, points through
+   -- gm_adjust_score inside gm_r56_grant_core). A box that cannot be given now (inactive, limit, stock, codes) is a final skip.
+   BEGIN
+    EXECUTE 'SELECT public.gm_r56_box_grant($1,$2,$3,$4,$5)' INTO res USING v_owner,c.id,(ru.action_params->>'box_id')::uuid,q.subject_profile,v_req;
+   EXCEPTION WHEN SQLSTATE 'P2601' THEN RETURN jsonb_build_object('status','skipped','code','BOX_UNAVAILABLE'); END;
+   RETURN jsonb_build_object('status','done','code',CASE WHEN (res->>'replayed')::boolean THEN 'ALREADY_APPLIED' ELSE 'BOX_GRANTED' END,
+    'detail',jsonb_build_object('grant_id',res->>'grant_id'));
   WHEN 'double_hour' THEN
    res:=public.gm_r49_double_hour(v_owner,c.id,'start');
    RETURN jsonb_build_object('status','done','code','DOUBLE_HOUR_STARTED','detail',jsonb_build_object('window',res->'window','used',res->'used','max',res->'max'));

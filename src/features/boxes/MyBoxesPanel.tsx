@@ -4,6 +4,7 @@
  * labelled demo store); nothing is computed here except display.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Campaign } from '../../domain/app'
 import { normalizeLevels } from '../../domain/app'
 import { boxesFor, type MyBox, type MyBoxes, type OpenResult } from '../../api/boxes'
@@ -11,6 +12,7 @@ import { UnavailableError } from '../../api/contracts'
 import { BoxCanvas } from './BoxCanvas'
 import { campaignLook } from './stage'
 import { boxErrorText } from './text'
+import { notifyBoxesChanged } from '../glue/boxEvents' // ws-glue
 import './boxes.css'
 
 const BoxOpener = lazy(() => import('./BoxOpener').then((m) => ({ default: m.BoxOpener })))
@@ -39,7 +41,7 @@ export function MyBoxesPanel({ c, profileId, points, onMission }: { c: Campaign;
   const next = data.next[0]
   const levels = normalizeLevels(c.levels)
   if (!sealed.length && !opened.length && !next && !data.streak.current) return null
-  const onOpened = (r: OpenResult) => setData((d) => d && { ...d, boxes: d.boxes.map((b) => (b.grantId === r.grantId ? { ...b, state: 'opened', content: r.content, prizeState: r.prizeState, openedAt: b.openedAt ?? new Date().toISOString() } : b)) })
+  const onOpened = (r: OpenResult) => { notifyBoxesChanged(); setData((d) => d && { ...d, boxes: d.boxes.map((b) => (b.grantId === r.grantId ? { ...b, state: 'opened', content: r.content, prizeState: r.prizeState, openedAt: b.openedAt ?? new Date().toISOString() } : b)) }) }
 
   return (
     <section className="bx-me" aria-labelledby="bx-me-t">
@@ -75,7 +77,7 @@ export function MyBoxesPanel({ c, profileId, points, onMission }: { c: Campaign;
         <div className="bx-me__grid">
           {badges.length > 0 && <div className="bx-card"><h3>התגים שלי</h3><ul className="bx-badges">{badges.map((x) => <li key={x.id + x.name}><span aria-hidden="true">{x.icon}</span>{x.name}</li>)}</ul></div>}
           {prizes.length > 0 && <div className="bx-card"><h3>פרסים</h3><ul className="bx-list">{prizes.map((p) => <li key={p.id}><span>🎁 {p.name}</span><small className={`bx-st bx-st--${(p.state ?? 'PENDING').toLowerCase()}`}>{p.state === 'REDEEMED' ? 'נמסר' : p.state === 'CANCELLED' ? 'בוטל' : 'מחכה למסירה'}</small></li>)}</ul></div>}
-          {data.missions.length > 0 && <div className="bx-card"><h3>משימות בונוס שנפתחו לך</h3><ul className="bx-list">{data.missions.map((m) => <li key={m.id}><span>🗝️ {m.title}{m.points ? <small> · <span className="num">{m.points}</span> נק׳</small> : null}</span>{onMission && c.tasks.some((t) => t.id === m.id) ? <button type="button" className="bx-mini" onClick={() => onMission(m.id)}>לדיווח</button> : <small>רק לך</small>}</li>)}</ul></div>}
+          {data.missions.length > 0 && <div className="bx-card"><h3>משימות בונוס שנפתחו לך</h3><ul className="bx-list">{data.missions.map((m) => <li key={m.id}><span>🗝️ {m.title}{m.points ? <small> · <span className="num">{m.points}</span> נק׳</small> : null}</span>{onMission ? <button type="button" className="bx-mini" onClick={() => onMission(m.id)}>לדיווח</button> : <small>רק לך</small>}</li>)}</ul></div>}
         </div>
       )}
       {opened.length > 0 && (
@@ -84,10 +86,10 @@ export function MyBoxesPanel({ c, profileId, points, onMission }: { c: Campaign;
           <ul>{opened.map((b) => <li key={b.grantId}><button type="button" onClick={() => setOpening(b)}><span aria-hidden="true">{DESIGN_ICON[b.design]}</span> {b.title}</button></li>)}</ul>
         </details>
       )}
-      {opening && (
+      {opening && createPortal(
         <Suspense fallback={<div className="bx-op bx-op--loading" role="status">טוענים את הקופסה…</div>}>
           <BoxOpener api={api} campaignId={c.id} profileId={profileId} box={opening} look={look} onClose={() => { setOpening(null); void load() }} onOpened={onOpened} onMission={onMission && ((id) => { setOpening(null); onMission(id) })} />
-        </Suspense>
+        </Suspense>, document.body,
       )}
     </section>
   )

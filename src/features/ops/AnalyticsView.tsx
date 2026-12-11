@@ -7,6 +7,7 @@ import { opsFor, type Analytics, type ParticipantPage, type ParticipantQuery } f
 import { Banner, Btn, DemoBadge, Empty, Skel, num, useToast } from '../../components/ui/kit'
 import { downloadCsv } from '../../lib/csv'
 import { errorText } from '../../lib/errors'
+import { BoxStatsCard } from '../glue/boxStats' // ws-glue
 import { useDash } from '../../pages/dashboard/ctx'
 import { DayBars, HourBars, Meter, Retention, Trend, groupColor } from './charts'
 import { allParticipants, csvDaily, csvGroups, csvHours, csvParticipants, csvTasks } from './exports'
@@ -80,7 +81,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
       <TasksTable a={a} onCsv={() => downloadCsv(name('משימות'), csvTasks(a))} />
       {a.groups.length > 0 && <GroupsTable a={a} onCsv={() => downloadCsv(name('קבוצות'), csvGroups(a))} />}
       {a.shop && (a.shop.enabled || a.shop.orders > 0) && <ShopCard a={a} />}
-      {!!a.extensions.boxes && <section className="ui-card"><h3 className="ui-card__title">קופסאות</h3><p className="ui-muted">נתוני הקופסאות מגיעים מהמודול שלהן.</p></section>}
+      <BoxStatsCard raw={a.extensions.boxes} />{/* ws-glue: R61 box counters (R58 extension point) */}
       <PeopleTable a={a} />
 
       <section className="ui-card op__exports">

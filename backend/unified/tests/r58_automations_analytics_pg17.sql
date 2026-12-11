@@ -100,7 +100,9 @@ BEGIN
  -- goal progress = impact of the goal unit; ranking trend ends at today's group points
  IF (a->'goal'->>'progress')::numeric<>(SELECT sum(amount) FROM public.impact_ledger WHERE run_id=r AND unit=(SELECT goal_unit FROM public.campaigns WHERE id=c)) THEN RAISE EXCEPTION 'goal'; END IF;
  IF (SELECT sum((e->'points'->>-1)::bigint) FROM jsonb_array_elements(a->'ranking_trend'->'series') e)<>(t->>'points')::bigint THEN RAISE EXCEPTION 'trend end %',a->'ranking_trend'; END IF;
- IF a->'shop'->>'orders'<>'0' OR a->'extensions'->'boxes'<>'null'::jsonb THEN RAISE EXCEPTION 'shop/ext'; END IF;
+ -- extension point: {"boxes":null} until a module fills it (R61 fills it with the box counters of this run: none yet here)
+ IF a->'shop'->>'orders'<>'0' OR (to_regprocedure('public.gm_r61_box_stats(uuid,uuid,uuid)') IS NULL AND a->'extensions'->'boxes'<>'null'::jsonb)
+  OR (to_regprocedure('public.gm_r61_box_stats(uuid,uuid,uuid)') IS NOT NULL AND (a->'extensions'->'boxes'->>'granted')<>'0') THEN RAISE EXCEPTION 'shop/ext'; END IF;
  -- participants page: sorted by points, inactive filter, paging
  a:=public.gm_r58_participants(o,c,'{"sort":"points","limit":5}');
  IF jsonb_array_length(a->'rows')<>5 OR (a->>'total')::int<>12 OR (a->>'next_offset')::int<>5
@@ -152,7 +154,14 @@ DO $$ DECLARE o uuid:='c5800000-0000-4000-8000-000000000001'; c uuid:=pg_temp.v(
 BEGIN
  j:=public.gm_r58_rule_save(o,c,'save','{"name":"ברוכים הבאים","trigger":"participant_joined","action":"grant_bonus","action_params":{"points":5}}'); INSERT INTO t58 VALUES ('rule_join',(j->>'id')::uuid);
  j:=public.gm_r58_rule_save(o,c,'save',jsonb_build_object('name','משימה ראשונה','trigger','task_completed','trigger_params',jsonb_build_object('mission_id',pg_temp.v('m2')),'action','grant_bonus','action_params',jsonb_build_object('points',2)));
- j:=public.gm_r58_rule_save(o,c,'save','{"name":"עלה דרגה","trigger":"level_reached","trigger_params":{"level":1},"action":"grant_box"}');
+ -- grant_box: with R56 present the rule must name a box of this campaign (a greeting-only box, so the bonus sums below stay exact)
+ IF to_regprocedure('public.gm_r56_box_grant(uuid,uuid,uuid,uuid,uuid)') IS NOT NULL THEN
+  BEGIN PERFORM public.gm_r58_rule_save(o,c,'save','{"name":"x","trigger":"level_reached","trigger_params":{"level":1},"action":"grant_box"}'); RAISE EXCEPTION 'box rule without a box'; EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+  EXECUTE 'SELECT public.gm_r56_box_save($1,$2,NULL,NULL,$3)' INTO j USING o,c,'{"design":"gift","title":"קופסת דרגה","teaser":"","rewards":[{"kind":"greeting","text":"כל הכבוד {שם}"}],"trigger":{"kind":"manual"},"prize_stock":null,"max_grants":null,"active":true}'::jsonb;
+  j:=public.gm_r58_rule_save(o,c,'save',jsonb_build_object('name','עלה דרגה','trigger','level_reached','trigger_params',jsonb_build_object('level',1),'action','grant_box','action_params',jsonb_build_object('box_id',j->'box'->>'id')));
+ ELSE
+  j:=public.gm_r58_rule_save(o,c,'save','{"name":"עלה דרגה","trigger":"level_reached","trigger_params":{"level":1},"action":"grant_box"}');
+ END IF;
  -- the earlier participants do not fire retroactively
  IF EXISTS(SELECT 1 FROM public.gm_r58_queue WHERE campaign_id=c AND occurrence_key LIKE 'join:%') THEN RAISE EXCEPTION 'retroactive join'; END IF;
  p:=(public.gm_enroll_idempotent(c,r,'חדש',pg_temp.v('gB'),repeat('b',64),tok,repeat('c',64))->>'profile_id')::uuid;
@@ -167,12 +176,12 @@ BEGIN
  IF (SELECT count(*) FROM public.gm_r58_queue WHERE campaign_id=c AND occurrence_key IN ('task:'||p,'level:'||p))<>2 THEN RAISE EXCEPTION 'task once / level queued'; END IF;
  SELECT count(*) INTO adj0 FROM public.gm_score_adjustments WHERE run_id=r AND profile_id=p;
  res:=public.gm_r58_tick(50);
- IF (res->>'done')::int<2 OR (res->>'skipped')::int<1 THEN RAISE EXCEPTION 'tick %',res; END IF;
+ IF (res->>'done')::int<2 OR (res->>'done')::int+(res->>'skipped')::int<3 THEN RAISE EXCEPTION 'tick %',res; END IF;
  -- the bonuses went through the canonical correction path (score_adjustments + audit), once each
  IF (SELECT count(*) FROM public.gm_score_adjustments WHERE run_id=r AND profile_id=p)<>adj0+2
   OR (SELECT sum(delta) FROM public.gm_score_adjustments WHERE run_id=r AND profile_id=p)<>7
   OR (SELECT count(*) FROM public.audit_events WHERE campaign_id=c AND action='score.corrected' AND (metadata->>'profile_id')::uuid=p)<>2 THEN RAISE EXCEPTION 'bonus path'; END IF;
- IF (SELECT status||'/'||code FROM public.gm_r58_runs WHERE occurrence_key='level:'||p)<>'skipped/BOX_MODULE_ABSENT' THEN RAISE EXCEPTION 'box stub'; END IF;
+ IF (SELECT status||'/'||code FROM public.gm_r58_runs WHERE occurrence_key='level:'||p)<>(CASE WHEN to_regprocedure('public.gm_r56_box_grant(uuid,uuid,uuid,uuid,uuid)') IS NULL THEN 'skipped/BOX_MODULE_ABSENT' ELSE 'done/BOX_GRANTED' END) THEN RAISE EXCEPTION 'box grant'; END IF;
  -- exactly once: a second tick, a direct re-process and a duplicate key change nothing
  res:=public.gm_r58_tick(50);
  IF (SELECT count(*) FROM public.gm_score_adjustments WHERE run_id=r AND profile_id=p)<>adj0+2 THEN RAISE EXCEPTION 'second tick paid again'; END IF;

@@ -35,7 +35,9 @@ export interface BlueprintTask {
 /** Surprise boxes: STRUCTURE only. Worker A owns the capability; this maps boxes to levels and is applied later. */
 export interface BoxPlan {
   schema: 1
-  applied: false
+  /** ws-glue: true once real boxes were created from this plan (R56 owner API or the demo store), with their ids */
+  applied: boolean
+  boxIds?: string[]
   unlockBy: 'level'
   /** fixed content chosen by the manager. Never random, never bought (no chance mechanics with minors). */
   items: { level: number; levelName: string; title: string; reveal: 'message' | 'badge' | 'bonus-task'; content: string }[]

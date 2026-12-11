@@ -13,6 +13,7 @@ import { link } from '../../lib/router'
 import { useDash } from '../../pages/dashboard/ctx'
 import { ACTION, TRIGGER, codeText, describe } from './labels'
 import { invalidateAnalytics } from './useAnalytics'
+import { BoxPick } from '../glue/BoxPick' // ws-glue
 
 const when = (iso: string) => new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })
@@ -249,6 +250,7 @@ export function RuleEditor({ c, a, init, onClose, onSaved }: { c: Campaign; a: A
           <p className="ui-field__hint">{ACTION[r.action].d}</p>
           {(r.action === 'show_banner' || r.action === 'publish_message') && textField('text', 220)}
           {r.action === 'show_banner' && <label className="ui-field"><span className="ui-field__label">כמה שעות להציג</span><input className="ui-input num" type="number" min={1} max={72} value={Number(r.actionParams.hours ?? 24)} onChange={(e) => ap('hours', Number(e.target.value))} /></label>}
+          {r.action === 'grant_box' && <BoxPick c={c} value={String(r.actionParams.box_id ?? '')} onChange={(id) => ap('box_id', id)} />}
           {r.action === 'grant_bonus' && <label className="ui-field"><span className="ui-field__label">נקודות (1 עד 500)</span><input className="ui-input num" type="number" min={1} max={500} value={Number(r.actionParams.points ?? 5)} onChange={(e) => ap('points', Number(e.target.value))} /></label>}
           {r.action === 'open_task' && <select className="ui-input ui-select" aria-label="איזו משימה לפתוח" value={String(r.actionParams.mission_id ?? '')} onChange={(e) => ap('mission_id', e.target.value)}><option value="">בחרו משימה</option>{c.tasks.map((t) => <option key={t.id} value={t.id}>{t.title}{t.active ? '' : ' (כבויה)'}</option>)}</select>}
           {r.action === 'prepare_whatsapp' && textField('template', 600, 4)}

@@ -12,7 +12,7 @@ import { api, NetworkError, UncertainError } from '../../api'
 import { errorText } from '../../lib/errors'
 import { findProfile, forgetProfile, readStore, writeStore } from '../../api/live/credentials'
 import { LIVE } from '../../config/live'
-import type { Campaign, Profile, Report } from '../../domain/app'
+import type { Campaign, Profile, Report, Task } from '../../domain/app'
 import { COLORS } from '../../domain/app'
 import { randomCode } from '../../lib/slug'
 
@@ -103,10 +103,12 @@ export function useParticipant(c: Campaign | null | undefined) {
 
   /** `o.id`: a fixed report id (a retry after an unsure photo upload reuses it). `o.before`: runs first with that id
    *  (the private photo upload); if it throws, nothing is queued and the error goes back to the caller. */
-  const report = async (taskId: string, o?: { id?: string; before?: (reportId: string) => Promise<void> }) => {
+  const report = async (taskId: string, o?: { id?: string; before?: (reportId: string) => Promise<void>; task?: Task }) => {
     if (!c || !active) return null
     if (live && !findProfile(cid, active.id)) return null
-    const task = c.tasks.find((t) => t.id === taskId)!
+    // ws-glue: a bonus task a box unlocked is hidden from the public list (R56); the page passes it in (the server gates it)
+    const task = c.tasks.find((t) => t.id === taskId) ?? (o?.task?.id === taskId ? o.task : undefined)
+    if (!task) return null
     const r: Report = { id: o?.id ?? crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: task.points, status: navigator.onLine ? 'sending' : 'queued' }
     if (o?.before) await o.before(r.id)
     setOutbox((q) => [...q, r])

@@ -19,6 +19,7 @@ import { normalize, validate } from '../../features/generator/validate'
 import { FOLLOW_UPS } from '../../features/generator/refine'
 import { LIBRARY, fromLibrary } from '../../features/generator/library'
 import { saveAsDraft, type ApplyResult } from '../../features/generator/apply'
+import { AutomationApply, AutomationPreview } from '../../features/glue/automationSuggestions' // ws-glue
 import { todayLocal } from '../../features/generator/calendar'
 import { BlueprintEditor, type Locked } from './BlueprintEditor'
 import './generator.css'
@@ -167,6 +168,7 @@ export function GeneratorPage() {
             <BlueprintEditor bp={res.blueprint} issues={v ? [...v.errors] : []} locked={locked} onChange={onEdit} />
 
             <ul className="gn-notes">{res.blueprint.notes.map((n, k) => <li key={k}>{n}</li>)}</ul>
+            <AutomationPreview bp={res.blueprint} />{/* ws-glue */}
             <div className="gn-acts">
               {authed === false ? (
                 <Banner tone="info" action={<Btn variant="dark" href="#/login">התחברות</Btn>}>כדי לשמור את הקמפיין צריך להתחבר. הטיוטה נשמרת בדפדפן הזה.</Banner>
@@ -187,6 +189,7 @@ export function GeneratorPage() {
             <ul className="gn-steps">{saved.steps.map((s) => (
               <li key={s.id} className={`is-${s.status}`}><span aria-hidden="true">{s.status === 'done' ? '✓' : s.status === 'skipped' ? '–' : '!'}</span> <b>{s.label}</b> <small>{s.status === 'done' ? (s.note ?? '') : s.status === 'skipped' ? `לא נשמר: ${s.note}` : `נכשל: ${s.note}`}</small></li>
             ))}</ul>
+            {res && <AutomationApply bp={res.blueprint} campaign={saved.campaign} />}{/* ws-glue */}
             <div className="gn-acts">
               <Btn size="lg" variant="dark" href={link.dashboard(saved.campaign.id)}><LayoutDashboard aria-hidden="true" /> לדשבורד: בדיקה והפעלה</Btn>
               <Btn variant="ghost" href={`#/pack/${saved.campaign.id}`}><MessageSquareText aria-hidden="true" /> חבילת הודעות ותעודות</Btn>
