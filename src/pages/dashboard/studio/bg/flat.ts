@@ -177,7 +177,9 @@ export function removeFlat(px: Uint8ClampedArray, w: number, h: number, holes: H
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 0; for (let k = -2; k <= 2; k++) { const xx = x + k; if (xx >= 0 && xx < w && d[y * w + xx] > m) m = d[y * w + xx] } rowMax[y * w + x] = m }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 0; for (let k = -2; k <= 2; k++) { const yy = y + k; if (yy >= 0 && yy < h && rowMax[yy * w + x] > m) m = rowMax[yy * w + x] } near[y * w + x] = m }
   for (let i = 0; i < n; i++) {
-    const a = !band[i] ? 1 : d[i] < lo ? 0 : Math.min(1, (d[i] - lo) / Math.max(near[i] - lo, hi - lo))
+    let a = !band[i] ? 1 : d[i] < lo ? 0 : Math.min(1, (d[i] - lo) / Math.max(near[i] - lo, hi - lo))
+    // A faint trace next to the logo is noise (JPEG, paper grain), not edge: its colour cannot be recovered.
+    if (a < 0.12) a = 0
     alpha[i] = Math.round(a * 255)
     const o = i * 4
     if (a > 0 && a < 1) {
