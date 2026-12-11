@@ -3,50 +3,43 @@ import { BarChart3, CalendarDays, PieChart } from 'lucide-react'
 import type { TaskKind } from '../../../domain/app'
 import { TASK_LABEL } from '../../../domain/app'
 import { TASK_META } from '../../../components/app/common'
-import { DemoBadge, Empty, num } from '../../../components/ui/kit'
+import { DemoBadge, Empty, Skel, num } from '../../../components/ui/kit'
+import { errorText } from '../../../lib/errors'
+import { useAnalytics } from '../../../features/ops/useAnalytics'
 import { isExample, useDash } from '../ctx'
 
 const DAY = 864e5
-const dayName = (d: Date) => ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'][d.getDay()]
 
-/** Example series for the demo campaign only. Labeled in the UI. */
-const DEMO_WEEK = { ok: [12, 18, 9, 22, 30, 26, 14], wait: [2, 1, 3, 0, 4, 2, 5] }
-const DEMO_KINDS: Partial<Record<TaskKind, number>> = { tehillim: 420, 'good-deed': 310, torah: 250, volunteer: 120, quiz: 90, group: 58 }
+/**
+ * ws-ops (R58): both charts read the campaign analytics aggregate (server-side in live, the full local store in demo),
+ * never the pending-reports list (which is capped at 200 rows and holds pending reports only).
+ */
+const dowName = (date: string) => ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'][new Date(`${date}T12:00:00Z`).getUTCDay()]
 
 export function WeekChart() {
-  const { c, reports } = useDash()
+  const { c } = useDash()
+  const an = useAnalytics(c)
   const ex = isExample(c)
-  const days = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0)
-    return Array.from({ length: 7 }, (_, i) => {
-      const start = today.getTime() - (6 - i) * DAY
-      const rs = (reports.data ?? []).filter((r) => r.createdAt >= start && r.createdAt < start + DAY)
-      return {
-        d: new Date(start),
-        ok: (ex ? DEMO_WEEK.ok[i] : 0) + rs.filter((r) => r.status === 'approved').length,
-        wait: (ex ? DEMO_WEEK.wait[i] : 0) + rs.filter((r) => r.status === 'pending').length,
-      }
-    })
-  }, [reports.data, ex])
+  const days = useMemo(() => (an.data?.byDay ?? []).slice(-7).map((d) => ({ date: d.date, ok: d.approved, wait: d.pending })), [an.data])
   const max = Math.max(1, ...days.map((x) => x.ok + x.wait))
   const total = days.reduce((s, x) => s + x.ok, 0)
   return (
     <section className="ui-card ch">
       <div className="ui-card__head">
-        <div><h2 className="ui-card__title"><BarChart3 size={18} /> פעילות בשבוע האחרון</h2><p className="ui-card__sub"><b className="num">{num(total)}</b> משימות אושרו</p></div>
+        <div><h2 className="ui-card__title"><BarChart3 size={18} /> פעילות בשבוע האחרון</h2><p className="ui-card__sub">{an.loading && !an.data ? '…' : <><b className="num">{num(total)}</b> משימות אושרו</>}</p></div>
         {ex && <DemoBadge>לדוגמה</DemoBadge>}
       </div>
-      {total === 0 && days.every((x) => !x.wait) ? <Empty icon={<BarChart3 />} title="הגרף יתמלא עם הדיווחים">כל יום יקבל עמודה, ותראו מתי המשתתפים הכי פעילים.</Empty> : (
+      {an.loading && !an.data ? <Skel h={150} r={12} /> : an.error ? <Empty icon={<BarChart3 />} title="הגרף לא נטען">{errorText(an.error)}</Empty> : total === 0 && days.every((x) => !x.wait) ? <Empty icon={<BarChart3 />} title="הגרף יתמלא עם הדיווחים">כל יום יקבל עמודה, ותראו מתי המשתתפים הכי פעילים.</Empty> : (
         <>
-          <div className="ch__bars" role="img" aria-label={`פעילות שבועית: ${days.map((x) => `${dayName(x.d)} ${x.ok}`).join(', ')}`}>
+          <div className="ch__bars" role="img" aria-label={`פעילות שבועית: ${days.map((x) => `${dowName(x.date)} ${x.ok}`).join(', ')}`}>
             {days.map((x, i) => (
-              <div key={i} className={`ch__col ${i === 6 ? 'is-today' : ''}`} title={`${x.ok} אושרו${x.wait ? `, ${x.wait} ממתינים` : ''}`}>
+              <div key={x.date} className={`ch__col ${i === days.length - 1 ? 'is-today' : ''}`} title={`${x.ok} אושרו${x.wait ? `, ${x.wait} ממתינים` : ''}`}>
                 <span className="ch__v num">{x.ok}</span>
                 <span className="ch__stack" style={{ height: `${((x.ok + x.wait) / max) * 100}%`, ['--i' as string]: i }}>
                   {x.wait > 0 && <i className="ch__wait" style={{ flex: x.wait }} />}
                   <i className="ch__ok" style={{ flex: Math.max(x.ok, 0.001) }} />
                 </span>
-                <small>{i === 6 ? 'היום' : dayName(x.d)}</small>
+                <small>{i === days.length - 1 ? 'היום' : dowName(x.date)}</small>
               </div>
             ))}
           </div>
@@ -58,14 +51,18 @@ export function WeekChart() {
 }
 
 export function KindDonut() {
-  const { c, reports } = useDash()
+  const { c } = useDash()
+  const an = useAnalytics(c)
   const ex = isExample(c)
   const rows = useMemo(() => {
     const m = new Map<TaskKind, number>()
-    if (ex) Object.entries(DEMO_KINDS).forEach(([k, v]) => m.set(k as TaskKind, v!))
-    ;(reports.data ?? []).filter((r) => r.status !== 'rejected').forEach((r) => { const t = c.tasks.find((x) => x.id === r.taskId); if (t) m.set(t.kind, (m.get(t.kind) ?? 0) + 1) })
+    for (const t of an.data?.tasks ?? []) {
+      const kind = (t.kind || c.tasks.find((x) => x.id === t.id)?.kind) as TaskKind | undefined
+      const n = t.reports - t.rejected
+      if (kind && TASK_META[kind] && n > 0) m.set(kind, (m.get(kind) ?? 0) + n)
+    }
     return [...m.entries()].map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n)
-  }, [reports.data, c.tasks, ex])
+  }, [an.data, c.tasks])
   const total = rows.reduce((s, r) => s + r.n, 0)
   const R = 54, C = 2 * Math.PI * R
   let acc = 0

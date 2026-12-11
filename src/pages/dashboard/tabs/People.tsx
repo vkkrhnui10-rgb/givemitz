@@ -6,6 +6,8 @@ import { COLORS } from '../../../domain/app'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, ago, num, useToast } from '../../../components/ui/kit'
 import { MAX_GROUPS, previewGroups } from '../../../domain/groupsImport'
 import { downloadCsv, toCsv } from '../../../lib/csv'
+import { opsFor } from '../../../api/ops' // ws-ops
+import { allParticipants, csvParticipants } from '../../../features/ops/exports' // ws-ops
 import { isExample, useDash } from '../ctx'
 import { errorText } from '../../../lib/errors'
 import { RejectedError, type ParticipantRow } from '../../../api/contracts'
@@ -33,7 +35,10 @@ function People() {
   const [bonusFor, setBonusFor] = useState<ParticipantRow | null>(null)
   const canBonus = c.state === 'active' || c.state === 'results'
   const gname = (id?: string) => c.groups.find((x) => x.id === id)?.name ?? ''
-  const exportCsv = () => {
+  const exportCsv = async () => {
+    // ws-ops: every participant from the server, page by page (the list on this screen is bounded); older servers: the list below.
+    const ops = opsFor(c)
+    if (ops) { try { const all = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(all, (id) => gname(id ?? undefined))); toast(`ירד קובץ עם ${all.length} משתתפים`, 'ok'); return } catch { /* not connected: fall back */ } }
     const head = ['מקום', 'שם', ...(c.groups.length ? ['קבוצה'] : []), 'נקודות מאושרות', 'דיווחים', 'פעילות אחרונה']
     const body = rows.map((p, i) => [i + 1, p.name, ...(c.groups.length ? [gname(p.groupId)] : []), p.approvedPoints, p.reports, p.lastAt ? new Date(p.lastAt).toLocaleString('he-IL') : ''])
     downloadCsv(`${c.name} - משתתפים`, toCsv(head, body))

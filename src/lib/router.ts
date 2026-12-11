@@ -12,6 +12,7 @@ export type Route =
   | { name: 'group'; slug: string; group: string }
   | { name: 'help' }
   | { name: 'team'; token: string }
+  | { name: 'transfer'; token: string } // ws-ops
   | { name: 'staff'; id: string }
   | { name: 'screen'; slug: string }
   | { name: 'control' }
@@ -37,6 +38,7 @@ export function parse(hash: string): Route {
     case 'help': return { name: 'help' }
     case 'control': return { name: 'control' }
     case 'team': return b ? { name: 'team', token: b } : { name: 'notfound' }
+    case 'transfer': return b ? { name: 'transfer', token: b } : { name: 'notfound' } // ws-ops
     case 'staff': return b ? { name: 'staff', id: b } : { name: 'notfound' }
     case 'pay': return { name: 'pay', orderId: b || undefined }
     case 'pricing': return { name: 'pricing' }

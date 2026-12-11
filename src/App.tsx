@@ -22,6 +22,7 @@ const PricingPage = lazy(() => import('./pages/launch/PricingPage').then((m) => 
 const LegalPage = lazy(() => import('./pages/launch/LegalPage').then((m) => ({ default: m.LegalPage })))
 const SchoolsPage = lazy(() => import('./pages/launch/SchoolsPage').then((m) => ({ default: m.SchoolsPage })))
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
+const TransferAcceptPage = lazy(() => import('./features/ops/TransferAcceptPage').then((m) => ({ default: m.TransferAcceptPage }))) // ws-ops
 
 export default function App() {
   const r = useRoute()
@@ -39,6 +40,7 @@ export default function App() {
         {r.name === 'campaigns' && <CampaignsPage />}
         {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} sub={r.sub} />}
         {r.name === 'team' && <TeamAcceptPage token={r.token} />}
+        {r.name === 'transfer' && <TransferAcceptPage token={r.token} />}
         {r.name === 'staff' && <StaffPage key={r.id} id={r.id} />}
         {r.name === 'screen' && <ScreenPage key={r.slug} slug={r.slug} />}
         {r.name === 'control' && <ControlPage />}
