@@ -15,6 +15,7 @@ import { opsAcceptedFrom } from './opsAccepted' // ws-ops
 import { routedParticipantKit } from './routedParticipantKit'
 import { routedCommerce } from './routedCommerce' // ws-commerce
 import { routedSchools } from './schools' // ws-schools
+import { routedMcpDrafts } from './mcpDrafts' // ws-mcp
 
 const DEMO_ID = 'demo'
 type Live = GiveMitzApi
@@ -120,6 +121,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     participantKit: routedParticipantKit(ready, { privateProof: !!cfg.accepted?.privateProof }), // ws-participant
     ...routedCommerce(ready, cfg), // ws-commerce
     schools: routedSchools(ready), // ws-schools
+    mcpDrafts: routedMcpDrafts(ready), // ws-mcp (R66; only where the build accepted 'mcp-drafts')
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
       quote: async (cid) => (await pick(cid)).billing.quote(cid),

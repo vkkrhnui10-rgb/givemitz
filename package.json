@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "build:public": "tsc -b && VITE_PUBLIC_FONT=1 vite build && node scripts/check-font-licence.mjs dist-public && node scripts/check-security-headers.mjs dist-public",
     "test": "vitest run",
+    "build:mcp-core": "node scripts/build-mcp-core.mjs",
     "build:staging": "tsc -b && vite build --mode staging --outDir dist-staging && node scripts/check-font-licence.mjs dist-staging && node scripts/check-security-headers.mjs dist-staging"
   },
   "dependencies": {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Plus, RefreshCw, Share2, Users, CopyPlus, Layers, MessageSquareText, Wand2 } from 'lucide-react'
 import { generatorApi, NO_CAPS } from '../../api/generator' // ---- ws-generator ----
 import { api } from '../../api'
@@ -12,6 +12,7 @@ import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { ROLE_LABEL } from '../../domain/team'
 import './misc.css'
+const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 
 type Filter = 'all' | 'drafts' | 'active' | 'ended'
 const inFilter = (f: Filter, s: CampaignState) => f === 'all' || (f === 'drafts' && (s === 'draft' || s === 'ready')) || (f === 'active' && s === 'active') || (f === 'ended' && (s === 'results' || s === 'cancelled'))
@@ -53,6 +54,7 @@ export function CampaignsPage() {
           </div>
           <div className="mx__new"><Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn><Btn variant="ghost" size="lg" href="#/new"><Wand2 /> קמפיין מטקסט חופשי</Btn></div>
         </header>
+        {acc.data && <Suspense fallback={null}><ClaudeDrafts /></Suspense>}{/* ws-mcp: new-campaign drafts from Claude */}
 
         <Seg label="סינון קמפיינים" value={f} onChange={setF} items={[
           { id: 'all', label: `הכול (${count('all')})` },

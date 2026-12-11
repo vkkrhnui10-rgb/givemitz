@@ -26,6 +26,8 @@ import { createLiveBoxes } from './boxes' // ws-boxes
 import { createLiveGenerator } from './generator' // ---- ws-generator ----
 import { createLiveOps } from './ops' // ws-ops
 import { opsAcceptedFrom } from '../opsAccepted' // ws-ops
+import { createLiveMcpDrafts } from './mcpDrafts' // ws-mcp
+import { mcpDraftsAcceptedFrom } from '../mcpAccepted' // ws-mcp
 // ---- ws-participant ----
 import { createLiveParticipantKit, liveProofCalls } from './participantKit'
 import { createLiveAdmin, createLiveCommerce } from './commerce' // ws-commerce
@@ -230,6 +232,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     ops, // ws-ops
     participantKit, // ws-participant
     schools, // ws-schools
+    // ws-mcp (R66): inbox of drafts Claude prepared; account-level calls carry the campaign id explicitly. Off unless accepted.
+    ...(mcpDraftsAcceptedFrom() ? { mcpDrafts: createLiveMcpDrafts({ call: (kind, action, body) => run(kind, async () => (await acct()).api.campaign(action, body)), oauth: deps.session.oauth }) } : {}),
     capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null

@@ -32,6 +32,7 @@ export type Route =
   // ---- ws-schools ----
   | { name: 'teach'; id: string }
   | { name: 'claim'; slug: string }
+  | { name: 'claudeConnect'; authorizationId?: string } // ws-mcp: OAuth consent for the Claude connector
 
 /** ws-commerce: landing page slugs are lowercase words joined by hyphens (src/content/audiences.ts). */
 const AUDIENCE_SLUG = /^[a-z]+(?:-[a-z]+){0,4}$/
@@ -66,6 +67,7 @@ export function parse(hash: string): Route {
     case 'for': return b && AUDIENCE_SLUG.test(b) ? { name: 'audience', slug: b } : { name: 'notfound' } // ws-commerce
     case 'teach': return b ? { name: 'teach', id: b } : { name: 'notfound' } // ws-schools
     case 'claim': return b ? { name: 'claim', slug: b } : { name: 'notfound' } // ws-schools
+    case 'connect': return b === 'claude' && (!c || /^[A-Za-z0-9_-]{8,200}$/.test(c)) ? { name: 'claudeConnect', authorizationId: c || undefined } : { name: 'notfound' } // ws-mcp
     default: return { name: 'notfound' }
   }
 }
@@ -74,6 +76,9 @@ export function parse(hash: string): Route {
 const initialHash = () => {
   const h = window.location.hash
   if (h.startsWith('#/')) return h
+  // ws-mcp: Supabase Auth sends the OAuth consent step to the Authorization Path with ?authorization_id=… (see docs/OWNER_STEPS_HE.md)
+  const az = new URLSearchParams(window.location.search).get('authorization_id')
+  if (az && /^[A-Za-z0-9_-]{8,200}$/.test(az)) return `#/connect/claude/${az}`
   const m = /^\/c\/([a-z0-9-]{6,100})\/?$/.exec(window.location.pathname)
   if (m) return `#/c/${m[1]}`
   // ws-commerce: /for/<slug>/ (static landing page with its own head tags) opens the same page as #/for/<slug>.

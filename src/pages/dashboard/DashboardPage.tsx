@@ -23,6 +23,7 @@ const FeaturesTab = lazy(() => import('./tabs/Features').then((m) => ({ default:
 const SettingsTab = lazy(() => import('./tabs/Settings').then((m) => ({ default: m.SettingsTab })))
 const StudioTab = lazy(() => import('./studio/StudioTab').then((m) => ({ default: m.StudioTab })))
 const InsightsTab = lazy(() => import('../../features/ops/InsightsTab').then((m) => ({ default: m.InsightsTab }))) // ws-ops
+const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
 
 type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'studio' | 'settings'
@@ -175,6 +176,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
           <main className="dsh__main" role="tabpanel">
             <Suspense fallback={<Skel h={320} />}>{/* ws-infra: lazy tabs */}
+            {tab === 'overview' && <ClaudeDrafts campaign={c} />}{/* ws-mcp: drafts Claude prepared, waiting for the manager */}
             {tab === 'overview' && <Overview participants={participants} onActivate={() => setConfirmGo(true)} />}
             {tab === 'tasks' && <TasksTab />}
             {tab === 'people' && <PeopleTab />}

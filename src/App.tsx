@@ -32,6 +32,7 @@ const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m)
 const TransferAcceptPage = lazy(() => import('./features/ops/TransferAcceptPage').then((m) => ({ default: m.TransferAcceptPage }))) // ws-ops
 const TeacherPage = lazy(() => import('./features/schools/TeacherPage').then((m) => ({ default: m.TeacherPage }))) // ws-schools
 const ClaimPage = lazy(() => import('./features/schools/ClaimPage').then((m) => ({ default: m.ClaimPage }))) // ws-schools
+const ClaudeConnectPage = lazy(() => import('./features/mcp/ClaudeConnectPage').then((m) => ({ default: m.ClaudeConnectPage }))) // ws-mcp
 
 export default function App() {
   const r = useRoute()
@@ -66,6 +67,7 @@ export default function App() {
         {r.name === 'audience' && <AudiencePage key={r.slug} slug={r.slug} />}
         {r.name === 'teach' && <TeacherPage key={r.id} id={r.id} />}{/* ws-schools */}
         {r.name === 'claim' && <ClaimPage key={r.slug} slug={r.slug} />}{/* ws-schools */}
+        {r.name === 'claudeConnect' && <ClaudeConnectPage key={r.authorizationId ?? ''} authorizationId={r.authorizationId} />}
       </Suspense>
       </RouteBoundary>
     </ToastProvider>

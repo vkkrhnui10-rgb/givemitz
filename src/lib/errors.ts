@@ -119,6 +119,7 @@ Object.assign(REJECTED, {
   CAMPAIGN_CANNOT_BE_TEMPLATE: 'אי אפשר לשמור את הקמפיין כתבנית: יש בו טקסט עם קישור או כתובת מייל. ערכו ונסו שוב.',
   INVALID_START: 'תאריך ההתחלה צריך להיות מהיום והלאה.',
   INVALID_ACK: 'התשובה מהשרת לא הייתה תקינה. רעננו את הדף ובדקו אם הפעולה נשמרה.',
+  INVALID_REDIRECT: 'כתובת החזרה של החיבור לא בטוחה, ולכן לא המשכנו. בטלו וחברו מחדש מתוך Claude.', // ws-mcp
 })
 
 export function errorText(e: unknown): string {

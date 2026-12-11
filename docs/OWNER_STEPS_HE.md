@@ -54,3 +54,14 @@
 10. בעל הקמפיין רואה את תמונות ההוכחה? (עוד לא בנוי)
 11. לוגו Good Day: מאיפה הוא, ויש רשות להשתמש בו?
 12. פונטים: Bingo ו-Polin בלי רישיון. לקנות רישיון או להשאיר Heebo?
+
+## 10. חיבור Claude דרך MCP (כ-20 דקות, אחרי "כן" שלך לפריסה)
+מה זה נותן: Claude קורא נתונים מצטברים של הקמפיינים שלך ומכין טיוטות (קמפיין מטקסט חופשי, אוטומציות, תיבות הפתעה, תקציר פלייר, חבילת וואטסאפ). שום דבר לא מתפרסם, נשלח, מאושר או עולה כסף: כל טיוטה מחכה ב"טיוטות מ-Claude" ונכנסת רק בלחיצה שלך.
+1. **R66**: לאשר את המועמד `r66_mcp_tools_candidate.sql` (אחרי R62), כמו בסעיף 1.
+2. **Supabase ← Authentication ← OAuth Server**: להפעיל. Authorization Path: `/` (האפליקציה מזהה את `authorization_id` ופותחת את דף ההסכמה בעברית).
+3. **רישום הלקוח**: באותו מסך ← OAuth Apps ← אפליקציה חדשה בשם Claude, סוג public, ו-Redirect URI כפי ש-Claude מציג בהגדרות המחבר (כיום `https://claude.ai/api/mcp/auth_callback`). לשמור את ה-Client ID.
+4. **סודות Edge** (Edge Functions ← Secrets): `GIVEMITZ_MCP_ENABLED=true`, `GIVEMITZ_MCP_RESOURCE=https://<project>.supabase.co/functions/v1/givemitz-mcp` (בדיוק כך, בלי `/` בסוף), `GIVEMITZ_MCP_CLIENT_IDS=<Client ID>`. כדי לאפשר גם טיוטות: `GIVEMITZ_MCP_DRAFT_CLIENT_IDS=<אותו Client ID>` (בלי זה Claude רק קורא). `GIVEMITZ_MCP_SCOPES=true` רק אם Supabase מנפיק את ה-scopes `givemitz:read givemitz:draft`.
+5. **פריסה (רק אחרי ה"כן" שלך)**: אני פורס את `givemitz-mcp` ואת `campaign-api`, ומוסיף `mcp-drafts` ל-`VITE_GM_ACCEPTED` של האתר.
+6. **ב-Claude**: Settings ← Connectors ← Add custom connector. URL: אותה כתובת מסעיף 4. ב-Advanced: ה-Client ID. ללחוץ Connect, להתחבר ל-GiveMitz ולאשר בדף "לחבר את Claude לחשבון שלכם?".
+7. **בדיקה**: לשאול "כמה דיווחים ממתינים בקמפיין X?" ואז "תכין טיוטת מבצע חנוכה לסניף לשבוע". הטיוטה מופיעה ב"הקמפיינים שלי" ← "טיוטות מ-Claude". כל קריאה נרשמת (`gm_r66_mcp_calls`).
+8. **ניתוק**: באתר `#/connect/claude` ← "ניתוק". עצירה מיידית לכולם: `GIVEMITZ_MCP_ENABLED=false`.
