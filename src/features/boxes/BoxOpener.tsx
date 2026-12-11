@@ -9,34 +9,17 @@
  * Reduced motion: no shaking, no particles, no flashing; the summary appears at once with a short fade.
  * Keyboard: the main button does what a tap does; Escape closes. Every reward is announced in an aria-live region.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { BoxesApi, MyBox, OpenResult, RevealItem } from '../../api/boxes'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
 import { BOX_MOTION, TIERS, itemWeight, tierOf, type Look, type Tier } from './stage'
 import { isMuted, setMuted, sfx } from './sound'
 import { buzz, hapticsAvailable, isHapticsOn, setHaptics } from './haptics'
 import { boxErrorText } from './text'
+import { orderForReveal, revealLine } from './reveal'
 
 type Phase = 'ready' | 'charging' | 'opening' | 'reveal' | 'summary' | 'error'
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-export function revealLine(items: RevealItem[]): string {
-  return items.map((r) => {
-    switch (r.kind) {
-      case 'points': return `${r.amount} נקודות`
-      case 'prize': return `פרס: ${r.name}`
-      case 'code': return `${r.label}: קוד ${r.code}`
-      case 'badge': return `תג חדש: ${r.name}`
-      case 'unlock_mission': return `נפתחה משימת בונוס${r.title ? `: ${r.title}` : ''}`
-      case 'content': return r.title
-      case 'greeting': case 'text': return r.text
-    }
-  }).join('. ')
-}
-/** Reveal order: the biggest reward last (stable for equal weights). Display only. */
-export function orderForReveal(items: RevealItem[]): RevealItem[] {
-  return items.map((r, i) => ({ r, i, w: itemWeight(r) })).sort((a, b) => a.w - b.w || a.i - b.i).map((x) => x.r)
-}
 
 export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOpened, onMission }: {
   api: BoxesApi; campaignId: string; profileId: string; box: MyBox; look: Look; onClose: () => void; onOpened: (r: OpenResult) => void; onMission?: (id: string) => void
@@ -67,6 +50,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const phaseRef = useRef(phase)
   phaseRef.current = phase
   const canvas = useRef<BoxCanvasHandle>(null)
+  const slot = useRef<HTMLDivElement>(null)
   const openBtn = useRef<HTMLButtonElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const nextBtn = useRef<HTMLButtonElement>(null)
@@ -123,7 +107,8 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const finish = useCallback((list: RevealItem[], tr: Tier) => {
     if (!alive.current) return
     setPhase('summary'); setFx('')
-    if (!calm) sfx.fanfare()
+    const st = stage(); if (st && !st.sum.length) st.summary(list, calm || skip.current)
+    if (!calm) sfx.fanfare(tr)
     setAnnounce(`נפתחה ${box.title}. גודל ההפתעה: ${TIERS[tr].name}. בפנים: ${revealLine(list)}`)
     setTimeout(() => (doneBtn.current ?? closeBtn.current)?.focus(), 60)
   }, [box.title, calm])
@@ -169,7 +154,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     const list = orderForReveal(r.content), tr = tierOf(r.content)
     setItems(list); setTier(tr)
     const st = stage()
-    if (calm || skip.current) { sfx.riserStop(); st?.settle(); st?.frame(performance.now(), 0); setIdx(list.length - 1); finish(list, tr); return }
+    if (calm || skip.current) { sfx.riserStop(); st?.settle(); st?.summary(list, true); st?.frame(performance.now(), 0); setIdx(list.length - 1); finish(list, tr); return }
     // windup → burst
     st?.windup(); setFx('windup'); sfx.riserStop()
     await wait(BOX_MOTION.windup)
@@ -182,9 +167,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
       if (i > 0) await wait(BOX_MOTION.revealGap)
       if (i === list.length - 1 && list.length > 1 && tr >= 4) await wait(BOX_MOTION.finalPause)
       if (skip.current || !alive.current) break
-      const big = list[i].kind === 'points' || list[i].kind === 'prize'
+      const wt = itemWeight(list[i]), big = wt >= 2.2
       hurriedRef.current = false; setHurried(false); setHintNext(false); setIdx(i)
-      stage()?.pop(big); sfx.reveal(i, big); buzz(big ? 18 : 8)
+      stage()?.reveal(list[i]); sfx.reveal(i, wt, list.length); buzz(big ? 18 : 8)
       setAnnounce(`קיבלת: ${revealLine([list[i]])}`)
       if (list.length === 1) { await wait(BOX_MOTION.countUp + 350); break }
       const hint = setTimeout(() => alive.current && setHintNext(true), 1000)
@@ -202,7 +187,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     else if (p === 'opening') hurry.current?.()
     else if (p === 'reveal') {
       const cur = items[idx]
-      if (cur?.kind === 'points' && !hurriedRef.current) { hurriedRef.current = true; setHurried(true); return }
+      if (cur?.kind === 'points' && !hurriedRef.current) { hurriedRef.current = true; setHurried(true); stage()?.completeCard(); return }
       if (hurry.current) { hurry.current(); return }
       advance.current?.()
     }
@@ -215,7 +200,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const onUp = () => { if (hold.current) { clearInterval(hold.current); hold.current = null } }
   const doSkip = () => {
     skip.current = true; hurry.current?.(); advance.current?.()
-    const s = stage(); if (s && items.length) { s.settle(); s.frame(performance.now(), 0) }
+    const s = stage(); if (s && items.length) { s.settle(); s.summary(items, true); s.frame(performance.now(), 0) }
   }
   const toggleMute = () => { const v = !muted; setMuted(v); setMute(v) }
   const toggleHaptic = () => { const v = !haptic; setHaptics(v); setHaptic(v); if (v) buzz(12) }
@@ -223,19 +208,19 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const showSkip = phase === 'charging' || phase === 'opening' || (phase === 'reveal' && items.length > 1)
 
   return (
-    <div className={`bx-op bx-op--${box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined}>
+    <div className={`bx-op bx-op--${box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})` } as CSSProperties}>
       <div ref={dialog} className="bx-op__box" role="dialog" aria-modal="true" aria-labelledby="bx-op-t" aria-describedby="bx-op-d">
         <div className="bx-op__bar">
           <button ref={closeBtn} type="button" className="bx-op__icon" onClick={onClose} aria-label="סגירה">✕</button>
           <span className="bx-op__spacer" />
-          <button type="button" className="bx-op__icon" onClick={toggleMute} aria-pressed={muted} aria-label={muted ? 'הפעלת צלילים' : 'השתקת צלילים'}>{muted ? '🔇' : '🔊'}</button>
+          <button type="button" className={`bx-op__icon ${muted ? 'bx-op__icon--label' : ''}`} onClick={toggleMute} aria-pressed={muted} aria-label={muted ? 'הפעלת צלילים' : 'השתקת צלילים'}><span aria-hidden="true">{muted ? '🔇 צלילים' : '🔊'}</span></button>
           {!calm && hapticsAvailable() && <button type="button" className="bx-op__icon" onClick={toggleHaptic} aria-pressed={!haptic} aria-label={haptic ? 'כיבוי רטט' : 'הפעלת רטט'}><span aria-hidden="true">{haptic ? '📳' : '📴'}</span></button>}
           {showSkip && <button type="button" className="bx-op__skip" onClick={doSkip}>דלג</button>}
         </div>
         <h2 id="bx-op-t" className="bx-op__title">{box.title}</h2>
         <p id="bx-op-d" className="bx-op__teaser">{phase === 'summary' ? 'הנה מה שחיכה לך' : phase === 'charging' ? 'עוד נקישה… ועוד אחת…' : box.teaser || 'קופסת הפתעה מחכה לך'}</p>
-        <div className="bx-op__stage" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={onUp}>
-          <BoxCanvas ref={canvas} design={box.design} look={look} className="bx-op__cv" opened={already} enter={!already} label={`קופסה: ${box.title}`} />
+        <div ref={slot} className="bx-op__stage" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={onUp}>
+          <BoxCanvas ref={canvas} design={box.design} look={look} className="bx-op__cv" opened={already} enter={!already} label={`קופסה: ${box.title}`} full slot={slot} items={already ? items : undefined} />
         </div>
         {tier && (phase === 'reveal' || phase === 'summary') && (
           <p className={`bx-tier bx-tier--${tier}`}><span aria-hidden="true">{TIERS[tier].icon}</span> <span className="sr-only">גודל ההפתעה: </span>{TIERS[tier].name}</p>
