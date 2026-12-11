@@ -1,0 +1,3 @@
+function e(e){let t=e==null?``:String(e);return/^[=+\-@\t\r]/.test(t)&&!/^-?\d+(\.\d+)?$/.test(t)&&(t=`'${t}`),/[",\r\n]/.test(t)?`"${t.replace(/"/g,`""`)}"`:t}function t(t,n){return`﻿`+[t,...n].map(t=>t.map(e).join(`,`)).join(`\r
+`)+`\r
+`}function n(e,t){let n=URL.createObjectURL(new Blob([t],{type:`text/csv;charset=utf-8`})),r=document.createElement(`a`);r.href=n,r.download=`${e.replace(/[^\p{L}\p{N} _.-]/gu,``).trim()||`givemitz`}.csv`,r.click(),setTimeout(()=>URL.revokeObjectURL(n),2e3)}export{t as n,n as t};

@@ -18,6 +18,8 @@ import { finish } from '../../features/generator/build'
 import { normalize, validate } from '../../features/generator/validate'
 import { FOLLOW_UPS } from '../../features/generator/refine'
 import { LIBRARY, fromLibrary } from '../../features/generator/library'
+import { CityDraftCard } from '../../features/city/generatorCity' // ws-city
+import '../../features/city/city.css' // ws-city
 import { saveAsDraft, type ApplyResult } from '../../features/generator/apply'
 import { AutomationApply, AutomationPreview } from '../../features/glue/automationSuggestions' // ws-glue
 import { todayLocal } from '../../features/generator/calendar'
@@ -169,6 +171,7 @@ export function GeneratorPage() {
 
             <ul className="gn-notes">{res.blueprint.notes.map((n, k) => <li key={k}>{n}</li>)}</ul>
             <AutomationPreview bp={res.blueprint} />{/* ws-glue */}
+            <CityDraftCard templateId={res.blueprint.templateId} />{/* ws-city */}
             <div className="gn-acts">
               {authed === false ? (
                 <Banner tone="info" action={<Btn variant="dark" href="#/login">התחברות</Btn>}>כדי לשמור את הקמפיין צריך להתחבר. הטיוטה נשמרת בדפדפן הזה.</Banner>

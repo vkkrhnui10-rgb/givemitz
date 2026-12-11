@@ -1,0 +1,1 @@
+import{n as e}from"./jsx-runtime-DHXBON9B.js";import{B as t}from"./index-CDWX9v9x.js";var n=e();function r(e){let[r,i]=(0,n.useState)({status:`loading`}),[a,o]=(0,n.useState)(0);return(0,n.useEffect)(()=>t.watchPublic(e,i),[e,a]),{view:r,retry:(0,n.useCallback)(()=>{i({status:`loading`}),o(e=>e+1)},[])}}export{r as t};

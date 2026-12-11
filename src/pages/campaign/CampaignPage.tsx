@@ -33,6 +33,8 @@ import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
 import { demoHiddenTaskIds } from '../../api/demoHiddenTasks' // ws-fixes: demo bonus tasks stay hidden
+import { CityBadge } from '../../features/city/CityBadge' // ws-city: "part of the city campaign" (public CDN badge)
+import '../../features/city/badge.css' // ws-city
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
 const SWITCH_BLOCKED = 'יש דיווח של הפרופיל הנוכחי שעוד לא ברור אם נקלט. נסו שוב כשיש חיבור, ואז אפשר להחליף פרופיל.'
@@ -524,6 +526,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
             <p className="cp__welcome">ברוכים הבאים</p>
             <h1>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
+            <CityBadge campaignId={c.id} demo={c.demo} />{/* ws-city */}
             {ends && live && <Clock ends={ends} compete={compete} />}
             <div className="cp__ctas">
               <button className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>

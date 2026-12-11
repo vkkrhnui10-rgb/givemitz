@@ -33,6 +33,12 @@ export type Route =
   | { name: 'teach'; id: string }
   | { name: 'claim'; slug: string }
   | { name: 'claudeConnect'; authorizationId?: string } // ws-mcp: OAuth consent for the Claude connector
+  // ---- ws-city ----
+  | { name: 'cityHub' }
+  | { name: 'cityManage'; id: string }
+  | { name: 'cityJoin'; code?: string }
+  | { name: 'cityView'; slug: string }
+  | { name: 'cityScreen'; slug: string }
 
 /** ws-commerce: landing page slugs are lowercase words joined by hyphens (src/content/audiences.ts). */
 const AUDIENCE_SLUG = /^[a-z]+(?:-[a-z]+){0,4}$/
@@ -68,6 +74,10 @@ export function parse(hash: string): Route {
     case 'teach': return b ? { name: 'teach', id: b } : { name: 'notfound' } // ws-schools
     case 'claim': return b ? { name: 'claim', slug: b } : { name: 'notfound' } // ws-schools
     case 'connect': return b === 'claude' && (!c || /^[A-Za-z0-9_-]{8,200}$/.test(c)) ? { name: 'claudeConnect', authorizationId: c || undefined } : { name: 'notfound' } // ws-mcp
+    // ---- ws-city: organiser hub / one city, the unit owner's join page, the public board and its TV screen ----
+    case 'city': return b ? (/^[0-9a-z-]{1,60}$/i.test(b) ? { name: 'cityManage', id: b } : { name: 'notfound' }) : { name: 'cityHub' }
+    case 'city-join': return b ? (/^[A-Za-z0-9-]{4,40}$/.test(b) ? { name: 'cityJoin', code: b } : { name: 'notfound' }) : { name: 'cityJoin' }
+    case 'cv': return b && /^city-[a-z0-9]{10}$/.test(b) ? (c === 'tv' ? { name: 'cityScreen', slug: b } : { name: 'cityView', slug: b }) : { name: 'notfound' }
     default: return { name: 'notfound' }
   }
 }

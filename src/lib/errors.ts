@@ -174,3 +174,19 @@ const SCHOOLS: Record<string, string> = {
   INVALID: 'הפרטים לא תקינים.',
 }
 for (const [k, v] of Object.entries(SCHOOLS)) if (!(k in REJECTED)) REJECTED[k] = v
+
+// ---- ws-city (R67: city campaigns) ----
+const CITY: Record<string, string> = {
+  CITY_LIMIT: 'אפשר לנהל עד 5 מבצעים עירוניים פעילים בו זמנית.',
+  INVITE_LIMIT: 'הגעתם למספר ההזמנות המרבי למבצע הזה.',
+  UNIT_LIMIT: 'במבצע עירוני אחד יכולות להשתתף עד 200 יחידות.',
+  MESSAGE_LIMIT: 'אפשר להציג עד 5 הודעות בו זמנית. מחקו הודעה ישנה ונסו שוב.',
+  CITY_ENDED: 'המבצע העירוני הסתיים, אז אי אפשר לשנות אותו יותר.',
+  MODE_LOCKED: 'יחידות כבר הצטרפו לפי סוג התחרות הנוכחי, אז אי אפשר להחליף אותו.',
+  START_LOCKED: 'המבצע כבר התחיל, אז אי אפשר להזיז את ההתחלה.',
+  NOT_PENDING: 'הבקשה הזאת כבר טופלה.',
+  ALREADY_IN_CITY: 'הקמפיין הזה כבר משתתף במבצע עירוני אחר. אפשר להשתתף רק באחד בכל פעם.',
+  POPULATION_REQUIRED: 'במבצע הזה הדירוג לפי מספר הרשומים, אז צריך למלא כמה תלמידים או חניכים רשומים ביחידה.',
+  CONSENT_REQUIRED: 'צריך לסמן את ההסכמה כדי להצטרף.',
+}
+for (const [k, v] of Object.entries(CITY)) if (!(k in REJECTED)) REJECTED[k] = v
