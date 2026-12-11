@@ -87,7 +87,7 @@
 .op__goals li { display: grid; gap: 6px; }
 .op__goals .ui-row { justify-content: space-between; flex-wrap: wrap; }
 .op__report { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; }
-.op__report header h1 { margin: 0; font-size: 26px; }
+.op__report header .op__rtitle { margin: 0; font-size: 26px; } /* ws-infra: h2 in the dashboard (one h1 per page); the downloaded file makes it h1 */
 .op__report header p { margin: 4px 0 0; color: var(--muted); }
 .op__report h2 { font-size: 18px; margin: 22px 0 8px; }
 .op__rk { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }

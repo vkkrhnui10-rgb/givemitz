@@ -229,7 +229,7 @@ function GoogleCard({ d, set }: P) {
         <div><b>הופעה בגוגל</b><small>{live ? 'מחכה לעדכון שרת, עוד לא אפשר להפעיל' : !pub ? 'אפשר להפעיל אחרי שהקמפיין יוצא לדרך' : on ? 'הקמפיין יכול להופיע בחיפוש בגוגל' : 'כבוי: הקמפיין לא יופיע בחיפוש'}</small></div>
         <Toggle checked={on} disabled={live || !pub} onChange={(v) => set({ searchable: v })} label="הופעה בגוגל" />
       </div>
-      <div className="gg__box" aria-label="כך זה עשוי להיראות בגוגל" dir="rtl">
+      <div className="gg__box" role="group" aria-label="כך זה עשוי להיראות בגוגל" dir="rtl">
         <span className="gg__crumb" dir="ltr">{g.crumb}</span>
         <span className="gg__title">{g.title}</span>
         <span className="gg__desc">{g.description}</span>
