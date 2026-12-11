@@ -5,6 +5,8 @@
 cd "$(dirname "$0")/.."
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}; PGSOCK=${PGSOCK:-/tmp/pg16}; PGPORT=${PGPORT:-54329}; MAX_R=${MAX_R:-9999}
 PA="$PGBIN/psql -h $PGSOCK -p $PGPORT -U postgres -v ON_ERROR_STOP=1 -q"
+# D10: create the Supabase API roles on a fresh cluster (same as local_pg16_harness.sh).
+$PA -d postgres -c "DO \$r\$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF; END \$r\$" >/dev/null
 $PA -c "drop database if exists gm" -c "create database gm" >/dev/null 2>&1
 P="$PA -d gm"
 $P -f tools/local_pg16_base.sql 2>&1 | grep ERROR

@@ -30,6 +30,11 @@ BEGIN
  r:=public.gm_public_snapshot_payload_v2(c);
  IF r->'campaign'->'personal_goal_enabled'<>'true'::jsonb THEN RAISE EXCEPTION 'snapshot flag missing'; END IF;
  IF r::text LIKE '%120%' AND r::text LIKE '%"goal": 120%' THEN RAISE EXCEPTION 'goal leaked to snapshot'; END IF;
+ -- D9: key-independent check. Apart from the campaign's own public goal ($.campaign.goal), no goal-like key
+ -- anywhere, and the private target value appears nowhere.
+ IF jsonb_path_exists(r #- '{campaign,goal}','strict $.**.goal') OR jsonb_path_exists(r,'strict $.**.target') OR jsonb_path_exists(r,'strict $.**.personal_goal')
+  THEN RAISE EXCEPTION 'goal key leaked to snapshot'; END IF;
+ IF jsonb_path_exists(r #- '{campaign,goal}','$.** ? (@ == 120 || @ == "120")') THEN RAISE EXCEPTION 'goal value leaked to snapshot'; END IF;
  IF public.gm_admin_campaign_record(o,c)::text LIKE '%gm_personal_goals%' THEN RAISE EXCEPTION 'owner record leak'; END IF;
  -- organizer turns it off: card disappears, new goals refused, removing still allowed, stored goal kept
  r:=public.gm_set_campaign_personal_goal(o,c,false); IF r->>'changed'<>'true' THEN RAISE EXCEPTION 'switch off'; END IF;
