@@ -25,6 +25,7 @@
 .gl-au { display: grid; gap: 10px; padding: 16px; border-radius: var(--r); border: 1.5px dashed var(--line-dash); background: var(--white); }
 .gl-au ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .gl-au li > span, .gl-au__pick span { display: grid; gap: 2px; min-width: 0; }
+.gl-au ul > li { display: grid; gap: 2px; min-width: 0; padding-block: 2px; } /* ws-unity: title on its own line, the reason under it (they ran together) */
 .gl-au b { font-weight: var(--fw-ui); color: var(--ink); }
 .gl-au small { font-size: 14px; color: var(--text-2); }
 .gl-au__pick { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; cursor: pointer; }

@@ -1,4 +1,4 @@
-.st { min-height: 100dvh; background: var(--paper); display: flex; flex-direction: column; color: var(--text); }
+.st { min-height: 100dvh; background: var(--paper); display: flex; flex-direction: column; color: var(--text); overflow-x: clip; }
 .st__bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px var(--gutter); }
 .st__logo { direction: ltr; font-family: var(--font-logo); font-size: 26px; color: var(--ink); text-decoration: none; justify-self: start; }
 .st__logo .logo__dot { color: var(--spark); }

@@ -57,7 +57,8 @@ export function GeneratorPage() {
   useEffect(() => { if (res && !saved) try { localStorage.setItem(KEY, JSON.stringify({ blueprint: res.blueprint, intent: res.intent })) } catch { /* ignore */ } }, [res, saved])
 
   const v = useMemo(() => (res ? validate(res.blueprint) : null), [res])
-  const focusResult = () => setTimeout(() => resultRef.current?.focus(), 30)
+  // ws-unity: bring the result to the top of the screen (focus alone left it at the very bottom, under the examples)
+  const focusResult = () => setTimeout(() => { const h = resultRef.current; if (!h) return; h.focus({ preventScroll: true }); h.closest('section')?.scrollIntoView?.({ block: 'start' }) }, 30)
 
   const generate = async (text = prompt) => {
     if (text.trim().length < 3) { toast('כתבו במשפט אחד או שניים מה אתם רוצים.', 'err'); return }

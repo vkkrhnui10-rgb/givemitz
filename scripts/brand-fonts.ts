@@ -39,18 +39,26 @@ const LOGO_RANGE: Range[] = [[0x0020, 0x007e]]
 const text = (ranges: Range[]) => ranges.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCodePoint(a + i))).join('')
 const unicodeRange = (ranges: Range[]) => ranges.map(([a, b]) => (a === b ? `U+${a.toString(16).toUpperCase()}` : `U+${a.toString(16).toUpperCase()}-${b.toString(16).toUpperCase()}`)).join(', ')
 
-/** Polin file names (Hafontia's) → family + weight. */
-export const POLIN_FILES: { name: string; family: 'Polin' | 'Polin Condensed'; weight: number }[] = [
-  { name: 'Polin-Extralight', family: 'Polin', weight: 200 },
-  { name: 'Polin-Light', family: 'Polin', weight: 300 },
-  { name: 'Polin-Regular', family: 'Polin', weight: 400 },
-  { name: 'Polin-Medium', family: 'Polin', weight: 500 },
-  { name: 'Polin-Semibold', family: 'Polin', weight: 600 },
-  { name: 'Polin-Bold', family: 'Polin', weight: 700 },
-  { name: 'Polin-Extrabold', family: 'Polin', weight: 800 },
-  { name: 'Polin-Black', family: 'Polin', weight: 900 },
-  { name: 'Polin-CondensedBold', family: 'Polin Condensed', weight: 700 },
-  { name: 'Polin-CondensedBlack', family: 'Polin Condensed', weight: 900 },
+/**
+ * Polin file names (Hafontia's) → family + CSS weights. One file can serve several weights: the owner's set has no
+ * Extralight / Semibold / Extrabold, so 200 maps to Thin, 600 to Bold and 800 to Black (the nearest file, heavier on a
+ * tie, so emphasis never gets lighter). Every weight the CSS uses (100–900) is then a real face, and the browser never
+ * synthesises a faux bold (fonts.css also sets font-synthesis-weight: none). A file named in `alt` is used when the
+ * main name is missing (e.g. Polin-Semibold → Polin-Bold). Weights from usWeightClass: Hairline 50, Thin 100.
+ */
+export const POLIN_FILES: { name: string; family: 'Polin' | 'Polin Condensed'; weights: number[]; alt?: string }[] = [
+  { name: 'Polin-Hairline', family: 'Polin', weights: [50] },
+  { name: 'Polin-Thin', family: 'Polin', weights: [100] },
+  { name: 'Polin-Extralight', family: 'Polin', weights: [200], alt: 'Polin-Thin' },
+  { name: 'Polin-Light', family: 'Polin', weights: [300] },
+  { name: 'Polin-Regular', family: 'Polin', weights: [400] },
+  { name: 'Polin-Medium', family: 'Polin', weights: [500] },
+  { name: 'Polin-Semibold', family: 'Polin', weights: [600], alt: 'Polin-Bold' },
+  { name: 'Polin-Bold', family: 'Polin', weights: [700] },
+  { name: 'Polin-Extrabold', family: 'Polin', weights: [800], alt: 'Polin-Black' },
+  { name: 'Polin-Black', family: 'Polin', weights: [900] },
+  { name: 'Polin-CondensedBold', family: 'Polin Condensed', weights: [700] },
+  { name: 'Polin-CondensedBlack', family: 'Polin Condensed', weights: [900] },
 ]
 const SOURCE_EXT = ['woff2', 'otf', 'ttf', 'woff']
 
@@ -89,16 +97,20 @@ export async function brandFontCss(): Promise<{ css: string; report: BrandFontRe
   const polin: BrandFontReport['polin'] = []
   const polinMissing: string[] = []
   for (const p of POLIN_FILES) {
-    const src = findSource(FONTS + 'polin/', p.name)
+    const own = findSource(FONTS + 'polin/', p.name)
+    const src = own ?? (p.alt ? findSource(FONTS + 'polin/', p.alt) : null)
     if (!src) { polinMissing.push(p.name); continue }
+    const fileName = own ? p.name : p.alt!
     for (const [sub, ranges] of Object.entries(SUBSETS)) {
-      const out = await subset(src, ranges, `${p.name.toLowerCase()}-${sub}`)
-      polin.push(out)
-      rules.push(`@font-face { font-family: '${p.family}'; src: url('../assets/fonts/.generated/${out.file}') format('woff2'); font-weight: ${p.weight}; font-style: normal; font-display: swap; unicode-range: ${unicodeRange(ranges)}; }`)
+      const out = await subset(src, ranges, `${fileName.toLowerCase()}-${sub}`)
+      if (!polin.some((x) => x.file === out.file)) polin.push(out)
+      for (const w of p.weights) rules.push(`@font-face { font-family: '${p.family}'; src: url('../assets/fonts/.generated/${out.file}') format('woff2'); font-weight: ${w}; font-style: normal; font-display: swap; unicode-range: ${unicodeRange(ranges)}; }`)
     }
   }
   const hasPolin = polin.length > 0
   const hasCondensed = POLIN_FILES.some((p) => p.family === 'Polin Condensed' && !polinMissing.includes(p.name))
+  // Only the true (non-alias) files count as "missing" in the warning: aliases are filled from the nearest file.
+  const missingReal = polinMissing.filter((n) => !POLIN_FILES.find((p) => p.name === n)?.alt)
   rules.push(
     ':root {',
     `  --font-logo: 'Bingo', 'Heebo Variable', system-ui, sans-serif;`,
@@ -111,7 +123,7 @@ export async function brandFontCss(): Promise<{ css: string; report: BrandFontRe
       : []),
     '}',
   )
-  return { css: rules.join('\n'), report: { logo, polin, polinMissing } }
+  return { css: rules.join('\n'), report: { logo, polin, polinMissing: missingReal } }
 }
 
 const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`
@@ -127,7 +139,7 @@ export function brandFonts(): Plugin {
       if (report.polin.length === 0) {
         this.warn('Polin files missing: add them to src/assets/fonts/polin/ (Polin-Regular.otf etc.). This build falls back to Heebo for text; the logo uses Bingo.')
       } else if (report.polinMissing.length) {
-        this.warn(`Polin: ${report.polinMissing.length} of ${POLIN_FILES.length} weights missing in src/assets/fonts/polin/ (${report.polinMissing.join(', ')}); the browser synthesises those weights.`)
+        this.warn(`Polin: ${report.polinMissing.length} of ${POLIN_FILES.length} weights missing in src/assets/fonts/polin/ (${report.polinMissing.join(', ')}); those faces fall back to the nearest Polin face (no faux bold).`)
       }
     },
     transform(code, id) {

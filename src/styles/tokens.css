@@ -1,6 +1,6 @@
 :root {
   /* type — the font layer (fonts.css in dev, fonts-public.css in every build) may override these */
-  --font-sans: 'Heebo Variable', 'Heebo', 'Assistant', system-ui, sans-serif;
+  --font-sans: 'Polin', 'Heebo Variable', 'Heebo', 'Assistant', system-ui, sans-serif; /* Polin first: Heebo only for glyphs Polin lacks */
   --font-num: var(--font-sans);
   --font-logo: var(--font-sans);          /* Latin wordmark "givemitz." and the big "g" marks */
   --font-features: normal;                /* OpenType features of the brand face (Polin: "ss01") */

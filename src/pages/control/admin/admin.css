@@ -14,7 +14,7 @@
 .adm__checks legend { font-weight: var(--fw-ui); color: var(--ink); margin-bottom: 6px; }
 .adm__checks label, .adm__check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: var(--fw-meta); }
 .adm__checks input, .adm__check input { width: 20px; height: 20px; accent-color: var(--spark-ink); }
-.adm__caps { overflow-x: auto; }
+.adm__caps { position: relative; overflow-x: auto; }
 .adm__caps table { width: 100%; border-collapse: collapse; }
 .adm__caps th, .adm__caps td { padding: 8px 10px; border-bottom: 1px solid var(--line-2); text-align: start; }
 .adm__caps thead th { font-size: 13px; font-weight: var(--fw-ui); color: var(--muted); }

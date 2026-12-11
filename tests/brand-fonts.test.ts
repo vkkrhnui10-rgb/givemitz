@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { brandFontCss, POLIN_FILES } from '../scripts/brand-fonts.ts'
 
 describe('brand-fonts', () => {
-  it('subsets Bingo to a small Latin WOFF2 logo face and sets --font-logo; text stays on Heebo without Polin files', async () => {
+  it('subsets Bingo to a small Latin WOFF2 logo face and sets --font-logo; text stays on Heebo without Polin files, Polin first with them', async () => {
     const { css, report } = await brandFontCss()
     expect(css).toMatch(/@font-face \{ font-family: 'Bingo'; src: url\('\.\.\/assets\/fonts\/\.generated\/bingo-logo\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U\+20-7E; \}/)
     expect(css).toMatch(/--font-logo: 'Bingo', 'Heebo Variable'/)
@@ -17,11 +17,37 @@ describe('brand-fonts', () => {
     if (report.polin.length === 0) {
       expect(css).not.toMatch(/Polin/)
       expect(css).not.toMatch(/--font-sans/)
-      expect(report.polinMissing).toHaveLength(POLIN_FILES.length)
+      expect(report.polinMissing).toHaveLength(POLIN_FILES.filter((p) => !p.alt).length)
+    } else {
+      // Polin present (the owner's local trial files): it is FIRST in the text and number stacks
+      expect(css).toMatch(/--font-sans: 'Polin', 'Heebo Variable'/)
+      expect(css).toMatch(/--font-num: (?:'Polin Condensed', )?'Polin', 'Heebo Variable'/)
+      expect(css).toMatch(/--font-features: "ss01"/)
+      // every CSS weight 100..900 the app uses has a real face (no faux bold): 200/600/800 reuse the nearest file
+      const weights = new Set([...css.matchAll(/font-family: 'Polin'; [^}]*font-weight: (\d+);/g)].map((m) => Number(m[1])))
+      const present = (n: string) => !report.polinMissing.includes(n)
+      if (present('Polin-Regular') && present('Polin-Bold') && present('Polin-Black') && present('Polin-Thin') && present('Polin-Light') && present('Polin-Medium'))
+        for (const w of [100, 200, 300, 400, 500, 600, 700, 800, 900]) expect(weights.has(w), `weight ${w}`).toBe(true)
+      // the 600 face is the Bold file and the 800 face the Black file (heavier on a tie)
+      if (present('Polin-Bold')) expect(css).toMatch(/polin-bold-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 600;/)
+      if (present('Polin-Black')) expect(css).toMatch(/polin-black-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 800;/)
     }
-  }, 30_000)
-  it('knows the ten Polin files (8 weights + 2 condensed)', () => {
-    expect(POLIN_FILES.map((p) => p.name)).toEqual(['Polin-Extralight', 'Polin-Light', 'Polin-Regular', 'Polin-Medium', 'Polin-Semibold', 'Polin-Bold', 'Polin-Extrabold', 'Polin-Black', 'Polin-CondensedBold', 'Polin-CondensedBlack'])
+  }, 60_000)
+  it('knows the Polin files and maps the owner\'s 7 weights (Hairline..Black) onto every CSS weight', () => {
+    expect(POLIN_FILES.map((p) => p.name)).toEqual(['Polin-Hairline', 'Polin-Thin', 'Polin-Extralight', 'Polin-Light', 'Polin-Regular', 'Polin-Medium', 'Polin-Semibold', 'Polin-Bold', 'Polin-Extrabold', 'Polin-Black', 'Polin-CondensedBold', 'Polin-CondensedBlack'])
+    const w = (n: string) => POLIN_FILES.find((p) => p.name === n)!
+    expect(w('Polin-Hairline').weights).toEqual([50])
+    expect(w('Polin-Thin').weights).toEqual([100])
+    expect(w('Polin-Extralight')).toMatchObject({ weights: [200], alt: 'Polin-Thin' })
+    expect(w('Polin-Semibold')).toMatchObject({ weights: [600], alt: 'Polin-Bold' })
+    expect(w('Polin-Extrabold')).toMatchObject({ weights: [800], alt: 'Polin-Black' })
+  })
+  it('Polin is first in the default stacks too, and the body never synthesises a faux bold', async () => {
+    const { readFileSync } = await import('node:fs')
+    expect(readFileSync('src/styles/fonts.css', 'utf8')).toMatch(/--font-sans: 'Polin', 'Heebo Variable'/)
+    expect(readFileSync('src/styles/fonts.css', 'utf8')).toMatch(/--font-num: 'Polin', 'Heebo Variable'/)
+    expect(readFileSync('src/styles/tokens.css', 'utf8')).toMatch(/--font-sans: 'Polin', 'Heebo Variable'/)
+    expect(readFileSync('src/styles/base.css', 'utf8')).toMatch(/font-synthesis-weight: none/)
   })
 })
 

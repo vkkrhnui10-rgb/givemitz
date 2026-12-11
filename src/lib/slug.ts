@@ -4,6 +4,6 @@ const HEB: Record<string, string> = {
 }
 export function slugify(v: string) {
   return v.trim().toLowerCase().replace(/[֑-ׇ]/g, '').split('').map((c) => HEB[c] ?? c).join('')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30)
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '') // cut, then never end on a hyphen
 }
 export const randomCode = (n = 6) => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')

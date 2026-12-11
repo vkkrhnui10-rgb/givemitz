@@ -5,14 +5,16 @@
 .op__acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .op__link { font-size: 14.5px; }
 .op__kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-.op__kpi { --c: var(--ink); border-top: 3px solid var(--c); }
+.op__kpi { --c: transparent; position: relative; }
+/* ws-unity: a short colour tab like the dashboard's own stat cards, not a coloured top edge (which bent round the corners) */
+.op__kpi::before { content: ''; position: absolute; inset-block-start: 14px; inset-inline-end: 16px; width: 10px; height: 10px; border-radius: var(--r-pill); background: var(--c); }
 .op__kpi small { font-size: 12.5px; }
 @media (max-width: 1100px) { .op__kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .op__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .op__kpi .ui-stat__v { font-size: 24px; } }
 .op__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 900px) { .op__grid { grid-template-columns: 1fr; } }
 .op__chart { min-width: 0; }
-.op__scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.op__scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .op__table td, .op__table th { white-space: nowrap; }
 .op__table td:first-child { white-space: normal; min-width: 120px; }
 .op__bars { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); align-items: end; gap: 6px; height: 170px; padding-top: 18px; }

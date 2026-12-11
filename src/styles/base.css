@@ -12,6 +12,7 @@ body {
   line-height: var(--lh-text);
   font-weight: var(--fw-text);
   font-feature-settings: var(--font-features);
+  font-synthesis-weight: none; /* every weight is a real Polin face (scripts/brand-fonts.ts): never a faux bold */
   color: var(--text);
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
