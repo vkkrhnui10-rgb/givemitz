@@ -18,7 +18,7 @@
 - דוח קבלה: `FINAL_ACCEPTANCE.md`. ראיות: `backend/unified/evidence/unified/`. פתוחים פנימיים: `requests/integrator-followups.md` (F1–F3). טוקנים לבילד (`VITE_GM_ACCEPTED`): auto-approval, public-media, results, billing, studio-pro, studio-history, reward-shop, private-proof. כרגע אף אחד לא פעיל.
 
 ## מה נשאר ל-GO (לפי סדר)
-1. (בוצע 11.12: R53–R55 הוחלו, e2e, r53, r54, r55 עברו ב-staging. r49_staging נעצר על שאלת אישור של Supabase.)
+1. (בוצע 11.12: R53–R55 הוחלו, e2e, r49, r53, r54, r55 עברו ב-staging.)
 2. **בדיקת קצה לקצה בטלפון ובדסקטופ** על `build:staging`, ממחשב עם דפדפן (בסביבת העבודה שלי אין דפדפן ואין גישה ל-supabase.co).
 3. **הגדרות דשבורד שלך:** Turnstile, MFA, הגדרות Auth, דגלי `GIVEMITZ_R28_STUDIO_HISTORY_ENABLED` ו-`GIVEMITZ_R30_REWARD_SHOP_ENABLED`, cron ל-snapshot-publisher, sandbox של Grow ו-Make.
 4. פריסה של campaign-proof ו-campaign-seo (צריך אישור), והחלטה על F1 (הוכחה בתמונה).
