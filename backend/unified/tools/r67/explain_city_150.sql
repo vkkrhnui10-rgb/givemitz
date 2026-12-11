@@ -62,10 +62,8 @@ SET auto_explain.log_format=text; SET client_min_messages=log;
 -- (1) the probe every canonical write pays (a campaign OUTSIDE any city: one index probe, nothing else)
 EXPLAIN (ANALYZE,BUFFERS,COSTS OFF) SELECT 1 FROM public.gm_r67_members m JOIN public.gm_r67_cities c ON c.id=m.city_id
  WHERE m.campaign_id=(SELECT c FROM u67 WHERE k=170) AND m.status='active' AND now()>=c.starts_at AND now()<c.ends_at;
--- (2) the scheduled claim
-SET auto_explain.log_nested_statements=off;
-EXPLAIN (ANALYZE,BUFFERS,COSTS OFF) SELECT * FROM public.gm_r67_claim_city_snapshots(10);
-SET auto_explain.log_nested_statements=on;
+-- (2) the scheduled claim (the plan of its inner statement is printed by auto_explain)
+SELECT 'claim' AS what,count(*) FROM public.gm_r67_claim_city_snapshots(10);
 -- (3) the fold of 150 units with 250 deltas (plans of the statements inside gm_r67_fold)
 SELECT 'fold' AS what,public.gm_r67_fold(current_setting('r67.city')::uuid);
 -- (4) the board / public snapshot payload of 150 units
