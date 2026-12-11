@@ -1,6 +1,18 @@
 # Background removal: model, licence, hosting
 
-Status: **built, OFF unless the deployment sets `VITE_GM_BG_MODEL`**. Weights are not in this repository.
+Status: **chosen by the owner (2026-12-11): BEN3.** Built, OFF unless the deployment sets `VITE_GM_BG_MODEL`.
+Weights are not in this repository.
+
+## To turn it on (integrator, in a release the owner approves)
+1. Merge the dependency request `5915675` (onnxruntime-web 1.23.2, exact).
+2. Build the model files: download rembg's `ben3.onnx` (link below, check its size 434,057,333 bytes), run
+   `python3 tools/ben3_resize.py ben3.onnx ben3-384.onnx 384` then `python3 tools/w16.py ben3-384.onnx ben3-384-w16.onnx`,
+   and check the sha256 below. Split it into 24 MB parts (`split -b 24000000 -d -a 2 ben3-384-w16.onnx part`, add `.bin`).
+3. Host the parts, `manifest.json` (fields below) and both licence files in one folder on the app's own origin,
+   with long cache headers. Set `VITE_GM_BG_MODEL` to that folder at build time.
+4. Optional, faster: serve the app cross-origin isolated (COOP `same-origin`, COEP `require-corp`) so the worker
+   can use up to 4 threads (about 3x faster).
+5. Check on a real iPhone and Android phone before the release: speed, memory, and a few real photos.
 
 ## What runs
 - Model: **BEN3** by Prama LLC (github.com/PramaLLC/BEN3), the public "hypothesis generator": a DINOv3 ViT-B/16
@@ -20,7 +32,9 @@ Status: **built, OFF unless the deployment sets `VITE_GM_BG_MODEL`**. Weights ar
 
 ## Hosting
 `VITE_GM_BG_MODEL` = a folder (same origin) with `manifest.json`
-`{ parts, sha256, size, mean, std, output }` and the model split into parts of 24 MB. Host
+`{ parts, sha256, bytes, size, mean, std, output }` and the model split into parts of 24 MB. `bytes` is what a
+first tap downloads (model + runtime wasm, 229975749); the editor shows it, with a Wi-Fi hint, before the first download
+and skips the notice once the model is on the device. Host
 `LICENSE-BEN3.txt` and `LICENSE-DINOv3.md` beside it (the DINOv3 licence must travel with the weights).
 
 ## Licence

@@ -37,7 +37,7 @@ import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
 import { READY, applyReady, readyFor, type Ready } from './ready'
-import { bgAvailable, removeBackground, type BgProgress } from './bg/removeBg'
+import { bgAvailable, bgDownload, removeBackground, type BgProgress } from './bg/removeBg'
 import { GROUP_QR, LIVE, isLive, labelsOnly, liveFrom, liveKind, liveLabel, liveLayer, liveText, type LiveData, type LiveKind } from './live'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
@@ -510,9 +510,17 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
 
   /* ---------- background removal, on this device (bg/) ---------- */
   const [bg, setBg] = useState<{ p: BgProgress | null; started: number; err?: string } | null>(null)
+  // Before the first download: how big it is, so nobody spends a phone's data by surprise.
+  const [bgAsk, setBgAsk] = useState<{ layer: ProLayer; mb: number } | null>(null)
   const bgAbort = useRef<AbortController | null>(null)
   const [, tickBg] = useState(0)
   useEffect(() => { if (!bg || bg.err) return; const t = setInterval(() => tickBg((x) => x + 1), 500); return () => clearInterval(t) }, [bg])
+  const askRemoveBg = async (l: ProLayer) => {
+    if (l.kind !== 'image') return
+    const d = await bgDownload().catch(() => ({ cached: false, bytes: 0 }))
+    if (d.cached) { void removeBg(l); return }
+    setBgAsk({ layer: l, mb: d.bytes ? Math.ceil(d.bytes / 1048576) : 0 })
+  }
   const removeBg = async (l: ProLayer) => {
     if (l.kind !== 'image') return
     const d0 = docRef.current
@@ -716,7 +724,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     : layer
     ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used} live={liveData}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
-        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onRemoveBg={bgAvailable() && layer.id !== 'photo' ? () => removeBg(layer) : undefined} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
+        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onRemoveBg={bgAvailable() && layer.id !== 'photo' ? () => void askRemoveBg(layer) : undefined} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
       {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
       {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} />}
@@ -1018,6 +1026,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         sub="השרת שומר כרגע את חלקי התבנית: הטקסטים, המספרים, הצבעים, הגופנים והמקומות שלהם. טקסט חופשי, צורות, מדבקות, תמונות, סיבוב ואפקטים יישמרו אחרי שהשמירה המתקדמת תופעל."
         foot={<><Btn variant="ghost" onClick={() => setBaseOnly(false)}>ביטול</Btn><Btn variant="dark" busy={saving} onClick={async () => { setBaseOnly(false); await doSave(true) }}>לשמור את חלקי התבנית</Btn></>}>
         <p className="cv-hint">שיתוף והורדה כוללים את כל מה שרואים עכשיו, כך שאפשר לשתף את הפלייר המלא כבר עכשיו.</p>
+      </Modal>
+      <Modal open={!!bgAsk} onClose={() => setBgAsk(null)} title="הסרת רקע בפעם הראשונה" width={460}
+        foot={<><Btn variant="ghost" onClick={() => setBgAsk(null)}>לא עכשיו</Btn><Btn variant="dark" onClick={() => { const l = bgAsk?.layer; setBgAsk(null); if (l) void removeBg(l) }}>להוריד ולהסיר רקע</Btn></>}>
+        <div className="cv-bgp">
+          <p>בפעם הראשונה המכשיר מוריד את כלי ההסרה{bgAsk?.mb ? <>, בגודל <span className="num">{bgAsk.mb}</span> MB</> : ''}. כדאי להתחבר ל-Wi-Fi, כי בחבילת גלישה זה יכול לקחת זמן ולעלות בנפח.</p>
+          <p className="cv-hint">ההורדה קורית פעם אחת. אחר כך הכלי שמור במכשיר, והתמונות לא יוצאות ממנו.</p>
+        </div>
       </Modal>
       <Modal open={!!bg} onClose={() => { bgAbort.current?.abort(); setBg(null) }} title={bg?.err ? 'הסרת הרקע לא הצליחה' : 'מסירים את הרקע'} width={460}
         foot={bg?.err ? <Btn variant="dark" onClick={() => setBg(null)}>סגירה</Btn> : <Btn variant="ghost" onClick={() => { bgAbort.current?.abort(); setBg(null) }}>ביטול</Btn>}>

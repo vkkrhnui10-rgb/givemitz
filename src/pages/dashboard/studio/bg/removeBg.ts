@@ -14,7 +14,7 @@ export type BgProgress = { stage: 'download'; loaded: number; total: number } | 
  * are scaled (`mean`/`std` per channel, on 0..1 values) and what its output is (`clip`: already 0..1, `minmax`:
  * stretch to 0..1, `sigmoid`: raw scores).
  */
-export type BgModel = { list: string[]; sha256: string; size: number; mean: [number, number, number]; std: [number, number, number]; output: 'clip' | 'minmax' | 'sigmoid' }
+export type BgModel = { list: string[]; sha256: string; bytes: number; size: number; mean: [number, number, number]; std: [number, number, number]; output: 'clip' | 'minmax' | 'sigmoid' }
 let worker: Worker | null = null
 let seq = 0
 
@@ -29,13 +29,27 @@ export function readManifest(m: unknown, base: URL): BgModel {
   if (typeof size !== 'number' || size < 128 || size > 2048 || size % 16 || !['clip', 'minmax', 'sigmoid'].includes(out as string)) throw new Error('MODEL_MANIFEST')
   const std = trio(o.std, [1, 1, 1])
   if (std.some((n) => n <= 0)) throw new Error('MODEL_MANIFEST')
-  return { list: (parts as string[]).map((p) => new URL(p, base).href), sha256: sha, size, mean: trio(o.mean, [0.5, 0.5, 0.5]), std, output: out as BgModel['output'] }
+  const bytes = typeof o.bytes === 'number' && Number.isFinite(o.bytes) && o.bytes > 0 ? o.bytes : 0
+  return { list: (parts as string[]).map((p) => new URL(p, base).href), sha256: sha, bytes, size, mean: trio(o.mean, [0.5, 0.5, 0.5]), std, output: out as BgModel['output'] }
 }
 
 async function model(): Promise<BgModel> {
   const base = new URL(BASE.endsWith('/') ? BASE : `${BASE}/`, document.baseURI)
   const m = await fetch(new URL('manifest.json', base), { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('MODEL_MANIFEST'); return r.json() })
   return readManifest(m, base)
+}
+
+/** Whether this device already holds the model (so a tap starts at once), and how much a first tap downloads. */
+export async function bgDownload(): Promise<{ cached: boolean; bytes: number }> {
+  const cfg = await model()
+  if (!('caches' in window)) return { cached: false, bytes: cfg.bytes }
+  try {
+    const name = `gm-bg-${cfg.sha256.slice(0, 16).toLowerCase()}`
+    if (!(await caches.has(name))) return { cached: false, bytes: cfg.bytes }
+    const c = await caches.open(name)
+    const hits = await Promise.all(cfg.list.map((u) => c.match(u)))
+    return { cached: hits.every(Boolean), bytes: cfg.bytes }
+  } catch { return { cached: false, bytes: cfg.bytes } }
 }
 
 /** RGBA pixels (size×size) to the model's planar float input. */

@@ -71,7 +71,8 @@ describe('background removal is offered only where the deployment set a model', 
     const sha = 'a'.repeat(64)
     const m = readManifest({ parts: ['p0.bin', 'p1.bin'], sha256: sha, size: 384, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225], output: 'clip' }, base)
     expect(m.list).toEqual(['https://example.test/models/ben3/p0.bin', 'https://example.test/models/ben3/p1.bin'])
-    expect([m.size, m.output, m.mean[0], m.std[2]]).toEqual([384, 'clip', 0.485, 0.225])
+    expect([m.size, m.output, m.mean[0], m.std[2], m.bytes]).toEqual([384, 'clip', 0.485, 0.225, 0])
+    expect(readManifest({ parts: ['x'], sha256: sha, bytes: 230_000_000 }, base).bytes).toBe(230_000_000)
     // An older manifest (parts and checksum only) keeps the IS-Net defaults.
     expect(readManifest({ parts: ['x'], sha256: sha }, base)).toMatchObject({ size: 1024, output: 'minmax', mean: [0.5, 0.5, 0.5], std: [1, 1, 1] })
     for (const bad of [{ parts: ['../x'], sha256: sha }, { parts: ['a/b'], sha256: sha }, { parts: [], sha256: sha }, { parts: ['x'], sha256: 'zz' },
