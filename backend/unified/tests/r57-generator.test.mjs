@@ -1,0 +1,99 @@
+// R57 Edge module: generator plan / templates / duplication router and the AI draft adapter (off by default).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { generatorAction, GENERATOR_ACTIONS } from '../supabase/functions/_shared/campaign-generator.mjs';
+import { aiDraftEnabled, requestAiDraft, validateBlueprintShape } from '../supabase/functions/_shared/generator-ai.mjs';
+
+const OWNER = 'c5700000-0000-4000-8000-000000000001';
+const CAMP = 'c5700000-0000-4000-8000-0000000000aa';
+const REQ = 'c5700000-0000-4000-8000-0000000000bb';
+const fakeRpc = (impl) => { const calls = []; const rpc = async (fn, args) => { calls.push({ fn, args }); return impl(fn, args) }; rpc.calls = calls; return rpc };
+const bp = { schema: 1, source: 'rules', name: 'מבצע חנוכה', competition: 'group', days: 8, groups: [{ name: 'א', color: 'spark' }, { name: 'ב', color: 'sky' }],
+  tasks: [{ kind: 'torah', title: 'חצי שעה לימוד', points: 20, repeat: 'daily', approval: 'auto' }] };
+
+test('unknown actions fall through to the main router', async () => {
+  assert.equal(await generatorAction({ action: 'create-campaign' }, OWNER, fakeRpc(() => ({})), {}, fetch), null);
+  assert.equal(await generatorAction(null, OWNER, fakeRpc(() => ({})), {}, fetch), null);
+  assert.ok(GENERATOR_ACTIONS.includes('duplicate-campaign'));
+});
+
+test('campaign-api routes generator actions after the verified caller only', () => {
+  const src = readFileSync(new URL('../supabase/functions/campaign-api/index.ts', import.meta.url), 'utf8');
+  const at = src.indexOf('generatorAction(b,user.id');
+  assert.ok(at > 0 && at > src.indexOf('const user=await callerUser(req);'), 'generator router must run after callerUser');
+});
+
+test('duplicate forwards only name/start/components: never staff or participants from the browser', async () => {
+  const rpc = fakeRpc(() => ({ data: { campaign_id: CAMP, replayed: false } }));
+  const out = await generatorAction({ action: 'duplicate-campaign', campaign_id: CAMP, client_request_id: REQ, options: { name: 'עותק', start: '2027-01-02', components: { tasks: true }, staff: true, participants: true } }, OWNER, rpc, {}, fetch);
+  assert.equal(out.status, 200);
+  assert.deepEqual(rpc.calls[0], { fn: 'gm_r57_duplicate_campaign', args: { p_owner: OWNER, p_source: CAMP, p_request: REQ, p_options: { components: { tasks: true }, name: 'עותק', start: '2027-01-02' } } });
+  for (const o of [{ components: { staff: true } }, { components: { tasks: 'yes' } }, { start: '2.1.2027' }, { name: 'x' }])
+    assert.equal((await generatorAction({ action: 'duplicate-campaign', campaign_id: CAMP, client_request_id: REQ, options: o }, OWNER, rpc, {}, fetch)).status, 400);
+  assert.equal((await generatorAction({ action: 'duplicate-campaign', campaign_id: 'x', client_request_id: REQ, options: {} }, OWNER, rpc, {}, fetch)).status, 400);
+});
+
+test('owner id comes from the verified token, never the body', async () => {
+  const rpc = fakeRpc(() => ({ data: { templates: [] } }));
+  await generatorAction({ action: 'template-list', p_owner: 'c5700000-0000-4000-8000-000000000009', owner_id: 'c5700000-0000-4000-8000-000000000009' }, OWNER, rpc, {}, fetch);
+  assert.equal(rpc.calls[0].args.p_owner, OWNER);
+  assert.equal((await generatorAction({ action: 'template-list' }, 'not-a-uuid', rpc, {}, fetch)).status, 401);
+});
+
+test('missing candidate = MODULE_LOCKED (never success); refused staff copy = CONFLICT; other errors rethrow', async () => {
+  const missing = fakeRpc(() => ({ error: { code: 'PGRST202' } }));
+  assert.deepEqual(await generatorAction({ action: 'plan-read', campaign_id: CAMP }, OWNER, missing, {}, fetch), { status: 409, body: { code: 'MODULE_LOCKED' } });
+  const caps = await generatorAction({ action: 'generator-capabilities' }, OWNER, missing, {}, fetch);
+  assert.deepEqual(caps.body, { plan: false, templates: false, duplicate: false, ai: false });
+  const refused = fakeRpc(() => ({ error: { code: '0A000' } }));
+  assert.equal((await generatorAction({ action: 'duplicate-campaign', campaign_id: CAMP, client_request_id: REQ, options: {} }, OWNER, refused, {}, fetch)).body.code, 'CONFLICT');
+  const forbidden = fakeRpc(() => ({ error: { code: '42501', message: 'Forbidden' } }));
+  await assert.rejects(generatorAction({ action: 'duplicate-preview', campaign_id: CAMP }, OWNER, forbidden, {}, fetch), (e) => e.code === '42501');
+  const malformed = fakeRpc(() => ({ data: { campaign_id: 'other' } }));
+  await assert.rejects(generatorAction({ action: 'duplicate-preview', campaign_id: CAMP }, OWNER, malformed, {}, fetch), /Invalid R57 acknowledgment/);
+});
+
+test('plan and template bodies stay under the router request limit', async () => {
+  const rpc = fakeRpc(() => ({ data: { campaign_id: CAMP, version: 1, changed: true, double_hours: 'none' } }));
+  const big = { schema: 1, notes: ['א'.repeat(9000)] };
+  assert.equal((await generatorAction({ action: 'plan-save', campaign_id: CAMP, expected_version: 0, plan: big }, OWNER, rpc, {}, fetch)).status, 400);
+  assert.equal((await generatorAction({ action: 'plan-save', campaign_id: CAMP, expected_version: 0, plan: { schema: 2 } }, OWNER, rpc, {}, fetch)).status, 400);
+  assert.equal((await generatorAction({ action: 'plan-save', campaign_id: CAMP, expected_version: 0, plan: { schema: 1 } }, OWNER, rpc, {}, fetch)).status, 200);
+  assert.equal((await generatorAction({ action: 'template-save', template_id: REQ, expected_version: 0, name: 'x', blueprint: bp }, OWNER, rpc, {}, fetch)).status, 400);
+});
+
+test('AI adapter is OFF unless the owner flag AND both secrets exist; it is never reachable while off', async () => {
+  assert.equal(aiDraftEnabled({}), false);
+  assert.equal(aiDraftEnabled({ GIVEMITZ_GENERATOR_AI_ENABLED: 'true' }), false);
+  assert.equal(aiDraftEnabled({ GIVEMITZ_GENERATOR_AI_ENABLED: 'false', GIVEMITZ_GENERATOR_AI_URL: 'u', GIVEMITZ_GENERATOR_AI_KEY: 'k' }), false);
+  let fetched = 0;
+  const off = await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה' }, OWNER, fakeRpc(() => ({})), {}, async () => { fetched++; return new Response('{}') });
+  assert.deepEqual(off, { status: 409, body: { code: 'MODULE_LOCKED' } });
+  assert.equal(fetched, 0);
+  await assert.rejects(requestAiDraft({ prompt: 'מבצע חנוכה', env: {} }), (e) => e.code === 'MODULE_LOCKED');
+});
+
+test('AI output is validated by the shared schema before it leaves the Edge; the key never does', async () => {
+  const env = { GIVEMITZ_GENERATOR_AI_ENABLED: 'true', GIVEMITZ_GENERATOR_AI_URL: 'https://provider.invalid/v1', GIVEMITZ_GENERATOR_AI_KEY: 'test-only-not-a-key' };
+  let seen;
+  const good = async (url, init) => { seen = init; return new Response(JSON.stringify({ blueprint: bp })) };
+  const out = await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה לסניף' }, OWNER, fakeRpc(() => ({})), env, good);
+  assert.equal(out.status, 200);
+  assert.equal(out.body.blueprint.source, 'ai');
+  assert.ok(!JSON.stringify(out).includes('test-only-not-a-key'));
+  assert.equal(JSON.parse(seen.body).prompt, 'מבצע חנוכה לסניף');
+  const evil = async () => new Response(JSON.stringify({ blueprint: { ...bp, rules: 'לחצו https://evil.example' } }));
+  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע' + ' חנוכה' }, OWNER, fakeRpc(() => ({})), env, evil)).status, 503);
+  const extra = async () => new Response(JSON.stringify({ blueprint: { ...bp, sql: 'drop table' } }));
+  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה' }, OWNER, fakeRpc(() => ({})), env, extra)).status, 503);
+  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'x' }, OWNER, fakeRpc(() => ({})), env, good)).status, 400);
+});
+
+test('shape validator: names, tasks, competition and plain text', () => {
+  assert.deepEqual(validateBlueprintShape(bp), []);
+  assert.ok(validateBlueprintShape({ ...bp, tasks: [] }).includes('tasks'));
+  assert.ok(validateBlueprintShape({ ...bp, groups: [{ name: 'א' }] }).includes('groups_needed'));
+  assert.ok(validateBlueprintShape({ ...bp, name: '<b>' }).includes('not_plain_text'));
+  assert.ok(validateBlueprintShape({ ...bp, tasks: [{ ...bp.tasks[0], points: 99999 }] }).includes('task:0'));
+});

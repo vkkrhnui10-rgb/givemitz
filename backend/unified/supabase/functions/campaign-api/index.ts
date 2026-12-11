@@ -1,5 +1,6 @@
 import {finalTicketEntries} from '../_shared/final-ticket-wallet.mjs';
 import {participantView,purchaseReceipt} from '../_shared/reward-shop.mjs';
+import {generatorAction} from '../_shared/campaign-generator.mjs'; // ---- ws-generator (R57) ----
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -505,6 +506,8 @@ Deno.serve(async req=>{
     }
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
+    // ---- ws-generator: R57 plan / templates / duplication / AI draft adapter (off). Returns null for other actions.
+    {const g=await generatorAction(b,user.id,(fn:string,args:unknown)=>api.rpc(fn,args as Record<string,unknown>),Deno.env,fetch);if(g)return respond(g.body,g.status,origin);}
     if(b.action==='admin-list-participants'){
       const campaign=uuid(b.campaign_id),group=b.group_id==null?null:uuid(b.group_id);
       const cursor=b.cursor??null,limit=b.limit??50,q=b.q??'';
