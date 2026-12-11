@@ -1,0 +1,67 @@
+W1 round 2 results — 2026-12-11T01:44:03Z. Branch claude/ws-server. Local PG16 16.15 disposable cluster (/tmp/pg16-w1:54331). NOT PG17, NOT staging. No cloud call made.
+
+HARNESS: PGSOCK=/tmp/pg16-w1 PGPORT=54331 bash tools/local_pg16_harness.sh -> 44 migrations (2 extension preflights skipped, as before) + 29 candidates R3..R55, no error.
+
+R55 candidate: supabase/candidates/r55_scale_locks_indexes_candidate.sql sha256 d7de9d2ab966806cf8e6d5a407818f340a0794711286dc8e08b06200f7ffec88 / md5(file) 77f9a9a4bcb9dfe7564ed7832e451107
+DRIFT GUARDS md5(pg_get_functiondef) before (R54 state) -> after R55:
+ gm_approve_batch(uuid,uuid[])        862b74ec1cf10b733044cfd8ba87608f -> 7f5bb07446b3118459679f412d971158
+ gm_s45_team_dashboard(uuid,uuid)     c927db4f95410615f555ef2cf85c111c -> 83eb82499454978ab0dd6b8ad8e6f0c2
+ gm_public_snapshot_payload(uuid)     5af6f2ed74af1408958efa62cb7bbbb5 -> b0c92398dde1eaa3fe06a0be2eec0bbc
+ gm_public_snapshot_payload_v2(uuid)  3d41c8f3510d284213148d6c7662cd48 -> 72c1c15beb66b8d7d1850ed5c4e2381b
+ (+ requires R54: public.gm_r54_quiz_keys). Re-apply refused: R55_VERSION_DRIFT (w1b_r55_pg17.txt).
+ W5's md5s (taken at R51) still hold for the first three; v2 changed with R52 and R54, so its guard uses the R54 value.
+
+DB TESTS (*_pg17.sql, each on a fresh copy of the full template incl. R55; files without their own BEGIN wrapped in BEGIN..ROLLBACK):
+command: PGSOCK=/tmp/pg16-w1 PGPORT=54331 tools/w1b_r55/run_pg17_all.sh
+ PASS tests/e2e_flow_staging_pg17.sql (own) :: 
+ PASS tests/private_proof_pg17.sql (own) :: R3_DB_QA_PASS
+ PASS tests/pro_pg17.sql (own) :: 
+ PASS tests/r13_style_pg17.sql (own) :: 
+ PASS tests/r17_final_stretch_pg17.sql (own) :: 
+ PASS tests/r27_raffle_pg17.sql (own) :: 
+ PASS tests/r28_history_pg17.sql (own) :: 
+ PASS tests/r29_daily_raffle_pg17.sql (own) :: 
+ PASS tests/r2_media_pg17.sql (wrapped) :: R2_DB_QA_PASS
+ PASS tests/r31_reward_shop_pg17.sql (own) :: 
+ PASS tests/r33_bonus_config_pg17.sql (own) :: 
+ FAIL tests/r35_creation_idempotency_pg17.sql (own) :: psql:tests/r35_creation_idempotency_pg17.sql:7: ERROR:  column "active" does not exist
+ PASS tests/r36_final_raffle_pg17.sql (own) :: R36_FINAL_RAFFLE_PG17_PASS
+ PASS tests/r37_raffle_eligibility_pg17.sql (own) :: R37_RAFFLE_ELIGIBILITY_PG17_PASS
+ PASS tests/r45_multiline_rules_pg17.sql (own) :: 
+ PASS tests/r46_levels_pg17.sql (own) :: 
+ PASS tests/r48_personal_goal_pg17.sql (own) :: 
+ PASS tests/r49_double_hour_pg17.sql (wrapped) :: R49 PASS
+ PASS tests/r49_double_hour_staging_pg17.sql (own) :: R49 STAGING PASS
+ PASS tests/r50_paid_activation_window_pg17.sql (own) :: 
+ PASS tests/r51_late_paid_activation_pg17.sql (own) ::   R51 PASS
+ PASS tests/r52_snapshot_proof_type_pg17.sql (own) :: R52_DB_QA_PASS
+ PASS tests/r53_studio_history_schema1_pg17.sql (own) :: R53_DB_QA_PASS
+ PASS tests/r54_modules_pg17.sql (own) :: R54_DB_QA_PASS
+ PASS tests/r55_scale_locks_indexes_pg17.sql (own) :: R55_DB_QA_PASS
+ PASS tests/s41_integrated_pg17.sql (wrapped) :: S41_INTEGRATED_SERVICE_ROLE_PASS
+ PASS tests/s42_pg17.sql (wrapped) :: S42_TEAM_CONTROL_STUDIO_PASS
+ PASS tests/s46_pg17.sql (wrapped) :: 
+ PASS tests/s47_pg17.sql (wrapped) :: 
+ PASS tests/s48_pg17.sql (wrapped) :: 
+ PASS tests/s49_pg17.sql (wrapped) :: 
+ PASS tests/s50_pg17.sql (wrapped) :: 
+ TOTAL pass=31 fail=1 (campaigns left in the last copy after rollback: 0)
+ r35: refuses by its own preflight (needs cron.job.active and PG17 on 127.0.0.1), same as round 1; not bypassed.
+
+NODE: cd backend/unified && node --test tests/*.test.mjs -> tests 569, pass 569, fail 0
+ROOT: npx tsc -b OK; npm test (vitest) 20 files / 149 tests passed; npm run build OK; npm run build:public OK (dist-public restored to the committed state afterwards).
+RELEASE: python3 r34_verify_release.py on this branch -> FAIL: CANDIDATE_SET_OR_ORDER (expected until the integrator adds R55 to the plan and ORDER);
+         scratch copy with the requested entry + ORDER ...,54,55 -> VERIFIED SOURCE ONLY: 46 baseline migrations, 29 ordered candidates, 3 manual operator files.
+
+CAMPAIGN-API (W5 S2-S6), the only Edge function changed in round 2. Review of W5's diff, two corrections:
+ - participant-progress: W5's allowlist always emitted goal_enabled (false when absent). liveAdapter.goal() treats a boolean
+   goal_enabled as "the server has R48" and would have switched the goal OFF on a database without R48 instead of keeping it in
+   the browser. Now goal_enabled/goal are emitted only when SQL reports them; the five numeric fields are required (else 503).
+ - bounded body read: W5 decoded with TextDecoder(fatal:true); an invalid UTF-8 byte would throw TypeError -> mapped to 503
+   UNAVAILABLE (retryable). Now non-fatal, exactly as req.text() was; a body-less request reads as '' (400 INVALID_INPUT as before).
+ - Everything else as W5 wrote it (legacy upload and pending read off by default with 409 MODULE_LOCKED, UUID check on
+   approve-submission, case-insensitive batch dedupe). Error bodies go through respond(), so the Hebrew message table is used.
+ Tests: tests/s38-private-operations.test.mjs (S39 media test now sets GIVEMITZ_LEGACY_STORAGE_UPLOAD_ENABLED=true; new: legacy
+ upload 409 without the flag, pending read 409, chunked 16 KB+ body 413 without content-length and before auth/RPC, empty/
+ non-JSON/array bodies 400, approve UUID + case-insensitive dedupe, progress allowlist with and without goal fields).
+ No Deno in this container: the function is type-stripped and run in node:vm by the tests; no live HTTP test.
