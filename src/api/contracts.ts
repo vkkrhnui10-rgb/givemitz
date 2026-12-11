@@ -218,3 +218,9 @@ export type MfaState = { status: 'ok' } | { status: 'enroll' } | { status: 'veri
 export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }
+
+// ---- ws-commerce ----
+// Purchase journeys (commerce-api) and the platform admin console (platform-admin), R60. Types in commerceTypes.ts.
+import type { AdminApi, CommerceApi } from './commerceTypes'
+export interface GiveMitzApi { commerce?: CommerceApi; admin?: AdminApi }
+export type * from './commerceTypes'

@@ -12,6 +12,7 @@ import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../lib/goal'
 import { createDemoStudio } from './demoStudio'
+import { demoAdmin, demoCommerce, demoDiscount, recordDemoOrder } from './demoCommerce' // ws-commerce
 
 const KEY = 'givemitz:db:v1'
 type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]>; doubleHours?: Record<string, number> }
@@ -164,6 +165,8 @@ export const demoAdapter: GiveMitzApi = {
   team: demoTeam(),
   studio: createDemoStudio({ get: (id) => demoAdapter.campaigns.get(id), snap: (id) => demoAdapter.snapshot(id) }),
   control: new Proxy({} as GiveMitzApi['control'], { get: () => async () => { throw new UnavailableError('CONTROL_LIVE_ONLY') } }),
+  commerce: demoCommerce, // ws-commerce
+  admin: demoAdmin, // ws-commerce
   results: {
     preview: (cid) => demoResults(cid),
     async approve(cid, v) {
@@ -294,9 +297,9 @@ export const demoAdapter: GiveMitzApi = {
     },
   },
   billing: {
-    async quote() {
+    async quote(campaignId) {
       // Demo prices come from the build config (same numbers the public pricing shows). Never charged.
-      const q = (code: 'regular' | 'extended' | 'upgrade', ils: number) => ({ code, listAgorot: ils * 100, discountPercent: 0, amountAgorot: ils * 100 })
+      const q = (code: 'regular' | 'extended' | 'upgrade', ils: number) => { const pct = demoDiscount(campaignId, code); return { code, listAgorot: ils * 100, discountPercent: pct, amountAgorot: Math.max(100, Math.floor(ils * (100 - pct))) } } // ws-commerce: demo coupon
       return [q('regular', planById('regular').price ?? 0), q('extended', planById('extended').price ?? 0), q('upgrade', UPGRADE_PRICE)]
     },
     async status() { throw new UnavailableError('PAY_LIVE_ONLY') },
@@ -316,7 +319,9 @@ export const demoAdapter: GiveMitzApi = {
         c.entitlement = { ...e, paidPending: { orderId: crypto.randomUUID(), plan, activateBy: new Date(now() + 30 * 864e5).toISOString() } }
         if (c.state === 'draft') c.state = 'ready'
       }
-      save(d); return { status: 'success', entitlementHours: hours }
+      save(d)
+      recordDemoOrder({ orderId: runningPaid ? crypto.randomUUID() : c.entitlement.paidPending?.orderId ?? crypto.randomUUID(), campaignId, plan: plan === 'extended' ? 'extended' : 'regular', upgrade: runningPaid && !!opts.upgrade }) // ws-commerce: purchase history
+      return { status: 'success', entitlementHours: hours }
     },
   },
 }

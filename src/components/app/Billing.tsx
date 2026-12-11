@@ -9,6 +9,7 @@ import { errorText } from '../../lib/errors'
 import { PLANS, hoursLabel, planById, priceLabel } from '../../config/plans'
 import { Badge, Banner, Btn, Confetti, Field, Modal } from '../ui/kit'
 import './billing.css'
+import { CouponBox } from '../../features/commerce/CouponBox' // ws-commerce
 
 const ils = (agorot: number) => `₪${(agorot / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 })}`
 
@@ -69,12 +70,13 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
   const amountLabel = q ? ils(q.amountAgorot) : priceLabel(p)
   const prices = quotes ? Object.fromEntries(quotes.filter((x) => x.code !== 'upgrade').map((x) => [x.code, { amount: x.amountAgorot, list: x.listAgorot }])) : undefined
 
+  const [quoteRound, setQuoteRound] = useState(0) // ws-commerce: re-read prices after a coupon
   useEffect(() => {
-    if (!open || !live) return
+    if (!open || (!live && !c.demo)) return
     let gone = false
     api.billing.quote(c.id).then((r) => { if (!gone) setQuotes(r) }, (x) => { if (!gone) setQuoteErr(errorText(x)) })
     return () => { gone = true }
-  }, [open, live, c.id])
+  }, [open, live, c.id, c.demo, quoteRound])
 
   const close = () => { if (phase === 'paying') return; setPhase('pick'); setErr(''); onClose() }
   const pay = async () => {
@@ -124,6 +126,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
             <li><Check /> {runningPaid ? (upgrade ? 'החבילה מתעדכנת מיד, ותאריך הסיום לא משתנה.' : '30 הימים מתווספים לסוף התקופה הנוכחית.') : 'אחרי התשלום יש לכם 30 ימים להפעיל את הקמפיין, מתי שתרצו. ימי הפעילות נספרים רק מההפעלה.'}</li>
             <li><Check /> התשלום מתבצע בעמוד מאובטח של חברת הסליקה. אנחנו לא רואים את פרטי האשראי.</li>
           </ul>
+          {(live ? canPay : api.mode === 'demo') && <CouponBox campaignId={c.id} onApplied={() => setQuoteRound((n) => n + 1)} />}
           {c.demo && <label className="bill__sim"><input type="checkbox" checked={simFail} onChange={(e) => setSimFail(e.target.checked)} /> הדגמה: לדמות תשלום שנכשל</label>}
         </div>
       )}

@@ -39,6 +39,7 @@ export function CampaignsPage() {
   return (
     <div className="mx">
       <AppBar>
+        {api.commerce?.available() && <Btn size="sm" variant="ghost" href="#/purchases">רכישות</Btn>}
         <Btn size="sm" variant="ghost" href="#/help">עזרה</Btn>
         <IconBtn label="התנתקות" onClick={async () => { await api.auth.signOut(); window.location.hash = '#' }}><LogOut /></IconBtn>
       </AppBar>

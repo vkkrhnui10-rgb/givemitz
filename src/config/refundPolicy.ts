@@ -1,0 +1,17 @@
+/**
+ * Refund / service policy shown before an organiser sends a refund request.
+ * PLACEHOLDER: this text is a draft written for the owner's review. It is NOT approved and is marked as such in the UI.
+ * When the owner approves a text: replace `text`, set `approved: true`, and bump `version` (the server stores the version
+ * the organiser saw with every request, gm_r60_service_requests.policy_version).
+ */
+export const REFUND_POLICY = {
+  version: 'draft-2026-12',
+  approved: false,
+  title: 'מדיניות ביטולים והחזרים',
+  text: [
+    'טיוטה: הנוסח המחייב ייקבע ויאושר על ידי הבעלים.',
+    'כל בקשה נבדקת ידנית, והתשובה מופיעה כאן בעמוד הרכישות.',
+    'החזר, אם יאושר, מתבצע דרך חברת הסליקה לאמצעי התשלום שבו שילמתם.',
+    '[לאישור הבעלים: מתי מגיע החזר מלא או חלקי, למשל לפני ההפעלה ואחריה.]',
+  ],
+} as const

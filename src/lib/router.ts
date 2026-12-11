@@ -21,6 +21,7 @@ export type Route =
   | { name: 'privacy' }
   | { name: 'accessibility' }
   | { name: 'schools' }
+  | { name: 'purchases' } // ws-commerce
   | { name: 'notfound' }
 
 export function parse(hash: string): Route {
@@ -44,6 +45,7 @@ export function parse(hash: string): Route {
     case 'privacy': return { name: 'privacy' }
     case 'accessibility': return { name: 'accessibility' }
     case 'schools': return { name: 'schools' }
+    case 'purchases': return { name: 'purchases' } // ws-commerce
     default: return { name: 'notfound' }
   }
 }

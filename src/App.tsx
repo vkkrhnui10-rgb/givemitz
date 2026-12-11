@@ -21,6 +21,7 @@ const PayReturnPage = lazy(() => import('./pages/misc/PayReturnPage').then((m) =
 const PricingPage = lazy(() => import('./pages/launch/PricingPage').then((m) => ({ default: m.PricingPage })))
 const LegalPage = lazy(() => import('./pages/launch/LegalPage').then((m) => ({ default: m.LegalPage })))
 const SchoolsPage = lazy(() => import('./pages/launch/SchoolsPage').then((m) => ({ default: m.SchoolsPage })))
+const PurchasesPage = lazy(() => import('./pages/account/PurchasesPage').then((m) => ({ default: m.PurchasesPage }))) // ws-commerce
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
 
 export default function App() {
@@ -46,6 +47,7 @@ export default function App() {
         {r.name === 'pricing' && <PricingPage />}
         {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} />}
         {r.name === 'schools' && <SchoolsPage />}
+        {r.name === 'purchases' && <PurchasesPage />}
       </Suspense>
     </ToastProvider>
   )
