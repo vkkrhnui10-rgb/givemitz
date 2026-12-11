@@ -218,3 +218,7 @@ export type MfaState = { status: 'ok' } | { status: 'enroll' } | { status: 'veri
 export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }
+
+// ---- ws-boxes ----
+/** R56 surprise boxes (live). Demo campaigns use src/api/demoBoxes.ts through boxesFor(); absent = not connected. */
+export interface GiveMitzApi { boxes?: import('./boxes').BoxesApi }

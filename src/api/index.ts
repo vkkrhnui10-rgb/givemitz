@@ -8,6 +8,7 @@ import { LIVE, type LiveConfig } from '../config/live'
 import { demoAdapter } from './demoAdapter'
 import type { GiveMitzApi } from './contracts'
 import { routedModules } from './routedModules'
+import { routedBoxes } from './boxes' // ws-boxes
 
 const DEMO_ID = 'demo'
 type Live = GiveMitzApi
@@ -108,6 +109,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       features: (cid) => (cid === DEMO_ID ? demoAdapter.studio.features(cid) : { proSave: !!cfg.accepted?.studioPro }),
     },
     modules: routedModules(ready),
+    boxes: routedBoxes(ready), // ws-boxes
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
       quote: async (cid) => (await pick(cid)).billing.quote(cid),

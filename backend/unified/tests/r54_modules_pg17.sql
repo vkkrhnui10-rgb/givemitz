@@ -20,7 +20,7 @@ BEGIN
 
  -- capabilities; raffles and wheel stay locked
  j:=public.gm_admin_campaign_record(o,c);
- IF j->'capabilities'<>'{"daily_challenge":true,"flash_tasks":true,"quiz":true,"reward_shop":true,"studio_history_v1":true,"raffles":false,"wheel":false}'::jsonb
+ IF (j->'capabilities')-ARRAY['surprise_boxes','surprise_boxes_random','surprise_boxes_raffle_tickets','surprise_boxes_group_points']<>'{"daily_challenge":true,"flash_tasks":true,"quiz":true,"reward_shop":true,"studio_history_v1":true,"raffles":false,"wheel":false}'::jsonb
   OR j->>'daily_challenge_enabled'<>'false' OR j->>'reward_shop_enabled'<>'false' OR j->>'personal_goal_enabled'<>'true' OR NOT (j ? 'paid_credit') THEN RAISE EXCEPTION 'owner record: %',j; END IF;
  BEGIN PERFORM public.gm_set_campaign_modules(o,c,'{"random_raffle":true}'); RAISE EXCEPTION 'raffle unlocked' USING errcode='55000'; EXCEPTION WHEN SQLSTATE 'P2302' THEN NULL; END;
  BEGIN PERFORM public.gm_set_campaign_modules(o,c,'{"raffle_tickets":true}'); RAISE EXCEPTION 'tickets unlocked' USING errcode='55000'; EXCEPTION WHEN SQLSTATE 'P2302' THEN NULL; END;

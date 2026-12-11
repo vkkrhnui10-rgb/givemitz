@@ -21,6 +21,7 @@ import type { LiveSession, VerifiedSession } from './session'
 import { createLiveStudio } from './studio'
 import { createLiveBilling } from './billing'
 import { createLiveModules } from './modules'
+import { createLiveBoxes } from './boxes' // ws-boxes
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -118,6 +119,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     findProfile: (id, pid) => creds.findProfile(id, pid, local),
     local,
   })
+  // ws-boxes (R56): same scoped runtime / transport / credentials as the modules above.
+  const boxes = createLiveBoxes({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local), local })
 
   // One owner load per campaign at a time: parallel callers (dashboard + queue mapping) share it instead of re-reading.
   const ownerLoading = new Map<string, Promise<Campaign>>()
@@ -189,6 +192,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     mode: 'live',
     signUpFirst: true,
     modules,
+    boxes, // ws-boxes
     capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null
