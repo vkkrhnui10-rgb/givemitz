@@ -1,5 +1,6 @@
 import {finalTicketEntries} from '../_shared/final-ticket-wallet.mjs';
 import {participantView,purchaseReceipt} from '../_shared/reward-shop.mjs';
+import {handleOpsAction} from '../_shared/ops-routes.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -505,6 +506,10 @@ Deno.serve(async req=>{
     }
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
+    // R58 (ws-ops): analytics, automations, organization and transfer routes (ops-*). The SQL enforces every scope.
+    // (typeof: the Edge test harnesses strip imports and inject only what they use.)
+    const opsResponse=typeof handleOpsAction==='function'?await handleOpsAction(b,{userId:user.id,token:(req.headers.get('authorization')||'').replace(/^Bearer /i,''),rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
+    if(opsResponse)return opsResponse;
     if(b.action==='admin-list-participants'){
       const campaign=uuid(b.campaign_id),group=b.group_id==null?null:uuid(b.group_id);
       const cursor=b.cursor??null,limit=b.limit??50,q=b.q??'';
