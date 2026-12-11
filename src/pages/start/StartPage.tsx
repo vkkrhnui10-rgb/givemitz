@@ -225,6 +225,7 @@ export function StartPage() {
               <h1 id="wz-t">{titles[step - 1]}</h1>
               <p className="st__sub">{subs[step - 1]}</p>
 
+              {step === 1 && <p className="wz__alt"><a href="#/new">או: כתבו במילים שלכם מה אתם רוצים, ונבנה לכם קמפיין מוכן</a></p>}
               {step === 1 && (
                 <div className="wz__orgs wz__orgs--big">
                   {orgs.map((o) => {

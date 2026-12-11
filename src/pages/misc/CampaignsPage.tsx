@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Plus, RefreshCw, Share2, Users, CopyPlus } from 'lucide-react'
+import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Plus, RefreshCw, Share2, Users, CopyPlus, Layers, MessageSquareText, Wand2 } from 'lucide-react'
+import { generatorApi, NO_CAPS } from '../../api/generator' // ---- ws-generator ----
 import { api } from '../../api'
 import type { Campaign, CampaignState } from '../../domain/app'
 import { STATE_LABEL, TEMPLATE_LABEL } from '../../domain/app'
@@ -28,6 +29,7 @@ export function CampaignsPage() {
   const acc = useAsync(() => api.auth.current(), [])
   const list = useAsync(() => api.campaigns.list(), [])
   const staff = useAsync(() => api.team.mine().catch(() => []), [])
+  const genCaps = useAsync(() => generatorApi()?.capabilities().catch(() => NO_CAPS) ?? Promise.resolve(NO_CAPS), []) // ---- ws-generator ----
   const [f, setF] = useState<Filter>('all')
   const rows = useMemo(() => (list.data ?? []).filter((c) => inFilter(f, c.state)), [list.data, f])
   const count = (x: Filter) => (list.data ?? []).filter((c) => inFilter(x, c.state)).length
@@ -48,7 +50,7 @@ export function CampaignsPage() {
             <h1>הקמפיינים שלי</h1>
             <p className="mx__sub">{acc.data ? `שלום ${acc.data.name}. ` : ''}כל קמפיין עם קישור, חבילה ונתונים משלו.</p>
           </div>
-          <Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn>
+          <div className="mx__new"><Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn><Btn variant="ghost" size="lg" href="#/new"><Wand2 /> קמפיין מטקסט חופשי</Btn></div>
         </header>
 
         <Seg label="סינון קמפיינים" value={f} onChange={setF} items={[
@@ -86,6 +88,8 @@ export function CampaignsPage() {
                     <IconBtn label={`שכפול ${c.name} לקמפיין חדש`} onClick={async () => {
                       try { const full = await api.campaigns.get(c.id); if (!full) throw new Error('missing'); (await import('../start/cloneDraft')).startClone(full) } catch (x) { toast(errorText(x), 'err') }
                     }}><CopyPlus /></IconBtn>
+                    {genCaps.data?.duplicate && <a className="ui-icon-btn" href={`#/duplicate/${c.id}`} aria-label={`שכפול מתקדם של ${c.name}`} title="שכפול מתקדם"><Layers /></a>}
+                    <a className="ui-icon-btn" href={`#/pack/${c.id}`} aria-label={`הודעות ותעודות של ${c.name}`} title="הודעות ותעודות"><MessageSquareText /></a>
                     <a className="ui-icon-btn" href={waHref(`הצטרפו לקמפיין "${c.name}": ${url}`)} target="_blank" rel="noopener noreferrer" aria-label="שיתוף ב-WhatsApp" title="שיתוף ב-WhatsApp"><Share2 /></a>
                   </div>
                 </li>

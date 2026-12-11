@@ -218,3 +218,8 @@ export type MfaState = { status: 'ok' } | { status: 'enroll' } | { status: 'veri
 export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }
+
+// ---- ws-generator ----
+import type { GeneratorApi } from './generator'
+/** R57 generator (plan, owner templates, duplication, AI adapter off). Absent = not connected: controls stay hidden. */
+export interface GiveMitzApi { generator?: GeneratorApi }

@@ -13,7 +13,7 @@ export interface LiveConfig {
   /** Approved public origin for share links/QR, e.g. https://givemitz.co.il. Never guessed from location. */
   publicOrigin: string | null
   /** Server features accepted for THIS deployment (set at build time after acceptance, never by a user). */
-  accepted?: { /** studio-editor schema-2 saves (needs GIVEMITZ_R4_STUDIO_V2_SAVE_ENABLED on the server first). */ studioPro?: boolean; autoApproval?: boolean; publicMedia?: boolean; results?: boolean; /** hosted checkout (Grow page via Make). Set only after a sandbox payment was accepted end to end. */ billing?: boolean; /** participant photo proof (campaign-proof Edge function). Set only after it is deployed and accepted. */ privateProof?: boolean; /** studio-editor version history (R53 applied + GIVEMITZ_R28_STUDIO_HISTORY_ENABLED on the server first). */ studioHistory?: boolean; /** owner reward-shop screen (campaign-workspace shop-*; R54 applied + GIVEMITZ_R30_REWARD_SHOP_ENABLED on the server first). */ rewardShop?: boolean }
+  accepted?: { /** studio-editor schema-2 saves (needs GIVEMITZ_R4_STUDIO_V2_SAVE_ENABLED on the server first). */ studioPro?: boolean; autoApproval?: boolean; publicMedia?: boolean; results?: boolean; /** hosted checkout (Grow page via Make). Set only after a sandbox payment was accepted end to end. */ billing?: boolean; /** participant photo proof (campaign-proof Edge function). Set only after it is deployed and accepted. */ privateProof?: boolean; /** studio-editor version history (R53 applied + GIVEMITZ_R28_STUDIO_HISTORY_ENABLED on the server first). */ studioHistory?: boolean; /** owner reward-shop screen (campaign-workspace shop-*; R54 applied + GIVEMITZ_R30_REWARD_SHOP_ENABLED on the server first). */ rewardShop?: boolean; /** R57 generator plan/templates/duplication (candidate applied + accepted). */ generator?: boolean }
 }
 
 function validUrl(u: string | undefined) {
@@ -34,7 +34,7 @@ export function readLiveConfig(e: Record<string, string | undefined> = env): Liv
   if (!projectUrl || !publishableKey) return null
   const site = e.VITE_GM_TURNSTILE_SITE_KEY?.trim()
   const accepted = new Set((e.VITE_GM_ACCEPTED ?? '').split(',').map((x) => x.trim()))
-  return { projectUrl, publishableKey, turnstileSiteKey: site && /^[0-9A-Za-z_-]{10,100}$/.test(site) ? site : null, publicOrigin: validOrigin(e.VITE_GM_PUBLIC_ORIGIN), accepted: { studioPro: accepted.has('studio-pro'), autoApproval: accepted.has('auto-approval'), publicMedia: accepted.has('public-media'), results: accepted.has('results'), billing: accepted.has('billing'), privateProof: accepted.has('private-proof'), studioHistory: accepted.has('studio-history'), rewardShop: accepted.has('reward-shop') } }
+  return { projectUrl, publishableKey, turnstileSiteKey: site && /^[0-9A-Za-z_-]{10,100}$/.test(site) ? site : null, publicOrigin: validOrigin(e.VITE_GM_PUBLIC_ORIGIN), accepted: { studioPro: accepted.has('studio-pro'), autoApproval: accepted.has('auto-approval'), publicMedia: accepted.has('public-media'), results: accepted.has('results'), billing: accepted.has('billing'), privateProof: accepted.has('private-proof'), studioHistory: accepted.has('studio-history'), rewardShop: accepted.has('reward-shop'), generator: accepted.has('generator') } }
 }
 
 export const LIVE = readLiveConfig()
