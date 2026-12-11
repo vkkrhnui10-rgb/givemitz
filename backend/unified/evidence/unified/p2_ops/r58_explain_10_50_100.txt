@@ -1,0 +1,206 @@
+NOTICE:  database "r58explain" does not exist, skipping
+== platform: 10 campaigns, 1200 participants, 4780 reports, 3340 ledger rows
+campaign 1: 120 participants, 478 reports
+NOTICE:  avg ms over 20 calls: gm_r58_analytics=5.72 gm_r58_participants(page 50)=7.18 gm_r58_org_overview=2.05
+Hash Join (actual rows=478 loops=1)
+  Hash Cond: (s.profile_id = p.id)
+  Buffers: shared hit=14
+  ->  Index Only Scan using gm_r58_submissions_run_stats_idx on submissions s (actual rows=478 loops=1)
+        Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+        Heap Fetches: 0
+        Buffers: shared hit=11
+  ->  Hash (actual rows=120 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 16kB
+        Buffers: shared hit=3
+        ->  Bitmap Heap Scan on participant_profiles p (actual rows=120 loops=1)
+              Recheck Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+              Filter: (archived_at IS NULL)
+              Heap Blocks: exact=2
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on idx_profiles_campaign (actual rows=120 loops=1)
+                    Index Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+                    Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=322
+Planning Time: 0.801 ms
+Execution Time: 0.619 ms
+HashAggregate (actual rows=113 loops=1)
+  Group Key: score_ledger.profile_id
+  Batches: 1  Memory Usage: 48kB
+  Buffers: shared hit=9
+  ->  Append (actual rows=334 loops=1)
+        Buffers: shared hit=9
+        ->  Bitmap Heap Scan on score_ledger (actual rows=334 loops=1)
+              Recheck Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+              Heap Blocks: exact=7
+              Buffers: shared hit=9
+              ->  Bitmap Index Scan on score_ledger_run_id_group_id_idx (actual rows=334 loops=1)
+                    Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+                    Buffers: shared hit=2
+        ->  Seq Scan on gm_score_adjustments (actual rows=0 loops=1)
+              Filter: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+Planning:
+  Buffers: shared hit=201
+Planning Time: 0.378 ms
+Execution Time: 0.157 ms
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=6
+  ->  Hash Join (actual rows=120 loops=1)
+        Hash Cond: (p.id = pa.profile_id)
+        Buffers: shared hit=6
+        ->  Bitmap Heap Scan on participant_profiles p (actual rows=120 loops=1)
+              Recheck Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+              Filter: (archived_at IS NULL)
+              Heap Blocks: exact=2
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on idx_profiles_campaign (actual rows=120 loops=1)
+                    Index Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+                    Buffers: shared hit=1
+        ->  Hash (actual rows=120 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 16kB
+              Buffers: shared hit=3
+              ->  Bitmap Heap Scan on participations pa (actual rows=120 loops=1)
+                    Recheck Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+                    Filter: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+                    Heap Blocks: exact=2
+                    Buffers: shared hit=3
+                    ->  Bitmap Index Scan on gm_participations_recent_idx (actual rows=120 loops=1)
+                          Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=57
+Planning Time: 0.228 ms
+Execution Time: 0.101 ms
+== platform: 50 campaigns, 6000 participants, 23900 reports, 16700 ledger rows
+campaign 1: 120 participants, 478 reports
+NOTICE:  avg ms over 20 calls: gm_r58_analytics=10.43 gm_r58_participants(page 50)=7.41 gm_r58_org_overview=2.16
+Hash Join (actual rows=478 loops=1)
+  Hash Cond: (s.profile_id = p.id)
+  Buffers: shared hit=16
+  ->  Index Only Scan using gm_r58_submissions_run_stats_idx on submissions s (actual rows=478 loops=1)
+        Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+        Heap Fetches: 0
+        Buffers: shared hit=12
+  ->  Hash (actual rows=120 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 16kB
+        Buffers: shared hit=4
+        ->  Bitmap Heap Scan on participant_profiles p (actual rows=120 loops=1)
+              Recheck Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+              Filter: (archived_at IS NULL)
+              Heap Blocks: exact=2
+              Buffers: shared hit=4
+              ->  Bitmap Index Scan on idx_profiles_campaign (actual rows=120 loops=1)
+                    Index Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+                    Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=328
+Planning Time: 0.761 ms
+Execution Time: 0.657 ms
+HashAggregate (actual rows=113 loops=1)
+  Group Key: score_ledger.profile_id
+  Batches: 1  Memory Usage: 48kB
+  Buffers: shared hit=9
+  ->  Append (actual rows=334 loops=1)
+        Buffers: shared hit=9
+        ->  Bitmap Heap Scan on score_ledger (actual rows=334 loops=1)
+              Recheck Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+              Heap Blocks: exact=7
+              Buffers: shared hit=9
+              ->  Bitmap Index Scan on score_ledger_run_id_group_id_idx (actual rows=334 loops=1)
+                    Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+                    Buffers: shared hit=2
+        ->  Seq Scan on gm_score_adjustments (actual rows=0 loops=1)
+              Filter: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+Planning:
+  Buffers: shared hit=201
+Planning Time: 0.400 ms
+Execution Time: 0.241 ms
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=364
+  ->  Nested Loop (actual rows=120 loops=1)
+        Buffers: shared hit=364
+        ->  Bitmap Heap Scan on participations pa (actual rows=120 loops=1)
+              Recheck Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+              Filter: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+              Heap Blocks: exact=2
+              Buffers: shared hit=4
+              ->  Bitmap Index Scan on gm_participations_recent_idx (actual rows=120 loops=1)
+                    Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+                    Buffers: shared hit=2
+        ->  Memoize (actual rows=1 loops=120)
+              Cache Key: pa.profile_id
+              Cache Mode: logical
+              Hits: 0  Misses: 120  Evictions: 0  Overflows: 0  Memory Usage: 17kB
+              Buffers: shared hit=360
+              ->  Index Scan using participant_profiles_id_campaign_id_key on participant_profiles p (actual rows=1 loops=120)
+                    Index Cond: ((id = pa.profile_id) AND (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid))
+                    Filter: (archived_at IS NULL)
+                    Buffers: shared hit=360
+Planning:
+  Buffers: shared hit=57
+Planning Time: 0.247 ms
+Execution Time: 0.539 ms
+== platform: 100 campaigns, 12000 participants, 47800 reports, 33400 ledger rows
+campaign 1: 120 participants, 478 reports
+NOTICE:  avg ms over 20 calls: gm_r58_analytics=10.35 gm_r58_participants(page 50)=7.47 gm_r58_org_overview=1.90
+Hash Join (actual rows=478 loops=1)
+  Hash Cond: (s.profile_id = p.id)
+  Buffers: shared hit=16
+  ->  Index Only Scan using gm_r58_submissions_run_stats_idx on submissions s (actual rows=478 loops=1)
+        Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+        Heap Fetches: 0
+        Buffers: shared hit=12
+  ->  Hash (actual rows=120 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 16kB
+        Buffers: shared hit=4
+        ->  Bitmap Heap Scan on participant_profiles p (actual rows=120 loops=1)
+              Recheck Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+              Filter: (archived_at IS NULL)
+              Heap Blocks: exact=2
+              Buffers: shared hit=4
+              ->  Bitmap Index Scan on idx_profiles_campaign (actual rows=120 loops=1)
+                    Index Cond: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+                    Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=326
+Planning Time: 0.647 ms
+Execution Time: 0.434 ms
+HashAggregate (actual rows=113 loops=1)
+  Group Key: score_ledger.profile_id
+  Batches: 1  Memory Usage: 48kB
+  Buffers: shared hit=9
+  ->  Append (actual rows=334 loops=1)
+        Buffers: shared hit=9
+        ->  Bitmap Heap Scan on score_ledger (actual rows=334 loops=1)
+              Recheck Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+              Heap Blocks: exact=7
+              Buffers: shared hit=9
+              ->  Bitmap Index Scan on score_ledger_run_id_group_id_idx (actual rows=334 loops=1)
+                    Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+                    Buffers: shared hit=2
+        ->  Seq Scan on gm_score_adjustments (actual rows=0 loops=1)
+              Filter: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+Planning:
+  Buffers: shared hit=201
+Planning Time: 0.371 ms
+Execution Time: 0.173 ms
+Aggregate (actual rows=1 loops=1)
+  Buffers: shared hit=364
+  ->  Nested Loop (actual rows=120 loops=1)
+        Buffers: shared hit=364
+        ->  Bitmap Heap Scan on participations pa (actual rows=120 loops=1)
+              Recheck Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+              Filter: (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid)
+              Heap Blocks: exact=2
+              Buffers: shared hit=4
+              ->  Bitmap Index Scan on gm_participations_recent_idx (actual rows=120 loops=1)
+                    Index Cond: (run_id = '2e097710-3f53-4eb9-9803-73414c70986c'::uuid)
+                    Buffers: shared hit=2
+        ->  Index Scan using participant_profiles_id_campaign_id_key on participant_profiles p (actual rows=1 loops=120)
+              Index Cond: ((id = pa.profile_id) AND (campaign_id = 'd617cde1-85ad-49aa-961b-a48750da75de'::uuid))
+              Filter: (archived_at IS NULL)
+              Buffers: shared hit=360
+Planning:
+  Buffers: shared hit=57
+Planning Time: 0.225 ms
+Execution Time: 0.453 ms

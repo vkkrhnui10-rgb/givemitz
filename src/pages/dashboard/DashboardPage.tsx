@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowRight, Bell, Brush, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
 import { api } from '../../api'
 import { errorText } from '../../lib/errors'
 import type { Campaign } from '../../domain/app'
@@ -21,14 +21,15 @@ import { PeopleTab } from './tabs/People'
 import { FeaturesTab } from './tabs/Features'
 import { SettingsTab } from './tabs/Settings'
 import { StudioTab } from './studio/StudioTab'
+import { InsightsTab } from '../../features/ops/InsightsTab' // ws-ops
 import './dashboard.css'
 
-type TabId = 'overview' | 'tasks' | 'people' | 'features' | 'studio' | 'settings'
-const TABS: TabId[] = ['overview', 'tasks', 'people', 'features', 'studio', 'settings']
+type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'studio' | 'settings'
+const TABS: TabId[] = ['overview', 'tasks', 'people', 'insights', 'features', 'studio', 'settings']
 const TOUR_KEY = 'givemitz:dash-tour'
 
 const tourSteps = [
-  { id: 'tabs', t: 'שש לשוניות, זה הכול', d: 'סקירה, משימות ודיווחים, משתתפים, הפתעות, סטודיו לפליירים והגדרות. כל מה שצריך לניהול הקמפיין נמצא כאן.' },
+  { id: 'tabs', t: 'שבע לשוניות, זה הכול', d: 'סקירה, משימות ודיווחים, משתתפים, נתונים ואוטומציות, הפתעות, סטודיו לפליירים והגדרות. כל מה שצריך לניהול הקמפיין נמצא כאן.' },
   { id: 'share', t: 'שתפו את הקישור', d: 'שולחים את הקישור בקבוצת WhatsApp, ומי שנכנס מצטרף. בלי הרשמה ובלי סיסמה.' },
   { id: 'stats', t: 'המספרים החשובים', d: 'משתתפים מתוך המכסה, נקודות מאושרות ודיווחים. רק דיווח מאושר נספר.' },
   { id: 'pending', t: 'דיווחים שמחכים לכם', d: 'משימות עם אישור ידני מגיעות לכאן. מאשרים בלחיצה, או כמה יחד.' },
@@ -110,7 +111,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             <Badge tone={c.state === 'active' ? 'spark' : c.state === 'ready' ? 'sun' : c.state === 'cancelled' ? 'coral' : 'ink'} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge>
           </div>
           <nav className="dsh__snav" data-tour="tabs">
-            {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות ודיווחים', ListChecks], ['people', 'משתתפים וקבוצות', Users], ['features', 'פיצ׳רים והפתעות', Sparkles], ['studio', 'סטודיו ופליירים', Brush], ['settings', 'עיצוב והגדרות', Palette]] as const).map(([id, l, I]) => (
+            {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות ודיווחים', ListChecks], ['people', 'משתתפים וקבוצות', Users], ['insights', 'נתונים ואוטומציות', BarChart3], ['features', 'פיצ׳רים והפתעות', Sparkles], ['studio', 'סטודיו ופליירים', Brush], ['settings', 'עיצוב והגדרות', Palette]] as const).map(([id, l, I]) => (
               <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}><I />{l}{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</a>
             ))}
           </nav>
@@ -149,6 +150,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
               { id: 'overview', label: 'סקירה', icon: <LayoutGrid />, href: link.dashboard(c.id) },
               { id: 'tasks', label: 'משימות ודיווחים', icon: <ListChecks />, count: pending, href: link.dashboard(c.id, 'tasks') },
               { id: 'people', label: 'משתתפים וקבוצות', icon: <Users />, href: link.dashboard(c.id, 'people') },
+              { id: 'insights', label: 'נתונים ואוטומציות', icon: <BarChart3 />, href: link.dashboard(c.id, 'insights') },
               { id: 'features', label: 'פיצ׳רים והפתעות', icon: <Sparkles />, href: link.dashboard(c.id, 'features') },
               { id: 'studio', label: 'סטודיו', icon: <Brush />, href: link.dashboard(c.id, 'studio') },
               { id: 'settings', label: 'עיצוב והגדרות', icon: <Palette />, href: link.dashboard(c.id, 'settings') },
@@ -174,6 +176,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {tab === 'overview' && <Overview participants={participants} onActivate={() => setConfirmGo(true)} />}
             {tab === 'tasks' && <TasksTab />}
             {tab === 'people' && <PeopleTab />}
+            {tab === 'insights' && <InsightsTab key={sub ?? ''} initial={sub} />}
             {tab === 'features' && <FeaturesTab />}
             {tab === 'studio' && <StudioTab />}
             {tab === 'settings' && <SettingsTab key={sub ?? ''} initial={sub} onActivate={() => setConfirmGo(true)} />}
@@ -182,7 +185,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
         </div>
 
         <nav className="dsh__bnav" aria-label="ניווט ראשי">
-          {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות', ListChecks], ['people', 'משתתפים', Users], ['features', 'הפתעות', Sparkles], ['studio', 'סטודיו', Brush], ['settings', 'הגדרות', Palette]] as const).map(([id, l, I]) => (
+          {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות', ListChecks], ['people', 'משתתפים', Users], ['insights', 'נתונים', BarChart3], ['features', 'הפתעות', Sparkles], ['studio', 'סטודיו', Brush], ['settings', 'הגדרות', Palette]] as const).map(([id, l, I]) => (
             <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}>
               <span><I />{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</span>{l}
             </a>

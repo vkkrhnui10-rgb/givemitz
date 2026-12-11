@@ -134,6 +134,8 @@ export interface GiveMitzApi {
   studio: StudioApi
   /** R54 game modules (live). Demo campaigns use src/api/demoModules.ts through modulesFor(); absent = not connected. */
   modules?: ModulesApi
+  // ---- ws-ops ---- R58 analytics, automations, organization view and transfer (src/api/ops.ts). Absent = not connected.
+  ops?: import('./ops').OpsApi
   billing: {
     /** Hosted checkout. Never collects card data in this UI. */
     checkout(campaignId: string, plan: PlanId, opts?: CheckoutOptions): Promise<CheckoutResult>

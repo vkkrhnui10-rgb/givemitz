@@ -4,6 +4,7 @@ import {participantView,purchaseReceipt} from '../_shared/reward-shop.mjs';
 import {participantBoxRoute,adminBoxRoute} from '../_shared/surprise-boxes.mjs';
 // ---- ws-generator (R57) ----
 import {generatorAction} from '../_shared/campaign-generator.mjs';
+import {handleOpsAction} from '../_shared/ops-routes.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -513,6 +514,10 @@ Deno.serve(async req=>{
     if(typeof b.action==='string'&&b.action.startsWith('admin-box')){ const boxes=await adminBoxRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
     // ---- ws-generator: R57 plan / templates / duplication / AI draft adapter (off). Returns null for other actions.
     if(/^(generator|plan|template|duplicate)-[a-z-]{3,40}$/.test(String(b.action))){const g=await generatorAction(b,user.id,(fn:string,args:unknown)=>api.rpc(fn,args as Record<string,unknown>),Deno.env,fetch);if(g)return respond(g.body,g.status,origin);}
+    // R58 (ws-ops): analytics, automations, organization and transfer routes (ops-*). The SQL enforces every scope.
+    // (typeof: the Edge test harnesses strip imports and inject only what they use.)
+    const opsResponse=typeof handleOpsAction==='function'?await handleOpsAction(b,{userId:user.id,token:(req.headers.get('authorization')||'').replace(/^Bearer /i,''),rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
+    if(opsResponse)return opsResponse;
     if(b.action==='admin-list-participants'){
       const campaign=uuid(b.campaign_id),group=b.group_id==null?null:uuid(b.group_id);
       const cursor=b.cursor??null,limit=b.limit??50,q=b.q??'';

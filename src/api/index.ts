@@ -9,6 +9,8 @@ import { demoAdapter } from './demoAdapter'
 import type { GiveMitzApi } from './contracts'
 import { routedModules } from './routedModules'
 import { routedBoxes } from './boxes' // ws-boxes
+import { routedOps } from './routedOps' // ws-ops
+import { opsAcceptedFrom } from './opsAccepted' // ws-ops
 
 const DEMO_ID = 'demo'
 type Live = GiveMitzApi
@@ -110,6 +112,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     },
     modules: routedModules(ready),
     boxes: routedBoxes(ready), // ws-boxes
+    ops: routedOps(ready, opsAcceptedFrom()), // ws-ops
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
       quote: async (cid) => (await pick(cid)).billing.quote(cid),
