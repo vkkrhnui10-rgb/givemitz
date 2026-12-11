@@ -3,7 +3,8 @@
  * own (marked) numbers. Saved flyers live in localStorage under the campaign id. Never used for a live campaign.
  */
 import type { Campaign, Snapshot } from '../domain/app'
-import type { StudioDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta } from '../domain/studio'
+import type { StudioDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta, StudioHistoryApi, StudioRevision } from '../domain/studio'
+import { HISTORY_KEEP } from '../domain/studio'
 import { validateDocument } from 'gm/studio/editor-model.mjs'
 import { validatePro } from 'gm/studio/pro-model.mjs'
 import { BUNDLED_FONTS } from '../domain/studioFonts'
@@ -17,6 +18,26 @@ type Row = StudioDocMeta & { document: StudioDoc }
 const read = (cid: string): Row[] => { try { return JSON.parse(localStorage.getItem(key(cid)) ?? '[]') } catch { return [] } }
 const write = (cid: string, rows: Row[]) => {
   try { localStorage.setItem(key(cid), JSON.stringify(rows)) } catch { throw new RejectedError('STUDIO_DEMO_STORAGE_FULL') }
+}
+/*
+ * Demo version history: the last HISTORY_KEEP versions of each design, in this browser only (clearly demo,
+ * like the designs themselves). Same rule as the server (R28/R53): every save archives the version it replaces.
+ * Best effort: when the browser's storage is full the oldest versions go first, and a save never fails for them.
+ */
+const hkey = (cid: string) => `givemitz:demo:studio-history:${cid}`
+type Rev = StudioRevision & { document: StudioDoc }
+const readHist = (cid: string): Record<string, Rev[]> => { try { const v = JSON.parse(localStorage.getItem(hkey(cid)) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch { return {} } }
+function writeHist(cid: string, h: Record<string, Rev[]>) {
+  for (let keep = HISTORY_KEEP; keep >= 0; keep--) {
+    const cut = Object.fromEntries(Object.entries(h).map(([k, v]) => [k, v.slice(0, keep)]).filter(([, v]) => v.length))
+    try { localStorage.setItem(hkey(cid), JSON.stringify(cut)); return } catch { /* full: keep fewer */ }
+  }
+  try { localStorage.removeItem(hkey(cid)) } catch { /* ignore */ }
+}
+function archive(cid: string, old: Row) {
+  const h = readHist(cid)
+  h[old.id] = [{ version: old.version, name: old.name, savedAt: old.updatedAt ?? new Date().toISOString(), document: old.document }, ...(h[old.id] ?? []).filter((r) => r.version !== old.version)].slice(0, HISTORY_KEEP)
+  writeHist(cid, h)
 }
 const fmt = (n: number) => new Intl.NumberFormat('he-IL').format(Math.round(n))
 
@@ -45,7 +66,7 @@ function metrics(c: Campaign, s: Snapshot, t: MessageType) {
   return []
 }
 
-export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | null>; snap: (id: string) => Promise<Snapshot> }): StudioApi {
+export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | null>; snap: (id: string) => Promise<Snapshot> }): StudioApi & StudioHistoryApi {
   const facts = async (cid: string): Promise<[Campaign, Snapshot]> => {
     if (!online()) throw new NetworkError()
     await wait()
@@ -86,6 +107,7 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       try { if (v.document.schema === 2) validatePro(v.document); else validateDocument(v.document) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
       const row: Row = { id: v.id, name: v.name.trim(), version: v.version + 1, updatedAt: new Date().toISOString(), document: structuredClone(v.document) }
       write(cid, [row, ...rows.filter((x) => x.id !== v.id)])
+      if (cur) archive(cid, cur)
       return { id: row.id, name: row.name, version: row.version, updatedAt: row.updatedAt }
     },
     async remove(cid, id, version) {
@@ -93,6 +115,25 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       const rows = read(cid), cur = rows.find((x) => x.id === id)
       if (!cur || cur.version !== version) throw new RejectedError('LIMIT_OR_CONFLICT')
       write(cid, rows.filter((x) => x.id !== id))
+      const h = readHist(cid); delete h[id]; writeHist(cid, h)
+    },
+    async history(cid, id) {
+      if (!online()) throw new NetworkError()
+      await wait(120)
+      const cur = read(cid).find((x) => x.id === id)
+      if (!cur) throw new RejectedError('STUDIO_NOT_FOUND')
+      const revisions = (readHist(cid)[id] ?? []).filter((r) => r.version < cur.version).slice(0, HISTORY_KEEP).map(({ document: _d, ...r }) => r)
+      return { id, currentVersion: cur.version, revisions }
+    },
+    async historyGet(cid, id, version) {
+      if (!online()) throw new NetworkError()
+      await wait(120)
+      const cur = read(cid).find((x) => x.id === id)
+      if (!cur) throw new RejectedError('STUDIO_NOT_FOUND')
+      if (!Number.isSafeInteger(version) || version < 1 || version >= cur.version) throw new RejectedError('INVALID_INPUT')
+      const r = (readHist(cid)[id] ?? []).find((x) => x.version === version)
+      if (!r) throw new RejectedError('STUDIO_NOT_FOUND')
+      return { id, currentVersion: cur.version, ...structuredClone(r) }
     },
     features: () => ({ proSave: true }),
     async fonts() { await wait(60); return BUNDLED_FONTS.map(({ note: _n, ...f }) => f) },

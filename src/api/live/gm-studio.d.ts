@@ -4,7 +4,7 @@
  */
 declare module 'gm/integration/product-runtime.mjs' {
   interface WorkspaceApi {
-    /** POST studio-editor (list/get/save/delete/brand-get). The runtime blocks schema-2 saves unless accepted. */
+    /** POST studio-editor (list/get/save/delete/brand-get/brand-save/history-list/history-get). The runtime blocks schema-2 saves and history unless accepted. */
     studioEditor(action: string, fields: Record<string, unknown>): Promise<any>
   }
 }

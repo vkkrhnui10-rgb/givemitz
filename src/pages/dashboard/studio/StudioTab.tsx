@@ -28,6 +28,8 @@ import { LOOKS, TEMPLATE_LOOK } from './render'
 import { LAYOUT_LABEL, readLayout, templateDoc } from './layouts'
 import { FLYER_FONT, dateHe, loadFlyerFont, studioError, timeHe } from './util'
 import { clearAutosave, readAutosave, type Autosave } from './autosave'
+import { HistorySheet } from './HistorySheet'
+import { historyFor } from './history'
 
 type Mode = 'flyer' | 'message' | 'cert'
 const MODE_KEY = 'givemitz:studio-mode'
@@ -85,6 +87,11 @@ function FlyerHome() {
   const [share, setShare] = useState(false)
   const [fontTick, setFontTick] = useState(0)
   const [recover, setRecover] = useState<Autosave | null>(() => readAutosave(c.id))
+  // Version history: only where the server reports it (or the marked demo); hidden for good once the server says no.
+  const [histOff, setHistOff] = useState(false)
+  const histApi = historyFor(c)
+  const hist = histOff ? null : histApi
+  const [histOf, setHistOf] = useState<StudioDocMeta | null>(null)
   useEffect(() => { loadFlyerFont().then(() => setFontTick((t) => t + 1)) }, [])
 
   useEffect(() => {
@@ -182,11 +189,18 @@ function FlyerHome() {
         {list && list.length === 0 && <p className="ui-muted">עוד לא שמרתם עיצוב. פלייר שתשמרו בעורך יחכה כאן, ואפשר לחזור אליו ולשתף אותו שוב עם מספרים מעודכנים.</p>}
         {list && list.length > 0 && (
           <ul className="sd-cards">
-            {list.map((m) => <DocCard key={m.id} cid={c.id} m={m} fonts={fonts} busy={opening === m.id} onOpen={() => open(m)} onCopy={() => copyDoc(m)} />)}
+            {list.map((m) => <DocCard key={m.id} cid={c.id} m={m} fonts={fonts} busy={opening === m.id} onOpen={() => open(m)} onCopy={() => copyDoc(m)} onHistory={hist ? () => setHistOf(m) : undefined} />)}
           </ul>
         )}
       </section>
 
+      {histApi && histOf && (
+        <HistorySheet cid={c.id} h={histApi} target={histOf} fonts={fonts} demo={c.demo === true}
+          onRestored={(m) => { onSaved(m); setHistOf(m) }}
+          onConflict={() => { setHistOf(null); setTick((t) => t + 1) }}
+          onUnavailable={() => setHistOff(true)}
+          onClose={() => setHistOf(null)} />
+      )}
       {share && auto && <ExportSheet doc={auto.doc} name={newMeta(auto.draft.type).name} fonts={fonts} onClose={() => setShare(false)} />}
     </div>
   )
