@@ -12,11 +12,15 @@ import { ROLE_LABEL } from '../../domain/team'
 import { AppBar } from '../../components/app/common'
 import { Badge, Btn, Empty, Skel, StateScreen, ago, num, useToast } from '../../components/ui/kit'
 import './misc.css'
+// ---- ws-participant: a guide sees the private photo of a report in their own group (server-scoped) ----
+import { Camera } from 'lucide-react'
+import { ProofViewer } from '../../features/participant/OwnerCards'
 
 export function StaffPage({ id }: { id: string }) {
   const toast = useToast()
   const ov = useAsync(() => api.team.overview(id), [id])
   const canReview = !!ov.data?.permissions.includes('review')
+  const [photo, setPhoto] = useState<StaffQueueRow | null>(null)
   const q = useAsync(() => (canReview ? api.team.queue(id) : Promise.resolve([] as StaffQueueRow[])), [id, canReview])
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -63,6 +67,7 @@ export function StaffPage({ id }: { id: string }) {
                   <li key={r.id}>
                     <div><b>{r.alias}</b><small>{r.task}{r.quantity > 1 ? ` × ${r.quantity}` : ''} · {ago(Date.parse(r.at))}</small></div>
                     <span className="sf__acts">
+                      {r.hasProof && <Btn size="sm" variant="ghost" onClick={() => setPhoto(r)} aria-label={`התמונה בדיווח של ${r.alias}`}><Camera /> תמונה</Btn>}
                       <Btn size="sm" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, 'rejected')} aria-label={`דחיית הדיווח של ${r.alias}`}><X /> דחייה</Btn>
                       <Btn size="sm" variant="dark" busy={busy === r.id} onClick={() => decide(r, 'approved')} aria-label={`אישור הדיווח של ${r.alias}`}><Check /> אישור</Btn>
                     </span>
@@ -72,6 +77,7 @@ export function StaffPage({ id }: { id: string }) {
             )}
         </section>
       </main>
+      <ProofViewer c={{ id, demo: false }} reportId={photo?.id ?? null} who={photo?.alias} onClose={() => setPhoto(null)} />
     </div>
   )
 }

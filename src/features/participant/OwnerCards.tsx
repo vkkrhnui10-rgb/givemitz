@@ -145,7 +145,7 @@ export function TaskRulesEditor({ c, task, current, repeatOnce, onSaved }: { c: 
   )
 }
 
-export function ProofViewer({ c, reportId, who, onClose }: { c: Campaign; reportId: string | null; who?: string; onClose: () => void }) {
+export function ProofViewer({ c, reportId, who, onClose }: { c: Pick<Campaign, 'id' | 'demo'>; reportId: string | null; who?: string; onClose: () => void }) {
   const kit = participantKitFor(c)
   const [url, setUrl] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)

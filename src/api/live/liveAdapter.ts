@@ -627,7 +627,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
       queue: (campaignId) => run('read', async () => {
         const r = await (await scopeFor(campaignId)).api.workspace('team-queue')
-        return (Array.isArray(r) ? r : []).map((q: Record<string, unknown>) => ({ id: String(q.id), task: String(q.mission_title ?? ''), alias: String(q.participant_alias ?? ''), groupId: typeof q.group_id === 'string' ? q.group_id : undefined, quantity: Number(q.quantity) || 1, at: String(q.created_at) }))
+        return (Array.isArray(r) ? r : []).map((q: Record<string, unknown>) => ({ id: String(q.id), task: String(q.mission_title ?? ''), alias: String(q.participant_alias ?? ''), groupId: typeof q.group_id === 'string' ? q.group_id : undefined, quantity: Number(q.quantity) || 1, at: String(q.created_at), ...(q.has_proof === true ? { hasProof: true } : {}) }))
       }),
     },
     control: {
