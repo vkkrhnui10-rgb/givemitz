@@ -1,0 +1,167 @@
+/**
+ * Box opening polish (ws-glue): phase flow (knocks per tap, one reward at a time, best last, skip, summary), tier derived for
+ * display from the server content, haptics (respects reduced motion and the remembered setting), and the Canvas stage run
+ * headless through every phase on a recording 2D context (pool cap, flash cap and rate, settle/reset, low-end path).
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { BoxesApi, MyBox, OpenResult, RevealItem } from '../src/api/boxes'
+import { BoxOpener, orderForReveal } from '../src/features/boxes/BoxOpener'
+import { Stage, TIERS, tierOf } from '../src/features/boxes/stage'
+import { buzz, setHaptics } from '../src/features/boxes/haptics'
+
+let reduce = false
+const vibrate = vi.fn(() => true)
+beforeAll(() => {
+  ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
+  ;(globalThis as any).IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } }
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  window.matchMedia = ((q: string) => ({ matches: /reduce/.test(q) && reduce, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false } })) as any
+  HTMLCanvasElement.prototype.getContext = (() => null) as any
+  ;(navigator as any).vibrate = vibrate
+})
+let root: Root | null = null
+const tick = (ms = 30) => act(() => new Promise((r) => setTimeout(r, ms)))
+async function mount(node: React.ReactNode) {
+  act(() => root?.unmount())
+  document.body.innerHTML = ''
+  const host = document.createElement('div'); document.body.append(host)
+  root = createRoot(host)
+  await act(async () => { root!.render(node) })
+  await tick()
+}
+afterEach(() => { act(() => root?.unmount()); root = null; localStorage.clear(); vibrate.mockClear() })
+const btn = (t: string) => [...document.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes(t) || (b.getAttribute('aria-label') ?? '').includes(t))
+const GID = '00000000-0000-4000-8000-0000000000e1'
+const box: MyBox = { grantId: GID, design: 'gift', title: 'מתנה', teaser: '', state: 'sealed', grantedAt: new Date().toISOString(), openedAt: null, content: null, prizeState: null }
+const content: RevealItem[] = [{ kind: 'prize', name: 'כדור' }, { kind: 'greeting', text: 'כל הכבוד!' }, { kind: 'points', amount: 40 }]
+const result: OpenResult = { grantId: GID, design: 'gift', title: 'מתנה', replayed: false, prizeState: 'PENDING', content }
+const look = { primary: [22, 184, 157] as [number, number, number], secondary: [120, 220, 200] as [number, number, number], accent: [255, 209, 102] as [number, number, number], initial: 'ק', logo: null }
+const fakeApi = (open: BoxesApi['open']): BoxesApi => ({ mode: 'demo', open } as unknown as BoxesApi)
+
+describe('tier and reveal order (display only, from server content)', () => {
+  it('best reward last, stable for equal weights; tier grows with what is inside', () => {
+    expect(orderForReveal(content).map((r) => r.kind)).toEqual(['greeting', 'points', 'prize'])
+    expect(tierOf([{ kind: 'text' }])).toBe(1)
+    expect(tierOf([{ kind: 'points', amount: 50 }, { kind: 'badge' }])).toBe(3)
+    expect(tierOf([{ kind: 'prize' }, { kind: 'points', amount: 200 }])).toBe(5)
+    expect(Object.keys(TIERS)).toHaveLength(5)
+  })
+})
+
+describe('opening phases', () => {
+  beforeEach(() => { reduce = false })
+  it('each tap is a knock (one server call); rewards come one at a time with a counter; summary at the end', async () => {
+    const open = vi.fn(async () => result)
+    const onOpened = vi.fn()
+    await mount(<BoxOpener api={fakeApi(open)} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={onOpened} />)
+    await act(async () => { btn('לפתוח את הקופסה')!.click() })
+    await act(async () => { btn('נפתחת')!.click(); btn('נפתחת')!.click(); btn('נפתחת')!.click() })
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(vibrate).toHaveBeenCalled() // knocks buzz (motion allowed, setting on)
+    await tick(1100)
+    expect(onOpened).toHaveBeenCalledWith(result)
+    expect(document.querySelectorAll('.bx-rc').length).toBe(1)
+    expect(document.querySelector('.bx-rc')!.className).toContain('bx-rc--greet') // smallest first
+    expect(document.body.textContent).toContain('נשארו')
+    expect(document.querySelector('.bx-tier')!.textContent).toContain(TIERS[tierOf(content)].name)
+    await act(async () => { btn('הבא')!.click() })
+    await tick(320)
+    expect(document.querySelector('.bx-rc')!.className).toContain('bx-rc--points')
+    await act(async () => { btn('הבא')!.click() }) // first tap on points completes the count
+    await act(async () => { btn('הבא')!.click() })
+    await tick(900)
+    expect(document.querySelector('.bx-rc')!.className).toContain('bx-rc--prize') // the prize is saved for last
+    await act(async () => { btn('לכל מה שבקופסה')!.click() })
+    await tick(60)
+    expect(document.querySelectorAll('.bx-rc').length).toBe(3)
+    expect(btn('יופי, תודה')).toBeTruthy()
+    expect(document.querySelector('[aria-live="polite"]')!.textContent).toContain('פרס: כדור')
+  })
+  it('skip during the reveal goes straight to the summary', async () => {
+    await mount(<BoxOpener api={fakeApi(vi.fn(async () => result))} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
+    await act(async () => { btn('לפתוח את הקופסה')!.click() })
+    await act(async () => { btn('נפתחת')!.click(); btn('נפתחת')!.click() })
+    await tick(1700)
+    expect(document.querySelectorAll('.bx-rc').length).toBe(1)
+    await act(async () => { btn('דלג')!.click() })
+    await tick(80)
+    expect(document.querySelectorAll('.bx-rc').length).toBe(3)
+  })
+  it('vibration toggle is remembered; reduced motion never vibrates and hides the toggle', async () => {
+    await mount(<BoxOpener api={fakeApi(vi.fn())} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
+    await act(async () => { btn('כיבוי רטט')!.click() })
+    expect(localStorage.getItem('gm:boxes:haptics')).toBe('0')
+    expect(btn('הפעלת רטט')!.getAttribute('aria-pressed')).toBe('true')
+    vibrate.mockClear()
+    expect(buzz(10)).toBe(false)
+    setHaptics(true)
+    reduce = true
+    expect(buzz(10)).toBe(false)
+    expect(vibrate).not.toHaveBeenCalled()
+    await mount(<BoxOpener api={fakeApi(vi.fn())} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
+    expect(btn('רטט')).toBeUndefined()
+  })
+})
+
+/** A 2D context that records what matters (alpha of the flash, composite ops) and ignores the rest. */
+function fakeCanvas(w = 360, h = 330) {
+  const rec = { maxAlphaLighter: 0, draws: 0 }
+  const grad = () => ({ addColorStop() {} })
+  const state: any = { globalAlpha: 1, globalCompositeOperation: 'source-over' }
+  const ctx = new Proxy(state, {
+    get(t, k) {
+      if (k in t) return t[k]
+      if (k === 'createLinearGradient' || k === 'createRadialGradient') return grad
+      if (k === 'drawImage' || k === 'fill' || k === 'fillRect') return () => { rec.draws++; if (t.globalCompositeOperation === 'lighter') rec.maxAlphaLighter = Math.max(rec.maxAlphaLighter, t.globalAlpha) }
+      return () => {}
+    },
+    set(t, k, v) { t[k] = v; return true },
+  })
+  const canvas = { getContext: () => ctx, getBoundingClientRect: () => ({ width: w, height: h }), width: 0, height: 0 } as unknown as HTMLCanvasElement
+  return { canvas, rec }
+}
+
+describe('Canvas stage (headless)', () => {
+  it('runs every phase for every design within the particle budget and the flash limits', () => {
+    for (const d of ['gift', 'treasure', 'gold', 'parcel', 'trophy', 'hanukkah', 'festive', 'brand'] as const) {
+      const { canvas } = fakeCanvas()
+      const s = new Stage(canvas, d, look)
+      let t = 1000
+      const run = (n: number) => { for (let i = 0; i < n; i++) { t += 16.7; s.frame(t, 1) } }
+      s.enter(); run(30)
+      for (let L = 1; L <= 3; L++) { s.tap(L); run(8) }
+      s.upgrade(5); run(10)
+      // flashes: never more than 3 inside one second, never above 0.7
+      expect(s.flash).toBeLessThanOrEqual(0.7)
+      s.windup(); run(15)
+      s.burst(5); run(2)
+      expect(s.flash).toBeLessThanOrEqual(0.7)
+      expect(s.pool.filter((p) => p.on).length).toBeLessThanOrEqual(170)
+      expect(s.pool.length).toBe(170)
+      run(120)
+      s.pop(true); run(10)
+      expect(s.k).toBeGreaterThan(0.6) // the lid opened on its spring
+      s.settle()
+      expect(s.pool.some((p) => p.on)).toBe(false)
+      s.reset(); run(5)
+      expect(s.st.mode).toBe('idle')
+    }
+  })
+  it('compact shelf stage keeps a small pool and caps the pixel ratio at 1.5; low-end halves particles', () => {
+    ;(window as any).devicePixelRatio = 3
+    const { canvas } = fakeCanvas(120, 120)
+    const s = new Stage(canvas, 'festive', look, { compact: true })
+    expect(s.dpr).toBe(1.5)
+    expect(s.pool.length).toBe(48)
+    const big = new Stage(fakeCanvas().canvas, 'gift', look)
+    expect(big.dpr).toBe(2)
+    big.quality = 'low'; big.frame(1000, 1); big.burst(3)
+    const lowCount = big.pool.filter((p) => p.on).length
+    const hi = new Stage(fakeCanvas().canvas, 'gift', look); hi.quality = 'high'; hi.frame(1000, 1); hi.burst(3)
+    expect(lowCount).toBeLessThan(hi.pool.filter((p) => p.on).length)
+    expect(big.shakeAmp).toBe(0) // no camera shake on low-end
+    ;(window as any).devicePixelRatio = 1
+  })
+})

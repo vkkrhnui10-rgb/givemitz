@@ -11,7 +11,7 @@ import { BOX_DESIGNS, DESIGN_LABEL, REWARD_LABEL, TRIGGER_LABEL, TRIGGER_RANGE, 
 import { api as root } from '../../api'
 import { Badge, Banner, Btn, Field, Seg, Skel, Toggle, num, useToast } from '../../components/ui/kit'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
-import { campaignLook } from './stage'
+import { campaignLook, tierOf } from './stage'
 import { sfx } from './sound'
 import { boxErrorText } from './text'
 import './boxes.css'
@@ -121,9 +121,14 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
   const tryOpen = () => {
     const s = preview.current?.stage(); if (!s) return
     if (reducedMotion()) { s.settle(); s.frame(performance.now(), 0); return }
-    s.st.mode = 'charge'; s.st.charge = 0.6; (s as unknown as { kick?: () => void }).kick?.(); sfx.knock(1)
-    setTimeout(() => { s.burst(); sfx.burst() }, 700)
-    setTimeout(() => { s.st.mode = 'idle'; s.st.charge = 0; s.k = 0; s.kv = 0; s.rays = 0 }, 3200)
+    // the same phases as the participant's opening, with this box's tier (display only)
+    const tr = tierOf(x.rewards.map((r) => (r.kind === 'points' ? { kind: 'points', amount: r.amount } : { kind: r.kind })))
+    s.reset(); preview.current?.kick()
+    ;[0, 260, 520].forEach((ms, i) => setTimeout(() => { s.tap(i + 1); sfx.knock(i) }, ms))
+    if (tr >= 4) setTimeout(() => { s.upgrade(tr); sfx.upgrade() }, 640)
+    setTimeout(() => s.windup(), 860)
+    setTimeout(() => { s.burst(tr); sfx.burst(tr) }, 1140)
+    setTimeout(() => { s.reset(); preview.current?.kick() }, 4200)
   }
   const save = async () => {
     if (error) { toast(error, 'err'); return }
