@@ -6,6 +6,7 @@ import { normalizeLevels, type Level } from '../../domain/app'
 import type { Campaign, CampaignState, Competition, FeatureId, FeatureState, Group, OrgKind, PlanId, Snapshot, Task, TaskKind, TemplateId, Color } from '../../domain/app'
 import { TEMPLATES } from '../../domain/app'
 import type { CampaignInput } from '../contracts'
+import { adminModuleFields, publicModuleFields } from './modules'
 
 type J = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -113,6 +114,7 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     serverVersion: typeof rec.version === 'number' ? rec.version : undefined,
     runId: str(e.run_id) || str(rec.run_id) || undefined,
     source: 'owner',
+    ...adminModuleFields(rec),
   }
 }
 
@@ -195,6 +197,7 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
     coverUrl: str(c.cover_url) || undefined, logoUrl: str(c.logo_url) || undefined,
     createdAt: start, demo: false, source: 'public',
     ...storyFields(d.story),
+    ...publicModuleFields(c),
   }
   const snapshot: Snapshot = {
     campaignId: campaign.id,

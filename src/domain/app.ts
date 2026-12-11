@@ -1,3 +1,4 @@
+import type { CampaignModules } from './modules'
 /**
  * App data model (wizard, public campaign page, participant, dashboard).
  * Shapes are server-shaped: anything authoritative (approved points, entitlement,
@@ -94,6 +95,8 @@ export interface Campaign {
   runId?: string
   /** live only: the projection this object came from. 'public' never carries private fields. */
   source?: 'owner' | 'public'
+  /** R54 modules (capabilities, daily challenge, reward shop). Absent = the server reports none: controls stay hidden / "בקרוב". */
+  modules?: CampaignModules
 }
 
 export interface Profile { id: string; name: string; groupId?: string; color: Color; restoreCode: string }

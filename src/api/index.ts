@@ -7,6 +7,7 @@
 import { LIVE, type LiveConfig } from '../config/live'
 import { demoAdapter } from './demoAdapter'
 import type { GiveMitzApi } from './contracts'
+import { routedModules } from './routedModules'
 
 const DEMO_ID = 'demo'
 type Live = GiveMitzApi
@@ -100,6 +101,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       remove: async (cid, id, v) => (await pick(cid)).studio.remove(cid, id, v),
       brand: async (cid) => (await pick(cid)).studio.brand(cid),
     },
+    modules: routedModules(ready),
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
       quote: async (cid) => (await pick(cid)).billing.quote(cid),

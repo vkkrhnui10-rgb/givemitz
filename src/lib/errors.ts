@@ -42,6 +42,14 @@ const REJECTED: Record<string, string> = {
   STUDIO_NOT_FOUND: 'העיצוב לא נמצא. אולי הוא נמחק בחלון אחר.',
   STUDIO_DEMO_STORAGE_FULL: 'אין מקום בדפדפן לשמור עוד עיצובים בהדגמה. מחקו עיצוב ישן ונסו שוב.',
   REQUEST_TOO_LARGE: 'העיצוב כבד מדי לשמירה. נסו תמונת רקע או לוגו קטנים יותר.',
+  // R54 modules (same texts as moduleErrorText in src/components/campaign/modules.tsx)
+  INVALID_FLASH_WINDOW: 'חלון הזמן לא תקין: הסיום צריך להיות בעתיד, אחרי ההתחלה, ועד 7 ימים.',
+  INVALID_QUIZ: 'החידון לא תקין: 2 עד 6 תשובות שונות, עד 80 תווים, ותשובה נכונה אחת מסומנת.',
+  VERSION_CONFLICT: 'המשימה השתנתה בינתיים (אולי בחלון אחר). רעננו את הדף ונסו שוב.',
+  CONFLICT: 'כבר ענו על החידון הזה, ולכן אי אפשר לשנות אותו.',
+  QUIZ_LOCKED: 'כבר ענו על החידון הזה, ולכן אי אפשר לשנות אותו.',
+  INVALID_INPUT: 'הפרטים לא תקינים. בדקו ונסו שוב.',
+  RATE_LIMITED: 'יותר מדי בקשות ברגע. חכו רגע ונסו שוב.',
 }
 const UNAVAILABLE: Record<string, string> = {
   CHECKOUT_NOT_ACCEPTED: 'התשלום המקוון עוד לא פתוח. אפשר להתחיל במסלול החינמי, או לפנות אלינו לשדרוג.',
@@ -61,6 +69,7 @@ const UNAVAILABLE: Record<string, string> = {
   STUDIO_NEWER_FORMAT: 'העיצוב הזה נשמר בעורך הישן בפורמט חדש יותר, ואי אפשר לפתוח אותו כאן.',
   STUDIO_INVALID_ANSWER: 'קיבלנו מהשרת תשובה לא צפויה, ולכן לא הצגנו אותה. נסו שוב בעוד רגע.',
   STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',
+  MODULE_NOT_CONNECTED: 'האפשרות הזאת עוד לא פתוחה בשרת הזה.',
 }
 
 /** A report's reason: a stable server code becomes its Hebrew text; free text (an organiser's note) is kept. */

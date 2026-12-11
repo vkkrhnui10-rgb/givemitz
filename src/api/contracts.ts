@@ -4,6 +4,7 @@
  * no screen imports storage, fetch or Supabase directly.
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
+import type { ModulesApi } from './modules'
 import type { FlyerDoc, FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions } from '../domain/studio'
 
 export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
@@ -131,6 +132,8 @@ export interface GiveMitzApi {
   }
   /** Flyer / WhatsApp message studio (studio-editor + campaign-workspace studio actions). Facts always come fresh from the server. */
   studio: StudioApi
+  /** R54 game modules (live). Demo campaigns use src/api/demoModules.ts through modulesFor(); absent = not connected. */
+  modules?: ModulesApi
   billing: {
     /** Hosted checkout. Never collects card data in this UI. */
     checkout(campaignId: string, plan: PlanId, opts?: CheckoutOptions): Promise<CheckoutResult>
