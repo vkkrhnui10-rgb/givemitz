@@ -18,3 +18,13 @@ declare module 'gm/integration/reward-shop-client.mjs' {
     resolve(o: { orderId: string; state: 'FULFILLED' | 'CANCELLED'; confirmed: true }): Promise<any>
   }
 }
+
+/** Types for the vendored private proof client (src/vendor/gm/integration/private-proof-client.mjs). Only what proof.ts uses. */
+declare module 'gm/integration/private-proof-client.mjs' {
+  export function prepareProofImage(file: Blob): Promise<Blob>
+  export function createPrivateProofClient(o: {
+    supabaseUrl: string; publishableKey: string; getAccessToken: () => Promise<string | null>; fetchImpl?: typeof fetch
+  }): {
+    upload(o: { campaignId: string; runId: string; missionId: string; profileId: string; deviceToken: string; requestId: string; file: Blob }): Promise<{ request_id: string; status: 'READY' }>
+  }
+}

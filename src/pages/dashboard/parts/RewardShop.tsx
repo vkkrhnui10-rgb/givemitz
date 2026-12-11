@@ -25,7 +25,6 @@ export function shopErrorText(e: unknown): string {
   if (e instanceof RejectedError) {
     if (e.code === 'INVALID_SHOP_ITEM' && e.message && e.message !== e.code) return e.message
     if (e.code === 'VERSION_CONFLICT' || e.code === 'CONFLICT') return 'משהו השתנה בינתיים (אולי בחלון אחר, או שכבר הוזמנו יותר יחידות מהמלאי החדש). רעננו ונסו שוב.'
-    if (e.code === 'SHOP_NOT_SET_UP') return 'קודם פותחים או סוגרים את החנות פעם אחת, ואז מוסיפים פריטים.'
   }
   return moduleErrorText(e)
 }
