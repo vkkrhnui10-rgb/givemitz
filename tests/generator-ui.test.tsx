@@ -91,7 +91,7 @@ describe('smart campaign generator (#/new)', () => {
   it('library: one click gives a full editable draft', async () => {
     await renderAt('#/new')
     await click(btn('ספריית קמפיינים'))
-    expect(host.querySelectorAll('.gn-lib__card')).toHaveLength(15)
+    expect(host.querySelectorAll('.gn-lib__card')).toHaveLength(16) // ws-schools: + למידה מרחוק
     await axeOk()
     await click(btn(/אומרים תהילים יחד|^📖תהילים/) ?? ([...host.querySelectorAll('.gn-lib__card')][0] as HTMLElement))
     await until(() => text().includes('הקמפיין המוצע'))

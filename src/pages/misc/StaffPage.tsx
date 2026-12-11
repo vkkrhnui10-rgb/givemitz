@@ -17,6 +17,8 @@ import { Camera } from 'lucide-react'
 import { ProofViewer } from '../../features/participant/OwnerCards'
 // ---- ws-glue: boxes for staff with 'review' (grant inside their group, hand over prizes) ----
 import { StaffBoxes } from '../../features/glue/StaffBoxes'
+// ---- ws-schools: a teacher (guide with 'review') opens the roster screen ----
+import { liveSchoolsAccepted } from '../../api/schools'
 
 export function StaffPage({ id }: { id: string }) {
   const toast = useToast()
@@ -49,6 +51,7 @@ export function StaffPage({ id }: { id: string }) {
             {o && <p className="mx__sub"><Badge tone="sky">{ROLE_LABEL[o.role].t}</Badge> {o.groupId ? 'אתם רואים את הקבוצה שלכם בלבד.' : 'אתם רואים את כל הקמפיין.'}</p>}
           </div>
           {o && <Btn variant="ghost" href={link.campaign(o.slug)}><ExternalLink /> לדף הקמפיין</Btn>}
+          {o && canReview && o.groupId && liveSchoolsAccepted() && <Btn href={`#/teach/${id}`}>מסך המורה</Btn>}{/* ws-schools */}
         </header>
 
         <div className="sf__stats">

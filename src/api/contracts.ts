@@ -251,3 +251,6 @@ export function retryAfterSeconds(header: string | null | undefined, now = Date.
   const at = Date.parse(header)
   return Number.isFinite(at) ? Math.max(0, Math.ceil((at - now) / 1000)) : 0
 }
+// ---- ws-schools ----
+/** R63 schools / remote learning (teacher marking, bonus, roster import, claim). Absent = not connected: controls stay hidden. */
+export interface GiveMitzApi { schools?: import('./schools').SchoolsApi }

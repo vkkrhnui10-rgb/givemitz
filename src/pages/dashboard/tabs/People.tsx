@@ -11,12 +11,17 @@ import { allParticipants, csvParticipants } from '../../../features/ops/exports'
 import { isExample, useDash } from '../ctx'
 import { errorText } from '../../../lib/errors'
 import { RejectedError, type ParticipantRow } from '../../../api/contracts'
+import { schoolsFor } from '../../../api/schools' // ws-schools
+import { lazy, Suspense } from 'react' // ws-schools
+const SchoolPanel = lazy(() => import('../../../features/schools/SchoolPanel').then((m) => ({ default: m.SchoolPanel }))) // ws-schools
 
 export function PeopleTab() {
-  const [sub, setSub] = useState<'people' | 'groups' | 'access'>('people')
+  const [sub, setSub] = useState<'people' | 'groups' | 'access' | 'school'>('people')
+  const { c, people } = useDash(), school = !!schoolsFor(c) // ws-schools
   return (
     <div className="ui-stack">
-      <SubTabs label="משתתפים וקבוצות" value={sub} onChange={setSub} items={[{ id: 'people', label: 'משתתפים' }, { id: 'groups', label: 'קבוצות' }, { id: 'access', label: 'פרטיות והרשאות' }]} />
+      <SubTabs label="משתתפים וקבוצות" value={sub} onChange={setSub} items={[{ id: 'people', label: 'משתתפים' }, { id: 'groups', label: 'קבוצות' }, { id: 'access', label: 'פרטיות והרשאות' }, ...(school ? [{ id: 'school' as const, label: 'בית ספר' }] : [])]} />
+      {sub === 'school' && school && <Suspense fallback={<Skel h={200} />}><SchoolPanel c={c} onChanged={people.reload} /></Suspense>}
       {sub === 'people' && <People />}
       {sub === 'groups' && <Groups />}
       {sub === 'access' && <Access />}

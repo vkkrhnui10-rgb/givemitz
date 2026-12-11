@@ -149,3 +149,26 @@ export function rateLimitedText(seconds: number): string {
     : ((m) => (m === 1 ? 'דקה' : m === 2 ? 'שתי דקות' : `${m} דקות`))(Math.ceil(seconds / 60))
   return `יותר מדי ניסיונות בזמן קצר. שום דבר לא נשמר, ואפשר לנסות שוב בעוד ${wait}.`
 }
+
+// ---- ws-schools (R63: teacher marking, bonus, roster import, class claim) ----
+const SCHOOLS: Record<string, string> = {
+  BONUS_STUDENT_CAP: 'הגעתם למקסימום הצ\'ופרים היומי לתלמיד הזה.',
+  BONUS_TEACHER_CAP: 'הגעתם למקסימום הצ\'ופרים שלכם להיום.',
+  ROSTER_CAPACITY: 'אין מספיק מקומות בחבילה לכל התלמידים החדשים. שדרגו את החבילה או ייבאו פחות תלמידים.',
+  CLASSES_OFF: 'כדי לייבא כיתות צריך להפעיל קבוצות בקמפיין (הגדרות › תחרות בין קבוצות).',
+  TOO_MANY_CLASSES: 'עד 100 כיתות בקמפיין אחד.',
+  ROSTER_DUPLICATE: 'יש בקובץ אותו תלמיד פעמיים. תקנו ונסו שוב.',
+  ROSTER_ROW: 'שורה בקובץ לא תקינה. בדקו את התצוגה המקדימה.',
+  ROSTER_FIELDS: 'נשלחו שדות שאינם שם וכיתה. לא יובא כלום.',
+  TEACHER_NEEDS_CLASS_REVIEW: 'מורה צריכה להיות חברת צוות של כיתה אחת עם הרשאת אישור דיווחים.',
+  PROOF_NEEDS_SELF: 'משימה שמחייבת תמונה יכולה להיות רק בדיווח של התלמידים.',
+  ALREADY_CLAIMED: 'הפרופיל הזה כבר נכנס ממכשיר אחר. אם זה אתם, בקשו מהמורה כרטיס כניסה אישי.',
+  CLAIM_NOT_STARTED: 'הקמפיין עוד לא התחיל. אפשר להיכנס מהרגע שהוא מתחיל.',
+  UNDO_CLOSED: 'עבר הזמן לביטול. אפשר לבקש מהנהלת בית הספר תיקון נקודות.',
+  CAMPAIGN_NOT_ACTIVE: 'הקמפיין לא פעיל כרגע, ולכן אי אפשר לסמן.',
+  REQUEST_REUSED: 'הבקשה כבר נשלחה עם פרטים אחרים. רעננו ונסו שוב.',
+  CHALLENGE_REQUIRED: 'צריך לאשר שאתם לא רובוט.',
+  DEMO_NO_TEAM: 'בהדגמה אין צוות אמיתי. בקמפיין אמיתי מזמינים מורה מהלשונית "משתתפים וקבוצות".',
+  INVALID: 'הפרטים לא תקינים.',
+}
+for (const [k, v] of Object.entries(SCHOOLS)) if (!(k in REJECTED)) REJECTED[k] = v

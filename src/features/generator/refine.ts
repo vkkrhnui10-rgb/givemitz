@@ -13,7 +13,7 @@ const ADD = '(?:תוסיף|תוסיפי|תוסיפו|הוסף|הוסיפו|לה�
 const roundPts = (n: number) => (n >= 20 ? Math.round(n / 5) * 5 : Math.max(1, Math.round(n)))
 const rekey = (tasks: BlueprintTask[]) => tasks.map((t, k) => ({ ...t, key: `t${k + 1}` }))
 const grp = (b: Blueprint) => b.competition === 'group' || b.competition === 'both'
-const topicOf = (t: string): Topic | null => /תהילים/.test(t) ? 'tehillim' : /תפילה|תפילות/.test(t) ? 'prayer' : /קריאה|ספרים/.test(t) ? 'reading' : /התנדבות/.test(t) ? 'volunteering' : /חסד/.test(t) ? 'chesed' : /מעשים טובים|מעשה טוב/.test(t) ? 'good-deeds' : /לימוד|תורה|משניות/.test(t) ? 'torah' : /שמירת הלשון/.test(t) ? 'shmirat-halashon' : /כיבוד הורים/.test(t) ? 'kibud-horim' : null
+const topicOf = (t: string): Topic | null => /זום|מטלה|נוכחות|למידה מרחוק/.test(t) ? 'remote-learning' /* ws-schools */ : /תהילים/.test(t) ? 'tehillim' : /תפילה|תפילות/.test(t) ? 'prayer' : /קריאה|ספרים/.test(t) ? 'reading' : /התנדבות/.test(t) ? 'volunteering' : /חסד/.test(t) ? 'chesed' : /מעשים טובים|מעשה טוב/.test(t) ? 'good-deeds' : /לימוד|תורה|משניות/.test(t) ? 'torah' : /שמירת הלשון/.test(t) ? 'shmirat-halashon' : /כיבוד הורים/.test(t) ? 'kibud-horim' : null
 
 function addTask(b: Blueprint, t: Omit<BlueprintTask, 'key'>): Blueprint | null {
   if (b.tasks.length >= MAX_TASKS || b.tasks.some((x) => x.title === t.title)) return null

@@ -14,6 +14,7 @@ import { opsAcceptedFrom } from './opsAccepted' // ws-ops
 // ---- ws-participant ----
 import { routedParticipantKit } from './routedParticipantKit'
 import { routedCommerce } from './routedCommerce' // ws-commerce
+import { routedSchools } from './schools' // ws-schools
 
 const DEMO_ID = 'demo'
 type Live = GiveMitzApi
@@ -118,6 +119,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     ops: routedOps(ready, opsAcceptedFrom()), // ws-ops
     participantKit: routedParticipantKit(ready, { privateProof: !!cfg.accepted?.privateProof }), // ws-participant
     ...routedCommerce(ready, cfg), // ws-commerce
+    schools: routedSchools(ready), // ws-schools
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
       quote: async (cid) => (await pick(cid)).billing.quote(cid),

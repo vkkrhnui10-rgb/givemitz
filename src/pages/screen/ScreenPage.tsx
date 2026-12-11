@@ -15,6 +15,7 @@ import { link } from '../../lib/router'
 import { api } from '../../api'
 import { boardName, privacyOf } from '../../domain/modules'
 import { useLobby } from './lobby'
+import { SchoolTvStrip } from '../../features/schools/SchoolTvStrip' // ws-schools: staff-only attendance strip
 import './screen.css'
 
 /** Same cadence as the public page: the screen never reads more often than the shared CDN snapshot is refreshed. */
@@ -126,6 +127,7 @@ export function ScreenPage({ slug }: { slug: string }) {
             ))}
           </ol>
         )}
+        {!opening && c.groups.length > 0 && <SchoolTvStrip campaignId={c.id} demo={!!c.demo} />}{/* ws-schools */}
       </main>
 
       <footer className="scr__foot">

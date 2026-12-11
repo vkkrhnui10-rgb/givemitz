@@ -62,7 +62,7 @@ describe('schema', () => {
 describe('ready-made library', () => {
   it('has the 15 owner-requested templates, each a full valid draft with tasks, points, goals, levels, rules, design and messages', () => {
     const ids = LIBRARY.map((t) => t.id)
-    expect(ids).toEqual(['lib-tehillim', 'lib-torah', 'lib-good-deeds', 'lib-prayer', 'lib-hanukkah', 'lib-purim', 'lib-summer', 'lib-tribes', 'lib-school', 'lib-reading', 'lib-volunteer', 'lib-sick', 'lib-emergency', 'lib-memorial', 'lib-shared'])
+    expect(ids).toEqual(['lib-tehillim', 'lib-torah', 'lib-good-deeds', 'lib-prayer', 'lib-hanukkah', 'lib-purim', 'lib-summer', 'lib-tribes', 'lib-school', 'lib-reading', 'lib-volunteer', 'lib-sick', 'lib-emergency', 'lib-memorial', 'lib-remote', 'lib-shared']) // ws-schools: + remote learning
     for (const t of LIBRARY) {
       const b = fromLibrary(t.id, TODAY)!
       expect(validate(b).errors, t.id).toEqual([])

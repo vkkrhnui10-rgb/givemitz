@@ -61,7 +61,7 @@ export function makeBoxes(levels: Level[], mode: 'every' | 'every-2' | 'some', a
 }
 
 export function makeDaily(bp: Pick<Blueprint, 'days' | 'audience' | 'occasion' | 'tasks' | 'doubleHours'>, surprise: boolean): DayPlan[] {
-  const list = quietOcc(bp.occasion) ? CHALLENGES.calm : bp.occasion === 'hanukkah' ? CHALLENGES.hanukkah : bp.audience === 'kids' ? CHALLENGES.kids : CHALLENGES.default
+  const list = bp.tasks.some((t) => t.topic === 'remote-learning') ? CHALLENGES.remote /* ws-schools */ : quietOcc(bp.occasion) ? CHALLENGES.calm : bp.occasion === 'hanukkah' ? CHALLENGES.hanukkah : bp.audience === 'kids' ? CHALLENGES.kids : CHALLENGES.default
   const surprises = ['הפתעה: שיר הקמפיין בהקלטה של הצוות', 'הפתעה: חידה עם פרס קטן לכל מי שפותר', 'הפתעה: משימת בונוס שנחשפת היום בלבד', 'הפתעה: מילה טובה מהצוות לכל מי שדיווח', 'הפתעה: סיפור קצר ומחזק', 'הפתעה: רקע מעוצב לטלפון', 'הפתעה: פעילות משותפת בערב']
   const flash = bp.tasks.find((t) => t.flash)
   return Array.from({ length: Math.min(bp.days, 31) }, (_, k) => {
@@ -89,7 +89,7 @@ export function makeTasks(i: Intent, a: Audience, topics: Topic[], comp: Competi
   const add = (t: CatalogTask) => { if (fits(t, a) && !seen.has(t.title)) { seen.add(t.title); pool.push(strip(t)) } }
   for (const t of (OCCASION_TASKS[i.occasion] ?? []).slice(0, 3)) add(t)
   const perTopic = topics.length >= 3 ? 1 : 2
-  for (const topic of topics) for (const t of TOPIC_TASKS[topic].filter((x) => fits(x, a)).slice(0, perTopic)) add(t)
+  for (const topic of topics) for (const t of TOPIC_TASKS[topic].filter((x) => fits(x, a)).slice(0, topic === 'remote-learning' ? 2 : perTopic)) add(t) // ws-schools: lesson + assignment
   if (!pool.length) for (const t of TOPIC_TASKS['good-deeds'].slice(0, 2)) add(t)
   const room = MAX_TASKS - specials.length
   const tasks = [...pool.slice(0, Math.max(1, room)), ...specials].slice(0, MAX_TASKS)
@@ -166,6 +166,7 @@ export function notesFor(b: Blueprint): string[] {
   if (b.tasks.some((t) => t.flash)) n.push('משימת בזק נקבעת לשעה מסוימת. אפשר לשנות את השעה בדשבורד.')
   if (b.doubleHours.length) n.push('שעות הכפל נשמרות לפני ההפעלה בלבד, ומתפרסמות למשתתפים מראש.')
   if (b.boxes) n.push('תיבות ההפתעה: בשמירה נוצרת קופסה אמיתית בכל דרגה מתוכננת (תוכן קבוע, בלי הגרלה) כשהיכולת זמינה בשרת; אחרת הן נשמרות כתוכנית.')
+  if (b.tasks.some((t) => t.topic === 'remote-learning')) n.push('למידה מרחוק: אחרי השמירה, בדשבורד › משתתפים וקבוצות › בית ספר, מייבאים את רשימת התלמידים מאקסל ובוחרים לכל משימה מי מדווח: התלמידים, המורה או שניהם. אין חיבור לזום: הכל על בסיס אמון.') // ws-schools
   if (b.occasion === 'sick') n.push('שם החולה הוא מידע רגיש: מפרסמים רק בהסכמת המשפחה, ורק את מה שהיא ביקשה.')
   if (b.occasion === 'memorial') n.push('כדאי לתאם את נוסח ההנצחה עם המשפחה לפני השיתוף.')
   return n
