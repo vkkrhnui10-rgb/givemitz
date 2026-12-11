@@ -9,6 +9,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Campaign, Task } from '../src/domain/app'
 import { withModules, DEMO_CAPS, type ModuleCaps } from '../src/domain/modules'
 import { createLiveModules } from '../src/api/live/modules'
+// This build "accepted" the feature (VITE_GM_ACCEPTED), without switching the app to live mode.
+vi.mock('../src/config/accepted', () => ({ liveAccepted: () => true }))
 import { routedModules } from '../src/api/routedModules'
 import { ownerShopOf, shopItemInputError } from '../src/api/ownerShop'
 import { RejectedError, UnavailableError } from '../src/api/contracts'
@@ -25,11 +27,17 @@ const srvCat = (p: Record<string, unknown> = {}) => ({ campaign_id: CID, enabled
 const srvOrder = (p: Record<string, unknown> = {}) => ({ id: OR, run_id: RUN, profile_id: PID, alias: 'דני', item_id: IT, item_name: 'גלידה', points: 50, state: 'RESERVED', created_at: '2026-12-11T10:00:00.000Z', ...p })
 
 function live(owner: (kind: string, cid: string, action: string, body: any) => Promise<any>) {
-  const deps = { owner: vi.fn(owner), missionVersion: vi.fn(), invalidate: vi.fn(), transport: vi.fn(), findProfile: vi.fn(), local: localStorage }
+  // The owner shop is served by campaign-workspace only: a call on the campaign-api owner path is a bug.
+  const deps = { workspace: vi.fn(owner), owner: vi.fn(async (_k: string, _c: string, action: string) => { throw new Error('shop call sent to campaign-api: ' + action) }), missionVersion: vi.fn(), invalidate: vi.fn(), transport: vi.fn(), findProfile: vi.fn(), local: localStorage }
   return { deps, m: createLiveModules(deps as any) }
 }
 
 describe('live owner shop (fake campaign-workspace)', () => {
+  it('the owner shop is hidden on a live campaign unless this build accepted reward-shop', async () => {
+    const { ownerShopFor } = await import('../src/pages/dashboard/parts/RewardShop')
+    const c = withModules(liveCamp(), { caps: CAPS } as any)
+    expect(ownerShopFor(c, false)).toBeNull()
+  })
   it('catalog is a read; toggle/save/resolve are confirmed writes with the server shapes', async () => {
     const { deps, m } = live(async (_k, _c, action, body) => {
       if (action === 'shop-catalog') return srvCat()
@@ -42,24 +50,24 @@ describe('live owner shop (fake campaign-workspace)', () => {
     expect(ownerShopOf(m)).not.toBeNull()
     const cat = await m.shopCatalog(CID)
     expect(cat).toEqual({ enabled: false, version: 3, items: [{ id: IT, name: 'גלידה', description: 'קופון', points: 50, stock: 5, available: 4, active: true, version: 2, perProfileLimit: 1 }] })
-    expect(deps.owner).toHaveBeenLastCalledWith('read', CID, 'shop-catalog', {})
+    expect(deps.workspace).toHaveBeenLastCalledWith('read', CID, 'shop-catalog', {})
     expect((await m.shopToggle(CID, true, 3)).enabled).toBe(true)
-    expect(deps.owner).toHaveBeenLastCalledWith('write', CID, 'shop-toggle', { enabled: true, version: 3, confirmed: true })
+    expect(deps.workspace).toHaveBeenLastCalledWith('write', CID, 'shop-toggle', { enabled: true, version: 3, confirmed: true })
     expect(deps.invalidate).toHaveBeenCalledWith(CID)
     const items = await m.shopSaveItem(CID, { id: IT, name: ' ארטיק ', description: '', points: 40, stock: 6, active: true, perProfileLimit: null, version: 2 })
     expect(items[0]).toMatchObject({ name: 'ארטיק', version: 3 })
-    expect(deps.owner).toHaveBeenLastCalledWith('write', CID, 'shop-save-item', { id: IT, name: 'ארטיק', description: '', points: 40, stock: 6, active: true, version: 2, per_profile_limit: null, confirmed: true })
+    expect(deps.workspace).toHaveBeenLastCalledWith('write', CID, 'shop-save-item', { id: IT, name: 'ארטיק', description: '', points: 40, stock: 6, active: true, version: 2, per_profile_limit: null, confirmed: true })
     expect(await m.shopOrders(CID)).toEqual({ orders: [{ id: OR, alias: 'דני', itemName: 'גלידה', points: 50, state: 'RESERVED', at: '2026-12-11T10:00:00.000Z' }], nextCursor: null })
-    expect(deps.owner).toHaveBeenLastCalledWith('read', CID, 'shop-orders', { after_id: null, limit: 50 })
+    expect(deps.workspace).toHaveBeenLastCalledWith('read', CID, 'shop-orders', { after_id: null, limit: 50 })
     expect(await m.shopResolve(CID, OR, 'FULFILLED')).toEqual({ orderId: OR, state: 'FULFILLED' })
-    expect(deps.owner).toHaveBeenLastCalledWith('write', CID, 'shop-resolve', { order_id: OR, state: 'FULFILLED', confirmed: true })
+    expect(deps.workspace).toHaveBeenLastCalledWith('write', CID, 'shop-resolve', { order_id: OR, state: 'FULFILLED', confirmed: true })
   })
   it('the routed live entry passes the owner shop calls through (R1); a modules object without them → not connected', async () => {
     const { deps, m } = live(async (_k, _c, action) => { if (action === 'shop-catalog') return srvCat(); throw new Error(action) })
     const routed = routedModules(Promise.resolve({ modules: m }), () => localStorage)
     expect(ownerShopOf(routed)).not.toBeNull()
     expect((await routed.shopCatalog(CID)).version).toBe(3)
-    expect(deps.owner).toHaveBeenLastCalledWith('read', CID, 'shop-catalog', {})
+    expect(deps.workspace).toHaveBeenLastCalledWith('read', CID, 'shop-catalog', {})
     const { shopCatalog: _a, shopToggle: _b, shopSaveItem: _c, shopOrders: _d, shopResolve: _e, ...bare } = m
     await expect(routedModules(Promise.resolve({ modules: bare }), () => localStorage).shopCatalog(CID)).rejects.toBeInstanceOf(UnavailableError)
     await expect(routedModules(Promise.resolve({}), () => localStorage).shopOrders(CID)).rejects.toBeInstanceOf(UnavailableError)
@@ -72,7 +80,7 @@ describe('live owner shop (fake campaign-workspace)', () => {
     const { deps, m } = live(async () => srvCat())
     await expect(m.shopSaveItem(CID, { id: IT, name: '<b>', description: '', points: 1, stock: 1, active: true, perProfileLimit: null, version: 0 })).rejects.toMatchObject({ code: 'INVALID_SHOP_ITEM' })
     await expect(m.shopSaveItem(CID, { id: 'nope', name: 'x', description: '', points: 1, stock: 1, active: true, perProfileLimit: null, version: 0 })).rejects.toMatchObject({ code: 'INVALID_ID' })
-    expect(deps.owner).not.toHaveBeenCalled()
+    expect(deps.workspace).not.toHaveBeenCalled()
     // a server reply that breaks the contract (orders on another campaign) is not shown
     const bad = live(async () => ({ campaign_id: NEW, orders: [], next_cursor: null }))
     await expect(bad.m.shopOrders(CID)).rejects.toBeTruthy()

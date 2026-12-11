@@ -56,6 +56,8 @@ const ownerCatalogView = (x: any): OwnerShopCatalog => ({ enabled: x.enabled, ve
 export interface LiveModulesDeps {
   /** owner call through the live adapter's scoped runtime (adds campaign_id) with its error mapping. */
   owner(kind: 'read' | 'write', campaignId: string, action: string, body: J): Promise<any>
+  /** owner call to campaign-workspace through the same scoped runtime (reward shop shop-* routes). */
+  workspace(kind: 'read' | 'write', campaignId: string, action: string, body: J): Promise<any>
   /** current version of a mission from the owner's cache (loads the owner record if needed) */
   missionVersion(campaignId: string, missionId: string): Promise<number | undefined>
   /** drop the cached owner record after a module write changed a mission (next read is fresh) */
@@ -95,8 +97,9 @@ export function createLiveModules(d: LiveModulesDeps): ModulesApi & OwnerShopApi
   const reqKey = quizReqKey, doneKey = quizDoneKey, shopKey = shopReqKey
   const cred = (cid: string, pid: string) => { const p = d.findProfile(cid, pid); if (!p) throw new ForbiddenError(); return p }
 
-  // Owner shop: the shared validating client (gm/integration) over the scoped owner call. 'catalog'/'orders' are reads.
-  const shopOwner = (cid: string) => createRewardShopOwner({ enabled: true, campaignId: cid, call: (action: string, body: J) => d.owner(action === 'shop-catalog' || action === 'shop-orders' ? 'read' : 'write', cid, action, body) })
+  // Owner shop: the shared validating client (gm/integration) over the scoped campaign-workspace call (only that
+  // function serves shop-*). 'catalog'/'orders' are reads.
+  const shopOwner = (cid: string) => createRewardShopOwner({ enabled: true, campaignId: cid, call: (action: string, body: J) => d.workspace(action === 'shop-catalog' || action === 'shop-orders' ? 'read' : 'write', cid, action, body) })
   const ownerShop = async <T,>(write: boolean, fn: () => Promise<T>): Promise<T> => { try { return await fn() } catch (e) { throw ownerShopError(e, write) } }
 
   const api: ModulesApi & OwnerShopApi = {

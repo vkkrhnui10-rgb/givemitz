@@ -11,13 +11,15 @@ import { ownerShopOf, shopItemInputError, type OwnerShopApi, type OwnerShopCatal
 import { RejectedError } from '../../../api/contracts'
 import type { Campaign } from '../../../domain/app'
 import { capsOf, withModules } from '../../../domain/modules'
+import { liveAccepted } from '../../../config/accepted'
 import { moduleErrorText } from '../../../components/campaign/modules'
 import { Badge, Banner, Btn, DemoBadge, Field, Modal, Skel, Toggle, num, useToast } from '../../../components/ui/kit'
 import { fmtDate, useDash } from '../ctx'
 
 /** The owner shop API for this campaign, or null when it is not available here ("בקרוב"). */
-export function ownerShopFor(c: Campaign): OwnerShopApi | null {
-  if (!c.demo && capsOf(c)?.rewardShop !== true) return null
+export function ownerShopFor(c: Campaign, accepted: boolean = liveAccepted('rewardShop')): OwnerShopApi | null {
+  // Live: the server must report the shop AND this build must have accepted 'reward-shop' (the runtime gate).
+  if (!c.demo && (capsOf(c)?.rewardShop !== true || !accepted)) return null
   return ownerShopOf(modulesFor(c))
 }
 
@@ -107,9 +109,10 @@ export function RewardShopManager() {
       await shop.shopResolve(c.id, o.id, state)
       setOrders((l) => l?.map((x) => (x.id === o.id ? { ...x, state } : x)) ?? l)
       toast(state === 'FULFILLED' ? 'ההזמנה סומנה כנמסרה' : 'ההזמנה בוטלה והנקודות חזרו ליתרה', 'info')
-      // stock / availability changed on cancel: re-read the catalog
-      if (state === 'CANCELLED') setCat(await shop.shopCatalog(c.id))
-    } catch (e) { toast(shopErrorText(e), 'err') } finally { setBusy(false) }
+    } catch (e) { toast(shopErrorText(e), 'err'); setBusy(false); return }
+    // stock / availability changed on cancel: re-read the catalog. The cancel itself already succeeded, so a failed
+    // re-read only leaves the old numbers on screen (no error toast for a cancel that went through).
+    try { if (state === 'CANCELLED') setCat(await shop.shopCatalog(c.id)) } catch { /* keep the shown catalog */ } finally { setBusy(false) }
   }
 
   return (

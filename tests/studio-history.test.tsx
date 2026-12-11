@@ -11,6 +11,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { makeDocument } from 'gm/studio/editor-model.mjs'
 import { createWorkspaceClient } from 'gm/integration/workspace-client.mjs'
 import { createLiveStudio, historyError, revisionsFrom } from '../src/api/live/studio'
+// This build "accepted" the feature (VITE_GM_ACCEPTED), without switching the app to live mode.
+vi.mock('../src/config/accepted', () => ({ liveAccepted: () => true }))
 import { createLiveAdapter, mapError } from '../src/api/live/liveAdapter'
 import { createDemoStudio } from '../src/api/demoStudio'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError } from '../src/api/contracts'
@@ -177,7 +179,9 @@ describe('capability gate', () => {
     expect(historyFor(base)).toBeNull()
     expect(historyFor({ ...base, modules: { caps: { dailyChallenge: true } } } as unknown as Campaign)).toBeNull()
     expect(historyFor({ ...base, modules: { caps: { studioHistory: false } } } as unknown as Campaign)).toBeNull()
-    expect(historyFor({ ...base, modules: { caps: { studioHistory: true } } } as unknown as Campaign)).toBeTruthy()
+    expect(historyFor({ ...base, modules: { caps: { studioHistory: true } } } as unknown as Campaign, undefined, true)).toBeTruthy()
+    // live server says yes, but this build did not accept 'studio-history': stays hidden
+    expect(historyFor({ ...base, modules: { caps: { studioHistory: true } } } as unknown as Campaign, undefined, false)).toBeNull()
     // an api without history methods never shows the panel
     expect(historyFor({ ...base, demo: true } as Campaign, { list: () => {} })).toBeNull()
   })

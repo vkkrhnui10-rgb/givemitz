@@ -10,6 +10,7 @@ import { api, RejectedError, UnavailableError } from '../../../api'
 import type { StudioApi } from '../../../api'
 import type { Campaign } from '../../../domain/app'
 import { modulesOf } from '../../../domain/modules'
+import { liveAccepted } from '../../../config/accepted'
 import { historyOf, type ProDoc, type StudioDoc, type StudioDocMeta, type StudioFont, type StudioHistoryApi } from '../../../domain/studio'
 import { compose } from './compose'
 import { loadStudioFont } from './fonts'
@@ -21,12 +22,13 @@ import { FLYER_FONT, isCode, loadFlyerFont } from './util'
  * Live: only `capabilities.studio_history_v1 === true` (read as `caps.studioHistory` once the integrator maps it;
  * until then nothing reports it and the panel stays hidden, never guessed). Demo campaign: always (local, marked).
  */
-export function historyFor(c: Campaign, studio: object = api.studio): StudioHistoryApi | null {
+export function historyFor(c: Campaign, studio: object = api.studio, accepted: boolean = liveAccepted('studioHistory')): StudioHistoryApi | null {
   const h = historyOf(studio)
   if (!h) return null
   if (c.demo === true) return h
   const caps = modulesOf(c)?.caps as { studioHistory?: unknown } | undefined
-  return caps?.studioHistory === true ? h : null
+  // Live also needs this build to have accepted 'studio-history' (the runtime gate); otherwise the button stays hidden.
+  return caps?.studioHistory === true && accepted ? h : null
 }
 
 /**

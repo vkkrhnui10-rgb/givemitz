@@ -100,6 +100,7 @@ function fakeDeps(over: Partial<Parameters<typeof createLiveModules>[0]> = {}) {
   const local = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } as unknown as Storage
   const deps = {
     owner: vi.fn(async () => ({})),
+    workspace: vi.fn(async () => ({})),
     missionVersion: vi.fn(async () => 3),
     invalidate: vi.fn(),
     transport: vi.fn(async () => ({ status: 200, data: {} })),

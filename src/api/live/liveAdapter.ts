@@ -73,7 +73,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
     confirmExport: async () => false,
     // Only features accepted for THIS deployment open a runtime gate; everything else stays closed.
-    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory },
+    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop },
   })
   const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
 
@@ -110,6 +110,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   // R54 modules: owner writes go through the same scoped runtime and error mapping; participant calls use the report transport.
   const modules = createLiveModules({
     owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)),
+    // The owner reward shop lives on campaign-workspace (shop-*), behind the runtime's rewardShop gate.
+    workspace: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.workspace(action, body)),
     missionVersion: async (id, missionId) => { if (!ownerCache.has(id)) await loadOwner(id); return ownerCache.get(id)?.missionVersions.get(missionId) },
     invalidate: (id) => { ownerCache.delete(id) },
     transport: (body) => transport(body),
