@@ -186,3 +186,40 @@
 - כל קריאת HTTP לפונקציות Edge (CORS, rate limit, ולידציה בפועל).
 - Supabase Auth, Turnstile, MFA, Grow ו-Make, R2, cron.
 - `get_advisors` לא הורץ מחדש (ראיה קודמת של W5 מ-10.12).
+
+---
+
+## 7. עדכון אחרי סבב התיקונים (המאחד, 11.12.2026 03:00–03:15 UTC)
+
+הסעיף הזה נכתב ע"י המאחד ולא ע"י הסוקר העצמאי. הפסקים בסעיפים 1–6 נשארים כמו שנכתבו. כאן רק מה שהשתנה מאז, עם ראיה שהרצתי בעצמי.
+
+**בסיס:** `claude/integration` @ `8dd1e3a` (אחרי מיזוג ws-fix-studio ו-ws-fix-app, יישום הבקשות לקבצים המשותפים, תיקון D2).
+
+### 7.1 ריצות
+| פקודה | תוצאה |
+|---|---|
+| `npx tsc -b` | exit 0 |
+| `npx vitest run` | **29 קבצים, 240/240** |
+| `node --test tests/*.test.mjs` (backend/unified) | **573/573** |
+| `npm run build`, `build:public`, `build:staging` | exit 0. `OK: no Polin / Bingo font file, @font-face or url()`, **ואין יותר אזהרת השם Bingo** |
+| `python3 backend/operations/r34_verify_release.py` | exit 0, 29 candidates |
+| staging אחרי הפריסה | users 0, campaigns 0, migrations 72, אחרונה 20261211015005 |
+
+### 7.2 ליקויים: מה השתנה
+| # | מצב חדש | ראיה |
+|---|---|---|
+| D1 היסטוריה בסטודיו | **תוקן בקוד** (חלונית "גרסאות קודמות", שחזור שומר גרסה חדשה, חסום עד `studio-history`). עדיין לא פעיל ב-staging: צריך R53 + דגל שרת + טוקן בבילד | `tests/studio-history.test.tsx` עובר. קומיטים a83a6a7, 500b5c1, 6cf1977 |
+| D2 messages.mjs | **תוקן ונפרס.** campaign-workspace v10: **10/10 קבצים sha256 זהים לענף** (קריאה חוזרת אוטומטית). givemitz-mcp v3 נפרס עם אותו תיקון. בדיקת sha256 אוטומטית שלו לא רצה (התשובה לא נשמרה לקובץ), נבדק ידנית | `d2_redeploy_2026-12-11.md`, `tests/d2-messages-safetext.test.mjs` |
+| D3 HANDOFF | **עודכן** | `HANDOFF.md` |
+| D4 דף ציבורי | **נבנה מחדש ועודכן** (`dist-public` @ 8dd1e3a, Heebo בלבד, 0 מחרוזות סוד). הגרסה הקודמת של הדף כללה קבצי Polin ו-Bingo, והגרסה החדשה לא | קומיט 8dd1e3a |
+| D5 ממשק בעלים לחנות | **תוקן בקוד** (קטלוג, פתיחה וסגירה, הזמנות). חסום עד הדגל `GIVEMITZ_R30_REWARD_SHOP_ENABLED` | `tests/reward-shop-owner.test.tsx` עובר. קומיט 68dc3a4 |
+| D6 הוכחה בתמונה | **נבנה אבל כבוי** מאחורי `private-proof`. נשאר חסום בצד הלקוח (F1 ב-`requests/integrator-followups.md`): צריך החלטה בין שתי דרכים | `tests/proof-flow.test.tsx` עובר |
+| D7 נגישות | **תוקן**: h1 בדף המחירים, progressbar באשף. רשימת KNOWN בבדיקת axe ריקה | `tests/a11y-sweep.test.tsx` |
+| D8 השם Bingo | **תוקן**: `var(--font-logo)`, Heebo כברירת מחדל | בילד בלי אזהרה |
+| D9–D12 | לא השתנו | — |
+
+### 7.3 מה עדיין FAIL (ולמה)
+- **התאמת staging לענף (#26):** R53, R54 ו-R55 לא הוחלו, כי ההחלה נעצרה על שאלת אישור של Supabase שרק הבעלים יכול לענות עליה. campaign-proof ו-campaign-seo לא נפרסו.
+- **כל זרימת UI בטלפון ובדסקטופ:** אין דפדפן ואין גישת HTTP ל-`*.supabase.co` מהסביבה הזאת. אין PASS בלי ראיה.
+- **הרשמה, Turnstile, MFA, Grow/Make, cron לדף הציבורי:** מחכים להגדרות של הבעלים.
+- **סטטוס: COMMERCIAL NO GO.**
