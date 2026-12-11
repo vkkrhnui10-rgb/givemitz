@@ -1,0 +1,1 @@
+var e={manager:[`coach`,`read`,`review`,`studio`],guide:[`read`,`review`],viewer:[`read`]},t={manager:{t:`מנהל/ת שותף/ה`,d:`רואה הכל, מאשר דיווחים ועורך עיצוב והודעות`},guide:{t:`מדריך/ה של קבוצה`,d:`רואה ומאשר דיווחים של הקבוצה שלו בלבד`},viewer:{t:`צפייה בלבד`,d:`רואה את הנתונים בלי לשנות כלום`}};export{e as n,t};
