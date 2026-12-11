@@ -7,6 +7,7 @@
 import { createProductRuntime, type AccountScope, type CampaignScope, type FlushResult, type ParticipantScope, type ProductRuntime } from 'gm/integration/product-runtime.mjs'
 import { snapshotFinishState } from 'gm/integration/public-snapshot-client.mjs'
 import { createReportTransport } from 'gm/integration/report-batch-client.mjs'
+import { withReadRetry } from './retry' // ws-infra
 import { prepareCampaignMedia, uploadCampaignMedia } from 'gm/integration/campaign-media-client.mjs'
 import type { LiveConfig } from '../../config/live'
 import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Task } from '../../domain/app'
@@ -41,6 +42,8 @@ export interface LiveDeps {
   tab?: Storage
   /** current verified session at construction; kept fresh by notifySession */
   now?: () => number
+  /** ws-infra: back-off before each retry of a failed idempotent read (default 400 ms, 1200 ms; [] = no retry) */
+  readRetryDelays?: readonly number[]
 }
 
 type Kind = 'read' | 'write'
@@ -106,6 +109,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   }
   async function run<T>(kind: Kind, fn: () => Promise<T>): Promise<T> {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw kind === 'write' ? new UncertainError('OFFLINE') : new NetworkError()
+    // ws-infra: an idempotent read that hit the network or a 5xx is tried again (twice, short back-off); writes never are.
+    if (kind === 'read') return withReadRetry(async () => { try { return await fn() } catch (e) { throw mapError(e, kind) } }, deps.readRetryDelays)
     try { return await fn() } catch (e) { throw mapError(e, kind) }
   }
   const billing = createLiveBilling({

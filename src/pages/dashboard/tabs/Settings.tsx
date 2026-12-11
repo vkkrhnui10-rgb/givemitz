@@ -27,12 +27,12 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
   useEffect(() => setD(pick(c)), [c])
   const dirty = JSON.stringify(d) !== JSON.stringify(pick(c))
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }))
-  const [slugOk, setSlugOk] = useState<boolean | null>(true)
+  const [slugOk, setSlugOk] = useState<boolean | null | 'error'>(true) // ws-infra: 'error' = the check itself failed
   useEffect(() => {
     if (d.slug === c.slug) { setSlugOk(true); return }
     if (d.slug.length < 3) { setSlugOk(false); return }
     setSlugOk(null)
-    const t = setTimeout(() => api.campaigns.slugAvailable(d.slug, c.id).then(setSlugOk), 350)
+    const t = setTimeout(() => api.campaigns.slugAvailable(d.slug, c.id).then(setSlugOk, () => setSlugOk('error')), 350)
     return () => clearTimeout(t)
   }, [d.slug, c.slug, c.id])
   const liveKey = JSON.stringify(pick(c))
@@ -153,7 +153,7 @@ function Rules({ d, set }: P) {
   )
 }
 
-function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; onActivate: () => void }) {
+function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 'error'; onActivate: () => void }) {
   const { c, setC, upgrade } = useDash()
   const toast = useToast()
   const [end, setEnd] = useState<'results' | 'cancelled' | null>(null)
@@ -170,7 +170,7 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null; o
     <div className="ui-stack">
       <section className="ui-card ui-stack">
         <div className="st2__row"><div><b>מצב פרסום</b><small>{STATE_LABEL[c.state]}{c.entitlement.activatedAt ? ` · הופעל ${fmtDate(c.entitlement.activatedAt)}` : ''}</small></div>{c.state === 'ready' && <Btn variant="primary" onClick={onActivate}><Rocket /> הפעלה</Btn>}</div>
-        <Field label="כתובת הקמפיין" error={slugOk === false ? (d.slug.length < 3 ? 'לפחות 3 תווים' : 'הכתובת תפוסה') : undefined} hint={slugOk === null ? 'בודקים…' : c.state === 'active' && d.slug !== c.slug ? 'שימו לב: הקישור הישן יפסיק לעבוד.' : 'אותיות באנגלית, ספרות ומקפים'}>
+        <Field label="כתובת הקמפיין" error={slugOk === false ? (d.slug.length < 3 ? 'לפחות 3 תווים' : 'הכתובת תפוסה') : slugOk === 'error' ? 'לא הצלחנו לבדוק אם הכתובת פנויה. בדקו את החיבור ושנו תו אחד כדי לבדוק שוב.' : undefined} hint={slugOk === null ? 'בודקים…' : c.state === 'active' && d.slug !== c.slug ? 'שימו לב: הקישור הישן יפסיק לעבוד.' : 'אותיות באנגלית, ספרות ומקפים'}>
           {(id, h) => <div className="st2__slug" dir="ltr"><span>givemitz.app/c/</span><input id={id} aria-describedby={h} value={d.slug} maxLength={30} spellCheck={false} onChange={(e) => set({ slug: slugify(e.target.value) })} /></div>}
         </Field>
       </section>

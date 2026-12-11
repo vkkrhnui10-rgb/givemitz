@@ -311,14 +311,14 @@ function Success({ id, initialSlug, name, plan }: { id: string; initialSlug: str
   const toast = useToast()
   const [saved, setSaved] = useState(initialSlug)
   const [slug, setSlug] = useState(initialSlug)
-  const [free, setFree] = useState<boolean | null>(true)
+  const [free, setFree] = useState<boolean | null | 'error'>(true) // ws-infra: 'error' = the check itself failed
   const [saving, setSaving] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => {
     if (slug === saved) { setFree(true); return }
     setFree(null)
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => { if (slug.length >= 3) api.campaigns.slugAvailable(slug, id).then(setFree); else setFree(false) }, 350)
+    timer.current = window.setTimeout(() => { if (slug.length >= 3) api.campaigns.slugAvailable(slug, id).then(setFree, () => setFree('error')); else setFree(false) }, 350)
   }, [slug, saved, id])
   const url = link.shareUrl(saved)
   const share = `הצטרפו ל"${name.trim()}" ב-GiveMitz ועשו טוב יחד: ${url}`
@@ -333,12 +333,12 @@ function Success({ id, initialSlug, name, plan }: { id: string; initialSlug: str
         <div className={`st__link${free === false ? ' is-bad' : ''}`}>
           <label dir="ltr"><span>givemitz.app/c/</span><input value={slug} onChange={(e) => setSlug(slugify(e.target.value))} maxLength={30} spellCheck={false} aria-label="כתובת הקמפיין באנגלית" /></label>
           {slug !== saved ? (
-            <button disabled={!free || saving} onClick={async () => { setSaving(true); await api.campaigns.update(id, { slug }); setSaved(slug); setSaving(false); toast('הכתובת עודכנה') }}>{saving ? 'שומר…' : 'שמירה'}</button>
+            <button disabled={free !== true || saving} onClick={async () => { setSaving(true); try { await api.campaigns.update(id, { slug }); setSaved(slug); toast('הכתובת עודכנה') } catch (x) { toast(errorText(x), 'err') } finally { setSaving(false) } }}>{saving ? 'שומר…' : 'שמירה'}</button>
           ) : (
             <button onClick={async () => { await copyText(url); toast('הקישור הועתק') }}><Copy size={16} /> העתק</button>
           )}
         </div>
-        <p className={`st__slughint${free === false ? ' is-bad' : ''}`} aria-live="polite">{slug !== saved ? (free === null ? 'בודקים זמינות…' : free ? '✓ הכתובת פנויה' : 'הכתובת תפוסה או קצרה מדי') : 'אפשר לערוך את הכתובת באותיות באנגלית'}</p>
+        <p className={`st__slughint${free === false ? ' is-bad' : ''}`} aria-live="polite">{slug !== saved ? (free === null ? 'בודקים זמינות…' : free === 'error' ? 'לא הצלחנו לבדוק. בדקו את החיבור ושנו תו כדי לבדוק שוב.' : free ? '✓ הכתובת פנויה' : 'הכתובת תפוסה או קצרה מדי') : 'אפשר לערוך את הכתובת באותיות באנגלית'}</p>
         <div className="st__meter"><span>0 מתוך 10 משתתפים · 72 שעות מרגע ההפעלה</span><i><b style={{ width: '0%' }} /></i></div>
       </div>
       {plan !== 'free' && <Banner tone="info">בחרתם בחבילה <b>{p.name}</b>. את התשלום משלימים בדשבורד, כשמפעילים את הקמפיין.</Banner>}
