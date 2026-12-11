@@ -10,6 +10,8 @@ import type { BoxDesign, RevealItem } from '../../api/boxes'
 import { add, avg, cross, css, dark, dot, hex, lite, mix, mul, norm, rot, sub, type Face, type RGB, type V } from './geo'
 import { buildDesign, type DesignSpec, type Look, type PKind, type Part } from './designs'
 import { glow, offscreen, rays, ring as ringSprite, texture, twinkle, type Img } from './fx'
+import { Backdrop } from './backdrop'
+import { EMBLEMS, type Mood } from './emblem'
 
 export { hex, buildDesign }
 export type { Look, DesignSpec }
@@ -46,8 +48,8 @@ export function tierOf(items: { kind: string; amount?: number }[]): Tier {
 }
 
 // ---------- light model ----------
-const KEY = norm([-0.5, 0.78, -0.55]), RIM = norm([0.75, 0.3, 0.8]), WHITE: RGB = [255, 255, 255], COOL: RGB = [70, 60, 140]
-const MAT: Record<string, [gloss: number, shin: number]> = { paint: [0.42, 26], satin: [0.5, 12], metal: [0.95, 30], iron: [0.45, 18], wood: [0.1, 10], paper: [0.04, 8], gem: [1.2, 46], glow: [0, 1], glass: [1, 60] }
+const PITCH = -0.5, KEY = norm([-0.5, 0.78, -0.55]), RIM = norm([0.75, 0.3, 0.8]), WHITE: RGB = [255, 255, 255], COOL: RGB = [70, 60, 140]
+const MAT: Record<string, [gloss: number, shin: number]> = { paint: [0.42, 26], satin: [0.5, 12], metal: [0.62, 34], iron: [0.45, 18], wood: [0.1, 10], paper: [0.04, 8], gem: [1.2, 46], glow: [0, 1], glass: [1, 60] }
 const smooth = (x: number, a: number, b: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const TEX_A: Record<string, number> = { wood: 0.75, kraft: 0.55, brushed: 0.45, satin: 0.35, dots: 0.9 }
 
@@ -101,7 +103,7 @@ export class Stage {
   zoom = 1; zoomv = 0
   rattle = 0
   flash = 0; glow = 0; rays = 0; beam = 0; tierRgb: RGB | null = null; tier: Tier = 2; rings: Ring[] = []
-  shakeAmp = 0; lift = 0; yaw = -0.62; t0 = 0; tNow = 0
+  shakeAmp = 0; lift = 0; yaw = -0.4; t0 = 0; tNow = 0
   enterAt = 0; hint = false; rumble = false; rain = false; candles = 0
   quality: 'high' | 'low'
   compact: boolean
@@ -118,8 +120,14 @@ export class Stage {
   private perf = { n: 0, sum: 0 }
   private geo: { gy: number; ty: number; fr: number }
   private pc: V[] = []
+  private bd = new Backdrop()
+  private solid: boolean[]
+  private ow = 2
+  private em: (g: CanvasRenderingContext2D, m: Mood) => void
+  mood: Mood = { blink: 0, joy: 0, squint: 0, look: 0, t: 0 }
   constructor(canvas: HTMLCanvasElement, design: BoxDesign, look: Look, opts: { compact?: boolean; full?: boolean } = {}) {
     this.canvas = canvas
+    this.em = EMBLEMS[design] ?? EMBLEMS.gift
     this.ctx = canvas.getContext('2d')!
     this.spec = buildDesign(design, look)
     this.parts = Array.from({ length: this.spec.parts }, () => ({ pivot: [0, 0, 0] as V, rx: 0, ry: 0, rz: 0, t: [0, 0, 0] as V, s: 1, alpha: 1 }))
@@ -131,6 +139,7 @@ export class Stage {
     let gy = 9, ty = -9, fr = 0
     for (const f of this.spec.mesh.faces) if (f.part === 0) for (const p of f.pts) { gy = Math.min(gy, p[1]); ty = Math.max(ty, p[1]); fr = Math.max(fr, Math.hypot(p[0], p[2])) }
     this.geo = { gy, ty, fr }
+    this.solid = this.parts.map((_, i) => !this.spec.mesh.faces.some((f) => f.part === i && f.mat === 'glass'))
     // rest centre of every part (parts are drawn far to near by it)
     this.pc = this.parts.map((_, i) => { const ps = this.spec.mesh.faces.filter((f) => f.part === i).flatMap((f) => f.pts); return ps.length ? avg(ps) : [0, 0, 0] })
     this.resize()
@@ -147,7 +156,7 @@ export class Stage {
   get cy() { return this.A.y || this.h * 0.56 }
   private targetScale() {
     if (!this.full || !this.slot) return Math.min(this.w, this.h) * (this.compact ? 0.5 : 0.42)
-    return Math.min(this.slot.w * 0.41, this.slot.h * 0.38)
+    return Math.min(this.slot.w * 0.46, this.slot.h * 0.42)
   }
   /** Is anything still moving? (lets a host stop its loop) */
   get busy() { return this.st.mode !== 'done' || this.flash > 0.01 || this.rings.length > 0 || this.pool.some((p) => p.on) || this.cards.length > 0 || this.sum.length > 0 }
@@ -174,7 +183,7 @@ export class Stage {
       made++
     }
   }
-  private groundY() { return this.cy - this.geo.gy * Math.cos(0.42) * this.scale * 3.3 / 4.2 }
+  private groundY() { return this.cy - this.geo.gy * Math.cos(PITCH) * this.scale * 3.3 / 4.2 }
   private flashTo(v: number) {
     // never more than 3 flashes a second, never brighter than 0.6, never plain white (photosensitivity)
     const now = this.tNow; this.flashes = this.flashes.filter((x) => now - x < 1000)
@@ -279,10 +288,11 @@ export class Stage {
     if (f.mat === 'metal' || f.mat === 'iron') {
       // a fake environment: bright sky above the horizon of the reflection, dark floor below
       const ry = 2 * dot(n, v) * n[1] - v[1]
-      c = mix(dark(f.c, f.mat === 'iron' ? 0.55 : 0.4), lite(f.c, 0.25), smooth(ry, -0.25, 0.35))
+      c = mix(dark(f.c, f.mat === 'iron' ? 0.55 : 0.42), lite(f.c, 0.06), smooth(ry, -0.25, 0.35))
       c = mix(c, COOL, (1 - s) * 0.12)
     }
     if (f.edge && d > 0.15) c = lite(c, 0.16)
+    if (n[1] > 0.3 && f.mat !== 'metal' && f.mat !== 'gem') c = lite(c, (n[1] - 0.3) * 0.3) // the top face reads lighter (toy look)
     const rimK = Math.pow(1 - Math.max(0, dot(n, v)), 3) * Math.max(0, dot(n, RIM) + 0.35)
     if (rimK > 0.01) c = mix(c, lite(this.light(), 0.35), Math.min(0.75, rimK * 0.9))
     if (gloss > 0) {
@@ -306,9 +316,11 @@ export class Stage {
     const [ks, kd] = this.spec.lid
     this.kv = (this.kv + ((opened ? 1 : 0) - this.k) * ks * dt) * Math.pow(kd, dt); this.k += this.kv * dt
     if (mode === 'done' && Math.abs(1 - this.k) < 0.002) { this.k = 1; this.kv = 0 }
-    const sqT = mode === 'windup' ? -0.11 : charging ? -0.025 * this.st.charge : 0
+    const sqT = mode === 'windup' ? -0.14 : charging ? -0.025 * this.st.charge : 0
     this.sqv = (this.sqv + (sqT - this.sq) * 0.32 * dt) * Math.pow(0.72, dt); this.sq += this.sqv * dt
-    this.wobv = (this.wobv + (0 - this.wob) * 0.28 * dt) * Math.pow(0.8, dt); this.wob += this.wobv * dt
+    // anticipation: a quick side-to-side wiggle in the wind-up (and a nervous one at full charge) before it bursts
+    const wobT = mode === 'windup' ? Math.sin(t * 24) * 0.07 : charging && this.st.charge > 0.9 ? Math.sin(t * 15) * 0.025 : 0
+    this.wobv = (this.wobv + (wobT - this.wob) * 0.28 * dt) * Math.pow(0.8, dt); this.wob += this.wobv * dt
     const live = this.cards.some((c) => !c.out)
     const zT = mode === 'windup' ? 1.07 : mode === 'open' && !live && !this.sum.length ? 1.05 : 1
     this.zoomv = (this.zoomv + (zT - this.zoom) * 0.12 * dt) * Math.pow(0.72, dt); this.zoom += this.zoomv * dt
@@ -319,6 +331,10 @@ export class Stage {
     const raysT = opened ? 1 : mode === 'windup' ? 0.9 : charging ? (this.st.charge > 0.6 ? 0.62 : this.st.charge > 0.3 ? 0.34 : 0.08) : 0
     this.rays += (raysT - this.rays) * 0.07 * dt
     if (this.rumble || mode === 'windup') this.wobv += (Math.random() - 0.5) * 0.022 * dt
+    // the character: blinks and glances while waiting, squeezes its eyes at a knock and in the wind-up, beams once open
+    const bph = t % 3.4, M = this.mood
+    M.t = t; M.blink = dt && bph < 0.16 ? Math.sin((bph / 0.16) * Math.PI) : 0; M.joy = opened ? 1 : 0
+    M.squint = mode === 'windup' || this.rattle > 0.25 ? 1 : 0; M.look = idle && dt ? Math.sin(t * 0.7) * 0.8 : 0
 
     // --- where the box sits (it makes room for the cards, then for the summary) ---
     const A = this.A, sl = this.full && this.slot ? this.slot : { x: 0, y: 0, w, h }
@@ -340,18 +356,21 @@ export class Stage {
     let float = idle ? Math.sin(t * 1.6) * 0.05 : 0
     if (idle && this.spec.hop) { const ph = t % 2.6; if (ph < 0.35) { float += Math.sin((ph / 0.35) * Math.PI) * 0.12; if (ph < 0.02) this.sqv -= 0.05 } }
     if (this.spec.spin && mode !== 'done') this.yaw += this.spec.spin * (charging ? 3 + this.st.charge * 5 : mode === 'windup' ? 9 : opened ? 2 : 1) * 0.016 * dt
-    else this.yaw += ((idle ? -0.62 + Math.sin(t * 0.7) * 0.2 : -0.52) - this.yaw) * 0.04 * dt
+    else this.yaw += ((idle ? -0.4 + Math.sin(t * 0.7) * 0.13 : -0.34) - this.yaw) * 0.04 * dt
     this.lift += ((opened ? -0.22 : mode === 'windup' ? -0.06 : 0) - this.lift) * 0.08 * dt
     for (const p of this.parts) { p.pivot = [0, 0, 0]; p.rx = p.ry = p.rz = 0; p.t = [0, 0, 0]; p.s = 1; p.alpha = 1 }
     const k = Math.max(-0.05, this.k)
     this.spec.open(Math.max(k, 0), t, this.parts)
     if (k < 0.02 && (idle || charging)) this.spec.idle(t, this.parts)
+    // a solid part that leaves (a lid flying off) shrinks away instead of turning see-through (no ghosted outlines)
+    for (let i = 1; i < this.parts.length; i++) { const p = this.parts[i]; if (this.solid[i] && p.alpha < 1) { p.s *= 0.25 + 0.75 * p.alpha; p.alpha = p.alpha > 0.12 ? 1 : 0 } }
     const chatter = (this.rattle * 0.07 + (charging ? this.st.charge * 0.012 : 0) + (mode === 'windup' ? 0.02 : 0)) * (k < 0.2 ? 1 : 0)
     for (let i = 1; i < this.parts.length; i++) { this.parts[i].t[1] += chatter * Math.abs(Math.sin(t * 47 + i * 1.7)); this.parts[i].rz += chatter * 0.6 * Math.sin(t * 39 + i) }
 
     // --- camera (push-in at the burst, shake) ---
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, w, h)
+    if (!this.compact) this.bd.draw(ctx, w, h, dt, this.spec.bg, rgbOf(this.spec.bg[0]), this.light(), cx, cy - S * 0.35, S, this.glow + (charging ? this.st.charge * 0.4 : 0), this.zoom, this.quality === 'low')
     const sh = this.shakeAmp > 0.2 ? this.shakeAmp : 0
     const jitter = charging && this.st.charge > 0.9 && this.quality === 'high' && !this.compact ? 2.2 * this.unit : 0
     const ox = sh * Math.sin(time * 0.061) * Math.cos(time * 0.023) + (jitter ? (Math.random() - 0.5) * jitter : 0), oy = sh * Math.cos(time * 0.053) * Math.sin(time * 0.031)
@@ -359,7 +378,7 @@ export class Stage {
     ctx.translate(cx + ox, fy + oy); ctx.scale(this.zoom, this.zoom); ctx.translate(-cx, -fy)
     const L = this.light(), Ls = css(L)
     const lift0 = float + this.lift + drop
-    const f = S * 3.3, D = 4.2, pitch = -0.42
+    const f = S * 3.3, D = 4.2, pitch = PITCH
     const s1 = 1 + breathe, sx = s1 * (1 - this.sq * 0.6), sy = s1 * (1 + this.sq), tilt = this.wob, gy0 = this.geo.gy
     const tf = (p: V, part: Part): V => {
       let q = add(rot(sub(p, part.pivot), part.rx, part.ry, part.rz), part.pivot)
@@ -443,7 +462,7 @@ export class Stage {
     }
     for (const bp of byPart) bp.z = tf(this.pc[bp.i], this.parts[bp.i])[2] + (this.spec.zb?.[bp.i] ?? 0)
     const order = byPart.filter((b) => b.list.length).sort((a, b) => (a.glass === b.glass ? b.z - a.z : a.glass ? 1 : -1))
-    const ow = Math.max(1.4, S * 0.02), ink = css(this.spec.ink)
+    const ow = (this.ow = Math.max(2, S * 0.03)), ink = css(this.spec.ink)
     for (const bp of order) {
       const part = this.parts[bp.i]
       bp.list.sort((a, b) => b.z - a.z)
@@ -453,7 +472,9 @@ export class Stage {
       for (const d of bp.list) { const P = d.P; ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath() }
       ctx.lineJoin = 'round'; ctx.lineWidth = ow * 2; ctx.strokeStyle = ink; ctx.stroke()
       for (const d of bp.list) this.drawFace(d.f, d.P, d.n, d.v, part, tn)
+      if (this.spec.em.part === bp.i && !this.spec.em.late) this.drawEmblem(part, tf, tn, proj, t)
     }
+    if (this.spec.em.late) this.drawEmblem(this.parts[this.spec.em.part], tf, tn, proj, t)
     ctx.globalAlpha = 1
 
     // the light inside: a glow pouring out of the open box, and a soft column rising from it
@@ -499,6 +520,20 @@ export class Stage {
       if (g) ctx.drawImage(g, mouth[0] - R, mouth[1] - R, R * 2, R * 2)
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
+  }
+
+  /** The character emblem, mapped onto its surface (affine) or facing the camera; it bobs while idle and pops at a knock. */
+  private drawEmblem(part: Part, tf: (p: V, q: Part) => V, tn: (n: V, q: Part) => V, proj: (v: V) => Pt2, t: number) {
+    const E = this.spec.em, ctx = this.ctx, a = tf(E.at, part), A = proj(a)
+    let al = part.alpha
+    if (!E.bill) { const c = dot(norm(tn(E.n, part)), norm([a[0], a[1], a[2] + 4.2])); if (c > -0.12) return; al *= Math.min(1, (-c - 0.12) * 6) }
+    const X = proj(E.bill ? add(a, [E.ex[0], 0, 0]) : tf(add(E.at, E.ex), part)), Y = E.bill ? [A[0], A[1] + X[0] - A[0]] : proj(tf(add(E.at, E.ey), part))
+    const ph = t % 2.6, hop = this.st.mode === 'idle' && ph < 0.3 ? Math.sin((ph / 0.3) * Math.PI) * 0.09 : 0, k = 1 + hop + this.rattle * 0.14
+    ctx.save(); ctx.globalAlpha = al
+    ctx.transform((X[0] - A[0]) / 50, (X[1] - A[1]) / 50, (Y[0] - A[0]) / 50, (Y[1] - A[1]) / 50, A[0], A[1])
+    ctx.translate(0, -hop * 40); ctx.scale(k, k)
+    this.em(ctx, this.mood)
+    ctx.restore()
   }
 
   /** One face: lit fill with falloff (or smooth shading across round parts), the material texture, gloss and a decal. */
@@ -547,12 +582,18 @@ export class Stage {
       f.dec?.(ctx)
       ctx.restore()
     }
-    // a glossy streak across big shiny faces that face the light
-    if (area > 900 && (f.mat === 'paint' || f.mat === 'metal' || f.mat === 'satin') && dot(n, KEY) > 0.25) {
+    // a glossy streak across big shiny faces that face the light; a soft inner glow along the edges of big faces
+    const gl = area > 900 && (f.mat === 'paint' || f.mat === 'metal' || f.mat === 'satin') && dot(n, KEY) > 0.25
+    const ig = area > 900 && this.quality === 'high' && f.mat !== 'glow' && f.mat !== 'gem'
+    if (gl || ig) {
       ctx.save(); path(); ctx.clip()
-      const g = ctx.createLinearGradient(minx, miny, maxx, maxy), o = 0.25 + 0.1 * Math.sin(this.yaw * 3)
-      g.addColorStop(Math.max(0, o - 0.12), 'rgba(255,255,255,0)'); g.addColorStop(o, `rgba(255,255,255,${f.mat === 'metal' ? 0.32 : 0.2})`); g.addColorStop(o + 0.08, 'rgba(255,255,255,0)')
-      ctx.fillStyle = g; ctx.fillRect(minx, miny, maxx - minx, maxy - miny); ctx.restore()
+      if (gl) {
+        const g = ctx.createLinearGradient(minx, miny, maxx, maxy), o = 0.25 + 0.1 * Math.sin(this.yaw * 3)
+        g.addColorStop(Math.max(0, o - 0.12), 'rgba(255,255,255,0)'); g.addColorStop(o, `rgba(255,255,255,${f.mat === 'metal' ? 0.32 : 0.2})`); g.addColorStop(o + 0.08, 'rgba(255,255,255,0)')
+        ctx.fillStyle = g; ctx.fillRect(minx, miny, maxx - minx, maxy - miny)
+      }
+      if (ig) { ctx.strokeStyle = css(lite(this.shade(f, n, v), 0.55), 0.3); ctx.lineWidth = this.ow * 1.8; ctx.stroke() }
+      ctx.restore()
     }
   }
 
