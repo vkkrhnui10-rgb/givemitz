@@ -89,7 +89,7 @@
 .gn-mine li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
 .gn-mine small { display: block; color: var(--muted); }
 @media (min-width: 760px) {
-  .gn-msgs--pack { grid-template-columns: repeat(2, 1fr); }
+  .gn-msgs--pack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .gn-sec__edit { animation: gn-in .25s ease-out both; }

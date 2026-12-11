@@ -33,7 +33,7 @@
 .pa__frac { font-weight: var(--fw-head); font-size: 14px; color: var(--text-2); }
 .pa__mini { display: block; height: 6px; margin-top: 4px; border-radius: var(--r-pill); background: var(--line-2); overflow: hidden; }
 .pa__mini i { display: block; height: 100%; border-radius: inherit; background: var(--spark); transform-origin: right; transition: transform .6s var(--ease-out); }
-.pa__acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pa__acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pa__row { display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 14.5px; color: var(--text-2); }
 .pa__code { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pa__code span { padding: 8px 12px; border-radius: var(--r-sm); background: var(--paper); border: 1.5px dashed var(--line-dash); font-size: 16px; letter-spacing: .06em; color: var(--ink); word-break: break-all; }
