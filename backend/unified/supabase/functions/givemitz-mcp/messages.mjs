@@ -21,7 +21,8 @@ const copy={
  'final-results':{title:['סיכום הקמפיין','מסיימים עם תודה'],intro:['אלה ההישגים המאושרים שנרשמו עד כה בקמפיין.','הנה התוצאות המאושרות לסיום הפעילות.'],close:['תודה לכל מי שלקח חלק.','ניקח איתנו את רוח העשייה הלאה.']}
 };
 const youthTitles={teaser:['משהו גדול בדרך!','מתכוננים למבצע!'],launch:['זה קורה עכשיו!','יאללה, יוצאים לדרך!'],encourage:['יאללה, ממשיכים בכל הכוח!','ביחד ממשיכים קדימה!'],'daily-summary':['איזה יום היה לנו!','סיכום הפעילות שלנו!'],achievement:['כל הכבוד על העשייה!','ביחד ממשיכים קדימה!'],countdown:['הזמן רץ!','הכל עוד פתוח!'],goal:['ביחד מתקדמים ליעד!','קדימה אל המטרה!'],participants:['כל הכבוד למצטרפים!','ביחד זה עובד!'],thanks:['כל הכבוד לכל מי שלקח חלק!','תודה ענקית!'],'final-results':['איזו עשייה!','סיימנו — תודה לכולם!']};
-const safeText=(s,max=100)=>String(s??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069*_~`<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
+const unsafeChar=c=>{const n=c.charCodeAt(0);return n<0x20||n===0x7f||(n>=0x202a&&n<=0x202e)||(n>=0x2066&&n<=0x2069)||'*_~`<>'.includes(c);};
+const safeText=(s,max=100)=>Array.from(String(s??''),c=>unsafeChar(c)?' ':c).join('').replace(/\s+/g,' ').trim().slice(0,max);
 const finite=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
 const fmt=n=>n.toLocaleString('he-IL',{maximumFractionDigits:6});
 export function phase(d,now=Date.now()){
