@@ -9,7 +9,8 @@ import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
-import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, RewardShop, useNow } from '../../components/campaign/modules'
+import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, useNow } from '../../components/campaign/modules'
+import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
 import { flashState, modulesOf, todaysChallenge } from '../../domain/modules'
@@ -489,7 +490,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const reportable = tasks.filter((t) => flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
   const mods = modulesFor(c)
   const answered = (t: Task) => (t.quiz && me.active && mods ? mods.quizAnswered(c.id, me.active.id, t.id) : null)
-  const shopOn = !c.demo && modulesOf(c)?.rewardShop === true
+  const shopOn = shopOffered(c, modulesOf(c)?.rewardShop) // ws-shop: live = the server's switch; demo = the labelled demo store
   const group = (id?: string) => c.groups.find((g) => g.id === id)
   const showGroups = c.groups.length > 0 && (c.competition === 'group' || c.competition === 'both')
   const showPeople = c.competition === 'personal' || c.competition === 'both'
@@ -605,7 +606,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           </section>
 
           {prizes.length > 0 && <Prizes prizes={prizes} />}
-          {shopOn && <RewardShop c={c} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
+          {shopOn && <ShopEntry c={c} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
 
           <section className="cp__card" aria-labelledby="cp-feed">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>

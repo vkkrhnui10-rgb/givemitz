@@ -50,8 +50,10 @@ export function publicModuleFields(c: unknown): { modules?: CampaignModules } {
   return Object.keys(m).length ? { modules: m } : {}
 }
 
-const ownerItem = (i: any): OwnerShopItem => ({ id: i.id, name: i.name, description: i.description, points: i.points, stock: i.stock, available: i.available, active: i.active, version: i.version, perProfileLimit: i.per_profile_limit ?? null, ...(i.image_url ? { imageUrl: i.image_url } : {}) })
-const ownerCatalogView = (x: any): OwnerShopCatalog => ({ enabled: x.enabled, version: x.version, items: x.items.map(ownerItem) })
+// ws-shop: image reference (R31) and category (R65) pass through when the (validated) server answer has them.
+const shopExtras = (i: any) => ({ ...(i.image_url ? { imageUrl: i.image_url } : {}), ...(Object.hasOwn(i, 'category') ? { category: i.category } : {}) })
+const ownerItem = (i: any): OwnerShopItem => ({ id: i.id, name: i.name, description: i.description, points: i.points, stock: i.stock, available: i.available, active: i.active, version: i.version, perProfileLimit: i.per_profile_limit ?? null, ...shopExtras(i), ...(Object.hasOwn(i, 'image_request_id') ? { imageRequestId: i.image_request_id } : {}) })
+const ownerCatalogView = (x: any): OwnerShopCatalog => ({ enabled: x.enabled, version: x.version, items: x.items.map(ownerItem), ...(x.categories === true ? { categories: true } : {}) })
 
 export interface LiveModulesDeps {
   /** owner call through the live adapter's scoped runtime (adds campaign_id) with its error mapping. */
@@ -68,6 +70,8 @@ export interface LiveModulesDeps {
   findProfile(campaignId: string, profileId: string): { runId: string; profileId: string; deviceToken: string } | null
   /** device storage for request ids and settled quiz outcomes (localStorage) */
   local: Storage
+  /** ws-shop: public prize-picture upload (campaign-media). Absent unless this build accepted public media. */
+  uploadImage?(campaignId: string, file: File): Promise<{ requestId: string; url: string }>
 }
 
 const codeOf = (data: any) => (typeof data?.code === 'string' ? data.code : '')
@@ -175,10 +179,11 @@ export function createLiveModules(d: LiveModulesDeps): ModulesApi & OwnerShopApi
       const shop = createRewardShopParticipant({ enabled: true, campaignId: cid, runId: p.runId, profileId: p.profileId, deviceToken: p.deviceToken, transport: d.transport })
       let v: any
       try { v = await shop.view() } catch (e) { throw shopError(e) }
+      settleShopRequests(d.local, cid, pid, v.orders.map((o: any) => o.request_id))
       return {
-        enabled: v.enabled, canBuy: v.can_buy, wallet: { earned: v.wallet.earned, spent: v.wallet.spent, available: v.wallet.available },
-        items: v.items.filter((i: any) => i.active).map((i: any) => ({ id: i.id, name: i.name, description: i.description, points: i.points, available: i.available, version: i.version, ...(i.image_url ? { imageUrl: i.image_url } : {}) })),
-        orders: v.orders.map((o: any) => ({ id: o.order_id, itemName: o.item_name, points: o.points, state: o.state, at: o.created_at })),
+        enabled: v.enabled, canBuy: v.can_buy, wallet: { earned: v.wallet.earned, spent: v.wallet.spent, available: v.wallet.available, deficit: v.wallet.deficit },
+        items: v.items.filter((i: any) => i.active).map((i: any) => ({ id: i.id, name: i.name, description: i.description, points: i.points, available: i.available, version: i.version, stock: i.stock, perProfileLimit: i.per_profile_limit ?? null, ...shopExtras(i) })),
+        orders: v.orders.map((o: any) => ({ id: o.order_id, itemId: o.item_id, itemName: o.item_name, points: o.points, state: o.state, at: o.created_at })),
       } satisfies ShopView
     },
     async shopBuy(cid, pid, item) {
@@ -191,7 +196,7 @@ export function createLiveModules(d: LiveModulesDeps): ModulesApi & OwnerShopApi
       let r: any
       try { r = await shop.buy({ itemId: item.id, version: item.version, requestId, confirmed: true }) } catch (e) { throw shopError(e, true) }
       d.local.removeItem(k)
-      return { orderId: r.order_id, points: r.points, replayed: r.replayed, wallet: { earned: r.wallet.earned, spent: r.wallet.spent, available: r.wallet.available } }
+      return { orderId: r.order_id, points: r.points, replayed: r.replayed, wallet: { earned: r.wallet.earned, spent: r.wallet.spent, available: r.wallet.available, deficit: r.wallet.deficit } }
     },
     async shopCatalog(cid) {
       needId(cid)
@@ -205,22 +210,35 @@ export function createLiveModules(d: LiveModulesDeps): ModulesApi & OwnerShopApi
       needId(cid, item.id)
       const err = shopItemInputError(item)
       if (err) throw new RejectedError('INVALID_SHOP_ITEM', err)
-      return ownerShop(true, async () => (await shopOwner(cid).saveItem({ id: item.id, name: item.name.trim(), description: item.description, points: item.points, stock: item.stock, active: item.active, version: item.version, per_profile_limit: item.perProfileLimit, confirmed: true })).items.map(ownerItem))
+      // ws-shop: category / image only when given (undefined keeps what the server stores; null clears).
+      const extra = { ...(item.category !== undefined ? { category: item.category } : {}), ...(item.imageRequestId !== undefined ? { image_request_id: item.imageRequestId } : {}) }
+      return ownerShop(true, async () => (await shopOwner(cid).saveItem({ id: item.id, name: item.name.trim(), description: item.description, points: item.points, stock: item.stock, active: item.active, version: item.version, per_profile_limit: item.perProfileLimit, ...extra, confirmed: true })).items.map(ownerItem))
     },
     async shopOrders(cid, afterId = null) {
       needId(cid)
       if (afterId) needId(afterId)
       return ownerShop(false, async () => {
         const r = await shopOwner(cid).orders({ afterId: afterId ?? null, limit: 50 })
-        return { orders: r.orders.map((o: any) => ({ id: o.id, alias: o.alias, itemName: o.item_name, points: o.points, state: o.state, at: o.created_at })), nextCursor: r.next_cursor }
+        return { orders: r.orders.map((o: any) => ({ id: o.id, alias: o.alias, itemName: o.item_name, points: o.points, state: o.state, at: o.created_at, itemId: o.item_id })), nextCursor: r.next_cursor }
       })
     },
     async shopResolve(cid, orderId, state) {
       needId(cid, orderId)
       return ownerShop(true, async () => { const r = await shopOwner(cid).resolve({ orderId, state, confirmed: true }); return { orderId: r.order_id, state: r.state } })
     },
+    // ws-shop: only where the build accepted public media (the deps carry the uploader); otherwise the owner form shows no upload.
+    ...(d.uploadImage ? { shopUploadImage: (cid: string, file: File) => { needId(cid); return d.uploadImage!(cid, file) } } : {}),
   }
   return api
+}
+
+/** ws-shop: a buy whose answer was lost keeps its request id on this device (a retry is the same request). Once the
+ * server's own order list shows that id, the stored key is settled and removed. */
+function settleShopRequests(local: Storage, cid: string, pid: string, seen: string[]) {
+  try {
+    const prefix = `gm:live:shop:v1:${cid}:${pid}:`.toLowerCase(), done = new Set(seen.map((x) => x.toLowerCase()))
+    for (let n = local.length - 1; n >= 0; n--) { const k = local.key(n); if (k?.startsWith(prefix) && done.has((local.getItem(k) ?? '').toLowerCase())) local.removeItem(k) }
+  } catch { /* storage unavailable: nothing to settle */ }
 }
 
 /** Owner shop errors: env gate off (409 DISABLED) or R30 missing = "not connected"; a bad server shape = uncertain. */

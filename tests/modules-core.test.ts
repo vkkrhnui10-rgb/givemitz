@@ -162,7 +162,7 @@ describe('live ModulesApi (fake campaign-api)', () => {
     const bodies: any[] = []
     const { m } = fakeDeps({ transport: vi.fn(async (b: any) => { bodies.push(b); if (b.action === 'participant-shop-view') return { status: 200, data: view }; return { status: 503, data: {} } }) })
     const v = await m.shopView!(CID, PID)
-    expect(v.wallet).toEqual({ earned: 50, spent: 10, available: 40 })
+    expect(v.wallet).toEqual({ earned: 50, spent: 10, available: 40, deficit: 0 })
     expect(v.items[0]).toMatchObject({ id: T2, name: 'כובע', points: 30, available: 3, version: 2 })
     await expect(m.shopBuy!(CID, PID, { id: T2, version: 2 })).rejects.toBeInstanceOf(UncertainError)
     await expect(m.shopBuy!(CID, PID, { id: T2, version: 2 })).rejects.toBeInstanceOf(UncertainError)

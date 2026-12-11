@@ -29,24 +29,7 @@
 .md-quiz__res.is-no { background: var(--paper); color: var(--text); }
 .md-quiz__res.is-no svg { background: var(--line); color: var(--text); }
 
-.md-shop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 20px; border-radius: calc(var(--tpl-r, 14px) + 4px); background: var(--sf, var(--white)); color: var(--tx, var(--text)); border: 1.5px solid var(--card-bd, var(--line)); box-shadow: var(--card-sh, none); }
-.md-shop > div { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
-.md-shop h2 { font-size: 19px; font-weight: var(--fw-head); }
-.md-shop p { font-size: 14px; color: var(--tx2, var(--text-2)); }
-.md-shop__ico { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--coral-soft); color: var(--coral-ink); }
-.md-shop__ico svg { width: 24px; height: 24px; }
-.md-shop__wallet { font-size: 16px; }
-.md-shop__list { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
-.md-shop__list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); }
-.md-shop__list img { flex: none; border-radius: var(--r-sm); object-fit: cover; }
-.md-shop__list span { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
-.md-shop__list small { font-size: 13px; color: var(--text-2); }
-.md-shop__orders { font-size: 13px; }
 
-@media (max-width: 640px) {
-  .md-shop { padding: 16px; }
-  .md-shop .ui-btn { width: 100%; }
-}
 
 /* D6 photo proof sheet (shown only when the deployment accepted private proof) */
 .md-proof-sheet__note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }

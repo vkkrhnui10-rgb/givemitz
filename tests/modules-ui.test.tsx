@@ -68,7 +68,7 @@ describe('public page: capability gates (live)', () => {
     expect(document.querySelector('.md-daily')).toBeNull()
     expect(document.querySelector('.md-flash')).toBeNull()
     expect(text()).not.toContain('דורש תמונה')
-    expect(document.querySelector('.md-shop')).toBeNull()
+    expect(document.querySelector('.shop-entry')).toBeNull()
   })
   it("daily challenge from the snapshot: today's task shown with x2 (never a guessed rotation)", async () => {
     const c = withModules(liveCamp([task({ title: 'רגילה' }), task({ id: T2, title: 'אתגר מיוחד', special: true, points: 15 })]), { dailyChallenge: { multiplier: 2, days: [{ missionId: T2, startsAt: new Date(Date.now() - 3600_000).toISOString(), endsAt: new Date(Date.now() + 3600_000).toISOString() }] } })
@@ -98,11 +98,12 @@ describe('public page: capability gates (live)', () => {
     expect(byTitle('בזק בקרוב').textContent).toContain('נפתחת')
     expect(byTitle('בזק בקרוב').querySelector<HTMLButtonElement>('.cp__do')!.disabled).toBe(true)
   })
-  it('reward shop entry only when the snapshot says it is on; no buy button until the API is wired', async () => {
+  it('reward shop entry only when the snapshot says it is on AND the API is wired (no control without the server)', async () => {
     await page(withModules(liveCamp([task({})]), { rewardShop: false }))
-    expect(document.querySelector('.md-shop')).toBeNull()
+    expect(document.querySelector('.shop-entry')).toBeNull()
     await page(withModules(liveCamp([task({})]), { rewardShop: true }))
-    expect(document.querySelector('.md-shop')?.textContent).toContain('בקרוב')
+    expect(document.querySelector('.shop-entry')).toBeNull()
+    expect(text()).not.toContain('בקרוב')
     const { api } = await import('../src/api')
     ;(api as any).modules = { mode: 'live', quizAnswered: () => null, shopView: vi.fn(), shopBuy: vi.fn() }
     await page(withModules(liveCamp([task({})]), { rewardShop: true }))
