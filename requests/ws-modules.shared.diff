@@ -1,0 +1,150 @@
+diff --git a/src/api/contracts.ts b/src/api/contracts.ts
+index 3ff33af..a4f14cb 100644
+--- a/src/api/contracts.ts
++++ b/src/api/contracts.ts
+@@ -4,6 +4,7 @@
+  * no screen imports storage, fetch or Supabase directly.
+  */
+ import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
++import type { ModulesApi } from './modules'
+ import type { FlyerDoc, FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions } from '../domain/studio'
+ 
+ export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
+@@ -131,6 +132,8 @@ export interface GiveMitzApi {
+   }
+   /** Flyer / WhatsApp message studio (studio-editor + campaign-workspace studio actions). Facts always come fresh from the server. */
+   studio: StudioApi
++  /** R54 game modules (live). Demo campaigns use src/api/demoModules.ts through modulesFor(); absent = not connected. */
++  modules?: ModulesApi
+   billing: {
+     /** Hosted checkout. Never collects card data in this UI. */
+     checkout(campaignId: string, plan: PlanId, opts?: CheckoutOptions): Promise<CheckoutResult>
+diff --git a/src/api/index.ts b/src/api/index.ts
+index b6485d9..e1123bf 100644
+--- a/src/api/index.ts
++++ b/src/api/index.ts
+@@ -7,6 +7,7 @@
+ import { LIVE, type LiveConfig } from '../config/live'
+ import { demoAdapter } from './demoAdapter'
+ import type { GiveMitzApi } from './contracts'
++import { routedModules } from './routedModules'
+ 
+ const DEMO_ID = 'demo'
+ type Live = GiveMitzApi
+@@ -100,6 +101,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
+       remove: async (cid, id, v) => (await pick(cid)).studio.remove(cid, id, v),
+       brand: async (cid) => (await pick(cid)).studio.brand(cid),
+     },
++    modules: routedModules(ready),
+     billing: {
+       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),
+       quote: async (cid) => (await pick(cid)).billing.quote(cid),
+diff --git a/src/api/live/liveAdapter.ts b/src/api/live/liveAdapter.ts
+index 84cf15b..150c08a 100644
+--- a/src/api/live/liveAdapter.ts
++++ b/src/api/live/liveAdapter.ts
+@@ -20,6 +20,7 @@ import { campaignFromAdmin, canonical, doubleHourFrom, draftFromInput, featureMo
+ import type { LiveSession, VerifiedSession } from './session'
+ import { createLiveStudio } from './studio'
+ import { createLiveBilling } from './billing'
++import { createLiveModules } from './modules'
+ 
+ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+ const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
+@@ -106,6 +107,15 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi
+     ownerPrices: async (id) => (await scopeFor(id)).api.ownerPrices(),
+   })
+   const needUuid = (id: string) => { if (!UUID.test(id)) throw new RejectedError('INVALID_ID') }
++  // R54 modules: owner writes go through the same scoped runtime and error mapping; participant calls use the report transport.
++  const modules = createLiveModules({
++    owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)),
++    missionVersion: async (id, missionId) => { if (!ownerCache.has(id)) await loadOwner(id); return ownerCache.get(id)?.missionVersions.get(missionId) },
++    invalidate: (id) => { ownerCache.delete(id) },
++    transport: (body) => transport(body),
++    findProfile: (id, pid) => creds.findProfile(id, pid, local),
++    local,
++  })
+ 
+   // One owner load per campaign at a time: parallel callers (dashboard + queue mapping) share it instead of re-reading.
+   const ownerLoading = new Map<string, Promise<Campaign>>()
+@@ -173,6 +183,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi
+   const api: GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } = {
+     mode: 'live',
+     signUpFirst: true,
++    modules,
+     capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
+     notifySession(s) {
+       const key = s ? `${s.userId}:${s.sessionId}` : null
+diff --git a/src/api/live/mappers.ts b/src/api/live/mappers.ts
+index 6fee8fb..5b0beff 100644
+--- a/src/api/live/mappers.ts
++++ b/src/api/live/mappers.ts
+@@ -6,6 +6,7 @@ import { normalizeLevels, type Level } from '../../domain/app'
+ import type { Campaign, CampaignState, Competition, FeatureId, FeatureState, Group, OrgKind, PlanId, Snapshot, Task, TaskKind, TemplateId, Color } from '../../domain/app'
+ import { TEMPLATES } from '../../domain/app'
+ import type { CampaignInput } from '../contracts'
++import { adminModuleFields, publicModuleFields } from './modules'
+ 
+ type J = Record<string, unknown>
+ const str = (v: unknown) => (typeof v === 'string' ? v : '')
+@@ -113,6 +114,7 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
+     serverVersion: typeof rec.version === 'number' ? rec.version : undefined,
+     runId: str(e.run_id) || str(rec.run_id) || undefined,
+     source: 'owner',
++    ...adminModuleFields(rec),
+   }
+ }
+ 
+@@ -195,6 +197,7 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot;
+     coverUrl: str(c.cover_url) || undefined, logoUrl: str(c.logo_url) || undefined,
+     createdAt: start, demo: false, source: 'public',
+     ...storyFields(d.story),
++    ...publicModuleFields(c),
+   }
+   const snapshot: Snapshot = {
+     campaignId: campaign.id,
+diff --git a/src/domain/app.ts b/src/domain/app.ts
+index f6fc28a..9707c05 100644
+--- a/src/domain/app.ts
++++ b/src/domain/app.ts
+@@ -1,3 +1,4 @@
++import type { CampaignModules } from './modules'
+ /**
+  * App data model (wizard, public campaign page, participant, dashboard).
+  * Shapes are server-shaped: anything authoritative (approved points, entitlement,
+@@ -94,6 +95,8 @@ export interface Campaign {
+   runId?: string
+   /** live only: the projection this object came from. 'public' never carries private fields. */
+   source?: 'owner' | 'public'
++  /** R54 modules (capabilities, daily challenge, reward shop). Absent = the server reports none: controls stay hidden / "בקרוב". */
++  modules?: CampaignModules
+ }
+ 
+ export interface Profile { id: string; name: string; groupId?: string; color: Color; restoreCode: string }
+diff --git a/src/lib/errors.ts b/src/lib/errors.ts
+index 41ab745..0803c1b 100644
+--- a/src/lib/errors.ts
++++ b/src/lib/errors.ts
+@@ -42,6 +42,14 @@ const REJECTED: Record<string, string> = {
+   STUDIO_NOT_FOUND: 'העיצוב לא נמצא. אולי הוא נמחק בחלון אחר.',
+   STUDIO_DEMO_STORAGE_FULL: 'אין מקום בדפדפן לשמור עוד עיצובים בהדגמה. מחקו עיצוב ישן ונסו שוב.',
+   REQUEST_TOO_LARGE: 'העיצוב כבד מדי לשמירה. נסו תמונת רקע או לוגו קטנים יותר.',
++  // R54 modules (same texts as moduleErrorText in src/components/campaign/modules.tsx)
++  INVALID_FLASH_WINDOW: 'חלון הזמן לא תקין: הסיום צריך להיות בעתיד, אחרי ההתחלה, ועד 7 ימים.',
++  INVALID_QUIZ: 'החידון לא תקין: 2 עד 6 תשובות שונות, עד 80 תווים, ותשובה נכונה אחת מסומנת.',
++  VERSION_CONFLICT: 'המשימה השתנתה בינתיים (אולי בחלון אחר). רעננו את הדף ונסו שוב.',
++  CONFLICT: 'כבר ענו על החידון הזה, ולכן אי אפשר לשנות אותו.',
++  QUIZ_LOCKED: 'כבר ענו על החידון הזה, ולכן אי אפשר לשנות אותו.',
++  INVALID_INPUT: 'הפרטים לא תקינים. בדקו ונסו שוב.',
++  RATE_LIMITED: 'יותר מדי בקשות ברגע. חכו רגע ונסו שוב.',
+ }
+ const UNAVAILABLE: Record<string, string> = {
+   CHECKOUT_NOT_ACCEPTED: 'התשלום המקוון עוד לא פתוח. אפשר להתחיל במסלול החינמי, או לפנות אלינו לשדרוג.',
+@@ -61,6 +69,7 @@ const UNAVAILABLE: Record<string, string> = {
+   STUDIO_NEWER_FORMAT: 'העיצוב הזה נשמר בעורך הישן בפורמט חדש יותר, ואי אפשר לפתוח אותו כאן.',
+   STUDIO_INVALID_ANSWER: 'קיבלנו מהשרת תשובה לא צפויה, ולכן לא הצגנו אותה. נסו שוב בעוד רגע.',
+   STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',
++  MODULE_NOT_CONNECTED: 'האפשרות הזאת עוד לא פתוחה בשרת הזה.',
+ }
+ 
+ /** A report's reason: a stable server code becomes its Hebrew text; free text (an organiser's note) is kept. */
