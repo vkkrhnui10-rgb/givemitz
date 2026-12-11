@@ -63,10 +63,10 @@ function Purchases() {
     <div className="pur">
       <AppBar center={demo ? <DemoBadge /> : undefined}><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="container pur__main ui-stack">
-        <header className="pur__head">
+        <header className="ui-page-head pur__head"><div className="ui-page-head__t">
           <h1>רכישות ושירות</h1>
-          <p className="ui-muted">כל רכישה היא לקמפיין אחד ולתקופה אחת, בלי חידוש אוטומטי. המצב כאן מגיע מהשרת אחרי אישור חברת הסליקה.</p>
-        </header>
+          <p className="ui-page-head__sub">כל רכישה היא לקמפיין אחד ולתקופה אחת, בלי חידוש אוטומטי. המצב כאן מגיע מהשרת אחרי אישור חברת הסליקה.</p>
+        </div></header>
         {demo && <Banner tone="demo">זה עמוד הדגמה: הרכישות כאן נשמרות רק בדפדפן הזה, ושום דבר לא חויב.</Banner>}
 
         {orgs.data && orgs.data.length > 0 && (

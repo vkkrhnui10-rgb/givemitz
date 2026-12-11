@@ -2,7 +2,6 @@
 .mcp { display: grid; gap: 12px; margin: 0 0 16px; }
 .mcp__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .mcp__top .ui-card__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.mcp__top .ui-card__title > svg { margin: 0; }
 .mcp__top .ui-card__title:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 3px; border-radius: var(--r-xs); }
 .mcp__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .mcp__card { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-md); background: var(--paper); border: 1px solid var(--line-2); border-inline-start: 4px solid var(--sky); min-width: 0; }

@@ -113,7 +113,7 @@ export function ShopBody({ c, profileId, preview, onChanged }: ShopProps) {
               <div role="tabpanel" aria-label="פרסים">
                 {cats.length > 1 && (
                   <div className="shop__cats" role="group" aria-label="סינון לפי קטגוריה">
-                    {(['all', ...cats] as const).map((k) => <button key={k} type="button" aria-pressed={cat === k} onClick={() => setCat(k)}>{k === 'all' ? 'הכול' : CATEGORY_LABEL[k]}</button>)}
+                    {(['all', ...cats] as const).map((k) => <button key={k} type="button" className="ui-chip" aria-pressed={cat === k} onClick={() => setCat(k)}>{k === 'all' ? 'הכול' : CATEGORY_LABEL[k]}</button>)}
                   </div>
                 )}
                 {!items.length ? <Empty icon={<Gift />} title="עוד אין פרסים בחנות">{view.enabled ? 'המארגנים עוד לא הוסיפו פרסים. הנקודות שלך נשמרות.' : 'כשהחנות תיפתח, הפרסים יופיעו כאן.'}</Empty> : (
@@ -189,7 +189,7 @@ function Confirm({ c, item, view, busy, err, head, onBack, onBuy }: { c: Campaig
   const stale = !now || now.version !== item.version || itemStatus(view, now).kind !== 'ok'
   return (
     <div className="shop__step">
-      <button type="button" className="shop__back" onClick={onBack}><ArrowRight aria-hidden="true" /> חזרה לחנות</button>
+      <button type="button" className="ui-link shop__back" onClick={onBack}><ArrowRight aria-hidden="true" /> חזרה לחנות</button>
       <div className="shop__confirm">
         <div className="shop__pic shop__pic--lg"><PrizePicture imageUrl={item.imageUrl} category={item.category} /></div>
         <div className="shop__confirm-txt">

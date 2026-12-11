@@ -45,7 +45,7 @@ export function CouponBox({ campaignId, onApplied }: { campaignId: string; onApp
   return (
     <div className="bill__coupon ui-stack">
       {org && <Btn size="sm" variant="soft" busy={busy} onClick={claim}><Building2 /> להחיל את הסכם {org.organizationName || 'הארגון'} ({org.percent}% הנחה)</Btn>}
-      {!open ? <button type="button" className="bill__link" onClick={() => setOpen(true)}><Ticket aria-hidden="true" /> יש לכם קוד הטבה?</button> : (
+      {!open ? <button type="button" className="ui-link bill__link" onClick={() => setOpen(true)}><Ticket aria-hidden="true" /> יש לכם קוד הטבה?</button> : (
         <form className="bill__couponrow" onSubmit={apply}>
           <label htmlFor={id} className="sr-only">קוד הטבה</label>
           <input id={id} className="ui-input ui-input--ltr" dir="ltr" autoComplete="off" autoCapitalize="characters" maxLength={40} placeholder="קוד הטבה" value={code} onChange={(e) => setCode(e.target.value)} />

@@ -64,7 +64,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
               <li key={r.id} className={`op__rec is-${r.tone}`}>
                 <span aria-hidden="true">{r.tone === 'warn' ? <AlertTriangle /> : r.tone === 'good' ? <ThumbsUp /> : <Sparkles />}</span>
                 <div><b>{r.title}</b><p>{r.text}</p></div>
-                {r.action && <button type="button" className="op__link" onClick={() => go(r.action === 'automations' ? 'insights' : r.action === 'tasks' ? 'tasks' : r.action === 'people' ? 'people' : 'overview')}>{r.action === 'automations' ? 'לאוטומציות' : r.action === 'tasks' ? 'למשימות' : r.action === 'people' ? 'למשתתפים' : 'שיתוף'}</button>}
+                {r.action && <button type="button" className="ui-link op__link" onClick={() => go(r.action === 'automations' ? 'insights' : r.action === 'tasks' ? 'tasks' : r.action === 'people' ? 'people' : 'overview')}>{r.action === 'automations' ? 'לאוטומציות' : r.action === 'tasks' ? 'למשימות' : r.action === 'people' ? 'למשתתפים' : 'שיתוף'}</button>}
               </li>
             ))}
           </ul>

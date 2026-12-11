@@ -21,6 +21,7 @@ export function AudiencePage({ slug }: { slug: string }) {
   return (
     <LaunchShell title={a.title} cta={org ? 'דברו איתנו' : 'פתחו קמפיין בחינם'} ctaHref={org ? WA : brand.startHref}>
       <section className={`brhero aud-hero aud-hero--${a.accent}`}>
+        <span className="aud-hero__mark" aria-hidden="true">g</span>{/* ws-brand: the Bingo "g" mark, as on the home page */}
         <div className="container">
           <p className="eyebrow rv">{a.eyebrow}</p>
           <h1 className="h-display brhero__title rv" style={{ ['--i' as string]: 1 }}>{a.h1}<b>{a.h1b}</b></h1>

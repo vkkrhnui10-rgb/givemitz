@@ -115,10 +115,10 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
     <div className="sch">
       <AppBar><Btn size="sm" variant="ghost" href={demo ? link.dashboard(id, 'people') : `#/staff/${id}`}>חזרה</Btn></AppBar>
       <main className="container sch__main" aria-busy={ros.loading}>
-        <header className="sch__head">
-          <div>
+        <header className="ui-page-head sch__head">
+          <div className="ui-page-head__t">
             <h1>מסך המורה {demo && <DemoBadge />}</h1>
-            <p className="sch__sub">{info.data?.name ?? <Skel w={160} />}{r && <> · <span className="num">{new Date(r.day + 'T12:00:00Z').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })}</span></>}</p>
+            <p className="ui-page-head__sub">{info.data?.name ?? <Skel w={160} />}{r && <> · <span className="num">{new Date(r.day + 'T12:00:00Z').toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })}</span></>}</p>
           </div>
           {!online && <span className="sch__off" role="status"><WifiOff aria-hidden="true" /> אין חיבור. הסימונים נשמרים כאן ויישלחו כשיחזור.</span>}
         </header>
