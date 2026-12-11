@@ -4,16 +4,16 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
+import { brandFonts } from './scripts/brand-fonts.ts' // ws-brand
 import { pwa } from './scripts/pwa-plugin.ts' // ws-participant
 import { marketingPages } from './scripts/marketing-pages.ts' // ws-commerce: /for/<slug> landing pages
 import { contentSecurityPolicy, inlineScripts, securityBlock, sha256, supabaseOrigin } from './scripts/security-headers.ts' // ws-infra
 
 /**
- * Fonts: Polin is a TRIAL font and Bingo has no licence, so neither may reach any build output.
- * Only the dev server (`npm run dev`) loads src/styles/fonts.css (Polin trial, if the files are present locally; no Bingo).
- * Every `vite build` — `npm run build`, `build:public`, `build:staging` — swaps it for fonts-public.css (Heebo, OFL).
- * `npm run build:public` additionally turns publicDir off and writes to dist-public.
- * scripts/check-font-licence.mjs verifies the outputs.
+ * Fonts (ws-brand, owner's decision): every build ships the brand font layer src/styles/fonts.css, filled in by
+ * scripts/brand-fonts.ts: Bingo (logo, required) and Polin (text, when its trial files are present locally;
+ * otherwise Heebo with a build warning). `npm run build:public` turns publicDir off and writes to dist-public.
+ * scripts/check-font-licence.mjs verifies every output (Bingo required, only known families allowed).
  */
 const PUBLIC_FONT = process.env.VITE_PUBLIC_FONT === '1'
 
@@ -24,7 +24,7 @@ const publicFont = (): Plugin => ({
       .replace(/\s*<link rel="preload" href="\/fonts\/polin[^>]*>/g, '')
       .replace('href="/favicon.svg"', 'href="./favicon.svg"')
   },
-  // publicDir is off here so no trial font files leak into the public build; the favicon is the one file it needs.
+  // publicDir is off here; the favicon is the one file of public/ it needs.
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'favicon.svg', source: readFileSync(new URL('./public/favicon.svg', import.meta.url)) })
   },
@@ -142,22 +142,21 @@ const securityHeaders = (supabase: string | null): Plugin => ({
   },
 })
 
-export default defineConfig(({ command, mode }) => {
-  const licensedFontsOnly = command === 'build' || PUBLIC_FONT
+export default defineConfig(({ mode }) => {
   // ws-commerce: the approved public origin (https, no path) makes the landing pages indexable; without it they are noindex.
   const env = loadEnv(mode, process.cwd(), 'VITE_') // ws-infra: the Supabase origin of this build goes into connect-src
   const origin = ((o) => { try { const u = new URL(o ?? ''); return u.protocol === 'https:' && u.pathname === '/' && !u.search && !u.hash ? u.origin : null } catch { return null } })(loadEnv(mode, process.cwd(), 'VITE_').VITE_GM_PUBLIC_ORIGIN)
   return {
     base: './',
-    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
+    plugins: [brandFonts(), preferWebp(), react(), routePreload(), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
     publicDir: PUBLIC_FONT ? false : 'public',
     resolve: {
       alias: [
         // Vendored backend integration (R37+), synced by scripts/sync-integration.mjs. Never edited by hand.
         { find: /^gm\//, replacement: fileURLToPath(new URL('./src/vendor/gm/', import.meta.url)) },
-        ...(licensedFontsOnly ? [{ find: /^\.\/styles\/fonts\.css$/, replacement: fileURLToPath(new URL('./src/styles/fonts-public.css', import.meta.url)) }] : []),
       ],
     },
-    build: { outDir: PUBLIC_FONT ? 'dist-public' : 'dist' },
+    // fonts are never inlined as data: URLs (CSP font-src 'self'; the logo face is preloaded by file name)
+    build: { outDir: PUBLIC_FONT ? 'dist-public' : 'dist', assetsInlineLimit: (file: string) => (/\.(woff2?|otf|ttf)$/i.test(file) ? false : undefined) },
   }
 })

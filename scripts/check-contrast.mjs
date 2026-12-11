@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs'
 const FILES = process.argv.slice(2).length ? process.argv.slice(2) : [
   'src/features/boxes/boxes.css', 'src/features/ops/ops.css', 'src/features/participant/participant.css',
   'src/pages/account/purchases.css', 'src/pages/generator/generator.css',
+  // ws-brand: the restyled phase-2 sheets and the shared patterns
+  'src/features/glue/glue.css', 'src/features/mcp/mcp.css', 'src/features/schools/schools.css', 'src/pages/control/admin/admin.css', 'src/pages/launch/audience.css',
 ]
 /** Rules whose background comes from an ancestor (checked by hand, with the ratio on that background). */
 const CONTEXT = {

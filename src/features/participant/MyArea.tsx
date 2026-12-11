@@ -113,8 +113,8 @@ function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standin
           {standing?.place && <div><Trophy aria-hidden="true" /><b className="num">{standing.place.rank}</b><span>המקום שלך מתוך <span className="num">{num(standing.place.of)}</span>{standing.place.tied > 1 ? ' (בתיקו)' : ''}</span></div>}
         </div>
       )}
-      {standing?.place && <p className="pa__note">את המקום שלך רואים רק את/ה.</p>}
-      <section aria-label="הישגים"><h3 className="pa__h"><Award size={17} aria-hidden="true" /> הישגים</h3>
+      {standing?.place && <p className="ui-fine">את המקום שלך רואים רק את/ה.</p>}
+      <section aria-label="הישגים"><h3 className="ui-h3 pa__h"><Award size={17} aria-hidden="true" /> הישגים</h3>
         <ul className="pa__badges">{badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} aria-hidden="true" /><span><b>{b.t}</b><small>{b.ok ? 'הושג!' : b.hint}</small></span>{b.ok && <Check size={16} aria-label="הושג" />}</li>)}</ul>
       </section>
       <ParticipantSlot name="pending-boxes" campaign={c} profileId={me.active!.id} points={me.approved} onMission={onMission} />
@@ -139,11 +139,11 @@ function Tasks({ c, rules, answered, live, onReport }: { c: Campaign; rules: Rec
   }
   return (
     <div className="ui-stack">
-      {g.now.length ? <section><h3 className="pa__h"><ListChecks size={17} aria-hidden="true" /> אפשר עכשיו</h3><ul className="pa__list">{g.now.map((t) => row(t, true))}</ul></section>
+      {g.now.length ? <section><h3 className="ui-h3 pa__h"><ListChecks size={17} aria-hidden="true" /> אפשר עכשיו</h3><ul className="pa__list">{g.now.map((t) => row(t, true))}</ul></section>
         : <Empty icon={<Sparkles />} title="אין משימה פתוחה כרגע">משימות חדשות יופיעו כאן כשייפתחו.</Empty>}
-      {g.locked.length > 0 && <section><h3 className="pa__h"><Lock size={17} aria-hidden="true" /> נפתחות בהמשך</h3><ul className="pa__list is-locked">{g.locked.map((t) => row(t, false))}</ul></section>}
-      {g.soon.length > 0 && <section><h3 className="pa__h">בקרוב</h3><ul className="pa__list">{g.soon.map((t) => row(t, false))}</ul></section>}
-      {g.done.length > 0 && <section><h3 className="pa__h"><Check size={17} aria-hidden="true" /> הושלמו</h3><ul className="pa__list is-done">{g.done.map((t) => row(t, false))}</ul></section>}
+      {g.locked.length > 0 && <section><h3 className="ui-h3 pa__h"><Lock size={17} aria-hidden="true" /> נפתחות בהמשך</h3><ul className="pa__list is-locked">{g.locked.map((t) => row(t, false))}</ul></section>}
+      {g.soon.length > 0 && <section><h3 className="ui-h3 pa__h">בקרוב</h3><ul className="pa__list">{g.soon.map((t) => row(t, false))}</ul></section>}
+      {g.done.length > 0 && <section><h3 className="ui-h3 pa__h"><Check size={17} aria-hidden="true" /> הושלמו</h3><ul className="pa__list is-done">{g.done.map((t) => row(t, false))}</ul></section>}
     </div>
   )
 }
@@ -162,7 +162,7 @@ function HistoryTab({ c, mine, retry }: { c: Campaign; mine: Report[]; retry: ()
           </li>
         ))}
       </ul>
-      <p className="pa__note">רק דיווחים שאושרו נספרים בנקודות ובדירוג.</p>
+      <p className="ui-fine">רק דיווחים שאושרו נספרים בנקודות ובדירוג.</p>
     </div>
   )
 }
@@ -186,21 +186,21 @@ function More({ c, me, onSwitch, onNew, onShare }: { c: Campaign; me: Me; onSwit
         <Btn variant="ghost" onClick={onSwitch}>החלפת משתתף</Btn>
         <Btn variant="ghost" onClick={onNew}>+ אח/ות באותו מכשיר</Btn>
       </div>
-      <section aria-label="קוד שחזור"><h3 className="pa__h"><KeyRound size={17} aria-hidden="true" /> קוד שחזור</h3>
-        <p className="pa__note">בעזרתו ממשיכים מכל מכשיר. הוא סודי: לא שולחים אותו לאחרים.</p>
+      <section aria-label="קוד שחזור"><h3 className="ui-h3 pa__h"><KeyRound size={17} aria-hidden="true" /> קוד שחזור</h3>
+        <p className="ui-fine">בעזרתו ממשיכים מכל מכשיר. הוא סודי: לא שולחים אותו לאחרים.</p>
         {showCode
           ? <div className="pa__code"><span className="num" dir="ltr">{active.restoreCode}</span><Btn size="sm" variant="ghost" onClick={() => { void navigator.clipboard?.writeText(active.restoreCode).then(() => toast('קוד השחזור הועתק'), () => {}) }}><Copy size={15} /> העתקה</Btn></div>
           : <Btn size="sm" variant="ghost" onClick={() => setShowCode(true)}>הצגת הקוד</Btn>}
       </section>
-      <section aria-label="התראות"><h3 className="pa__h">{optIn ? <Bell size={17} aria-hidden="true" /> : <BellOff size={17} aria-hidden="true" />} התראות</h3>
+      <section aria-label="התראות"><h3 className="ui-h3 pa__h">{optIn ? <Bell size={17} aria-hidden="true" /> : <BellOff size={17} aria-hidden="true" />} התראות</h3>
         <div className="pa__row"><span>חלונית קצרה כשהקבוצה שלך או כל הקמפיין משלימים משימה משותפת. רק בתוך האתר, בלי הודעות לטלפון.</span>
           <Toggle checked={optIn} label="התראות בתוך האתר" onChange={(v) => { setOptIn(v); setNotesOptIn(c.id, v) }} /></div>
         {notes.length > 0 && <ul className="pa__list">{notes.slice(0, 8).map((n) => <li key={n.key} className={n.read ? '' : 'is-new'}><span><b>{n.text}</b><small>{ago(n.at)}</small></span></li>)}</ul>}
       </section>
       {state !== 'installed' && state !== 'none' && (
-        <section aria-label="התקנה"><h3 className="pa__h"><Download size={17} aria-hidden="true" /> אפליקציה במסך הבית</h3>
+        <section aria-label="התקנה"><h3 className="ui-h3 pa__h"><Download size={17} aria-hidden="true" /> אפליקציה במסך הבית</h3>
           {state === 'prompt' ? <Btn variant="ghost" onClick={() => { void install() }}>הוספה למסך הבית</Btn>
-            : <p className="pa__note">באייפון: לוחצים על "שיתוף" ואז "הוספה למסך הבית".</p>}
+            : <p className="ui-fine">באייפון: לוחצים על "שיתוף" ואז "הוספה למסך הבית".</p>}
         </section>
       )}
     </div>

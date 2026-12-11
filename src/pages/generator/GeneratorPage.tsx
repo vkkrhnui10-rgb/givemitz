@@ -9,7 +9,7 @@ import { ArrowLeft, BookMarked, Check, Library, LayoutDashboard, MessageSquareTe
 import { api } from '../../api'
 import { generatorApi, NO_CAPS, type GeneratorCaps, type TemplateMeta } from '../../api/generator'
 import { AppBar } from '../../components/app/common'
-import { Badge, Banner, Btn, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Empty, Skel, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import type { Blueprint, GenResult, Question } from '../../features/generator/types'
@@ -104,23 +104,26 @@ export function GeneratorPage() {
     <div className="gn">
       <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="gn__main container">
-        <header className="gn__head">
+        <header className="ui-page-head gn__head">
+          <div className="ui-page-head__t">
+          <span className="ui-page-head__eyebrow"><Sparkles size={14} aria-hidden="true" /> מחולל קמפיינים</span>
           <h1>בונים קמפיין במילים שלכם</h1>
-          <p>כתבו מה אתם רוצים, ונציע קמפיין כמעט מוכן: משימות, ניקוד, קבוצות, דרגות, תקנון, הודעות ופליירים. הכול נערך לפני השמירה, ושום דבר לא נשלח או מופעל בלי שתלחצו.</p>
+          <p className="ui-page-head__sub">כתבו מה אתם רוצים, ונציע קמפיין כמעט מוכן: משימות, ניקוד, קבוצות, דרגות, תקנון, הודעות ופליירים. הכול נערך לפני השמירה, ושום דבר לא נשלח או מופעל בלי שתלחצו.</p>
           <div className="gn__badges"><Badge tone="sky">נבנה מתבניות · בלי עלות</Badge>{api.mode === 'demo' && <Badge tone="demo">מצב הדגמה</Badge>}</div>
+          </div>
         </header>
 
         <div className="gn__tabs" role="group" aria-label="דרכים להתחיל">
           {([['write', 'כתיבה חופשית', Wand2], ['library', 'ספריית קמפיינים', Library], ...(caps.templates ? [['mine', 'התבניות שלי', BookMarked]] : [])] as [Tab, string, typeof Wand2][]).map(([id, label, Icon]) => (
-            <button key={id} type="button" id={`gn-tab-${id}`} aria-pressed={tab === id} className="gn__tab" onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" /> {label}</button>
+            <button key={id} type="button" id={`gn-tab-${id}`} aria-pressed={tab === id} className="ui-chip gn__tab" onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" /> {label}</button>
           ))}
         </div>
 
         {tab === 'write' && (
-          <section id="gn-panel-write" aria-label="כתיבה חופשית" className="gn-card">
+          <section id="gn-panel-write" aria-label="כתיבה חופשית" className="ui-card gn-card">
             <label htmlFor="gn-prompt" className="gn__lbl">מה תרצו לעשות?</label>
             <textarea id="gn-prompt" className="gn__prompt" rows={4} maxLength={600} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={`למשל: ${OWNER_EXAMPLE}`} />
-            <div className="gn__ex" role="group" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="gn-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
+            <div className="ui-chips gn__ex" role="group" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="ui-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
             <div className="gn__go">
               <Btn size="lg" busy={busy === 'gen'} onClick={() => generate()}><Sparkles aria-hidden="true" /> בנו לי קמפיין</Btn>
               {aiOn && <label className="gn-check"><input type="checkbox" checked={provider.id === 'ai'} onChange={(e) => setProvider(e.target.checked ? aiProvider(gen) : rulesProvider)} /> טיוטה מבינה מלאכותית (הופעל על ידי הבעלים, בעלות)</label>}
@@ -132,7 +135,7 @@ export function GeneratorPage() {
           <section id="gn-panel-library" aria-label="ספריית קמפיינים">
             <p className="gn-meta">קמפיינים מוכנים, בלחיצה אחת. הכול נערך אחר כך.</p>
             <ul className="gn-lib">{LIBRARY.map((t) => (
-              <li key={t.id}><button type="button" className="gn-lib__card" onClick={() => { const b = fromLibrary(t.id, today); if (b) openBlueprint(b) }}>
+              <li key={t.id}><button type="button" className="ui-tile gn-lib__card" onClick={() => { const b = fromLibrary(t.id, today); if (b) openBlueprint(b) }}>
                 <span className="gn-lib__e" aria-hidden="true">{t.emoji}</span><b>{t.title}</b><span>{t.tagline}</span><small>מתאים ל: {t.for}</small>
               </button></li>
             ))}</ul>
@@ -142,17 +145,17 @@ export function GeneratorPage() {
         {tab === 'mine' && caps.templates && gen && <MyTemplates onOpen={(bp) => openBlueprint(normalize(bp, today))} />}
 
         {res && !saved && (
-          <section className="gn-result" aria-labelledby="gn-res-h">
+          <section className="ui-card gn-result" aria-labelledby="gn-res-h">
             <h2 id="gn-res-h" tabIndex={-1} ref={resultRef}>הקמפיין המוצע</h2>
             {res.intent.understood.length > 0 && <div className="gn-und" aria-label="מה הבנו"><span>מה הבנו:</span>{res.intent.understood.map((u) => <span key={u} className="gn-tagx">{u}</span>)}</div>}
             {res.questions.length > 0 && (
               <div className="gn-qs" role="group" aria-label="שאלות קצרות">
                 {res.questions.map((q) => (
                   <fieldset key={q.id} className="gn-q"><legend>{q.text}</legend>
-                    <div className="gn-chips">{q.options.map((o) => <button key={o.value} type="button" onClick={() => pickAnswer(q, o.value)}>{o.label}</button>)}</div>
+                    <div className="ui-chips">{q.options.map((o) => <button className="ui-chip" key={o.value} type="button" onClick={() => pickAnswer(q, o.value)}>{o.label}</button>)}</div>
                   </fieldset>
                 ))}
-                <button type="button" className="gn-link" onClick={skipQuestions}>להמשיך עם ההצעה כמו שהיא</button>
+                <button type="button" className="ui-link gn-link" onClick={skipQuestions}>להמשיך עם ההצעה כמו שהיא</button>
               </div>
             )}
             {v && !v.ok && <Banner tone="danger"><b>יש לתקן לפני שמירה:</b> {v.errors.map((e) => e.message).join(' ')}</Banner>}
@@ -161,7 +164,7 @@ export function GeneratorPage() {
             <form className="gn-follow" onSubmit={(e) => { e.preventDefault(); void followUp(follow) }}>
               <label htmlFor="gn-follow">רוצים לשנות משהו? כתבו במילים</label>
               <div className="gn-row"><input id="gn-follow" value={follow} maxLength={200} onChange={(e) => setFollow(e.target.value)} placeholder="למשל: יותר תחרותי, תוסיף שלוש דרגות" /><Btn type="submit" variant="dark">עדכון</Btn></div>
-              <div className="gn-chips" aria-label="שינויים מוכנים">{FOLLOW_UPS.map((f) => <button key={f} type="button" onClick={() => followUp(f)}>{f}</button>)}</div>
+              <div className="ui-chips" aria-label="שינויים מוכנים">{FOLLOW_UPS.map((f) => <button className="ui-chip" key={f} type="button" onClick={() => followUp(f)}>{f}</button>)}</div>
               <div aria-live="polite" className="gn-changes">{lastChanges && (lastChanges.length ? <ul>{lastChanges.map((c, k) => <li key={k}><Check size={15} aria-hidden="true" /> {c}</li>)}</ul> : <p>לא הבנו את הבקשה. נסו במילים אחרות, למשל "תוסיף חידון" או "שבעה ימים".</p>)}</div>
             </form>
 
@@ -176,14 +179,14 @@ export function GeneratorPage() {
                 <Btn size="lg" busy={busy === 'save'} disabled={!v?.ok || authed === null} onClick={save}><Save aria-hidden="true" /> שמירה כטיוטה</Btn>
               )}
               {caps.templates && authed && <Btn variant="ghost" busy={busy === 'tpl'} disabled={!v?.ok} onClick={saveTemplate}><BookMarked aria-hidden="true" /> שמירה כתבנית שלי</Btn>}
-              <button type="button" className="gn-link" onClick={() => { setRes(null); setLocked({}); localStorage.removeItem(KEY) }}><RotateCcw size={15} aria-hidden="true" /> להתחיל מחדש</button>
+              <button type="button" className="ui-link gn-link" onClick={() => { setRes(null); setLocked({}); localStorage.removeItem(KEY) }}><RotateCcw size={15} aria-hidden="true" /> להתחיל מחדש</button>
             </div>
-            <p className="gn-fine">השמירה יוצרת טיוטה בלבד, בדרך הרגילה של פתיחת קמפיין. ההפעלה, התשלום (אם צריך) ושליחת ההודעות נעשים על ידכם בדשבורד.</p>
+            <p className="ui-fine">השמירה יוצרת טיוטה בלבד, בדרך הרגילה של פתיחת קמפיין. ההפעלה, התשלום (אם צריך) ושליחת ההודעות נעשים על ידכם בדשבורד.</p>
           </section>
         )}
 
         {saved && (
-          <section className="gn-result gn-done" aria-labelledby="gn-done-h">
+          <section className="ui-card gn-result gn-done" aria-labelledby="gn-done-h">
             <h2 id="gn-done-h" tabIndex={-1} ref={resultRef}>הטיוטה נשמרה</h2>
             <p>"{saved.campaign.name}" נשמר כטיוטה. זה מה שנכנס:</p>
             <ul className="gn-steps">{saved.steps.map((s) => (
@@ -193,7 +196,7 @@ export function GeneratorPage() {
             <div className="gn-acts">
               <Btn size="lg" variant="dark" href={link.dashboard(saved.campaign.id)}><LayoutDashboard aria-hidden="true" /> לדשבורד: בדיקה והפעלה</Btn>
               <Btn variant="ghost" href={`#/pack/${saved.campaign.id}`}><MessageSquareText aria-hidden="true" /> חבילת הודעות ותעודות</Btn>
-              <button type="button" className="gn-link" onClick={() => { setSaved(null); setRes(null); setPrompt('') }}>קמפיין נוסף <ArrowLeft size={15} aria-hidden="true" /></button>
+              <button type="button" className="ui-link gn-link" onClick={() => { setSaved(null); setRes(null); setPrompt('') }}>קמפיין נוסף <ArrowLeft size={15} aria-hidden="true" /></button>
             </div>
           </section>
         )}
@@ -221,14 +224,14 @@ function MyTemplates({ onOpen }: { onOpen: (bp: unknown) => void }) {
   return (
     <section id="gn-panel-mine" aria-label="התבניות שלי">
       {err ? <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={load}>לנסות שוב</Btn>}>לא הצלחנו לטעון את התבניות.</Banner>
-        : !rows ? <p className="gn-meta" aria-busy="true">טוענים…</p>
-        : !rows.length ? <p className="gn-meta">עוד אין תבניות. שומרים קמפיין כתבנית מהעמוד הזה או משכפול קמפיין קיים.</p>
+        : !rows ? <div className="ui-stack" aria-busy="true" aria-label="טוענים את התבניות"><Skel h={72} /><Skel h={72} /></div>
+        : !rows.length ? <Empty icon={<BookMarked />} title="עוד אין תבניות">שומרים קמפיין כתבנית מהעמוד הזה או משכפול קמפיין קיים.</Empty>
         : <ul className="gn-mine">{rows.map((t) => (
-          <li key={t.id} className="gn-card">
+          <li key={t.id} className="ui-card gn-card">
             <div><b>{t.name}</b><small>{t.tasks} משימות · {t.sourceKind === 'campaign' ? 'מקמפיין' : 'מהמחולל'}</small></div>
             <div className="gn-row">
               <Btn size="sm" variant="dark" onClick={async () => { try { onOpen((await gen.getTemplate(t.id)).blueprint) } catch (e) { toast(errorText(e), 'err') } }}>פתיחה</Btn>
-              <button type="button" className="gn-icon" aria-label={`מחיקת התבנית ${t.name}`} onClick={async () => { if (!window.confirm(`למחוק את התבנית "${t.name}"?`)) return; try { await gen.deleteTemplate(t.id, t.version); load() } catch (e) { toast(errorText(e), 'err') } }}><Trash2 size={16} /></button>
+              <button type="button" className="ui-icon-btn gn-icon" aria-label={`מחיקת התבנית ${t.name}`} onClick={async () => { if (!window.confirm(`למחוק את התבנית "${t.name}"?`)) return; try { await gen.deleteTemplate(t.id, t.version); load() } catch (e) { toast(errorText(e), 'err') } }}><Trash2 size={16} /></button>
             </div>
           </li>
         ))}</ul>}

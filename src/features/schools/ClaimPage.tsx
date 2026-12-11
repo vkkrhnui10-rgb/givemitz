@@ -77,8 +77,10 @@ export function ClaimPage({ slug }: { slug: string }) {
     <div className="sch">
       <AppBar />
       <main className="container sch__main sch-claim" aria-busy={busy}>
-        <h1><GraduationCap aria-hidden="true" /> כניסה לתלמידים</h1>
-        <p className="sch__sub">{camp.name}</p>
+        <header className="ui-page-head"><div className="ui-page-head__t">
+          <h1><GraduationCap aria-hidden="true" /> כניסה לתלמידים</h1>
+          <p className="ui-page-head__sub">{camp.name}</p>
+        </div></header>
         {err && <Banner tone="danger">{err}</Banner>}
         {!sch ? <Banner tone="info">הכניסה עם קוד כיתה עוד לא פתוחה בקמפיין הזה. היכנסו מדף הקמפיין.</Banner> : !list ? (
           <form className="ui-card ui-stack" onSubmit={find}>
@@ -96,7 +98,7 @@ export function ClaimPage({ slug }: { slug: string }) {
             </fieldset>
             {live && pick && <Turnstile onToken={setHuman} nonce={nonce} />}
             <Btn size="lg" block busy={busy} disabled={!pick || (live && !human)} onClick={claim}><LogIn /> זה אני</Btn>
-            <button type="button" className="sch__link" onClick={() => setList(null)}>קוד אחר</button>
+            <button type="button" className="ui-link" onClick={() => setList(null)}>קוד אחר</button>
             <small className="sch__hint">בחרו רק את השם שלכם. אחרי הבחירה השם נעלם מהרשימה.</small>
           </div>
         )}

@@ -42,7 +42,5 @@ button.plan:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px
 .bill__agree a { color: var(--spark-ink); font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 3px; }
 /* ws-commerce: coupon / organisation agreement in the purchase window */
 .bill__coupon { padding-top: 4px; }
-.bill__link { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; justify-self: start; }
-.bill__link svg { width: 18px; height: 18px; }
 .bill__couponrow { display: flex; gap: 8px; max-width: 360px; }
 .bill__couponrow .ui-input { flex: 1; min-width: 0; text-transform: uppercase; }

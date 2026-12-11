@@ -18,7 +18,7 @@ export function ChartCard({ title, sub, summary, table, children, actions }: { t
     <section className="ui-card op__chart">
       <div className="ui-card__head">
         <div><h3 className="ui-card__title">{title}</h3>{sub && <p className="ui-card__sub">{sub}</p>}</div>
-        <span className="op__acts">{actions}{table && <button type="button" className="op__link" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>{asTable ? 'הצגה כגרף' : 'הצגה כטבלה'}</button>}</span>
+        <span className="op__acts">{actions}{table && <button type="button" className="ui-link op__link" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>{asTable ? 'הצגה כגרף' : 'הצגה כטבלה'}</button>}</span>
       </div>
       {asTable && table ? (
         <div className="op__scroll"><table className="ui-table op__table"><thead><tr>{table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={typeof v === 'number' ? 'num' : undefined}>{typeof v === 'number' ? num(v) : v}</td>)}</tr>)}</tbody></table></div>

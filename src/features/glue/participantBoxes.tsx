@@ -64,14 +64,14 @@ export function BoxesTeaser({ data, demo, hidden, onOpen, onBonus }: { data: Par
         <div className="gl-tz__row">
           <span className="gl-tz__ico" aria-hidden="true"><Gift size={20} /></span>
           <span className="gl-tz__t">{data.sealed === 1 ? 'קופסת הפתעה מחכה לך' : <><b className="num">{data.sealed}</b> קופסאות הפתעה מחכות לך</>}{demo && <small> · הדגמה</small>}</span>
-          <button type="button" className="gl-tz__btn" onClick={onOpen}>לפתיחה</button>
+          <button type="button" className="ui-btn ui-btn--sm gl-tz__btn" onClick={onOpen}>לפתיחה</button>
         </div>
       )}
       {data.bonus.map((t) => (
         <div key={t.id} className="gl-tz__row">
           <span className="gl-tz__ico" aria-hidden="true"><KeyRound size={18} /></span>
           <span className="gl-tz__t">משימת בונוס רק לך: <b>{t.title}</b>{t.points ? <small> · <span className="num">{t.points}</span> נק׳</small> : null}</span>
-          {onBonus && <button type="button" className="gl-tz__btn" onClick={() => onBonus(t.id)} aria-label={`דיווח על משימת הבונוס ${t.title}`}>לדיווח</button>}
+          {onBonus && <button type="button" className="ui-btn ui-btn--sm gl-tz__btn" onClick={() => onBonus(t.id)} aria-label={`דיווח על משימת הבונוס ${t.title}`}>לדיווח</button>}
         </div>
       ))}
     </section>

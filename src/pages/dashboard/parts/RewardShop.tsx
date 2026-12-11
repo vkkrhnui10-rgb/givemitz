@@ -183,7 +183,7 @@ export function RewardShopManager() {
                 <>
                   <p className="tm__d">עוד אין פרסים. בוחרים פרס, קובעים כמה נקודות הוא עולה וכמה יחידות יש. אפשר להתחיל מאחת ההצעות:</p>
                   <div className="os__quick" role="group" aria-label="הצעות לפרס ראשון">
-                    {QUICK.map((q) => <button key={q.name} type="button" onClick={() => setEdit({ ...blank(), name: q.name, description: q.description, points: q.points, stock: q.stock, ...(cat.categories ? { category: q.category } : {}) })}>+ {q.name}</button>)}
+                    {QUICK.map((q) => <button key={q.name} type="button" className="ui-chip" onClick={() => setEdit({ ...blank(), name: q.name, description: q.description, points: q.points, stock: q.stock, ...(cat.categories ? { category: q.category } : {}) })}>+ {q.name}</button>)}
                   </div>
                 </>
               ) : (

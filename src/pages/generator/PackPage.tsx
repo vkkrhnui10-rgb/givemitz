@@ -57,11 +57,13 @@ export function PackPage({ id }: { id: string }) {
     <div className="gn gn--pack">
       <AppBar><Btn size="sm" variant="ghost" href={link.dashboard(c.id)}>חזרה לדשבורד</Btn></AppBar>
       <main className="gn__main container">
-        <header className="gn__head">
+        <header className="ui-page-head gn__head">
+          <div className="ui-page-head__t">
           <h1>הודעות ותעודות: {c.name}</h1>
-          <p>מעתיקים, או פותחים את וואטסאפ עם הטקסט מוכן. שום דבר לא נשלח מכאן.</p>
-          {derived && <Badge tone="sun">נבנה מהגדרות הקמפיין (אין תוכנית שמורה)</Badge>}
-          {c.demo && <Badge tone="demo">מצב הדגמה</Badge>}
+          <p className="ui-page-head__sub">מעתיקים, או פותחים את וואטסאפ עם הטקסט מוכן. שום דבר לא נשלח מכאן.</p>
+          <div className="gn__badges">{derived && <Badge tone="sun">נבנה מהגדרות הקמפיין (אין תוכנית שמורה)</Badge>}
+          {c.demo && <Badge tone="demo">מצב הדגמה</Badge>}</div>
+          </div>
         </header>
 
         <section className="gn-result no-print" aria-labelledby="pk-msgs">
@@ -80,12 +82,12 @@ export function PackPage({ id }: { id: string }) {
           </ul>
         </section>
 
-        <section className="gn-result" aria-labelledby="pk-cert">
+        <section className="ui-card gn-result" aria-labelledby="pk-cert">
           <h2 id="pk-cert" className="no-print">תעודות השתתפות</h2>
           <div className="gn-row no-print">
-            <fieldset className="gn-chips" aria-label="תעודות למי">
-              <button type="button" aria-pressed={mode === 'people'} onClick={() => setMode('people')}>לכל משתתף</button>
-              {c.groups.length > 0 && <button type="button" aria-pressed={mode === 'groups'} onClick={() => setMode('groups')}>לכל קבוצה</button>}
+            <fieldset className="ui-chips" aria-label="תעודות למי">
+              <button type="button" className="ui-chip" aria-pressed={mode === 'people'} onClick={() => setMode('people')}>לכל משתתף</button>
+              {c.groups.length > 0 && <button type="button" className="ui-chip" aria-pressed={mode === 'groups'} onClick={() => setMode('groups')}>לכל קבוצה</button>}
             </fieldset>
             <label className="gn-check"><input type="checkbox" checked={showPoints} onChange={(e) => setShowPoints(e.target.checked)} /> להציג נקודות בתעודה</label>
           </div>

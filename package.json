@@ -31,6 +31,7 @@
     "axe-core": "^4.14.1",
     "jsdom": "^31.0.1",
     "oxlint": "^1.90.0",
+    "subset-font": "^2.10.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
     "vitest": "^4.1.12"

@@ -26,22 +26,36 @@ describe('design tokens', () => {
 })
 
 describe('fonts', () => {
-  it('the build font layer has no Polin or Bingo; the dev layer turns on Polin ss01', () => {
-    expect(read('src/styles/fonts-public.css')).not.toMatch(/polin|bingo/i)
-    expect(read('src/styles/fonts.css')).toMatch(/--font-features:\s*"ss01"/)
+  // ws-brand (owner's decision, Dec 2026): every build ships the brand layer, Bingo for the logo, Polin for text when present.
+  it('one brand font layer for every build: Heebo fallback + the @brand-fonts marker filled by scripts/brand-fonts.ts', () => {
+    const raw = readFileSync('src/styles/fonts.css', 'utf8')
+    expect(raw).toContain('/* @brand-fonts */')
+    expect(raw).toMatch(/@import '@fontsource-variable\/heebo\/index\.css'/)
     expect(read('src/styles/base.css')).toMatch(/font-feature-settings:\s*var\(--font-features\)/)
+    expect(() => statSync('src/styles/fonts-public.css')).toThrow()
   })
-  it('every vite build (build, build:public, build:staging) swaps the trial font layer for the licensed one', () => {
-    // (vite.config.ts cannot be imported under jsdom; the built outputs are checked by scripts/check-font-licence.mjs)
+  it('vite.config.ts runs the brand-fonts plugin in every build and never swaps the layer or inlines fonts', () => {
     const v = read('vite.config.ts')
-    expect(v).toMatch(/const licensedFontsOnly = command === 'build' \|\| PUBLIC_FONT/)
-    expect(v).toMatch(/licensedFontsOnly \? \[\{ find: \/\^\\\.\\\/styles\\\/fonts\\\.css\$\/, replacement: [^\n]*fonts-public\.css/)
+    expect(v).toMatch(/plugins: \[brandFonts\(\),/)
+    expect(v).not.toMatch(/fonts-public|licensedFontsOnly/)
+    expect(v).toMatch(/assetsInlineLimit: \(file: string\) => \(\/\\\.\(woff2\?\|otf\|ttf\)\$\/i\.test\(file\) \? false/)
+    const b = read('scripts/brand-fonts.ts')
+    expect(b).toMatch(/Polin files missing: add them to src\/assets\/fonts\/polin\//)
+    expect(b).toMatch(/font-display: swap/)
+    expect(b).toMatch(/rel="preload"[^`]*as="font"/)
   })
-  it('no CSS names the Polin/Bingo families directly outside the dev font layer (use var(--font-logo))', () => {
-    // Files owned by other workers still name Bingo; listed until requests W4-R1 are applied (requests/ws-design.md).
-    const PENDING = new Set(['src/pages/start/start.css'])
-    const hits = css.filter((f) => !f.endsWith('styles/fonts.css') && !PENDING.has(f) && /font-family:[^;]*(polin|bingo)/i.test(read(f)))
+  it('the Polin trial files stay out of git; the generated subsets too', () => {
+    const g = readFileSync('.gitignore', 'utf8')
+    expect(g).toMatch(/^src\/assets\/fonts\/polin\/$/m)
+    expect(g).toMatch(/^src\/assets\/fonts\/\.generated\/$/m)
+  })
+  it('no CSS names a font family directly: the families live in the font layer and are read through tokens', () => {
+    const hits = css.filter((f) => !f.endsWith('styles/fonts.css') && /font-family:[^;]*(polin|bingo|'heebo)/i.test(read(f)))
     expect(hits).toEqual([])
+  })
+  it('the wordmark and the big "g" marks use --font-logo (Bingo), as in the original front', () => {
+    for (const [f, sel] of [['src/components/ui/ui.css', '.logo__word'], ['src/components/app/app.css', '.appbar__logo'], ['src/pages/home/closing.css', '.final__mark'], ['src/pages/home/aud.css', '.aud__mark'], ['src/pages/home/hero.css', '.hero__g'], ['src/pages/home/dashboard.css', '.seal__g'], ['src/pages/start/start.css', '.st__logo']] as const)
+      expect(read(f), `${f} ${sel}`).toMatch(new RegExp(`${sel.replace('.', '\\.')}[^{]*\\{[^}]*font-family: var\\(--font-logo\\)`))
   })
 })
 

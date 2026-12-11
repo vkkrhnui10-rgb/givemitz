@@ -10,7 +10,7 @@ import { api, type Account } from '../../api'
 import { mcpDraftsAccount, type McpConsentDetails } from '../../api/mcpDrafts'
 import { errorText } from '../../lib/errors'
 import { AppBar } from '../../components/app/common'
-import { Btn, Skel, StateScreen } from '../../components/ui/kit'
+import { Btn, Empty, Skel, StateScreen } from '../../components/ui/kit'
 import './mcp.css'
 
 const CAN = ['לקרוא נתונים מצטברים של הקמפיינים שאתם מנהלים, כמו שאתם רואים באפליקציה (בלי שמות משתתפים)', 'להכין טיוטות: קמפיין חדש, אוטומציות, תיבות הפתעה, תקצירי פליירים והודעות וואטסאפ']
@@ -46,28 +46,32 @@ export function ClaudeConnectPage({ authorizationId }: { authorizationId?: strin
       <main className="container mcp-cn">
         {authorizationId ? (!d ? <div aria-busy="true"><Skel h={28} w="60%" /><Skel h={160} /></div> : (
           <section className="mcp-cn__card" aria-labelledby="mcp-cn-h">
-            <h1 id="mcp-cn-h"><ShieldCheck aria-hidden="true" /> לחבר את {d.clientName || 'Claude'} לחשבון שלכם?</h1>
+            <header className="ui-page-head"><div className="ui-page-head__t"><span className="ui-page-head__eyebrow">חיבור Claude</span><h1 id="mcp-cn-h"><ShieldCheck aria-hidden="true" /> לחבר את {d.clientName || 'Claude'} לחשבון שלכם?</h1></div></header>
+            <div className="ui-card ui-stack">
             <p>החשבון: <b dir="ltr">{d.email || acc.email}</b>{d.redirectHost && <> · חוזרים אל <b dir="ltr">{d.redirectHost}</b></>}</p>
-            <h2>מה {d.clientName || 'Claude'} יוכל לעשות</h2>
+            <h2 className="ui-h3">מה {d.clientName || 'Claude'} יוכל לעשות</h2>
             <ul className="mcp-cn__ok">{CAN.map((t) => <li key={t}><Check aria-hidden="true" /> {t}</li>)}</ul>
-            <h2>מה הוא לא יכול לעשות</h2>
+            <h2 className="ui-h3">מה הוא לא יכול לעשות</h2>
             <ul className="mcp-cn__no">{CANNOT.map((t) => <li key={t}><X aria-hidden="true" /> {t}</li>)}</ul>
-            <p className="mcp__fine">כל טיוטה מחכה לכם בדשבורד, ב"טיוטות מ-Claude", ונכנסת לקמפיין רק כשתלחצו עליה. כל פעולה של החיבור נרשמת. אפשר לנתק בכל רגע בכתובת ‎#/connect/claude.</p>
-            {d.scopes.length > 0 && <p className="mcp__fine">הרשאות מבוקשות: <span dir="ltr">{d.scopes.join(' ')}</span></p>}
+            <p className="ui-fine">כל טיוטה מחכה לכם בדשבורד, ב"טיוטות מ-Claude", ונכנסת לקמפיין רק כשתלחצו עליה. כל פעולה של החיבור נרשמת. אפשר לנתק בכל רגע בכתובת ‎#/connect/claude.</p>
+            {d.scopes.length > 0 && <p className="ui-fine">הרשאות מבוקשות: <span dir="ltr">{d.scopes.join(' ')}</span></p>}
             <div className="mcp__acts">
               <Btn variant="primary" onClick={() => void decide('approve')} busy={busy === 'approve'} disabled={!!busy}>אישור החיבור</Btn>
               <Btn variant="ghost" onClick={() => void decide('deny')} busy={busy === 'deny'} disabled={!!busy}>ביטול</Btn>
             </div>
+            </div>
           </section>
         )) : (
           <section className="mcp-cn__card" aria-labelledby="mcp-cn-h">
-            <h1 id="mcp-cn-h"><Bot aria-hidden="true" /> החיבורים שלכם ל-Claude</h1>
-            {!grants ? <Skel h={60} /> : grants.length === 0 ? <p>אין כרגע חיבורים פעילים.</p> : (
+            <header className="ui-page-head"><div className="ui-page-head__t"><span className="ui-page-head__eyebrow">חיבור Claude</span><h1 id="mcp-cn-h"><Bot aria-hidden="true" /> החיבורים שלכם ל-Claude</h1><p className="ui-page-head__sub">Claude מכין טיוטות בלבד. כל טיוטה מחכה לאישור שלכם בדשבורד.</p></div></header>
+            <div className="ui-card">
+            {!grants ? <Skel h={60} /> : grants.length === 0 ? <Empty icon={<Bot />} title="אין כרגע חיבורים פעילים">כשתחברו את Claude לחשבון, החיבור יופיע כאן ותוכלו לנתק אותו בכל רגע.</Empty> : (
               <ul className="mcp-cn__list">{grants.map((g) => (
                 <li key={g.clientId}><span><b>{g.clientName || 'Claude'}</b><small> מחובר מאז {new Date(g.grantedAt).toLocaleDateString('he-IL')}</small></span>
                   <Btn size="sm" variant="ghost" onClick={async () => { try { await consent.revoke(g.clientId); setGrants(grants.filter((x) => x.clientId !== g.clientId)) } catch (e) { setErr(errorText(e)) } }}>ניתוק</Btn></li>
               ))}</ul>
             )}
+            </div>
           </section>
         )}
       </main>
