@@ -4,6 +4,7 @@
  * feature is not offered. Nothing is downloaded until someone asks to remove a background.
  */
 import type { FromWorker, ToWorker } from './worker'
+import { removeFlat, type Holes } from './flat'
 
 const BASE = (import.meta.env.VITE_GM_BG_MODEL as string | undefined)?.trim() || ''
 export const bgAvailable = () => !!BASE && typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined'
@@ -97,20 +98,49 @@ export async function removeBackground(src: string, onProgress: (p: BgProgress) 
   const md = mc.getContext('2d')!.createImageData(SIZE, SIZE)
   for (let i = 0; i < n; i++) { md.data[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, mask[i])) * 255) }
   mc.getContext('2d')!.putImageData(md, 0, 0)
-  let scale = Math.min(1, max / Math.max(img.width, img.height))
-  for (let tries = 0; tries < 6; tries++) {
-    const o = document.createElement('canvas')
-    o.width = Math.max(1, Math.round(img.width * scale)); o.height = Math.max(1, Math.round(img.height * scale))
-    const g = o.getContext('2d')!
-    g.drawImage(img, 0, 0, o.width, o.height)
+  return fit(img.width, img.height, max, bytes, (g, w, h) => {
+    g.drawImage(img, 0, 0, w, h)
     g.globalCompositeOperation = 'destination-in'
     g.imageSmoothingQuality = 'high'
-    g.drawImage(mc, 0, 0, o.width, o.height)
+    g.drawImage(mc, 0, 0, w, h)
+  })
+}
+
+/** Draws at most `max` px on the long side and shrinks until the data URL fits in `bytes`. */
+function fit(iw: number, ih: number, max: number, bytes: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void): string {
+  let scale = Math.min(1, max / Math.max(iw, ih))
+  for (let tries = 0; tries < 6; tries++) {
+    const o = document.createElement('canvas')
+    o.width = Math.max(1, Math.round(iw * scale)); o.height = Math.max(1, Math.round(ih * scale))
+    const g = o.getContext('2d')!
+    g.imageSmoothingQuality = 'high'
+    draw(g, o.width, o.height)
     // WebP keeps transparency and is small where the browser can write it; elsewhere PNG.
-    let url = o.toDataURL('image/webp', 0.9)
+    let url = o.toDataURL('image/webp', 0.92)
     if (!url.startsWith('data:image/webp')) url = o.toDataURL('image/png')
     if (url.length <= bytes) return url
     scale *= 0.8
   }
   throw new Error('BG_TOO_BIG')
+}
+
+/**
+ * The quick way, for logos and graphics on a plain background (flat.ts): no download, well under a second.
+ * Null when the picture's edges are not plain, so the model (or a message) takes over.
+ */
+export async function flatCutout(src: string, holes: Holes, max = 1200, bytes = 1_150_000): Promise<{ url: string; found: number; removed: number } | null> {
+  const img = await load(src)
+  const s = Math.min(1, max / Math.max(img.width, img.height))
+  const w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s))
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  const x = c.getContext('2d', { willReadFrequently: true })!
+  x.imageSmoothingQuality = 'high'
+  x.drawImage(img, 0, 0, w, h)
+  const px = x.getImageData(0, 0, w, h)
+  // A picture that already has transparency keeps its own; only its opaque part is looked at.
+  const r = removeFlat(px.data, w, h, holes)
+  if (!r) return null
+  for (let i = 0; i < w * h; i++) r.rgba[i * 4 + 3] = Math.min(r.rgba[i * 4 + 3], px.data[i * 4 + 3])
+  x.putImageData(new ImageData(r.rgba, w, h), 0, 0)
+  return { url: fit(w, h, max, bytes, (g, ww, hh) => g.drawImage(c, 0, 0, ww, hh)), found: r.holes.found, removed: r.holes.removed }
 }

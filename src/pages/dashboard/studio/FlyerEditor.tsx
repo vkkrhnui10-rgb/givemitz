@@ -37,7 +37,8 @@ import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
 import { READY, applyReady, readyFor, type Ready } from './ready'
-import { bgAvailable, bgDownload, removeBackground, type BgProgress } from './bg/removeBg'
+import { bgAvailable, bgDownload, flatCutout, removeBackground, type BgProgress } from './bg/removeBg'
+import type { Holes } from './bg/flat'
 import { GROUP_QR, LIVE, isLive, labelsOnly, liveFrom, liveKind, liveLabel, liveLayer, liveText, type LiveData, type LiveKind } from './live'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
@@ -515,35 +516,68 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const bgAbort = useRef<AbortController | null>(null)
   const [, tickBg] = useState(0)
   useEffect(() => { if (!bg || bg.err) return; const t = setInterval(() => tickBg((x) => x + 1), 500); return () => clearInterval(t) }, [bg])
+  // The last quick cutout, so the choice about white areas inside a logo can be changed from the original picture.
+  const [cut, setCut] = useState<{ id: string; src: string; url: string; holes: Holes; found: number } | null>(null)
+  const srcOf = (d: ProDoc, l: ProLayer) => l.kind !== 'image' ? undefined : l.id === 'logo' ? d.base.logo : d.assets.find((a) => a.id === l.source)?.data
+  const budgetFor = (d: ProDoc, cur: string) => Math.max(200_000, Math.min(1_150_000, sizeEstimate(d).remaining + cur.length - 20_000))
+  const applyCut = (l: ProLayer, url: string) => {
+    const d = docRef.current
+    if (l.id === 'logo') commit({ ...d, base: { ...d.base, logo: url } })
+    else {
+      const aid = `a-${Math.random().toString(36).slice(2, 9)}`
+      commit(removeUnused({ ...d, assets: [...d.assets, { id: aid, data: url }], scene: d.scene.map((x) => (x.id === l.id && x.kind === 'image' ? { ...x, source: aid, fit: 'contain' } : x)) }))
+    }
+  }
+  const bgError = (m: string) => m === 'BG_TOO_BIG' ? 'התמונה בלי הרקע גדולה מדי לעיצוב הזה. אפשר להסיר תמונה אחרת מהעיצוב ולנסות שוב.' : /MODEL|fetch|network/i.test(m) ? 'לא הצלחנו להוריד את המודל להסרת רקע. כדאי לבדוק את החיבור ולנסות שוב.' : 'המכשיר לא הצליח להסיר את הרקע הפעם. אפשר לנסות שוב, או לנסות ממחשב.'
+  /** The button: a logo on a plain background is done at once; anything else goes to the model, if there is one. */
+  const removeBg = async (l: ProLayer) => {
+    const d0 = docRef.current, src = srcOf(d0, l)
+    if (!src) return
+    try {
+      const r = await flatCutout(src, 'auto', 1200, budgetFor(d0, src))
+      if (r) {
+        applyCut(l, r.url)
+        setCut({ id: l.id, src, url: r.url, holes: 'auto', found: r.found })
+        toast(r.found ? 'הרקע הוסר. אם חלקים בצבע הרקע בתוך הלוגו צריכים להישאר או להיעלם, אפשר לבחור בלוח.' : 'הרקע הוסר. ביטול פעולה מחזיר את התמונה המקורית.')
+        return
+      }
+    } catch (e) { setBg({ p: null, started: Date.now(), err: bgError((e as Error)?.message ?? '') }); return }
+    if (bgAvailable()) { void askRemoveBg(l); return }
+    setBg({ p: null, started: Date.now(), err: 'לרקע של התמונה הזאת יש הרבה צבעים, ולכן אי אפשר להסיר אותו כאן כרגע. בלוגו על רקע לבן או בצבע אחד ההסרה עובדת מיד.' })
+  }
+  const setHoles = async (h: Holes) => {
+    const c = cut, d = docRef.current
+    const l = c && d.scene.find((x) => x.id === c.id)
+    if (!c || !l || c.holes === h) return
+    try {
+      const r = await flatCutout(c.src, h, 1200, budgetFor(d, srcOf(d, l) ?? ''))
+      if (!r) return
+      applyCut(l, r.url)
+      setCut({ ...c, url: r.url, holes: h })
+    } catch (e) { setBg({ p: null, started: Date.now(), err: bgError((e as Error)?.message ?? '') }) }
+  }
   const askRemoveBg = async (l: ProLayer) => {
     if (l.kind !== 'image') return
     const d = await bgDownload().catch(() => ({ cached: false, bytes: 0 }))
-    if (d.cached) { void removeBg(l); return }
+    if (d.cached) { void removeBgModel(l); return }
     setBgAsk({ layer: l, mb: d.bytes ? Math.ceil(d.bytes / 1048576) : 0 })
   }
-  const removeBg = async (l: ProLayer) => {
+  const removeBgModel = async (l: ProLayer) => {
     if (l.kind !== 'image') return
     const d0 = docRef.current
-    const src = l.id === 'logo' ? d0.base.logo : d0.assets.find((a) => a.id === l.source)?.data
+    const src = srcOf(d0, l)
     if (!src) return
     const ac = new AbortController()
     bgAbort.current = ac
     setBg({ p: null, started: Date.now() })
     try {
-      const est = sizeEstimate(d0)
-      const url = await removeBackground(src, (p) => setBg((b) => (b ? { ...b, p } : b)), ac.signal, 1200, Math.max(200_000, Math.min(1_150_000, est.remaining + src.length - 20_000)))
-      const d = docRef.current
-      if (l.id === 'logo') commit({ ...d, base: { ...d.base, logo: url } })
-      else {
-        const aid = `a-${Math.random().toString(36).slice(2, 9)}`
-        commit(removeUnused({ ...d, assets: [...d.assets, { id: aid, data: url }], scene: d.scene.map((x) => (x.id === l.id && x.kind === 'image' ? { ...x, source: aid, fit: 'contain' } : x)) }))
-      }
+      const url = await removeBackground(src, (p) => setBg((b) => (b ? { ...b, p } : b)), ac.signal, 1200, budgetFor(d0, src))
+      applyCut(l, url)
       setBg(null)
       toast('הרקע הוסר. לא מרוצים? ביטול פעולה מחזיר את התמונה המקורית.')
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') { setBg(null); return }
-      const m = (e as Error)?.message ?? ''
-      setBg((b) => (b ? { ...b, err: m === 'BG_TOO_BIG' ? 'התמונה בלי הרקע גדולה מדי לעיצוב הזה. אפשר להסיר תמונה אחרת מהעיצוב ולנסות שוב.' : /MODEL|fetch|network/i.test(m) ? 'לא הצלחנו להוריד את המודל להסרת רקע. כדאי לבדוק את החיבור ולנסות שוב.' : 'המכשיר לא הצליח להסיר את הרקע הפעם. אפשר לנסות שוב, או לנסות ממחשב.' } : b))
+      setBg((b) => (b ? { ...b, err: bgError((e as Error)?.message ?? '') } : b))
     }
   }
   const addLive = (k: LiveKind) => {
@@ -724,7 +758,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     : layer
     ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used} live={liveData}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
-        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onRemoveBg={bgAvailable() && layer.id !== 'photo' ? () => void askRemoveBg(layer) : undefined} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
+        onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onRemoveBg={layer.id !== 'photo' ? () => void removeBg(layer) : undefined} bgModel={bgAvailable()} holes={cut && cut.id === layer.id && cut.found > 0 && srcOf(doc, layer) === cut.url ? { value: cut.holes, set: (h) => void setHoles(h) } : undefined} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
       {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
       {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} onReady={(r) => commit(applyReady(docRef.current, r, has))} />}
@@ -1028,7 +1062,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         <p className="cv-hint">שיתוף והורדה כוללים את כל מה שרואים עכשיו, כך שאפשר לשתף את הפלייר המלא כבר עכשיו.</p>
       </Modal>
       <Modal open={!!bgAsk} onClose={() => setBgAsk(null)} title="הסרת רקע בפעם הראשונה" width={460}
-        foot={<><Btn variant="ghost" onClick={() => setBgAsk(null)}>לא עכשיו</Btn><Btn variant="dark" onClick={() => { const l = bgAsk?.layer; setBgAsk(null); if (l) void removeBg(l) }}>להוריד ולהסיר רקע</Btn></>}>
+        foot={<><Btn variant="ghost" onClick={() => setBgAsk(null)}>לא עכשיו</Btn><Btn variant="dark" onClick={() => { const l = bgAsk?.layer; setBgAsk(null); if (l) void removeBgModel(l) }}>להוריד ולהסיר רקע</Btn></>}>
         <div className="cv-bgp">
           <p>בפעם הראשונה המכשיר מוריד את כלי ההסרה{bgAsk?.mb ? <>, בגודל <span className="num">{bgAsk.mb}</span> MB</> : ''}. כדאי להתחבר ל-Wi-Fi, כי בחבילת גלישה זה יכול לקחת זמן ולעלות בנפח.</p>
           <p className="cv-hint">ההורדה קורית פעם אחת. אחר כך הכלי שמור במכשיר, והתמונות לא יוצאות ממנו.</p>
@@ -1204,8 +1238,9 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, live, onRemoveBg, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
+function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, live, onRemoveBg, bgModel, holes, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
   layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; live: LiveData | null; onRemoveBg?: () => void; onCopyStyle: () => void
+  bgModel?: boolean; holes?: { value: Holes; set: (h: Holes) => void }
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
   onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onBase: (b: Partial<FlyerDoc>) => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
@@ -1227,8 +1262,17 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, live,
         ? <ImageBox label="לוגו" value={doc.base.logo} onPick={onImage} onClear={() => set({ visible: false })} />
         : <label className="cv-upload"><ImagePlus aria-hidden="true" /><span><b>החלפת התמונה</b><small>אותו מקום ואותו גודל, תמונה אחרת.</small></span><input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = '' }} /></label>)}
       {tool === 'edit' && l.kind === 'image' && onRemoveBg && (
-        <button type="button" className="cv-upload" onClick={onRemoveBg}><Eraser aria-hidden="true" /><span><b>הסרת רקע</b><small>על המכשיר שלכם, התמונה לא נשלחת לשום מקום. בפעם הראשונה מורידים את כלי ההסרה, וזה לוקח קצת זמן.</small></span></button>
+        <button type="button" className="cv-upload" onClick={onRemoveBg}><Eraser aria-hidden="true" /><span><b>הסרת רקע</b><small>{bgModel ? 'לוגו על רקע לבן או בצבע אחד: מיד. תמונה עם רקע מגוון: בפעם הראשונה מורידים את כלי ההסרה. ' : 'ללוגו ולגרפיקה על רקע לבן או בצבע אחד, תוך רגע. '}התמונה לא יוצאת מהמכשיר.</small></span></button>
       )}
+      {tool === 'edit' && l.kind === 'image' && holes && <>
+        <h3 className="cv-h">אזורים בצבע הרקע בתוך הלוגו</h3>
+        <div className="cv-seg" role="group" aria-label="אזורים בצבע הרקע בתוך הלוגו">
+          <button type="button" aria-pressed={holes.value === 'auto'} onClick={() => holes.set('auto')}>אוטומטי</button>
+          <button type="button" aria-pressed={holes.value === 'all'} onClick={() => holes.set('all')}>להסיר</button>
+          <button type="button" aria-pressed={holes.value === 'none'} onClick={() => holes.set('none')}>להשאיר</button>
+        </div>
+        <p className="cv-hint">למשל החור בתוך האות ס הוא רקע, והטקסט הלבן בתוך תווית צבעונית הוא חלק מהלוגו.</p>
+      </>}
       {tool === 'font' && l.kind === 'text' && <>
         {isLive(l) && <div className="cv-fact"><b>{liveText(liveKind(l)!, live).split('\n')[0]}</b><span>{`נתון חי: ${liveLabel(liveKind(l)!)}. הוא נקרא מהמבצע בכל פתיחה ובכל שיתוף, ואי אפשר להקליד אותו.`}</span></div>}
         {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהשרת, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}

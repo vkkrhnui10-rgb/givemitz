@@ -1,5 +1,21 @@
 # Background removal: model, licence, hosting
 
+## First, without any model: logos and graphics on a plain background (`flat.ts`)
+The owner's main use is logos. A logo on white, on one colour, on paper or on a soft gradient is handled with no
+model and no download, on every device, in about 0.1–0.4 s: the background is read from the picture's edges (a
+smooth guess across the picture), every pixel is measured against it, soft edges get their opacity from the nearby
+logo colour, and the background's tint is taken out of them (no white halo on a dark flyer). Pictures whose edges
+are not plain return null and go to the model below, if the deployment has one.
+Enclosed areas in the background's colour are the one real ambiguity (the inside of an "O" is background, white
+text in a red badge is logo). `auto` removes areas shaped like letter insides; the editor then offers
+automatic / remove / keep, recomputed from the original picture.
+Measured on 10 test logos with known answers (white JPEG, white text in a badge, letter holes on grey, blue
+background, photographed paper with vignette, thin lines, gradient on black, low resolution, white-filled shield,
+logo over a photo): with the right inside-areas choice, IoU 0.979–1.000 on the nine plain ones (BEN3: 0.23–1.00,
+mean 0.84; IS-Net mean 0.87). On automatic it misses the inside of outlined circles (the user picks "remove").
+This part is always on; it needs nothing from the integrator.
+
+
 Status: **chosen by the owner (2026-12-11): BEN3.** Built, OFF unless the deployment sets `VITE_GM_BG_MODEL`.
 Weights are not in this repository.
 
