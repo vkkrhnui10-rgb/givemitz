@@ -1,27 +1,21 @@
 /*
-  DEV-ONLY font layer (`npm run dev`). Every `vite build` (build, build:public, build:staging)
-  swaps this file for fonts-public.css (see vite.config.ts), so nothing below is ever shipped.
+  Brand font layer of EVERY build (dev, build, build:staging, build:public). Owner's decision (Dec 2026):
+  the app ships the brand faces, Bingo for the wordmark and Polin for text.
 
-  Polin — Hafontia (הפונטיה). TRIAL FILES: evaluation and sketches only.
-  Not allowed on a live site, in a repo, or at a client until a web licence is bought.
-  The files live in src/assets/fonts/polin/ (gitignored). Without them the page falls back to Heebo.
-  The logo wordmark uses Heebo until the owner picks a licensed logo font (Bingo has no licence on record: removed).
-  The site reads every family from the tokens below, so swapping a font is a change here only.
+  - Heebo (SIL OFL 1.1, @fontsource-variable/heebo): bundled fallback, always present.
+  - Bingo (Haksen Studio): logo face. scripts/brand-fonts.ts subsets src/assets/fonts/bingo/Bingo-Regular.otf
+    to the Latin glyphs of "givemitz." (WOFF2, preloaded) and sets --font-logo. Required by the build.
+  - Polin (Hafontia, TRIAL licence, files gitignored): when src/assets/fonts/polin/Polin-<Weight>.otf exist they are
+    subset to Hebrew + Latin WOFF2 files and become --font-sans / --font-num with "ss01". Without them the build
+    warns "Polin files missing" and text stays on Heebo.
+  The marker below is replaced at build time by the generated @font-face rules (vite plugin brand-fonts).
+  Every screen reads the families from these tokens only: never name a family in a component's CSS.
 */
 @import '@fontsource-variable/heebo/index.css';
 :root {
-  --font-sans: 'Polin', 'Heebo Variable', 'Assistant', system-ui, sans-serif;
-  --font-num: 'Polin Condensed', 'Polin', 'Heebo Variable', system-ui, sans-serif;
+  --font-sans: 'Heebo Variable', system-ui, sans-serif;
+  --font-num: 'Heebo Variable', system-ui, sans-serif;
   --font-logo: 'Heebo Variable', system-ui, sans-serif;
-  --font-features: "ss01";   /* Polin stylistic set 1 (owner's choice) */
+  --font-features: normal;
 }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Extralight.otf') format('opentype'); font-weight: 200; font-display: swap; }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Light.otf') format('opentype'); font-weight: 300; font-display: swap; }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Regular.otf') format('opentype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Medium.otf') format('opentype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Semibold.otf') format('opentype'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Extrabold.otf') format('opentype'); font-weight: 800; font-display: swap; }
-@font-face { font-family: 'Polin'; src: url('../assets/fonts/polin/Polin-Black.otf') format('opentype'); font-weight: 900; font-display: swap; }
-@font-face { font-family: 'Polin Condensed'; src: url('../assets/fonts/polin/Polin-CondensedBold.otf') format('opentype'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Polin Condensed'; src: url('../assets/fonts/polin/Polin-CondensedBlack.otf') format('opentype'); font-weight: 900; font-display: swap; }
+/* @brand-fonts */

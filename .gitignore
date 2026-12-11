@@ -27,3 +27,6 @@ dist-ssr
 # Buy a web licence, then remove this line.
 src/assets/fonts/polin/
 dist-staging
+
+# ws-brand: subset WOFF2 made at build time by scripts/brand-fonts.ts
+src/assets/fonts/.generated/

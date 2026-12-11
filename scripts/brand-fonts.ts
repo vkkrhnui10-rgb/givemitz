@@ -1,0 +1,156 @@
+/**
+ * ws-brand: the brand font layer of EVERY build (dev, build, build:staging, build:public).
+ *
+ *  - Bingo (logo face): src/assets/fonts/bingo/Bingo-Regular.otf, tracked in the repo. Subset at build time to the
+ *    Latin glyphs of the wordmark "givemitz." and the big "g" marks, WOFF2, preloaded. REQUIRED: the build fails
+ *    without it (owner's decision: the brand wordmark is Bingo).
+ *  - Polin (text face, Hafontia): TRIAL files, gitignored. When src/assets/fonts/polin/Polin-<Weight>.(otf|ttf|woff|woff2)
+ *    exist they are subset to WOFF2 (Hebrew + Latin unicode-range files, OpenType features kept so "ss01" works) and
+ *    shipped as --font-sans / --font-num. When they are missing the build prints a warning and falls back to Heebo.
+ *
+ * src/styles/fonts.css holds the Heebo fallback and the marker comment `@brand-fonts`; this plugin replaces the
+ * marker with the generated @font-face rules and token overrides. Generated files go to src/assets/fonts/.generated/
+ * (gitignored); Vite hashes and emits them like any other asset.
+ */
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import type { Plugin } from 'vite'
+
+type SubsetFont = (buf: Buffer, text: string, opts: { targetFormat: 'woff2' }) => Promise<Buffer>
+const subsetFont = createRequire(import.meta.url)('subset-font') as SubsetFont
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url))
+const FONTS = ROOT + 'src/assets/fonts/'
+const OUT = FONTS + '.generated/'
+const FONTS_CSS = ROOT + 'src/styles/fonts.css'
+export const BRAND_MARKER = '/* @brand-fonts */'
+
+/** Code point ranges. Hebrew file first, Latin file second; the browser downloads a file only when a page uses its range. */
+type Range = [number, number]
+const SUBSETS: Record<'hebrew' | 'latin', Range[]> = {
+  hebrew: [[0x0590, 0x05ff], [0x200c, 0x2010], [0x20aa, 0x20aa], [0x25cc, 0x25cc], [0xfb1d, 0xfb4f]],
+  latin: [[0x0000, 0x00ff], [0x0131, 0x0131], [0x0152, 0x0153], [0x02c6, 0x02c6], [0x02dc, 0x02dc], [0x2011, 0x206f], [0x20ac, 0x20ac], [0x2122, 0x2122], [0x2190, 0x2199], [0x2212, 0x2212]],
+}
+/** Bingo is the logo face only: the Latin letters, digits and the dot of "givemitz." (no Hebrew in the font). */
+const LOGO_RANGE: Range[] = [[0x0020, 0x007e]]
+
+const text = (ranges: Range[]) => ranges.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCodePoint(a + i))).join('')
+const unicodeRange = (ranges: Range[]) => ranges.map(([a, b]) => (a === b ? `U+${a.toString(16).toUpperCase()}` : `U+${a.toString(16).toUpperCase()}-${b.toString(16).toUpperCase()}`)).join(', ')
+
+/** Polin file names (Hafontia's) → family + weight. */
+export const POLIN_FILES: { name: string; family: 'Polin' | 'Polin Condensed'; weight: number }[] = [
+  { name: 'Polin-Extralight', family: 'Polin', weight: 200 },
+  { name: 'Polin-Light', family: 'Polin', weight: 300 },
+  { name: 'Polin-Regular', family: 'Polin', weight: 400 },
+  { name: 'Polin-Medium', family: 'Polin', weight: 500 },
+  { name: 'Polin-Semibold', family: 'Polin', weight: 600 },
+  { name: 'Polin-Bold', family: 'Polin', weight: 700 },
+  { name: 'Polin-Extrabold', family: 'Polin', weight: 800 },
+  { name: 'Polin-Black', family: 'Polin', weight: 900 },
+  { name: 'Polin-CondensedBold', family: 'Polin Condensed', weight: 700 },
+  { name: 'Polin-CondensedBlack', family: 'Polin Condensed', weight: 900 },
+]
+const SOURCE_EXT = ['woff2', 'otf', 'ttf', 'woff']
+
+const findSource = (dir: string, base: string) => {
+  if (!existsSync(dir)) return null
+  const names = readdirSync(dir)
+  for (const ext of SOURCE_EXT) {
+    const hit = names.find((n) => n.toLowerCase() === `${base}.${ext}`.toLowerCase())
+    if (hit) return dir + hit
+  }
+  return null
+}
+
+/** Subset once per (source bytes, ranges); the result is cached by hash in .generated/. */
+async function subset(src: string, ranges: Range[], outName: string) {
+  const buf = readFileSync(src)
+  const key = createHash('sha256').update(buf).update(JSON.stringify(ranges)).digest('hex').slice(0, 10)
+  const file = `${outName}.${key}.woff2`
+  if (!existsSync(OUT + file)) {
+    mkdirSync(OUT, { recursive: true })
+    writeFileSync(OUT + file, await subsetFont(buf, text(ranges), { targetFormat: 'woff2' }))
+  }
+  return { file, bytes: readFileSync(OUT + file).length }
+}
+
+export type BrandFontReport = { logo: { file: string; bytes: number }; polin: { file: string; bytes: number }[]; polinMissing: string[] }
+
+/** Builds the @font-face block that replaces the marker in fonts.css. url()s are relative to src/styles/. */
+export async function brandFontCss(): Promise<{ css: string; report: BrandFontReport }> {
+  const bingoSrc = findSource(FONTS + 'bingo/', 'Bingo-Regular')
+  if (!bingoSrc) throw new Error('brand-fonts: src/assets/fonts/bingo/Bingo-Regular.otf is missing; the logo font is required')
+  const logo = await subset(bingoSrc, LOGO_RANGE, 'bingo-logo')
+  const rules: string[] = [
+    `@font-face { font-family: 'Bingo'; src: url('../assets/fonts/.generated/${logo.file}') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; unicode-range: ${unicodeRange(LOGO_RANGE)}; }`,
+  ]
+  const polin: BrandFontReport['polin'] = []
+  const polinMissing: string[] = []
+  for (const p of POLIN_FILES) {
+    const src = findSource(FONTS + 'polin/', p.name)
+    if (!src) { polinMissing.push(p.name); continue }
+    for (const [sub, ranges] of Object.entries(SUBSETS)) {
+      const out = await subset(src, ranges, `${p.name.toLowerCase()}-${sub}`)
+      polin.push(out)
+      rules.push(`@font-face { font-family: '${p.family}'; src: url('../assets/fonts/.generated/${out.file}') format('woff2'); font-weight: ${p.weight}; font-style: normal; font-display: swap; unicode-range: ${unicodeRange(ranges)}; }`)
+    }
+  }
+  const hasPolin = polin.length > 0
+  const hasCondensed = POLIN_FILES.some((p) => p.family === 'Polin Condensed' && !polinMissing.includes(p.name))
+  rules.push(
+    ':root {',
+    `  --font-logo: 'Bingo', 'Heebo Variable', system-ui, sans-serif;`,
+    ...(hasPolin
+      ? [
+          `  --font-sans: 'Polin', 'Heebo Variable', system-ui, sans-serif;`,
+          `  --font-num: ${hasCondensed ? "'Polin Condensed', " : ''}'Polin', 'Heebo Variable', system-ui, sans-serif;`,
+          `  --font-features: "ss01";`,
+        ]
+      : []),
+    '}',
+  )
+  return { css: rules.join('\n'), report: { logo, polin, polinMissing } }
+}
+
+const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`
+
+export function brandFonts(): Plugin {
+  let report: BrandFontReport | null = null
+  let css = ''
+  return {
+    name: 'brand-fonts',
+    enforce: 'pre',
+    async buildStart() {
+      ;({ css, report } = await brandFontCss())
+      if (report.polin.length === 0) {
+        this.warn('Polin files missing: add them to src/assets/fonts/polin/ (Polin-Regular.otf etc.). This build falls back to Heebo for text; the logo uses Bingo.')
+      } else if (report.polinMissing.length) {
+        this.warn(`Polin: ${report.polinMissing.length} of ${POLIN_FILES.length} weights missing in src/assets/fonts/polin/ (${report.polinMissing.join(', ')}); the browser synthesises those weights.`)
+      }
+    },
+    transform(code, id) {
+      if (id.split('?')[0] !== FONTS_CSS) return null
+      if (!code.includes(BRAND_MARKER)) this.error(`brand-fonts: ${BRAND_MARKER} marker missing in src/styles/fonts.css`)
+      return { code: code.replace(BRAND_MARKER, css), map: null }
+    },
+    /** Preload the logo face (it is on every screen's header). */
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!report) return html
+        const logo = report.logo.file.replace(/\.woff2$/, '')
+        const asset = Object.keys(ctx.bundle ?? {}).find((f) => f.includes(logo.split('.')[0]) && f.endsWith('.woff2'))
+        const href = asset ? './' + asset : ctx.server ? '/src/assets/fonts/.generated/' + report.logo.file : null
+        if (!href) return html
+        return html.replace('</head>', `    <link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>\n  </head>`)
+      },
+    },
+    generateBundle() {
+      if (!report) return
+      const total = report.logo.bytes + report.polin.reduce((s, f) => s + f.bytes, 0)
+      this.info?.(`brand fonts: Bingo logo ${kb(report.logo.bytes)}; Polin ${report.polin.length ? `${report.polin.length} files ${kb(total - report.logo.bytes)}` : 'missing (Heebo fallback)'}; total ${kb(total)}`)
+    },
+  }
+}
