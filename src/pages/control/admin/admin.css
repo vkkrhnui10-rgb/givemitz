@@ -1,0 +1,22 @@
+/* ws-commerce: platform admin console (R60) on top of control.css */
+.adm__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.adm__h2 { margin: 0; font-size: 20px; }
+.adm__two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.adm__search { display: flex; gap: 8px; max-width: 460px; }
+.adm__search .ui-input { flex: 1; min-width: 0; }
+.adm__ltr { text-align: start; unicode-bidi: plaintext; overflow-wrap: anywhere; }
+.adm__clip { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.adm__msg { margin: 0; padding: 10px 12px; border-radius: var(--r); background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; }
+.adm__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.adm__box { display: grid; gap: 6px; align-content: start; padding: 12px; border-radius: var(--r); background: var(--paper); }
+.adm__box ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; font-size: 14px; }
+.adm__checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; border: 0; }
+.adm__checks legend { font-weight: 600; margin-bottom: 6px; }
+.adm__checks label, .adm__check { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.adm__checks input, .adm__check input { width: 18px; height: 18px; }
+.adm__caps { overflow-x: auto; }
+.adm__caps table { width: 100%; border-collapse: collapse; }
+.adm__caps th, .adm__caps td { padding: 8px 10px; border-bottom: 1px solid var(--line-2); text-align: start; }
+.adm__caps thead th { font-size: 13px; color: var(--text-2); }
+.adm__caps tbody th { font-weight: 600; }
+@media (max-width: 480px) { .adm__two { grid-template-columns: 1fr; } }
