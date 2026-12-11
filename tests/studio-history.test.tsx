@@ -99,10 +99,10 @@ describe('live history adapter', () => {
     answer = { id: DOC, current_version: 7, version: 6, name: 'x', document: { schema: 2 } }
     await expect(h.studio.historyGet(CAMPAIGN, DOC, 6)).rejects.toMatchObject({ code: 'STUDIO_NEWER_FORMAT' })
   })
-  it('maps server answers: 403/42501 and DISABLED hide calmly, an aged-out version is STUDIO_NOT_FOUND, 401 is the session', async () => {
+  it('maps server answers: DISABLED hides calmly, 403/42501 and an aged-out version are STUDIO_NOT_FOUND, 401 is the session', async () => {
     const at = (status: number, code: string) => live(() => json({ code, error: 'x' }, status)).studio
-    await expect(at(403, 'FORBIDDEN').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
-    await expect(at(403, 'FORBIDDEN').history(CAMPAIGN, DOC)).rejects.toBeInstanceOf(UnavailableError)
+    // review finding 4: a 403 is about this one design (e.g. deleted in another tab), never a reason to hide history for all
+    await expect(at(403, 'FORBIDDEN').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'STUDIO_NOT_FOUND' })
     await expect(at(409, 'DISABLED').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
     await expect(at(409, 'LIMIT_OR_CONFLICT').historyGet(CAMPAIGN, DOC, 3)).rejects.toMatchObject({ code: 'STUDIO_NOT_FOUND' })
     await expect(at(401, 'UNAUTHENTICATED').history(CAMPAIGN, DOC)).rejects.toBeInstanceOf(ForbiddenError)

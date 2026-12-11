@@ -55,13 +55,15 @@ export function revisionsFrom(x: unknown, id: string): StudioRevisions {
 
 /**
  * History answers that mean "no history here" become one calm UnavailableError('FEATURE_NOT_ACCEPTED') the UI hides on:
- * the client gate (FEATURE_NOT_ACCEPTED), the server kill switch (409 DISABLED) and 403 (42501: not this
- * author/scope, or a document the history does not serve). A version that aged out (409) is STUDIO_NOT_FOUND.
+ * the client gate (FEATURE_NOT_ACCEPTED) and the server kill switch (409 DISABLED). A 403 (42501: not this author or
+ * scope, or a document the history does not serve, e.g. deleted in another tab) is about ONE design: STUDIO_NOT_FOUND,
+ * so history stays available for the other designs. A version that aged out (409) is STUDIO_NOT_FOUND too.
  * A lapsed session (401) is left to the adapter's mapping, like every other owner call.
  */
 export function historyError(e: unknown): unknown {
   const x = e as { code?: string; status?: number } | null
-  if (x?.code === 'FEATURE_NOT_ACCEPTED' || x?.code === 'DISABLED' || (x?.status === 403 && x.code !== 'UNAUTHENTICATED')) return new UnavailableError('FEATURE_NOT_ACCEPTED')
+  if (x?.code === 'FEATURE_NOT_ACCEPTED' || x?.code === 'DISABLED') return new UnavailableError('FEATURE_NOT_ACCEPTED')
+  if (x?.status === 403 && x.code !== 'UNAUTHENTICATED') return new RejectedError('STUDIO_NOT_FOUND')
   if (x?.status === 409 && x.code === 'LIMIT_OR_CONFLICT') return new RejectedError('STUDIO_NOT_FOUND')
   return e
 }
