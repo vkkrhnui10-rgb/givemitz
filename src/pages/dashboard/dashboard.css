@@ -412,3 +412,11 @@
 .tm__opt input[type='radio'] { width: 22px; height: 22px; accent-color: var(--ink); }
 .tm__err { font-size: 13.5px; color: var(--danger-ink); }
 .ft__note { font-size: 13px; color: var(--text-2); }
+.tk__mods .ui-badge { max-width: 100%; white-space: normal; }
+/* narrow phones: the task's switches drop under its text so the title and module badges keep their width */
+@media (max-width: 420px) {
+  .tk li { flex-wrap: wrap; }
+  .tk__t { flex: 1 1 calc(100% - 56px); }
+  .tk__end { width: 100%; justify-content: flex-end; }
+  .tm__acts .ui-btn { flex: 1 1 auto; }
+}
