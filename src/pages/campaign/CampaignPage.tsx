@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Award, Ban, CalendarClock, Check, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
+import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
@@ -9,6 +9,9 @@ import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
+import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, RewardShop, useNow } from '../../components/campaign/modules'
+import { flashState, modulesOf, todaysChallenge } from '../../domain/modules'
+import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
@@ -94,7 +97,7 @@ function Ticker({ items, example }: { items: Snapshot['feed']; example: boolean 
   if (items.length < 2) return null
   const row = items.slice(0, 10)
   return (
-    <div className="tick" aria-label="פעילות אחרונה">
+    <div className="tick" role="group" aria-label="פעילות אחרונה">
       <span className="tick__lbl"><i className="ui-dot ui-dot--live" /> {example ? 'לדוגמה' : 'עכשיו בקמפיין'}</span>
       <div className="tick__vp">
         <div className="tick__track">
@@ -254,7 +257,7 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
         {sorted.map((r, i) => (
           <li key={r.id + (newLead?.id === r.id ? newLead.k : '')} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.03, r.points / max), ['--i' as string]: i }}>
             <span className="sb__pos num">{i + 1}</span>
-            <span className="sb__name"><a className="sb__link" href={link.group(slug, r.id)}>{r.name}</a>{i === 0 && r.points > 0 && <><Crown className="sb__crown" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
+            <span className="sb__name"><a className="sb__link" href={link.group(slug, r.id)}>{r.name}</a>{i === 0 && r.points > 0 && <><Crown className="sb__crown" role="img" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
             <span className="sb__bar" aria-hidden="true"><i /></span>
             <b className="sb__pts num"><CountNum value={r.points} /><small> נק׳</small></b>
           </li>
@@ -346,7 +349,7 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
   const top = people.slice(0, 3)
   const order = [top[1], top[0], top[2]].filter(Boolean)
   return (
-    <div className="pod" aria-label="שלושת המובילים">
+    <div className="pod" role="group" aria-label="שלושת המובילים">
       {order.map((p) => {
         const i = top.indexOf(p)
         return (
@@ -376,6 +379,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const [surprise, setSurprise] = useState(false)
   const [quick, setQuick] = useState(false)
   const [burst, setBurst] = useState<{ id: string; t: string; k: number } | null>(null)
+  const [quiz, setQuiz] = useState<Task | null>(null)
   const ends = useEndsIn(c.entitlement.expiresAt)
   const on = (id: FeatureId) => !!feats.data?.find((f) => f.id === id && f.enabled)
   const live = c.state === 'active'
@@ -415,6 +419,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     setQuick(false)
     if (!me.active) { setPendingTask(taskId); setSheet(me.profiles.length ? 'pick' : 'new'); return }
     const task = c.tasks.find((t) => t.id === taskId)!
+    // R54 quiz: answered through its own sheet (one answer, graded on the server), never a plain "done" report.
+    if (task.quiz) { setQuiz(task); return }
+    if (flashState(task).kind === 'closed') { toast('משימת הבזק כבר נסגרה.', 'err'); return }
     const r = await me.report(taskId)
     if (!r) return
     // A refusal is final and shown as such (with the server's reason), never as "sent" or "not sure".
@@ -431,7 +438,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     try { if (navigator.share) { await navigator.share({ title: c.name, url }); return } } catch { return }
     try { await navigator.clipboard.writeText(url); toast('הקישור הועתק') } catch { toast('לא הצלחנו להעתיק', 'err') }
   }
-  const toTasks = () => document.getElementById('cp-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const toTasks = () => document.getElementById('cp-tasks')?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
 
   const groupRows = useMemo(() => {
     if (!s) return []
@@ -440,8 +447,21 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   }, [s, c.groups])
   // the participant's own reports that are not decided yet: shown at once, only to them
   const mineOpen = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && (r.status === 'queued' || r.status === 'sending' || r.status === 'pending') && Date.now() - r.createdAt < 6 * 3600_000).slice(0, 3) : []
-  const tasks = c.tasks.filter((t) => t.active && (!t.scheduledFrom || Date.parse(t.scheduledFrom) <= Date.now()))
-  const special = tasks.find((t) => t.special) ?? tasks[0]
+  // A task opens at scheduledFrom. A flash task (R54) is also shown up to 24h before it opens and 12h after it closed.
+  const hasFlash = c.tasks.some((t) => t.active && t.availableUntil)
+  const daily = todaysChallenge(c, { demoOn: on('daily-challenge') })
+  const now = useNow(hasFlash || !!daily)
+  const tasks = c.tasks.filter((t) => {
+    if (!t.active) return false
+    const f = flashState(t, now)
+    if (f.kind === 'soon') return f.startsAt - now < 864e5
+    if (f.kind === 'closed') return now - Date.parse(t.availableUntil!) < 12 * 3600_000
+    return !t.scheduledFrom || Date.parse(t.scheduledFrom) <= now
+  })
+  const reportable = tasks.filter((t) => flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
+  const mods = modulesFor(c)
+  const answered = (t: Task) => (t.quiz && me.active && mods ? mods.quizAnswered(c.id, me.active.id, t.id) : null)
+  const shopOn = !c.demo && modulesOf(c)?.rewardShop === true
   const group = (id?: string) => c.groups.find((g) => g.id === id)
   const showGroups = c.groups.length > 0 && (c.competition === 'group' || c.competition === 'both')
   const showPeople = c.competition === 'personal' || c.competition === 'both'
@@ -511,17 +531,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
             <div className="cp__ann"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
           )}
 
-          {special && on('daily-challenge') && (
-            <section className="cp__daily" aria-labelledby="cp-daily">
-              <span className="cp__dailyico"><Zap /></span>
-              <div>
-                <small id="cp-daily">האתגר של היום</small>
-                <b>{special.title}</b>
-                <span>+{special.points} נקודות לכל מי שמשלים היום</span>
-              </div>
-              <button className="cp__dailybtn" disabled={!live} onClick={() => doReport(special.id)}>עשיתי!</button>
-            </section>
-          )}
+          {daily && <DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} />}
 
           <section aria-labelledby="cp-tasks" className="cp__sec" >
             <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && live && <button className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
@@ -529,19 +539,33 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
               {tasks.map((t, i) => {
                 const last = me.mine.find((r) => r.taskId === t.id)
                 const m = TASK_META[t.kind]
+                const fl = flashState(t, now)
+                const shut = fl.kind === 'soon' || fl.kind === 'closed'
+                const ans = answered(t)
+                const verb = ans ? 'ענית' : 'לענות'
                 return (
-                  <article key={t.id} className={`cp__task${t.special ? ' is-special' : ''}`} style={{ ['--c' as string]: `var(--${m.color})`, ['--i' as string]: i }}>
+                  <article key={t.id} className={`cp__task${t.special ? ' is-special' : ''}${fl.kind === 'open' ? ' is-flash' : ''}${shut ? ' is-closed' : ''}`} style={{ ['--c' as string]: `var(--${m.color})`, ['--i' as string]: i }}>
                     <div className="cp__taskhead">
                       <KindIcon kind={t.kind} size={52} />
                       <span className="cp__pts num">+{t.points}</span>
                     </div>
                     <h3>{t.title}</h3>
+                    {(fl.kind !== 'none' || t.proof === 'required' || t.quiz || daily?.task.id === t.id) && (
+                      <div className="md-tags">
+                        <FlashTag state={fl} />
+                        {t.quiz && <QuizTag answered={ans} />}
+                        <ProofBadge task={t} />
+                        {daily?.task.id === t.id && <span className="md-flash"><Zap aria-hidden="true" /> האתגר של היום ×2</span>}
+                      </div>
+                    )}
                     <p>{t.description ?? m.hint}</p>
                     <div className="cp__taskfoot">
                       <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? `עד ${t.dailyLimit ?? 1} ביום` : 'כמה שרוצים'}{t.approval === 'manual' && ' · באישור'}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
-                    <button className="cp__do" disabled={!live} onClick={() => doReport(t.id)} aria-label={`עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>
+                    {t.quiz
+                      ? <button className="cp__do cp__do--quiz" disabled={!live || shut || !!ans} onClick={() => doReport(t.id)} aria-label={`${verb}: ${t.title}`}><Lightbulb size={18} strokeWidth={2.6} /> {verb}</button>
+                      : <button className="cp__do" disabled={!live || shut} onClick={() => doReport(t.id)} aria-label={`עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>}
                     {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )
@@ -550,6 +574,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           </section>
 
           {prizes.length > 0 && <Prizes prizes={prizes} />}
+          {shopOn && <RewardShop c={c} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
 
           <section className="cp__card" aria-labelledby="cp-feed">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
@@ -614,9 +639,11 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
       <Modal open={quick} onClose={() => setQuick(false)} title="על מה מדווחים?" sub={me.active ? `מדווח/ת: ${me.active.name}` : 'אחרי הבחירה נשאל רק איך קוראים לך.'} width={460}>
         <ul className="cp__qlist">
-          {tasks.map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}</small></span><em className="num">+{t.points}</em></button></li>)}
+          {reportable.filter((t) => !answered(t)).map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.quiz ? 'חידון · תשובה אחת' : t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}{t.proof === 'required' ? ' · דורש תמונה' : ''}</small></span><em className="num">+{t.points}</em></button></li>)}
         </ul>
       </Modal>
+
+      <QuizSheet c={c} task={quiz} profileId={me.active?.id} onClose={() => setQuiz(null)} onDone={(r) => { if (r.correct) { setFire((f) => f + 1); setBurst({ id: quiz!.id, t: `+${r.points}`, k: Date.now() }) } void me.refresh(); snap.reload() }} />
 
       <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} />
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText, reasonText, decideText } from '../../../lib/errors'
 import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
@@ -7,6 +7,7 @@ import { TASK_LABEL } from '../../../domain/app'
 import { KindIcon, TASK_META } from '../../../components/app/common'
 import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, num, useToast } from '../../../components/ui/kit'
 import { fmtDate, useDash } from '../ctx'
+import { TaskModuleTags, TaskModulesModal, hasTaskModules } from '../parts/TaskModules'
 
 const REPEAT = { once: 'פעם אחת', daily: 'פעם ביום', unlimited: 'ללא הגבלה' } as const
 const STATUS: Record<ReportStatus, { l: string; t: 'neutral' | 'spark' | 'sun' | 'coral' | 'sky' }> = {
@@ -31,12 +32,16 @@ export function TasksTab() {
 function TaskList() {
   const { c, save } = useDash()
   const [edit, setEdit] = useState<Task | 'new' | null>(null)
+  const [mods, setMods] = useState<string | null>(null)
+  const withMods = hasTaskModules(c)
   const tasks = c.tasks
   const put = (next: Task[], msg?: string) => save({ tasks: next }, msg)
   const move = (i: number, d: -1 | 1) => { const n = [...tasks]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; put(n, 'הסדר עודכן') }
   const canAuto = capsFor(c.id).autoApproval
-  const apMode: 'auto' | 'manual' | 'mixed' = tasks.length && tasks.every((t) => t.approval === 'auto') ? 'auto' : tasks.every((t) => t.approval === 'manual') ? 'manual' : 'mixed'
-  const setAll = (v: 'auto' | 'manual' | 'mixed') => { if (v === 'mixed' || v === apMode) return; put(tasks.map((t) => ({ ...t, approval: v })), v === 'auto' ? 'מעכשיו כל דיווח נספר מיד' : 'מעכשיו כל דיווח מחכה לאישור שלכם') }
+  const graded = tasks.filter((t) => !t.quiz)
+  const apMode: 'auto' | 'manual' | 'mixed' = graded.length && graded.every((t) => t.approval === 'auto') ? 'auto' : graded.every((t) => t.approval === 'manual') ? 'manual' : 'mixed'
+  // A quiz task (R54) is graded by the server and stays "manual" (the grader decides), so bulk changes skip it.
+  const setAll = (v: 'auto' | 'manual' | 'mixed') => { if (v === 'mixed' || v === apMode) return; put(tasks.map((t) => (t.quiz ? t : { ...t, approval: v })), v === 'auto' ? 'מעכשיו כל דיווח נספר מיד' : 'מעכשיו כל דיווח מחכה לאישור שלכם') }
   const flip = (t: Task) => put(tasks.map((x) => (x.id === t.id ? { ...x, approval: x.approval === 'auto' ? 'manual' : 'auto' } : x)), t.approval === 'auto' ? `"${t.title}": מעכשיו באישור שלכם` : `"${t.title}": מעכשיו נספרת מיד`)
 
   return (
@@ -65,16 +70,19 @@ function TaskList() {
               <span className="tk__t">
                 <b className="ui-ellipsis">{t.title}{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>
                 <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
-                {canAuto && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.title}: ${t.approval === 'auto' ? 'נספרת מיד' : 'באישור שלכם'}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
+                <TaskModuleTags t={t} />
+                {canAuto && !t.quiz && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.title}: ${t.approval === 'auto' ? 'נספרת מיד' : 'באישור שלכם'}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
               </span>
               <span className="tk__end">
                 <Toggle checked={t.active} label={`${t.title} ${t.active ? 'פעילה' : 'כבויה'}`} onChange={(v) => put(tasks.map((x) => (x.id === t.id ? { ...x, active: v } : x)), v ? 'המשימה הופעלה' : 'המשימה הוסתרה')} />
+                {withMods && <IconBtn label={`בזק וחידון: ${t.title}`} onClick={() => setMods(t.id)}><Sparkles /></IconBtn>}
                 <IconBtn label={`עריכת ${t.title}`} onClick={() => setEdit(t)}><Pencil /></IconBtn>
               </span>
             </li>
           ))}
         </ul>
       )}
+      {mods && tasks.some((x) => x.id === mods) && <TaskModulesModal task={tasks.find((x) => x.id === mods)!} onClose={() => setMods(null)} />}
       {edit && (
         <TaskModal task={edit === 'new' ? null : edit} onClose={() => setEdit(null)}
           onSave={(t) => { put(edit === 'new' ? [...tasks, t] : tasks.map((x) => (x.id === t.id ? t : x)), edit === 'new' ? 'המשימה נוספה' : 'המשימה עודכנה'); setEdit(null) }}

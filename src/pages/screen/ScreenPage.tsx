@@ -2,17 +2,23 @@
  * Big screen for events (projector / TV): built only from the public snapshot that the campaign page already reads
  * (one shared subscription, no extra reads, no private data). Numbers are approved points; provisional is labelled.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Expand, Shrink } from 'lucide-react'
 import { usePublicView } from '../../features/live/usePublicView'
 import { CountNum, useLeadChange } from '../../features/live/liveFeel'
 import { tplClass } from '../../components/app/common'
 import { Qr } from '../../components/app/Qr'
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
-import { WordMark } from '../../components/ui/Logo'
+import { LogoMark } from '../../components/ui/Logo'
 import { StateScreen, Btn, num } from '../../components/ui/kit'
 import { link } from '../../lib/router'
+import { api } from '../../api'
+import { boardName, privacyOf } from '../../domain/modules'
+import { useLobby } from './lobby'
 import './screen.css'
+
+/** Same cadence as the public page: the screen never reads more often than the shared CDN snapshot is refreshed. */
+const WINDOW_MS = api.mode === 'live' ? 90_000 : 30_000
 
 function useClock() {
   const [t, setT] = useState(() => Date.now())
@@ -20,6 +26,7 @@ function useClock() {
   return t
 }
 const pad = (n: number) => String(n).padStart(2, '0')
+const LOBBY_SHOWN = 40
 
 export function ScreenPage({ slug }: { slug: string }) {
   const { view, retry } = usePublicView(slug)
@@ -51,35 +58,10 @@ export function ScreenPage({ slug }: { slug: string }) {
   const startedMs = c ? Date.parse(c.startsAt) : NaN
   const autoOpening = Number.isFinite(startedMs) && now - startedMs < 2 * 3600_000
   const mode: 'opening' | 'results' = forced ?? (autoOpening ? 'opening' : 'results')
-  // Lobby wall (opening mode, like a quiz lobby): every participant's name appears as it joins. Names come from the public
-  // snapshot and already follow the campaign's privacy setting. New names pop in; the rest are shown from the start.
-  const allNames = useMemo(() => (s?.people ?? []).map((x) => x.name), [s?.people])
-  const [wall, setWall] = useState<{ name: string; k: number; fresh: boolean }[]>([])
-  const seq = useRef(0)
-  const seenNames = useRef<Set<string> | null>(null)
-  const isDemo = !!s?.demo
-  useEffect(() => {
-    if (mode !== 'opening' || !allNames.length) return
-    if (isDemo) return
-    const first = seenNames.current === null
-    const seen = seenNames.current ?? (seenNames.current = new Set())
-    const add = allNames.filter((n) => !seen.has(n))
-    if (!add.length) return
-    add.forEach((n) => seen.add(n))
-    setWall((w) => [...w, ...add.map((name) => ({ name, k: ++seq.current, fresh: !first }))])
-  }, [allNames, mode, isDemo])
-  // Demo only: names arrive one by one so the lobby can be judged. Labelled "לדוגמה"; real campaigns never invent joins.
-  useEffect(() => {
-    if (!isDemo || mode !== 'opening' || !allNames.length) return
-    setWall([])
-    let i = 0
-    const t = window.setInterval(() => {
-      setWall((w) => [...w, { name: allNames[i % allNames.length] + (i >= allNames.length ? ` ${Math.floor(i / allNames.length) + 1}` : ''), k: ++seq.current, fresh: true }])
-      i++
-    }, 1300)
-    return () => window.clearInterval(t)
-  }, [isDemo, mode, allNames])
-  useEffect(() => { if (mode !== 'opening') { setWall([]); seenNames.current = null } }, [mode])
+  // Lobby (opening mode only): small calm bursts of real arrivals from the public snapshot. Results mode shows no joins.
+  const allNames = useMemo(() => [...new Set([...(s?.people ?? []).map((x) => x.name), ...(s?.feed ?? []).map((f) => f.name)])], [s?.people, s?.feed])
+  const privacy = c ? privacyOf(c) : 'hidden'
+  const lobby = useLobby({ enabled: mode === 'opening' && !!s, participants: s?.participants ?? 0, names: allNames, privacy, windowMs: WINDOW_MS, demo: !!s?.demo })
   if (view.status === 'loading') return <div className="scr tpl tpl-night" aria-busy="true" />
   if (!c || !s) return <StateScreen icon={<Expand />} title="אין מה להציג" actions={<Btn onClick={retry}>לנסות שוב</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת.</StateScreen>
 
@@ -94,7 +76,9 @@ export function ScreenPage({ slug }: { slug: string }) {
   const opening = mode === 'opening'
   const bigValue = opening ? s.participants : goal ? goal.value : s.approvedPoints
   const bigLabel = goal ? goal.label : 'נקודות מאושרות'
-  const people = [...s.people].sort((a, b) => b.points - a.points).slice(0, 3)
+  // Top people only when the campaign's privacy allows names (hidden → no names on the screen at all).
+  const people = [...s.people].sort((a, b) => b.points - a.points).map((x) => ({ ...x, name: boardName(x.name, privacy) })).filter((x): x is typeof x & { name: string } => !!x.name).slice(0, 3)
+  const wall = lobby.wall.slice(-LOBBY_SHOWN)
 
   return (
     <div className={`scr ${tplClass(c.template)} ${idle ? 'is-idle' : ''} ${opening ? 'scr--open' : ''}`}>
@@ -112,10 +96,11 @@ export function ScreenPage({ slug }: { slug: string }) {
       <main className="scr__stage" aria-label="התקדמות הקמפיין">
         {opening && (
           <div className="scr__lobby">
-            <ul className="scr__wall" aria-label="מי כבר הצטרף" aria-live="polite">
-              {wall.slice(-48).map((w) => <li key={w.k} className={w.fresh ? 'is-new' : ''}>{w.name}</li>)}
+            <ul className="scr__wall" aria-label="מי כבר הצטרף">
+              {wall.map((w) => <li key={w.k} className={`${w.fresh ? 'is-new' : ''}${w.name ? '' : ' is-anon'}`}>{w.name ?? <span className="scr__anon" aria-hidden="true" />}</li>)}
               {wall.length === 0 && <li className="scr__waiting">מחכים למצטרפים הראשונים...</li>}
             </ul>
+            <p className="scr__burst" aria-live="polite">{lobby.burst && <span key={lobby.burst.k}>{lobby.burst.n === 1 ? 'עוד משתתף/ת הצטרף/ה' : <><span className="num">+{lobby.burst.n}</span> הצטרפו עכשיו</>}</span>}</p>
           </div>
         )}
         <div className={`scr__big${opening ? ' scr__big--open' : ''}`}>
@@ -155,7 +140,7 @@ export function ScreenPage({ slug }: { slug: string }) {
         ) : <span />}
         <div className="scr__end">
           {left != null && (
-            <div className="scr__clock" aria-label="זמן שנותר">
+            <div className="scr__clock" role="timer" aria-label="זמן שנותר">
               {left > 0 ? <>
                 {left >= 86400 && <span><b className="num">{Math.floor(left / 86400)}</b><small>ימים</small></span>}
                 <span><b className="num">{pad(Math.floor((left % 86400) / 3600))}</b><small>שעות</small></span>
@@ -164,7 +149,7 @@ export function ScreenPage({ slug }: { slug: string }) {
               </> : <span className="scr__over">הזמן נגמר. התוצאות זמניות עד אישור המארגנים.</span>}
             </div>
           )}
-          <span className="logo logo--light" aria-label="GiveMitz"><span className="logo__word scr__brand"><WordMark /></span></span>
+          <LogoMark tone="light" className="scr__brand" />
         </div>
       </footer>
       <button type="button" className="scr__mode" onClick={() => setForced(opening ? 'results' : 'opening')}>{opening ? 'מעבר לתוצאות' : 'מצב פתיחה'}</button>

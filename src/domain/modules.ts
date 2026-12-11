@@ -1,0 +1,103 @@
+/**
+ * R52–R54 game modules in the UI domain (contract: backend/unified/docs/WS_SERVER_CONTRACTS.md).
+ * Owner rule: a control opens only when the server reports its field. Every value here is optional on purpose:
+ * undefined means "this server does not report it", and the UI then hides the control or shows "בקרוב".
+ * Nothing here scores, grades or decides: points, multipliers and quiz grading are the server's.
+ */
+import type { Campaign, Task } from './app'
+
+/** Owner record `capabilities` (R54). raffles/wheel are always false (legal lock, P2302). */
+export interface ModuleCaps { dailyChallenge: boolean; flashTasks: boolean; quiz: boolean; rewardShop: boolean; raffles: false; wheel: false }
+export interface DailyChallengeDay { missionId: string; startsAt: string; endsAt: string }
+/** Public `campaign.daily_challenge`: today's and the next campaign-local days. */
+export interface DailyChallenge { multiplier: 2; days: DailyChallengeDay[] }
+
+export interface CampaignModules {
+  /** owner only: what this deployment can do (R54). Absent = every new module unavailable. */
+  caps?: ModuleCaps
+  /** owner only: `daily_challenge_enabled` */
+  dailyChallengeOn?: boolean
+  /** owner `reward_shop_enabled` or public `campaign.reward_shop` */
+  rewardShop?: boolean
+  /** public only: `campaign.daily_challenge` (null = off or no eligible task) */
+  dailyChallenge?: DailyChallenge | null
+}
+
+/** The module fields of a campaign. Works before and after the integrator adds `modules` to Campaign. */
+export const modulesOf = (c: Campaign | null | undefined): CampaignModules | undefined => (c as (Campaign & { modules?: CampaignModules }) | null | undefined)?.modules
+
+/** Demo only (the local demo store, clearly labelled): every module except raffles/wheel can be tried. */
+export const DEMO_CAPS: ModuleCaps = { dailyChallenge: true, flashTasks: true, quiz: true, rewardShop: false, raffles: false, wheel: false }
+
+/** Capabilities to gate owner controls with. Demo campaigns use the demo set; live ones only what the server reported. */
+export function capsOf(c: Campaign): ModuleCaps | undefined {
+  return c.demo ? DEMO_CAPS : modulesOf(c)?.caps
+}
+
+/**
+ * Today's daily challenge.
+ * - live: the server's list; the entry whose [startsAt, endsAt) covers now (never a guessed rotation).
+ * - demo: the same rule the server uses (special tasks, one per local day), computed here and labelled demo.
+ */
+export function todaysChallenge(c: Campaign, opts: { demoOn: boolean; now?: number }): { task: Task; endsAt?: string; multiplier: 2; demo: boolean } | null {
+  const now = opts.now ?? Date.now()
+  const open = (t: Task) => t.active && (!t.scheduledFrom || Date.parse(t.scheduledFrom) <= now) && (!t.availableUntil || Date.parse(t.availableUntil) > now)
+  if (c.demo) {
+    if (!opts.demoOn) return null
+    const pool = c.tasks.filter((t) => t.special && open(t) && !t.quiz)
+    if (!pool.length) return null
+    const d = new Date(now)
+    const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2000, 0, 1)) / 864e5)
+    return { task: pool[((day % pool.length) + pool.length) % pool.length], multiplier: 2, demo: true }
+  }
+  const dc = modulesOf(c)?.dailyChallenge
+  if (!dc) return null
+  const day = dc.days.find((d) => Date.parse(d.startsAt) <= now && now < Date.parse(d.endsAt))
+  const task = day && c.tasks.find((t) => t.id === day.missionId)
+  return task && open(task) ? { task, endsAt: day!.endsAt, multiplier: 2, demo: false } : null
+}
+
+export type FlashState = { kind: 'none' } | { kind: 'soon'; startsAt: number } | { kind: 'open'; left: number; endsAt: number } | { kind: 'closed' }
+/** Flash task window (R54): start = scheduledFrom, end = availableUntil. Only a task with availableUntil is a flash task. */
+export function flashState(t: Task, now = Date.now()): FlashState {
+  if (!t.availableUntil) return { kind: 'none' }
+  const end = Date.parse(t.availableUntil)
+  if (!Number.isFinite(end)) return { kind: 'none' }
+  const start = t.scheduledFrom ? Date.parse(t.scheduledFrom) : NaN
+  if (Number.isFinite(start) && now < start) return { kind: 'soon', startsAt: start }
+  return now < end ? { kind: 'open', left: end - now, endsAt: end } : { kind: 'closed' }
+}
+
+/** mm:ss / h:mm:ss for a countdown (never negative). */
+export function clockText(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60
+  const p = (n: number) => String(n).padStart(2, '0')
+  return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`
+}
+
+/**
+ * A name as a public board may show it. `hidden` → null (render no name at all). `initials` → initials only, even if
+ * a longer name reached the client. `full` → the name as the snapshot carries it.
+ */
+export function boardName(name: string, privacy: Campaign['privacy']): string | null {
+  const n = (name ?? '').trim()
+  if (!n || privacy !== 'full' && privacy !== 'initials') return null
+  if (privacy === 'initials') {
+    const parts = n.split(/\s+/).filter(Boolean)
+    // already initials (e.g. "י.כ." or "יוסף מ.") are kept short; anything longer is cut to first letters
+    return parts.map((w) => [...w.replace(/[.'"׳״]/g, '')][0] ?? '').filter(Boolean).map((ch) => `${ch}.`).join(' ') || null
+  }
+  return n
+}
+
+/** The campaign's name privacy. Live always carries it (the server defaults to hidden); an older demo campaign may not. */
+export const privacyOf = (c: Campaign): NonNullable<Campaign['privacy']> => c.privacy ?? (c.demo ? 'full' : 'hidden')
+
+/** Quiz options a participant may see. The correct answer is never part of any client model. */
+export const quizChoices = (t: Task): string[] => (t.quiz && Array.isArray(t.quizOptions) ? t.quizOptions.filter((o) => typeof o === 'string' && o.length > 0).slice(0, 6) : [])
+
+/** A copy of the campaign with module fields patched (for local state after a confirmed server write). */
+export function withModules(c: Campaign, patch: Partial<CampaignModules>): Campaign {
+  return Object.assign({}, c, { modules: { ...modulesOf(c), ...patch } })
+}

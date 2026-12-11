@@ -33,9 +33,7 @@ const ROUTES: [string, string][] = [
  */
 const KNOWN: Record<string, Record<string, number>> = {
   // aria-label on a plain <div>/<span> (no role): screen readers ignore it. Requests W4-R3..R6.
-  campaign: { 'aria-prohibited-attr': 2 }, // CampaignPage .pod, .tick (worker 2 / campaign page)
-  group: { 'aria-prohibited-attr': 1 }, // GroupPage .gp__rank
-  screen: { 'aria-prohibited-attr': 2 }, // ScreenPage .scr__clock, brand <span> (worker 2)
+  // campaign (.pod, .tick), group (.gp__rank) and screen (.scr__clock, brand) were fixed by worker 2 (W4-R4).
   start: { 'aria-prohibited-attr': 1 }, // StartPage .wz__prog
   // PricingPage renders no <h1> (worker 3, launch pages). Request W4-R7.
   pricing: { 'page-has-one-h1': 1 },

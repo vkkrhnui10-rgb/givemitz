@@ -6,6 +6,12 @@ import { errorText } from '../../../lib/errors'
 import type { FeatureId, FeatureState } from '../../../domain/app'
 import { Badge, Banner, Skel, Toggle, useToast, Btn, Empty } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
+import { capsOf, modulesOf, withModules } from '../../../domain/modules'
+import { modulesFor } from '../../../api/modules'
+import { moduleErrorText } from '../../../components/campaign/modules'
+
+/** R54 modules that are not module flags on the server: they open only from the owner record's capabilities. */
+const PER_TASK: FeatureId[] = ['flash', 'quiz']
 
 type Meta = { t: string; d: string; icon: LucideIcon; c: string; pv: string }
 const META: Record<FeatureId, Meta> = {
@@ -33,7 +39,21 @@ const GROUPS: { t: string; ids: FeatureId[] }[] = [
 ]
 
 export function FeaturesTab() {
-  const { c } = useDash()
+  const { c, setC, go } = useDash()
+  const caps = capsOf(c)
+  const mods = modulesFor(c)
+  const [dcBusy, setDcBusy] = useState(false)
+  // Live daily challenge: its own server switch (admin-set-daily-challenge). Demo: the local feature toggle.
+  const liveDaily = !c.demo && caps?.dailyChallenge === true && !!mods
+  const setDaily = async (v: boolean) => {
+    if (!mods) return
+    setDcBusy(true)
+    try {
+      const r = await mods.setDailyChallenge(c.id, v)
+      setC(withModules(c, { dailyChallengeOn: r.on }))
+      toast(r.on ? 'האתגר היומי הופעל' : 'האתגר היומי כובה', 'info')
+    } catch (x) { toast(moduleErrorText(x), 'err') } finally { setDcBusy(false) }
+  }
   const toast = useToast()
   const [list, setList] = useState<FeatureState[] | null>(null)
   const [busy, setBusy] = useState<FeatureId | null>(null)
@@ -61,17 +81,27 @@ export function FeaturesTab() {
           {g.t === 'פרסים והגרלות' && <Banner tone="info">הגרלות וגלגל מזל דורשים בדיקה משפטית. הם נעולים עד שהאישור יגיע מאיתנו, ואי אפשר להפעיל אותם מכאן.</Banner>}
           <div className="ft__grid">
             {g.ids.map((id) => {
-              const m = META[id]; const f = list?.find((x) => x.id === id); const soon = f?.available === false && f?.legalApproved !== false; const locked = f?.legalApproved === false
+              const m = META[id]; const f0 = list?.find((x) => x.id === id); const locked = f0?.legalApproved === false
+              // daily-challenge / flash / quiz: available only when the server's capabilities say so (demo: the demo set)
+              const capOk = id === 'daily-challenge' ? caps?.dailyChallenge === true : id === 'flash' ? caps?.flashTasks === true : id === 'quiz' ? caps?.quiz === true : null
+              const f = id === 'daily-challenge' && liveDaily ? { id, enabled: modulesOf(c)?.dailyChallengeOn === true } : f0
+              const soon = capOk === false ? !locked : f0?.available === false && !locked
+              const perTask = PER_TASK.includes(id) && capOk === true
               const I = m.icon
               return (
                 <article key={id} className={`ui-card ft ${f?.enabled ? 'is-on' : ''} ${locked || soon ? 'is-locked' : ''}`} style={{ ['--c' as string]: `var(--${m.c})` }}>
                   <div className="ft__top">
                     <span className="ft__ico" aria-hidden="true"><I /></span>
-                    {!list ? <Skel w={44} h={26} r={99} /> : locked ? <Badge><Lock size={12} /> ממתין לאישור</Badge> : soon ? <Badge><Clock3 size={12} /> בקרוב</Badge> : <Toggle checked={!!f?.enabled} disabled={busy === id} label={m.t} onChange={(v) => set(id, v)} />}
+                    {!list ? <Skel w={44} h={26} r={99} /> : locked ? <Badge><Lock size={12} /> ממתין לאישור</Badge> : soon ? <Badge><Clock3 size={12} /> בקרוב</Badge>
+                      : perTask ? <Badge tone="spark">זמין</Badge>
+                      : id === 'daily-challenge' && liveDaily ? <Toggle checked={!!f?.enabled} disabled={dcBusy} label={m.t} onChange={setDaily} />
+                      : <Toggle checked={!!f?.enabled} disabled={busy === id} label={m.t} onChange={(v) => set(id, v)} />}
                   </div>
                   <h3>{m.t}</h3>
                   <p>{m.d}</p>
-                  {m.pv && !locked && !soon && <div className="ft__pv" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
+                  {id === 'daily-challenge' && !soon && !locked && <p className="ft__note">האתגר מתחלף כל יום בין המשימות המיוחדות (⭐). מסמנים משימה כמיוחדת בעריכת המשימה.</p>}
+                  {perTask && <Btn size="sm" variant="ghost" onClick={() => go('tasks')}>מגדירים בכל משימה (✨)</Btn>}
+                  {m.pv && !locked && !soon && !perTask && <div className="ft__pv" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
                 </article>
               )
             })}
@@ -82,13 +112,18 @@ export function FeaturesTab() {
         <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>
         <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>
         <div className="ft__grid">
-          {NEXT.map((n) => (
-            <article key={n.t} className="ui-card ft is-locked" style={{ ['--c' as string]: `var(--${n.c})` }}>
-              <div className="ft__top"><span className="ft__ico" aria-hidden="true"><n.icon /></span><Badge><Clock3 size={12} /> בקרוב</Badge></div>
-              <h3>{n.t}</h3>
-              <p>{n.d}</p>
-            </article>
-          ))}
+          {NEXT.map((n) => {
+            // Reward shop: the server reports whether this deployment has it and whether it is on for this campaign.
+            const shop = n.t === 'חנות פרסים' && caps?.rewardShop === true ? modulesOf(c)?.rewardShop : undefined
+            return (
+              <article key={n.t} className={`ui-card ft ${shop === undefined ? 'is-locked' : shop ? 'is-on' : ''}`} style={{ ['--c' as string]: `var(--${n.c})` }}>
+                <div className="ft__top"><span className="ft__ico" aria-hidden="true"><n.icon /></span>{shop === undefined ? <Badge><Clock3 size={12} /> בקרוב</Badge> : <Badge tone={shop ? 'spark' : 'neutral'}>{shop ? 'פתוחה בקמפיין' : 'סגורה'}</Badge>}</div>
+                <h3>{n.t}</h3>
+                <p>{n.d}</p>
+                {shop !== undefined && <p className="ft__note">כשהחנות פתוחה, המשתתפים רואים אותה בדף הקמפיין. ניהול הפריטים וההזמנות מכאן עוד לא בנוי.</p>}
+              </article>
+            )
+          })}
         </div>
       </section>
     </div>
