@@ -1,5 +1,7 @@
 import {finalTicketEntries} from '../_shared/final-ticket-wallet.mjs';
 import {participantView,purchaseReceipt} from '../_shared/reward-shop.mjs';
+// ws-boxes (R56): surprise boxes routes (participant-box*, admin-box*)
+import {participantBoxRoute,adminBoxRoute} from '../_shared/surprise-boxes.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -503,8 +505,10 @@ Deno.serve(async req=>{
          data.correct!==(data.status==='APPROVED')||!Number.isSafeInteger(data.points)||typeof data.replayed!=='boolean')throw new Error('Invalid quiz acknowledgment');
       return respond({submission_id:data.submission_id,correct:data.correct,status:data.status,points:data.points,replayed:data.replayed},200,origin);
     }
+    if(typeof b.action==='string'&&b.action.startsWith('participant-box')){ const boxes=await participantBoxRoute(b,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
+    if(typeof b.action==='string'&&b.action.startsWith('admin-box')){ const boxes=await adminBoxRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
     if(b.action==='admin-list-participants'){
       const campaign=uuid(b.campaign_id),group=b.group_id==null?null:uuid(b.group_id);
       const cursor=b.cursor??null,limit=b.limit??50,q=b.q??'';
