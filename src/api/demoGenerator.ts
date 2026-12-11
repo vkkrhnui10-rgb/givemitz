@@ -7,6 +7,7 @@
 import type { Campaign, Task } from '../domain/app'
 import type { GiveMitzApi } from './contracts'
 import { ForbiddenError, RejectedError } from './contracts'
+import { demoHiddenTaskIds } from './demoHiddenTasks'
 import type { CampaignPlan, ComponentId, DuplicateOptions, DuplicatePreview, DuplicateResult, GeneratorApi, TemplateMeta } from './generator'
 
 const KEY = 'givemitz:demo-generator:v1'
@@ -16,9 +17,11 @@ const read = (): Store => { try { const s = JSON.parse(localStorage.getItem(KEY)
 const write = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s))
 const day = (iso: string) => iso.slice(0, 10)
 const shiftDays = (iso: string | undefined, delta: number) => (iso ? new Date(Date.parse(iso) + delta * 864e5).toISOString() : undefined)
+/** Hidden bonus tasks of the demo boxes store: they never become visible tasks in a copy or template. */
+const demoHidden = demoHiddenTaskIds
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5)
 const has = (c: Campaign) => ({
-  tasks: c.tasks.filter((t) => t.active).length, groups: c.groups.length, levels: c.levels?.length ?? 0, prizes: c.prizes?.length ?? 0,
+  tasks: c.tasks.filter((t) => t.active && !demoHidden(c.id).has(t.id)).length, groups: c.groups.length, levels: c.levels?.length ?? 0, prizes: c.prizes?.length ?? 0,
 })
 
 export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
@@ -63,7 +66,7 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
         schema: 1, source: 'clone', name: c.name, description: c.description, orgKind: c.orgKind, theme: c.template, competition: c.competition, groupWord: 'קבוצה',
         groups: c.groups.map((g) => ({ name: g.name, color: g.color })), goal: c.goal ? { label: c.goal.label, target: c.goal.target } : null, personalGoal: c.personalGoal !== false,
         days: Math.max(1, Math.round(c.durationHours / 24)), levels: c.levels ?? [], rules: c.rules ?? '', prizes: (c.prizes ?? []).map((p) => ({ title: p.title, desc: p.desc })),
-        tasks: c.tasks.filter((t) => t.active).map((t, k) => ({ key: `t${k + 1}`, kind: t.kind, title: t.title, description: t.description, points: t.points, repeat: t.repeat, dailyLimit: t.dailyLimit, approval: t.approval, special: t.special, ...(t.scheduledFrom ? { dayOffset: Math.max(0, daysBetween(start, day(t.scheduledFrom))) } : {}) })),
+        tasks: c.tasks.filter((t) => t.active && !demoHidden(campaignId).has(t.id)).map((t, k) => ({ key: `t${k + 1}`, kind: t.kind, title: t.title, description: t.description, points: t.points, repeat: t.repeat, dailyLimit: t.dailyLimit, approval: t.approval, special: t.special, ...(t.scheduledFrom ? { dayOffset: Math.max(0, daysBetween(start, day(t.scheduledFrom))) } : {}) })),
         ...(read().plans[campaignId]?.plan ? (({ messages, flyers, certificate, boxes, daily, occasion, audience, palette }) => ({ messages, flyers, certificate, boxes, daily, occasion, audience, palette }))(read().plans[campaignId].plan as CampaignPlan & Record<string, unknown>) : {}),
       }
       const clean = JSON.parse(JSON.stringify(blueprint))
@@ -78,7 +81,7 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
           tasks: { available: n.tasks > 0, count: n.tasks }, points: { available: n.tasks > 0 }, groups: { available: n.groups > 0, count: n.groups }, rules: { available: !!c.rules?.trim() },
           levels: { available: n.levels > 0, count: n.levels }, goals: { available: !!c.goal || c.personalGoal === true }, prizes: { available: n.prizes > 0, count: n.prizes },
           design: { available: true }, flyers: { available: !!plan?.flyers?.length, count: plan?.flyers?.length ?? 0 }, messages: { available: !!plan?.messages || !!plan?.certificate },
-          boxes: { available: !!plan?.boxes }, gamification: { available: false }, shop: { available: false }, automations: { available: false },
+          boxes: { available: !!plan?.boxes }, gamification: { available: false }, shop: { available: false }, automations: { available: false }, mission_rules: { available: false },
         },
       }
     },
@@ -95,7 +98,9 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
       const groups = on('groups') ? c.groups.map((g, k) => ({ id: `g${k + 1}`, name: g.name, color: g.color })) : []
       const competition = groups.length >= 2 ? c.competition : c.competition === 'both' ? 'personal' : c.competition === 'group' ? 'none' : c.competition
       const skipped: DuplicateResult['skipped'] = []
-      const tasks: Task[] = on('tasks') ? c.tasks.filter((t) => t.active).map((t, k) => {
+      const hidden = demoHidden(campaignId)
+      for (const t of c.tasks) if (on('tasks') && t.active && hidden.has(t.id)) skipped.push({ component: 'tasks', item: t.title, reason: 'hidden_bonus_task_needs_boxes' })
+      const tasks: Task[] = on('tasks') ? c.tasks.filter((t) => t.active && !hidden.has(t.id)).map((t, k) => {
         const from = shiftDays(t.scheduledFrom, delta), until = shiftDays(t.availableUntil, delta)
         const flashOk = !until || Date.parse(until) > Date.now()
         if (!flashOk) skipped.push({ component: 'tasks', item: t.title, reason: 'flash_window_out_of_range' })

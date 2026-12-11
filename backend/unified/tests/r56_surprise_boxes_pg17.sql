@@ -179,12 +179,14 @@ BEGIN
  IF (SELECT count(DISTINCT code) FROM public.gm_r56_box_codes WHERE grant_id IN (g1,g2))<>2 OR EXISTS(SELECT 1 FROM public.gm_r56_box_codes WHERE box_id=b_code AND grant_id IS NULL) THEN RAISE EXCEPTION 'codes each once'; END IF;
  IF (SELECT count(*) FROM public.audit_events WHERE campaign_id=c AND action LIKE 'box.%' AND metadata::text LIKE '%CODE-%')<>0 THEN RAISE EXCEPTION 'code in audit'; END IF;
 
- -- 13. hidden bonus task: refused for Beta (not unlocked), accepted for Alpha (unlocked by the code box) through gm_submit
+ -- 13. hidden bonus task: refused for Beta (not unlocked); for Alpha refused while the code box is SEALED (review P2-R1-03),
+ --     accepted through gm_submit once the box is opened
  BEGIN PERFORM public.gm_submit(c,r,msec,pb,tb,gen_random_uuid(),1,'{"quantity":1}'); RAISE EXCEPTION 'hidden task accepted' USING errcode='55000'; EXCEPTION WHEN check_violation THEN NULL; END;
- s:=public.gm_submit(c,r,msec,pa,ta,gen_random_uuid(),1,'{"quantity":1}');
- IF s IS NULL THEN RAISE EXCEPTION 'unlocked task refused'; END IF;
+ BEGIN PERFORM public.gm_submit(c,r,msec,pa,ta,gen_random_uuid(),1,'{"quantity":1}'); RAISE EXCEPTION 'hidden task accepted before opening' USING errcode='55000'; EXCEPTION WHEN check_violation THEN NULL; END;
  IF jsonb_array_length(public.gm_r56_my_boxes(c,r,pa,ta)->'missions')<>0 THEN RAISE EXCEPTION 'unlocked task listed before opening'; END IF;
  PERFORM public.gm_r56_open_box(c,r,pa,ta,g1,gen_random_uuid());
+ s:=public.gm_submit(c,r,msec,pa,ta,gen_random_uuid(),1,'{"quantity":1}');
+ IF s IS NULL THEN RAISE EXCEPTION 'unlocked task refused'; END IF;
  j:=public.gm_r56_my_boxes(c,r,pa,ta);
  IF j->'missions'->0->>'id'<>msec::text OR j::text NOT LIKE '%CODE-%' THEN RAISE EXCEPTION 'unlocked task after opening: %',j; END IF;
  BEGIN PERFORM public.gm_r56_mission_hidden(o,c,msec,false); RAISE EXCEPTION 'unhid a box task' USING errcode='55000'; EXCEPTION WHEN check_violation THEN NULL; END;
@@ -221,7 +223,7 @@ DO $qa2$ DECLARE o uuid:='c5600000-0000-4000-8000-000000000001'; c uuid:=current
  s:=public.gm_submit(c,r,m,p,repeat('b',64),gen_random_uuid(),1,'{"quantity":1}');  -- own 130: the 120-point box is due, its grant fails
  IF public.gm_approve(o,s) NOT IN ('APPROVED','ALREADY_APPROVED') THEN RAISE EXCEPTION 'approval refused'; END IF;
  IF (SELECT status FROM public.submissions WHERE id=s)<>'APPROVED' THEN RAISE EXCEPTION 'approval blocked by a box'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.audit_events WHERE campaign_id=c AND action='box.evaluate_failed' AND metadata->>'sqlstate'='XX001') THEN RAISE EXCEPTION 'failure not audited'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.audit_events WHERE campaign_id=c AND action='box.grant_failed' AND metadata->>'sqlstate'='XX001' AND metadata ? 'box_id') THEN RAISE EXCEPTION 'failure not audited'; END IF;
 END $qa2$;
 RESET ROLE;
 SELECT 'R56_DB_QA_PASS';

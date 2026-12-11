@@ -31,6 +31,7 @@ import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../featur
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
+import { demoHiddenTaskIds } from '../../api/demoHiddenTasks' // ws-fixes: demo bonus tasks stay hidden
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
 const SWITCH_BLOCKED = 'יש דיווח של הפרופיל הנוכחי שעוד לא ברור אם נקלט. נסו שוב כשיש חיבור, ואז אפשר להחליף פרופיל.'
@@ -479,8 +480,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const hasFlash = c.tasks.some((t) => t.active && t.availableUntil)
   const daily = todaysChallenge(c, { demoOn: on('daily-challenge') })
   const now = useNow(hasFlash || !!daily)
+  const demoHidden = c.demo ? demoHiddenTaskIds(c.id) : null // ws-fixes: a demo bonus task stays hidden like on the server (R56)
   const tasks = c.tasks.filter((t) => {
-    if (!t.active) return false
+    if (!t.active || demoHidden?.has(t.id)) return false
     const f = flashState(t, now)
     if (f.kind === 'soon') return f.startsAt - now < 864e5
     if (f.kind === 'closed') return now - Date.parse(t.availableUntil!) < 12 * 3600_000

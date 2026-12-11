@@ -163,7 +163,7 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
           </div>
         )}>
         {bp.boxes ? <ul className="gn-boxes">{bp.boxes.items.map((b, k) => <li key={k}><b>{b.title}</b> <small>בדרגת {b.levelName}</small><span>{b.content}</span></li>)}</ul> : <p className="gn-meta">אפשר להוסיף בכתיבה חופשית: "תיבת הפתעה בכל דרגה שנייה".</p>}
-        <p className="gn-fine">התיבות נשמרות כתוכנית ויופעלו כשהיכולת תהיה זמינה בשרת. אין בהן הגרלה ואי אפשר לקנות אותן.</p>
+        <p className="gn-fine">כשמחילים את התוכנית, כל תיבה נוצרת בקמפיין כקופסה אמיתית בדרגה שלה. אם הקמפיין לא תומך בקופסאות, היא נשמרת כתוכנית ותופיע על כך הודעה. אין בהן הגרלה ואי אפשר לקנות אותן.</p>
       </Section>
 
       <Section id="daily" title="תוכנית יומית" issues={issues} summary={`${bp.daily.length} ימים${bp.doubleHours.length ? ` · ${bp.doubleHours.length} שעות כפל` : ''}`}>

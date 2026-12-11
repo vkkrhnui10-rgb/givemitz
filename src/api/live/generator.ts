@@ -83,7 +83,8 @@ export function createLiveGenerator(deps: { call: Call; accepted: boolean }): Ge
           rules: { available: p('rules') }, levels: { available: n('levels') > 0, count: n('levels') }, goals: { available: p('goals') },
           gamification: { available: p('gamification'), count: n('gamification', 'double_hours') }, prizes: { available: n('prizes') > 0, count: n('prizes') },
           shop: { available: n('shop') > 0, count: n('shop') }, design: { available: true }, flyers: { available: n('flyers') > 0, count: n('flyers') },
-          messages: { available: p('messages') }, boxes: { available: p('boxes') }, automations: { available: p('automations') },
+          messages: { available: p('messages') }, boxes: { available: p('boxes'), count: n('boxes') }, automations: { available: p('automations'), count: n('automations') },
+          mission_rules: { available: p('mission_rules'), count: n('mission_rules') },
         },
       }
       return out

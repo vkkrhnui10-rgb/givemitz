@@ -25,9 +25,15 @@ test('R56 one scoring engine: no new score table, box points only through gm_adj
  assert.doesNotMatch(r56,/CREATE TABLE public\.\w*(score|points|wallet|ledger)/i);
  assert.doesNotMatch(r56,/INSERT INTO public\.(score_ledger|gm_score_adjustments)/);
  assert.match(fn('gm_r56_grant_core'),/PERFORM public\.gm_adjust_score\(v_owner,b\.campaign_id,p_run,p_profile,v_id,/);
- assert.match(fn('gm_r56_own_points'),/NOT EXISTS\(SELECT 1 FROM public\.gm_r56_box_grants g WHERE g\.id=a\.request_id\)/);
+ // one rule for boxes and automations (review P2-R1-02): derived points (box/automation payouts) never count for a trigger
+ assert.match(fn('gm_r56_trigger_points'),/NOT EXISTS\(SELECT 1 FROM public\.gm_r56_derived_requests d WHERE d\.run_id=a\.run_id AND d\.request_id=a\.request_id\)/);
+ assert.match(fn('gm_r56_own_points'),/gm_r56_trigger_points\(p_run,p_profile\)/);
+ assert.match(fn('gm_r56_grant_core'),/INSERT INTO public\.gm_r56_derived_requests\(run_id,request_id,source\) VALUES\(p_run,v_id,'box'\);\s*PERFORM public\.gm_adjust_score/);
  assert.match(r56,/AFTER INSERT ON public\.score_ledger FOR EACH ROW EXECUTE FUNCTION public\.gm_r56_after_score\(\)/);
- assert.doesNotMatch(r56,/ON public\.gm_score_adjustments/,'box points never fire an evaluation');
+ // box points never fire an evaluation: the only R56 trigger on adjustments is the commit-time goal-totals keeper (no grant there)
+ assert.deepEqual([...r56.matchAll(/TRIGGER (\w+)[^;]*ON public\.gm_score_adjustments/g)].map(m=>m[1]),['gm_r56_totals_adjust']);
+ assert.match(r56,/CREATE CONSTRAINT TRIGGER gm_r56_totals_adjust AFTER INSERT ON public\.gm_score_adjustments DEFERRABLE INITIALLY DEFERRED/);
+ assert.doesNotMatch(fn('gm_r56_totals_after'),/grant_core|gm_r56_evaluate/);
  assert.match(fn('gm_r56_after_score'),/WHEN OTHERS THEN/,'a box never blocks an approval');
 });
 test('R56 legal locks: guaranteed rewards only, no random, no raffle tickets, nothing sold',()=>{
@@ -137,4 +143,24 @@ test('campaign-api registers the box module with two guarded lines only',()=>{
  assert.equal((src.match(/ws-boxes/g)||[]).length,3);
  assert.match(src,/startsWith\('participant-box'\)[^\n]*participantBoxRoute\(b,/);
  assert.match(src,/const user=await callerUser\(req\);\n[^\n]*startsWith\('admin-box'\)[^\n]*adminBoxRoute\(b,user\.id,/);
+});
+
+test('review round 1 fixes in R56: unlock on open, per-box savepoint, goal totals without re-summing the run',()=>{
+ // P2-R1-03: the bonus task unlock is written when the box is opened, never at grant time
+ assert.doesNotMatch(fn('gm_r56_grant_core'),/INSERT INTO public\.gm_r56_mission_unlocks/);
+ assert.match(fn('gm_r56_open_box'),/INSERT INTO public\.gm_r56_mission_unlocks/);
+ // P2-R1-14: each box is granted in its own subtransaction; transient errors still abort, others are audited with the box id
+ const ev=fn('gm_r56_evaluate');
+ assert.match(ev,/BEGIN\s*IF public\.gm_r56_grant_core\(b\.id,p_run,p_profile,'auto',NULL,NULL\) IS NOT NULL THEN granted:=granted\+1; END IF;\s*EXCEPTION/);
+ assert.match(ev,/'box\.grant_failed'[\s\S]*'box_id',b\.id/);
+ // P2-R1-07: the approval path never sums the run or a group; it probes gm_r56_goal_reached
+ assert.doesNotMatch(ev,/sum\(/);
+ assert.match(ev,/gm_r56_goal_reached x WHERE x\.box_id=b\.id AND x\.run_id=p_run AND x\.scope_id=p_run/);
+ const tot=fn('gm_r56_totals_after');
+ assert.match(tot,/pg_advisory_xact_lock_shared\(public\.gm_r56_totals_lock_key\(NEW\.campaign_id\)\)/);
+ assert.doesNotMatch(tot,/INSERT INTO public\.gm_r56_run_totals/,'writers never start a totals row');
+ assert.match(fn('gm_r56_totals_prepare'),/pg_advisory_xact_lock\(public\.gm_r56_totals_lock_key\(p_campaign\)\)/);
+ const fan=fn('gm_r56_goal_fanout');
+ assert.match(fan,/FOR UPDATE NOWAIT/);assert.match(fan,/FOR UPDATE SKIP LOCKED/);
+ assert.match(r56,/REVOKE ALL ON FUNCTION public\.gm_r56_goal_fanout\(integer,uuid\) FROM PUBLIC,anon,authenticated,service_role;/);
 });

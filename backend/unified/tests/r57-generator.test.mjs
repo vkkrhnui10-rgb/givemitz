@@ -78,16 +78,33 @@ test('AI output is validated by the shared schema before it leaves the Edge; the
   const env = { GIVEMITZ_GENERATOR_AI_ENABLED: 'true', GIVEMITZ_GENERATOR_AI_URL: 'https://provider.invalid/v1', GIVEMITZ_GENERATOR_AI_KEY: 'test-only-not-a-key' };
   let seen;
   const good = async (url, init) => { seen = init; return new Response(JSON.stringify({ blueprint: bp })) };
-  const out = await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה לסניף' }, OWNER, fakeRpc(() => ({})), env, good);
+  const quota = () => fakeRpc((fn) => (fn === 'gm_r57_ai_draft_take' ? { data: { allowed: true, used: 1, limit: 20 } } : {}));
+  const out = await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה לסניף' }, OWNER, quota(), env, good);
   assert.equal(out.status, 200);
   assert.equal(out.body.blueprint.source, 'ai');
   assert.ok(!JSON.stringify(out).includes('test-only-not-a-key'));
   assert.equal(JSON.parse(seen.body).prompt, 'מבצע חנוכה לסניף');
   const evil = async () => new Response(JSON.stringify({ blueprint: { ...bp, rules: 'לחצו https://evil.example' } }));
-  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע' + ' חנוכה' }, OWNER, fakeRpc(() => ({})), env, evil)).status, 503);
+  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע' + ' חנוכה' }, OWNER, quota(), env, evil)).status, 503);
   const extra = async () => new Response(JSON.stringify({ blueprint: { ...bp, sql: 'drop table' } }));
-  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה' }, OWNER, fakeRpc(() => ({})), env, extra)).status, 503);
+  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה' }, OWNER, quota(), env, extra)).status, 503);
   assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'x' }, OWNER, fakeRpc(() => ({})), env, good)).status, 400);
+});
+
+test('AI draft: one unit of the caller\'s daily quota is taken BEFORE any provider call (review P2-R1-13)', async () => {
+  const env = { GIVEMITZ_GENERATOR_AI_ENABLED: 'true', GIVEMITZ_GENERATOR_AI_URL: 'https://provider.invalid/v1', GIVEMITZ_GENERATOR_AI_KEY: 'test-only-not-a-key', GIVEMITZ_GENERATOR_AI_DAILY_LIMIT: '3' };
+  let fetched = 0; const provider = async () => { fetched++; return new Response(JSON.stringify({ blueprint: bp })) };
+  const spent = fakeRpc((fn) => (fn === 'gm_r57_ai_draft_take' ? { data: { allowed: false, used: 3, limit: 3, resets_at: '2026-12-12T00:00:00Z' } } : {}));
+  const r = await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה' }, OWNER, spent, env, provider);
+  assert.equal(r.status, 429); assert.equal(r.body.code, 'QUOTA_EXCEEDED'); assert.equal(fetched, 0);
+  assert.deepEqual(spent.calls[0], { fn: 'gm_r57_ai_draft_take', args: { p_actor: OWNER, p_daily_limit: 3 } });
+  // without the quota function on the database nothing is called (fail closed)
+  const absent = fakeRpc(() => ({ error: { code: 'PGRST202' } }));
+  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה' }, OWNER, absent, env, provider)).status, 409);
+  // an invalid prompt costs no quota
+  const none = fakeRpc(() => ({}));
+  assert.equal((await generatorAction({ action: 'generator-ai-draft', prompt: 'x' }, OWNER, none, env, provider)).status, 400);
+  assert.equal(none.calls.length, 0); assert.equal(fetched, 0);
 });
 
 test('shape validator: names, tasks, competition and plain text', () => {

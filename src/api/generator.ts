@@ -5,7 +5,7 @@
  */
 import { api } from './index'
 
-export type ComponentId = 'tasks' | 'groups' | 'points' | 'rules' | 'levels' | 'goals' | 'automations' | 'boxes' | 'gamification' | 'prizes' | 'shop' | 'design' | 'flyers' | 'messages'
+export type ComponentId = 'tasks' | 'groups' | 'points' | 'rules' | 'levels' | 'goals' | 'automations' | 'boxes' | 'gamification' | 'prizes' | 'shop' | 'design' | 'flyers' | 'messages' | 'mission_rules'
 export const COMPONENTS: { id: ComponentId; label: string; hint: string }[] = [
   { id: 'tasks', label: 'משימות', hint: 'כל המשימות הפעילות, עם החזרתיות והאישור' },
   { id: 'points', label: 'ניקוד', hint: 'הניקוד של כל משימה (בלי: 10 נקודות לכל משימה)' },
@@ -19,8 +19,9 @@ export const COMPONENTS: { id: ComponentId; label: string; hint: string }[] = [
   { id: 'design', label: 'עיצוב ומיתוג', hint: 'ערכת עיצוב, תיאור וערכת מיתוג. תמונות לא מועתקות' },
   { id: 'flyers', label: 'פליירים', hint: 'תקצירי הפליירים (פליירים שמורים בסטודיו לא מועתקים)' },
   { id: 'messages', label: 'הודעות ותעודות', hint: 'חבילת ההודעות ונוסח התעודה' },
-  { id: 'boxes', label: 'תיבות הפתעה', hint: 'התוכנית של התיבות לפי דרגות' },
-  { id: 'automations', label: 'אוטומציות', hint: 'אם קיימות בקמפיין' },
+  { id: 'boxes', label: 'תיבות הפתעה', hint: 'התיבות עצמן (בלי תיבות שחולקו או נפתחו ובלי קודים) והתוכנית שלהן. משימות בונוס נשארות מוסתרות' },
+  { id: 'automations', label: 'אוטומציות', hint: 'הכללים בלבד, מושהים עד שתפעילו אותם. בלי היסטוריית הרצות' },
+  { id: 'mission_rules', label: 'כללי משימות', hint: 'משימות בשלבים, יעד קבוצתי או משותף ומשימות שדורשות משימה קודמת' },
 ]
 export const NEVER_COPIED_LABEL: Record<string, string> = {
   participants: 'משתתפים', reports: 'דיווחים', scores: 'ניקוד שנצבר', entitlements: 'חבילה ותשלומים', runs: 'הפעלות', staff: 'צוות והרשאות', invites: 'הזמנות לצוות', media: 'תמונות', studio_flyers: 'פליירים שמורים בסטודיו',
@@ -75,5 +76,8 @@ const REASON: Record<string, string> = {
   flash_window_out_of_range: 'חלון משימת הבזק לא נכנס לתאריכים החדשים', source_has_no_active_tasks: 'אין משימות פעילות במקור; נוספה משימת ברירת מחדל',
   double_hour_in_the_past: 'שעת כפל שיוצאת בעבר לא הועתקה', image_not_copied: 'התמונה לא הועתקה', brand_kit_invalid: 'ערכת המיתוג לא תקפה יותר',
   pictures_not_copied: 'תמונות שער ולוגו לא מועתקות', saved_studio_flyers_not_copied: 'פליירים שמורים בסטודיו לא מועתקים', none_in_source: 'אין כאלה במקור',
+  hidden_bonus_task_needs_boxes: 'משימת בונוס מוסתרת עוברת רק יחד עם תיבות ההפתעה', task_not_copied: 'קשורה למשימה שלא הועתקה',
+  codes_not_copied: 'הקודים לא מועתקים; הוסיפו קודים חדשים לתיבה', invalid_in_copy: 'לא תקפה בקמפיין החדש', linked_item_not_copied: 'קשורה למשימה או לתיבה שלא הועתקו',
+  module_absent: 'לא זמין בשרת הזה',
 }
 export const reasonText = (r: string) => REASON[r] ?? r

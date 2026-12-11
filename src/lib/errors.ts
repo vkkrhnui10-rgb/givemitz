@@ -37,6 +37,7 @@ const REJECTED: Record<string, string> = {
   // ---- ws-participant (R59 / photo proof) ----
   MISSION_LOCKED: 'המשימה הזאת עוד נעולה: קודם צריך לסיים את המשימה שלפניה.',
   MISSION_COMPLETE: 'המשימה הזאת כבר הושלמה.',
+  MISSION_UNAVAILABLE: 'המשימה הזאת נפתחת רק למי שפתח את קופסת ההפתעה שלה.',
   PROOF_REQUIRED: 'במשימה הזאת צריך לצרף תמונה.',
   NOT_FOUND: 'לא מצאנו את זה. ייתכן שכבר נמחק.',
   // studio

@@ -18,6 +18,7 @@ import type { GeneratorApi } from './generator' // ---- ws-generator ---- (ws-in
 import { demoProofPolicy, demoProofs, demoRuleRefusal } from './demoParticipantKit'
 import { proxy } from './routedCommerce' // ws-commerce: demo commerce/admin load on demand (not in the entry bundle)
 import type { AdminApi, CommerceApi } from './commerceTypes'
+import { demoHiddenTaskIds, demoTaskUnlocked } from './demoHiddenTasks' // ws-fixes: hidden bonus tasks in the demo
 const demoCommerceModule = () => import('./demoCommerce')
 
 const KEY = 'givemitz:db:v1'
@@ -249,6 +250,8 @@ export const demoAdapter: GiveMitzApi = {
       if (again) return again
       const refused = demoRuleRefusal(c.id, d.reports, r)
       if (refused) throw new RejectedError(refused)
+      // ---- ws-fixes ---- a hidden bonus task: only after the participant opened their own box that unlocks it (as R56)
+      if (demoHiddenTaskIds(c.id).has(r.taskId) && !demoTaskUnlocked(c.id, r.profileId, r.taskId)) throw new RejectedError('MISSION_UNAVAILABLE')
       const photo = demoProofs.has(c.id, r.id)
       if (task?.proof === 'required' && !photo) throw new RejectedError('PROOF_REQUIRED')
       // Same rule as the server (R33/R49): a report SENT inside a double hour is worth x2.

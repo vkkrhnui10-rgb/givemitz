@@ -103,7 +103,15 @@ export async function handleOpsAction(b,ctx){
   }
   case 'ops-transfer':{
    const op=b.op;
-   if(!['start','cancel','status','incoming','accept','decline'].includes(op))return bad();
+   if(!['start','cancel','status','incoming','accept','decline','staff-confirm','staff-drop','past-receipts'].includes(op))return bad();
+   // ws-fixes (review P2-R1-12): the new owner confirms or drops each staff membership the transfer paused; the previous owner
+   // reads the receipts they paid for campaigns they handed over.
+   if(op==='staff-confirm'||op==='staff-drop'){
+    const user=uuid(b.user_id);
+    if(!campaign||!user)return bad();
+    return out('gm_r58_transfer',{p_actor:userId,p_op:op,p_args:{campaign_id:campaign,user_id:user}},d=>isObj(d)&&d.campaign_id===campaign&&d.user_id===user,d=>({transfer:d}));
+   }
+   if(op==='past-receipts')return out('gm_r58_transfer',{p_actor:userId,p_op:op,p_args:{}},d=>isObj(d)&&Array.isArray(d.receipts)&&d.receipts.length<=100,d=>({transfer:d}));
    if(op==='start'){
     const email=typeof b.email==='string'?b.email.trim().toLowerCase():'';
     if(!campaign||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||email.length>254||typeof b.confirm_name!=='string'||b.confirm_name.length>100)return bad();

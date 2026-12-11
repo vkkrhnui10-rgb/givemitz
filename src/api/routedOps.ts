@@ -30,6 +30,8 @@ export function routedOps(ready: Promise<{ ops?: OpsApi }>, accepted: { analytic
       cancelTransfer: async (c) => (await g()).cancelTransfer(c),
       acceptTransfer: async (t) => (await g()).acceptTransfer(t),
       declineTransfer: async (t) => (await g()).declineTransfer(t),
+      decideStaff: async (c, u, d) => (await g()).decideStaff(c, u, d),
+      pastReceipts: async () => (await g()).pastReceipts(),
     },
   }
 }
