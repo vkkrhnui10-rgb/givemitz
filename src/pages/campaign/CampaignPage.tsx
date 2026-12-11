@@ -539,8 +539,8 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
       </div>
 
-      {me.active && <div className="container"><MyBoxesSlot c={c} profileId={me.active.id} points={me.approved} /></div>}{/* ws-boxes */}
       {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
+      {me.active && <div className="container"><MyBoxesSlot c={c} profileId={me.active.id} points={me.approved} /></div>}{/* ws-boxes */}
       <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
       {s && <Ticker items={stream.shown} example={isExample} />}
 
