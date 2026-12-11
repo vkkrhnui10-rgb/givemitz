@@ -1,0 +1,13 @@
+# W1 round 2 — R55 pg17 test on local PG16 16.15 (disposable; 46 migrations + R3..R54 template, then R55 applied). Rolled back.
+## R55 candidate apply on gm_tpl copy:
+R55 applied (guard + verify passed)
+## drift guard on a second apply (state is now R55):
+ERROR:  R55_VERSION_DRIFT: gm_approve_batch changed
+## tests/r55_scale_locks_indexes_pg17.sql:
+R55_DB_QA_PASS
+## row counts after the test (rollback leaves nothing):
+campaigns=0
+## the same feed checks against the OLD (R54) functions (static block removed): reference = old semantics
+psql:/tmp/w1b/r55_on_old.sql:82: NOTICE:  OLD v1 feed differs from id-ordered reference on pass 1 (ties)
+psql:/tmp/w1b/r55_on_old.sql:82: NOTICE:  OLD v1 feed differs from id-ordered reference on pass 2 (ties)
+R55_DB_QA_PASS
