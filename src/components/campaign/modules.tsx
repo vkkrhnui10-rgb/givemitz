@@ -3,13 +3,13 @@
  * (or the campaign is the labelled demo). Nothing here grades, scores or reveals a quiz key.
  */
 import { useEffect, useState } from 'react'
-import { Camera, CalendarDays, Check, Lightbulb, ShoppingBag, Timer, X, Zap } from 'lucide-react'
+import { Camera, CalendarDays, Check, Lightbulb, Timer, X, Zap } from 'lucide-react'
 import type { Campaign, Task } from '../../domain/app'
 import { clockText, flashState, quizChoices, type FlashState } from '../../domain/modules'
-import { modulesFor, type ShopView } from '../../api/modules'
+import { modulesFor } from '../../api/modules'
 import { errorText } from '../../lib/errors'
 import { RejectedError, UnavailableError } from '../../api/contracts'
-import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, num, useToast } from '../ui/kit'
+import { Banner, Btn, DemoBadge, Modal, num, useToast } from '../ui/kit'
 import './modules.css'
 
 /** A clock that ticks only while something on screen counts down. */
@@ -133,68 +133,4 @@ export function QuizTag({ answered }: { answered: { correct: boolean } | null })
   return <span className={`md-quizt${answered ? (answered.correct ? ' is-ok' : ' is-no') : ''}`}><Lightbulb aria-hidden="true" /> {answered ? (answered.correct ? 'ענית נכון' : 'ענית') : 'חידון · תשובה אחת'}</span>
 }
 
-/**
- * Reward shop entry. Shown only when the public snapshot says the shop is on (campaign.reward_shop === true).
- * The catalog is credential-gated: it opens for a participant profile on this device. Buying never lowers ranking.
- */
-export function RewardShop({ c, profileId, onNeedProfile }: { c: Campaign; profileId?: string; onNeedProfile: () => void }) {
-  const toast = useToast()
-  const m = modulesFor(c)
-  const [open, setOpen] = useState(false)
-  const [view, setView] = useState<ShopView | null>(null)
-  const [err, setErr] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<ShopView['items'][number] | null>(null)
-  const [busy, setBusy] = useState(false)
-  const canOpen = !!m?.shopView
-  useEffect(() => {
-    if (!open || !profileId || !m?.shopView) return
-    let live = true
-    setView(null); setErr(null)
-    m.shopView(c.id, profileId).then((v) => live && setView(v), (e) => live && setErr(moduleErrorText(e)))
-    return () => { live = false }
-  }, [open, profileId, c.id, m])
-  const buy = async () => {
-    if (!confirm || !profileId || !m?.shopBuy) return
-    setBusy(true)
-    try {
-      const r = await m.shopBuy(c.id, profileId, { id: confirm.id, version: confirm.version })
-      toast(r.replayed ? 'ההזמנה כבר נקלטה קודם.' : `הוזמן: ${confirm.name}. המארגנים ימסרו לך אותו.`)
-      setConfirm(null)
-      setView((v) => (v ? { ...v, wallet: r.wallet } : v))
-      if (m.shopView) setView(await m.shopView(c.id, profileId))
-    } catch (e) { toast(moduleErrorText(e), 'err') } finally { setBusy(false) }
-  }
-  return (
-    <section className="md-shop" aria-labelledby="md-shop-t">
-      <span className="md-shop__ico" aria-hidden="true"><ShoppingBag /></span>
-      <div>
-        <h2 id="md-shop-t">חנות הפרסים פתוחה</h2>
-        <p>מממשים נקודות שצברתם בפרסים. הקנייה לא מורידה אתכם בדירוג.</p>
-      </div>
-      {canOpen
-        ? <Btn size="sm" variant="dark" onClick={() => (profileId ? setOpen(true) : onNeedProfile())}>לחנות</Btn>
-        : <Badge>בקרוב</Badge>}
-      <Modal open={open} onClose={() => setOpen(false)} title="חנות הפרסים" sub="הנקודות שבדירוג לא משתנות. בחנות רואים רק כמה נשאר לממש." width={520}>
-        {err ? <Banner tone="warn">{err}</Banner> : !view ? <div className="ui-stack"><Skel h={48} /><Skel h={48} /></div> : (
-          <div className="ui-stack">
-            <p className="md-shop__wallet">אפשר לממש עכשיו: <b className="num">{num(view.wallet.available)}</b> נקודות</p>
-            {!view.enabled || !view.items.length ? <Empty icon={<ShoppingBag />} title="עוד אין פרסים בחנות">המארגנים יוסיפו פרסים בקרוב.</Empty> : (
-              <ul className="md-shop__list">
-                {view.items.map((i) => (
-                  <li key={i.id}>
-                    {i.imageUrl && <img src={i.imageUrl} alt="" width={56} height={56} loading="lazy" />}
-                    <span><b>{i.name}</b>{i.description && <small>{i.description}</small>}<small>{i.available > 0 ? <>נשארו <span className="num">{i.available}</span></> : 'אזל'}</small></span>
-                    <Btn size="sm" disabled={!view.canBuy || i.available < 1 || view.wallet.available < i.points} onClick={() => setConfirm(i)}><span className="num">{num(i.points)}</span> נק׳</Btn>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {view.orders.length > 0 && <p className="ui-muted md-shop__orders">ההזמנות שלך: {view.orders.map((o) => o.itemName).join(', ')}</p>}
-          </div>
-        )}
-      </Modal>
-      <Modal open={!!confirm} onClose={() => setConfirm(null)} title="לממש את הפרס?" sub={confirm ? <>"{confirm.name}" תמורת <b className="num">{num(confirm.points)}</b> נקודות מהחנות. הדירוג שלך לא משתנה.</> : undefined} width={420}
-        foot={<><Btn variant="ghost" onClick={() => setConfirm(null)}>ביטול</Btn><Btn busy={busy} onClick={buy}>כן, לממש</Btn></>} />
-    </section>
-  )
-}
+// ws-shop: the participant reward shop moved to src/features/shop/ParticipantShop.tsx (ShopEntry / ShopSheet).

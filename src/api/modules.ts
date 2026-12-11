@@ -9,6 +9,8 @@
 import type { Campaign } from '../domain/app'
 import { api } from './index'
 import { demoModules } from './demoModules'
+import type { ShopCategory } from './shopCategories'
+export type { ShopCategory } from './shopCategories'
 
 export interface QuizKey {
   configured: boolean
@@ -21,8 +23,20 @@ export interface QuizKey {
   locked: boolean
 }
 export interface QuizResult { correct: boolean; status: 'approved' | 'rejected'; points: number; replayed: boolean }
-export interface ShopItem { id: string; name: string; description: string; points: number; available: number; version: number; imageUrl?: string }
-export interface ShopView { enabled: boolean; canBuy: boolean; wallet: { earned: number; spent: number; available: number }; items: ShopItem[]; orders: { id: string; itemName: string; points: number; state: 'RESERVED' | 'FULFILLED' | 'CANCELLED'; at: string }[] }
+export interface ShopItem {
+  id: string; name: string; description: string; points: number; available: number; version: number; imageUrl?: string
+  /** ws-shop: total units (R30 view), per-participant cap (R31, null = none), category (R65; absent on an older server) */
+  stock?: number; perProfileLimit?: number | null; category?: ShopCategory | null
+}
+export interface ShopOrder { id: string; itemId?: string; itemName: string; points: number; state: 'RESERVED' | 'FULFILLED' | 'CANCELLED'; at: string }
+export interface ShopView {
+  enabled: boolean; canBuy: boolean
+  /** earned = approved points in this run (the ranking score); spending lowers only `available`. deficit > 0 after a negative correction. */
+  wallet: { earned: number; spent: number; available: number; deficit?: number }
+  items: ShopItem[]; orders: ShopOrder[]
+  /** demo store only: the labelled starting balance added so the demo can be tried */
+  demoBonus?: number
+}
 export interface ShopReceipt { orderId: string; points: number; replayed: boolean; wallet: ShopView['wallet'] }
 
 export interface ModulesApi {

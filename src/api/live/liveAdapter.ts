@@ -130,6 +130,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     transport: (body) => transport(body),
     findProfile: (id, pid) => creds.findProfile(id, pid, local),
     local,
+    // ---- ws-shop: prize pictures through the public campaign-media route (cover kind; the campaign cover is not changed) ----
+    ...(cfg.accepted?.publicMedia ? { uploadImage: (id: string, file: File) => run('write', async () => { needUuid(id); let blob: Blob; try { blob = await prepareCampaignMedia(file, 'cover') } catch (e) { throw new RejectedError((e as Error).message === 'REQUEST_TOO_LARGE' ? 'IMAGE_TOO_LARGE' : 'INVALID_IMAGE') } const requestId = crypto.randomUUID(); const res = await uploadCampaignMedia({ supabaseUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, getAccessToken: async () => (await deps.session.read())?.accessToken ?? null, campaignId: id, kind: 'cover', file: blob, requestId, fetcher: fetchImpl }); return { requestId, url: res.public_url } }) } : {}),
   })
   // ws-boxes (R56): same scoped runtime / transport / credentials as the modules above.
   const boxes = createLiveBoxes({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local), local })

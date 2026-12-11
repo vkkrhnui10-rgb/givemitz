@@ -8,13 +8,11 @@
  *  עוד — share, group page, recovery code, notifications (in-app only), install the app.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Award, Bell, BellOff, Check, Copy, Download, Flame, Gift, History, KeyRound, ListChecks, Lock, Share2, Sparkles, Trophy, Users, WifiOff } from 'lucide-react'
+import { Award, Bell, BellOff, Check, Copy, Download, Flame, History, KeyRound, ListChecks, Lock, Share2, Sparkles, Trophy, Users, WifiOff } from 'lucide-react'
 import type { Campaign, Report, ReportStatus, Task } from '../../domain/app'
 import { normalizeLevels } from '../../domain/app'
 import { Badge, Banner, Btn, Empty, Modal, SubTabs, Toggle, ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { participantKitFor, lockText, progressOf, type MissionProgress, type Standing } from '../../api/participantKit'
-import { modulesFor } from '../../api/modules'
-import { modulesOf } from '../../domain/modules'
 import { reasonText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { ParticipantSlot } from './slots'
@@ -120,27 +118,8 @@ function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standin
         <ul className="pa__badges">{badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} aria-hidden="true" /><span><b>{b.t}</b><small>{b.ok ? 'הושג!' : b.hint}</small></span>{b.ok && <Check size={16} aria-label="הושג" />}</li>)}</ul>
       </section>
       <ParticipantSlot name="pending-boxes" campaign={c} profileId={me.active!.id} points={me.approved} onMission={onMission} />
-      <PrizesWaiting c={c} profileId={me.active!.id} />
+      <ParticipantSlot name="pending-prizes" campaign={c} profileId={me.active!.id} points={me.approved} />
     </div>
-  )
-}
-
-/** Reward-shop orders waiting for the organisers to hand them over (only when the campaign's shop is open). */
-function PrizesWaiting({ c, profileId }: { c: Campaign; profileId: string }) {
-  const [orders, setOrders] = useState<{ id: string; itemName: string; at: string }[] | null>(null)
-  const shopOn = !c.demo && modulesOf(c)?.rewardShop === true
-  useEffect(() => {
-    const m = modulesFor(c)
-    if (!shopOn || !m?.shopView) return
-    let live = true
-    m.shopView(c.id, profileId).then((v) => live && setOrders(v.orders.filter((o) => o.state === 'RESERVED')), () => live && setOrders(null))
-    return () => { live = false }
-  }, [c, profileId, shopOn])
-  if (!orders?.length) return null
-  return (
-    <section aria-label="פרסים שמחכים לך"><h3 className="pa__h"><Gift size={17} aria-hidden="true" /> פרסים שמחכים לך</h3>
-      <ul className="pa__list">{orders.map((o) => <li key={o.id}><span><b>{o.itemName}</b><small>הוזמן {ago(Date.parse(o.at))} · המארגנים ימסרו אותו</small></span><Badge tone="sun">ממתין למסירה</Badge></li>)}</ul>
-    </section>
   )
 }
 
