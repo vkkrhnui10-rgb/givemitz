@@ -111,17 +111,15 @@ export function HistorySheet({ cid, h, target, fonts, demo, dirty, onRestored, o
           {!off && list && revs.length === 0 && <p className="ui-muted">עוד אין גרסאות קודמות. מעכשיו כל שמירה של העיצוב משאירה כאן את הגרסה שלפניה.</p>}
           {!off && revs.length > 0 && (
             <>
-              <ul className="sd-hist__list" role="radiogroup" aria-label="גרסה">
+              <div className="sd-hist__list" role="radiogroup" aria-label="גרסה">
                 {revs.map((r) => (
-                  <li key={r.version}>
-                    <button type="button" role="radio" aria-checked={pick === r.version} onClick={() => setPick(r.version)}>
-                      <b>גרסה {r.version}</b>
-                      <span>{r.name}</span>
-                      <small>{dateHe(r.savedAt)}</small>
-                    </button>
-                  </li>
+                  <button key={r.version} type="button" role="radio" aria-checked={pick === r.version} onClick={() => setPick(r.version)}>
+                    <b>גרסה {r.version}</b>
+                    <span>{r.name}</span>
+                    <small>{dateHe(r.savedAt)}</small>
+                  </button>
                 ))}
-              </ul>
+              </div>
               <div className="sd-hist__pic" aria-live="polite">
                 {cur === 'err' ? <Banner tone="warn">לא הצלחנו להציג את הגרסה הזאת.</Banner> : cur ? <ProThumb doc={cur.doc} facts={cur.facts} res={cur.res} width={300} label={`גרסה ${pick}: ${revs.find((r) => r.version === pick)?.name ?? ''}`} /> : <Skel h={220} r={12} />}
               </div>
