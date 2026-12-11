@@ -54,7 +54,7 @@
 .ov__dl div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
 .ov__dl dt { color: var(--muted); }
 .ov__dl dd { margin: 0; color: var(--ink); font-weight: var(--fw-meta); }
-.ov__quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ov__quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ov__quick button, .ov__quick a { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; font: inherit; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--ink); text-decoration: none; cursor: pointer; transition: border-color .15s, transform .15s; }
 .ov__quick button:hover, .ov__quick a:hover { border-color: var(--ink-3); transform: translateY(-1px); }
 .ov__quick svg { flex: none; width: 18px; height: 18px; color: var(--spark-ink); }
@@ -235,7 +235,7 @@
   .dsh__bnav a svg { width: 21px; height: 21px; }
   .dsh__bnav a[aria-current='page'] { color: var(--ink); }
   .dsh__bnav a[aria-current='page'] span { background: var(--spark-soft); color: var(--spark-ink); }
-  .dsh__bnav i { position: absolute; top: -3px; inset-inline-end: 0; min-width: 18px; height: 18px; padding-inline: 4px; border-radius: var(--r-pill); background: var(--coral); color: #fff; font-size: 11px; font-style: normal; line-height: 18px; text-align: center; }
+  .dsh__bnav i { position: absolute; top: -3px; inset-inline-end: 0; min-width: 18px; height: 18px; padding-inline: 4px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: 11px; font-style: normal; line-height: 18px; text-align: center; }
   .st2__save { bottom: 84px; }
   .rp__bulk { top: 70px; }
 }
@@ -248,7 +248,7 @@
   .dsh__body { grid-column: 2; min-width: 0; }
   .dsh__tabs { display: none; }
   .dsh__side { position: sticky; top: 0; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 18px; height: 100dvh; padding: 22px 16px; background: #fff; border-inline-end: 1px solid var(--line); overflow-y: auto; }
-  .dsh__slogo { direction: ltr; align-self: flex-start; padding-inline: 10px; font-family: 'Bingo', sans-serif; font-size: 28px; line-height: 1; color: var(--ink); text-decoration: none; }
+  .dsh__slogo { direction: ltr; align-self: flex-start; padding-inline: 10px; font-family: var(--font-logo); font-size: 28px; line-height: 1; color: var(--ink); text-decoration: none; }
   .dsh__slogo .logo__dot { color: var(--spark); }
   .dsh__scamp { display: grid; justify-items: start; gap: 6px; padding: 14px; border-radius: var(--r); background: var(--paper); }
   .dsh__scamp small { font-size: 12.5px; color: var(--muted); }
@@ -259,7 +259,7 @@
   .dsh__snav a:hover { background: var(--paper); color: var(--ink); }
   .dsh__snav a[aria-current='page'] { background: var(--ink); color: #fff; }
   .dsh__snav a[aria-current='page'] svg { color: var(--spark); }
-  .dsh__snav i { margin-inline-start: auto; min-width: 22px; height: 22px; padding-inline: 6px; border-radius: var(--r-pill); background: var(--coral); color: #fff; font-size: 12px; font-style: normal; line-height: 22px; text-align: center; }
+  .dsh__snav i { margin-inline-start: auto; min-width: 22px; height: 22px; padding-inline: 6px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: 12px; font-style: normal; line-height: 22px; text-align: center; }
   .dsh__sfoot { margin-top: auto; display: grid; gap: 2px; padding-top: 14px; border-top: 1px solid var(--line-2); }
   .dsh__sfoot a, .dsh__sfoot button { display: flex; align-items: center; gap: 10px; height: 42px; padding-inline: 12px; border: 0; border-radius: var(--r-sm); background: none; font: inherit; font-size: 14.5px; color: var(--text-2); text-decoration: none; cursor: pointer; text-align: start; }
   .dsh__sfoot a:hover, .dsh__sfoot button:hover { background: var(--paper); color: var(--ink); }
@@ -309,7 +309,7 @@
 .cal__d.is-on { background: var(--spark-soft); color: var(--spark-ink); font-weight: 700; }
 .cal__d.is-first { border-start-start-radius: 99px; border-end-start-radius: 99px; }
 .cal__d.is-last { border-start-end-radius: 99px; border-end-end-radius: 99px; }
-.cal__d.is-today > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--coral); color: #fff; font-weight: 800; }
+.cal__d.is-today > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--coral); color: var(--on-color); font-weight: 800; }
 @media (max-width: 1200px) { .ov__charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov__charts > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .ov__charts { grid-template-columns: 1fr; } .ch__donut { grid-template-columns: 110px minmax(0, 1fr); } .ch__ring { width: 110px; } .ch__bars { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .ch__stack { animation: none; } }
@@ -329,7 +329,7 @@
 .tk__ap:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .tk__t { display: grid; justify-items: start; }
 @media (max-width: 640px) {
-  .tk__appr .ui-seg { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .tk__appr .ui-seg { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tk__appr .ui-seg button { padding-inline: 6px; white-space: nowrap; }
 }
 .img__soon { position: absolute; inset-inline: 10px; bottom: 10px; padding: 6px 10px; border-radius: var(--r-sm); background: rgba(255,255,255,.92); color: var(--text-2); font-size: 12.5px; font-weight: 600; text-align: center; }

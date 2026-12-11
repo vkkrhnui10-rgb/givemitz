@@ -109,3 +109,13 @@
 .scr--open .scr__foot { padding-bottom: 1.5vh; }
 .scr__dh { margin-top: 1.6vh; max-width: min(1100px, 92vw); margin-inline: auto; }
 .scr__dh:empty { display: none; }
+
+/* anonymous arrival (name privacy hidden, or a join the snapshot has no name for): a tile with no name */
+.scr__wall li.is-anon { display: grid; place-items: center; min-width: 4.2vw; padding-inline: 1vw; }
+.scr__anon { display: block; width: 1.9vw; min-width: 18px; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--accent) 70%, #1f2530); box-shadow: 0 -.9vw 0 -.45vw color-mix(in srgb, var(--accent) 70%, #1f2530); translate: 0 .35vw; }
+.scr__wall li.is-new:last-child .scr__anon { background: var(--on-accent); box-shadow: 0 -.9vw 0 -.45vw var(--on-accent); }
+.scr__burst { min-height: 1.4em; margin: 1.4vh 0 0; text-align: center; font-size: clamp(16px, 1.7vw, 44px); font-weight: 800; color: var(--hero-fg); }
+.scr__burst > span { display: inline-block; animation: burst-in 2.6s var(--ease-out) both; }
+@keyframes burst-in { 0% { opacity: 0; transform: translateY(1.2vh); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .scr__burst > span { animation: none; } }
+@media (max-width: 900px) { .scr__wall { max-height: none; } .scr__wall li { font-size: 16px; padding: 6px 12px; } .scr__anon { width: 18px; } }

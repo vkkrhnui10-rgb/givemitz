@@ -1,0 +1,49 @@
+/* R52–R54 modules on the public page. Template variables (--sf, --tx, --accent…) come from the campaign page. */
+.md-proof, .md-flash, .md-quizt { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 3px 10px; border-radius: var(--r-pill); font-size: 13px; font-weight: var(--fw-ui); line-height: 1.2; max-width: 100%; }
+.md-proof svg, .md-flash svg, .md-quizt svg { flex: none; width: 15px; height: 15px; }
+.md-proof { background: var(--sky-soft); color: var(--sky-ink); }
+.md-flash { background: var(--sun-soft); color: var(--sun-ink); }
+.md-flash.is-last { background: var(--coral-soft); color: var(--coral-ink); }
+.md-flash.is-closed { background: var(--sf2, var(--paper)); color: var(--tx2, var(--text-2)); }
+.md-flash.is-soon { background: var(--sf2, var(--paper)); color: var(--tx, var(--text)); }
+.md-quizt { background: var(--spark-soft); color: var(--spark-ink); }
+.md-quizt.is-no { background: var(--sf2, var(--paper)); color: var(--tx2, var(--text-2)); }
+.md-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp__task.is-closed { opacity: .72; }
+.cp__task.is-flash { border-color: var(--sun); }
+
+.md-x2 { display: inline-block; margin-inline-end: 4px; padding: 0 8px; border-radius: var(--r-pill); background: var(--accent, var(--sun)); color: var(--on-accent, var(--on-color)); font-weight: var(--fw-head); }
+.md-daily small { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.md-demo-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; color: var(--text-2); }
+.md-quiz { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.md-quiz__opt { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; border: 1.5px solid var(--line-input); border-radius: var(--r-md); background: var(--white); color: var(--text); font-size: 17px; cursor: pointer; overflow-wrap: anywhere; }
+.md-quiz__opt input { flex: none; width: 20px; height: 20px; accent-color: var(--ink); }
+.md-quiz__opt.is-on { border-color: var(--ink); box-shadow: 0 0 0 3px var(--focus); }
+.md-quiz__opt:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.md-quiz__res { display: grid; justify-items: center; gap: 6px; padding: 18px 12px; border-radius: var(--r-md); text-align: center; }
+.md-quiz__res svg { width: 40px; height: 40px; padding: 8px; border-radius: var(--r-round); }
+.md-quiz__res b { font-size: 21px; font-weight: var(--fw-head); }
+.md-quiz__res.is-ok { background: var(--spark-soft); color: var(--spark-ink); }
+.md-quiz__res.is-ok svg { background: var(--spark); color: var(--on-color); }
+.md-quiz__res.is-no { background: var(--paper); color: var(--text); }
+.md-quiz__res.is-no svg { background: var(--line); color: var(--text); }
+
+.md-shop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 20px; border-radius: calc(var(--tpl-r, 14px) + 4px); background: var(--sf, var(--white)); color: var(--tx, var(--text)); border: 1.5px solid var(--card-bd, var(--line)); box-shadow: var(--card-sh, none); }
+.md-shop > div { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
+.md-shop h2 { font-size: 19px; font-weight: var(--fw-head); }
+.md-shop p { font-size: 14px; color: var(--tx2, var(--text-2)); }
+.md-shop__ico { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--coral-soft); color: var(--coral-ink); }
+.md-shop__ico svg { width: 24px; height: 24px; }
+.md-shop__wallet { font-size: 16px; }
+.md-shop__list { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.md-shop__list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.md-shop__list img { flex: none; border-radius: var(--r-sm); object-fit: cover; }
+.md-shop__list span { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.md-shop__list small { font-size: 13px; color: var(--text-2); }
+.md-shop__orders { font-size: 13px; }
+
+@media (max-width: 640px) {
+  .md-shop { padding: 16px; }
+  .md-shop .ui-btn { width: 100%; }
+}

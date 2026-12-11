@@ -77,7 +77,7 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
           <div className="gp__title">
             <span className="gp__badge"><i /> קבוצה</span>
             <h1>{group.name}</h1>
-            <div className="gp__rank" aria-label="מיקום">
+            <div className="gp__rank" role="group" aria-label="מיקום">
               <span className={`gp__pos ${pos === 0 && my > 0 ? 'is-first' : ''}`}><span className="gp__medal" aria-hidden="true">{['🥇', '🥈', '🥉'][pos] ?? '🏁'}</span> מקום <b className="num">{pos + 1}</b> מתוך <span className="num">{ranking.length}</span></span>
             </div>
             <div className="gp__score"><b className="num"><CountNum value={my} ms={1600} /></b><span>נקודות לשבט</span></div>
