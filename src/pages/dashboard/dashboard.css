@@ -398,3 +398,17 @@
 .ov__dhrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
 .ov__dhrow p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--tx2, inherit); }
 @media (max-width: 520px) { .ov__dhrow { flex-direction: column; align-items: stretch; } }
+
+/* R54 per-task modules (owner) */
+.tk__mods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tk__mods .ui-badge svg { width: 12px; height: 12px; }
+.tm { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); }
+.tm h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: var(--fw-head); color: var(--ink); }
+.tm__d { font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.tm__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.tm__opts { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.tm__opts legend { margin-bottom: 4px; font-size: 14px; font-weight: var(--fw-ui); color: var(--ink); }
+.tm__opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.tm__opt input[type='radio'] { width: 22px; height: 22px; accent-color: var(--ink); }
+.tm__err { font-size: 13.5px; color: var(--danger-ink); }
+.ft__note { font-size: 13px; color: var(--text-2); }

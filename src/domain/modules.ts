@@ -96,3 +96,8 @@ export const privacyOf = (c: Campaign): NonNullable<Campaign['privacy']> => c.pr
 
 /** Quiz options a participant may see. The correct answer is never part of any client model. */
 export const quizChoices = (t: Task): string[] => (t.quiz && Array.isArray(t.quizOptions) ? t.quizOptions.filter((o) => typeof o === 'string' && o.length > 0).slice(0, 6) : [])
+
+/** A copy of the campaign with module fields patched (for local state after a confirmed server write). */
+export function withModules(c: Campaign, patch: Partial<CampaignModules>): Campaign {
+  return Object.assign({}, c, { modules: { ...modulesOf(c), ...patch } })
+}
