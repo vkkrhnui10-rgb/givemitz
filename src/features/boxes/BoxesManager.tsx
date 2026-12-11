@@ -11,6 +11,8 @@ import { BOX_DESIGNS, DESIGN_LABEL, REWARD_LABEL, TRIGGER_LABEL, TRIGGER_RANGE, 
 import { api as root } from '../../api'
 import { Badge, Banner, Btn, Field, Seg, Skel, Toggle, num, useToast } from '../../components/ui/kit'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
+import { BOX_RENDERER } from './renderer'
+import { preloadHero } from './heroAssets'
 import { campaignLook, itemWeight, tierOf } from './stage'
 import { orderForReveal } from './reveal'
 import { sfx } from './sound'
@@ -44,6 +46,7 @@ export function BoxesManager({ c, api, onClose }: { c: Campaign; api: BoxesApi; 
   const levels = normalizeLevels(c.levels)
   const load = useCallback(async () => { try { setData(await api.list(c.id)); setErr('') } catch (e) { setErr(boxErrorText(e)) } }, [api, c.id])
   useEffect(() => { void load() }, [load])
+  useEffect(() => { void preloadHero(640) }, []) // ws-herobox: the chest layers are ready before the first preview
   const dialog = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
@@ -151,13 +154,15 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
   return (
     <div className="bx-ed">
       <div className="bx-ed__preview">
-        <BoxCanvas ref={preview} key={x.design} design={x.design} look={look} className="bx-ed__cv" label={`תצוגה מקדימה: ${DESIGN_LABEL[x.design]}`} />
+        <BoxCanvas ref={preview} key={x.design} design={x.design} look={look} className="bx-ed__cv" label={`תצוגה מקדימה: ${BOX_RENDERER === 'hero' ? 'תיבת GiveMitz' : DESIGN_LABEL[x.design]}`} />
         <Btn size="sm" variant="ghost" onClick={tryOpen}>לראות את הפתיחה</Btn>
       </div>
       <div className="bx-ed__form ui-stack">
-        <fieldset className="bx-designs"><legend>עיצוב הקופסה</legend>
-          {BOX_DESIGNS.map((d) => <label key={d} className={`bx-design bx-tint--${d}`}><input type="radio" name="bx-design" checked={x.design === d} onChange={() => set({ design: d })} /><span>{DESIGN_LABEL[d]}</span></label>)}
-        </fieldset>
+        {BOX_RENDERER === 'hero'
+          ? <p className="bx-designs bx-designs--hero"><b>עיצוב הקופסה: תיבת GiveMitz</b><br /><small className="ui-field__hint">כל הקופסאות נפתחות כרגע בתיבה הזו (ws-herobox).</small></p>
+          : <fieldset className="bx-designs"><legend>עיצוב הקופסה</legend>
+              {BOX_DESIGNS.map((d) => <label key={d} className={`bx-design bx-tint--${d}`}><input type="radio" name="bx-design" checked={x.design === d} onChange={() => set({ design: d })} /><span>{DESIGN_LABEL[d]}</span></label>)}
+            </fieldset>}
         <Field label="שם הקופסה">{(id) => <input id={id} className="ui-input" value={x.title} maxLength={40} onChange={(e) => set({ title: e.target.value })} placeholder="למשל: אוצר דרגת זהב" />}</Field>
         <Field label="מה רואים לפני הפתיחה (לא חובה)" hint="בלי לגלות מה בפנים.">{(id, d) => <input id={id} aria-describedby={d} className="ui-input" value={x.teaser} maxLength={120} onChange={(e) => set({ teaser: e.target.value })} />}</Field>
 

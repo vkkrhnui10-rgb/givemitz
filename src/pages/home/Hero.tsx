@@ -8,6 +8,8 @@ import { demoCampaign, demoParticipants, demoSeedCompleted, demoSeedScores, demo
 import { Countdown, FeedItem, Leaderboard } from '../../components/campaign/widgets'
 import coverImg from '../../assets/img/ariel-photo.jpg'
 import './hero.css'
+import { LIVE } from '../../config/live'
+import { DemoBoxEntry, DEMO_BOX_LABEL } from '../../features/boxes/demoEntry' // ws-herobox
 
 /* filled, hand-made glyphs — deliberately not a stock line-icon set */
 const Glyph = {
@@ -101,6 +103,11 @@ export function Hero() {
           </Button>
         </div>
         <p className="hero__free rv" style={{ ['--i' as string]: 4 }}>בחינם · ללא כרטיס אשראי</p>
+        {!LIVE && (
+          <div className="hero__boxdemo rv" style={{ ['--i' as string]: 4 }}>
+            <DemoBoxEntry>{(open) => <Button variant="dark" size="sm" onClick={open} iconStart={<Gift />}>🎁 {DEMO_BOX_LABEL}</Button>}</DemoBoxEntry>
+          </div>
+        )}
       </div>
 
       <div className="hero__stage" ref={ref}>

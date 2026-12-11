@@ -172,6 +172,8 @@
 .hero__stage { height: 740px; }
 @media (max-width: 640px) { .hero__stage { height: 660px; } }
 .hero__free { margin: 12px 0 0; font-size: 14px; color: var(--text-2); }
+/* ws-herobox: demo build only, the sample surprise box */
+.hero__boxdemo { width: 100%; display: flex; justify-content: center; margin-top: 16px; }
 
 /* ---------- phone v2: closer to the real campaign page ---------- */
 .phone { background: linear-gradient(160deg, #2b3444, #161c26 55%, #232b39); box-shadow: inset 0 0 0 1.5px #4a5466, inset 0 0 0 5px #161c26, 0 50px 90px -30px rgba(10,14,22,.65), 0 0 0 1px rgba(0,0,0,.25); }
@@ -226,6 +228,7 @@
   .hero__tiles--m .hero__tile { box-shadow: 0 1px 2px rgb(var(--ink-rgb) / .06), 0 10px 18px -10px rgb(var(--ink-rgb) / .32); }
   .hero__lead { margin-top: 24px; font-size: 15.5px; line-height: 1.6; color: var(--text-2); }
   .hero__free { align-self: start; }
+  .hero__boxdemo { justify-content: flex-start; } /* ws-herobox */
   .hero__lead--d { display: none; }
   .hero__lead.hero__lead--m { display: block; margin-top: 18px; font-size: 15.5px; }
 }

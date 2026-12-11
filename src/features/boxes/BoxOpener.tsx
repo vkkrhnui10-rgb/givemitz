@@ -17,6 +17,8 @@ import { isMuted, setMuted, sfx } from './sound'
 import { buzz, hapticsAvailable, isHapticsOn, setHaptics } from './haptics'
 import { boxErrorText } from './text'
 import { orderForReveal, revealLine } from './reveal'
+import { rendererFor } from './renderer'
+import { HERO_MOTION } from './hero'
 
 type Phase = 'ready' | 'charging' | 'opening' | 'reveal' | 'summary' | 'error'
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -25,6 +27,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   api: BoxesApi; campaignId: string; profileId: string; box: MyBox; look: Look; onClose: () => void; onOpened: (r: OpenResult) => void; onMission?: (id: string) => void
 }) {
   const calm = useMemo(reducedMotion, [])
+  // ws-herobox: the owner's chest. One tap is enough: the charge builds by itself (no pressure to keep tapping)
+  const hero = rendererFor(box.design) === 'hero'
+  const MOTION = hero ? { ...BOX_MOTION, ...HERO_MOTION } : BOX_MOTION
   const already = box.state === 'opened' && !!box.content
   const [phase, setPhase] = useState<Phase>(already ? 'summary' : 'ready')
   const [items, setItems] = useState<RevealItem[]>(already ? orderForReveal(box.content!) : [])
@@ -133,8 +138,8 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
           const tr = tierOf(res.r.content); upgradedAt = performance.now()
           if (tr >= 4) { stage()?.upgrade(tr); sfx.upgrade(); buzz([15, 30, 15]) }
         }
-        if (level.current < 3) { if (performance.now() - lastTap.current >= BOX_MOTION.autoStep) knock(); continue }
-        if (performance.now() - lastTap.current < BOX_MOTION.minStep) continue
+        if (level.current < 3) { if (performance.now() - lastTap.current >= MOTION.autoStep) knock(); continue }
+        if (performance.now() - lastTap.current < MOTION.minStep) continue
         if (upgradedAt && performance.now() - upgradedAt < 320) continue
         if (res.r) break
         const st = stage(); if (st) st.rumble = true
@@ -157,15 +162,15 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     if (calm || skip.current) { sfx.riserStop(); st?.settle(); st?.summary(list, true); st?.frame(performance.now(), 0); setIdx(list.length - 1); finish(list, tr); return }
     // windup → burst
     st?.windup(); setFx('windup'); sfx.riserStop()
-    await wait(BOX_MOTION.windup)
+    await wait(MOTION.windup)
     st?.burst(tr); canvas.current?.kick(); sfx.burst(tr); buzz(tr >= 4 ? [30, 40, 60] : [25, 30, 25])
     setFx(tr >= 5 ? 'great' : 'burst'); setPhase('opening')
-    await wait(BOX_MOTION.burst + (tr >= 5 ? BOX_MOTION.finalPause : 0))
+    await wait(MOTION.burst + (tr >= 5 ? MOTION.finalPause : 0))
     if (!alive.current) return
     setFx(''); setPhase('reveal')
     for (let i = 0; i < list.length && !skip.current && alive.current; i++) {
       if (i > 0) await wait(BOX_MOTION.revealGap)
-      if (i === list.length - 1 && list.length > 1 && tr >= 4) await wait(BOX_MOTION.finalPause)
+      if (i === list.length - 1 && list.length > 1 && tr >= 4) await wait(MOTION.finalPause)
       if (skip.current || !alive.current) break
       const wt = itemWeight(list[i]), big = wt >= 2.2
       hurriedRef.current = false; setHurried(false); setHintNext(false); setIdx(i)
@@ -208,7 +213,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const showSkip = phase === 'charging' || phase === 'opening' || (phase === 'reveal' && items.length > 1)
 
   return (
-    <div className={`bx-op bx-op--${box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})` } as CSSProperties}>
+    <div className={`bx-op bx-op--${hero ? 'hero' : box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})` } as CSSProperties}>
       <div ref={dialog} className="bx-op__box" role="dialog" aria-modal="true" aria-labelledby="bx-op-t" aria-describedby="bx-op-d">
         <div className="bx-op__bar">
           <button ref={closeBtn} type="button" className="bx-op__icon" onClick={onClose} aria-label="סגירה">✕</button>
@@ -218,10 +223,11 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
           {showSkip && <button type="button" className="bx-op__skip" onClick={doSkip}>דלג</button>}
         </div>
         <h2 id="bx-op-t" className="bx-op__title">{box.title}</h2>
-        <p id="bx-op-d" className="bx-op__teaser">{phase === 'summary' ? 'הנה מה שחיכה לך' : phase === 'charging' ? 'עוד נקישה… ועוד אחת…' : box.teaser || 'קופסת הפתעה מחכה לך'}</p>
+        <p id="bx-op-d" className="bx-op__teaser">{phase === 'summary' ? 'הנה מה שחיכה לך' : phase === 'charging' ? (hero ? 'משהו מתעורר בפנים…' : 'עוד נקישה… ועוד אחת…') : box.teaser || 'קופסת הפתעה מחכה לך'}</p>
         <div ref={slot} className="bx-op__stage" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={onUp}>
           <BoxCanvas ref={canvas} design={box.design} look={look} className="bx-op__cv" opened={already} enter={!already} label={`קופסה: ${box.title}`} full slot={slot} items={already ? items : undefined} />
         </div>
+        {hero && phase === 'ready' && <p className="bx-op__caption">לחצו לפתיחת ההפתעה</p>}
         {tier && (phase === 'reveal' || phase === 'summary') && (
           <p className={`bx-tier bx-tier--${tier}`}><span aria-hidden="true">{TIERS[tier].icon}</span> <span className="sr-only">גודל ההפתעה: </span>{TIERS[tier].name}</p>
         )}
@@ -231,8 +237,8 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
             <button ref={openBtn} type="button" className="bx-op__go" onClick={act} aria-busy={phase === 'charging' || undefined}>
               {phase === 'charging' ? 'נפתחת…' : phase === 'error' ? 'לנסות שוב' : 'לפתוח את הקופסה'}
             </button>
-            {phase === 'ready' && <small className="bx-op__hint">אפשר להקיש על הקופסה, או להחזיק עליה</small>}
-            {phase === 'charging' && !calm && <small className="bx-op__hint">כל הקשה מקרבת את הפתיחה</small>}
+            {phase === 'ready' && !hero && <small className="bx-op__hint">אפשר להקיש על הקופסה, או להחזיק עליה</small>}
+            {phase === 'charging' && !calm && !hero && <small className="bx-op__hint">כל הקשה מקרבת את הפתיחה</small>}
           </div>
         )}
         {phase === 'reveal' && items[idx] && (

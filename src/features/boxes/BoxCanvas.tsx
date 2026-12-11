@@ -1,5 +1,5 @@
 /**
- * React host for one box stage. Draws only while visible (IntersectionObserver + page visibility) and never when motion is reduced.
+ * React host for one box stage (the hero chest by default, ws-herobox; the classic designs when renderer.ts says so). Draws only while visible (IntersectionObserver + page visibility) and never when motion is reduced.
  * Shelf thumbnails (compact) run their ambient idle at ~30 fps to save battery; the opener runs at the display rate.
  * `full` (the opener): the canvas covers the screen behind the page (light and particles are never clipped) and the box sits in
  * the `slot` element's rectangle, which the stage follows as the layout changes.
@@ -7,21 +7,26 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from 'react'
 import type { BoxDesign, RevealItem } from '../../api/boxes'
 import { Stage, type Look } from './stage'
+import { HeroStage } from './hero'
+import { preloadHero } from './heroAssets'
+import { rendererFor, type BoxStage } from './renderer'
 
 export const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-export interface BoxCanvasHandle { stage: () => Stage | null; kick: () => void }
+export interface BoxCanvasHandle { stage: () => BoxStage | null; kick: () => void }
 interface Props { design: BoxDesign; look: Look; compact?: boolean; className?: string; label?: string; opened?: boolean; still?: boolean; enter?: boolean; full?: boolean; slot?: RefObject<HTMLElement | null>; items?: RevealItem[] }
 
 export const BoxCanvas = forwardRef<BoxCanvasHandle, Props>(function BoxCanvas({ design, look, compact, className, label, opened, still, enter, full, slot, items }, ref) {
   const cv = useRef<HTMLCanvasElement>(null)
-  const st = useRef<Stage | null>(null)
+  const st = useRef<BoxStage | null>(null)
   const kickRef = useRef<() => void>(() => {})
   useImperativeHandle(ref, () => ({ stage: () => st.current, kick: () => kickRef.current() }), [])
   useEffect(() => {
     const el = cv.current
     if (!el || typeof el.getContext !== 'function' || !el.getContext('2d')) return
-    const s = new Stage(el, design, look, { compact, full })
+    const hero = rendererFor(design) === 'hero'
+    if (hero) void preloadHero(640)
+    const s: BoxStage = hero ? new HeroStage(el, { compact, full }) : new Stage(el, design, look, { compact, full })
     st.current = s
     if (opened) { s.settle(); if (items?.length) s.summary(items, true) }
     const place = () => {
@@ -56,6 +61,8 @@ export const BoxCanvas = forwardRef<BoxCanvasHandle, Props>(function BoxCanvas({
     // still / reduced motion: one frame now (and one when the logo image arrives)
     s.frame(performance.now(), 0)
     if (calm) { look.logo?.addEventListener?.('load', () => s.frame(performance.now(), 0), { once: true }) } else kick()
+    // hero: the chest layers may still be loading; draw again when they arrive (a still frame too)
+    void s.ready?.then(() => { if (alive) { s.frame(performance.now(), 0); kick() } })
     return () => { alive = false; cancelAnimationFrame(raf); io?.disconnect(); ro?.disconnect(); document.removeEventListener('visibilitychange', onVis); st.current = null; kickRef.current = () => {} }
     // items only matter at mount (an already opened box); later changes come through the stage handle
     // eslint-disable-next-line react-hooks/exhaustive-deps

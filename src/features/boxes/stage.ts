@@ -70,7 +70,7 @@ const lowEnd = () => { const n = globalThis.navigator as (Navigator & { deviceMe
 const rgbOf = (s: string): RGB => { if (s[0] === '#') return hex(s); const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(s); return m ? [+m[1], +m[2], +m[3]] : [255, 255, 255] }
 
 /** Short words for a reward card (the full text is in the page, read by screen readers). */
-function cardText(r: RevealItem): [string, string] {
+export function cardText(r: RevealItem): [string, string] {
   switch (r.kind) {
     case 'points': return [`+${r.amount}`, 'נקודות']
     case 'prize': return [r.name, 'פרס']
@@ -814,7 +814,7 @@ function hull(pts: Pt2[]): Pt2[] {
 }
 
 /** A round medallion with an original vector icon per kind of reward. */
-function emblem(g: CanvasRenderingContext2D, r: RevealItem, x: number, y: number, R: number, L: RGB, ink: RGB) {
+export function emblem(g: CanvasRenderingContext2D, r: RevealItem, x: number, y: number, R: number, L: RGB, ink: RGB) {
   const bg = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R)
   bg.addColorStop(0, css(lite(L, 0.75))); bg.addColorStop(0.55, css(mix(L, [255, 196, 64], 0.35))); bg.addColorStop(1, css(dark(L, 0.45)))
   g.fillStyle = bg; g.strokeStyle = css(ink); g.lineWidth = Math.max(1.5, R * 0.1)

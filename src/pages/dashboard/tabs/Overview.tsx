@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Gift } from 'lucide-react' // ws-herobox
+import { DemoBoxEntry, DEMO_BOX_LABEL } from '../../../features/boxes/demoEntry' // ws-herobox
 import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X, Tv, UsersRound, Zap } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText, decideText } from '../../../lib/errors'
@@ -57,6 +59,14 @@ export function Overview({ participants, onActivate }: { participants: number; o
       <ResultsCertify />
 
       <Welcome participants={participants} pending={pend.length} onActivate={onActivate} />
+
+      {c.demo && (
+        <section className="ui-card ov__sum" aria-labelledby="ov-boxdemo">
+          <span className="ov__sumico"><Gift /></span>
+          <div><h2 id="ov-boxdemo" className="ui-card__title">קופסת הפתעה <DemoBadge /></h2><p className="ui-card__sub">ככה משתתף פותח קופסה שהרוויח. התוכן לדוגמה, נקבע מראש ובלי הגרלה.</p></div>
+          <DemoBoxEntry>{(open) => <Btn onClick={open}>{DEMO_BOX_LABEL}</Btn>}</DemoBoxEntry>
+        </section>
+      )}
       <Setup participants={participants} />
 
       <section className="ov__stats" data-tour="stats" aria-label="נתונים מרכזיים">

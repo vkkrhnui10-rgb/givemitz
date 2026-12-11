@@ -7,7 +7,7 @@
  */
 import { demoAdapter } from './demoAdapter'
 import { ForbiddenError, RejectedError } from './contracts'
-import type { BoxDef, BoxEvent, BoxGrantRow, BoxInput, BoxesApi, MyBoxes, RevealItem } from './boxes'
+import type { BoxDef, BoxEvent, BoxGrantRow, BoxInput, BoxesApi, MyBoxes, RevealItem, BoxReward, OpenResult } from './boxes'
 import { boxInputError, cleanInput } from './boxes'
 import { normalizeLevels } from '../domain/app'
 
@@ -212,4 +212,17 @@ export const demoBoxes: BoxesApi = {
     const content = g.content.map((r) => (r.kind === 'unlock_mission' ? { ...r, title: c.tasks.find((t) => t.id === r.missionId)?.title ?? r.title } : r))
     return { grantId: g.grantId, design: g.design, title: g.title, content, prizeState: g.prizeState, replayed }
   },
+}
+
+// ---- ws-herobox ----
+/** The sample box behind "פתחו תיבת הפתעה לדוגמה" (demo build only): the welcome box's rewards plus a sample prize. */
+export const DEMO_SAMPLE_BOX = {
+  title: 'תיבת הפתעה לדוגמה',
+  teaser: 'דוגמה בלבד: התוכן נקבע מראש, בלי הגרלה',
+  rewards: [{ kind: 'greeting', text: 'איזו התחלה, {שם}! ממשיכים ככה.' }, { kind: 'points', amount: 20 }, { kind: 'badge', name: 'צעד ראשון', icon: '🌱' }, { kind: 'prize', name: 'חולצת הקמפיין' }] as BoxReward[],
+}
+/** What opening the sample box returns. Read-only: nothing is granted, opened or scored in the demo store. */
+export function demoSampleOpen(name = 'חברים'): OpenResult {
+  const content: RevealItem[] = DEMO_SAMPLE_BOX.rewards.map((r) => (r.kind === 'greeting' ? { kind: 'greeting', text: r.text.split('{שם}').join(name) } : (r as RevealItem)))
+  return { grantId: 'demo-sample', design: 'gift', title: DEMO_SAMPLE_BOX.title, content, prizeState: 'PENDING', replayed: false }
 }
