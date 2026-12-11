@@ -44,10 +44,11 @@ export async function restoreRevision(studio: Pick<StudioApi, 'save'>, h: Studio
 export type HistoryFailure = 'off' | 'conflict' | 'gone' | 'other'
 /** How the panel reacts to an error: hide calmly, reload, drop one version, or show the message. */
 export function historyFailure(e: unknown): HistoryFailure {
-  if (e instanceof UnavailableError && (e.code === 'HISTORY_UNAVAILABLE' || e.code === 'FEATURE_NOT_ACCEPTED')) return 'off'
+  if (e instanceof UnavailableError && e.code === 'FEATURE_NOT_ACCEPTED') return 'off'
   if (isCode(e, 'DISABLED')) return 'off'
   if (isCode(e, 'VERSION_CONFLICT') || isCode(e, 'LIMIT_OR_CONFLICT')) return 'conflict'
-  if (isCode(e, 'REVISION_GONE')) return 'gone'
+  // reading one version: it aged out of the last 5 (or the design went away; the list read then says so)
+  if (isCode(e, 'STUDIO_NOT_FOUND')) return 'gone'
   return 'other'
 }
 

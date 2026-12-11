@@ -55,7 +55,10 @@ export function HistorySheet({ cid, h, target, fonts, demo, dirty, onRestored, o
   useEffect(() => {
     let on = true
     setErr(null)
-    h.history(cid, target.id).then((r) => { if (on) { setList(r); setPick((p) => (p !== null && r.revisions.some((x) => x.version === p) ? p : r.revisions[0]?.version ?? null)) } }, (e) => on && fail(e))
+    h.history(cid, target.id).then((r) => { if (on) { setList(r); setPick((p) => (p !== null && r.revisions.some((x) => x.version === p) ? p : r.revisions[0]?.version ?? null)) } }, (e) => {
+      // The list itself missing means the design is gone: say so (no reload loop).
+      if (on) { if (historyFailure(e) === 'gone') setErr(studioError(e)); else fail(e) }
+    })
     return () => { on = false }
   }, [cid, h, target.id, target.version, tick, fail])
 

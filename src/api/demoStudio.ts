@@ -132,7 +132,7 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       if (!cur) throw new RejectedError('STUDIO_NOT_FOUND')
       if (!Number.isSafeInteger(version) || version < 1 || version >= cur.version) throw new RejectedError('INVALID_INPUT')
       const r = (readHist(cid)[id] ?? []).find((x) => x.version === version)
-      if (!r) throw new RejectedError('REVISION_GONE')
+      if (!r) throw new RejectedError('STUDIO_NOT_FOUND')
       return { id, currentVersion: cur.version, ...structuredClone(r) }
     },
     features: () => ({ proSave: true }),

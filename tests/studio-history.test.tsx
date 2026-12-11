@@ -97,19 +97,21 @@ describe('live history adapter', () => {
     answer = { id: DOC, current_version: 7, version: 6, name: 'x', document: { schema: 2 } }
     await expect(h.studio.historyGet(CAMPAIGN, DOC, 6)).rejects.toMatchObject({ code: 'STUDIO_NEWER_FORMAT' })
   })
-  it('maps server answers: 403/42501 and DISABLED hide calmly, an aged-out version is REVISION_GONE, 401 is the session', async () => {
+  it('maps server answers: 403/42501 and DISABLED hide calmly, an aged-out version is STUDIO_NOT_FOUND, 401 is the session', async () => {
     const at = (status: number, code: string) => live(() => json({ code, error: 'x' }, status)).studio
-    await expect(at(403, 'FORBIDDEN').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'HISTORY_UNAVAILABLE' })
-    await expect(at(409, 'DISABLED').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'HISTORY_UNAVAILABLE' })
-    await expect(at(409, 'LIMIT_OR_CONFLICT').historyGet(CAMPAIGN, DOC, 3)).rejects.toMatchObject({ code: 'REVISION_GONE' })
+    await expect(at(403, 'FORBIDDEN').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
+    await expect(at(403, 'FORBIDDEN').history(CAMPAIGN, DOC)).rejects.toBeInstanceOf(UnavailableError)
+    await expect(at(409, 'DISABLED').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
+    await expect(at(409, 'LIMIT_OR_CONFLICT').historyGet(CAMPAIGN, DOC, 3)).rejects.toMatchObject({ code: 'STUDIO_NOT_FOUND' })
     await expect(at(401, 'UNAUTHENTICATED').history(CAMPAIGN, DOC)).rejects.toBeInstanceOf(ForbiddenError)
     await expect(at(503, 'UNAVAILABLE').history(CAMPAIGN, DOC)).rejects.toBeInstanceOf(NetworkError)
     await expect(at(400, 'INVALID_INPUT').history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'INVALID_INPUT' })
-    expect(historyError({ code: 'FEATURE_NOT_ACCEPTED' })).toMatchObject({ code: 'HISTORY_UNAVAILABLE' })
-    expect(historyFailure(new UnavailableError('HISTORY_UNAVAILABLE'))).toBe('off')
+    expect(historyError({ code: 'FEATURE_NOT_ACCEPTED' })).toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
+    expect(historyFailure(new UnavailableError('FEATURE_NOT_ACCEPTED'))).toBe('off')
+    expect(historyFailure(new RejectedError('DISABLED'))).toBe('off')
     expect(historyFailure(new RejectedError('VERSION_CONFLICT'))).toBe('conflict')
     expect(historyFailure(new RejectedError('LIMIT_OR_CONFLICT'))).toBe('conflict')
-    expect(historyFailure(new RejectedError('REVISION_GONE'))).toBe('gone')
+    expect(historyFailure(new RejectedError('STUDIO_NOT_FOUND'))).toBe('gone')
     expect(historyFailure(new NetworkError())).toBe('other')
   })
   it('through the full live adapter, a deployment that has not accepted history sends nothing and hides calmly', async () => {
@@ -120,7 +122,7 @@ describe('live history adapter', () => {
     })
     const h = historyOf(a.studio)!
     expect(h).toBeTruthy()
-    await expect(h.history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'HISTORY_UNAVAILABLE' })
+    await expect(h.history(CAMPAIGN, DOC)).rejects.toMatchObject({ code: 'FEATURE_NOT_ACCEPTED' })
     expect((fetchImpl as any).mock.calls.filter(([u]: [string]) => String(u).includes('studio-editor'))).toHaveLength(0)
   })
 })
@@ -142,7 +144,7 @@ describe('demo history', () => {
     expect(h.revisions[0].name).toBe('שם 7')
     const old = await s.historyGet('c1', DOC, 4)
     expect((old.document as FlyerDoc).content.headline).toBe('כותרת 4')
-    await expect(s.historyGet('c1', DOC, 2)).rejects.toMatchObject({ code: 'REVISION_GONE' })
+    await expect(s.historyGet('c1', DOC, 2)).rejects.toMatchObject({ code: 'STUDIO_NOT_FOUND' })
     await expect(s.historyGet('c1', DOC, 8)).rejects.toBeInstanceOf(RejectedError)
 
     // restore = save the old document on top of the current version
