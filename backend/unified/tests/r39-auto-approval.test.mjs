@@ -18,7 +18,8 @@ test('ordered after R38 and R3, hash-pinned; later candidates never touch the fu
  assert.ok(i39>paths.findIndex(p=>p.includes('r38_'))&&i39>paths.findIndex(p=>p.includes('r3_private_proof')));
  for(const later of paths.slice(i39+1)){
   const src=readFileSync(new URL('../../'+later,import.meta.url),'utf8');
-  assert.ok(!/gm_save_mission_s39|gm_create_campaign_s39\s*\(\s*p_/.test(src.replace(/--.*$/gm,'')),later+' touches an R39 function');
+  // 'touch' = redefine, alter or drop. Calling these canonical functions (R57 duplication does) is allowed.
+  assert.ok(!/(CREATE\s+(OR\s+REPLACE\s+)?FUNCTION|ALTER\s+FUNCTION|DROP\s+FUNCTION(\s+IF\s+EXISTS)?)\s+public\.(gm_save_mission_s39|gm_create_campaign_s39)\b/i.test(src.replace(/--.*$/gm,'')),later+' touches an R39 function');
  }
 });
 test('each patched literal exists exactly once in the source (R3 does not touch them)',()=>{
