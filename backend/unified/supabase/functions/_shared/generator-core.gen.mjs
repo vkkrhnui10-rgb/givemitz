@@ -312,7 +312,8 @@ const TOPIC_RULES = [
 	["volunteering", W("התנדבות|מתנדבים|להתנדב|התנדבויות")],
 	["chesed", W("חסד|חסדים|גמילות חסדים|ביקור חולים|קשישים|בודדים")],
 	["shmirat-halashon", /שמירת הלשון|לשון הרע/],
-	["kibud-horim", /כיבוד הורים|כבוד הורים/]
+	["kibud-horim", /כיבוד הורים|כבוד הורים/],
+	["remote-learning", /זום|zoom|למידה מרחוק|למידה מקוונת|שיעור מקוון|שיעורים מקוונים|מטלה|מטלות|הגשת|הגשה|נוכחות|שיעור בזום|לימוד מרחוק/i]
 ];
 const GROUP_WORDS = [
 	{
@@ -404,6 +405,8 @@ function analyze(prompt, today) {
 	const occasion = detectOccasion(t);
 	const topics = [];
 	for (const [topic, re] of TOPIC_RULES) if (has(t, re)) topics.push(topic);
+	if (topics.includes("remote-learning") && topics.includes("torah") && !has(t, W("תורה|משניות|משנה|גמרא|חומש|הלכה|הלכות|פרשה|פרשת|חברותא|דף יומי"))) topics.splice(topics.indexOf("torah"), 1);
+	if (topics.includes("remote-learning")) topics.unshift(...topics.splice(topics.indexOf("remote-learning"), 1));
 	const gw = GROUP_WORDS.find((g) => g.plural.some((p) => has(t, W(p))));
 	const groupWord = gw?.word ?? null;
 	let groupCount = gw ? countBefore(t, gw.plural) ?? countAfter(t, gw.plural) : null;
@@ -525,7 +528,8 @@ const TOPIC_HE = {
 	chesed: "חסד",
 	"shmirat-halashon": "שמירת הלשון",
 	"kibud-horim": "כיבוד הורים",
-	holiday: "החג"
+	holiday: "החג",
+	"remote-learning": "למידה מרחוק"
 };
 const COMP_HE = {
 	none: "בלי תחרות, יעד משותף",
@@ -709,7 +713,28 @@ const TOPIC_TASKS = {
 		dailyLimit: 2,
 		description: "עזרה, הקשבה, מילה טובה להורים"
 	}), T("good-deed", "הפתעה קטנה להורים", 25, "once", "manual")],
-	holiday: []
+	holiday: [],
+	"remote-learning": [
+		T("event", "נכנסתי לשיעור בזום", 10, "daily", "auto", {
+			dailyLimit: 1,
+			description: "נכנסתי לשיעור המקוון בזמן. אפשר שהמורה תסמן במקום התלמידים.",
+			topic: "remote-learning"
+		}),
+		T("custom", "הגשתי מטלה", 15, "daily", "auto", {
+			dailyLimit: 1,
+			description: "הגשתי את המטלה של היום",
+			topic: "remote-learning"
+		}),
+		T("custom", "השתתפתי בשיעור (המורה מסמנת)", 10, "daily", "auto", {
+			dailyLimit: 1,
+			description: "המורה מסמנת מי השתתף בשיעור",
+			topic: "remote-learning"
+		}),
+		T("custom", "שאלתי שאלה טובה בשיעור", 5, "daily", "auto", {
+			dailyLimit: 2,
+			topic: "remote-learning"
+		})
+	]
 };
 /** Tasks that belong to an occasion (added before topic tasks). */
 const OCCASION_TASKS = {
@@ -1126,14 +1151,16 @@ const TOPIC_LABEL = {
 	chesed: "חסד",
 	"shmirat-halashon": "שמירת הלשון",
 	"kibud-horim": "כיבוד הורים",
-	holiday: "מנהגי החג"
+	holiday: "מנהגי החג",
+	"remote-learning": "למידה מרחוק"
 };
 const TOPIC_GOAL_LABEL = {
 	torah: "שעות לימוד",
 	tehillim: "פרקי תהילים",
 	reading: "דקות קריאה",
 	volunteering: "שעות התנדבות",
-	prayer: "תפילות"
+	prayer: "תפילות",
+	"remote-learning": "שיעורים והגשות"
 };
 /** Level ladders (2..8, server R46 rules: name ≤16, icon ≤4 code points). */
 const LEVEL_SETS = [
@@ -1398,6 +1425,15 @@ const QUIZZES = {
 };
 /** Daily challenge ideas (a different one each day; shown in the per-day message, the task stays one special task). */
 const CHALLENGES = {
+	remote: [
+		"להיכנס לשיעור בזמן, עם מצלמה פתוחה אם אפשר",
+		"להגיש את המטלה של היום לפני הערב",
+		"לשאול שאלה אחת בשיעור",
+		"לעזור לחבר שלא הבין את החומר",
+		"לסדר פינת למידה שקטה בבית",
+		"להגיד תודה למורה בסוף השיעור",
+		"לחזור על החומר עשר דקות עם בן משפחה"
+	],
 	default: [
 		"לעזור למישהו בלי שיבקש",
 		"להגיד תודה לשלושה אנשים",
@@ -1651,7 +1687,7 @@ function makeBoxes(levels, mode, audience) {
 	};
 }
 function makeDaily(bp, surprise) {
-	const list = quietOcc(bp.occasion) ? CHALLENGES.calm : bp.occasion === "hanukkah" ? CHALLENGES.hanukkah : bp.audience === "kids" ? CHALLENGES.kids : CHALLENGES.default;
+	const list = bp.tasks.some((t) => t.topic === "remote-learning") ? CHALLENGES.remote : quietOcc(bp.occasion) ? CHALLENGES.calm : bp.occasion === "hanukkah" ? CHALLENGES.hanukkah : bp.audience === "kids" ? CHALLENGES.kids : CHALLENGES.default;
 	const surprises = [
 		"הפתעה: שיר הקמפיין בהקלטה של הצוות",
 		"הפתעה: חידה עם פרס קטן לכל מי שפותר",
@@ -1734,7 +1770,7 @@ function makeTasks(i, a, topics, comp, groupWord, days) {
 	};
 	for (const t of (OCCASION_TASKS[i.occasion] ?? []).slice(0, 3)) add(t);
 	const perTopic = topics.length >= 3 ? 1 : 2;
-	for (const topic of topics) for (const t of TOPIC_TASKS[topic].filter((x) => fits(x, a)).slice(0, perTopic)) add(t);
+	for (const topic of topics) for (const t of TOPIC_TASKS[topic].filter((x) => fits(x, a)).slice(0, topic === "remote-learning" ? 2 : perTopic)) add(t);
 	if (!pool.length) for (const t of TOPIC_TASKS["good-deeds"].slice(0, 2)) add(t);
 	const room = 12 - specials.length;
 	return [...pool.slice(0, Math.max(1, room)), ...specials].slice(0, 12).map((t, k) => {
@@ -1862,6 +1898,7 @@ function notesFor(b) {
 	if (b.tasks.some((t) => t.flash)) n.push("משימת בזק נקבעת לשעה מסוימת. אפשר לשנות את השעה בדשבורד.");
 	if (b.doubleHours.length) n.push("שעות הכפל נשמרות לפני ההפעלה בלבד, ומתפרסמות למשתתפים מראש.");
 	if (b.boxes) n.push("תיבות ההפתעה: בשמירה נוצרת קופסה אמיתית בכל דרגה מתוכננת (תוכן קבוע, בלי הגרלה) כשהיכולת זמינה בשרת; אחרת הן נשמרות כתוכנית.");
+	if (b.tasks.some((t) => t.topic === "remote-learning")) n.push("למידה מרחוק: אחרי השמירה, בדשבורד › משתתפים וקבוצות › בית ספר, מייבאים את רשימת התלמידים מאקסל ובוחרים לכל משימה מי מדווח: התלמידים, המורה או שניהם. אין חיבור לזום: הכל על בסיס אמון.");
 	if (b.occasion === "sick") n.push("שם החולה הוא מידע רגיש: מפרסמים רק בהסכמת המשפחה, ורק את מה שהיא ביקשה.");
 	if (b.occasion === "memorial") n.push("כדאי לתאם את נוסח ההנצחה עם המשפחה לפני השיתוף.");
 	return n;

@@ -306,15 +306,15 @@
     },
     {
       "path": "unified/supabase/candidates/r56_surprise_boxes_candidate.sql",
-      "sha256": "aba13904ea592c6e78d3b19b2b70e9669ed0a6810f23c133264f79a194d4fdde"
+      "sha256": "3d35096745e050fdaf88d455a59fa5cc3cd144118725df5c25c9364ca5110ae5"
     },
     {
       "path": "unified/supabase/candidates/r57_templates_duplication_candidate.sql",
-      "sha256": "29fa229d7f96a302c1c2efe43b0b5e92930476df282fb341941640a2bed6fcb6"
+      "sha256": "ec996dcea746607ef217039da9412e15b1146ef4c40623d06d915496527111b1"
     },
     {
       "path": "unified/supabase/candidates/r58_automations_analytics_candidate.sql",
-      "sha256": "00ac0684c8791139eb30b36eba25987edeb548783d4b67301d4ee0f74aa3e70d"
+      "sha256": "2c3aeebc0e5cc40f6ea58dca4272fb0b5b006368cf75d1b2b47e1bf0759f9c6e"
     },
     {
       "path": "unified/supabase/candidates/r59_participant_proof_candidate.sql",
@@ -326,11 +326,23 @@
     },
     {
       "path": "unified/supabase/candidates/r61_glue_candidate.sql",
-      "sha256": "5c4a24da30a65fd08001dbe1dcb2e90060ace275f739da323341e57a1b6b6582"
+      "sha256": "4a1f5bd0a8d44ed52b8581939c7a77ed7792fb633bc858d45eb22e30014e4627"
     },
     {
       "path": "unified/supabase/candidates/r62_abuse_limits_candidate.sql",
       "sha256": "2f8275c205b081c93ecf8dbaf1877d75c28ab1c463ab68b717aace2e2277daaa"
+    },
+    {
+      "path": "unified/supabase/candidates/r63_schools_remote_learning_candidate.sql",
+      "sha256": "f642effe931089d72cdeb549124e1e66ebaefb08aaa060ae1e5c8c7933011e47"
+    },
+    {
+      "path": "unified/supabase/candidates/r65_shop_candidate.sql",
+      "sha256": "7fa10347c432ed07cd55195fdeb5a0b5ab89e9f295bb870607b935c93c9690ce"
+    },
+    {
+      "path": "unified/supabase/candidates/r66_mcp_tools_candidate.sql",
+      "sha256": "f2bd9e3a68833c6842a36aa125a26f59a0bf071961268e4128529c7e468183b0"
     }
   ],
   "operator_review_only": [
