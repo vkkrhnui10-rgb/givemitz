@@ -174,3 +174,18 @@ describe('live ModulesApi (fake campaign-api)', () => {
     expect(modulesOf(withModules(camp(), { rewardShop: true }))).toEqual({ rewardShop: true })
   })
 })
+
+describe('routed modules (live build entry point)', () => {
+  it('waits for the live adapter; quizAnswered reads device storage without waiting; no adapter module → unavailable', async () => {
+    const { routedModules } = await import('../src/api/routedModules')
+    const { quizDoneKey } = await import('../src/api/moduleKeys')
+    const store = new Map<string, string>([[quizDoneKey(CID, PID, T1), JSON.stringify({ correct: true })]])
+    const local = { getItem: (k: string) => store.get(k) ?? null } as unknown as Storage
+    const inner = { setDailyChallenge: vi.fn(async () => ({ on: true, changed: true })) }
+    const r = routedModules(Promise.resolve({ modules: inner as any }), () => local)
+    expect(r.quizAnswered(CID, PID, T1)).toEqual({ correct: true })
+    expect(await r.setDailyChallenge(CID, true)).toEqual({ on: true, changed: true })
+    const none = routedModules(Promise.resolve({}), () => local)
+    await expect(none.quizRead(CID, T1)).rejects.toBeInstanceOf(UnavailableError)
+  })
+})

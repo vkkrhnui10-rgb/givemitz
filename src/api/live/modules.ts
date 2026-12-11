@@ -8,6 +8,7 @@ import { createRewardShopParticipant } from 'gm/integration/reward-shop-client.m
 import type { CampaignModules, DailyChallenge, ModuleCaps } from '../../domain/modules'
 import type { ModulesApi, QuizKey, ShopView } from '../modules'
 import { flashInputError, quizInputError } from '../modules'
+import { quizDoneKey, quizReqKey, readQuizDone, shopReqKey } from '../moduleKeys'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 
 type J = Record<string, unknown>
@@ -86,10 +87,8 @@ function quizKey(x: any, taskId: string): QuizKey {
 
 export function createLiveModules(d: LiveModulesDeps): ModulesApi {
   const needId = (...ids: string[]) => { if (ids.some((i) => !UUID.test(i))) throw new RejectedError('INVALID_ID') }
-  const reqKey = (cid: string, pid: string, tid: string) => `gm:live:quiz:v1:${cid}:${pid}:${tid}`.toLowerCase()
-  const doneKey = (cid: string, pid: string, tid: string) => `gm:live:quiz-done:v1:${cid}:${pid}:${tid}`.toLowerCase()
+  const reqKey = quizReqKey, doneKey = quizDoneKey, shopKey = shopReqKey
   const cred = (cid: string, pid: string) => { const p = d.findProfile(cid, pid); if (!p) throw new ForbiddenError(); return p }
-  const shopKey = (cid: string, pid: string, item: string, v: number) => `gm:live:shop:v1:${cid}:${pid}:${item}:${v}`.toLowerCase()
 
   const api: ModulesApi = {
     mode: 'live',
@@ -157,9 +156,7 @@ export function createLiveModules(d: LiveModulesDeps): ModulesApi {
       d.local.setItem(doneKey(cid, pid, taskId), JSON.stringify({ correct: x.correct }))
       return { correct: x.correct, status: x.correct ? 'approved' : 'rejected', points: x.points, replayed: x.replayed }
     },
-    quizAnswered(cid, pid, taskId) {
-      try { const v = JSON.parse(d.local.getItem(doneKey(cid, pid, taskId)) ?? 'null'); return v && typeof v.correct === 'boolean' ? { correct: v.correct } : null } catch { return null }
-    },
+    quizAnswered: (cid, pid, taskId) => readQuizDone(d.local, cid, pid, taskId),
     async shopView(cid, pid) {
       needId(cid, pid)
       const p = cred(cid, pid)
