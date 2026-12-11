@@ -109,14 +109,14 @@ export function GeneratorPage() {
           <div className="gn__badges"><Badge tone="sky">נבנה מתבניות · בלי עלות</Badge>{api.mode === 'demo' && <Badge tone="demo">מצב הדגמה</Badge>}</div>
         </header>
 
-        <div className="gn__tabs" role="tablist" aria-label="דרכים להתחיל">
+        <div className="gn__tabs" role="group" aria-label="דרכים להתחיל">
           {([['write', 'כתיבה חופשית', Wand2], ['library', 'ספריית קמפיינים', Library], ...(caps.templates ? [['mine', 'התבניות שלי', BookMarked]] : [])] as [Tab, string, typeof Wand2][]).map(([id, label, Icon]) => (
-            <button key={id} role="tab" id={`gn-tab-${id}`} aria-selected={tab === id} aria-controls={`gn-panel-${id}`} className="gn__tab" onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" /> {label}</button>
+            <button key={id} type="button" id={`gn-tab-${id}`} aria-pressed={tab === id} className="gn__tab" onClick={() => setTab(id)}><Icon size={17} aria-hidden="true" /> {label}</button>
           ))}
         </div>
 
         {tab === 'write' && (
-          <section id="gn-panel-write" role="tabpanel" aria-labelledby="gn-tab-write" className="gn-card">
+          <section id="gn-panel-write" aria-label="כתיבה חופשית" className="gn-card">
             <label htmlFor="gn-prompt" className="gn__lbl">מה תרצו לעשות?</label>
             <textarea id="gn-prompt" className="gn__prompt" rows={4} maxLength={600} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={`למשל: ${OWNER_EXAMPLE}`} />
             <div className="gn__ex" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="gn-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
@@ -128,7 +128,7 @@ export function GeneratorPage() {
         )}
 
         {tab === 'library' && (
-          <section id="gn-panel-library" role="tabpanel" aria-labelledby="gn-tab-library">
+          <section id="gn-panel-library" aria-label="ספריית קמפיינים">
             <p className="gn-meta">קמפיינים מוכנים, בלחיצה אחת. הכול נערך אחר כך.</p>
             <ul className="gn-lib">{LIBRARY.map((t) => (
               <li key={t.id}><button type="button" className="gn-lib__card" onClick={() => { const b = fromLibrary(t.id, today); if (b) openBlueprint(b) }}>
@@ -148,7 +148,7 @@ export function GeneratorPage() {
               <div className="gn-qs" role="group" aria-label="שאלות קצרות">
                 {res.questions.map((q) => (
                   <fieldset key={q.id} className="gn-q"><legend>{q.text}</legend>
-                    <div className="gn-chips">{q.options.map((o) => <button key={o.value} type="button" aria-pressed={false} onClick={() => pickAnswer(q, o.value)}>{o.label}</button>)}</div>
+                    <div className="gn-chips">{q.options.map((o) => <button key={o.value} type="button" onClick={() => pickAnswer(q, o.value)}>{o.label}</button>)}</div>
                   </fieldset>
                 ))}
                 <button type="button" className="gn-link" onClick={skipQuestions}>להמשיך עם ההצעה כמו שהיא</button>
@@ -216,7 +216,7 @@ function MyTemplates({ onOpen }: { onOpen: (bp: unknown) => void }) {
   const load = () => { setErr(false); gen.listTemplates().then(setRows).catch(() => setErr(true)) }
   useEffect(load, [gen])
   return (
-    <section id="gn-panel-mine" role="tabpanel" aria-labelledby="gn-tab-mine">
+    <section id="gn-panel-mine" aria-label="התבניות שלי">
       {err ? <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={load}>לנסות שוב</Btn>}>לא הצלחנו לטעון את התבניות.</Banner>
         : !rows ? <p className="gn-meta" aria-busy="true">טוענים…</p>
         : !rows.length ? <p className="gn-meta">עוד אין תבניות. שומרים קמפיין כתבנית מהעמוד הזה או משכפול קמפיין קיים.</p>

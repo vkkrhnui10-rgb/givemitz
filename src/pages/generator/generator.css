@@ -6,7 +6,7 @@
 .gn__badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .gn__tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .gn__tab { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 14px; border: 1.5px solid var(--line); border-radius: var(--r-pill, 999px); background: #fff; font: inherit; font-size: 15px; color: var(--text); cursor: pointer; white-space: nowrap; }
-.gn__tab[aria-selected='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.gn__tab[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
 .gn__tab:focus-visible, .gn-chip:focus-visible, .gn-chips button:focus-visible, .gn-link:focus-visible, .gn-lib__card:focus-visible, .gn-icon:focus-visible, .gn-copy:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 .gn-card, .gn-result { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg, 20px); padding: var(--card-pad, 20px); display: grid; gap: 14px; }
 .gn-result h2, .gn-card h2, .gn-done h1 { margin: 0; font-size: 22px; color: var(--ink); }
