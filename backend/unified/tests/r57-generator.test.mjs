@@ -97,3 +97,26 @@ test('shape validator: names, tasks, competition and plain text', () => {
   assert.ok(validateBlueprintShape({ ...bp, name: '<b>' }).includes('not_plain_text'));
   assert.ok(validateBlueprintShape({ ...bp, tasks: [{ ...bp.tasks[0], points: 99999 }] }).includes('task:0'));
 });
+
+test('through campaign-api: unauthenticated generator calls never reach an RPC; authenticated ones get the token owner', async () => {
+  const { stripTypeScriptTypes } = await import('node:module');
+  const { runInNewContext } = await import('node:vm');
+  const { webcrypto } = await import('node:crypto');
+  const shopCore = await import('../supabase/functions/_shared/reward-shop.mjs');
+  const { finalTicketEntries } = await import('../supabase/functions/_shared/final-ticket-wallet.mjs');
+  const src = readFileSync(new URL('../supabase/functions/campaign-api/index.ts', import.meta.url), 'utf8');
+  const js = stripTypeScriptTypes(src.replace(/^import .*;$/gm, ''), { mode: 'strip' });
+  const origin = 'https://app.example.test', calls = [];
+  const env = { SUPABASE_URL: 'https://project.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'fake', GIVEMITZ_ALLOWED_ORIGINS: origin };
+  const api = { auth: { getUser: async () => ({ data: { user: { id: OWNER } }, error: null }) }, rpc: async (name, args) => { if (name === 'gm_s46_actor_allowed') return { data: true }; calls.push({ name, args }); return { data: { templates: [] } } } };
+  let handle;
+  runInNewContext(js, { ...shopCore, finalTicketEntries, generatorAction, Deno: { env: { get: (k) => env[k] }, serve: (h) => (handle = h) }, createClient: () => api, Request, Response, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, atob, crypto: webcrypto, console, AbortSignal, fetch });
+  const bearer = 'Bearer a.' + Buffer.from(JSON.stringify({ sub: OWNER, aud: 'authenticated', role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 600 })).toString('base64url') + '.b';
+  const req = (body, auth) => handle(new Request('https://project.supabase.co/functions/v1/campaign-api', { method: 'POST', headers: { origin, 'content-type': 'application/json', ...(auth ? { authorization: bearer } : {}) }, body: JSON.stringify(body) }));
+  const anon = await req({ action: 'template-list' }, false);
+  assert.equal(anon.status, 401);
+  assert.equal(calls.length, 0);
+  const ok = await req({ action: 'template-list', p_owner: 'c5700000-0000-4000-8000-000000000009' }, true);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(calls, [{ name: 'gm_r57_template_list', args: { p_owner: OWNER } }]);
+});
