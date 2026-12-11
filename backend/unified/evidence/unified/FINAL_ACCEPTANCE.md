@@ -233,3 +233,72 @@
 - r49_double_hour_staging **PASS** (08:18 UTC, בניסיון השלישי. בשני הניסיונות הראשונים שאלת האישור של Supabase לא נענתה). 0 משתמשים ו-0 קמפיינים.
 - משנה את הפסקים: #13b (שרת) PASS ב-staging, ועדיין מחכה לדגל `GIVEMITZ_R28_STUDIO_HISTORY_ENABLED` ולטוקן בבילד. #17, #18, #19 PASS ב-staging (שרת). #22: R55 ב-staging, נבדק פונקציונלית (r55). Lighthouse עדיין לא נמדד. #26: DB תואם לענף. נשארו campaign-proof ו-campaign-seo לא פרוסים.
 - ראיה: `staging_r53_r55_2026-12-11.md`.
+
+---
+
+## 8. נספח שלב 2 (ws-docs, 11.12.2026)
+
+הסעיף הזה נכתב ע"י עובד התיעוד ולא ע"י סוקר. הוא מסכם את הראיות של עובדי שלב 2, של הסוקר העצמאי ושל המאחד. הפסקים בסעיפים 1–7 לא משתנים. מפת היכולות המלאה: `CAPABILITY_MAP.md` בשורש.
+
+**בסיס:** `claude/integration` @ `4d5541d` (מ-`d09c352`: 11 candidates חדשים R56–R63, R65–R67; R64 לא קיים).
+
+### 8.1 מה השתנה בשלב 2
+| תחום | candidate | ראיה |
+|---|---|---|
+| תיבות הפתעה, פתיחה מונפשת, חיבורים בין התחומים | R56, R61 | p2_boxes_surprise_boxes.md, p2_boxes2.md, p2_glue_round2.md |
+| מחולל, תבניות, שכפול מתקדם | R57 | p2_generator_templates_duplication.md |
+| נתונים מהשרת, אוטומציות, ארגון, העברת בעלות | R58 | p2_ops_analytics_automations.md |
+| משימות מתקדמות, הוכחה בתמונה, אזור אישי, PWA | R59 | p2_participant_gamification_proof_pwa.md |
+| רכישות, קונסולת ניהול, דפי נחיתה | R60 | p2_commerce_journeys_admin_marketing.md |
+| מגבלות שימוש, CSP, התאוששות, ביצועים, גיבוי, נגישות | R62 | p2_infra_*.md |
+| בתי ספר ולמידה מרחוק | R63 | p2_schools.md |
+| חנות פרסים (משתתף, בעלים, קטגוריות) | R65 | p2_shop.md |
+| MCP: כלי קריאה וטיוטה, תיבת "טיוטות מ-Claude" | R66 | p2_mcp.md |
+| מבצע עירוני | R67 | p2_city.md, p2_city_explain_150.txt |
+| פונטי מותג ומעבר עיצוב על מסכי שלב 2 | — | p2_brand.md |
+
+### 8.2 ריצות על הראש
+| פקודה | תוצאה | מי הריץ |
+|---|---|---|
+| `python3 backend/operations/r34_verify_release.py` | `VERIFIED SOURCE ONLY: 46 baseline migrations, 40 ordered candidates, 3 manual operator files.` | ws-docs, @4d5541d |
+| `node --test tests/*.test.mjs` (backend/unified) | `# pass 685 # fail 0` | ws-docs, @4d5541d |
+| vitest | 541 עוברות | המאחד, סבב 4 (לא הורץ מחדש ב-ws-docs: אין node_modules בעץ הזה) |
+| pg17 מלא (PG16 מקומי, כל המיגרציות + 40 candidates) | `TOTAL pass=43 fail=1` (r35, D11) | p2_city.md (אחרון עם קובץ); המאחד אחרי סבב 4 |
+| מרוצים | `R56_RACE_PASS`, `R56_GOAL_RACE_PASS` (×4), `R58_CONCURRENT_TICKS_PASS` | p2_fixes_round3.md |
+| בילדים | בדיקת פונטים: `OK: Bingo logo face present; only allowed families`; כותרות אבטחה נבדקות בכל בילד | p2_brand.md, p2_infra_csp_headers.md |
+
+### 8.3 סקירה עצמאית של שלב 2 (P2-R1-01…14)
+סקירה: `claude/ws-p2review` @ e426dab, `p2_review_round1.md` (בענף ההוא). קובץ ה-repro הועתק ל-`backend/unified/tests/p2_review_round1_pg17.sql` ומדפיס עכשיו `P2_REVIEW_R1_CLEAN` (ראיה: p2_fixes_round3.md). אין ממצא Critical או High.
+
+| id | חומרה | נושא | מצב | ראיה |
+|---|---|---|---|---|
+| P2-R1-01 | בינונית | אוטומציה "תן תיבה" קראה לפונקציה שלא קיימת | **תוקן** (R58 קורא ל-`gm_r56_box_grant`, `box_id` חובה) | p2_glue_round2.md; repro: `done/BOX_GRANTED` |
+| P2-R1-02 | בינונית | שרשרת: נקודות תיבה → אוטומציה → בונוס → תיבה נוספת | **תוקן** (כלל אחד: `gm_r56_trigger_points`) | p2_fixes_round3.md; repro: 120-points box=0 |
+| P2-R1-03 | נמוכה | תיבה סגורה כבר פתחה משימה נסתרת | **תוקן** (פתיחה ב-`gm_r56_open_box`) | repro: sealed box refused (23514) |
+| P2-R1-04 | בינונית | שכפול הפך משימה נסתרת לגלויה ולא העתיק תיבות/אוטומציות/חוקים | **תוקן** | repro: hidden in copy=t, boxes 4, rules 2 paused |
+| P2-R1-05 | בינונית | משימת בונוס שנפתחה לא ניתנת לדיווח; demo שונה מ-live | **תוקן** | p2_glue_round2.md, p2_fixes_round3.md (demoHiddenTasks) |
+| P2-R1-06 | נמוכה | public-get החזיר משימות נסתרות | **תוקן** (`public-missions.mjs`, נכשל סגור) | p2-fixes.test.mjs |
+| P2-R1-07 | בינונית | כל אישור סכם מחדש את כל הקמפיין | **תוקן** (`gm_r56_run_totals` + fan-out) | perf: 4.38→2.11 ms; `R56_GOAL_RACE_PASS` |
+| P2-R1-08 | בינונית | המחולל אמר "בקרוב" לתיבות שקיימות בשרת | **תוקן** (תיבות אמיתיות, טקסט הוחלף) | p2_glue_round2.md, p2_fixes_round3.md |
+| P2-R1-09 | נמוכה | chunk הכניסה גדל ל-119.6/120 KB | **תוקן** (טעינה ראשונה 98.7 KB gz) | p2_infra_performance.md |
+| P2-R1-10 | נמוכה | אין מספרי תיבות בנתונים | **תוקן** (R61) | repro: `extensions.boxes.granted=6` |
+| P2-R1-11 | נמוכה | נקודות תיבה גלויות לפני הפתיחה | **נשאר, החלטת בעלים** (HANDOFF נספח, החלטה 1) | p2_fixes_round3.md |
+| P2-R1-12 | נמוכה | העברת בעלות העבירה רכישות וצוות | **תוקן** (חסימות, צוות מושהה, קבלות לבעלים הקודם) | repro: `PAID_NOT_ACTIVATED`, staff_paused=1 |
+| P2-R1-13 | נמוכה | AI בלי מכסה | **תוקן** (`gm_r57_ai_draft_take`, ה-AI עדיין כבוי) | r57-generator test |
+| P2-R1-14 | נמוכה | תקלה בתיבה אחת ביטלה את שאר התיבות של אותו אישור | **תוקן** (savepoint לכל תיבה) | repro: other box granted=t |
+
+### 8.4 עדכון ליקויים ופריטים משלב 1
+| # | מצב חדש | ראיה |
+|---|---|---|
+| D8 השם/הפונט Bingo | **הוחזר בכוונה לפי החלטת הבעלים** ("תחזיר את הפונט פולין ובינגו"): לוגו Bingo כ-subset של 8.1 KB בכל בילד, ובדיקת הפונטים דורשת אותו. **אין רישיון מתועד בריפו** (בקובץ: "Commercial License"). זה כבר לא ליקוי קוד אלא החלטת רישיון של הבעלים. Polin נטען רק כשקבצי הניסיון קיימים (gitignored), אחרת Heebo | p2_brand.md §1; קומיט 565cb6e |
+| F1 הגדרת תמונה למשימה | **נפתר בקוד** (דרך ב: שער `proofMode` נפרד ב-`feature-policy.mjs`, בלי תלות ב-`reportRecovery`; עותק vendored זהה בבתים). צפייה בתמונות ע"י בעלים ומדריך נבנתה. **עדיין חסום בהפעלה:** פריסת campaign-proof עם סודות R2 פרטיים, `GIVEMITZ_PRIVATE_PROOF_ENABLED`, ובדיקה אחת מקצה לקצה ב-staging לפני הטוקן `private-proof` | p2_participant_gamification_proof_pwa.md; קומיט 5277eec |
+| D11 r35 ברתמה המקומית | לא השתנה (ה-FAIL היחיד ב-pg17) | p2_city.md |
+| D12 rate limit ו-CSP | **נבנו** (R62 + `abuse-guard.mjs`; `_headers` עם CSP). מחכים להחלה, פריסה ו-Cloudflare Pages | p2_infra_abuse_limits.md, p2_infra_csp_headers.md |
+
+### 8.5 מה עדיין FAIL (ולמה)
+- **שום UI של שלב 2 לא נבדק בדפדפן אמיתי, בטלפון או בקורא מסך.** אין דפדפן בסביבה. כל בדיקות הממשק הן jsdom + axe. אנימציית התיבות נבדקה רק במרנדר offline (`p2_boxes2/*.mp4`).
+- **שלב 2 לא ב-staging:** R56–R67 לא הוחלו; campaign-proof, campaign-seo, commerce-api, platform-admin לא נפרסו, ו-campaign-api, campaign-workspace, snapshot-publisher, givemitz-mcp, grow-make-billing לא נפרסו מחדש. מחכה ל"כן" של הבעלים (סדר: HANDOFF.md).
+- **מתזמן:** אין cron. בלעדיו אוטומציות רצות רק ב"הפעלה עכשיו", חלוקת יעדים באישור הבא, retention של תמונות ו-cleanup של MCP לא רצים.
+- **הגדרות בעלים משלב 1** (Auth, Turnstile, MFA, Grow/Make sandbox, דומיין) לא בוצעו.
+- **רישיונות:** Polin (ניסיון) ו-Bingo (אין רישיון מתועד).
+- **סטטוס: COMMERCIAL NO GO.**

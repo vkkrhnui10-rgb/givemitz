@@ -1,11 +1,11 @@
 # GiveMitz: FINAL_ACCEPTANCE (11.12.2026)
 
-הדוח המלא: [backend/unified/evidence/unified/FINAL_ACCEPTANCE.md](backend/unified/evidence/unified/FINAL_ACCEPTANCE.md) (סעיפים 1–6: סוקר עצמאי. סעיף 7: עדכון אחרי סבב התיקונים).
+הדוח המלא: [backend/unified/evidence/unified/FINAL_ACCEPTANCE.md](backend/unified/evidence/unified/FINAL_ACCEPTANCE.md) (סעיפים 1–6: סוקר עצמאי של שלב 1. סעיף 7: סבב התיקונים ו-staging עד R55. **סעיף 8: שלב 2**). מפת יכולות: [CAPABILITY_MAP.md](CAPABILITY_MAP.md).
 
-סיכום (`claude/integration` @ 6cbcc77):
-- הענף ירוק: tsc, vitest 244/244, node 573/573, שלושת הבילדים בלי פונט בלי רישיון, release verify (29 candidates).
-- staging (PG17): 75 מיגרציות עד R55 (הוחלו באישורך ב-11.12). טביעת הקטלוג זהה לבנייה המקומית (173 פונקציות). בתוך ROLLBACK עוברים: הזרימה המלאה (כולל היסטוריית סטודיו), r49_staging, r53, r54, r55, וקודם r52, private_proof, r48, r50, r51 ו-s41. בסוף: 0 משתמשים ו-0 קמפיינים. ראיה: [staging_r53_r55_2026-12-11.md](backend/unified/evidence/unified/staging_r53_r55_2026-12-11.md).
-- Edge ב-staging: campaign-api v27, snapshot-publisher v16, studio-editor v4, campaign-media v3, campaign-workspace v10 זהים לענף ב-sha256. givemitz-mcp v3 נפרס (בדיקה ידנית).
-- תוקנו מאז הסקירה: D1 היסטוריה בסטודיו, D2 התאמת קוד, D3 HANDOFF, D4 דף ציבורי, D5 חנות פרסים לבעלים, D7 נגישות, D8 השם Bingo, D9 ו-D10 (בדיקות), ו-5 ממצאים מסקירה נוספת (ניהול החנות נשלח לשרת הלא נכון ועוד).
-- עדיין FAIL: אין בדיקת UI בדפדפן אמיתי, הגדרות דשבורד (Auth, Turnstile, MFA, Grow/Make, cron, דגלי היסטוריה וחנות), campaign-proof ו-campaign-seo לא נפרסו.
-- סטטוס: COMMERCIAL NO GO.
+סיכום (`claude/integration` @ 4d5541d):
+- **הענף ירוק:** tsc, vitest 541, node 685 (הורץ מחדש), שלושת הבילדים (בדיקת פונטים: לוגו Bingo + Heebo, Polin רק כשהקבצים קיימים), release verify 40 candidates (הורץ מחדש), pg17 מקומי 43/44 (r35 נדחה ע"י ה-preflight שלו, D11).
+- **staging:** עד R55 בלבד (75 מיגרציות, קטלוג זהה לענף). שלב 2 (R56–R67, 11 candidates, 4 פונקציות Edge חדשות או ראשונות) **לא הוחל ולא נפרס**.
+- **סקירה עצמאית של שלב 2:** 14 ממצאים (P2-R1-01…14), בלי Critical/High. 13 תוקנו בקוד עם ראיה (`P2_REVIEW_R1_CLEAN`), 1 (P2-R1-11) הוא החלטת בעלים ונשאר כמו שהוא.
+- **שינויים בפסקים:** D8 (Bingo) הוחזר בכוונה לפי החלטת הבעלים, ומחכה להחלטת רישיון. F1 (הגדרת תמונה למשימה) נפתר בקוד, ומחכה לפריסת campaign-proof ולבדיקה ב-staging.
+- **עדיין FAIL:** אין בדיקת UI בדפדפן אמיתי או בטלפון לאף יכולת; שלב 2 לא ב-staging; הגדרות דשבורד (Auth, Turnstile, MFA, Grow/Make, cron, R2) לא בוצעו; רישיונות Polin ו-Bingo.
+- סטטוס: **COMMERCIAL NO GO.**

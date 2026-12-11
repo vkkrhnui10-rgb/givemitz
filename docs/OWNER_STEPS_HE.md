@@ -1,9 +1,9 @@
-# צעדים שרק הלל עושה (11.12.2026)
+# צעדים שרק הלל עושה (11.12.2026, עודכן אחרי שלב 2)
 
 הכול בפרויקט הבדיקה **givemitz-staging** בלבד. אף ערך סודי לא נכתב בצ'אט, בקוד או בקובץ.
 "סוד Edge" = Supabase › הפרויקט › Edge Functions › Secrets › Add new secret.
 
-## 1. אישור R53, R54, R55 (5 דקות)
+## 1. אישור R53, R54, R55 (בוצע 11.12)
 1. כתוב לי "להחיל R53".
 2. כשמופיע בכרטיס באפליקציה בקשת אישור מ-Supabase על הפעולה, לאשר.
 3. אני ממשיך לבד ל-R54 ול-R55 (כל אחד עם בדיקת drift), ומריץ את הבדיקות בתוך ROLLBACK.
@@ -51,9 +51,9 @@
 7. שחזור משתתף: חוזר עם השם הישן?
 8. אחרי יום 60 מהתשלום אי אפשר להפעיל ואין החזר כספי. לאשר?
 9. מותר ליצור טיוטת קמפיין לפני אימות מייל? (רק ההפעלה דורשת אימות)
-10. בעל הקמפיין רואה את תמונות ההוכחה? (עוד לא בנוי)
+10. בעל הקמפיין רואה את תמונות ההוכחה? (נבנה בשלב 2: בעלים ומדריך רואים, נפתח עם `private-proof`, ראו §12)
 11. לוגו Good Day: מאיפה הוא, ויש רשות להשתמש בו?
-12. פונטים: Bingo ו-Polin בלי רישיון. לקנות רישיון או להשאיר Heebo?
+12. פונטים: הוחזרו לפי החלטתך (Bingo בלוגו, Polin כשהקבצים קיימים). הרישיונות עדיין פתוחים, ראו §15.
 
 ## 10. חיבור Claude דרך MCP (כ-20 דקות, אחרי "כן" שלך לפריסה)
 מה זה נותן: Claude קורא נתונים מצטברים של הקמפיינים שלך ומכין טיוטות (קמפיין מטקסט חופשי, אוטומציות, תיבות הפתעה, תקציר פלייר, חבילת וואטסאפ). שום דבר לא מתפרסם, נשלח, מאושר או עולה כסף: כל טיוטה מחכה ב"טיוטות מ-Claude" ונכנסת רק בלחיצה שלך.
@@ -65,3 +65,41 @@
 6. **ב-Claude**: Settings ← Connectors ← Add custom connector. URL: אותה כתובת מסעיף 4. ב-Advanced: ה-Client ID. ללחוץ Connect, להתחבר ל-GiveMitz ולאשר בדף "לחבר את Claude לחשבון שלכם?".
 7. **בדיקה**: לשאול "כמה דיווחים ממתינים בקמפיין X?" ואז "תכין טיוטת מבצע חנוכה לסניף לשבוע". הטיוטה מופיעה ב"הקמפיינים שלי" ← "טיוטות מ-Claude". כל קריאה נרשמת (`gm_r66_mcp_calls`).
 8. **ניתוק**: באתר `#/connect/claude` ← "ניתוק". עצירה מיידית לכולם: `GIVEMITZ_MCP_ENABLED=false`.
+
+---
+
+# שלב 2: הפעלה (§11–§15)
+הסדר המלא וההסבר: `HANDOFF.md` › "תוכנית הפעלה". מה כל יכולת צריכה: `CAPABILITY_MAP.md`. הכול ב-**givemitz-staging** בלבד, כל צעד רק אחרי "כן" שלך.
+
+## 11. אישור R56–R67 (כ-30 דקות, אחד אחרי השני)
+1. כתוב לי "להחיל שלב 2".
+2. אני מחיל לפי הסדר: R56, R57, R58, R59, R60, R61, R62, R63, R65, R66, R67 (אין R64). לכל אחד יש בדיקת drift: אם משהו ב-staging השתנה, הוא נעצר ולא נוגע בכלום.
+3. בכל פעם ש-Supabase מבקש אישור בכרטיס באפליקציה, לאשר.
+4. אחרי כל אחד אני מריץ את הבדיקה שלו בתוך ROLLBACK ומוודא 0 משתמשים ו-0 קמפיינים.
+
+## 12. פריסת פונקציות וטוקנים
+1. כתוב לי "לפרוס שלב 2". אני פורס: campaign-api, campaign-workspace, snapshot-publisher, givemitz-mcp, grow-make-billing (גרסאות חדשות), ו-campaign-proof, campaign-seo, commerce-api, platform-admin (פעם ראשונה). אחרי כל פריסה אני משווה sha256 לענף.
+2. סודות Edge שצריך לפני הפריסה (ערכים רק בדשבורד, לא בצ'אט):
+   - **תמונות:** `GIVEMITZ_PRIVATE_PROOF_ENABLED=true`, `GIVEMITZ_R2_ACCOUNT_ID`, `GIVEMITZ_R2_PRIVATE_BUCKET`, `GIVEMITZ_R2_PRIVATE_ACCESS_KEY_ID`, `GIVEMITZ_R2_PRIVATE_SECRET_ACCESS_KEY` (bucket פרטי ב-Cloudflare R2), ו-`GIVEMITZ_PROOF_RETENTION_KEY` (מחרוזת אקראית של 40 תווים).
+   - **רכישות וקונסולה:** `GIVEMITZ_R60_COMMERCE_ENABLED=true`, `GIVEMITZ_R60_ADMIN_ENABLED=true`, `GIVEMITZ_ENVIRONMENT=staging` (וסודות Grow/Make מ-§6).
+   - **שיוך תלמידים בקוד כיתה:** אותם סודות כמו בהצטרפות (`GIVEMITZ_TURNSTILE_SECRET`, `GIVEMITZ_RECOVERY_DERIVATION_SECRET`).
+3. אחרי בדיקה ב-staging אני מוסיף לבילד טוקנים ב-`VITE_GM_ACCEPTED`, אחד אחד: `surprise-boxes`, `generator`, `ops-analytics`, `ops-automations`, `ops-org`, `mission-rules`, `schools`, `reward-shop` (עם `GIVEMITZ_R30_REWARD_SHOP_ENABLED` מ-§4), `commerce`, `admin-console`, `mcp-drafts`, `city`. את `private-proof` רק אחרי העלאת תמונה אחת → דיווח → אתה רואה אותה. את `billing` רק אחרי תשלום sandbox מלא.
+
+## 13. מתזמן לשלב 2 (אחרי §5)
+המתזמן של §5 צריך להיות מותקן קודם. בלי §13 הכול עובד, אבל רק בלחיצה ("הפעלה עכשיו").
+1. **אוטומציות ויעדים (R58 tick):** כתוב לי "להוסיף tick". אני מריץ את `backend/unified/tools/r58/scheduler_template.sql`: הוא מוסיף `gm_r58_tick(50)` לאותה עבודת cron (בלי עבודה חדשה, בלי HTTP, בלי סוד). ביטול: שורת ה-Rollback בסוף הקובץ.
+2. **מחיקת תמונות ישנות (R59 retention):** פעם ביום קריאה ל-campaign-proof עם הכותרות `x-proof-action: retention` ו-`x-retention-key` (הערך של `GIVEMITZ_PROOF_RETENTION_KEY`). כתוב לי "retention"; אני מכין עבודה כבויה ומבקש אישור להפעלה.
+3. **ניקוי יומן MCP (R66):** `gm_r66_mcp_cleanup` פעם ביום (קריאות 180 יום, טיוטות שהוחלט עליהן 90 יום). אותו נוהל.
+
+## 14. הגדרות נוספות
+1. **מגבלות שימוש (R62):** לא חובה. אופציונלי: סוד `GIVEMITZ_RATE_LIMIT_SECRET` (40 תווים אקראיים). מתג חירום: `GIVEMITZ_R62_RATE_LIMIT=off` (או `memory`). אם Supabase לא שולח את כתובת ה-IP: `GIVEMITZ_CLIENT_IP_HEADER`. שינוי מספרים בלי פריסה: `UPDATE gm_r62_rate_rules SET capacity=…, refill_per_min=…` (אני מריץ, באישורך), מעקב: `SELECT gm_r62_rate_stats()`.
+2. **מבצע עירוני:** על snapshot-publisher להגדיר `GIVEMITZ_CITY_SNAPSHOTS_ENABLED=1`. בלעדיו הלוח העירוני והתג לא מתפרסמים.
+3. **מחולל AI:** נשאר כבוי. אם תחליט להפעיל: ספק, `GIVEMITZ_GENERATOR_AI_ENABLED`, `_URL`, `_KEY`, ומכסה `GIVEMITZ_GENERATOR_AI_DAILY_LIMIT` (ברירת מחדל 20).
+4. **Claude דרך MCP:** הכול ב-§10.
+5. **אחסון:** להעלות את `dist`/`dist-staging` ל-Cloudflare Pages, כדי שקובץ `_headers` (CSP וכותרות אבטחה) יחול. דפי הנחיתה צריכים `VITE_GM_PUBLIC_ORIGIN`.
+6. **גיבוי:** `docs/BACKUP_RESTORE_HE.md` (שבועי + לכל קמפיין).
+
+## 15. פונטים ורישיונות
+1. **Polin:** להעתיק 10 קבצים לתיקייה `src/assets/fonts/polin/` (סיומת otf, ttf, woff או woff2): `Polin-Extralight`, `Polin-Light`, `Polin-Regular`, `Polin-Medium`, `Polin-Semibold`, `Polin-Bold`, `Polin-Extrabold`, `Polin-Black`, `Polin-CondensedBold`, `Polin-CondensedBlack`. התיקייה לא נכנסת לגיט. הבילד יוצר מהם subset לבד. בלי הקבצים הטקסט ב-Heebo.
+2. **החלטה (Polin):** הקבצים הם רישיון ניסיון בלבד. לקנות רישיון web לפני עלייה לאוויר.
+3. **החלטה (Bingo):** הלוגו ב-Bingo הוחזר לפי בקשתך, אבל אין בריפו רישיון מתועד (בקובץ כתוב "Commercial License"). להשאיר רק אם יש לך רישיון. אחרת אני מחזיר את הלוגו ל-Heebo.
