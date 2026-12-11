@@ -70,3 +70,18 @@ export const FORMAT_LABEL: Record<StudioFormat, { t: string; d: string }> = {
 export const LAYER_LABEL: Record<LayerId, string> = { title: 'שם הקמפיין', headline: 'כותרת', value: 'המספר הגדול', unit: 'מה סופרים', second: 'נתון שני', third: 'נתון שלישי', footer: 'שורה תחתונה', badge: 'תגית', logo: 'לוגו' }
 export const EDITABLE: ('title' | 'headline' | 'footer' | 'badge')[] = ['title', 'headline', 'footer', 'badge']
 export const TEXT_MAX = { title: 100, headline: 160, footer: 100, badge: 40 } as const
+
+/* ---------- pro documents (S47 schema 2): free layers on top of a schema-1 base ---------- */
+export type ColorRef = string // '#rrggbb' or a palette token: '@bg' | '@accent' | '@fg' | '@onAccent' | '@highlight'
+export interface ProGradient { from: ColorRef; to: ColorRef; angle: number; fromOpacity: number; toOpacity: number }
+export interface ProShadow { color: ColorRef; blur: number; x: number; y: number }
+interface ProCommon { id: string; x: number; y: number; w: number; h: number; rotation: number; opacity: number; visible: boolean; locked: boolean }
+export type TextBinding = 'title' | 'headline' | 'footer' | 'badge' | 'value' | 'unit' | 'second' | 'third'
+export interface ProText extends ProCommon { kind: 'text'; binding: TextBinding | null; text: string; color: ColorRef; size: number; weight: 400 | 700 | 900; align: 'left' | 'center' | 'right'; direction: 'rtl' | 'ltr' | 'auto'; font: 'brand' | 'number'; spacing: number; lineHeight: number; shadow: ProShadow | null; gradient: ProGradient | null; scrim?: boolean }
+export interface ProImage extends ProCommon { kind: 'image'; source: string; fit: 'cover' | 'contain'; cropX: number; cropY: number; zoom: number; radius: number }
+export interface ProShape extends ProCommon { kind: 'shape'; shape: 'rect' | 'ellipse' | 'line'; fill: ColorRef; stroke: ColorRef; strokeWidth: number; radius: number; gradient: ProGradient | null }
+export type ProLayer = ProText | ProImage | ProShape
+export interface ProDoc { schema: 2; base: FlyerDoc; scene: ProLayer[]; assets: { id: string; data: string }[] }
+export type StudioDoc = FlyerDoc | ProDoc
+/** A licensed font from the approved registry (hosted with the app under /studio-fonts/, checked by SHA-256). */
+export interface StudioFont { id: string; family: string; name: string; path: string; sha256: string; license: string }

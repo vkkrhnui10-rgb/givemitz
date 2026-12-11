@@ -5,10 +5,12 @@
  */
 import type { AccountScope, CampaignScope } from 'gm/integration/product-runtime.mjs'
 import { validateDocument } from 'gm/studio/editor-model.mjs'
-import { validateBrandState } from 'gm/studio/brand-model.mjs'
+import { validateBrand, validateBrandState } from 'gm/studio/brand-model.mjs'
+import { validatePro } from 'gm/studio/pro-model.mjs'
+import { validateFontAsset } from 'gm/studio/font-registry.mjs'
 import type { StudioApi } from '../contracts'
 import { RejectedError, UncertainError, UnavailableError } from '../contracts'
-import { FLYER_TYPES, MESSAGE_TYPES, type FlyerDraft, type FlyerType, type MessageType, type StudioDocMeta } from '../../domain/studio'
+import { FLYER_TYPES, MESSAGE_TYPES, type FlyerDraft, type FlyerType, type MessageType, type StudioDoc, type StudioDocMeta, type StudioFont } from '../../domain/studio'
 
 type Run = <T>(kind: 'read' | 'write', fn: () => Promise<T>) => Promise<T>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -34,8 +36,11 @@ export function draftFrom(x: unknown, type: FlyerType): FlyerDraft {
   }
 }
 
-export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Promise<CampaignScope>; acct: () => Promise<AccountScope> }): StudioApi {
+export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Promise<CampaignScope>; acct: () => Promise<AccountScope>; proSave?: boolean }): StudioApi {
   const { run, scopeFor, acct } = deps
+  const proSave = deps.proSave === true
+  /** Schema 1 always; schema 2 only where this deployment accepted it. Throws on anything the server would refuse. */
+  const checked = (d: unknown): StudioDoc => ((d as { schema?: number })?.schema === 2 ? (proSave ? validatePro(d) : (() => { throw new UnavailableError('STUDIO_NEWER_FORMAT') })()) : validateDocument(d))
   const need = (id: string) => { if (!UUID.test(id)) throw new RejectedError('INVALID_ID') }
   const editor = async (campaignId: string, action: string, fields: Record<string, unknown> = {}) => {
     need(campaignId)
@@ -72,16 +77,17 @@ export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Pro
       const r = await editor(campaignId, 'get', { id: id.toLowerCase() })
       const meta = metaFrom(r)
       if (meta.id !== id.toLowerCase()) throw new UnavailableError('STUDIO_INVALID_ANSWER')
-      // A newer (schema 2) design from the old editor cannot be opened here; say so instead of guessing.
-      if (r?.document?.schema !== 1) throw new UnavailableError('STUDIO_NEWER_FORMAT')
-      return { ...meta, document: validateDocument(r.document) }
+      // A layered (schema 2) design opens only where this deployment saves them; otherwise say so instead of guessing.
+      if (r?.document?.schema !== 1 && !(r?.document?.schema === 2 && proSave)) throw new UnavailableError('STUDIO_NEWER_FORMAT')
+      return { ...meta, document: checked(r.document) }
     }),
     save: (campaignId, v) => run('write', async () => {
       need(v.id)
       const name = v.name.trim()
       if (!name || name.length > 100 || !Number.isSafeInteger(v.version) || v.version < 0) throw new RejectedError('STUDIO_INVALID_SAVE')
       let document
-      try { document = validateDocument(v.document) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
+      if (v.document.schema === 2 && !proSave) throw new UnavailableError('STUDIO_NEWER_FORMAT')
+      try { document = checked(v.document) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
       const r = await editor(campaignId, 'save', { id: v.id.toLowerCase(), version: v.version, name, document })
       const meta = metaFrom(r)
       // The receipt must be for exactly this save; anything else is not a confirmed save.
@@ -95,6 +101,28 @@ export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Pro
     }),
     brand: (campaignId) => run('read', async () => {
       const s = validateBrandState(await editor(campaignId, 'brand-get'))
+      return { brand: s.brand, version: s.version, canEdit: s.can_edit }
+    }),
+    features: () => ({ proSave }),
+    fonts: (campaignId) => run('read', async () => {
+      need(campaignId)
+      const r = await (await scopeFor(campaignId)).api.workspace('studio-assets')
+      const rows: unknown[] = Array.isArray(r) ? r : Array.isArray(r?.items) ? r.items : []
+      const out: StudioFont[] = []
+      for (const a of rows as Record<string, any>[]) {
+        // Only registry entries the vendor check accepts: licensed, redistribution approved, hosted with the app.
+        try { validateFontAsset(a, location.origin) } catch { continue }
+        if (typeof a.id !== 'string' || !UUID.test(a.id)) continue
+        out.push({ id: a.id.toLowerCase(), family: a.spec.family, name: str(a.name, 100) || a.spec.family, path: a.spec.path, sha256: a.spec.sha256, license: str(a.spec.license, 500) })
+      }
+      return out
+    }),
+    saveBrand: (campaignId, brand, version) => run('write', async () => {
+      let b: unknown
+      try { b = validateBrand(brand) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
+      const s = validateBrandState(await editor(campaignId, 'brand-save', { version, brand: b }))
+      // Only a receipt for exactly this write counts as saved.
+      if (s.version !== version + 1) throw new UncertainError('SAVE_UNCONFIRMED')
       return { brand: s.brand, version: s.version, canEdit: s.can_edit }
     }),
   }

@@ -5,7 +5,7 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import type { ModulesApi } from './modules'
-import type { FlyerDoc, FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions } from '../domain/studio'
+import type { FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions, StudioDoc, StudioFont } from '../domain/studio'
 
 export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
 
@@ -155,12 +155,18 @@ export interface StudioApi {
   message(campaignId: string, type: MessageType, o: MessageOpts): Promise<StudioMessage>
   /** Saved flyers of the signed-in person in this campaign (up to 20). */
   list(campaignId: string): Promise<StudioDocMeta[]>
-  get(campaignId: string, id: string): Promise<StudioDocMeta & { document: FlyerDoc }>
-  /** version 0 creates. A retry with the same id+version+content after an uncertain answer is idempotent. */
-  save(campaignId: string, v: { id: string; version: number; name: string; document: FlyerDoc }): Promise<StudioDocMeta>
+  get(campaignId: string, id: string): Promise<StudioDocMeta & { document: StudioDoc }>
+  /** version 0 creates. A retry with the same id+version+content after an uncertain answer is idempotent. Schema 2 only where `features().proSave`. */
+  save(campaignId: string, v: { id: string; version: number; name: string; document: StudioDoc }): Promise<StudioDocMeta>
   remove(campaignId: string, id: string, version: number): Promise<void>
-  /** The campaign's brand kit (read only here). */
+  /** The campaign's brand kit. */
   brand(campaignId: string): Promise<StudioBrand>
+  /** Owner only. `version` is the version read; a stale version is LIMIT_OR_CONFLICT. Holds look and pictures only, never numbers. */
+  saveBrand(campaignId: string, brand: NonNullable<StudioBrand['brand']>, version: number): Promise<StudioBrand>
+  /** Fonts from the approved registry (licensed, hosted with the app). */
+  fonts(campaignId: string): Promise<StudioFont[]>
+  /** proSave: saving schema-2 (layered) designs is accepted for this campaign's deployment. */
+  features(campaignId: string): { proSave: boolean }
 }
 
 export class NetworkError extends Error { constructor() { super('network') } }

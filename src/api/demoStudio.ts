@@ -3,13 +3,17 @@
  * own (marked) numbers. Saved flyers live in localStorage under the campaign id. Never used for a live campaign.
  */
 import type { Campaign, Snapshot } from '../domain/app'
-import type { FlyerDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta } from '../domain/studio'
+import type { StudioDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta } from '../domain/studio'
+import { validateDocument } from 'gm/studio/editor-model.mjs'
+import { validatePro } from 'gm/studio/pro-model.mjs'
+import { BUNDLED_FONTS } from '../domain/studioFonts'
 import { NetworkError, RejectedError, type StudioApi } from './contracts'
 
 const wait = (ms = 220 + Math.random() * 260) => new Promise((r) => setTimeout(r, ms))
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine)
 const key = (cid: string) => `givemitz:demo:studio:${cid}`
-type Row = StudioDocMeta & { document: FlyerDoc }
+const bkey = (cid: string) => `givemitz:demo:studio-brand:${cid}`
+type Row = StudioDocMeta & { document: StudioDoc }
 const read = (cid: string): Row[] => { try { return JSON.parse(localStorage.getItem(key(cid)) ?? '[]') } catch { return [] } }
 const write = (cid: string, rows: Row[]) => {
   try { localStorage.setItem(key(cid), JSON.stringify(rows)) } catch { throw new RejectedError('STUDIO_DEMO_STORAGE_FULL') }
@@ -79,6 +83,7 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       const rows = read(cid), cur = rows.find((x) => x.id === v.id)
       if ((cur ? cur.version : 0) !== v.version) throw new RejectedError('LIMIT_OR_CONFLICT')
       if (!cur && rows.length >= 20) throw new RejectedError('LIMIT_OR_CONFLICT')
+      try { if (v.document.schema === 2) validatePro(v.document); else validateDocument(v.document) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
       const row: Row = { id: v.id, name: v.name.trim(), version: v.version + 1, updatedAt: new Date().toISOString(), document: structuredClone(v.document) }
       write(cid, [row, ...rows.filter((x) => x.id !== v.id)])
       return { id: row.id, name: row.name, version: row.version, updatedAt: row.updatedAt }
@@ -89,6 +94,21 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       if (!cur || cur.version !== version) throw new RejectedError('LIMIT_OR_CONFLICT')
       write(cid, rows.filter((x) => x.id !== id))
     },
-    async brand() { return { brand: null, version: 0, canEdit: true } },
+    features: () => ({ proSave: true }),
+    async fonts() { await wait(60); return BUNDLED_FONTS.map(({ note: _n, ...f }) => f) },
+    async brand(cid) {
+      await wait(120)
+      try { const s = JSON.parse(localStorage.getItem(bkey(cid)) ?? 'null'); if (s && Number.isInteger(s.version)) return { brand: s.brand, version: s.version, canEdit: true } } catch { /* ignore */ }
+      return { brand: null, version: 0, canEdit: true }
+    },
+    async saveBrand(cid, brand, version) {
+      await wait()
+      if (!online()) throw new NetworkError()
+      const cur = await this.brand(cid)
+      if (cur.version !== version) throw new RejectedError('LIMIT_OR_CONFLICT')
+      const next = { brand: structuredClone(brand), version: version + 1 }
+      try { localStorage.setItem(bkey(cid), JSON.stringify(next)) } catch { throw new RejectedError('STUDIO_DEMO_STORAGE_FULL') }
+      return { ...next, canEdit: true }
+    },
   }
 }

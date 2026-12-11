@@ -6,6 +6,7 @@ import { useReveal } from '../../components/ui/useReveal'
 import { brand } from '../../config/brand'
 import { Footer } from '../home/Closing'
 import { ShirtEntrance } from './ShirtEntrance'
+import { MessagesPhone } from './MessagesPhone'
 import '../home/closing.css'
 import './branches.css'
 
@@ -145,6 +146,17 @@ export function BranchesPage() {
                 </article>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section className="brsec" aria-labelledby="br-msgs">
+          <div className="container">
+            <h2 id="br-msgs" className="h2 rv">
+              מה יוצא לקבוצות
+              <b>במהלך המבצע?</b>
+            </h2>
+            <p className="lead rv" style={{ ['--i' as string]: 1 }}>הודעות קצרות שמחזיקות את כל הסניף בעניין, מהפתיחה ועד הסיכום. חלקן מחכות לכם מוכנות בסטודיו עם המספרים של המבצע, ואת כולן אתם שולחים מה-WhatsApp שלכם.</p>
+            <div className="rv" style={{ ['--i' as string]: 2 }}><MessagesPhone /></div>
           </div>
         </section>
 

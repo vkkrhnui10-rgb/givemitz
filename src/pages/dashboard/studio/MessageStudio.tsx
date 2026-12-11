@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Copy, RefreshCw, Send } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Bold, Copy, Italic, RefreshCw, RotateCcw, Send, Strikethrough } from 'lucide-react'
 import { api } from '../../../api'
 import type { MessageOpts, MessageType, StudioMessage } from '../../../domain/studio'
 import { TYPE_LABEL } from '../../../domain/studio'
@@ -8,6 +9,21 @@ import { useDash } from '../ctx'
 import { studioError, timeHe } from './util'
 
 const TONES = [{ id: 'auto', label: 'רגיל' }, { id: 'warm', label: 'חם' }, { id: 'formal', label: 'רשמי' }, { id: 'energetic', label: 'אנרגטי' }] as const
+const EMOJI = ['🎉', '🙏', '💪', '❤️', '⭐', '📣', '👇', '✅', '🔥', '🏆']
+/** WhatsApp's own marks: *bold*, _italic_, ~strike~. Shown the way WhatsApp will show them. */
+function waFormat(text: string): ReactNode {
+  return text.split('\n').map((line, i) => (
+    <Fragment key={i}>
+      {i > 0 && <br />}
+      {line.split(/(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)/g).map((part, j) => {
+        if (/^\*.+\*$/.test(part)) return <b key={j}>{part.slice(1, -1)}</b>
+        if (/^_.+_$/.test(part)) return <i key={j}>{part.slice(1, -1)}</i>
+        if (/^~.+~$/.test(part)) return <s key={j}>{part.slice(1, -1)}</s>
+        return <Fragment key={j}>{part}</Fragment>
+      })}
+    </Fragment>
+  ))
+}
 const LENGTHS = [{ id: 'short', label: 'קצר' }, { id: 'normal', label: 'בינוני' }, { id: 'long', label: 'ארוך' }] as const
 
 /** WhatsApp text composed by the server from fresh facts (template, never AI). The organiser can edit it before sending. */
@@ -21,6 +37,18 @@ export function MessageStudio() {
   const [msg, setMsg] = useState<StudioMessage | null>(null)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [view, setView] = useState<'edit' | 'preview'>('edit')
+  const ta = useRef<HTMLTextAreaElement>(null)
+  // Wraps the selected words in a WhatsApp mark, or adds an emoji where the cursor is.
+  const insert = (before: string, after = '') => {
+    const el = ta.current
+    if (!el) { setText((t) => t + before + after); return }
+    const a = el.selectionStart, b = el.selectionEnd
+    const picked = text.slice(a, b) || (after ? 'טקסט' : '')
+    const next = text.slice(0, a) + before + picked + after + text.slice(b)
+    setText(next)
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(a + before.length, a + before.length + picked.length) })
+  }
 
   useEffect(() => {
     let on = true
@@ -42,7 +70,11 @@ export function MessageStudio() {
       <div className="sd-msg__opts ui-card">
         <div className="sd-head"><h3 className="ui-card__title">הודעה ל-WhatsApp</h3><p className="ui-card__sub">השרת מנסח מהמספרים העדכניים, ואתם עורכים ושולחים.</p></div>
         <div className="ui-field"><span className="ui-field__label">על מה ההודעה</span>
-          {!types ? <Skel h={44} /> : type && <Seg label="סוג ההודעה" value={type} onChange={(t: MessageType) => setType(t)} items={types.map((t) => ({ id: t, label: TYPE_LABEL[t] }))} />}
+          {!types ? <Skel h={44} /> : (
+            <div className="sd-auto__types" role="radiogroup" aria-label="סוג ההודעה">
+              {types.map((t) => <button key={t} type="button" role="radio" aria-checked={t === type} onClick={() => setType(t)}>{TYPE_LABEL[t]}</button>)}
+            </div>
+          )}
         </div>
         <div className="ui-field"><span className="ui-field__label">סגנון</span><Seg label="סגנון" value={o.tone} onChange={(v) => setO({ ...o, tone: v })} items={[...TONES]} /></div>
         <div className="ui-field"><span className="ui-field__label">אורך</span><Seg label="אורך" value={o.length} onChange={(v) => setO({ ...o, length: v })} items={[...LENGTHS]} /></div>
@@ -51,11 +83,25 @@ export function MessageStudio() {
 
       <div className="sd-msg__out">
         {err && <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={() => make()}><RefreshCw /> לנסות שוב</Btn>}>{err}</Banner>}
+        {msg && (
+          <div className="sd-fmt" role="toolbar" aria-label="עיצוב ההודעה">
+            <Seg label="תצוגה" value={view} onChange={setView} items={[{ id: 'edit', label: 'עריכה' }, { id: 'preview', label: 'כמו ב-WhatsApp' }]} />
+            {view === 'edit' && <>
+              <span className="sd-fmt__sep" aria-hidden="true" />
+              <button type="button" aria-label="מודגש" title="מודגש: *טקסט*" onClick={() => insert('*', '*')}><Bold /></button>
+              <button type="button" aria-label="נטוי" title="נטוי: _טקסט_" onClick={() => insert('_', '_')}><Italic /></button>
+              <button type="button" aria-label="קו חוצה" title="קו חוצה: ~טקסט~" onClick={() => insert('~', '~')}><Strikethrough /></button>
+              <span className="sd-fmt__sep" aria-hidden="true" />
+              {EMOJI.map((e) => <button key={e} type="button" className="is-emoji" aria-label={`הוספת ${e}`} onClick={() => insert(e)}>{e}</button>)}
+            </>}
+          </div>
+        )}
         <div className="sd-wa" aria-busy={busy}>
           <div className="sd-wa__bubble">
             {!msg && <><Skel h={18} /><Skel w="80%" h={18} /><Skel w="60%" h={18} /></>}
-            {msg && <textarea aria-label="טקסט ההודעה, אפשר לערוך" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(16, Math.max(6, text.split('\n').length + 1))} />}
-            {msg && <span className="sd-wa__time num">{timeHe(msg.asOf)}</span>}
+            {msg && view === 'edit' && <textarea ref={ta} aria-label="טקסט ההודעה, אפשר לערוך" value={text} onChange={(e) => setText(e.target.value)} rows={Math.min(16, Math.max(6, text.split('\n').length + 1))} />}
+            {msg && view === 'preview' && <div className="sd-wa__pv" dir="auto">{waFormat(text)}</div>}
+            {msg && <span className="sd-wa__time num">{timeHe(msg.asOf)} · {text.length} תווים</span>}
           </div>
         </div>
         {msg && <p className="sd-note">המספרים נכונים לשעה {timeHe(msg.asOf)} ומגיעים מהשרת. אפשר לשנות כל מילה בטקסט. {edited ? 'ערכתם את הטקסט, אז כדאי לוודא שהמספרים נשארו נכונים.' : ''}{msg.groupScoped ? ' ההודעה מתייחסת לקבוצה שלכם בלבד.' : ''}</p>}
@@ -64,6 +110,7 @@ export function MessageStudio() {
           <Btn variant="wa" href={msg ? waHref(text) : undefined} disabled={!msg}><Send /> פתיחה ב-WhatsApp</Btn>
           <Btn variant="ghost" disabled={!msg} onClick={async () => toast((await copyText(text)) ? 'הטקסט הועתק' : 'לא הצלחנו להעתיק', 'ok')}><Copy /> העתקה</Btn>
           <Btn variant="ghost" busy={busy} disabled={!type} onClick={() => make()}><RefreshCw /> רענון המספרים</Btn>
+          {edited && <Btn variant="ghost" onClick={() => msg && setText(msg.text)}><RotateCcw /> חזרה לנוסח המקורי</Btn>}
         </div>
       </div>
     </div>

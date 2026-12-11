@@ -72,3 +72,5 @@
 .cert { margin: 0; display: grid; gap: 12px; }
 .cert canvas { width: 100%; height: auto; border-radius: var(--r-sm); box-shadow: 0 6px 24px rgba(20,27,43,.14); background: var(--white); }
 .cert figcaption { font-size: 13px; color: var(--text-2); }
+.cert__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.cert__acts > * { flex: 1 1 180px; }

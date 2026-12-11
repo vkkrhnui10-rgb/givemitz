@@ -1,4 +1,5 @@
-import { ArrowLeft, BookOpen, CalendarHeart, CheckCheck, EyeOff, HandHeart, Plus, ShieldCheck, Smartphone, Swords, Users, Wifi } from 'lucide-react'
+import { ArrowLeft, Award, BarChart3, BookOpen, CalendarHeart, Camera, CheckCheck, EyeOff, FileSpreadsheet, HandHeart, Images, Megaphone, MonitorPlay, Plus, Puzzle, ShieldCheck, Smartphone, Swords, Target, Users, Wifi } from 'lucide-react'
+import { MessagesPhone, type Msg } from '../branches/MessagesPhone'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { planById } from '../../config/plans'
@@ -32,6 +33,30 @@ const steps = [
   ['01', 'בונים מבצע', 'שם, משימות, יעד וכיתות. את רשימת הכיתות אפשר להדביק ישר מאקסל.'],
   ['02', 'מזמינים ושולחים', 'מזמינים את המחנכים בקישור אישי, ושולחים לכל כיתה קישור או QR משלה.'],
   ['03', 'מציגים ומסכמים', 'מקרינים את המרוץ בטקס או בהפסקה, ובסוף מורידים את רשימת המשתתפים לאקסל.'],
+]
+
+/** What goes to the class groups: examples only, drawn in a phone that is marked as an example. */
+const schoolMsgs: Msg[] = [
+  { id: 'start', i: Megaphone, t: 'פתיחת המבצע', d: 'כל כיתה מקבלת קישור משלה',
+    body: <><b>המבצע של בית הספר מתחיל! 🎉</b><p>כל מעשה טוב שתעשו השבוע מקרב אותנו ליעד של כל בית הספר: 2,000 מעשים טובים.</p><p>נכנסים מהקישור של הכיתה, בוחרים שם ומתחילים.</p><span className="mph__link">כניסה למבצע</span></> },
+  { id: 'classes', i: BarChart3, t: 'כיתה מול כיתה', d: 'טבלה שמתעדכנת כל יום',
+    body: <><b>מי מובילה היום? 📊</b><ol className="mph__rank"><li><span>ו׳2</span><em className="num">412</em></li><li><span>ו׳1</span><em className="num">398</em></li><li><span>ה׳3</span><em className="num">351</em></li></ol><p>ו׳1, רק 14 נקודות מהמקום הראשון!</p></> },
+  { id: 'task', i: Target, t: 'משימת היום', d: 'משימה קטנה שכולם יכולים',
+    body: <><b>📌 משימת היום</b><p>להגיד תודה למישהו שלא מצפה לזה: לנהג, לשומר, לעובדת הניקיון.</p><p>מדווחים בקישור, והמחנכת מאשרת.</p></> },
+  { id: 'riddle', i: Puzzle, t: 'חידה לכיתה', d: 'פותרים ביחד בהפסקה',
+    body: <><b>🧩 חידת הכיתות</b><p>ככל שלוקחים ממני יותר, אני נעשה גדול יותר. מה אני?</p><p>כל כיתה שולחת תשובה אחת באתר. 50 נקודות לכל כיתה שעונה נכון.</p></> },
+  { id: 'guess', i: Camera, t: 'זהה את המורה', d: 'תמונת ילדות, והכיתות מנחשות',
+    body: <><b>📸 זהה את המורה</b><span className="mph__pic" aria-hidden="true"><svg viewBox="0 0 120 90"><rect width="120" height="90" rx="10" /><circle cx="60" cy="36" r="16" /><path d="M30 90c4-20 16-30 30-30s26 10 30 30" /><text x="60" y="43" textAnchor="middle">?</text></svg></span><p>מי המורה שבתמונה מכיתה א׳? רמז: מלמדת אצלנו מדעים 🔬</p><p>הכיתה הראשונה שמנחשת נכון באתר מקבלת 100 נקודות.</p></> },
+  { id: 'goal', i: Target, t: 'התקדמות ליעד', d: 'כל בית הספר רואה את אותו יעד',
+    body: <><b>🎯 עברנו את חצי הדרך!</b><p>1,040 מעשים טובים מתוך 2,000. עוד שלושה ימים, ואנחנו שם.</p></> },
+  { id: 'parents', i: ShieldCheck, t: 'עדכון להורים', d: 'שקיפות, בלי פרטים אישיים',
+    body: <><b>הורים יקרים,</b><p>השבוע הילדים משתתפים במבצע מעשים טובים של בית הספר. נרשמים רק עם שם תצוגה וכיתה, בלי טלפון ובלי מייל.</p><p>מוזמנים להציץ בהתקדמות בדף המבצע.</p></> },
+]
+
+const after = [
+  { i: Award, t: 'תעודה לכל תלמיד', d: 'תעודת השתתפות עם הנקודות שאושרו, מוכנה להורדה ולשיתוף.' },
+  { i: Images, t: 'פליירים מוכנים', d: 'סטודיו עם תבניות בצבעי המבצע והמספרים של היום, לשליחה בקבוצות הכיתה.' },
+  { i: FileSpreadsheet, t: 'רשימה לאקסל', d: 'כל המשתתפים והנקודות שלהם בקובץ אחד, לסיכום ולהוקרה בטקס.' },
 ]
 
 const faqs: [string, string][] = [
@@ -96,6 +121,14 @@ export function SchoolsPage() {
         </div>
       </section>
 
+      <section className="brsec" aria-labelledby="sc-msgs">
+        <div className="container">
+          <h2 id="sc-msgs" className="h2 rv">מה יוצא<b>לקבוצות הכיתה?</b></h2>
+          <p className="lead rv" style={{ ['--i' as string]: 1 }}>הודעות קצרות שמחזיקות את כל בית הספר בעניין, מהפתיחה ועד הטקס. חלקן מחכות לכם מוכנות בסטודיו עם המספרים של המבצע, ואת כולן אתם שולחים מה-WhatsApp שלכם.</p>
+          <div className="rv" style={{ ['--i' as string]: 2 }}><MessagesPhone items={schoolMsgs} group="כיתה ו׳1" members="תלמידים ומחנכת" av="ו" /></div>
+        </div>
+      </section>
+
       <section className="brdark" aria-labelledby="sc-roles">
         <div className="container">
           <h2 id="sc-roles" className="h2 on-ink rv">כל אחד<b>עם התפקיד שלו.</b></h2>
@@ -123,6 +156,26 @@ export function SchoolsPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="brsec" aria-labelledby="sc-after">
+        <div className="container">
+          <h2 id="sc-after" className="h2 rv">ובסוף המבצע<b>יש מה להראות.</b></h2>
+          <div className="lpcalm">
+            {after.map((c, n) => (
+              <div key={c.t} className="rv" style={{ ['--i' as string]: n }}>
+                <c.i aria-hidden="true" />
+                <h3>{c.t}</h3>
+                <p>{c.d}</p>
+              </div>
+            ))}
+          </div>
+          <div className="lpscreen rv">
+            <MonitorPlay aria-hidden="true" />
+            <div><b>מסך גדול לטקס ולהפסקה</b><p>מקרינים את המרוץ בין הכיתות מכל מחשב בבית הספר. הטבלה והיעד מתעדכנים לבד.</p></div>
+            <Button href="#/c/demo/tv" variant="white" size="sm">צפו במסך לדוגמה</Button>
+          </div>
         </div>
       </section>
 

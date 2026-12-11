@@ -78,3 +78,9 @@
 .lplink { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 4px; }
 .lplink svg { width: 16px; height: 16px; }
 .lpinl { display: inline; width: 18px; height: 18px; vertical-align: -3px; margin-inline-end: 4px; }
+.lpscreen { display: flex; align-items: center; gap: 18px; margin-top: clamp(28px, 4vw, 44px); padding: clamp(20px, 3vw, 28px); border-radius: var(--r-xl); background: var(--ink); color: var(--white); }
+.lpscreen > svg { flex: none; width: 40px; height: 40px; color: var(--spark); stroke-width: 1.6; }
+.lpscreen > div { flex: 1; display: grid; gap: 4px; }
+.lpscreen b { font-size: 20px; font-weight: var(--fw-head); }
+.lpscreen p { font-size: 15.5px; line-height: 1.55; color: var(--muted-on-ink); }
+@media (max-width: 640px) { .lpscreen { flex-direction: column; align-items: flex-start; } }

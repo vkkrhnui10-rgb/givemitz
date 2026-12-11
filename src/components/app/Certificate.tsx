@@ -3,15 +3,18 @@
  * Only approved points. It is a participation certificate — never a winner's certificate, no signature or verification.
  */
 import { useEffect, useRef, useState } from 'react'
-import { Download } from 'lucide-react'
+import { Download, Share2 } from 'lucide-react'
 import { Btn } from '../ui/kit'
 
 export interface CertData { name: string; campaign: string; points: number; level: string; levelIcon: string; group?: string; example: boolean }
 
-const W = 1600, H = 1131
+export const CERT_W = 1600, CERT_H = 1131
+const W = CERT_W, H = CERT_H
 
 function css(el: Element, v: string, fb: string) { return getComputedStyle(el).getPropertyValue(v).trim() || fb }
 
+/** Draws one certificate (also used to print a certificate for every participant at once). */
+export function drawCertificate(cv: HTMLCanvasElement, d: CertData, host: Element) { draw(cv, d, host) }
 function draw(cv: HTMLCanvasElement, d: CertData, host: Element) {
   const ctx = cv.getContext('2d')!
   const font = getComputedStyle(document.body).fontFamily
@@ -56,17 +59,29 @@ export function Certificate({ data, fileName }: { data: CertData; fileName: stri
     document.fonts.ready.then(() => { if (live && ref.current) { draw(ref.current, data, ref.current); setReady(true) } })
     return () => { live = false }
   }, [data])
-  const save = () => ref.current?.toBlob((b) => {
+  const blob = () => new Promise<Blob | null>((r) => (ref.current ? ref.current.toBlob(r, 'image/png') : r(null)))
+  const save = async () => {
+    const b = await blob()
     if (!b) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(b); a.download = `${fileName}.png`; a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-  }, 'image/png')
+  }
+  // Phones: the share sheet (WhatsApp is there) with the picture itself. Where files can't be shared, only download shows.
+  const [canShare] = useState(() => { try { const n = navigator as Navigator & { canShare?: (d: ShareData) => boolean }; return !!n.share && !!n.canShare?.({ files: [new File([new Blob()], 'x.png', { type: 'image/png' })] }) } catch { return false } })
+  const share = async () => {
+    const b = await blob()
+    if (!b) return
+    try { await navigator.share({ files: [new File([b], `${fileName}.png`, { type: 'image/png' })], title: fileName }) } catch { /* cancelled */ }
+  }
   return (
     <figure className="cert">
       <canvas ref={ref} width={W} height={H} role="img" aria-label={`תעודת השתתפות של ${data.name} בקמפיין ${data.campaign}, ${data.points} נקודות מאושרות`} />
       <figcaption>תעודת השתתפות בלבד, לא תעודת זכייה. הנקודות הן רק נקודות שאושרו.</figcaption>
-      <Btn variant="dark" block disabled={!ready} onClick={save}><Download /> הורדה כתמונה</Btn>
+      <div className="cert__acts">
+        {canShare && <Btn variant="wa" disabled={!ready} onClick={share}><Share2 /> שיתוף ל-WhatsApp</Btn>}
+        <Btn variant={canShare ? 'ghost' : 'dark'} block={!canShare} disabled={!ready} onClick={save}><Download /> הורדה כתמונה</Btn>
+      </div>
     </figure>
   )
 }

@@ -30,10 +30,26 @@ declare module 'gm/studio/editor-render.mjs' {
 declare module 'gm/studio/brand-model.mjs' {
   import type { FlyerDoc } from '../../domain/studio'
   export function applyBrand(d: FlyerDoc, brand: unknown, o?: { resetLayout?: boolean }): FlyerDoc
+  export function validateBrand(b: unknown): any
   export function validateBrandState(s: unknown): { version: number; can_edit: boolean; brand: any }
   export function textColor(bg: string): string
   export function contrast(a: string, b: string): number
 }
 declare module 'gm/studio/render.mjs' {
   export const themes: Record<string, { bg: string; accent: string; fg: string; layout: string }>
+}
+declare module 'gm/studio/pro-model.mjs' {
+  import type { FlyerDoc, ProDoc, ProLayer } from '../../domain/studio'
+  export function validatePro(d: unknown): ProDoc
+  export function upgradeLegacy(base: FlyerDoc): ProDoc
+  export function resolveColor(v: string, p: { bg: string; accent: string }): string
+  export function hitTestPro(d: ProDoc, x: number, y: number): string | null
+  export function snapPosition(d: ProDoc, id: string, x: number, y: number, threshold?: number): { x: number; y: number; guides: { x: number[]; y: number[] } }
+  export function sizeEstimate(d: ProDoc): { bytes: number; imageBytes: number; remaining: number; maxAsset: number; maxAssets: number; assetCount: number }
+  export function textFor(d: ProDoc, facts: Record<string, unknown>, l: ProLayer): string
+  export const PRO_LIMIT: number
+  export const ASSET_MAX: number
+}
+declare module 'gm/studio/font-registry.mjs' {
+  export function validateFontAsset(entry: unknown, origin: string): { url: URL; sha256: string; family: string }
 }
