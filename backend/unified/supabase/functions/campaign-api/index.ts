@@ -104,6 +104,15 @@ function respond(data:unknown,status:number,origin:string){
     'access-control-allow-methods':'POST, OPTIONS','x-content-type-options':'nosniff'
   }});
 }
+// Reads at most `max` bytes of the body; null when it is larger. Decoding is non-fatal, as req.text() was.
+async function readBounded(req:Request,max:number):Promise<string|null>{
+  const reader=req.body?.getReader();if(!reader)return '';
+  const chunks:Uint8Array[]=[];let total=0;
+  try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max)return null;chunks.push(value);}}
+  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+  const bytes=new Uint8Array(total);let o=0;for(const c of chunks){bytes.set(c,o);o+=c.byteLength;}
+  return new TextDecoder().decode(bytes);
+}
 function failure(e:unknown):{status:number;code:string}{
   const sqlstate=typeof e==='object'&&e!==null&&'code' in e?String((e as {code:unknown}).code):'';
   const message=typeof e==='object'&&e!==null&&'message' in e?String((e as {message:unknown}).message):'';
@@ -187,8 +196,9 @@ Deno.serve(async req=>{
   const size=Number(req.headers.get('content-length')||0);
   if(size>MAX_REQUEST_BYTES)return respond({error:'Request too large'},413,origin);
   try{
-    const raw=await req.text();
-    if(new TextEncoder().encode(raw).length>MAX_REQUEST_BYTES)return respond({error:'Request too large'},413,origin);
+    // W5 S3: bounded read. A chunked body (no content-length) is cut off at MAX_REQUEST_BYTES instead of buffered whole.
+    const raw=await readBounded(req,MAX_REQUEST_BYTES);
+    if(raw===null)return respond({error:'Request too large'},413,origin);
     const b=JSON.parse(raw);
     if(!b||typeof b!=='object'||Array.isArray(b))return respond({error:'Invalid object'},400,origin);
     // Direct public SQL reads are operationally unsafe as a viewer fallback:
@@ -458,7 +468,14 @@ Deno.serve(async req=>{
         p_run:run,p_profile:profile,p_credential_hash:await tokenHash(token)
       });
       if(error)throw error;
-      return respond({progress:data},200,origin);
+      // W5 S5: field allowlist, like the other participant routes, so a new SQL field never reaches the browser unreviewed.
+      // goal_enabled/goal only when the database reports them (R48): the client uses their absence to keep the goal local.
+      const d=data as Record<string,unknown>|null;
+      const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v);
+      if(!d||typeof d!=='object'||Array.isArray(d)||!['score','entries','impact','approved','pending'].every(k=>num(d[k])))
+        throw new Error('Invalid progress acknowledgment');
+      return respond({progress:{score:d.score,entries:d.entries,impact:d.impact,approved:d.approved,pending:d.pending,
+        ...(typeof d.goal_enabled==='boolean'?{goal_enabled:d.goal_enabled,goal:Number.isSafeInteger(d.goal)?d.goal:null}:{})}},200,origin);
     }
     if(b.action==='participant-set-goal'){
       // R48: the participant's private personal goal. Needs candidates/r48_personal_goal_candidate.sql; the database validates again.
@@ -677,6 +694,9 @@ Deno.serve(async req=>{
       return respond({participant:{profile_id:data.profile_id,group_id:data.group_id,unchanged:data.unchanged}},200,origin);
     }
     if(b.action==='admin-media-upload-url'){
+      // W5 S2: legacy path, raw bytes into a public bucket (no re-encode, so photo metadata such as GPS would stay public).
+      // The app uploads through campaign-media (canonical PNG). Off unless explicitly re-enabled.
+      if(Deno.env.get('GIVEMITZ_LEGACY_STORAGE_UPLOAD_ENABLED')!=='true')return respond({code:'MODULE_LOCKED',error:ERROR_MESSAGES.MODULE_LOCKED},409,origin);
       const campaign=uuid(b.campaign_id),kind=b.kind,contentType=b.content_type,bytes=b.bytes;
       if(!campaign||!['cover','logo'].includes(kind)||!['image/webp','image/jpeg','image/png'].includes(contentType)||!Number.isSafeInteger(bytes)||bytes<1||bytes>(kind==='logo'?524288:2097152))return respond({error:'Invalid media request'},400,origin);
       const {data:path,error}=await api.rpc('gm_admin_media_path',{p_owner:user.id,p_campaign:campaign,p_kind:kind,p_content_type:contentType,p_bytes:bytes});
@@ -908,6 +928,8 @@ Deno.serve(async req=>{
         unchanged:data.unchanged}},200,origin);
     }
     if(b.action==='admin-pending-submissions'){
+      // W5 S6: deprecated direct table read; the app uses admin-submission-queue. Off unless explicitly re-enabled.
+      if(Deno.env.get('GIVEMITZ_LEGACY_PENDING_READ_ENABLED')!=='true')return respond({code:'MODULE_LOCKED',error:ERROR_MESSAGES.MODULE_LOCKED},409,origin);
       const id=uuid(b.campaign_id);
       if(!id)return respond({error:'Invalid campaign'},400,origin);
       const {data:org,error:orgErr}=await api.from('organizations').select('id').eq('owner_id',user.id).maybeSingle();
@@ -1017,7 +1039,7 @@ Deno.serve(async req=>{
     }
     if(b.action==='approve-submissions-batch'){
       if(!Array.isArray(b.submission_ids)||b.submission_ids.length<1||b.submission_ids.length>20||
-        b.submission_ids.some(x=>!uuid(x))||new Set(b.submission_ids).size!==b.submission_ids.length)
+        b.submission_ids.some(x=>!uuid(x))||new Set(b.submission_ids.map((x:string)=>x.toLowerCase())).size!==b.submission_ids.length)
         return respond({error:'Invalid approval batch'},400,origin);
       const {data,error}=await api.rpc('gm_approve_batch',{
         p_owner:user.id,p_submission_ids:b.submission_ids
@@ -1026,7 +1048,9 @@ Deno.serve(async req=>{
       return respond({results:data},200,origin);
     }
     if(b.action==='approve-submission'){
-      const {data,error}=await api.rpc('gm_approve',{p_owner:user.id,p_submission:safe(b.submission_id,80)});
+      const submission=uuid(b.submission_id);
+      if(!submission)return respond({error:'Invalid report'},400,origin);
+      const {data,error}=await api.rpc('gm_approve',{p_owner:user.id,p_submission:submission});
       if(error)throw error;
       return respond({result:data},200,origin);
     }
