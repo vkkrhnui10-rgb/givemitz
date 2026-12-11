@@ -69,6 +69,10 @@ BEGIN
  IF (public.gm_r62_rate_take('report',NULL,repeat('1',32))->>'allowed')::boolean THEN RAISE EXCEPTION 'R62 report 61st'; END IF;
  IF (public.gm_r62_rate_take('report',NULL,repeat('2',32))->>'allowed')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'R62 report other cred'; END IF;
  IF (public.gm_r62_rate_stats()->'by_route'->>'report:cred')::int<>1 THEN RAISE EXCEPTION 'R62 stats by route'; END IF;
+ -- performance: the R58 analytics screen plans per call (generic plans scan every profile of the platform)
+ IF to_regprocedure('public.gm_r58_analytics(uuid,uuid,integer)') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM pg_proc
+    WHERE oid='public.gm_r58_analytics(uuid,uuid,integer)'::regprocedure AND 'plan_cache_mode=force_custom_plan'=ANY(proconfig)) THEN
+  RAISE EXCEPTION 'R62 analytics plan mode'; END IF;
  RAISE NOTICE 'R62 checks done';
 END $t$;
 -- Re-applying the candidate is refused by its drift guard: checked by psql -f in the evidence (it raises R62_VERSION_DRIFT).

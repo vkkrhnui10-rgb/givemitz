@@ -11,8 +11,9 @@ import type { Account, CampaignInput, GiveMitzApi, InviteRow, ParticipantRow, Pu
 import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../lib/goal'
-import { createDemoStudio } from './demoStudio'
-import { createDemoGenerator } from './demoGenerator' // ---- ws-generator ----
+import { lazyApi } from './lazyApi' // ws-infra: the demo studio (and the studio model it validates with) loads on first use
+import type { StudioApi } from './contracts'
+import type { GeneratorApi } from './generator' // ---- ws-generator ---- (ws-infra: demo generator loads on first use)
 // ---- ws-participant ----
 import { demoProofPolicy, demoProofs, demoRuleRefusal } from './demoParticipantKit'
 import { proxy } from './routedCommerce' // ws-commerce: demo commerce/admin load on demand (not in the entry bundle)
@@ -168,8 +169,10 @@ export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
   capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true, results: true, team: true },
   team: demoTeam(),
-  studio: createDemoStudio({ get: (id) => demoAdapter.campaigns.get(id), snap: (id) => demoAdapter.snapshot(id) }),
-  generator: createDemoGenerator(() => demoAdapter), // ---- ws-generator ----
+  studio: lazyApi<StudioApi>(() => import('./demoStudio').then((m) => m.createDemoStudio({ get: (id) => demoAdapter.campaigns.get(id), snap: (id) => demoAdapter.snapshot(id) })),
+    ['options', 'draft', 'message', 'list', 'get', 'save', 'remove', 'brand', 'saveBrand', 'fonts', 'history', 'historyGet'], { features: () => ({ proSave: true }) }),
+  generator: lazyApi<GeneratorApi>(() => import('./demoGenerator').then((m) => m.createDemoGenerator(() => demoAdapter)), // ---- ws-generator ----
+    ['capabilities', 'readPlan', 'savePlan', 'listTemplates', 'getTemplate', 'saveTemplate', 'deleteTemplate', 'templateFromCampaign', 'duplicatePreview', 'duplicate', 'aiDraft'], { mode: 'demo' }),
   control: new Proxy({} as GiveMitzApi['control'], { get: () => async () => { throw new UnavailableError('CONTROL_LIVE_ONLY') } }),
   commerce: proxy<CommerceApi>(() => demoCommerceModule().then((m) => m.demoCommerce), { available: () => true }), // ws-commerce
   admin: proxy<AdminApi>(() => demoCommerceModule().then((m) => m.demoAdmin), { available: () => true, demo: true }), // ws-commerce

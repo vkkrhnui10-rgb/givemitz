@@ -17,6 +17,12 @@
 -- backend/unified/evidence/unified/p2_infra_abuse_limits.md). capacity = burst, refill_per_min = sustained rate.
 -- Per-IP limits are generous on purpose: a whole school class shares one NAT address. Per-credential limits are tighter.
 -- The existing per-profile DB limits (reports 50/15 min, proofs, coupons, service requests) stay as they are.
+--
+-- Performance (phase-2 package 4, evidence p2_infra_performance.md): gm_r58_analytics (R58) gets plan_cache_mode =
+-- force_custom_plan. With the generic plan a pooled connection switches to after 5 calls, its impact-units query starts
+-- from a seq scan of ALL participant_profiles of the platform (the "(g IS NULL OR p.group_id=g)" filter is estimated at
+-- 80 rows) and probes impact_ledger once per profile: 14,150 shared buffers at 50 campaigns, 26,375 at 100 (grows with
+-- the platform). With custom plans: 1,837 at 100 campaigns. ALTER only (no body change); skipped when R58 is absent.
 BEGIN;
 DO $guard$ BEGIN
  IF to_regclass('public.gm_r62_rate_rules') IS NOT NULL OR to_regclass('public.gm_r62_rate_buckets') IS NOT NULL
@@ -134,6 +140,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $f$
   'last_cleanup',(SELECT last_cleanup FROM public.gm_r62_rate_meta WHERE id=1))
 $f$;
 
+-- Performance: custom plans for the R58 analytics screen (see header). The function body is untouched.
+DO $perf$ BEGIN
+ IF to_regprocedure('public.gm_r58_analytics(uuid,uuid,integer)') IS NOT NULL THEN
+  ALTER FUNCTION public.gm_r58_analytics(uuid,uuid,integer) SET plan_cache_mode = force_custom_plan;
+ END IF;
+END $perf$;
+
 DO $acl$ DECLARE f regprocedure; BEGIN
  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname LIKE 'gm\_r62\_%' LOOP
   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC,anon,authenticated',f);
@@ -151,6 +164,8 @@ DO $verify$ BEGIN
   OR (SELECT relpersistence FROM pg_class WHERE oid='public.gm_r62_rate_buckets'::regclass)<>'u'
   OR EXISTS(SELECT 1 FROM public.gm_r62_rate_rules WHERE capacity/refill_per_min>60)
   OR (SELECT count(*) FROM public.gm_r62_rate_rules)<>19
+  OR (to_regprocedure('public.gm_r58_analytics(uuid,uuid,integer)') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM pg_proc
+     WHERE oid='public.gm_r58_analytics(uuid,uuid,integer)'::regprocedure AND 'plan_cache_mode=force_custom_plan'=ANY(proconfig)))
   -- no column that could hold an address, a profile or a user
   OR EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name LIKE 'gm\_r62\_%'
      AND column_name ~ '(ip|addr|profile|user|actor|campaign|token)$' AND column_name<>'key_hash') THEN
