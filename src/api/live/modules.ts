@@ -7,6 +7,8 @@
 import { createRewardShopParticipant } from 'gm/integration/reward-shop-client.mjs'
 import type { CampaignModules, DailyChallenge, ModuleCaps } from '../../domain/modules'
 import type { ModulesApi, QuizKey, ShopView } from '../modules'
+import { createRewardShopOwner } from 'gm/integration/reward-shop-client.mjs'
+import { shopItemInputError, type OwnerShopApi, type OwnerShopCatalog, type OwnerShopItem } from '../ownerShop'
 import { flashInputError, quizInputError } from '../modules'
 import { quizDoneKey, quizReqKey, readQuizDone, shopReqKey } from '../moduleKeys'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
@@ -48,6 +50,9 @@ export function publicModuleFields(c: unknown): { modules?: CampaignModules } {
   return Object.keys(m).length ? { modules: m } : {}
 }
 
+const ownerItem = (i: any): OwnerShopItem => ({ id: i.id, name: i.name, description: i.description, points: i.points, stock: i.stock, available: i.available, active: i.active, version: i.version, perProfileLimit: i.per_profile_limit ?? null, ...(i.image_url ? { imageUrl: i.image_url } : {}) })
+const ownerCatalogView = (x: any): OwnerShopCatalog => ({ enabled: x.enabled, version: x.version, items: x.items.map(ownerItem) })
+
 export interface LiveModulesDeps {
   /** owner call through the live adapter's scoped runtime (adds campaign_id) with its error mapping. */
   owner(kind: 'read' | 'write', campaignId: string, action: string, body: J): Promise<any>
@@ -85,12 +90,16 @@ function quizKey(x: any, taskId: string): QuizKey {
   return { configured: q.configured, options, correct: q.configured && typeof q.correct === 'string' ? q.correct : null, version: q.version as number, locked: q.locked }
 }
 
-export function createLiveModules(d: LiveModulesDeps): ModulesApi {
+export function createLiveModules(d: LiveModulesDeps): ModulesApi & OwnerShopApi {
   const needId = (...ids: string[]) => { if (ids.some((i) => !UUID.test(i))) throw new RejectedError('INVALID_ID') }
   const reqKey = quizReqKey, doneKey = quizDoneKey, shopKey = shopReqKey
   const cred = (cid: string, pid: string) => { const p = d.findProfile(cid, pid); if (!p) throw new ForbiddenError(); return p }
 
-  const api: ModulesApi = {
+  // Owner shop: the shared validating client (gm/integration) over the scoped owner call. 'catalog'/'orders' are reads.
+  const shopOwner = (cid: string) => createRewardShopOwner({ enabled: true, campaignId: cid, call: (action: string, body: J) => d.owner(action === 'shop-catalog' || action === 'shop-orders' ? 'read' : 'write', cid, action, body) })
+  const ownerShop = async <T,>(write: boolean, fn: () => Promise<T>): Promise<T> => { try { return await fn() } catch (e) { throw ownerShopError(e, write) } }
+
+  const api: ModulesApi & OwnerShopApi = {
     mode: 'live',
     async setDailyChallenge(cid, on) {
       needId(cid)
@@ -181,8 +190,43 @@ export function createLiveModules(d: LiveModulesDeps): ModulesApi {
       d.local.removeItem(k)
       return { orderId: r.order_id, points: r.points, replayed: r.replayed, wallet: { earned: r.wallet.earned, spent: r.wallet.spent, available: r.wallet.available } }
     },
+    async shopCatalog(cid) {
+      needId(cid)
+      return ownerShop(false, async () => ownerCatalogView(await shopOwner(cid).catalog()))
+    },
+    async shopToggle(cid, enabled, version) {
+      needId(cid)
+      return ownerShop(true, async () => { const r = ownerCatalogView(await shopOwner(cid).toggle({ enabled, version, confirmed: true })); d.invalidate(cid); return r })
+    },
+    async shopSaveItem(cid, item) {
+      needId(cid, item.id)
+      const err = shopItemInputError(item)
+      if (err) throw new RejectedError('INVALID_SHOP_ITEM', err)
+      return ownerShop(true, async () => (await shopOwner(cid).saveItem({ id: item.id, name: item.name.trim(), description: item.description, points: item.points, stock: item.stock, active: item.active, version: item.version, per_profile_limit: item.perProfileLimit, confirmed: true })).items.map(ownerItem))
+    },
+    async shopOrders(cid, afterId = null) {
+      needId(cid)
+      if (afterId) needId(afterId)
+      return ownerShop(false, async () => {
+        const r = await shopOwner(cid).orders({ afterId: afterId ?? null, limit: 50 })
+        return { orders: r.orders.map((o: any) => ({ id: o.id, alias: o.alias, itemName: o.item_name, points: o.points, state: o.state, at: o.created_at })), nextCursor: r.next_cursor }
+      })
+    },
+    async shopResolve(cid, orderId, state) {
+      needId(cid, orderId)
+      return ownerShop(true, async () => { const r = await shopOwner(cid).resolve({ orderId, state, confirmed: true }); return { orderId: r.order_id, state: r.state } })
+    },
   }
   return api
+}
+
+/** Owner shop errors: env gate off (409 DISABLED) or R30 missing = "not connected"; a bad server shape = uncertain. */
+function ownerShopError(e: unknown, write: boolean): Error {
+  if (e instanceof RejectedError && (e.code === 'DISABLED' || e.code === 'MODULE_LOCKED')) return new UnavailableError('MODULE_NOT_CONNECTED')
+  const m = (e as Error)?.message ?? ''
+  if (m === 'FEATURE_NOT_ACCEPTED') return new UnavailableError('MODULE_NOT_CONNECTED')
+  if (m === 'INVALID_REWARD_SHOP') return write ? new UncertainError('INVALID_ACK') : new NetworkError()
+  return e as Error
 }
 
 function shopError(e: unknown, write = false): Error {

@@ -4,11 +4,12 @@ import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import type { FeatureId, FeatureState } from '../../../domain/app'
-import { Badge, Banner, Skel, Toggle, useToast, Btn, Empty } from '../../../components/ui/kit'
+import { Badge, Banner, Skel, Toggle, useToast, Btn, Empty, DemoBadge } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { capsOf, modulesOf, withModules } from '../../../domain/modules'
 import { modulesFor } from '../../../api/modules'
 import { moduleErrorText } from '../../../components/campaign/modules'
+import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardShop'
 
 /** R54 modules that are not module flags on the server: they open only from the owner record's capabilities. */
 const PER_TASK: FeatureId[] = ['flash', 'quiz']
@@ -59,6 +60,8 @@ export function FeaturesTab() {
   const [busy, setBusy] = useState<FeatureId | null>(null)
   const [failed, setFailed] = useState(false)
   const [tick, setTick] = useState(0)
+  const [shopOpen, setShopOpen] = useState(false)
+  const shopMgr = ownerShopFor(c)
   useEffect(() => { let live = true; setFailed(false); api.features.list(c.id).then((l) => live && setList(l), () => live && setFailed(true)); return () => { live = false } }, [c.id, tick])
   const set = async (id: FeatureId, v: boolean) => {
     setBusy(id)
@@ -101,7 +104,7 @@ export function FeaturesTab() {
                   <p>{m.d}</p>
                   {id === 'daily-challenge' && !soon && !locked && <p className="ft__note">האתגר מתחלף כל יום בין המשימות המיוחדות (⭐). מסמנים משימה כמיוחדת בעריכת המשימה.</p>}
                   {perTask && <Btn size="sm" variant="ghost" onClick={() => go('tasks')}>מגדירים בכל משימה (✨)</Btn>}
-                  {m.pv && !locked && !soon && !perTask && <div className="ft__pv" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
+                  {m.pv && !locked && !soon && !perTask && <div className="ft__pv" role="group" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
                 </article>
               )
             })}
@@ -113,19 +116,26 @@ export function FeaturesTab() {
         <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>
         <div className="ft__grid">
           {NEXT.map((n) => {
-            // Reward shop: the server reports whether this deployment has it and whether it is on for this campaign.
-            const shop = n.t === 'חנות פרסים' && caps?.rewardShop === true ? modulesOf(c)?.rewardShop : undefined
+            // Reward shop: the server reports whether this deployment has it (capabilities.reward_shop) and whether it
+            // is on for this campaign; the owner screen opens only when the adapter also has the owner calls (D5).
+            const isShop = n.t === 'חנות פרסים'
+            const mgr = isShop ? shopMgr : null
+            const shop = isShop && !c.demo && caps?.rewardShop === true ? modulesOf(c)?.rewardShop : undefined
+            const open = !!mgr || shop !== undefined
             return (
-              <article key={n.t} className={`ui-card ft ${shop === undefined ? 'is-locked' : shop ? 'is-on' : ''}`} style={{ ['--c' as string]: `var(--${n.c})` }}>
-                <div className="ft__top"><span className="ft__ico" aria-hidden="true"><n.icon /></span>{shop === undefined ? <Badge><Clock3 size={12} /> בקרוב</Badge> : <Badge tone={shop ? 'spark' : 'neutral'}>{shop ? 'פתוחה בקמפיין' : 'סגורה'}</Badge>}</div>
+              <article key={n.t} className={`ui-card ft ${!open ? 'is-locked' : shop ? 'is-on' : ''}`} style={{ ['--c' as string]: `var(--${n.c})` }}>
+                <div className="ft__top"><span className="ft__ico" aria-hidden="true"><n.icon /></span>{c.demo && mgr ? <DemoBadge /> : shop === undefined ? <Badge><Clock3 size={12} /> בקרוב</Badge> : <Badge tone={shop ? 'spark' : 'neutral'}>{shop ? 'פתוחה בקמפיין' : 'סגורה'}</Badge>}</div>
                 <h3>{n.t}</h3>
                 <p>{n.d}</p>
-                {shop !== undefined && <p className="ft__note">כשהחנות פתוחה, המשתתפים רואים אותה בדף הקמפיין. ניהול הפריטים וההזמנות מכאן עוד לא בנוי.</p>}
+                {open && <p className="ft__note">{SHOP_RANK_NOTE}</p>}
+                {mgr ? <Btn size="sm" variant="ghost" onClick={() => setShopOpen(true)}><Store size={15} /> ניהול החנות: פריטים והזמנות</Btn>
+                  : shop !== undefined && <p className="ft__note">ניהול הפריטים וההזמנות עוד לא מחובר בגרסה הזאת.</p>}
               </article>
             )
           })}
         </div>
       </section>
+      {shopOpen && <RewardShopModal onClose={() => setShopOpen(false)} />}
     </div>
   )
 }

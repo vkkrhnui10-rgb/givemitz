@@ -411,6 +411,18 @@
 .tm__opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .tm__opt input[type='radio'] { width: 22px; height: 22px; accent-color: var(--ink); }
 .tm__err { font-size: 13.5px; color: var(--danger-ink); }
+/* reward shop owner screen (D5) */
+.rs__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rs__row small { font-weight: var(--fw-ui); color: var(--text-2); }
+.rs__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.rs__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: #fff; border: 1px solid var(--line); min-width: 0; }
+.rs__item > div:first-child { min-width: 0; flex: 1 1 200px; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.rs__item p { margin: 0; font-size: 13.5px; color: var(--text-2); }
+.rs__item small { font-size: 13px; color: var(--text-2); }
+.rs__acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs__form { display: grid; gap: 10px; padding: 12px; border: 1.5px dashed var(--line); border-radius: var(--r-sm); background: #fff; min-width: 0; }
+.rs__check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); min-height: 44px; }
+.rs__check input { width: 20px; height: 20px; accent-color: var(--ink); }
 .ft__note { font-size: 13px; color: var(--text-2); }
 .tk__mods .ui-badge { max-width: 100%; white-space: normal; }
 /* narrow phones: the task's switches drop under its text so the title and module badges keep their width */

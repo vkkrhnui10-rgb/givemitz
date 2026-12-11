@@ -1,0 +1,245 @@
+/**
+ * D5: owner screen for the reward shop. The live adapter against a fake campaign-workspace (no network), the
+ * dashboard screen gated by capabilities.reward_shop (on/off) and the labelled local demo. jsdom only: the screen was
+ * NOT looked at in a browser at 320–1440px.
+ */
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Campaign, Task } from '../src/domain/app'
+import { withModules, DEMO_CAPS, type ModuleCaps } from '../src/domain/modules'
+import { createLiveModules } from '../src/api/live/modules'
+import { ownerShopOf, shopItemInputError } from '../src/api/ownerShop'
+import { RejectedError, UnavailableError } from '../src/api/contracts'
+
+const CID = '00000000-0000-4000-8000-0000000000c1'
+const IT = '00000000-0000-4000-8000-0000000000e1'
+const OR = '00000000-0000-4000-8000-0000000000f1'
+const RUN = '00000000-0000-4000-8000-0000000000d1'
+const PID = '00000000-0000-4000-8000-0000000000b1'
+const NEW = '00000000-0000-4000-8000-0000000000e2'
+
+const srvItem = (p: Record<string, unknown> = {}) => ({ id: IT, name: 'גלידה', description: 'קופון', points: 50, stock: 5, available: 4, active: true, version: 2, per_profile_limit: 1, image_request_id: null, ...p })
+const srvCat = (p: Record<string, unknown> = {}) => ({ campaign_id: CID, enabled: false, version: 3, items: [srvItem()], ...p })
+const srvOrder = (p: Record<string, unknown> = {}) => ({ id: OR, run_id: RUN, profile_id: PID, alias: 'דני', item_id: IT, item_name: 'גלידה', points: 50, state: 'RESERVED', created_at: '2026-12-11T10:00:00.000Z', ...p })
+
+function live(owner: (kind: string, cid: string, action: string, body: any) => Promise<any>) {
+  const deps = { owner: vi.fn(owner), missionVersion: vi.fn(), invalidate: vi.fn(), transport: vi.fn(), findProfile: vi.fn(), local: localStorage }
+  return { deps, m: createLiveModules(deps as any) }
+}
+
+describe('live owner shop (fake campaign-workspace)', () => {
+  it('catalog is a read; toggle/save/resolve are confirmed writes with the server shapes', async () => {
+    const { deps, m } = live(async (_k, _c, action, body) => {
+      if (action === 'shop-catalog') return srvCat()
+      if (action === 'shop-toggle') return srvCat({ enabled: body.enabled, version: 4 })
+      if (action === 'shop-save-item') return { campaign_id: CID, items: [srvItem({ name: body.name, version: 3 })] }
+      if (action === 'shop-orders') return { campaign_id: CID, orders: [srvOrder()], next_cursor: null }
+      if (action === 'shop-resolve') return { campaign_id: CID, order_id: body.order_id, state: body.state }
+      throw new Error(action)
+    })
+    expect(ownerShopOf(m)).not.toBeNull()
+    const cat = await m.shopCatalog(CID)
+    expect(cat).toEqual({ enabled: false, version: 3, items: [{ id: IT, name: 'גלידה', description: 'קופון', points: 50, stock: 5, available: 4, active: true, version: 2, perProfileLimit: 1 }] })
+    expect(deps.owner).toHaveBeenLastCalledWith('read', CID, 'shop-catalog', {})
+    expect((await m.shopToggle(CID, true, 3)).enabled).toBe(true)
+    expect(deps.owner).toHaveBeenLastCalledWith('write', CID, 'shop-toggle', { enabled: true, version: 3, confirmed: true })
+    expect(deps.invalidate).toHaveBeenCalledWith(CID)
+    const items = await m.shopSaveItem(CID, { id: IT, name: ' ארטיק ', description: '', points: 40, stock: 6, active: true, perProfileLimit: null, version: 2 })
+    expect(items[0]).toMatchObject({ name: 'ארטיק', version: 3 })
+    expect(deps.owner).toHaveBeenLastCalledWith('write', CID, 'shop-save-item', { id: IT, name: 'ארטיק', description: '', points: 40, stock: 6, active: true, version: 2, per_profile_limit: null, confirmed: true })
+    expect(await m.shopOrders(CID)).toEqual({ orders: [{ id: OR, alias: 'דני', itemName: 'גלידה', points: 50, state: 'RESERVED', at: '2026-12-11T10:00:00.000Z' }], nextCursor: null })
+    expect(deps.owner).toHaveBeenLastCalledWith('read', CID, 'shop-orders', { after_id: null, limit: 50 })
+    expect(await m.shopResolve(CID, OR, 'FULFILLED')).toEqual({ orderId: OR, state: 'FULFILLED' })
+    expect(deps.owner).toHaveBeenLastCalledWith('write', CID, 'shop-resolve', { order_id: OR, state: 'FULFILLED', confirmed: true })
+  })
+  it('env gate off (409 DISABLED) or R30 missing → "not connected", never success; bad input never sent', async () => {
+    const off = live(async () => { throw new RejectedError('DISABLED') })
+    await expect(off.m.shopCatalog(CID)).rejects.toBeInstanceOf(UnavailableError)
+    const locked = live(async () => { throw new RejectedError('MODULE_LOCKED') })
+    await expect(locked.m.shopToggle(CID, true, 0)).rejects.toBeInstanceOf(UnavailableError)
+    const { deps, m } = live(async () => srvCat())
+    await expect(m.shopSaveItem(CID, { id: IT, name: '<b>', description: '', points: 1, stock: 1, active: true, perProfileLimit: null, version: 0 })).rejects.toMatchObject({ code: 'INVALID_SHOP_ITEM' })
+    await expect(m.shopSaveItem(CID, { id: 'nope', name: 'x', description: '', points: 1, stock: 1, active: true, perProfileLimit: null, version: 0 })).rejects.toMatchObject({ code: 'INVALID_ID' })
+    expect(deps.owner).not.toHaveBeenCalled()
+    // a server reply that breaks the contract (orders on another campaign) is not shown
+    const bad = live(async () => ({ campaign_id: NEW, orders: [], next_cursor: null }))
+    await expect(bad.m.shopOrders(CID)).rejects.toBeTruthy()
+  })
+  it('item rules match the server limits', () => {
+    const ok = { name: 'פרס', description: '', points: 1, stock: 0, perProfileLimit: null }
+    expect(shopItemInputError(ok)).toBeNull()
+    expect(shopItemInputError({ ...ok, name: ' ' })).toBeTruthy()
+    expect(shopItemInputError({ ...ok, points: 0 })).toBeTruthy()
+    expect(shopItemInputError({ ...ok, stock: 10001 })).toBeTruthy()
+    expect(shopItemInputError({ ...ok, perProfileLimit: 101 })).toBeTruthy()
+    expect(shopItemInputError({ ...ok, description: 'a\nb' })).toBeTruthy()
+  })
+})
+
+// ---------- dashboard screen ----------
+let root: Root | null = null
+const tick = (ms = 50) => act(() => new Promise((r) => setTimeout(r, ms)))
+async function mount(node: React.ReactNode) {
+  act(() => root?.unmount())
+  document.body.innerHTML = ''
+  const host = document.createElement('div'); document.body.append(host)
+  root = createRoot(host)
+  await act(async () => { root!.render(node) })
+  await tick()
+}
+const text = () => document.body.textContent ?? ''
+const button = (label: string) => [...document.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes(label) || b.getAttribute('aria-label')?.includes(label))
+const card = (title: string) => [...document.querySelectorAll('.ft')].find((x) => x.querySelector('h3')?.textContent === title)!
+const task = (p: Partial<Task> = {}): Task => ({ id: '00000000-0000-4000-8000-0000000000a1', kind: 'custom', title: 'משימה', points: 10, repeat: 'daily', approval: 'manual', active: true, ...p })
+const liveCamp = (extra: Partial<Campaign> = {}): Campaign => ({
+  id: CID, slug: 'live-camp', name: 'קמפיין חי', orgKind: 'youth', template: 'branch', description: '', taskKinds: [], tasks: [task()], groups: [], competition: 'none',
+  startsAt: new Date(Date.now() - 864e5).toISOString(), durationHours: 72, state: 'active', entitlement: { plan: 'free', maxParticipants: 0, hours: 72 },
+  createdAt: '', demo: false, source: 'owner', privacy: 'hidden', ...extra,
+} as Campaign)
+const CAPS: ModuleCaps = { ...DEMO_CAPS, rewardShop: true }
+
+async function dash(c: Campaign) {
+  const { Ctx } = await import('../src/pages/dashboard/ctx')
+  const { ToastProvider } = await import('../src/components/ui/kit')
+  const { FeaturesTab } = await import('../src/pages/dashboard/tabs/Features')
+  const as = <T,>(data: T) => ({ data, loading: false, error: null, reload: () => {}, set: () => {} }) as any
+  const state = { c }
+  const ctx = { get c() { return state.c }, setC: (x: Campaign) => { state.c = x }, save: async () => {}, reports: as([]), snap: as(null), people: as([]), upgrade: () => {}, share: () => {}, go: vi.fn() } as any
+  await mount(<ToastProvider><Ctx.Provider value={ctx}>{<FeaturesTab />}</Ctx.Provider></ToastProvider>)
+  await tick(300)
+  return { state }
+}
+async function axeSerious() {
+  document.title = 'GiveMitz'
+  const axe = (await import('axe-core')).default
+  const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }, rules: { 'color-contrast': { enabled: false } } })
+  return [...r.violations, ...r.incomplete.filter((v) => v.id === 'aria-prohibited-attr')].filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)
+}
+
+beforeAll(() => {
+  ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true
+  ;(globalThis as any).IntersectionObserver ??= class { observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } }
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  window.matchMedia = ((q: string) => ({ matches: /reduce/.test(q), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false } })) as any
+  window.scrollTo = (() => {}) as any
+  document.documentElement.lang = 'he'
+  document.documentElement.dir = 'rtl'
+})
+afterEach(async () => { act(() => root?.unmount()); root = null; const { api } = await import('../src/api'); delete (api as any).modules; localStorage.clear() })
+
+function fakeShop() {
+  let cat = { enabled: false, version: 0, items: [] as any[] }
+  return {
+    mode: 'live', quizAnswered: () => null,
+    shopCatalog: vi.fn(async () => cat),
+    shopToggle: vi.fn(async (_c: string, enabled: boolean, version: number) => { cat = { ...cat, enabled, version: version + 1 }; return cat }),
+    shopSaveItem: vi.fn(async (_c: string, i: any) => { cat = { ...cat, items: [{ ...i, available: i.stock, version: i.version + 1 }] }; return cat.items }),
+    shopOrders: vi.fn(async () => ({ orders: [{ id: OR, alias: 'דני', itemName: 'גלידה', points: 50, state: 'RESERVED', at: '2026-12-11T10:00:00.000Z' }], nextCursor: null })),
+    shopResolve: vi.fn(async (_c: string, orderId: string, state: string) => ({ orderId, state })),
+  }
+}
+const setInput = (label: string, value: string) => {
+  const l = [...document.querySelectorAll('label')].find((x) => x.textContent?.includes(label))!
+  const el = document.getElementById(l.htmlFor) as HTMLInputElement
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+  set.call(el, value)
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+describe('dashboard: reward shop owner screen', () => {
+  it('capability off → "בקרוב", no manage button, no shop call', async () => {
+    const shop = fakeShop()
+    const { api } = await import('../src/api')
+    ;(api as any).modules = shop
+    await dash(liveCamp())
+    expect(card('חנות פרסים').textContent).toContain('בקרוב')
+    expect(button('ניהול החנות')).toBeUndefined()
+    expect(shop.shopCatalog).not.toHaveBeenCalled()
+  })
+  it('capability on but the adapter has no owner calls → status only, says it is not connected', async () => {
+    const { api } = await import('../src/api')
+    ;(api as any).modules = { mode: 'live', quizAnswered: () => null }
+    await dash(withModules(liveCamp(), { caps: CAPS, rewardShop: false }))
+    expect(card('חנות פרסים').textContent).toContain('סגורה')
+    expect(card('חנות פרסים').textContent).toContain('עוד לא מחובר')
+    expect(button('ניהול החנות')).toBeUndefined()
+  })
+  it('capability on: open the shop, add an item (shop row created closed first), fulfil an order; ranking note shown', async () => {
+    const shop = fakeShop()
+    const { api } = await import('../src/api')
+    ;(api as any).modules = shop
+    const { state } = await dash(withModules(liveCamp(), { caps: CAPS, rewardShop: false }))
+    expect(card('חנות פרסים').textContent).toContain('לא מורידה')
+    await act(async () => { button('ניהול החנות')!.click() })
+    await tick(100)
+    expect(shop.shopCatalog).toHaveBeenCalledWith(CID)
+    expect(text()).toContain('לא מורידה את המשתתף')
+    expect(text()).not.toContain('הדגמה')
+    // add an item
+    await act(async () => { button('פריט חדש')!.click() })
+    await tick()
+    await act(async () => { setInput('שם הפריט', 'גלידה') })
+    await act(async () => { button('הוספה')!.click() })
+    await tick(100)
+    expect(shop.shopToggle).toHaveBeenCalledWith(CID, false, 0)
+    expect(shop.shopSaveItem).toHaveBeenCalledWith(CID, expect.objectContaining({ name: 'גלידה', points: 50, stock: 10, version: 0, perProfileLimit: null, active: true }))
+    expect(text()).toContain('נשארו 10 מתוך 10')
+    // open the shop
+    const sw = document.querySelector<HTMLElement>('[aria-label="חנות פתוחה למשתתפים"]')!
+    await act(async () => { sw.click() })
+    await tick(100)
+    expect(shop.shopToggle).toHaveBeenLastCalledWith(CID, true, 1)
+    expect((state.c as any).modules.rewardShop).toBe(true)
+    // fulfil the order
+    await act(async () => { button('סימון ההזמנה של דני')!.click() })
+    await tick(100)
+    expect(shop.shopResolve).toHaveBeenCalledWith(CID, OR, 'FULFILLED')
+    expect(text()).toContain('נמסרה')
+    expect(await axeSerious()).toEqual([])
+  }, 20000)
+  it('cancel needs a second confirmation click', async () => {
+    const shop = fakeShop()
+    const { api } = await import('../src/api')
+    ;(api as any).modules = shop
+    await dash(withModules(liveCamp(), { caps: CAPS, rewardShop: true }))
+    await act(async () => { button('ניהול החנות')!.click() })
+    await tick(100)
+    await act(async () => { button('ביטול ההזמנה של דני')!.click() })
+    await tick()
+    expect(shop.shopResolve).not.toHaveBeenCalled()
+    await act(async () => { button('כן, לבטל')!.click() })
+    await tick(100)
+    expect(shop.shopResolve).toHaveBeenCalledWith(CID, OR, 'CANCELLED')
+  }, 20000)
+})
+
+describe('demo reward shop (local, labelled)', () => {
+  it('demo store keeps the server rules; the screen says it is a demo', async () => {
+    const { api } = await import('../src/api')
+    const { demoModules } = await import('../src/api/demoModules')
+    await api.auth.signInWithGoogle()
+    await api.profiles.register('demo', { id: 'ps1', name: 'נועה', color: 'sky', restoreCode: 'AAA111' })
+    const c0 = await demoModules.shopCatalog('demo')
+    expect(c0.version).toBe(0)
+    await expect(demoModules.shopSaveItem('demo', { id: NEW, name: 'x', description: '', points: 1, stock: 1, active: true, perProfileLimit: null, version: 0 })).rejects.toMatchObject({ code: 'SHOP_NOT_SET_UP' })
+    const c1 = await demoModules.shopToggle('demo', true, 0)
+    expect(c1).toMatchObject({ enabled: true, version: 1 })
+    await expect(demoModules.shopToggle('demo', false, 0)).rejects.toMatchObject({ code: 'VERSION_CONFLICT' })
+    const { orders } = await demoModules.shopOrders('demo')
+    if (orders.length) {
+      const item = c1.items[0]
+      // stock can never go below what is reserved
+      await expect(demoModules.shopSaveItem('demo', { ...item, stock: 0, version: item.version })).rejects.toMatchObject({ code: 'VERSION_CONFLICT' })
+      await demoModules.shopResolve('demo', orders[0].id, 'CANCELLED')
+      await expect(demoModules.shopResolve('demo', orders[0].id, 'FULFILLED')).rejects.toMatchObject({ code: 'CONFLICT' })
+    }
+    const c = (await api.campaigns.get('demo'))!
+    await dash(c)
+    expect(card('חנות פרסים').textContent).toContain('הדגמה')
+    await act(async () => { button('ניהול החנות')!.click() })
+    await tick(200)
+    expect(text()).toContain('הדגמה: החנות')
+    expect(text()).toContain('החנות פתוחה')
+  }, 20000)
+})

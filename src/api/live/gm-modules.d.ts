@@ -7,4 +7,14 @@ declare module 'gm/integration/reward-shop-client.mjs' {
     view(): Promise<any>
     buy(o: { itemId: string; version: number; requestId: string; confirmed: true }): Promise<any>
   }
+  export function createRewardShopOwner(o: {
+    enabled: boolean; campaignId: string
+    call: (action: string, body: Record<string, unknown>) => Promise<any>
+  }): {
+    catalog(): Promise<any>
+    toggle(o: { enabled: boolean; version: number; confirmed: true }): Promise<any>
+    saveItem(o: Record<string, unknown> & { confirmed: true }): Promise<any>
+    orders(o: { afterId: string | null; limit: number }): Promise<any>
+    resolve(o: { orderId: string; state: 'FULFILLED' | 'CANCELLED'; confirmed: true }): Promise<any>
+  }
 }
