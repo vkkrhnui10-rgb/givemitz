@@ -39,6 +39,15 @@ already return `StudioApi & StudioHistoryApi`. After R1, `historyOf()` in the UI
 -    const caps: ModuleCaps = { dailyChallenge: x.daily_challenge === true, flashTasks: x.flash_tasks === true, quiz: x.quiz === true, rewardShop: x.reward_shop === true, raffles: false, wheel: false }
 +    const caps: ModuleCaps = { dailyChallenge: x.daily_challenge === true, flashTasks: x.flash_tasks === true, quiz: x.quiz === true, rewardShop: x.reward_shop === true, raffles: false, wheel: false, studioHistory: x.studio_history_v1 === true }
 ```
+Same commit must update `tests/modules-core.test.ts:27` (it `toEqual`s the caps object):
+```diff
+-    expect(m.caps).toEqual({ dailyChallenge: true, flashTasks: true, quiz: false, rewardShop: true, raffles: false, wheel: false })
++    expect(m.caps).toEqual({ dailyChallenge: true, flashTasks: true, quiz: false, rewardShop: true, raffles: false, wheel: false, studioHistory: false })
++    expect(adminModuleFields({ capabilities: { studio_history_v1: true } }).modules!.caps!.studioHistory).toBe(true)
+```
+Checked locally (applied R1+R2+R3 in a scratch tree, then reverted): `tsc -b` clean; studio, studio-history and
+modules tests pass except that one `toEqual`, which the diff above fixes.
+
 `src/pages/dashboard/studio/history.ts › historyFor(c)` reads `modulesOf(c)?.caps.studioHistory === true` (demo
 campaign: always). Optional field, so existing `ModuleCaps` literals keep compiling. Suggested test line for
 `tests/modules*.test.ts`: `adminModuleFields({capabilities:{studio_history_v1:true}}).modules.caps.studioHistory === true`,
