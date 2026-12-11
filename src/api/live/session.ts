@@ -75,6 +75,15 @@ export function createSession(cfg: LiveConfig, onChange: (s: VerifiedSession | n
       },
       async verify(factorId: string, code: string) { const { error } = await client.auth.mfa.challengeAndVerify({ factorId, code }); if (error) throw error },
     },
+    // ---- ws-mcp: OAuth 2.1 server consent (Supabase Auth) for the Claude connector. The app never sees a client secret or a code
+    // it keeps: approve/deny return the client's redirect URL, which the consent page follows only after checking it.
+    oauth: {
+      async details(authorizationId: string) { const { data, error } = await client.auth.oauth.getAuthorizationDetails(authorizationId); if (error) throw error; return data },
+      async approve(authorizationId: string) { const { data, error } = await client.auth.oauth.approveAuthorization(authorizationId, { skipBrowserRedirect: true }); if (error) throw error; return data.redirect_url },
+      async deny(authorizationId: string) { const { data, error } = await client.auth.oauth.denyAuthorization(authorizationId, { skipBrowserRedirect: true }); if (error) throw error; return data.redirect_url },
+      async grants() { const { data, error } = await client.auth.oauth.listGrants(); if (error) throw error; return data },
+      async revoke(clientId: string) { const { error } = await client.auth.oauth.revokeGrant({ clientId }); if (error) throw error },
+    },
   }
 }
 export type LiveSession = ReturnType<typeof createSession>

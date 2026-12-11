@@ -237,6 +237,9 @@ export interface GiveMitzApi { generator?: GeneratorApi }
 import type { AdminApi, CommerceApi } from './commerceTypes'
 export interface GiveMitzApi { commerce?: CommerceApi; admin?: AdminApi }
 export type * from './commerceTypes'
+// ---- ws-mcp ----
+/** R66 drafts prepared by Claude (MCP connector) for the manager's inbox. Absent = not connected: the inbox stays hidden. */
+export interface GiveMitzApi { mcpDrafts?: import('./mcpDrafts').McpDraftsApi }
 // ---- ws-infra ----
 /** R62: the server refused for now (too many requests from this network or credential). Nothing was written.
  *  `retryAfterSeconds` comes from the Retry-After header (0 = not given). */
