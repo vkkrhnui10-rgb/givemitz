@@ -21,6 +21,7 @@
 ## 4. דגלים לפיצ'רים (סודות Edge, הערך `true`)
 - `GIVEMITZ_R28_STUDIO_HISTORY_ENABLED` (היסטוריה בסטודיו. רק אחרי R53).
 - `GIVEMITZ_R30_REWARD_SHOP_ENABLED` (חנות פרסים. רק אחרי R54).
+- אחרי שהדגל מוגדר, אני מוסיף לבילד את `studio-history` או `reward-shop` (רק אחרי בדיקה ב-staging).
 - `GIVEMITZ_ALLOWED_ORIGINS`: כתובת האתר שבו תבדוק, למשל `https://staging.example.org` (מופרד בפסיקים).
 
 ## 5. עדכון אוטומטי לדף הציבורי ולמסך הגדול (cron)
