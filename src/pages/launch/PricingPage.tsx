@@ -29,6 +29,8 @@ const faqs: [string, string][] = [
 export function PricingPage() {
   return (
     <LaunchShell title="מסלולים ומחירים · GiveMitz">
+      {/* The page's own h1 (the Pricing section is shared with the home page, where it is an h2 under the hero h1). */}
+      <h1 className="sr-only">מסלולים ומחירים ב־{brand.name}</h1>
       <Pricing />
 
       <section className="brsec" aria-labelledby="lp-inc">

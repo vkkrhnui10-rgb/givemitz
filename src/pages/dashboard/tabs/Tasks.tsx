@@ -8,6 +8,12 @@ import { KindIcon, TASK_META } from '../../../components/app/common'
 import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, num, useToast } from '../../../components/ui/kit'
 import { fmtDate, useDash } from '../ctx'
 import { TaskModuleTags, TaskModulesModal, hasTaskModules } from '../parts/TaskModules'
+import { proofAccepted } from '../../../api/live/proof'
+
+/** A task that asks for a photo stays on manual approval (server rule: proof_mode NONE or verify MANUAL). */
+const hasProof = (t: Task) => t.proof === 'required' || t.proof === 'optional'
+/** D6: the owner may set the photo mode only on a live campaign whose server reports it and whose deployment accepted private proof. */
+export const proofEditable = (c: { demo?: boolean; tasks: Task[] }) => !c.demo && proofAccepted() && c.tasks.some((t) => t.proof !== undefined)
 
 const REPEAT = { once: 'פעם אחת', daily: 'פעם ביום', unlimited: 'ללא הגבלה' } as const
 const STATUS: Record<ReportStatus, { l: string; t: 'neutral' | 'spark' | 'sun' | 'coral' | 'sky' }> = {
@@ -41,7 +47,7 @@ function TaskList() {
   const graded = tasks.filter((t) => !t.quiz)
   const apMode: 'auto' | 'manual' | 'mixed' = graded.length && graded.every((t) => t.approval === 'auto') ? 'auto' : graded.every((t) => t.approval === 'manual') ? 'manual' : 'mixed'
   // A quiz task (R54) is graded by the server and stays "manual" (the grader decides), so bulk changes skip it.
-  const setAll = (v: 'auto' | 'manual' | 'mixed') => { if (v === 'mixed' || v === apMode) return; put(tasks.map((t) => (t.quiz ? t : { ...t, approval: v })), v === 'auto' ? 'מעכשיו כל דיווח נספר מיד' : 'מעכשיו כל דיווח מחכה לאישור שלכם') }
+  const setAll = (v: 'auto' | 'manual' | 'mixed') => { if (v === 'mixed' || v === apMode) return; put(tasks.map((t) => (t.quiz || (v === 'auto' && hasProof(t)) ? t : { ...t, approval: v })), v === 'auto' ? 'מעכשיו כל דיווח נספר מיד' : 'מעכשיו כל דיווח מחכה לאישור שלכם') }
   const flip = (t: Task) => put(tasks.map((x) => (x.id === t.id ? { ...x, approval: x.approval === 'auto' ? 'manual' : 'auto' } : x)), t.approval === 'auto' ? `"${t.title}": מעכשיו באישור שלכם` : `"${t.title}": מעכשיו נספרת מיד`)
 
   return (
@@ -71,7 +77,7 @@ function TaskList() {
                 <b className="ui-ellipsis">{t.title}{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>
                 <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
                 <TaskModuleTags t={t} />
-                {canAuto && !t.quiz && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.title}: ${t.approval === 'auto' ? 'נספרת מיד' : 'באישור שלכם'}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
+                {canAuto && !t.quiz && !hasProof(t) && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.title}: ${t.approval === 'auto' ? 'נספרת מיד' : 'באישור שלכם'}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
               </span>
               <span className="tk__end">
                 <Toggle checked={t.active} label={`${t.title} ${t.active ? 'פעילה' : 'כבויה'}`} onChange={(v) => put(tasks.map((x) => (x.id === t.id ? { ...x, active: v } : x)), v ? 'המשימה הופעלה' : 'המשימה הוסתרה')} />
@@ -122,8 +128,14 @@ function TaskModal({ task, onClose, onSave, onDelete }: { task: Task | null; onC
         <div className="ui-field"><span className="ui-field__label">כמה פעמים אפשר לדווח</span><Seg label="תדירות" value={t.repeat} onChange={(v) => set({ repeat: v, dailyLimit: v === 'daily' ? t.dailyLimit ?? 1 : undefined })} items={[{ id: 'once', label: REPEAT.once }, { id: 'daily', label: 'כל יום' }, { id: 'unlimited', label: REPEAT.unlimited }]} /></div>
         {t.repeat === 'daily' && <Field label="מכסה יומית למשתתף">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={50} value={t.dailyLimit ?? 1} onChange={(e) => set({ dailyLimit: Math.max(1, Number(e.target.value)) })} />}</Field>}
         {capsFor(dash.c.id).autoApproval
-          ? <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><Seg label="אישור" value={t.approval} onChange={(v) => set({ approval: v })} items={[{ id: 'auto', label: 'אוטומטי' }, { id: 'manual', label: 'ידני, על ידי המארגנים' }]} /><span className="ui-field__hint">{t.approval === 'manual' ? 'הנקודות נספרות רק אחרי שאתם מאשרים.' : 'הנקודות נספרות מיד אחרי שהשרת קולט את הדיווח.'}</span></div>
+          ? <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><Seg label="אישור" value={t.approval} onChange={(v) => set({ approval: v, ...(v === 'auto' && hasProof(t) && proofEditable(dash.c) ? { proof: 'none' as const } : {}) })} items={[{ id: 'auto', label: 'אוטומטי' }, { id: 'manual', label: 'ידני, על ידי המארגנים' }]} /><span className="ui-field__hint">{t.approval === 'manual' ? 'הנקודות נספרות רק אחרי שאתם מאשרים.' : 'הנקודות נספרות מיד אחרי שהשרת קולט את הדיווח.'}</span></div>
           : <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><span className="ui-field__hint">כל דיווח מחכה לאישור שלכם, והנקודות נספרות רק אחרי האישור. אפשר לאשר כמה דיווחים בלחיצה אחת.</span></div>}
+        {proofEditable(dash.c) && !t.quiz && (
+          <div className="ui-field"><span className="ui-field__label">תמונה בדיווח</span>
+            <Seg label="תמונה בדיווח" value={t.proof ?? 'none'} onChange={(v) => set({ proof: v, ...(v !== 'none' ? { approval: 'manual' as const } : {}) })} items={[{ id: 'none', label: 'בלי תמונה' }, { id: 'optional', label: 'אפשר לצרף' }, { id: 'required', label: 'חובה לצרף' }]} />
+            <span className="ui-field__hint">התמונה נשמרת בפרטיות ורק המארגנים רואים אותה. בדף הקמפיין מופיע רק שהמשימה דורשת תמונה. משימה עם תמונה תמיד באישור שלכם.</span>
+          </div>
+        )}
         <label className="tk__chk"><input type="checkbox" checked={!!t.special} onChange={(e) => set({ special: e.target.checked || undefined })} /> משימה מיוחדת (מודגשת בדף הקמפיין)</label>
       </div>
     </Modal>

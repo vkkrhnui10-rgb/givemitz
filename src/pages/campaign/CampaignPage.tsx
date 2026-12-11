@@ -10,6 +10,8 @@ import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
 import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, RewardShop, useNow } from '../../components/campaign/modules'
+import { ProofSheet, proofFlow, type ReportWithOpts } from '../../components/campaign/ProofSheet'
+import { proofApiFor } from '../../api/live/proof'
 import { flashState, modulesOf, todaysChallenge } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
@@ -380,6 +382,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const [quick, setQuick] = useState(false)
   const [burst, setBurst] = useState<{ id: string; t: string; k: number } | null>(null)
   const [quiz, setQuiz] = useState<Task | null>(null)
+  const [proofTask, setProofTask] = useState<Task | null>(null)
   const ends = useEndsIn(c.entitlement.expiresAt)
   const on = (id: FeatureId) => !!feats.data?.find((f) => f.id === id && f.enabled)
   const live = c.state === 'active'
@@ -414,6 +417,19 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     toast('⏰ שעה אחרונה! כל דיווח עכשיו יכול להכריע')
   }, [lastHour, c.id, toast])
 
+  // D6: photo proof, only where the deployment accepted it and the report hook can attach it (never in the demo).
+  const proofApi = useMemo(() => proofApiFor(c), [c.id, c.demo]) // eslint-disable-line react-hooks/exhaustive-deps
+  const withProof = proofFlow(proofApi, me as { proofReady?: boolean }) ? proofApi : null
+  const settle = (task: Task, r: Report | null) => {
+    if (!r) return
+    // A refusal is final and shown as such (with the server's reason), never as "sent" or "not sure".
+    if (r.status === 'failed') { toast(r.reason ?? 'הדיווח לא התקבל.', 'err'); return }
+    if (r.status === 'rejected') { toast(errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
+    setBurst({ id: task.id, t: r.status === 'approved' ? `+${task.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
+    setDone({ r, task })
+    if (r.status === 'approved') setFire((f) => f + 1)
+    if (r.status === 'approved' || r.status === 'pending') snap.reload()
+  }
   const doReport = async (taskId: string) => {
     if (!live) return
     setQuick(false)
@@ -422,15 +438,8 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     // R54 quiz: answered through its own sheet (one answer, graded on the server), never a plain "done" report.
     if (task.quiz) { setQuiz(task); return }
     if (flashState(task).kind === 'closed') { toast('משימת הבזק כבר נסגרה.', 'err'); return }
-    const r = await me.report(taskId)
-    if (!r) return
-    // A refusal is final and shown as such (with the server's reason), never as "sent" or "not sure".
-    if (r.status === 'failed') { toast(r.reason ?? 'הדיווח לא התקבל.', 'err'); return }
-    if (r.status === 'rejected') { toast(errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
-    setBurst({ id: taskId, t: r.status === 'approved' ? `+${task.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
-    setDone({ r, task })
-    if (r.status === 'approved') setFire((f) => f + 1)
-    if (r.status === 'approved' || r.status === 'pending') snap.reload()
+    if (withProof && (task.proof === 'required' || task.proof === 'optional')) { setProofTask(task); return }
+    settle(task, await me.report(taskId))
   }
   const afterProfile = () => { setSheet(false); if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } }
   const shareLink = async () => {
@@ -643,6 +652,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </ul>
       </Modal>
 
+      {withProof && <ProofSheet task={proofTask} campaignId={c.id} profileId={me.active?.id} api={withProof} report={me.report as unknown as ReportWithOpts} onClose={() => setProofTask(null)} onDone={(t, r) => { setProofTask(null); settle(t, r) }} />}
       <QuizSheet c={c} task={quiz} profileId={me.active?.id} onClose={() => setQuiz(null)} onDone={(r) => { if (r.correct) { setFire((f) => f + 1); setBurst({ id: quiz!.id, t: `+${r.points}`, k: Date.now() }) } void me.refresh(); snap.reload() }} />
 
       <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} />

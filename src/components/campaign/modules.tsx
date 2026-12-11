@@ -35,6 +35,7 @@ export function moduleErrorText(e: unknown): string {
     if (e.code === 'INVALID_INPUT') return 'הפרטים לא תקינים. בדקו ונסו שוב.'
     if (e.code === 'RATE_LIMITED') return 'יותר מדי בקשות ברגע. חכו רגע ונסו שוב.'
     if (e.code === 'FORBIDDEN') return 'אין הרשאה לפעולה הזאת.'
+    if (e.code === 'SHOP_NOT_SET_UP') return 'קודם פותחים או סוגרים את החנות פעם אחת, ואז מוסיפים פריטים.'
   }
   return errorText(e)
 }

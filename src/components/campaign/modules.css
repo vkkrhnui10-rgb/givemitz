@@ -47,3 +47,10 @@
   .md-shop { padding: 16px; }
   .md-shop .ui-btn { width: 100%; }
 }
+
+/* D6 photo proof sheet (shown only when the deployment accepted private proof) */
+.md-proof-sheet__note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.md-proof-sheet__pick { display: grid; place-items: center; gap: 8px; min-height: 140px; padding: 14px; border: 1.5px dashed var(--line); border-radius: var(--r, 14px); cursor: pointer; text-align: center; font-weight: var(--fw-ui); color: var(--ink); }
+.md-proof-sheet__pick svg { width: 34px; height: 34px; }
+.md-proof-sheet__pick img { display: block; max-width: 100%; max-height: 220px; border-radius: 10px; object-fit: contain; }
+.md-proof-sheet input[type='file']:focus-visible + .md-proof-sheet__pick { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }

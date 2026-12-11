@@ -7,6 +7,7 @@ import { demoAdapter } from './demoAdapter'
 import { RejectedError } from './contracts'
 import type { ModulesApi, QuizKey } from './modules'
 import { flashInputError, quizInputError } from './modules'
+import { shopItemInputError, type OwnerShopApi, type OwnerShopCatalog, type OwnerShopItem, type OwnerShopOrder } from './ownerShop'
 
 type Keys = Record<string, { options: string[]; correct: string; version: number; answered: boolean }>
 const keyOf = (cid: string) => `givemitz:demo:quizkey:${cid}`
@@ -24,7 +25,66 @@ function keyView(k: Keys[string] | undefined, version: number): QuizKey {
   return k ? { configured: true, options: k.options, correct: k.correct, version: k.version, locked: k.answered } : { configured: false, options: [], correct: null, version, locked: false }
 }
 
-export const demoModules: ModulesApi = {
+/**
+ * DEMO reward shop (owner side, D5): a local store with the server's rules (optimistic versions, stock never below
+ * what is reserved, at most 50 items, resolve only a RESERVED order). Two sample orders are seeded the first time so
+ * fulfil/cancel can be tried; the screen labels all of it as demo. Nothing here touches points or ranking.
+ */
+type DemoShop = { enabled: boolean; version: number; items: Omit<OwnerShopItem, 'available'>[]; orders: (OwnerShopOrder & { itemId: string })[] }
+const shopOf = (cid: string) => `givemitz:demo:shop:${cid}`
+async function demoShop(cid: string): Promise<DemoShop> {
+  const cur = read<DemoShop | null>(shopOf(cid), null)
+  if (cur) return cur
+  await campaign(cid)
+  const people = (await demoAdapter.participants(cid)).slice(0, 2)
+  const sample = { id: crypto.randomUUID(), name: 'גלידה בפעולה', description: 'קופון לגלידה אחת בפעולה הקרובה', points: 50, stock: 20, active: true, version: 1, perProfileLimit: 1 }
+  const at = new Date(Date.now() - 36e5).toISOString()
+  const s: DemoShop = { enabled: false, version: 0, items: people.length ? [sample] : [], orders: people.map((p) => ({ id: crypto.randomUUID(), alias: p.name, itemName: sample.name, points: sample.points, state: 'RESERVED' as const, at, itemId: sample.id })) }
+  write(shopOf(cid), s)
+  return s
+}
+const reserved = (s: DemoShop, itemId: string) => s.orders.filter((o) => o.itemId === itemId && o.state !== 'CANCELLED').length
+const itemsView = (s: DemoShop): OwnerShopItem[] => s.items.map((i) => ({ ...i, available: Math.max(0, i.stock - reserved(s, i.id)) }))
+const catalogView = (s: DemoShop): OwnerShopCatalog => ({ enabled: s.enabled, version: s.version, items: itemsView(s) })
+
+const demoOwnerShop: OwnerShopApi = {
+  async shopCatalog(cid) { return catalogView(await demoShop(cid)) },
+  async shopToggle(cid, enabled, version) {
+    const s = await demoShop(cid)
+    if (s.version !== version) throw new RejectedError('VERSION_CONFLICT')
+    const next = { ...s, enabled, version: s.version + 1 }
+    write(shopOf(cid), next)
+    return catalogView(next)
+  },
+  async shopSaveItem(cid, item) {
+    const err = shopItemInputError(item)
+    if (err) throw new RejectedError('INVALID_SHOP_ITEM', err)
+    const s = await demoShop(cid)
+    if (s.version === 0) throw new RejectedError('SHOP_NOT_SET_UP')
+    const cur = s.items.find((i) => i.id === item.id)
+    if (!cur && (item.version !== 0 || s.items.length >= 50)) throw new RejectedError('CONFLICT')
+    if (cur && (cur.version !== item.version || item.stock < reserved(s, item.id))) throw new RejectedError('VERSION_CONFLICT')
+    const v = { id: item.id, name: item.name.trim(), description: item.description, points: item.points, stock: item.stock, active: item.active, perProfileLimit: item.perProfileLimit, version: (cur?.version ?? 0) + 1 }
+    const next = { ...s, items: cur ? s.items.map((i) => (i.id === item.id ? v : i)) : [...s.items, v] }
+    write(shopOf(cid), next)
+    return itemsView(next)
+  },
+  async shopOrders(cid) {
+    const s = await demoShop(cid)
+    return { orders: s.orders.map(({ itemId: _drop, ...o }) => o), nextCursor: null }
+  },
+  async shopResolve(cid, orderId, state) {
+    const s = await demoShop(cid)
+    const o = s.orders.find((x) => x.id === orderId)
+    if (!o) throw new RejectedError('INVALID_ID')
+    if (o.state !== 'RESERVED') throw new RejectedError('CONFLICT')
+    write(shopOf(cid), { ...s, orders: s.orders.map((x) => (x.id === orderId ? { ...x, state } : x)) })
+    return { orderId, state }
+  },
+}
+
+export const demoModules: ModulesApi & OwnerShopApi = {
+  ...demoOwnerShop,
   mode: 'demo',
   async setDailyChallenge(cid, on) {
     const before = (await demoAdapter.features.list(cid)).find((f) => f.id === 'daily-challenge')?.enabled === true
