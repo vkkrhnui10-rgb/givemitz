@@ -12,6 +12,8 @@ import { NetworkError } from './contracts'
 import branchPhoto from '../assets/img/ariel-photo.jpg'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../lib/goal'
 import { createDemoStudio } from './demoStudio'
+// ---- ws-participant ----
+import { demoProofPolicy, demoProofs, demoRuleRefusal } from './demoParticipantKit'
 
 const KEY = 'givemitz:db:v1'
 type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]>; doubleHours?: Record<string, number> }
@@ -232,14 +234,24 @@ export const demoAdapter: GiveMitzApi = {
       if (!online()) throw new NetworkError()
       const d = load(); const c = d.campaigns.find((x) => x.id === r.campaignId)!
       const task = c.tasks.find((t) => t.id === r.taskId)
+      // ---- ws-participant: same as the server — one report per request id (a replay returns it), R59 rules, R3 photo ----
+      const again = d.reports.find((x) => x.id === r.id && x.campaignId === r.campaignId)
+      if (again) return again
+      const refused = demoRuleRefusal(c.id, d.reports, r)
+      if (refused) throw new RejectedError(refused)
+      const photo = demoProofs.has(c.id, r.id)
+      if (task?.proof === 'required' && !photo) throw new RejectedError('PROOF_REQUIRED')
       // Same rule as the server (R33/R49): a report SENT inside a double hour is worth x2.
       const dh = c.doubleHour, x2 = !!dh && r.createdAt >= Date.parse(dh.startsAt) && r.createdAt < Date.parse(dh.endsAt)
-      const rep: Report = { ...r, points: x2 ? r.points * 2 : r.points, status: task?.approval === 'manual' ? 'pending' : 'approved' }
+      const rep: Report = { ...r, points: x2 ? r.points * 2 : r.points, status: task?.approval === 'manual' || photo ? 'pending' : 'approved', ...(photo ? { hasProof: true } : {}) }
       d.reports.push(rep); save(d); return rep
     },
     async forProfile(campaignId, profileId) { await wait(150); return load().reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId) },
     async list(campaignId) { await wait(350); return load().reports.filter((r) => r.campaignId === campaignId).sort((a, b) => b.createdAt - a.createdAt) },
-    async decide(_campaignId, ids, decision, reason) { await wait(400); const d = load(); d.reports.forEach((r) => { if (ids.includes(r.id)) { r.status = decision; r.reason = reason } }); save(d); return { done: ids, retry: [], skipped: [] } },
+    async decide(_campaignId, ids, decision, reason) { await wait(400); const d = load(); d.reports.forEach((r) => { if (ids.includes(r.id)) { r.status = decision; r.reason = reason } }); save(d)
+      // ws-participant: the campaign's photo choice — delete a rejected report's photo at once when asked to
+      if (decision === 'rejected' && demoProofPolicy(_campaignId).deleteOnReject) ids.forEach((id) => demoProofs.drop(_campaignId, id))
+      return { done: ids, retry: [], skipped: [] } },
   },
   async participants(campaignId) {
     await wait(350); const d = load()

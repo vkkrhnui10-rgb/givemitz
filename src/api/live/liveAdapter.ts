@@ -21,6 +21,8 @@ import type { LiveSession, VerifiedSession } from './session'
 import { createLiveStudio } from './studio'
 import { createLiveBilling } from './billing'
 import { createLiveModules } from './modules'
+// ---- ws-participant ----
+import { createLiveParticipantKit, liveProofCalls } from './participantKit'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -119,6 +121,15 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     local,
   })
 
+  // ---- ws-participant: advanced tasks (R59), standing, private photo review/policy ----
+  const participantKit = createLiveParticipantKit({
+    owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)),
+    transport: (body) => transport(body),
+    findProfile: (id, pid) => creds.findProfile(id, pid, local),
+    accepted: { missionRules: !!cfg.accepted?.missionRules, privateProof: !!cfg.accepted?.privateProof },
+    proof: liveProofCalls({ url: new URL('/functions/v1/campaign-proof', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl, token: async () => (await deps.session.read())?.accessToken ?? null }),
+  })
+
   // One owner load per campaign at a time: parallel callers (dashboard + queue mapping) share it instead of re-reading.
   const ownerLoading = new Map<string, Promise<Campaign>>()
   function loadOwner(id: string): Promise<Campaign> {
@@ -189,6 +200,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     mode: 'live',
     signUpFirst: true,
     modules,
+    participantKit, // ws-participant
     capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()
     notifySession(s) {
       const key = s ? `${s.userId}:${s.sessionId}` : null
@@ -451,6 +463,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           return {
             id: String(x.id), campaignId, taskId: one?.id ?? '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
             createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: one?.points ?? 0,
+            ...(x.has_proof === true ? { hasProof: true } : {}), // ws-participant: R3 queue flag (metadata only)
           }
         })
       }),

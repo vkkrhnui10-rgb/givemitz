@@ -5,6 +5,7 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import type { ModulesApi } from './modules'
+import type { ParticipantKitApi } from './participantKit'
 import type { FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions, StudioDoc, StudioFont, StudioHistoryApi } from '../domain/studio'
 
 export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
@@ -134,6 +135,9 @@ export interface GiveMitzApi {
   studio: StudioApi
   /** R54 game modules (live). Demo campaigns use src/api/demoModules.ts through modulesFor(); absent = not connected. */
   modules?: ModulesApi
+  // ---- ws-participant ----
+  /** advanced tasks (R59), standing, private photo review/policy. Demo campaigns use participantKitFor(). */
+  participantKit?: ParticipantKitApi
   billing: {
     /** Hosted checkout. Never collects card data in this UI. */
     checkout(campaignId: string, plan: PlanId, opts?: CheckoutOptions): Promise<CheckoutResult>

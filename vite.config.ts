@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
+import { pwa } from './scripts/pwa-plugin.ts' // ws-participant
 
 /**
  * Fonts: Polin is a TRIAL font and Bingo has no licence, so neither may reach any build output.
@@ -129,7 +130,7 @@ export default defineConfig(({ command }) => {
   const licensedFontsOnly = command === 'build' || PUBLIC_FONT
   return {
     base: './',
-    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), ...(PUBLIC_FONT ? [publicFont()] : [])],
+    plugins: [preferWebp(), react(), routePreload(), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : [])],
     publicDir: PUBLIC_FONT ? false : 'public',
     resolve: {
       alias: [

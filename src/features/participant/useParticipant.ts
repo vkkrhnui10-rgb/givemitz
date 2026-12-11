@@ -4,7 +4,8 @@
  *
  * Demo campaign: local store, auto-retry when back online (it is a simulation).
  * Live campaign: profiles/credentials live in the credential store (api/live/credentials). A report whose
- * outcome is unknown keeps its UUID and is retried ONLY by an explicit action ("נסו שוב"), never automatically.
+ * outcome is unknown keeps its UUID; it is replayed with that SAME id when the connection returns, on load, or by an
+ * explicit "נסו שוב" (the server dedupes by request id, so a replay never doubles a report or its points).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, NetworkError, UncertainError } from '../../api'
@@ -124,8 +125,10 @@ export function useParticipant(c: Campaign | null | undefined) {
     try { for (const r of read<Report[]>(okey(cid), [])) if (r.status === 'queued' || r.status === 'sending') await send(r) }
     finally { flushing.current = false }
   }, [cid, send])
+  // Offline queue: replay unsent reports when the connection returns (and on load), each with its ORIGINAL id. The server
+  // keeps one report per (run, profile, request id), so a replay never creates a second report or scores twice.
+  // (ws-participant: owner's spec, live too. A refused report is final and never replayed.)
   useEffect(() => {
-    if (live) return // live: never resend without the person asking
     const on = () => flush()
     window.addEventListener('online', on)
     if (navigator.onLine) flush()
@@ -137,6 +140,6 @@ export function useParticipant(c: Campaign | null | undefined) {
   const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected').reduce((s, r) => s + r.points, 0)
 
   return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, mine, approved, waiting, refresh, live,
-    /** The photo-proof flow may run: a live campaign in a deployment that accepted 'private-proof' (never the demo). */
-    proofReady: live && LIVE?.accepted?.privateProof === true }
+    /** The photo-proof flow may run: the demo (local simulation) or a live campaign whose deployment accepted 'private-proof'. */
+    proofReady: !!c && (!live || LIVE?.accepted?.privateProof === true) }
 }

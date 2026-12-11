@@ -11,7 +11,7 @@ import { Leaderboard } from '../../components/campaign/widgets'
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
 import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, RewardShop, useNow } from '../../components/campaign/modules'
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
-import { proofApiFor } from '../../api/live/proof'
+import { proofFor } from '../../api/live/proof'
 import { flashState, modulesOf, todaysChallenge } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
@@ -418,7 +418,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   }, [lastHour, c.id, toast])
 
   // D6: photo proof, only where the deployment accepted it and the report hook can attach it (never in the demo).
-  const proofApi = useMemo(() => proofApiFor(c), [c.id, c.demo]) // eslint-disable-line react-hooks/exhaustive-deps
+  const proofApi = useMemo(() => proofFor(c), [c.id, c.demo]) // eslint-disable-line react-hooks/exhaustive-deps
   const withProof = proofFlow(proofApi, me) ? proofApi : null
   const settle = (task: Task, r: Report | null) => {
     if (!r) return
@@ -652,7 +652,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </ul>
       </Modal>
 
-      {withProof && <ProofSheet task={proofTask} campaignId={c.id} profileId={me.active?.id} api={withProof} report={me.report} onClose={() => setProofTask(null)} onDone={(t, r) => { setProofTask(null); settle(t, r) }} />}
+      {withProof && <ProofSheet task={proofTask} campaignId={c.id} profileId={me.active?.id} api={withProof} demo={c.demo} report={me.report} onClose={() => setProofTask(null)} onDone={(t, r) => { setProofTask(null); settle(t, r) }} />}
       <QuizSheet c={c} task={quiz} profileId={me.active?.id} onClose={() => setQuiz(null)} onDone={(r) => { if (r.correct) { setFire((f) => f + 1); setBurst({ id: quiz!.id, t: `+${r.points}`, k: Date.now() }) } void me.refresh(); snap.reload() }} />
 
       <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} />
