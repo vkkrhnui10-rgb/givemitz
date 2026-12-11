@@ -1,0 +1,1 @@
+{"action":"verified-payment","environment":"sandbox","status":"REFUNDED","order_id":"{{order_id}}","link_id":"sandbox-link-001","transaction_id":"sandbox-tx-001","amount_agorot":"{{amount}}","currency":"ILS"}
