@@ -32,11 +32,8 @@ const ROUTES: [string, string][] = [
  * spreads to more nodes than recorded.
  */
 const KNOWN: Record<string, Record<string, number>> = {
-  // aria-label on a plain <div>/<span> (no role): screen readers ignore it. Requests W4-R3..R6.
-  // campaign (.pod, .tick), group (.gp__rank) and screen (.scr__clock, brand) were fixed by worker 2 (W4-R4).
-  start: { 'aria-prohibited-attr': 1 }, // StartPage .wz__prog
-  // PricingPage renders no <h1> (worker 3, launch pages). Request W4-R7.
-  pricing: { 'page-has-one-h1': 1 },
+  // Empty: StartPage .wz__prog is now a role="progressbar" with values, and PricingPage has its own h1
+  // (D7, fixed by ws-fix-app). campaign/group/screen were fixed earlier by worker 2 (W4-R4).
 }
 /**
  * Rules that jsdom reports as "incomplete" (needs review) but that do not depend on layout, so their result is

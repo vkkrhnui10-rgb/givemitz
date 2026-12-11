@@ -174,9 +174,9 @@ export function StartPage() {
     <div className="st">
       <AppBar
         center={!created && step >= 1 ? (
-          <div className="wz__prog" aria-label={`שלב ${step} מתוך ${STEPS}`}>
+          <div className="wz__prog" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={step} aria-valuetext={`שלב ${step} מתוך ${STEPS}`} aria-label="התקדמות ביצירת הקמפיין">
             <ol aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <li key={i} className={i <= step ? 'on' : ''} />)}</ol>
-            <span>שלב {step} מתוך {STEPS}</span>
+            <span aria-hidden="true">שלב {step} מתוך {STEPS}</span>
           </div>
         ) : undefined}
       >
