@@ -9,6 +9,8 @@ import {handleOpsAction} from '../_shared/ops-routes.mjs';
 import {missionRulesInput,participantMissions,adminMissionRules,savedMissionRules} from '../_shared/mission-rules.mjs';
 // ---- ws-infra (R62): abuse limits (per-isolate memory + Postgres token buckets) ----
 import {createAbuseGuard,campaignApiRoute} from '../_shared/abuse-guard.mjs';
+// ---- ws-schools (R63): teacher marking, bonus, roster import, class-code claim (school-*, participant-school-*) ----
+import {adminSchoolRoute,participantSchoolRoute} from '../_shared/schools.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -527,8 +529,10 @@ Deno.serve(async req=>{
       if(error){if((error as {code?:string}).code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
       return respond({missions:participantMissions(data)},200,origin);
     }
+    if(typeof b.action==='string'&&b.action.startsWith('participant-school-')){ if(b.action==='participant-school-claim'&&(!Deno.env.get('GIVEMITZ_TURNSTILE_SECRET')||(Deno.env.get('GIVEMITZ_RECOVERY_DERIVATION_SECRET')||'').length<32))return respond({error:'Enrollment not configured'},503,origin); const sch=typeof participantSchoolRoute==='function'?await participantSchoolRoute(b,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,verifyHuman:(ch:unknown)=>verifyHuman(ch,origin),derive:(p:'session'|'recovery',k:string)=>enrollmentDerivedSecret(p,'r63-claim:'+k),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null; if(sch)return sch; } // ws-schools (R63)
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
+    if(typeof b.action==='string'&&b.action.startsWith('school-')&&typeof adminSchoolRoute==='function'){ const sch=await adminSchoolRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(sch)return sch; } // ws-schools (R63)
     if(typeof b.action==='string'&&b.action.startsWith('admin-box')){ const boxes=await adminBoxRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
     // ---- ws-generator: R57 plan / templates / duplication / AI draft adapter (off). Returns null for other actions.
     if(/^(generator|plan|template|duplicate)-[a-z-]{3,40}$/.test(String(b.action))){const g=await generatorAction(b,user.id,(fn:string,args:unknown)=>api.rpc(fn,args as Record<string,unknown>),Deno.env,fetch);if(g)return respond(g.body,g.status,origin);}
