@@ -102,6 +102,8 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       brand: async (cid) => (await pick(cid)).studio.brand(cid),
       saveBrand: async (cid, b, v) => (await pick(cid)).studio.saveBrand(cid, b, v),
       fonts: async (cid) => (await pick(cid)).studio.fonts(cid),
+      history: async (cid, id) => (await pick(cid)).studio.history(cid, id),
+      historyGet: async (cid, id, v) => (await pick(cid)).studio.historyGet(cid, id, v),
       // A demo campaign saves everything locally; a live one only what this deployment accepted.
       features: (cid) => (cid === DEMO_ID ? demoAdapter.studio.features(cid) : { proSave: !!cfg.accepted?.studioPro }),
     },

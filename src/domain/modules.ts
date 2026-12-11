@@ -7,7 +7,7 @@
 import type { Campaign, Task } from './app'
 
 /** Owner record `capabilities` (R54). raffles/wheel are always false (legal lock, P2302). */
-export interface ModuleCaps { dailyChallenge: boolean; flashTasks: boolean; quiz: boolean; rewardShop: boolean; raffles: false; wheel: false }
+export interface ModuleCaps { dailyChallenge: boolean; flashTasks: boolean; quiz: boolean; rewardShop: boolean; raffles: false; wheel: false; /** studio-editor history (R53 + GIVEMITZ_R28_STUDIO_HISTORY_ENABLED) */ studioHistory?: boolean }
 export interface DailyChallengeDay { missionId: string; startsAt: string; endsAt: string }
 /** Public `campaign.daily_challenge`: today's and the next campaign-local days. */
 export interface DailyChallenge { multiplier: 2; days: DailyChallengeDay[] }

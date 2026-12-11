@@ -24,7 +24,8 @@ describe('parsers (owner record / public snapshot)', () => {
   it('owner capabilities: present only after R54; raffles and wheel always false', () => {
     expect(adminModuleFields({ name: 'x' })).toEqual({})
     const m = adminModuleFields({ capabilities: { daily_challenge: true, flash_tasks: true, quiz: 'yes', reward_shop: true, raffles: true, wheel: true }, daily_challenge_enabled: false, reward_shop_enabled: true }).modules!
-    expect(m.caps).toEqual({ dailyChallenge: true, flashTasks: true, quiz: false, rewardShop: true, raffles: false, wheel: false })
+    expect(m.caps).toEqual({ dailyChallenge: true, flashTasks: true, quiz: false, rewardShop: true, raffles: false, wheel: false, studioHistory: false })
+    expect(adminModuleFields({ capabilities: { studio_history_v1: true } }).modules!.caps!.studioHistory).toBe(true)
     expect(m.dailyChallengeOn).toBe(false)
     expect(m.rewardShop).toBe(true)
   })

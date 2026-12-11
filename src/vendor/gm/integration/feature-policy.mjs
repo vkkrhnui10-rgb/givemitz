@@ -6,7 +6,8 @@ const configurable=['studioV2Save','studioHistory','styleLibrary','raffleDraws',
 export function resolveCapabilities(input={}){
  const c={...candidateCapabilities};for(const k of configurable)c[k]=Object.hasOwn(input??{},k)&&input[k]===true;
  // The dependent feature is not advertised if its prerequisite is unavailable.
- c.proof=c.proof&&c.reportRecovery;c.dailyRaffles=c.dailyRaffles&&c.raffleDraws;c.finalRaffles=c.finalRaffles&&c.raffleDraws;c.studioHistory=c.studioHistory&&c.studioV2Save;
+ c.proof=c.proof&&c.reportRecovery;c.dailyRaffles=c.dailyRaffles&&c.raffleDraws;c.finalRaffles=c.finalRaffles&&c.raffleDraws;
+ // R53: studio-editor history serves schema 1 and 2; the schema-2 pro host still checks saveEnabled itself.
  return Object.freeze(c);
 }
 const workspaceRules=new Map([
@@ -22,7 +23,7 @@ export function routeAllowed(c,method,args){
  if(method==='campaign'&&reservedCampaign.has(action))return false;
  if(method==='campaign'&&action==='admin-save-draft-mission'&&fields?.spec?.proof_mode!=null&&fields.spec.proof_mode!=='NONE'&&!c.proof)return false;
  if(method==='studioEditor'){
-  if(['history-list','history-get'].includes(action))return c.studioHistory===true&&c.studioV2Save===true;
+  if(['history-list','history-get'].includes(action))return c.studioHistory===true;
   if(action==='save'&&fields?.document?.schema===2)return c.studioV2Save===true;
  }
  if(['studioMessage','studioDraft'].includes(method)&&args[2]?.ai)return false;

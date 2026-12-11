@@ -5,7 +5,7 @@
  */
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import type { ModulesApi } from './modules'
-import type { FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions, StudioDoc, StudioFont } from '../domain/studio'
+import type { FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions, StudioDoc, StudioFont, StudioHistoryApi } from '../domain/studio'
 
 export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
 
@@ -146,7 +146,7 @@ export interface GiveMitzApi {
 
 /** A double-hour state from the server. `window` is the open or the next window; at most `max` windows per campaign. */
 export interface DoubleHour { active: boolean; window: { startsAt: string; endsAt: string } | null; used: number; max: number }
-export interface StudioApi {
+export interface StudioApi extends StudioHistoryApi {
   /** Which flyer and message types the server allows right now (depends on the campaign phase). */
   options(campaignId: string): Promise<StudioOptions>
   /** Fresh server facts for a flyer type. Never AI (no paid call). */

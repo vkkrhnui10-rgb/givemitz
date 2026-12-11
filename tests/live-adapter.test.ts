@@ -388,6 +388,10 @@ describe('automatic approval (R39)', () => {
     expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY, VITE_GM_ACCEPTED: 'auto-approval' })?.accepted?.autoApproval).toBe(true)
     expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY })?.accepted?.autoApproval).toBe(false)
   })
+  it('studio-history is its own accepted token (not implied by studio-pro)', () => {
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY, VITE_GM_ACCEPTED: 'studio-history' })?.accepted).toMatchObject({ studioHistory: true, studioPro: false })
+    expect(readLiveConfig({ VITE_GM_SUPABASE_URL: URL_, VITE_GM_PUBLISHABLE_KEY: KEY, VITE_GM_ACCEPTED: 'studio-pro' })?.accepted?.studioHistory).toBe(false)
+  })
 })
 
 describe('participant journey', () => {

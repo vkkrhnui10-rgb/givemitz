@@ -10,7 +10,7 @@ const T1 = '00000000-0000-4000-8000-0000000000a1'
 describe('R54 module wiring', () => {
   it('owner record and public snapshot carry Campaign.modules; absent fields stay absent', () => {
     const o = campaignFromAdmin({ id: CID, name: 'x', capabilities: { daily_challenge: true, flash_tasks: true, quiz: true, reward_shop: false, raffles: false, wheel: false }, daily_challenge_enabled: true, reward_shop_enabled: false })
-    expect(modulesOf(o)).toEqual({ caps: { dailyChallenge: true, flashTasks: true, quiz: true, rewardShop: false, raffles: false, wheel: false }, dailyChallengeOn: true, rewardShop: false })
+    expect(modulesOf(o)).toEqual({ caps: { dailyChallenge: true, flashTasks: true, quiz: true, rewardShop: false, raffles: false, wheel: false, studioHistory: false }, dailyChallengeOn: true, rewardShop: false })
     expect(modulesOf(campaignFromAdmin({ id: CID, name: 'x' }))).toBeUndefined()
     const p = fromSnapshotV2({ slug: 'abcdef', generated_at: '2026-12-11T12:00:00.000Z', campaign: { id: CID, name: 'x', status: 'LIVE', reward_shop: true, daily_challenge: { multiplier: 2, days: [{ mission_id: T1, starts_at: '2026-12-11T00:00:00.000Z', ends_at: '2026-12-12T00:00:00.000Z' }] } }, missions: [], totals: {}, groups: [], people: [], feed: [], modules: {} })
     expect(modulesOf(p.campaign)).toEqual({ rewardShop: true, dailyChallenge: { multiplier: 2, days: [{ missionId: T1, startsAt: '2026-12-11T00:00:00.000Z', endsAt: '2026-12-12T00:00:00.000Z' }] } })

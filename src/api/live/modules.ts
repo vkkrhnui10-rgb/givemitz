@@ -24,7 +24,7 @@ export function adminModuleFields(rec: unknown): { modules?: CampaignModules } {
   const m: CampaignModules = {}
   if (isObj(r.capabilities)) {
     const x = r.capabilities
-    const caps: ModuleCaps = { dailyChallenge: x.daily_challenge === true, flashTasks: x.flash_tasks === true, quiz: x.quiz === true, rewardShop: x.reward_shop === true, raffles: false, wheel: false }
+    const caps: ModuleCaps = { dailyChallenge: x.daily_challenge === true, flashTasks: x.flash_tasks === true, quiz: x.quiz === true, rewardShop: x.reward_shop === true, raffles: false, wheel: false, studioHistory: x.studio_history_v1 === true }
     m.caps = caps
   }
   if (typeof r.daily_challenge_enabled === 'boolean') m.dailyChallengeOn = r.daily_challenge_enabled
