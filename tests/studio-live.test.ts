@@ -65,4 +65,26 @@ describe('background removal is offered only where the deployment set a model', 
     const { bgAvailable } = await import('../src/pages/dashboard/studio/bg/removeBg')
     expect(bgAvailable()).toBe(false)
   })
+  it('reads the model settings from its manifest and refuses a bad one', async () => {
+    const { readManifest } = await import('../src/pages/dashboard/studio/bg/removeBg')
+    const base = new URL('https://example.test/models/ben3/')
+    const sha = 'a'.repeat(64)
+    const m = readManifest({ parts: ['p0.bin', 'p1.bin'], sha256: sha, size: 384, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225], output: 'clip' }, base)
+    expect(m.list).toEqual(['https://example.test/models/ben3/p0.bin', 'https://example.test/models/ben3/p1.bin'])
+    expect([m.size, m.output, m.mean[0], m.std[2]]).toEqual([384, 'clip', 0.485, 0.225])
+    // An older manifest (parts and checksum only) keeps the IS-Net defaults.
+    expect(readManifest({ parts: ['x'], sha256: sha }, base)).toMatchObject({ size: 1024, output: 'minmax', mean: [0.5, 0.5, 0.5], std: [1, 1, 1] })
+    for (const bad of [{ parts: ['../x'], sha256: sha }, { parts: ['a/b'], sha256: sha }, { parts: [], sha256: sha }, { parts: ['x'], sha256: 'zz' },
+      { parts: ['x'], sha256: sha, size: 500 }, { parts: ['x'], sha256: sha, output: 'eval' }, { parts: ['x'], sha256: sha, std: [0, 1, 1] }])
+      expect(() => readManifest(bad, base)).toThrow('MODEL_MANIFEST')
+  })
+  it('scales pixels into planes the way the model was trained', async () => {
+    const { toInput } = await import('../src/pages/dashboard/studio/bg/removeBg')
+    const px = new Uint8ClampedArray([255, 0, 128, 255, 0, 255, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255])
+    const x = toInput(px, 2, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5])
+    expect(x.length).toBe(12)
+    expect(Array.from(x.slice(0, 4))).toEqual([1, -1, -1, 1])
+    expect(Array.from(x.slice(4, 8))).toEqual([-1, 1, -1, 1])
+    expect(x[8]).toBeCloseTo(128 / 255 * 2 - 1, 5)
+  })
 })

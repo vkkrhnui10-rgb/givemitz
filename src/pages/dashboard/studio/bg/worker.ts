@@ -9,7 +9,7 @@ import * as ort from 'onnxruntime-web/wasm'
 import wasmUrl from '../../../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url'
 import mjsUrl from '../../../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url'
 
-export type ToWorker = { type: 'run'; id: number; modelParts: string[]; sha256: string; input: Float32Array; size: number }
+export type ToWorker = { type: 'run'; id: number; modelParts: string[]; sha256: string; input: Float32Array; size: number; output: 'clip' | 'minmax' | 'sigmoid' }
 export type FromWorker =
   | { type: 'progress'; id: number; stage: 'download'; loaded: number; total: number }
   | { type: 'progress'; id: number; stage: 'prepare' | 'run' }
@@ -19,8 +19,12 @@ export type FromWorker =
 const post = (m: FromWorker, t?: Transferable[]) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m, t ?? [])
 let session: Promise<ort.InferenceSession> | null = null
 
-async function fetchParts(id: number, parts: string[]): Promise<Uint8Array> {
-  const cache = 'caches' in self ? await caches.open('gm-bg-model-v1').catch(() => null) : null
+const cacheName = (sha: string) => `gm-bg-${sha.slice(0, 16).toLowerCase()}`
+
+async function fetchParts(id: number, parts: string[], sha: string): Promise<Uint8Array> {
+  // One cache per model file: a new model leaves the old one's parts to be cleared.
+  if ('caches' in self) for (const k of await caches.keys().catch(() => [] as string[])) if (k.startsWith('gm-bg-') && k !== cacheName(sha)) await caches.delete(k).catch(() => {})
+  const cache = 'caches' in self ? await caches.open(cacheName(sha)).catch(() => null) : null
   const bufs: Uint8Array[] = []
   const heads = await Promise.all(parts.map(async (u) => (cache ? await cache.match(u) : undefined) ?? null))
   let total = 0, loaded = 0
@@ -54,11 +58,11 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       ort.env.wasm.wasmPaths = { wasm: wasmUrl, mjs: mjsUrl }
       // Several threads need a cross-origin isolated page; otherwise one thread (slower, still works).
       ort.env.wasm.numThreads = (self as unknown as { crossOriginIsolated?: boolean }).crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1
-      session = fetchParts(m.id, m.modelParts).then(async (bytes) => {
+      session = fetchParts(m.id, m.modelParts, m.sha256).then(async (bytes) => {
         post({ type: 'progress', id: m.id, stage: 'prepare' })
         // The model runs only if it is exactly the file the manifest names.
         const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource))].map((b) => b.toString(16).padStart(2, '0')).join('')
-        if (hex !== m.sha256.toLowerCase()) { if ('caches' in self) await caches.delete('gm-bg-model-v1').catch(() => {}); throw new Error('MODEL_INTEGRITY') }
+        if (hex !== m.sha256.toLowerCase()) { if ('caches' in self) await caches.delete(cacheName(m.sha256)).catch(() => {}); throw new Error('MODEL_INTEGRITY') }
         return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' })
       })
       session.catch(() => { session = null })
@@ -69,10 +73,14 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
     const out = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', m.input, [1, 3, m.size, m.size]) })
     const raw = out[s.outputNames[0]].data as Float32Array
     const mask = raw.slice(0, m.size * m.size)
-    let lo = Infinity, hi = -Infinity
-    for (const v of mask) { if (v < lo) lo = v; if (v > hi) hi = v }
-    const k = 1 / Math.max(hi - lo, 1e-6)
-    for (let i = 0; i < mask.length; i++) mask[i] = (mask[i] - lo) * k
+    if (m.output === 'sigmoid') for (let i = 0; i < mask.length; i++) mask[i] = 1 / (1 + Math.exp(-mask[i]))
+    else if (m.output === 'clip') for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, Math.max(0, mask[i]))
+    else {
+      let lo = Infinity, hi = -Infinity
+      for (const v of mask) { if (v < lo) lo = v; if (v > hi) hi = v }
+      const k = 1 / Math.max(hi - lo, 1e-6)
+      for (let i = 0; i < mask.length; i++) mask[i] = (mask[i] - lo) * k
+    }
     post({ type: 'done', id: m.id, mask, ms: Math.round(performance.now() - t) }, [mask.buffer])
   } catch (err) { post({ type: 'error', id: m.id, message: (err as Error)?.message || 'BG_FAILED' }) }
 }

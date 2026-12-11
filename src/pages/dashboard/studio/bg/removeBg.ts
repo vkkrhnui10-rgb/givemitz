@@ -1,7 +1,7 @@
 /**
- * Removes the background of a picture on this device (see worker.ts). The model is set by the deployment
- * (VITE_GM_BG_MODEL: the folder of model parts, with a manifest.json listing them); without it the feature is
- * not offered. Nothing is downloaded until someone asks to remove a background.
+ * Removes the background of a picture on this device (see worker.ts and MODEL.md). The model is set by the
+ * deployment (VITE_GM_BG_MODEL: the folder of model parts, with a manifest.json describing them); without it the
+ * feature is not offered. Nothing is downloaded until someone asks to remove a background.
  */
 import type { FromWorker, ToWorker } from './worker'
 
@@ -9,15 +9,43 @@ const BASE = (import.meta.env.VITE_GM_BG_MODEL as string | undefined)?.trim() ||
 export const bgAvailable = () => !!BASE && typeof Worker !== 'undefined' && typeof WebAssembly !== 'undefined'
 
 export type BgProgress = { stage: 'download'; loaded: number; total: number } | { stage: 'prepare' | 'run' | 'finish' }
-const SIZE = 1024
+/**
+ * What the manifest says about its model: the files, their checksum, the square size the model takes, how pixels
+ * are scaled (`mean`/`std` per channel, on 0..1 values) and what its output is (`clip`: already 0..1, `minmax`:
+ * stretch to 0..1, `sigmoid`: raw scores).
+ */
+export type BgModel = { list: string[]; sha256: string; size: number; mean: [number, number, number]; std: [number, number, number]; output: 'clip' | 'minmax' | 'sigmoid' }
 let worker: Worker | null = null
 let seq = 0
 
-async function parts(): Promise<{ list: string[]; sha256: string }> {
+const trio = (v: unknown, d: [number, number, number]): [number, number, number] =>
+  Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n)) ? [v[0], v[1], v[2]] : d
+
+/** Checks a manifest and resolves its parts against the model folder; throws MODEL_MANIFEST if anything is off. */
+export function readManifest(m: unknown, base: URL): BgModel {
+  const o = (m ?? {}) as Record<string, unknown>
+  const parts = o.parts, sha = o.sha256, size = o.size ?? 1024, out = o.output ?? 'minmax'
+  if (!Array.isArray(parts) || !parts.length || parts.some((p) => typeof p !== 'string' || /[/\\]|\.\./.test(p)) || typeof sha !== 'string' || !/^[0-9a-f]{64}$/i.test(sha)) throw new Error('MODEL_MANIFEST')
+  if (typeof size !== 'number' || size < 128 || size > 2048 || size % 16 || !['clip', 'minmax', 'sigmoid'].includes(out as string)) throw new Error('MODEL_MANIFEST')
+  const std = trio(o.std, [1, 1, 1])
+  if (std.some((n) => n <= 0)) throw new Error('MODEL_MANIFEST')
+  return { list: (parts as string[]).map((p) => new URL(p, base).href), sha256: sha, size, mean: trio(o.mean, [0.5, 0.5, 0.5]), std, output: out as BgModel['output'] }
+}
+
+async function model(): Promise<BgModel> {
   const base = new URL(BASE.endsWith('/') ? BASE : `${BASE}/`, document.baseURI)
-  const m = await fetch(new URL('manifest.json', base)).then((r) => { if (!r.ok) throw new Error('MODEL_MANIFEST'); return r.json() }) as { parts: string[]; sha256: string }
-  if (!Array.isArray(m.parts) || !m.parts.length || m.parts.some((p) => typeof p !== 'string' || /[/\\]|\.\./.test(p)) || !/^[0-9a-f]{64}$/i.test(m.sha256 ?? '')) throw new Error('MODEL_MANIFEST')
-  return { list: m.parts.map((p) => new URL(p, base).href), sha256: m.sha256 }
+  const m = await fetch(new URL('manifest.json', base), { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('MODEL_MANIFEST'); return r.json() })
+  return readManifest(m, base)
+}
+
+/** RGBA pixels (size×size) to the model's planar float input. */
+export function toInput(px: Uint8ClampedArray, size: number, mean: [number, number, number], std: [number, number, number]): Float32Array {
+  const n = size * size, input = new Float32Array(3 * n)
+  for (let c = 0; c < 3; c++) {
+    const k = 1 / (255 * std[c]), b = mean[c] / std[c], o = c * n
+    for (let i = 0; i < n; i++) input[o + i] = px[i * 4 + c] * k - b
+  }
+  return input
 }
 
 const load = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('IMAGE')); i.src = src })
@@ -25,16 +53,15 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { const
 /** A data URL of the picture with its background made transparent, at most `max` px on its long side and `bytes` long. */
 export async function removeBackground(src: string, onProgress: (p: BgProgress) => void, signal?: AbortSignal, max = 1200, bytes = 1_150_000): Promise<string> {
   const img = await load(src)
-  // The model sees the picture squeezed into 1024×1024, values 0..1 less 0.5 (as it was trained).
+  const cfg = await model()
+  const SIZE = cfg.size, n = SIZE * SIZE
+  // The model sees the picture squeezed into its square, scaled the way it was trained.
   const c = document.createElement('canvas'); c.width = c.height = SIZE
   const x = c.getContext('2d', { willReadFrequently: true })!
+  x.imageSmoothingQuality = 'high'
   x.drawImage(img, 0, 0, SIZE, SIZE)
-  const px = x.getImageData(0, 0, SIZE, SIZE).data
-  let mx = 1; for (let i = 0; i < px.length; i += 4) mx = Math.max(mx, px[i], px[i + 1], px[i + 2])
-  const input = new Float32Array(3 * SIZE * SIZE), n = SIZE * SIZE
-  for (let i = 0; i < n; i++) { input[i] = px[i * 4] / mx - 0.5; input[n + i] = px[i * 4 + 1] / mx - 0.5; input[2 * n + i] = px[i * 4 + 2] / mx - 0.5 }
+  const input = toInput(x.getImageData(0, 0, SIZE, SIZE).data, SIZE, cfg.mean, cfg.std)
 
-  const { list, sha256 } = await parts()
   worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   const w = worker, id = ++seq
   const mask = await new Promise<Float32Array>((ok, bad) => {
@@ -47,7 +74,7 @@ export async function removeBackground(src: string, onProgress: (p: BgProgress) 
       else { signal?.removeEventListener('abort', stop); if (m.type === 'done') ok(m.mask); else bad(new Error(m.message)) }
     }
     w.onerror = () => { signal?.removeEventListener('abort', stop); bad(new Error('BG_WORKER')) }
-    w.postMessage({ type: 'run', id, modelParts: list, sha256, input, size: SIZE } satisfies ToWorker, [input.buffer])
+    w.postMessage({ type: 'run', id, modelParts: cfg.list, sha256: cfg.sha256, input, size: SIZE, output: cfg.output } satisfies ToWorker, [input.buffer])
   })
   onProgress({ stage: 'finish' })
 
