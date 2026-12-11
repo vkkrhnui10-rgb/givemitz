@@ -156,6 +156,7 @@ function PrizeCard({ item: i, view, preview, onPick }: { item: ShopItem; view: S
   const sid = useId()
   const low = i.available > 0 && i.available <= 3
   const mine = mineOf(view, i.id)
+  const act = preview ? 'תצוגה בלבד' : st.kind === 'soldOut' ? 'נגמר' : 'לממש'
   return (
     <li className={cx('shop__card', st.kind === 'soldOut' && 'is-out', st.kind === 'ok' && 'is-ok')}>
       <div className="shop__pic">
@@ -173,8 +174,8 @@ function PrizeCard({ item: i, view, preview, onPick }: { item: ShopItem; view: S
           </div>
         )}
         <p id={sid} className={cx('shop__why', st.kind === 'ok' && mine > 0 && 'is-mine')}>{why ?? (mine > 0 ? `כבר מימשת ${mine === 1 ? 'אחד' : num(mine)}` : i.perProfileLimit ? `עד ${i.perProfileLimit} למשתתף` : ' ')}</p>
-        <Btn size="sm" variant={st.kind === 'ok' ? 'primary' : 'soft'} block disabled={preview || st.kind !== 'ok'} aria-describedby={sid} onClick={onPick} aria-label={`לממש: ${i.name}, ${num(i.points)} נקודות`}>
-          {preview ? 'תצוגה בלבד' : st.kind === 'soldOut' ? 'נגמר' : 'לממש'}
+        <Btn size="sm" variant={st.kind === 'ok' ? 'primary' : 'soft'} block disabled={preview || st.kind !== 'ok'} aria-describedby={sid} onClick={onPick} aria-label={`${act}: ${i.name}, ${num(i.points)} נקודות`}>
+          {act}
         </Btn>
       </div>
     </li>
@@ -313,6 +314,13 @@ export function PendingPrizes({ campaign: c, profileId }: { campaign: Campaign; 
   if (!v) return null
   const waiting = v.orders.filter((o) => o.state === 'RESERVED')
   if (!waiting.length && !v.enabled) return null
+  // The personal area is already a dialog: the shop opens inside it (a second dialog would fight it for focus/Escape).
+  if (open) return (
+    <section aria-label="חנות הפרסים" className="shop-slot">
+      <div className="shop-slot__top"><h3 className="pa__h"><ShoppingBag size={17} aria-hidden="true" /> חנות הפרסים</h3><Btn size="sm" variant="ghost" onClick={() => setOpen(false)}><ArrowRight /> חזרה לאזור שלי</Btn></div>
+      <ShopBody c={c} profileId={profileId} />
+    </section>
+  )
   return (
     <section aria-label="פרסים שמחכים לך" className="shop-slot">
       <h3 className="pa__h"><Gift size={17} aria-hidden="true" /> {waiting.length ? 'פרסים שמחכים לך' : 'חנות הפרסים'} {c.demo && <DemoBadge />}</h3>
@@ -324,7 +332,6 @@ export function PendingPrizes({ campaign: c, profileId }: { campaign: Campaign; 
         </ul>
       )}
       <p className="shop-slot__line">יש לך <b className="num">{num(v.wallet.available)}</b> נקודות לממש. <Btn size="sm" variant="soft" onClick={() => setOpen(true)}><ShoppingBag /> לחנות</Btn></p>
-      <ShopSheet c={c} profileId={profileId} open={open} onClose={() => setOpen(false)} />
     </section>
   )
 }

@@ -115,6 +115,7 @@
 /* personal area slot */
 .shop-slot .pa__list li > .shop__thumb { display: block; flex: none; }
 .shop-slot .pa__list li > span:nth-child(2) { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.shop-slot__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .shop-slot__line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 0; font-size: 14px; color: var(--text-2); }
 
 /* ---------- owner (dashboard) ---------- */

@@ -278,6 +278,9 @@ describe('demo participant shop (labelled local store)', () => {
     expect(text()).toContain('ממתין למסירה')
     await click(button('לחנות'))
     await until(() => document.querySelector('.shop__wallet'))
+    expect(document.querySelectorAll('[role="dialog"]').length).toBe(0) // inline, not a second dialog
+    await click(button('חזרה לאזור שלי'))
+    expect(text()).toContain('פרסים שמחכים לך')
   })
 })
 
