@@ -49,6 +49,8 @@ beforeAll(() => {
   window.matchMedia = ((q: string) => ({ matches: /reduce/.test(q), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false } })) as any
   window.scrollTo = (() => {}) as any
   HTMLCanvasElement.prototype.getContext = (() => null) as any
+  document.documentElement.lang = 'he'
+  document.documentElement.dir = 'rtl'
 })
 afterEach(async () => { act(() => root?.unmount()); root = null; const { api } = await import('../src/api'); delete (api as any).modules; localStorage.clear() })
 
@@ -202,6 +204,39 @@ describe('dashboard: module controls appear only with the server capability', ()
     await act(async () => { button('הפיכה לחידון')!.click() })
     await tick(50)
     expect(quizSave).toHaveBeenCalledWith(CID, T1, { options: ['בצלאל', 'משה'], correct: 'בצלאל', version: 3 })
+  })
+})
+
+async function axeSerious() {
+  document.title = 'GiveMitz' // index.html carries the <title>; jsdom starts without one
+  const axe = (await import('axe-core')).default
+  const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }, rules: { 'color-contrast': { enabled: false } } })
+  return [...r.violations, ...r.incomplete.filter((v) => v.id === 'aria-prohibited-attr')].filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)
+}
+
+describe('a11y of the module UI (axe, jsdom; contrast needs a browser and is not checked here)', () => {
+  it('public page with daily, flash, proof, quiz sheet and shop: no serious/critical findings', async () => {
+    const { saveProfile } = await import('../src/api/live/credentials')
+    saveProfile(CID, { profileId: PID, runId: RUN, deviceToken: 'a'.repeat(64), recoveryKey: 'k', name: 'נועה', color: 'sky' })
+    const { api } = await import('../src/api')
+    ;(api as any).modules = { mode: 'live', answerQuiz: vi.fn(), quizAnswered: () => null, shopView: vi.fn(), shopBuy: vi.fn() }
+    const c = withModules(liveCamp([
+      task({ id: T1, title: 'בזק', availableUntil: new Date(Date.now() + 600_000).toISOString(), proof: 'required', special: true }),
+      task({ id: T2, title: 'חידון', quiz: true, quizOptions: ['א', 'ב'] }),
+    ]), { rewardShop: true, dailyChallenge: { multiplier: 2, days: [{ missionId: T1, startsAt: new Date(Date.now() - 1000).toISOString(), endsAt: new Date(Date.now() + 864e5).toISOString() }] } })
+    await page(c)
+    expect(await axeSerious()).toEqual([])
+    await act(async () => { button('לענות: חידון')!.click() })
+    await tick()
+    expect(await axeSerious()).toEqual([])
+  })
+  it('owner module editor (flash + quiz): no serious/critical findings', async () => {
+    const { api } = await import('../src/api')
+    ;(api as any).modules = { mode: 'live', quizRead: async () => ({ configured: false, options: [], correct: null, version: 1, locked: false }), quizAnswered: () => null }
+    await dash(withModules(liveCamp([task({ title: 'שאלה' })], { source: 'owner' }), { caps: CAPS }), 'tasks')
+    await act(async () => { button('בזק וחידון: שאלה')!.click() })
+    await tick(50)
+    expect(await axeSerious()).toEqual([])
   })
 })
 

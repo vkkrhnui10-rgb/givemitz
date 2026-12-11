@@ -39,7 +39,7 @@ describe('fonts', () => {
   })
   it('no CSS names the Polin/Bingo families directly outside the dev font layer (use var(--font-logo))', () => {
     // Files owned by other workers still name Bingo; listed until requests W4-R1 are applied (requests/ws-design.md).
-    const PENDING = new Set(['src/pages/start/start.css', 'src/pages/campaign/campaign-page.css', 'src/pages/dashboard/dashboard.css'])
+    const PENDING = new Set(['src/pages/start/start.css'])
     const hits = css.filter((f) => !f.endsWith('styles/fonts.css') && !PENDING.has(f) && /font-family:[^;]*(polin|bingo)/i.test(read(f)))
     expect(hits).toEqual([])
   })
