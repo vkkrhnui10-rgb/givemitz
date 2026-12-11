@@ -1,7 +1,11 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 import {uuid,MAX_BYTES,boundedRead,normalizePNG,sha,config,signedRequest,firstParty,retentionKeyOk,retentionRow,RETENTION_BATCH,RETENTION_ROUNDS} from './core.mjs';
+// ws-infra (R62): abuse limits
+import {createAbuseGuard} from '../_shared/abuse-guard.mjs';
 const env=(k:string)=>Deno.env.get(k)||'';
 const api=createClient(env('SUPABASE_URL')||'https://localhost.invalid',env('SUPABASE_SERVICE_ROLE_KEY')||'not-configured',{auth:{persistSession:false,autoRefreshToken:false}});
+// ws-infra (R62); typeof: the Edge test harnesses strip imports.
+const guard=typeof createAbuseGuard==='function'?createAbuseGuard({env,rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a)}):null;
 const origins=env('GIVEMITZ_ALLOWED_ORIGINS').split(',').map(x=>x.trim()).filter(Boolean);
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')||'';
@@ -50,6 +54,8 @@ Deno.serve(async req=>{
    const run=req.headers.get('x-run-id'),mission=req.headers.get('x-mission-id'),profile=req.headers.get('x-profile-id'),request=req.headers.get('x-request-id'),credential=req.headers.get('x-device-token')||'';
    if(!uuid(run)||!uuid(mission)||!uuid(profile)||!uuid(request)||!/^[0-9a-f]{64}$/i.test(credential)||req.headers.get('content-type')!=='image/png')return fail('INVALID_INPUT',400);
    const declared=req.headers.get('content-length');if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>MAX_BYTES))return fail('REQUEST_TOO_LARGE',413);
+   // ---- ws-infra (R62): uploads are limited per network and per device credential before any DB or storage work.
+   const limited=guard?await guard.check(req,'proof',credential.toLowerCase()):null;if(limited){const r=fail('RATE_LIMITED',429);r.headers.set('retry-after',String(limited.retryAfter));return r;}
    const credentialHash=await sha(credential);
    if(await call('gm_proof_preflight',{p_campaign:campaign,p_run:run,p_mission:mission,p_profile:profile,p_credential:credentialHash})!==true)return fail('FORBIDDEN',403);
    let body;try{body=await normalizePNG(await boundedRead(req.body,MAX_BYTES))}catch(e){return fail((e as Error).message==='SIZE'?'REQUEST_TOO_LARGE':'INVALID_IMAGE',(e as Error).message==='SIZE'?413:400)}

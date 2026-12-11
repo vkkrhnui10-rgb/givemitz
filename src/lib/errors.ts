@@ -1,5 +1,5 @@
 /** One place that turns API errors into honest Hebrew messages. Never claims success, never shows codes or tokens. */
-import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../api/contracts'
+import { ForbiddenError, NetworkError, RateLimitedError, RejectedError, UnavailableError, UncertainError } from '../api/contracts'
 
 const REJECTED: Record<string, string> = {
   INVALID_ID: 'הקישור לא תקין. פתחו אותו שוב מהמקור.',
@@ -125,6 +125,7 @@ export function errorText(e: unknown): string {
   if (e instanceof NetworkError) return 'אין חיבור לשרת כרגע. נסו שוב בעוד רגע.'
   if (e instanceof ForbiddenError) return 'אין הרשאה לפעולה הזאת. אולי צריך להתחבר מחדש.'
   if (e instanceof UnavailableError) return e.code.startsWith('FIELD_NOT_CONNECTED') ? 'חלק מהשינויים עוד לא נשמרים בקמפיין אמיתי, ולכן לא שמרנו כלום. שנו רק את השדות הנתמכים.' : UNAVAILABLE[e.code] ?? 'האפשרות הזאת עוד לא זמינה.'
+  if (e instanceof RateLimitedError) return rateLimitedText(e.retryAfterSeconds) // ws-infra (R62)
   if (e instanceof RejectedError) return REJECTED[e.code] ?? 'הפעולה לא אושרה. בדקו את הפרטים ונסו שוב.'
   return 'משהו השתבש. נסו שוב.'
 }
@@ -137,4 +138,14 @@ export function decideText(r: { done: string[]; retry: string[]; skipped: string
   if (r.skipped.length) parts.push(r.skipped.length === 1 ? 'דיווח אחד כבר טופל או שאין הרשאה אליו.' : `${r.skipped.length} כבר טופלו או שאין הרשאה אליהם.`)
   if (r.retry.length) parts.push(r.retry.length === 1 ? 'דיווח אחד לא הושלם, נסו שוב.' : `${r.retry.length} לא הושלמו, נסו שוב.`)
   return { text: parts.filter(Boolean).join(' '), tone: r.retry.length ? 'err' : r.skipped.length ? 'info' : 'ok' }
+}
+
+// ---- ws-infra (R62) ----
+/** "Too many requests" with the wait the server gave (Retry-After). Nothing was saved, so trying again later is safe. */
+export function rateLimitedText(seconds: number): string {
+  if (!seconds || seconds <= 0) return REJECTED.RATE_LIMITED
+  const wait = seconds < 60
+    ? (seconds <= 1 ? 'שנייה' : `${seconds} שניות`)
+    : ((m) => (m === 1 ? 'דקה' : m === 2 ? 'שתי דקות' : `${m} דקות`))(Math.ceil(seconds / 60))
+  return `יותר מדי ניסיונות בזמן קצר. שום דבר לא נשמר, ואפשר לנסות שוב בעוד ${wait}.`
 }

@@ -47,7 +47,8 @@ export function purchaseRow(x,growHosts){
   request:x.request&&uuid(x.request.id)?{id:x.request.id,kind:String(x.request.kind),status:String(x.request.status)}:null};
 }
 
-export function createCommerceHandler({env,rpc,getUser}){
+// ws-infra (R62): optional abuse guard (shared/abuse-guard.mjs); absent in unit tests that do not pass one.
+export function createCommerceHandler({env,rpc,getUser,guard=null}){
  const origins=String(env('GIVEMITZ_ALLOWED_ORIGINS')||'').split(',').map(x=>x.trim()).filter(Boolean);
  const growHosts=String(env('GIVEMITZ_GROW_CHECKOUT_HOSTS')||'').split(',').map(x=>x.trim()).filter(Boolean);
  return async req=>{
@@ -69,6 +70,9 @@ export function createCommerceHandler({env,rpc,getUser}){
    }
    const args=ownerArgs(b.action,b);if(!args)return fail(400,'INVALID_INPUT',cors);
    const who=await authenticate(req,{getUser,rpc,origin:cors});if(who instanceof Response)return who;
+   // ---- ws-infra (R62): coupon attempts and service requests are limited per network and per account (429 + Retry-After).
+   const rlRoute=b.action==='coupon-apply'?'coupon':b.action==='service-request'?'support':null;
+   if(guard&&rlRoute){const l=await guard.check(req,rlRoute,'user:'+who.actor);if(l)return json(429,{code:'RATE_LIMITED'},cors,{'retry-after':String(l.retryAfter)});}
    const data=await rpc('gm_r60_owner_commerce',{p_actor:who.actor,p_action:b.action,p_args:args});
    if(b.action==='purchases'){
     const items=(Array.isArray(data?.items)?data.items:[]).map(x=>purchaseRow(x,growHosts));

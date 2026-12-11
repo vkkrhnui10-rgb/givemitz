@@ -237,3 +237,17 @@ export interface GiveMitzApi { generator?: GeneratorApi }
 import type { AdminApi, CommerceApi } from './commerceTypes'
 export interface GiveMitzApi { commerce?: CommerceApi; admin?: AdminApi }
 export type * from './commerceTypes'
+// ---- ws-infra ----
+/** R62: the server refused for now (too many requests from this network or credential). Nothing was written.
+ *  `retryAfterSeconds` comes from the Retry-After header (0 = not given). */
+export class RateLimitedError extends RejectedError {
+  retryAfterSeconds: number
+  constructor(retryAfterSeconds = 0) { super('RATE_LIMITED'); this.retryAfterSeconds = Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0 ? Math.min(3600, Math.ceil(retryAfterSeconds)) : 0 }
+}
+/** Retry-After (seconds, or an HTTP date) → whole seconds; anything else → 0. */
+export function retryAfterSeconds(header: string | null | undefined, now = Date.now()): number {
+  if (!header) return 0
+  if (/^\d{1,6}$/.test(header.trim())) return Number(header.trim())
+  const at = Date.parse(header)
+  return Number.isFinite(at) ? Math.max(0, Math.ceil((at - now) / 1000)) : 0
+}

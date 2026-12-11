@@ -6,7 +6,7 @@
  * 'private-proof'. Without a gate the method throws UnavailableError and the UI keeps the control hidden.
  */
 import type { MissionProgress, MissionRule, OwnerMissionRule, ParticipantKitApi, ProofPolicy, RuleInput, RuleKind, Standing } from '../participantKit'
-import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
+import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 
 type J = Record<string, any>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -30,10 +30,11 @@ function rule(x: J): MissionRule {
   return { taskId: String(x.mission_id).toLowerCase(), kind: KIND[x.kind], steps: x.steps, target: x.target, requires: x.requires.map((q: string) => q.toLowerCase()), version: x.version ?? 0 }
 }
 
-function participantError(res: { status: number; data: any }): Error {
+function participantError(res: { status: number; data: any; retryAfterMs?: number }): Error {
   if (res.status === 403) return new ForbiddenError()
   if (res.status === 409 && res.data?.code === 'MODULE_LOCKED') return new UnavailableError('MODULE_NOT_CONNECTED')
-  if (res.status >= 500 || res.status === 429) return new NetworkError()
+  if (res.status === 429) return new RateLimitedError((res.retryAfterMs ?? 0) / 1000) // ws-infra (R62)
+  if (res.status >= 500) return new NetworkError()
   return new RejectedError(res.data?.code ?? 'REJECTED')
 }
 const locked = (e: unknown) => (e instanceof RejectedError && e.code === 'MODULE_LOCKED' ? new UnavailableError('MODULE_NOT_CONNECTED') : (e as Error))

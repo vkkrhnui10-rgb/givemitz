@@ -11,7 +11,7 @@ import { createRewardShopOwner } from 'gm/integration/reward-shop-client.mjs'
 import { shopItemInputError, type OwnerShopApi, type OwnerShopCatalog, type OwnerShopItem } from '../ownerShop'
 import { flashInputError, quizInputError } from '../modules'
 import { quizDoneKey, quizReqKey, readQuizDone, shopReqKey } from '../moduleKeys'
-import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
+import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 
 type J = Record<string, unknown>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -71,11 +71,11 @@ export interface LiveModulesDeps {
 }
 
 const codeOf = (data: any) => (typeof data?.code === 'string' ? data.code : '')
-function participantError(res: { status: number; data: any }): Error {
+function participantError(res: { status: number; data: any; retryAfterMs?: number }): Error {
   const code = codeOf(res.data)
   if (res.status === 403) return new ForbiddenError()
   if (res.status === 409 && code === 'MODULE_LOCKED') return new UnavailableError('MODULE_NOT_CONNECTED')
-  if (res.status === 429) return new RejectedError('RATE_LIMITED')
+  if (res.status === 429) return new RateLimitedError((res.retryAfterMs ?? 0) / 1000) // ws-infra (R62)
   if (res.status >= 500) return new UncertainError(code || 'UNAVAILABLE')
   return new RejectedError(code || (res.status === 400 ? 'INVALID_INPUT' : 'REJECTED'))
 }

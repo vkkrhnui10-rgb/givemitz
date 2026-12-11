@@ -13,7 +13,7 @@ import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Tas
 import { COLORS, normalizeLevels, type Level } from '../../domain/app'
 import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, StaffRole } from '../contracts'
 import { ROLE_PERMS } from '../../domain/team'
-import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError } from '../contracts'
+import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 import * as creds from './credentials'
 import { validGoal } from '../../lib/goal'
 import { campaignFromAdmin, canonical, doubleHourFrom, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
@@ -537,7 +537,9 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         let res
         try { res = await transport({ action: 'enroll-participant', campaign_id: campaignId, run_id: runId, alias, group_id: groupId, challenge: opts.challenge, enrollment_key: key }) }
         catch { throw new UncertainError('ENROLLMENT_UNCERTAIN') }
-        if (res.status >= 500 || res.status === 429) throw new UncertainError('ENROLLMENT_UNCERTAIN')
+        // ws-infra (R62): a 429 is refused before any write (the same key may be retried later); a 5xx may have landed.
+        if (res.status === 429) throw new RateLimitedError((res.retryAfterMs ?? 0) / 1000)
+        if (res.status >= 500) throw new UncertainError('ENROLLMENT_UNCERTAIN')
         if (res.status !== 201 || !UUID.test(res.data?.profile_id ?? '')) { if (res.status === 400) creds.clearEnrollment(campaignId, tab); throw new RejectedError(res.data?.code ?? 'ENROLLMENT_REFUSED') }
         const d = res.data
         const stored: creds.StoredProfile = { profileId: d.profile_id.toLowerCase(), runId: d.run_id, deviceToken: d.device_token, recoveryKey: d.recovery_key, name: alias, groupId: groupId ?? undefined, color: prof.color }
@@ -550,6 +552,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         try { res = await transport({ action: 'recover-profile', campaign_id: campaignId, recovery_key: code.trim() }) }
         catch { throw new UncertainError('RECOVERY_UNCERTAIN') }
         if (res.status === 400 || res.status === 403 || res.status === 404) return null
+        if (res.status === 429) throw new RateLimitedError((res.retryAfterMs ?? 0) / 1000) // ws-infra (R62)
         if (res.status !== 200 || !UUID.test(res.data?.profile_id ?? '')) throw new UncertainError('RECOVERY_UNCERTAIN')
         const d = res.data
         const existing = creds.findProfile(campaignId, d.profile_id, local)
