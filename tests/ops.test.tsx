@@ -220,7 +220,7 @@ describe('screens', { timeout: 30000 }, () => {
     expect(document.querySelector('.op__chart table')).not.toBeNull()
     expect(await waitFor(() => !!document.querySelector('.op__pager'))).toBe(true)
     expect(text()).toMatch(/מתוך/)
-    expect([...document.querySelectorAll('[role="tab"]')].map((x) => x.textContent)).toEqual(['נתונים', 'אוטומציות', 'הארגון', 'דוח סיום'])
+    expect([...document.querySelectorAll('[role="tab"]')].map((x) => x.textContent)).toEqual(['נתונים', 'אוטומציות', 'הארגון', 'דוח סיום', 'מבצע עירוני']) // ws-city: + the unit's city-campaign view
   })
   it('automations: create a manual-event rule in the editor, run it now: a WhatsApp draft, nothing sent', async () => {
     localStorage.removeItem('givemitz:ops:v1')

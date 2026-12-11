@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Plus, RefreshCw, Share2, Users, CopyPlus, Layers, MessageSquareText, Wand2 } from 'lucide-react'
 import { generatorApi, NO_CAPS } from '../../api/generator' // ---- ws-generator ----
+import { cityApi } from '../../api/city' // ws-city
 import { api } from '../../api'
 import type { Campaign, CampaignState } from '../../domain/app'
 import { STATE_LABEL, TEMPLATE_LABEL } from '../../domain/app'
@@ -52,7 +53,7 @@ export function CampaignsPage() {
             <h1>הקמפיינים שלי</h1>
             <p className="mx__sub">{acc.data ? `שלום ${acc.data.name}. ` : ''}כל קמפיין עם קישור, חבילה ונתונים משלו.</p>
           </div>
-          <div className="mx__new"><Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn><Btn variant="ghost" size="lg" href="#/new"><Wand2 /> קמפיין מטקסט חופשי</Btn></div>
+          <div className="mx__new"><Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn><Btn variant="ghost" size="lg" href="#/new"><Wand2 /> קמפיין מטקסט חופשי</Btn>{cityApi() && <Btn variant="ghost" size="lg" href="#/city">מבצע עירוני</Btn>}{/* ws-city */}</div>
         </header>
         {acc.data && <Suspense fallback={null}><ClaudeDrafts /></Suspense>}{/* ws-mcp: new-campaign drafts from Claude */}
 

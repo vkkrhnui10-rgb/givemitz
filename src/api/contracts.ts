@@ -257,3 +257,6 @@ export function retryAfterSeconds(header: string | null | undefined, now = Date.
 // ---- ws-schools ----
 /** R63 schools / remote learning (teacher marking, bonus, roster import, claim). Absent = not connected: controls stay hidden. */
 export interface GiveMitzApi { schools?: import('./schools').SchoolsApi }
+// ---- ws-city ----
+/** R67 city campaigns (organiser, unit consent, public board). Absent = not connected: controls stay hidden. */
+export interface GiveMitzApi { city?: import('./city').CityApi }

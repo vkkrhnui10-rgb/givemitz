@@ -1,0 +1,6 @@
+/* ws-city: "part of the city campaign" badge on a unit's public campaign page (hero). Small, readable, 44px target. */
+.cty-badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 44px; margin-top: 4px; padding: 6px 14px; border-radius: var(--r-pill); background: rgba(255,255,255,.14); color: inherit; text-decoration: none; font-size: var(--fs-sm); line-height: 1.3; max-width: 100%; }
+.cty-badge b { font-weight: var(--fw-head); }
+.cty-badge__go { text-decoration: underline; opacity: .85; }
+.cty-badge:hover .cty-badge__go { opacity: 1; }
+.cty-badge:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

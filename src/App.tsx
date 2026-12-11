@@ -33,6 +33,12 @@ const TransferAcceptPage = lazy(() => import('./features/ops/TransferAcceptPage'
 const TeacherPage = lazy(() => import('./features/schools/TeacherPage').then((m) => ({ default: m.TeacherPage }))) // ws-schools
 const ClaimPage = lazy(() => import('./features/schools/ClaimPage').then((m) => ({ default: m.ClaimPage }))) // ws-schools
 const ClaudeConnectPage = lazy(() => import('./features/mcp/ClaudeConnectPage').then((m) => ({ default: m.ClaudeConnectPage }))) // ws-mcp
+// ---- ws-city ----
+const CityHubPage = lazy(() => import('./features/city/CityHubPage').then((m) => ({ default: m.CityHubPage })))
+const CityManagePage = lazy(() => import('./features/city/CityManagePage').then((m) => ({ default: m.CityManagePage })))
+const CityJoinPage = lazy(() => import('./features/city/CityJoinPage').then((m) => ({ default: m.CityJoinPage })))
+const CityPublicPage = lazy(() => import('./features/city/CityPublicPage').then((m) => ({ default: m.CityPublicPage })))
+const CityScreenPage = lazy(() => import('./features/city/CityScreenPage').then((m) => ({ default: m.CityScreenPage })))
 
 export default function App() {
   const r = useRoute()
@@ -68,6 +74,12 @@ export default function App() {
         {r.name === 'teach' && <TeacherPage key={r.id} id={r.id} />}{/* ws-schools */}
         {r.name === 'claim' && <ClaimPage key={r.slug} slug={r.slug} />}{/* ws-schools */}
         {r.name === 'claudeConnect' && <ClaudeConnectPage key={r.authorizationId ?? ''} authorizationId={r.authorizationId} />}
+        {/* ---- ws-city ---- */}
+        {r.name === 'cityHub' && <CityHubPage />}
+        {r.name === 'cityManage' && <CityManagePage key={r.id} id={r.id} />}
+        {r.name === 'cityJoin' && <CityJoinPage key={r.code ?? ''} code={r.code} />}
+        {r.name === 'cityView' && <CityPublicPage key={r.slug} slug={r.slug} />}
+        {r.name === 'cityScreen' && <CityScreenPage key={r.slug} slug={r.slug} />}
       </Suspense>
       </RouteBoundary>
     </ToastProvider>

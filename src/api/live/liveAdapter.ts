@@ -32,6 +32,7 @@ import { mcpDraftsAcceptedFrom } from '../mcpAccepted' // ws-mcp
 import { createLiveParticipantKit, liveProofCalls } from './participantKit'
 import { createLiveAdmin, createLiveCommerce } from './commerce' // ws-commerce
 import { createLiveSchools } from './schools' // ws-schools
+import { createLiveCity } from './city' // ws-city
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -232,6 +233,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     ops, // ws-ops
     participantKit, // ws-participant
     schools, // ws-schools
+    // ws-city (R67): account-level city routes through the same runtime; the public board and badges come from the CDN only.
+    city: createLiveCity({ account: (kind, action, body) => run(kind, async () => (await acct()).api.campaign(action, body)), projectUrl: cfg.projectUrl, fetchImpl }),
     // ws-mcp (R66): inbox of drafts Claude prepared; account-level calls carry the campaign id explicitly. Off unless accepted.
     ...(mcpDraftsAcceptedFrom() ? { mcpDrafts: createLiveMcpDrafts({ call: (kind, action, body) => run(kind, async () => (await acct()).api.campaign(action, body)), oauth: deps.session.oauth }) } : {}),
     capabilities: { enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true }, // keep in sync with liveCapabilities()

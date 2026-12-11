@@ -1,0 +1,1329 @@
+Timing is on.
+BEGIN
+ALTER TABLE
+INSERT 0 181
+CREATE TABLE
+  what   | campaigns | units | participations | ledger_rows | reports 
+---------+-----------+-------+----------------+-------------+---------
+ fixture |       180 |   150 |          18000 |        3600 |    3600
+(1 row)
+
+ANALYZE
+          what           | recounted 
+-------------------------+-----------
+ first fold (5 recounts) |         5
+(1 row)
+
+        what        | exact | units 
+--------------------+-------+-------
+ counters vs direct |   150 |   150
+(1 row)
+
+      what      | count 
+----------------+-------
+ deltas waiting |   500
+(1 row)
+
+psql:tools/r67/explain_city_150.sql:64: LOG:  duration: 0.040 ms  plan:
+Query Text: EXPLAIN (ANALYZE,BUFFERS,COSTS OFF) SELECT 1 FROM public.gm_r67_members m JOIN public.gm_r67_cities c ON c.id=m.city_id
+ WHERE m.campaign_id=(SELECT c FROM u67 WHERE k=170) AND m.status='active' AND now()>=c.starts_at AND now()<c.ends_at;
+Nested Loop  (cost=5.39..14.45 rows=1 width=4) (actual time=0.038..0.039 rows=0 loops=1)
+  Join Filter: (c.id = m.city_id)
+  Buffers: shared hit=1, local hit=3
+  InitPlan 1 (returns $0)
+    ->  Seq Scan on u67  (cost=0.00..5.25 rows=1 width=16) (actual time=0.024..0.025 rows=1 loops=1)
+          Filter: (k = 170)
+          Rows Removed by Filter: 179
+          Buffers: local hit=3
+  ->  Index Scan using gm_r67_members_campaign_open on gm_r67_members m  (cost=0.14..8.16 rows=1 width=16) (actual time=0.038..0.038 rows=0 loops=1)
+        Index Cond: (campaign_id = $0)
+        Filter: (status = 'active'::text)
+        Buffers: shared hit=1, local hit=3
+  ->  Seq Scan on gm_r67_cities c  (cost=0.00..1.02 rows=1 width=16) (never executed)
+        Filter: ((now() >= starts_at) AND (now() < ends_at))
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Nested Loop (actual time=0.038..0.039 rows=0 loops=1)
+   Join Filter: (c.id = m.city_id)
+   Buffers: shared hit=1, local hit=3
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on u67 (actual time=0.024..0.025 rows=1 loops=1)
+           Filter: (k = 170)
+           Rows Removed by Filter: 179
+           Buffers: local hit=3
+   ->  Index Scan using gm_r67_members_campaign_open on gm_r67_members m (actual time=0.038..0.038 rows=0 loops=1)
+         Index Cond: (campaign_id = $0)
+         Filter: (status = 'active'::text)
+         Buffers: shared hit=1, local hit=3
+   ->  Seq Scan on gm_r67_cities c (never executed)
+         Filter: ((now() >= starts_at) AND (now() < ends_at))
+ Planning Time: 0.227 ms
+ Execution Time: 0.211 ms
+(16 rows)
+
+psql:tools/r67/explain_city_150.sql:66: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = 'f7a78f37-1adc-4919-b1a7-ba0016466433'::uuid)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:66: LOG:  duration: 0.409 ms  plan:
+Query Text: WITH picked AS (
+  SELECT j.city_id FROM public.gm_r67_snapshot_jobs j JOIN public.gm_r67_cities c ON c.id=j.city_id
+  WHERE c.status IN ('LIVE','ENDED') AND c.ends_at>=clock_timestamp()-interval '7 days'
+   AND j.next_due_at<=clock_timestamp() AND (j.leased_until IS NULL OR j.leased_until<clock_timestamp())
+   AND (j.published_at IS NULL OR j.changed_at>j.published_at
+    OR (public.gm_r67_phase(c)='RUNNING' AND j.published_at<clock_timestamp()-interval '15 minutes')
+    OR (j.published_at<c.ends_at AND c.ends_at<=clock_timestamp())
+    OR EXISTS(SELECT 1 FROM public.gm_r67_members m JOIN public.gm_r67_deltas d ON d.campaign_id=m.campaign_id WHERE m.city_id=c.id AND m.status='active')
+    OR EXISTS(SELECT 1 FROM public.gm_r67_counters k WHERE k.city_id=c.id AND k.needs_reconcile)
+    OR EXISTS(SELECT 1 FROM public.gm_r67_badges b WHERE b.city_id=c.id AND b.pending))
+  ORDER BY j.next_due_at,j.city_id LIMIT p_limit FOR UPDATE OF j SKIP LOCKED),
+ claimed AS (UPDATE public.gm_r67_snapshot_jobs j SET claim_token=gen_random_uuid(),leased_until=clock_timestamp()+interval '120 seconds',updated_at=clock_timestamp()
+  FROM picked p WHERE j.city_id=p.city_id RETURNING j.city_id,j.claim_token)
+ SELECT q.city_id,q.claim_token,c.slug FROM claimed q JOIN public.gm_r67_cities c ON c.id=q.city_id
+Nested Loop  (cost=3.81..4.86 rows=1 width=48) (actual time=0.143..0.148 rows=1 loops=1)
+  Join Filter: (c.id = q.city_id)
+  Buffers: shared hit=8
+  CTE picked
+    ->  Limit  (cost=2.75..2.76 rows=1 width=36) (actual time=0.038..0.041 rows=1 loops=1)
+          Buffers: shared hit=3
+          ->  LockRows  (cost=2.75..2.76 rows=1 width=36) (actual time=0.037..0.039 rows=1 loops=1)
+                Buffers: shared hit=3
+                ->  Sort  (cost=2.75..2.75 rows=1 width=36) (actual time=0.032..0.033 rows=1 loops=1)
+                      Sort Key: j.next_due_at, j.city_id
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=2
+                      ->  Nested Loop  (cost=0.00..2.74 rows=1 width=36) (actual time=0.021..0.022 rows=1 loops=1)
+                            Join Filter: ((j.city_id = c_1.id) AND ((j.published_at IS NULL) OR (j.changed_at > j.published_at) OR ((public.gm_r67_phase(c_1.*) = 'RUNNING'::text) AND (j.published_at < (clock_timestamp() - '00:15:00'::interval))) OR ((j.published_at < c_1.ends_at) AND (c_1.ends_at <= clock_timestamp())) OR (SubPlan 1) OR (SubPlan 3) OR (SubPlan 5)))
+                            Buffers: shared hit=2
+                            ->  Seq Scan on gm_r67_snapshot_jobs j  (cost=0.00..1.02 rows=1 width=46) (actual time=0.003..0.004 rows=1 loops=1)
+                                  Filter: ((next_due_at <= clock_timestamp()) AND ((leased_until IS NULL) OR (leased_until < clock_timestamp())))
+                                  Buffers: shared hit=1
+                            ->  Seq Scan on gm_r67_cities c_1  (cost=0.00..1.02 rows=1 width=283) (actual time=0.015..0.015 rows=1 loops=1)
+                                  Filter: ((status = ANY ('{LIVE,ENDED}'::text[])) AND (ends_at >= (clock_timestamp() - '7 days'::interval)))
+                                  Buffers: shared hit=1
+                            SubPlan 1
+                              ->  Nested Loop  (cost=0.15..72.62 rows=338 width=0) (never executed)
+                                    ->  Seq Scan on gm_r67_members m  (cost=0.00..10.25 rows=150 width=16) (never executed)
+                                          Filter: ((city_id = c_1.id) AND (status = 'active'::text))
+                                    ->  Index Only Scan using gm_r67_deltas_campaign_idx on gm_r67_deltas d  (cost=0.15..0.40 rows=2 width=16) (never executed)
+                                          Index Cond: (campaign_id = m.campaign_id)
+                                          Heap Fetches: 0
+                            SubPlan 3
+                              ->  Seq Scan on gm_r67_counters k  (cost=0.00..7.75 rows=300 width=0) (never executed)
+                                    Filter: (needs_reconcile AND (city_id = c_1.id))
+                            SubPlan 5
+                              ->  Seq Scan on gm_r67_badges b  (cost=0.00..3.88 rows=150 width=0) (never executed)
+                                    Filter: (pending AND (city_id = c_1.id))
+  CTE claimed
+    ->  Update on gm_r67_snapshot_jobs j_1  (cost=0.00..1.05 rows=1 width=78) (actual time=0.139..0.142 rows=1 loops=1)
+          Buffers: shared hit=7
+          ->  Nested Loop  (cost=0.00..1.05 rows=1 width=78) (actual time=0.063..0.066 rows=1 loops=1)
+                Join Filter: (j_1.city_id = p.city_id)
+                Buffers: shared hit=4
+                ->  Seq Scan on gm_r67_snapshot_jobs j_1  (cost=0.00..1.01 rows=1 width=22) (actual time=0.005..0.006 rows=1 loops=1)
+                      Buffers: shared hit=1
+                ->  CTE Scan on picked p  (cost=0.00..0.02 rows=1 width=56) (actual time=0.042..0.044 rows=1 loops=1)
+                      Buffers: shared hit=3
+  ->  CTE Scan on claimed q  (cost=0.00..0.02 rows=1 width=32) (actual time=0.140..0.143 rows=1 loops=1)
+        Buffers: shared hit=7
+  ->  Seq Scan on gm_r67_cities c  (cost=0.00..1.01 rows=1 width=32) (actual time=0.001..0.002 rows=1 loops=1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:66: LOG:  duration: 2.207 ms  plan:
+Query Text: SELECT 'claim' AS what,count(*) FROM public.gm_r67_claim_city_snapshots(10);
+Aggregate  (cost=12.75..12.76 rows=1 width=40) (actual time=2.203..2.203 rows=1 loops=1)
+  Buffers: shared hit=123
+  ->  Function Scan on gm_r67_claim_city_snapshots  (cost=0.25..10.25 rows=1000 width=0) (actual time=2.196..2.197 rows=1 loops=1)
+        Buffers: shared hit=123
+ what  | count 
+-------+-------
+ claim |     1
+(1 row)
+
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.298 ms  plan:
+Query Text: SELECT 1 FROM public.gm_r67_counters k WHERE k.city_id=p_city
+  AND EXISTS(SELECT 1 FROM public.gm_r67_members m WHERE m.campaign_id=k.campaign_id AND m.city_id=p_city AND m.status='active')
+  ORDER BY k.campaign_id FOR UPDATE OF k
+LockRows  (cost=25.62..27.49 rows=150 width=32) (actual time=0.225..0.279 rows=150 loops=1)
+  Buffers: shared hit=162
+  ->  Sort  (cost=25.62..25.99 rows=150 width=32) (actual time=0.222..0.231 rows=150 loops=1)
+        Sort Key: k.campaign_id
+        Sort Method: quicksort  Memory: 33kB
+        Buffers: shared hit=12
+        ->  Hash Semi Join  (cost=12.12..20.20 rows=150 width=32) (actual time=0.128..0.194 rows=150 loops=1)
+              Hash Cond: (k.campaign_id = m.campaign_id)
+              Buffers: shared hit=12
+              ->  Seq Scan on gm_r67_counters k  (cost=0.00..5.81 rows=225 width=22) (actual time=0.024..0.065 rows=150 loops=1)
+                    Filter: (city_id = $1)
+                    Buffers: shared hit=4
+              ->  Hash  (cost=10.25..10.25 rows=150 width=22) (actual time=0.096..0.097 rows=150 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                    Buffers: shared hit=8
+                    ->  Seq Scan on gm_r67_members m  (cost=0.00..10.25 rows=150 width=22) (actual time=0.007..0.069 rows=150 loops=1)
+                          Filter: ((city_id = $1) AND (status = 'active'::text))
+                          Buffers: shared hit=8
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.049 ms  plan:
+Query Text: SELECT k.campaign_id FROM public.gm_r67_counters k WHERE k.city_id=p_city
+   AND (k.needs_reconcile OR k.reconciled_at IS NULL OR k.reconciled_at<clock_timestamp()-interval '30 minutes')
+   AND EXISTS(SELECT 1 FROM public.gm_r67_members m WHERE m.campaign_id=k.campaign_id AND m.city_id=p_city AND m.status='active')
+   ORDER BY k.needs_reconcile DESC,k.reconciled_at NULLS FIRST,k.campaign_id LIMIT 5
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433', $2 = NULL, $3 = NULL, $4 = NULL, $5 = NULL
+Limit  (cost=24.38..24.39 rows=5 width=25) (actual time=0.048..0.048 rows=0 loops=1)
+  Buffers: shared hit=4
+  ->  Sort  (cost=24.38..24.75 rows=150 width=25) (actual time=0.047..0.047 rows=0 loops=1)
+        Sort Key: k.needs_reconcile DESC, k.reconciled_at NULLS FIRST, k.campaign_id
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=4
+        ->  Hash Semi Join  (cost=12.12..21.88 rows=150 width=25) (actual time=0.040..0.040 rows=0 loops=1)
+              Hash Cond: (k.campaign_id = m.campaign_id)
+              Buffers: shared hit=4
+              ->  Seq Scan on gm_r67_counters k  (cost=0.00..7.50 rows=225 width=25) (actual time=0.040..0.040 rows=0 loops=1)
+                    Filter: ((city_id = $1) AND (needs_reconcile OR (reconciled_at IS NULL) OR (reconciled_at < (clock_timestamp() - '00:30:00'::interval))))
+                    Rows Removed by Filter: 150
+                    Buffers: shared hit=4
+              ->  Hash  (cost=10.25..10.25 rows=150 width=16) (never executed)
+                    ->  Seq Scan on gm_r67_members m  (cost=0.00..10.25 rows=150 width=16) (never executed)
+                          Filter: ((city_id = $1) AND (status = 'active'::text))
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.014 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '0d1eced7-2fe3-485b-82ad-a8d42555b749'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.012..0.012 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.011..0.011 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.009 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.008..0.009 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.007..0.007 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.008 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '10a2452e-0e06-4cc6-abc9-2f1eff791f19'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.007..0.007 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.003 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.007 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '18bcee6d-60b8-43c0-b31f-864b1f466686'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.007..0.007 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.002 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '1ba9d362-c20f-4c2f-94a5-e275656d249e'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '21877999-9ec6-4b7c-b027-dad63e17d01d'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '2bf6181d-f8c3-4eb7-a63e-76cfc47472a1'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '2d269009-3aae-434b-b2aa-bf6560a3ced2'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '2e1a090a-d0bd-4091-9fa5-649fc2861d87'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '30502ca7-b449-4616-b34d-729b55c06f8c'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '35ea1f17-95b6-4d74-9aee-b3ef759a56bc'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '4313bd81-b578-41cc-9588-ff45556be8e5'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=4
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=3
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.044 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.044..0.044 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.043..0.043 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '477044dd-7ea9-431a-849b-e697a7465775'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '4c9e9c35-4a44-466b-8d09-e1591b3224f2'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '4d6322a6-9317-4ba4-a428-4bd26946e584'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '4e4d25c2-2515-4d0b-a67a-5c49a7518b35'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '4e9dcde1-d6eb-452e-807f-6bd342228b58'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.015 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.014..0.014 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.013..0.013 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '562ba749-7962-470b-808e-b0e90746f244'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '65568c6f-60aa-4ba8-9f64-0f4dae32ac79'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.002 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '66a19b14-7aa3-4afb-94a2-0ca8387aeaf6'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.003..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '69e6cdf2-29a7-439e-b6de-a557d97b5c60'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=4
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=3
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '78574dee-7ca8-4544-8526-a6496af8e3a8'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.007 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '86fbffcb-e66e-42ad-8ee3-22332d49cfa8'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '892d8f31-3dbe-401a-af54-dc944aa6ee8a'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '8f12b1f3-65ab-4d7a-858d-713c4debddad'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '94666ff1-a731-450c-bcef-9c1550659f6f'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.008 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.007..0.007 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.005..0.006 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.009 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '96b0fe97-874e-4494-8160-d03b97481c9a'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.008..0.008 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.008..0.008 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.003 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '97b4093b-861f-460b-9999-c44a06a4c29c'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '9851c82d-7117-4df1-a395-3687bca8ce22'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '9f774bb1-3f58-4efa-be68-bd20dc73e882'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+  Buffers: shared hit=4
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=3
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'a3729452-8733-492e-96b9-5c8ed747076f'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'a3bb86fd-d391-4e10-a6ec-460c7af9a4b7'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.002 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'a720c9c6-bbdc-4549-a807-9d16effeed1c'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.002..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.002 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'a76af803-e475-455f-9bbf-97d7c9cbbcaf'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'a8566ade-3501-41f1-8b2e-6512d7c89462'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'af3230a3-07ea-435e-b8bb-57df21ba5801'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.002..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'b2a901c8-297d-45d4-939a-4d843579aeaf'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'b5c699f8-c8b6-4423-bde0-e2fd99cdb071'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'b6b1efb0-0d92-4f90-a98a-19decd388ca7'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'bf8f3071-9d5d-48fa-aa44-0ed481751268'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'cf84d5b4-3efa-4206-837b-03d46612bbb9'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.005 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'd104b635-cee3-46c1-8804-898ee485a018'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'd10cb6bf-5870-4ba6-9caf-440adeb4ac6e'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.002 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'dcecfa45-a144-40f6-81d0-69f211054d61'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.002..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'e034479e-e064-4fde-b1fd-ccd50b15efcb'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.002 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'e2ce5761-ab70-4f0c-b00a-74f96702425b'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'e61f3a7c-8284-46c7-87da-a25bcb40623f'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.003 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.004 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'e7a9f30e-3df6-4ddc-985c-5b734b5035c0'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.002 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f479fa93-49e5-4ac7-a0e8-6a3c7a139bbd'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.003 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.012 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f876ecc8-fb73-4e77-983d-29e971de999d'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.009..0.010 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.009..0.009 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.007 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.005..0.006 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.009 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'fa330b7e-0bc5-460a-9f4a-65d2e965a443'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.007..0.008 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 0.006 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.004..0.005 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 7.502 ms  plan:
+Query Text: WITH d AS (DELETE FROM public.gm_r67_deltas d USING public.gm_r67_members m
+   WHERE m.city_id=p_city AND m.status='active' AND d.campaign_id=m.campaign_id
+   RETURNING d.campaign_id,d.d_participants,d.d_points,d.d_approved,d.d_impact),
+  s AS (SELECT campaign_id,sum(d_participants)::int dp,sum(d_points)::bigint dpt,sum(d_approved)::int da,sum(d_impact) di FROM d GROUP BY campaign_id)
+ UPDATE public.gm_r67_counters k SET participants=k.participants+s.dp,points=k.points+s.dpt,approved=k.approved+s.da,impact=k.impact+s.di,updated_at=clock_timestamp()
+ FROM s WHERE k.campaign_id=s.campaign_id
+Update on gm_r67_counters k  (cost=8.26..14.12 rows=0 width=0) (actual time=2.425..2.429 rows=0 loops=1)
+  Buffers: shared hit=2410 dirtied=1 written=1
+  CTE d
+    ->  Delete on gm_r67_deltas d_1  (cost=0.14..8.18 rows=1 width=12) (actual time=0.031..1.464 rows=500 loops=1)
+          Buffers: shared hit=2006
+          ->  Nested Loop  (cost=0.14..8.18 rows=1 width=12) (actual time=0.022..0.821 rows=500 loops=1)
+                Buffers: shared hit=1006
+                ->  Seq Scan on gm_r67_deltas d_1  (cost=0.00..0.00 rows=1 width=22) (actual time=0.007..0.077 rows=500 loops=1)
+                      Buffers: shared hit=6
+                ->  Index Scan using gm_r67_members_campaign_open on gm_r67_members m  (cost=0.14..8.17 rows=1 width=22) (actual time=0.001..0.001 rows=1 loops=500)
+                      Index Cond: (campaign_id = d_1.campaign_id)
+                      Filter: ((city_id = $1) AND (status = 'active'::text))
+                      Buffers: shared hit=1000
+  ->  Hash Join  (cost=0.08..5.94 rows=1 width=150) (actual time=1.964..2.034 rows=50 loops=1)
+        Hash Cond: (k.campaign_id = s.campaign_id)
+        Buffers: shared hit=2010
+        ->  Seq Scan on gm_r67_counters k  (cost=0.00..5.25 rows=225 width=41) (actual time=0.007..0.037 rows=150 loops=1)
+              Buffers: shared hit=4
+        ->  Hash  (cost=0.07..0.07 rows=1 width=152) (actual time=1.945..1.947 rows=50 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 15kB
+              Buffers: shared hit=2006
+              ->  Subquery Scan on s  (cost=0.03..0.07 rows=1 width=152) (actual time=1.849..1.887 rows=50 loops=1)
+                    Buffers: shared hit=2006
+                    ->  HashAggregate  (cost=0.03..0.06 rows=1 width=64) (actual time=1.842..1.866 rows=50 loops=1)
+                          Group Key: d.campaign_id
+                          Batches: 1  Memory Usage: 48kB
+                          Buffers: shared hit=2006
+                          ->  CTE Scan on d  (cost=0.00..0.02 rows=1 width=64) (actual time=0.034..1.652 rows=500 loops=1)
+                                Buffers: shared hit=2006
+psql:tools/r67/explain_city_150.sql:68: LOG:  duration: 8.589 ms  plan:
+Query Text: SELECT 'fold' AS what,public.gm_r67_fold(current_setting('r67.city')::uuid);
+Result  (cost=0.00..0.27 rows=1 width=36) (actual time=8.582..8.583 rows=1 loops=1)
+  Buffers: shared hit=3032 dirtied=1 written=1
+ what | gm_r67_fold 
+------+-------------
+ fold |           0
+(1 row)
+
+psql:tools/r67/explain_city_150.sql:71: LOG:  duration: 5.235 ms  plan:
+Query Text: EXPLAIN (ANALYZE,BUFFERS,COSTS OFF) SELECT public.gm_r67_board(current_setting('r67.city')::uuid);
+Result  (cost=0.00..0.27 rows=1 width=32) (actual time=5.234..5.234 rows=1 loops=1)
+  Buffers: shared hit=194
+                    QUERY PLAN                    
+--------------------------------------------------
+ Result (actual time=5.234..5.234 rows=1 loops=1)
+   Buffers: shared hit=194
+ Planning Time: 0.020 ms
+ Execution Time: 5.315 ms
+(4 rows)
+
+psql:tools/r67/explain_city_150.sql:74: LOG:  duration: 0.009 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '66a19b14-7aa3-4afb-94a2-0ca8387aeaf6'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.007..0.008 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:74: LOG:  duration: 0.007 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.005..0.005 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:74: LOG:  duration: 0.436 ms  plan:
+Query Text: UPDATE public.gm_r67_counters SET needs_reconcile=true WHERE campaign_id=(SELECT c FROM u67 WHERE k=3);
+Update on gm_r67_counters  (cost=5.40..13.42 rows=0 width=0) (actual time=0.074..0.075 rows=0 loops=1)
+  Buffers: shared hit=13, local hit=3
+  InitPlan 1 (returns $0)
+    ->  Seq Scan on u67  (cost=0.00..5.25 rows=1 width=16) (actual time=0.009..0.022 rows=1 loops=1)
+          Filter: (k = 3)
+          Rows Removed by Filter: 179
+          Buffers: local hit=3
+  ->  Index Scan using gm_r67_counters_pkey on gm_r67_counters  (cost=0.15..8.17 rows=1 width=7) (actual time=0.038..0.039 rows=1 loops=1)
+        Index Cond: (campaign_id = $0)
+        Buffers: shared hit=4, local hit=3
+UPDATE 1
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.273 ms  plan:
+Query Text: SELECT 1 FROM public.gm_r67_counters k WHERE k.city_id=p_city
+  AND EXISTS(SELECT 1 FROM public.gm_r67_members m WHERE m.campaign_id=k.campaign_id AND m.city_id=p_city AND m.status='active')
+  ORDER BY k.campaign_id FOR UPDATE OF k
+LockRows  (cost=25.62..27.49 rows=150 width=32) (actual time=0.184..0.253 rows=150 loops=1)
+  Buffers: shared hit=163
+  ->  Sort  (cost=25.62..25.99 rows=150 width=32) (actual time=0.182..0.192 rows=150 loops=1)
+        Sort Key: k.campaign_id
+        Sort Method: quicksort  Memory: 33kB
+        Buffers: shared hit=13
+        ->  Hash Semi Join  (cost=12.12..20.20 rows=150 width=32) (actual time=0.092..0.145 rows=150 loops=1)
+              Hash Cond: (k.campaign_id = m.campaign_id)
+              Buffers: shared hit=13
+              ->  Seq Scan on gm_r67_counters k  (cost=0.00..5.81 rows=225 width=22) (actual time=0.014..0.040 rows=150 loops=1)
+                    Filter: (city_id = $1)
+                    Buffers: shared hit=5
+              ->  Hash  (cost=10.25..10.25 rows=150 width=22) (actual time=0.072..0.072 rows=150 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                    Buffers: shared hit=8
+                    ->  Seq Scan on gm_r67_members m  (cost=0.00..10.25 rows=150 width=22) (actual time=0.006..0.051 rows=150 loops=1)
+                          Filter: ((city_id = $1) AND (status = 'active'::text))
+                          Buffers: shared hit=8
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.011 ms  plan:
+Query Text: SELECT *        FROM public.gm_r67_members WHERE campaign_id=p_campaign AND status='active'
+Index Scan using gm_r67_members_campaign_open on gm_r67_members  (cost=0.14..8.16 rows=1 width=192) (actual time=0.009..0.009 rows=1 loops=1)
+  Index Cond: (campaign_id = $1)
+  Filter: (status = 'active'::text)
+  Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT *        FROM public.gm_r67_cities WHERE id=m.city_id
+Seq Scan on gm_r67_cities  (cost=0.00..1.01 rows=1 width=229) (actual time=0.003..0.003 rows=1 loops=1)
+  Filter: (id = $5)
+  Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.008 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."campaigns" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = '66a19b14-7aa3-4afb-94a2-0ca8387aeaf6'
+LockRows  (cost=0.14..8.17 rows=1 width=10) (actual time=0.007..0.007 rows=1 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using campaigns_pkey on campaigns x  (cost=0.14..8.16 rows=1 width=10) (actual time=0.006..0.006 rows=1 loops=1)
+        Index Cond: (id = $1)
+        Buffers: shared hit=2
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.005 ms  plan:
+Query Text: SELECT 1 FROM ONLY "public"."gm_r67_cities" x WHERE "id" OPERATOR(pg_catalog.=) $1 FOR KEY SHARE OF x
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433'
+LockRows  (cost=0.00..1.02 rows=1 width=10) (actual time=0.004..0.004 rows=1 loops=1)
+  Buffers: shared hit=2
+  ->  Seq Scan on gm_r67_cities x  (cost=0.00..1.01 rows=1 width=10) (actual time=0.002..0.003 rows=1 loops=1)
+        Filter: (id = $1)
+        Buffers: shared hit=1
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.692 ms  plan:
+Query Text: WITH del AS (DELETE FROM public.gm_r67_deltas d WHERE d.campaign_id=p_campaign RETURNING 1),
+  runs AS (SELECT r.id FROM public.campaign_runs r WHERE r.campaign_id=p_campaign),
+  live AS (SELECT p.id FROM public.participant_profiles p WHERE p.campaign_id=p_campaign AND p.archived_at IS NULL),
+  pts AS (SELECT coalesce(sum(x.v),0)::bigint v FROM (
+    SELECT sl.amount v FROM runs JOIN public.score_ledger sl ON sl.run_id=runs.id AND sl.created_at>=c.starts_at AND sl.created_at<c.ends_at JOIN live ON live.id=sl.profile_id
+    UNION ALL
+    SELECT a.delta FROM runs JOIN public.gm_score_adjustments a ON a.run_id=runs.id AND a.created_at>=c.starts_at AND a.created_at<c.ends_at JOIN live ON live.id=a.profile_id) x),
+  appr AS (SELECT count(*)::int v FROM runs JOIN public.submissions s ON s.run_id=runs.id AND s.status='APPROVED' AND s.decided_at>=c.starts_at AND s.decided_at<c.ends_at JOIN live ON live.id=s.profile_id),
+  imp AS (SELECT coalesce(sum(il.amount),0) v FROM runs JOIN public.impact_ledger il ON il.run_id=runs.id AND il.unit=c.impact_unit AND il.created_at>=c.starts_at AND il.created_at<c.ends_at JOIN live ON live.id=il.profile_id),
+  part AS (SELECT count(*)::int v FROM public.participations pa JOIN live ON live.id=pa.profile_id WHERE pa.run_id=m.run_id)
+ UPDATE public.gm_r67_counters k SET participants=(SELECT v FROM part),points=(SELECT v FROM pts),approved=(SELECT v FROM appr),
+  impact=CASE WHEN c.impact_unit IS NULL THEN 0 ELSE (SELECT v FROM imp) END,
+  needs_reconcile=false,reconciled_at=clock_timestamp(),updated_at=clock_timestamp()
+ WHERE k.campaign_id=p_campaign
+Update on gm_r67_counters k  (cost=509.95..513.83 rows=0 width=0) (actual time=0.328..0.336 rows=0 loops=1)
+  Buffers: shared hit=32
+  CTE del
+    ->  Delete on gm_r67_deltas d  (cost=0.00..0.00 rows=1 width=6) (actual time=0.023..0.023 rows=0 loops=1)
+          Buffers: shared hit=6
+          ->  Seq Scan on gm_r67_deltas d  (cost=0.00..0.00 rows=1 width=6) (actual time=0.022..0.022 rows=0 loops=1)
+                Filter: (campaign_id = $1)
+                Buffers: shared hit=6
+  CTE runs
+    ->  Index Scan using idx_runs_campaign on campaign_runs r  (cost=0.14..8.16 rows=1 width=16) (actual time=0.009..0.009 rows=1 loops=1)
+          Index Cond: (campaign_id = $1)
+          Buffers: shared hit=2
+  CTE live
+    ->  Bitmap Heap Scan on participant_profiles p  (cost=5.06..190.96 rows=100 width=16) (actual time=0.023..0.039 rows=100 loops=1)
+          Recheck Cond: (campaign_id = $1)
+          Filter: (archived_at IS NULL)
+          Heap Blocks: exact=2
+          Buffers: shared hit=4
+          ->  Bitmap Index Scan on idx_profiles_campaign  (cost=0.00..5.04 rows=100 width=0) (actual time=0.013..0.013 rows=100 loops=1)
+                Index Cond: (campaign_id = $1)
+                Buffers: shared hit=2
+  InitPlan 4 (returns $4)
+    ->  Aggregate  (cost=171.49..171.51 rows=1 width=4) (actual time=0.137..0.139 rows=1 loops=1)
+          Buffers: shared hit=8
+          ->  Hash Join  (cost=8.31..171.49 rows=1 width=0) (actual time=0.103..0.130 rows=100 loops=1)
+                Hash Cond: (pa.profile_id = live.id)
+                Buffers: shared hit=8
+                ->  Bitmap Heap Scan on participations pa  (cost=5.06..167.86 rows=100 width=16) (actual time=0.016..0.024 rows=100 loops=1)
+                      Recheck Cond: (run_id = $9)
+                      Heap Blocks: exact=2
+                      Buffers: shared hit=4
+                      ->  Bitmap Index Scan on gm_participations_recent_idx  (cost=0.00..5.04 rows=100 width=0) (actual time=0.010..0.010 rows=100 loops=1)
+                            Index Cond: (run_id = $9)
+                            Buffers: shared hit=2
+                ->  Hash  (cost=2.00..2.00 rows=100 width=16) (actual time=0.070..0.070 rows=100 loops=1)
+                      Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                      Buffers: shared hit=4
+                      ->  CTE Scan on live  (cost=0.00..2.00 rows=100 width=16) (actual time=0.024..0.060 rows=100 loops=1)
+                            Buffers: shared hit=4
+  InitPlan 5 (returns $6)
+    ->  Aggregate  (cost=13.18..13.19 rows=1 width=8) (actual time=0.078..0.080 rows=1 loops=1)
+          Buffers: shared hit=7
+          ->  Append  (cost=8.34..13.17 rows=2 width=8) (actual time=0.056..0.075 rows=25 loops=1)
+                Buffers: shared hit=7
+                ->  Hash Join  (cost=8.34..10.73 rows=1 width=8) (actual time=0.055..0.061 rows=25 loops=1)
+                      Hash Cond: (live_1.id = sl.profile_id)
+                      Buffers: shared hit=7
+                      ->  CTE Scan on live live_1  (cost=0.00..2.00 rows=100 width=16) (actual time=0.000..0.007 rows=100 loops=1)
+                      ->  Hash  (cost=8.33..8.33 rows=1 width=24) (actual time=0.038..0.039 rows=25 loops=1)
+                            Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                            Buffers: shared hit=7
+                            ->  Nested Loop  (cost=0.28..8.33 rows=1 width=24) (actual time=0.022..0.034 rows=25 loops=1)
+                                  Buffers: shared hit=7
+                                  ->  CTE Scan on runs  (cost=0.00..0.02 rows=1 width=16) (actual time=0.009..0.010 rows=1 loops=1)
+                                        Buffers: shared hit=2
+                                  ->  Index Scan using gm_score_recent_idx on score_ledger sl  (cost=0.28..8.30 rows=1 width=40) (actual time=0.010..0.017 rows=25 loops=1)
+                                        Index Cond: ((run_id = runs.id) AND (created_at >= $6) AND (created_at < $7))
+                                        Buffers: shared hit=5
+                ->  Nested Loop  (cost=0.01..2.43 rows=1 width=8) (actual time=0.009..0.010 rows=0 loops=1)
+                      Join Filter: (a.run_id = runs_1.id)
+                      ->  Hash Join  (cost=0.01..2.40 rows=1 width=24) (actual time=0.008..0.009 rows=0 loops=1)
+                            Hash Cond: (live_2.id = a.profile_id)
+                            ->  CTE Scan on live live_2  (cost=0.00..2.00 rows=100 width=16) (never executed)
+                            ->  Hash  (cost=0.00..0.00 rows=1 width=40) (actual time=0.005..0.005 rows=0 loops=1)
+                                  Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                                  ->  Seq Scan on gm_score_adjustments a  (cost=0.00..0.00 rows=1 width=40) (actual time=0.005..0.005 rows=0 loops=1)
+                                        Filter: ((created_at >= $6) AND (created_at < $7))
+                      ->  CTE Scan on runs runs_1  (cost=0.00..0.02 rows=1 width=16) (never executed)
+  InitPlan 6 (returns $8)
+    ->  Aggregate  (cost=74.23..74.24 rows=1 width=4) (actual time=0.069..0.070 rows=1 loops=1)
+          Buffers: shared hit=9
+          ->  Hash Join  (cost=71.84..74.23 rows=1 width=0) (actual time=0.061..0.067 rows=25 loops=1)
+                Hash Cond: (live_3.id = s.profile_id)
+                Buffers: shared hit=9
+                ->  CTE Scan on live live_3  (cost=0.00..2.00 rows=100 width=16) (actual time=0.000..0.007 rows=100 loops=1)
+                ->  Hash  (cost=71.83..71.83 rows=1 width=16) (actual time=0.045..0.046 rows=25 loops=1)
+                      Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                      Buffers: shared hit=9
+                      ->  Nested Loop  (cost=4.43..71.83 rows=1 width=16) (actual time=0.019..0.042 rows=25 loops=1)
+                            Buffers: shared hit=9
+                            ->  CTE Scan on runs runs_2  (cost=0.00..0.02 rows=1 width=16) (actual time=0.000..0.000 rows=1 loops=1)
+                            ->  Bitmap Heap Scan on submissions s  (cost=4.43..71.80 rows=1 width=32) (actual time=0.018..0.037 rows=25 loops=1)
+                                  Recheck Cond: (runs_2.id = run_id)
+                                  Filter: ((decided_at >= $6) AND (decided_at < $7) AND (status = 'APPROVED'::text))
+                                  Heap Blocks: exact=6
+                                  Buffers: shared hit=9
+                                  ->  Bitmap Index Scan on gm_r58_submissions_run_stats_idx  (cost=0.00..4.43 rows=20 width=0) (actual time=0.012..0.012 rows=50 loops=1)
+                                        Index Cond: (run_id = runs_2.id)
+                                        Buffers: shared hit=3
+  InitPlan 7 (returns $10)
+    ->  Aggregate  (cost=51.88..51.89 rows=1 width=32) (never executed)
+          ->  Hash Join  (cost=49.49..51.87 rows=1 width=5) (never executed)
+                Hash Cond: (live_4.id = il.profile_id)
+                ->  CTE Scan on live live_4  (cost=0.00..2.00 rows=100 width=16) (never executed)
+                ->  Hash  (cost=49.48..49.48 rows=1 width=21) (never executed)
+                      ->  Nested Loop  (cost=4.43..49.48 rows=1 width=21) (never executed)
+                            ->  CTE Scan on runs runs_3  (cost=0.00..0.02 rows=1 width=16) (never executed)
+                            ->  Bitmap Heap Scan on impact_ledger il  (cost=4.43..49.45 rows=1 width=37) (never executed)
+                                  Recheck Cond: (run_id = runs_3.id)
+                                  Filter: ((created_at >= $6) AND (created_at < $7) AND (unit = $8))
+                                  ->  Bitmap Index Scan on gm_impact_ledger_run_profile_idx  (cost=0.00..4.43 rows=20 width=0) (never executed)
+                                        Index Cond: (run_id = runs_3.id)
+  ->  Seq Scan on gm_r67_counters k  (cost=0.00..3.88 rows=1 width=71) (actual time=0.306..0.307 rows=1 loops=1)
+        Filter: (campaign_id = $1)
+        Rows Removed by Filter: 149
+        Buffers: shared hit=29
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 1.487 ms  plan:
+Query Text: SELECT public.gm_r67_reconcile(x)
+Result  (cost=0.00..0.26 rows=1 width=4) (actual time=1.483..1.485 rows=1 loops=1)
+  Buffers: shared hit=69
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.099 ms  plan:
+Query Text: SELECT k.campaign_id FROM public.gm_r67_counters k WHERE k.city_id=p_city
+   AND (k.needs_reconcile OR k.reconciled_at IS NULL OR k.reconciled_at<clock_timestamp()-interval '30 minutes')
+   AND EXISTS(SELECT 1 FROM public.gm_r67_members m WHERE m.campaign_id=k.campaign_id AND m.city_id=p_city AND m.status='active')
+   ORDER BY k.needs_reconcile DESC,k.reconciled_at NULLS FIRST,k.campaign_id LIMIT 5
+Query Parameters: $1 = 'f7a78f37-1adc-4919-b1a7-ba0016466433', $2 = NULL, $3 = NULL, $4 = NULL, $5 = NULL
+Limit  (cost=24.38..24.39 rows=5 width=25) (actual time=0.095..0.097 rows=1 loops=1)
+  Buffers: shared hit=13
+  ->  Sort  (cost=24.38..24.75 rows=150 width=25) (actual time=0.095..0.096 rows=1 loops=1)
+        Sort Key: k.needs_reconcile DESC, k.reconciled_at NULLS FIRST, k.campaign_id
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=13
+        ->  Hash Semi Join  (cost=12.12..21.88 rows=150 width=25) (actual time=0.088..0.089 rows=1 loops=1)
+              Hash Cond: (k.campaign_id = m.campaign_id)
+              Buffers: shared hit=13
+              ->  Seq Scan on gm_r67_counters k  (cost=0.00..7.50 rows=225 width=25) (actual time=0.030..0.031 rows=1 loops=1)
+                    Filter: ((city_id = $1) AND (needs_reconcile OR (reconciled_at IS NULL) OR (reconciled_at < (clock_timestamp() - '00:30:00'::interval))))
+                    Rows Removed by Filter: 149
+                    Buffers: shared hit=5
+              ->  Hash  (cost=10.25..10.25 rows=150 width=16) (actual time=0.054..0.054 rows=150 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 16kB
+                    Buffers: shared hit=8
+                    ->  Seq Scan on gm_r67_members m  (cost=0.00..10.25 rows=150 width=16) (actual time=0.003..0.035 rows=150 loops=1)
+                          Filter: ((city_id = $1) AND (status = 'active'::text))
+                          Buffers: shared hit=8
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 0.042 ms  plan:
+Query Text: WITH d AS (DELETE FROM public.gm_r67_deltas d USING public.gm_r67_members m
+   WHERE m.city_id=p_city AND m.status='active' AND d.campaign_id=m.campaign_id
+   RETURNING d.campaign_id,d.d_participants,d.d_points,d.d_approved,d.d_impact),
+  s AS (SELECT campaign_id,sum(d_participants)::int dp,sum(d_points)::bigint dpt,sum(d_approved)::int da,sum(d_impact) di FROM d GROUP BY campaign_id)
+ UPDATE public.gm_r67_counters k SET participants=k.participants+s.dp,points=k.points+s.dpt,approved=k.approved+s.da,impact=k.impact+s.di,updated_at=clock_timestamp()
+ FROM s WHERE k.campaign_id=s.campaign_id
+Update on gm_r67_counters k  (cost=8.26..14.12 rows=0 width=0) (actual time=0.039..0.041 rows=0 loops=1)
+  Buffers: shared hit=8
+  CTE d
+    ->  Delete on gm_r67_deltas d_1  (cost=0.14..8.18 rows=1 width=12) (actual time=0.023..0.023 rows=0 loops=1)
+          Buffers: shared hit=6
+          ->  Nested Loop  (cost=0.14..8.18 rows=1 width=12) (actual time=0.022..0.022 rows=0 loops=1)
+                Buffers: shared hit=6
+                ->  Seq Scan on gm_r67_deltas d_1  (cost=0.00..0.00 rows=1 width=22) (actual time=0.022..0.022 rows=0 loops=1)
+                      Buffers: shared hit=6
+                ->  Index Scan using gm_r67_members_campaign_open on gm_r67_members m  (cost=0.14..8.17 rows=1 width=22) (never executed)
+                      Index Cond: (campaign_id = d_1.campaign_id)
+                      Filter: ((city_id = $1) AND (status = 'active'::text))
+  ->  Hash Join  (cost=0.08..5.94 rows=1 width=150) (actual time=0.039..0.039 rows=0 loops=1)
+        Hash Cond: (k.campaign_id = s.campaign_id)
+        Buffers: shared hit=8
+        ->  Seq Scan on gm_r67_counters k  (cost=0.00..5.25 rows=225 width=41) (actual time=0.010..0.010 rows=1 loops=1)
+              Buffers: shared hit=2
+        ->  Hash  (cost=0.07..0.07 rows=1 width=152) (actual time=0.026..0.026 rows=0 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 8kB
+              Buffers: shared hit=6
+              ->  Subquery Scan on s  (cost=0.03..0.07 rows=1 width=152) (actual time=0.026..0.026 rows=0 loops=1)
+                    Buffers: shared hit=6
+                    ->  HashAggregate  (cost=0.03..0.06 rows=1 width=64) (actual time=0.025..0.025 rows=0 loops=1)
+                          Group Key: d.campaign_id
+                          Batches: 1  Memory Usage: 24kB
+                          Buffers: shared hit=6
+                          ->  CTE Scan on d  (cost=0.00..0.02 rows=1 width=64) (actual time=0.023..0.023 rows=0 loops=1)
+                                Buffers: shared hit=6
+psql:tools/r67/explain_city_150.sql:75: LOG:  duration: 2.367 ms  plan:
+Query Text: SELECT 'fold with one recount' AS what,public.gm_r67_fold(current_setting('r67.city')::uuid);
+Result  (cost=0.00..0.27 rows=1 width=36) (actual time=2.363..2.363 rows=1 loops=1)
+  Buffers: shared hit=253
+         what          | gm_r67_fold 
+-----------------------+-------------
+ fold with one recount |           1
+(1 row)
+
+       what        | exact | units 
+-------------------+-------+-------
+ after steady fold |   150 |   150
+(1 row)
+
+     what      | octet_length 
+---------------+--------------
+ payload bytes |        35547
+(1 row)
+
+ROLLBACK

@@ -14,6 +14,8 @@ import {createAbuseGuard,campaignApiRoute} from '../_shared/abuse-guard.mjs';
 import {publicMissions} from '../_shared/public-missions.mjs';
 // ---- ws-schools (R63): teacher marking, bonus, roster import, class-code claim (school-*, participant-school-*) ----
 import {adminSchoolRoute,participantSchoolRoute} from '../_shared/schools.mjs';
+// ---- ws-city (R67): city campaigns (city-admin, city-unit) ----
+import {handleCityAction} from '../_shared/city.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -546,6 +548,9 @@ Deno.serve(async req=>{
     if(abuseGuard&&b.action==='ops-transfer'&&(b.op==='accept'||b.op==='decline')){const limited=await abuseGuard.check(req,'transfer','user:'+user.id);if(limited)return tooMany(limited,origin);}
     const opsResponse=typeof handleOpsAction==='function'?await handleOpsAction(b,{userId:user.id,token:(req.headers.get('authorization')||'').replace(/^Bearer /i,''),rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
     if(opsResponse)return opsResponse;
+    // ws-city (R67): city organiser and unit-owner routes. The SQL enforces every scope (city owner / campaign owner).
+    const cityResponse=typeof handleCityAction==='function'?await handleCityAction(b,{userId:user.id,rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
+    if(cityResponse)return cityResponse;
     // ws-mcp (R66): the manager's inbox of drafts prepared by Claude (mcp-drafts, mcp-draft-decide). The SQL enforces every scope.
     const mcpDrafts=typeof handleMcpDraftsAction==='function'?await handleMcpDraftsAction(b,{userId:user.id,rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
     if(mcpDrafts)return mcpDrafts;
