@@ -113,4 +113,31 @@
 .sd-card__t { display: grid; min-width: 0; padding-inline: 2px; }
 .sd-card__t b { font-size: 14.5px; font-weight: var(--fw-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-card__t small { font-size: 12.5px; color: var(--muted); }
-.sd-card > .ui-icon-btn { position: absolute; top: 6px; inset-inline-start: 6px; background: #fff; box-shadow: var(--sh-1); }
+.sd-card > .ui-icon-btn, .sd-card__acts .ui-icon-btn { background: #fff; box-shadow: var(--sh-1); }
+.sd-card > .ui-icon-btn { position: absolute; top: 6px; inset-inline-start: 6px; }
+.sd-card__acts { position: absolute; top: 6px; inset-inline-start: 6px; display: flex; gap: 6px; }
+
+/* ---------- version history (bottom sheet on a phone, side panel on a desktop) ---------- */
+.sd-hist { position: fixed; inset: 0; z-index: 220; display: flex; align-items: flex-end; background: rgba(36,44,58,.5); }
+.sd-hist__box { display: grid; grid-template-rows: auto 1fr auto; width: 100%; max-height: 88dvh; background: #fff; border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--sh-3); overflow: hidden; }
+.sd-hist__top { display: flex; align-items: flex-start; gap: 10px; padding: 16px 16px 8px; }
+.sd-hist__top h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 19px; font-weight: var(--fw-head); }
+.sd-hist__top h2 svg { width: 20px; height: 20px; flex: none; }
+.sd-hist__top p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
+.sd-hist__body { display: grid; gap: 12px; align-content: start; min-height: 0; overflow: auto; padding: 8px 16px 12px; }
+.sd-hist__list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.sd-hist__list button { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: #fff; font: inherit; color: var(--ink); text-align: start; cursor: pointer; }
+.sd-hist__list button b { grid-row: span 2; align-self: center; font-size: 14px; font-weight: var(--fw-ui); }
+.sd-hist__list button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.sd-hist__list button small { font-size: 12.5px; color: var(--muted); }
+.sd-hist__list button[aria-checked="true"] { border-color: var(--spark); box-shadow: 0 0 0 1px var(--spark); }
+.sd-hist__list button:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
+.sd-hist__pic { display: grid; place-items: center; padding: 10px; border-radius: 14px; background: var(--paper); }
+.sd-hist__pic .sd-thumb { width: 100%; max-width: 300px; height: auto; border-radius: 8px; box-shadow: 0 2px 10px rgba(20,27,43,.14); }
+.sd-hist__foot { display: grid; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); }
+.sd-hist__note { margin: 0; font-size: 13.5px; color: var(--muted); }
+@media (min-width: 960px) {
+  .sd-hist { align-items: stretch; justify-content: flex-end; }
+  .sd-hist__box { width: 400px; max-height: none; height: 100dvh; border-radius: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { .sd-hist__box { animation: cv-in .2s both; } }

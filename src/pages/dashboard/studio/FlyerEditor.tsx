@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
-  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, Image as ImageIcon, ImagePlus, Grid3x3, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
+  AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowDown, ArrowRight, ArrowUp, BringToFront, Check, Circle, ClipboardPaste, Copy, Droplet, Eye, EyeOff, FileText, History, Image as ImageIcon, ImagePlus, Grid3x3, Keyboard, Layers, LayoutTemplate, Lock, Maximize,
   LockOpen, Minus, Paintbrush, Palette, PenLine, Pencil, Pin, Plus, QrCode, Redo2, RefreshCw, RotateCcw, RotateCw, Scaling, SendToBack, Shapes, Share2, Sparkles, Square, SquareDashedMousePointer, Trash2, Type,
   Undo2, Unlock, WandSparkles, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
@@ -39,6 +39,8 @@ import { qrDataUrl } from './qr'
 import { READY, applyReady, readyFor, type Ready } from './ready'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
+import { HistorySheet } from './HistorySheet'
+import { historyFor } from './history'
 import { fontNote, loadStudioFont } from './fonts'
 import { FLYER_FONT, isCode, loadFlyerFont, studioError, timeHe } from './util'
 
@@ -588,6 +590,27 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     } catch (e) { toast(studioError(e), 'err') } finally { setSaving(false) }
   }
   const save = () => doSave(false)
+
+  /* ---------- earlier versions (server history; a restore is saved as a new version) ---------- */
+  const histApi = historyFor(c)
+  const [histOpen, setHistOpen] = useState(false)
+  const [histOff, setHistOff] = useState(false)
+  const showVersion = (m: StudioDocMeta, document: StudioDoc) => {
+    const d = asPro(document)
+    lastKey.current = null
+    setPast([]); setFuture([]); setSel(null); setGroup([])
+    docRef.current = d
+    setDoc(d)
+    setMeta({ id: m.id, version: m.version, name: m.name })
+    setSaved(JSON.stringify([m.name, d]))
+    onSaved(m)
+  }
+  // Saved somewhere else in between: take the server's design, unless that would drop edits made here.
+  const reloadSaved = async () => {
+    setHistOpen(false)
+    if (dirty) { toast('העיצוב נשמר בינתיים ממקום אחר. כדי לא לאבד את השינויים כאן הוא לא נטען מחדש. אפשר לצאת ולפתוח אותו שוב.', 'info'); return }
+    try { const r = await api.studio.get(c.id, meta.id); showVersion(r, r.document) } catch (e) { toast(studioError(e), 'err') }
+  }
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || (e.target as HTMLElement)?.matches?.('input, textarea')) return
@@ -806,6 +829,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <Btn variant="dark" busy={saving} onClick={save}><Check /> שמירה</Btn>
             {meta.version > 0 && <Btn variant="danger" onClick={() => setDelOpen(true)}><Trash2 /> מחיקת העיצוב</Btn>}
           </div>
+          {histApi && !histOff && meta.version > 1 && <Btn variant="ghost" onClick={() => setHistOpen(true)}><History /> גרסאות קודמות</Btn>}
           {wide && <Btn size="sm" variant="ghost" onClick={() => setKeysOpen(true)}><Keyboard /> קיצורי מקלדת</Btn>}
         </div>
       )}
@@ -946,6 +970,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       <Modal open={keysOpen} onClose={() => setKeysOpen(false)} title="קיצורי מקלדת" width={520} foot={<Btn variant="dark" onClick={() => setKeysOpen(false)}>סגירה</Btn>}>
         <dl className="cv-keys">{KEYS.map(([k, t]) => <div key={t}><dt dir="ltr">{k}</dt><dd>{t}</dd></div>)}</dl>
       </Modal>
+      {histOpen && histApi && (
+        <HistorySheet cid={c.id} h={histApi} target={meta} fonts={fonts} demo={c.demo === true} dirty={dirty}
+          onRestored={(m, d) => { showVersion(m, d); setHistOpen(false) }}
+          onConflict={reloadSaved}
+          onUnavailable={() => setHistOff(true)}
+          onClose={() => setHistOpen(false)} />
+      )}
       {exportOpen && <ExportSheet doc={doc} name={meta.name} fonts={fonts} onClose={() => setExportOpen(false)} />}
     </div>
   )
