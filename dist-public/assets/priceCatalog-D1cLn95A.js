@@ -1,1 +1,0 @@
-var e={regular:24900,extended:34900,upgrade:1e4},t=t=>e[t]/100;export{t as n,e as t};
