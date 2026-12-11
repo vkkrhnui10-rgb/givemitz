@@ -1,0 +1,76 @@
+W2 (ws-modules) evidence — 2026-12-11T01:44:22Z — branch claude/ws-modules @ fb1c04d (before this file)
+jsdom + axe only. NO browser: no visual check at 320–1440px, no real-device touch check, no staging call.
+
+== npx tsc -b ==
+tsc OK
+
+== module test files (vitest) ==
+ ✓ tests/modules-core.test.ts > parsers (owner record / public snapshot) > owner capabilities: present only after R54; raffles and wheel always false 2ms
+ ✓ tests/modules-core.test.ts > parsers (owner record / public snapshot) > public daily challenge: null = off, malformed = not reported, bad days dropped 1ms
+ ✓ tests/modules-core.test.ts > parsers (owner record / public snapshot) > the public snapshot never carries a quiz key or proof detail into the client model 1ms
+ ✓ tests/modules-core.test.ts > pure rules > capability gate: live needs the server caps, demo uses the demo set (no shop, no raffles/wheel) 0ms
+ ✓ tests/modules-core.test.ts > pure rules > today's challenge: live comes only from the server window; demo rotates special tasks 1ms
+ ✓ tests/modules-core.test.ts > pure rules > flash state: soon → open (countdown) → closed 1ms
+ ✓ tests/modules-core.test.ts > pure rules > board names follow privacy: hidden → nothing, initials → initials only 0ms
+ ✓ tests/modules-core.test.ts > pure rules > input rules match the server limits 1ms
+ ✓ tests/modules-core.test.ts > live ModulesApi (fake campaign-api) > daily challenge: sends {on}, invalidates the owner cache; R54 missing → unavailable, never success 3ms
+ ✓ tests/modules-core.test.ts > live ModulesApi (fake campaign-api) > flash window: uses the cached mission version; refuses a bad window before sending 1ms
+ ✓ tests/modules-core.test.ts > live ModulesApi (fake campaign-api) > quiz key: read/save shapes; the owner sees the key, nothing else does 1ms
+ ✓ tests/modules-core.test.ts > live ModulesApi (fake campaign-api) > quiz answer: same request id on an explicit retry; the result never names the correct answer 1ms
+ ✓ tests/modules-core.test.ts > live ModulesApi (fake campaign-api) > quiz answer: second attempt → refused (one answer); module not applied → unavailable 1ms
+ ✓ tests/modules-core.test.ts > live ModulesApi (fake campaign-api) > reward shop view: maps the vendored participant view; buy reuses its request id on retry 2ms
+ ✓ tests/modules-core.test.ts > live ModulesApi (fake campaign-api) > modulesOf reads the field the integrator adds to Campaign 0ms
+ ✓ tests/modules-core.test.ts > routed modules (live build entry point) > waits for the live adapter; quizAnswered reads device storage without waiting; no adapter module → unavailable 9ms
+ ✓ tests/screen-modes.test.tsx > burst plan > small bursts (max 3), calm gaps, spread across the snapshot window 4ms
+ ✓ tests/screen-modes.test.tsx > big screen modes > opening mode: count is the hero, joins arrive in calm bursts; results mode: no join events 471ms
+ ✓ tests/screen-modes.test.tsx > big screen modes > a big jump is summarised: at most maxTilesPerSnapshot tiles are animated 85ms
+ ✓ tests/modules-ui.test.tsx > public page: capability gates (live) > no server field → no daily challenge, no flash chip, no proof badge, no shop 527ms
+ ✓ tests/screen-modes.test.tsx > big screen modes > auto mode: opening near the start, results later; ?mode= overrides 31ms
+ ✓ tests/screen-modes.test.tsx > name privacy on the big screen > hidden: no name is ever rendered (lobby or leaders), only the count and anonymous tiles 30ms
+ ✓ tests/screen-modes.test.tsx > name privacy on the big screen > initials: only initials, even if a longer name reached the client 10ms
+ ✓ tests/screen-modes.test.tsx > reduced motion > no pacing and no pop animation: arrivals are added at once 15ms
+ ✓ tests/screen-modes.test.tsx > demo screen > the example campaign simulates arrivals in the same calm bursts and says "לדוגמה" 16ms
+ ✓ tests/screen-modes.test.tsx > a11y bits > clock is a timer and the brand is an image with a name 13ms
+ ✓ tests/modules-ui.test.tsx > public page: capability gates (live) > daily challenge from the snapshot: today's task shown with x2 (never a guessed rotation) 169ms
+ ✓ tests/modules-ui.test.tsx > public page: capability gates (live) > flash task: countdown while open, closed (button off) after the end, teaser before the start; proof type only 110ms
+ ✓ tests/modules-ui.test.tsx > public page: capability gates (live) > reward shop entry only when the snapshot says it is on; no buy button until the API is wired 261ms
+ ✓ tests/modules-ui.test.tsx > public page: quiz (live, fake server) > one answer, server-graded; the page never shows which answer is correct 314ms
+ ✓ tests/modules-ui.test.tsx > public page: quiz (live, fake server) > no options reported (older server) → no answer control 151ms
+ ✓ tests/modules-ui.test.tsx > dashboard: module controls appear only with the server capability > live without capabilities: daily challenge, flash and quiz are "בקרוב"; no ✨ button on tasks 1011ms
+ ✓ tests/modules-ui.test.tsx > dashboard: module controls appear only with the server capability > live with capabilities: daily switch calls the server, flash/quiz are per task, shop status shown 554ms
+ ✓ tests/modules-ui.test.tsx > dashboard: module controls appear only with the server capability > live owner: quiz editor reads the key, saves through the server and never shows it to participants 589ms
+ ✓ tests/modules-ui.test.tsx > a11y of the module UI (axe, jsdom; contrast needs a browser and is not checked here) > public page with daily, flash, proof, quiz sheet and shop: no serious/critical findings 640ms
+ ✓ tests/modules-ui.test.tsx > a11y of the module UI (axe, jsdom; contrast needs a browser and is not checked here) > owner module editor (flash + quiz): no serious/critical findings 576ms
+ ✓ tests/modules-ui.test.tsx > demo (local store, labelled) > owner makes a quiz in the demo; a participant answers once; marked as demo 3909ms
+ ✓ tests/modules-ui.test.tsx > demo (local store, labelled) > demo daily challenge follows the local toggle and is labelled demo 1445ms
+ Test Files  3 passed (3)
+      Tests  38 passed (38)
+
+== full npm test ==
+ Test Files  23 passed (23)
+      Tests  187 passed (187)
+
+== npm run build ==
+✓ built in 627ms
+  OK: no Polin / Bingo font file, @font-face or url()
+
+== npm run build:public (dist-public restored afterwards) ==
+✓ built in 523ms
+  OK: no Polin / Bingo font file, @font-face or url()
+
+== backend/unified node --test ==
+# tests 557
+# pass 557
+# fail 0
+
+== backend/operations r34_verify_release.py ==
+VERIFIED SOURCE ONLY: 46 baseline migrations, 28 ordered candidates, 3 manual operator files. NO SQL EXECUTED.
+
+== shared-file diff validation ==
+tsc OK with diff
+ Test Files  24 passed (24)
+      Tests  191 passed (191)
+reverted: 0 changed files left
+
+== static responsive audit (scripts/responsive-audit.py), W2-owned new CSS ==
+no findings in src/components/campaign/modules.css or src/pages/screen/screen.css
