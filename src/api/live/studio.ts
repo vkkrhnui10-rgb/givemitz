@@ -10,7 +10,7 @@ import { validatePro } from 'gm/studio/pro-model.mjs'
 import { validateFontAsset } from 'gm/studio/font-registry.mjs'
 import type { StudioApi } from '../contracts'
 import { RejectedError, UncertainError, UnavailableError } from '../contracts'
-import { FLYER_TYPES, MESSAGE_TYPES, type FlyerDraft, type FlyerType, type MessageType, type StudioDoc, type StudioDocMeta, type StudioFont } from '../../domain/studio'
+import { FLYER_TYPES, HISTORY_KEEP, MESSAGE_TYPES, type FlyerDraft, type FlyerType, type MessageType, type StudioDoc, type StudioDocMeta, type StudioFont, type StudioHistoryApi, type StudioRevision, type StudioRevisions } from '../../domain/studio'
 
 type Run = <T>(kind: 'read' | 'write', fn: () => Promise<T>) => Promise<T>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -36,7 +36,37 @@ export function draftFrom(x: unknown, type: FlyerType): FlyerDraft {
   }
 }
 
-export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Promise<CampaignScope>; acct: () => Promise<AccountScope>; proSave?: boolean }): StudioApi {
+const version = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 1 && (v as number) <= 2147483646
+const isoDate = (v: unknown): v is string => typeof v === 'string' && v.length <= 40 && Number.isFinite(Date.parse(v))
+const docName = (v: unknown): v is string => typeof v === 'string' && v.length <= 100
+
+/** history-list answer → revisions, newest first, each older than the one before (contract: WS_SERVER_CONTRACTS §4). */
+export function revisionsFrom(x: unknown, id: string): StudioRevisions {
+  const r = x as Record<string, unknown>
+  if (!r || typeof r.id !== 'string' || r.id.toLowerCase() !== id || !version(r.current_version) || !Array.isArray(r.revisions) || r.revisions.length > HISTORY_KEEP) throw new UnavailableError('STUDIO_INVALID_ANSWER')
+  let upper = r.current_version
+  const revisions: StudioRevision[] = (r.revisions as Record<string, unknown>[]).map((v) => {
+    if (!v || !version(v.version) || v.version >= upper || !docName(v.name) || !isoDate(v.saved_at)) throw new UnavailableError('STUDIO_INVALID_ANSWER')
+    upper = v.version
+    return { version: v.version, name: v.name, savedAt: v.saved_at }
+  })
+  return { id, currentVersion: r.current_version, revisions }
+}
+
+/**
+ * History answers that mean "no history here" become one calm UnavailableError the UI hides on:
+ * the client gate (FEATURE_NOT_ACCEPTED), the server kill switch (409 DISABLED) and 403 (42501: not this
+ * author/scope, or a document the history does not serve). A version that aged out is REVISION_GONE.
+ * A lapsed session (401) is left to the adapter's mapping, like every other owner call.
+ */
+export function historyError(e: unknown): unknown {
+  const x = e as { code?: string; status?: number } | null
+  if (x?.code === 'FEATURE_NOT_ACCEPTED' || x?.code === 'DISABLED' || (x?.status === 403 && x.code !== 'UNAUTHENTICATED')) return new UnavailableError('HISTORY_UNAVAILABLE')
+  if (x?.status === 409 && x.code === 'LIMIT_OR_CONFLICT') return new RejectedError('REVISION_GONE')
+  return e
+}
+
+export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Promise<CampaignScope>; acct: () => Promise<AccountScope>; proSave?: boolean }): StudioApi & StudioHistoryApi {
   const { run, scopeFor, acct } = deps
   const proSave = deps.proSave === true
   /** Schema 1 always; schema 2 only where this deployment accepted it. Throws on anything the server would refuse. */
@@ -98,6 +128,26 @@ export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Pro
       need(id)
       const r = await editor(campaignId, 'delete', { id: id.toLowerCase(), version })
       if (r?.deleted !== true || String(r.id).toLowerCase() !== id.toLowerCase()) throw new UncertainError('DELETE_UNCONFIRMED')
+    }),
+    history: (campaignId, id) => run('read', async () => {
+      need(id)
+      const key = id.toLowerCase()
+      let r: unknown
+      try { r = await editor(campaignId, 'history-list', { id: key }) } catch (e) { throw historyError(e) }
+      return revisionsFrom(r, key)
+    }),
+    historyGet: (campaignId, id, v) => run('read', async () => {
+      need(id)
+      if (!version(v)) throw new RejectedError('INVALID_INPUT')
+      const key = id.toLowerCase()
+      let r: Record<string, any>
+      try { r = await editor(campaignId, 'history-get', { id: key, version: v }) } catch (e) { throw historyError(e) }
+      if (!r || typeof r.id !== 'string' || r.id.toLowerCase() !== key || r.version !== v || !version(r.current_version) || r.current_version <= v || !docName(r.name)) throw new UnavailableError('STUDIO_INVALID_ANSWER')
+      // Same rule as get: a layered (schema 2) version opens only where this deployment saves them.
+      if (r.document?.schema !== 1 && !(r.document?.schema === 2 && proSave)) throw new UnavailableError('STUDIO_NEWER_FORMAT')
+      let document: StudioDoc
+      try { document = checked(r.document) } catch (e) { throw e instanceof UnavailableError ? e : new UnavailableError('STUDIO_INVALID_ANSWER') }
+      return { id: key, version: v, name: r.name, savedAt: isoDate(r.saved_at) ? r.saved_at : '', currentVersion: r.current_version, document }
     }),
     brand: (campaignId) => run('read', async () => {
       const s = validateBrandState(await editor(campaignId, 'brand-get'))

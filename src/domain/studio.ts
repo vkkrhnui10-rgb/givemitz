@@ -85,3 +85,25 @@ export interface ProDoc { schema: 2; base: FlyerDoc; scene: ProLayer[]; assets: 
 export type StudioDoc = FlyerDoc | ProDoc
 /** A licensed font from the approved registry (hosted with the app under /studio-fonts/, checked by SHA-256). */
 export interface StudioFont { id: string; family: string; name: string; path: string; sha256: string; license: string }
+
+/* ---------- server version history (R28/R53, studio-editor history-list / history-get) ---------- */
+/** The server keeps at most this many earlier versions of one design (same author, same group scope). */
+export const HISTORY_KEEP = 5
+/** One earlier saved version of a design. `savedAt` is when that version was saved. */
+export interface StudioRevision { version: number; name: string; savedAt: string }
+/** Earlier versions of one design, newest first (at most HISTORY_KEEP). `currentVersion` is the design's version now. */
+export interface StudioRevisions { id: string; currentVersion: number; revisions: StudioRevision[] }
+export interface StudioRevisionDoc extends StudioRevision { id: string; currentVersion: number; document: StudioDoc }
+/**
+ * Version history of saved designs. Reading only: a restore is a normal save of the old document on top of the
+ * current version (`save({ version: currentVersion })`), so nothing is ever deleted and the server keeps archiving.
+ */
+export interface StudioHistoryApi {
+  history(campaignId: string, id: string): Promise<StudioRevisions>
+  historyGet(campaignId: string, id: string, version: number): Promise<StudioRevisionDoc>
+}
+/** The history methods of a studio api, or null where this api has none (then the UI shows no history). */
+export function historyOf(s: object | null | undefined): StudioHistoryApi | null {
+  const x = s as Partial<StudioHistoryApi> | null | undefined
+  return x && typeof x.history === 'function' && typeof x.historyGet === 'function' ? (x as StudioHistoryApi) : null
+}
