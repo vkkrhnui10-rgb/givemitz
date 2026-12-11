@@ -2,7 +2,7 @@
 import hashlib,json,re,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
-ORDER=(3,4,5,13,17,21,22,27,28,29,30,33,35,36,37,38,39,44,45,46,47,48,49,50,51,52,53,54,55)
+ORDER=(3,4,5,13,17,21,22,27,28,29,30,33,35,36,37,38,39,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60)
 def verify(root=ROOT):
     plan=json.loads((root/'operations/r34_release_plan.json').read_text())
     if plan.get('schema')!=1 or plan.get('status')!='LOCAL_ACCEPTANCE_ONLY_NOT_DEPLOYABLE':raise ValueError('INVALID_PLAN')

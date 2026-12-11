@@ -303,6 +303,26 @@
     {
       "path": "unified/supabase/candidates/r55_scale_locks_indexes_candidate.sql",
       "sha256": "d7de9d2ab966806cf8e6d5a407818f340a0794711286dc8e08b06200f7ffec88"
+    },
+    {
+      "path": "unified/supabase/candidates/r56_surprise_boxes_candidate.sql",
+      "sha256": "aba13904ea592c6e78d3b19b2b70e9669ed0a6810f23c133264f79a194d4fdde"
+    },
+    {
+      "path": "unified/supabase/candidates/r57_templates_duplication_candidate.sql",
+      "sha256": "29fa229d7f96a302c1c2efe43b0b5e92930476df282fb341941640a2bed6fcb6"
+    },
+    {
+      "path": "unified/supabase/candidates/r58_automations_analytics_candidate.sql",
+      "sha256": "6318d91a402736295c693b22d7ba86cf5dd321640075a277b25f9ddb2cdd7a4e"
+    },
+    {
+      "path": "unified/supabase/candidates/r59_participant_proof_candidate.sql",
+      "sha256": "f1cd08296461e1a2e76215c3160f69f1c97041717ebce1f7d104ad9e9d5a7312"
+    },
+    {
+      "path": "unified/supabase/candidates/r60_commerce_admin_candidate.sql",
+      "sha256": "ea79c99e0ed15ccbb6a118515b50c769a93d347cd13d15af730e00162524661e"
     }
   ],
   "operator_review_only": [
