@@ -30,7 +30,7 @@
 .scr__teams { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1vw; max-width: 82vw; }
 .scr__teams li { position: relative; display: grid; grid-template-columns: auto auto auto; align-items: center; gap: .8vw; padding: 1.2vh 1.4vw; border-radius: var(--r); background: rgba(255,255,255,.12); backdrop-filter: blur(6px); overflow: hidden; }
 .scr__pos { display: grid; place-items: center; width: 2.4vw; min-width: 26px; aspect-ratio: 1; border-radius: 50%; background: var(--c); color: #fff; font-size: clamp(13px, 1.2vw, 30px); font-weight: 800; }
-.scr__gn { font-size: clamp(16px, 1.7vw, 44px); font-weight: 800; white-space: nowrap; }
+.scr__gn { font-size: clamp(16px, 1.7vw, 44px); font-weight: 800; white-space: nowrap; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
 .scr__teams b { font-size: clamp(18px, 1.9vw, 48px); font-weight: 800; }
 .scr__tbar { position: absolute; inset-inline: 0; bottom: 0; height: .5vh; min-height: 3px; background: var(--c); transform-origin: right center; transform: scaleX(max(.04, var(--p))); }
 .scr__teams li.is-lead { animation: scr-lead 1.6s var(--ease-out); }
@@ -97,7 +97,7 @@
 /* ----- opening lobby: names pop in as people join ----- */
 .scr__lobby { width: min(84vw, 2000px); }
 .scr__wall { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vh 1vw; max-height: 34vh; overflow: hidden; }
-.scr__wall li { padding: .9vh 1.6vw; border-radius: var(--r); background: rgba(255,255,255,.92); color: #1f2530; font-size: clamp(16px, 1.9vw, 50px); font-weight: 800; white-space: nowrap; box-shadow: 0 .6vh 2vh rgba(0,0,0,.25); }
+.scr__wall li { padding: .9vh 1.6vw; border-radius: var(--r); background: rgba(255,255,255,.92); color: #1f2530; font-size: clamp(16px, 1.9vw, 50px); font-weight: 800; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 .6vh 2vh rgba(0,0,0,.25); }
 .scr__wall li.is-new { animation: wall-pop .7s cubic-bezier(.3,1.6,.5,1) both; }
 .scr__wall li.is-new:last-child { background: var(--accent); color: var(--on-accent); }
 .scr__wall .scr__waiting { background: transparent; box-shadow: none; color: var(--hero-sub); font-weight: 700; }
