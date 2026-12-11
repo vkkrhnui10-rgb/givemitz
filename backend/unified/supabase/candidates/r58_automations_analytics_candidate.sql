@@ -35,6 +35,10 @@ DO $guard$ BEGIN
   OR NOT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='missions' AND column_name='available_until')
   OR to_regclass('public.gm_r47_submissions_queue_idx') IS NULL OR to_regclass('public.gm_r58_submissions_run_stats_idx') IS NOT NULL THEN
   RAISE EXCEPTION 'R58_VERSION_DRIFT: R46/R47/R54 schema missing' USING errcode='55000'; END IF;
+ -- One definition of trigger points and levels for boxes and automations (review P2-R1-02) lives in R56.
+ IF to_regclass('public.gm_r56_derived_points') IS NULL OR to_regprocedure('public.gm_r56_trigger_points(uuid,uuid)') IS NULL
+  OR to_regprocedure('public.gm_r56_level_at(jsonb,integer)') IS NULL OR to_regprocedure('public.gm_r56_goal_fanout(integer,uuid)') IS NULL THEN
+  RAISE EXCEPTION 'R58_VERSION_DRIFT: R56 trigger points missing' USING errcode='55000'; END IF;
 END $guard$;
 
 -- ============================================================ indexes for the analytics passes (campaign/run-scoped only)
@@ -142,9 +146,21 @@ CREATE TABLE public.gm_r58_transfers(
 );
 CREATE UNIQUE INDEX gm_r58_transfers_one_pending ON public.gm_r58_transfers(campaign_id) WHERE status='pending';
 CREATE INDEX gm_r58_transfers_email_idx ON public.gm_r58_transfers(email) WHERE status='pending';
+-- Staff a transfer paused (review P2-R1-12): staff are never moved silently. At acceptance every staff membership of the campaign is
+-- paused (gm_campaign_staff.active=false) and listed here; the NEW owner confirms or drops each one.
+CREATE TABLE public.gm_r58_transfer_staff(
+ transfer_id uuid NOT NULL REFERENCES public.gm_r58_transfers(id) ON DELETE CASCADE,
+ campaign_id uuid NOT NULL REFERENCES public.campaigns(id) ON DELETE CASCADE,
+ user_id uuid NOT NULL,
+ role text NOT NULL,
+ decided text CHECK (decided IS NULL OR decided IN ('confirmed','dropped')),
+ decided_at timestamptz, decided_by uuid,
+ PRIMARY KEY (transfer_id,user_id)
+);
+CREATE INDEX gm_r58_transfer_staff_open_idx ON public.gm_r58_transfer_staff(campaign_id) WHERE decided IS NULL;
 
 DO $acl$ DECLARE t text; BEGIN
- FOREACH t IN ARRAY ARRAY['gm_r58_rules','gm_r58_queue','gm_r58_runs','gm_r58_drafts','gm_r58_scheduler','gm_r58_org_goals','gm_r58_transfers'] LOOP
+ FOREACH t IN ARRAY ARRAY['gm_r58_rules','gm_r58_queue','gm_r58_runs','gm_r58_drafts','gm_r58_scheduler','gm_r58_org_goals','gm_r58_transfers','gm_r58_transfer_staff'] LOOP
   EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
   EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC,anon,authenticated',t);
  END LOOP;
@@ -408,12 +424,62 @@ END $f$;
 -- ============================================================ ownership transfer (two steps, audited)
 -- start {campaign_id,email,token_hash,confirm_name} (owner) -> the owner hands the one-time link to the recipient themselves;
 -- accept/decline {token_hash} (signed-in recipient whose VERIFIED e-mail matches); cancel/status {campaign_id} (owner); incoming (recipient).
+-- Review P2-R1-12 (money and staff are never moved silently):
+--  * start and accept are refused while the campaign has a purchase that was PAID but not activated (VERIFIED payment order without a
+--    gm_paid_redemptions row) or an OPEN payment exception (R60): those are settled (activated, refunded or resolved) first.
+--  * Purchase history stays attached to the campaign (the new owner sees the campaign's orders), and the previous owner keeps read
+--    access to the receipts they paid: op 'past-receipts' (orders of campaigns their organization transferred away, created before the
+--    transfer was accepted; amounts, plan, dates and provider reference only).
+--  * Staff: at acceptance every staff membership is PAUSED and listed in gm_r58_transfer_staff; the new owner confirms ('staff-confirm')
+--    or drops ('staff-drop') each one ({campaign_id,user_id}); 'status' lists the paused staff.
+CREATE FUNCTION public.gm_r58_transfer_blocker(p_campaign uuid) RETURNS text
+LANGUAGE plpgsql STABLE SET search_path TO '' AS $f$
+DECLARE v_open boolean:=false;
+BEGIN
+ IF EXISTS(SELECT 1 FROM public.payment_orders po WHERE po.campaign_id=p_campaign AND po.state='PENDING') THEN RETURN 'PAYMENT_PENDING'; END IF;
+ IF EXISTS(SELECT 1 FROM public.payment_orders po WHERE po.campaign_id=p_campaign AND po.state='VERIFIED'
+   AND NOT EXISTS(SELECT 1 FROM public.gm_paid_redemptions pr WHERE pr.order_id=po.id)) THEN RETURN 'PAID_NOT_ACTIVATED'; END IF;
+ IF to_regclass('public.gm_r60_payment_exceptions') IS NOT NULL THEN
+  EXECUTE 'SELECT EXISTS(SELECT 1 FROM public.gm_r60_payment_exceptions e WHERE e.status=''OPEN'' AND (e.campaign_id=$1 OR e.order_id IN (SELECT po.id FROM public.payment_orders po WHERE po.campaign_id=$1)))'
+   INTO v_open USING p_campaign;
+  IF v_open THEN RETURN 'PAYMENT_EXCEPTION_OPEN'; END IF;
+ END IF;
+ RETURN NULL;
+END $f$;
+
 CREATE FUNCTION public.gm_r58_transfer(p_actor uuid, p_op text, p_args jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $f$
-DECLARE c public.campaigns%ROWTYPE; t public.gm_r58_transfers%ROWTYPE; v_email text; v_org uuid; v_old uuid; v_cid uuid;
+DECLARE c public.campaigns%ROWTYPE; t public.gm_r58_transfers%ROWTYPE; v_email text; v_org uuid; v_old uuid; v_cid uuid; v_block text; v_user uuid; n int;
 BEGIN
- IF p_actor IS NULL OR NOT public.gm_s46_actor_allowed(p_actor) OR p_op NOT IN ('start','cancel','status','incoming','accept','decline')
+ IF p_actor IS NULL OR NOT public.gm_s46_actor_allowed(p_actor) OR p_op NOT IN ('start','cancel','status','incoming','accept','decline','staff-confirm','staff-drop','past-receipts')
   OR p_args IS NULL OR jsonb_typeof(p_args)<>'object' OR octet_length(p_args::text)>1000 THEN RAISE EXCEPTION 'Invalid transfer' USING errcode='22023'; END IF;
+ IF p_op='past-receipts' THEN
+  -- The previous owner's own receipts of campaigns their organization handed over (read only, newest first, bounded).
+  RETURN jsonb_build_object('receipts',(SELECT coalesce(jsonb_agg(x.j ORDER BY x.at DESC),'[]'::jsonb) FROM (
+   SELECT po.created_at at,jsonb_build_object('order_id',po.id,'campaign_id',po.campaign_id,'campaign_name',ca.name,'plan',po.plan_code,'kind',po.purchase_kind,
+    'amount_agorot',po.amount_agorot,'state',po.state,'paid_at',po.verified_at,'created_at',po.created_at,'provider_reference',po.provider_reference,
+    'transferred_at',tr.decided_at) j
+   FROM public.gm_r58_transfers tr JOIN public.organizations o ON o.id=tr.from_org AND o.owner_id=p_actor
+   JOIN public.payment_orders po ON po.campaign_id=tr.campaign_id AND po.created_at<tr.decided_at AND po.state IN ('VERIFIED','REFUNDED')
+   JOIN public.campaigns ca ON ca.id=tr.campaign_id
+   WHERE tr.status='accepted' ORDER BY po.created_at DESC LIMIT 100) x));
+ END IF;
+ IF p_op IN ('staff-confirm','staff-drop') THEN
+  v_cid:=(p_args->>'campaign_id')::uuid; v_user:=(p_args->>'user_id')::uuid;
+  SELECT ca.* INTO c FROM public.campaigns ca JOIN public.organizations o ON o.id=ca.organization_id WHERE ca.id=v_cid AND o.owner_id=p_actor FOR UPDATE OF ca;
+  IF NOT FOUND OR v_user IS NULL THEN RAISE EXCEPTION 'Forbidden' USING errcode='42501'; END IF;
+  UPDATE public.gm_r58_transfer_staff SET decided=CASE p_op WHEN 'staff-confirm' THEN 'confirmed' ELSE 'dropped' END,decided_at=clock_timestamp(),decided_by=p_actor
+   WHERE campaign_id=c.id AND user_id=v_user AND decided IS NULL;
+  GET DIAGNOSTICS n=ROW_COUNT;
+  IF n=0 THEN RAISE EXCEPTION 'Staff unavailable' USING errcode='42501'; END IF;
+  IF p_op='staff-confirm' THEN
+   UPDATE public.gm_campaign_staff SET active=true WHERE campaign_id=c.id AND user_id=v_user;
+  ELSE
+   DELETE FROM public.gm_campaign_staff WHERE campaign_id=c.id AND user_id=v_user AND NOT active;
+  END IF;
+  INSERT INTO public.audit_events(organization_id,campaign_id,actor_id,action,subject_id) VALUES(c.organization_id,c.id,p_actor,'campaign.transfer.'||p_op,v_user);
+  RETURN jsonb_build_object('campaign_id',c.id,'user_id',v_user,'decided',CASE p_op WHEN 'staff-confirm' THEN 'confirmed' ELSE 'dropped' END);
+ END IF;
  IF p_op IN ('start','cancel','status') THEN
   v_cid:=(p_args->>'campaign_id')::uuid;
   SELECT ca.* INTO c FROM public.campaigns ca JOIN public.organizations o ON o.id=ca.organization_id WHERE ca.id=v_cid AND o.owner_id=p_actor FOR UPDATE OF ca;
@@ -421,7 +487,10 @@ BEGIN
   UPDATE public.gm_r58_transfers SET status='cancelled',decided_at=clock_timestamp(),decided_by=p_actor WHERE campaign_id=c.id AND status='pending' AND expires_at<=clock_timestamp();
   SELECT * INTO t FROM public.gm_r58_transfers WHERE campaign_id=c.id AND status='pending';
   IF p_op='status' THEN
-   RETURN jsonb_build_object('campaign_id',c.id,'pending',CASE WHEN t.id IS NULL THEN NULL ELSE jsonb_build_object('email',t.email,'expires_at',t.expires_at,'created_at',t.created_at) END);
+   RETURN jsonb_build_object('campaign_id',c.id,'pending',CASE WHEN t.id IS NULL THEN NULL ELSE jsonb_build_object('email',t.email,'expires_at',t.expires_at,'created_at',t.created_at) END,
+    'blocked',public.gm_r58_transfer_blocker(c.id),
+    'paused_staff',(SELECT coalesce(jsonb_agg(jsonb_build_object('user_id',x.user_id,'role',x.role,'email',public.gm_s42_verified_email(x.user_id)) ORDER BY x.role,x.user_id),'[]'::jsonb)
+      FROM public.gm_r58_transfer_staff x WHERE x.campaign_id=c.id AND x.decided IS NULL));
   END IF;
   IF p_op='cancel' THEN
    IF t.id IS NULL THEN RETURN jsonb_build_object('campaign_id',c.id,'cancelled',false); END IF;
@@ -434,9 +503,10 @@ BEGIN
   IF t.id IS NOT NULL THEN RAISE EXCEPTION 'Transfer already pending' USING errcode='23505'; END IF;
   IF coalesce(p_args->>'confirm_name','')<>c.name THEN RAISE EXCEPTION 'Transfer confirmation mismatch' USING errcode='22023'; END IF;
   IF v_email=public.gm_s42_verified_email(p_actor) THEN RAISE EXCEPTION 'Transfer to self' USING errcode='22023'; END IF;
-  IF c.status NOT IN ('DRAFT','PAID_READY','LIVE','ENDED','TRIAL_ENDED') OR EXISTS(SELECT 1 FROM public.organizations WHERE free_campaign_id=c.id)
-   OR EXISTS(SELECT 1 FROM public.payment_orders WHERE campaign_id=c.id AND state='PENDING') THEN
+  IF c.status NOT IN ('DRAFT','PAID_READY','LIVE','ENDED','TRIAL_ENDED') OR EXISTS(SELECT 1 FROM public.organizations WHERE free_campaign_id=c.id) THEN
    RAISE EXCEPTION 'Campaign cannot be transferred' USING errcode='23514'; END IF;
+  v_block:=public.gm_r58_transfer_blocker(c.id);
+  IF v_block IS NOT NULL THEN RAISE EXCEPTION 'Campaign cannot be transferred: %',v_block USING errcode='23514'; END IF;
   INSERT INTO public.gm_r58_transfers(campaign_id,from_org,email,token_hash,created_by,expires_at)
    VALUES(c.id,c.organization_id,v_email,p_args->>'token_hash',p_actor,clock_timestamp()+interval '72 hours') RETURNING * INTO t;
   INSERT INTO public.audit_events(organization_id,campaign_id,actor_id,action,subject_id,metadata)
@@ -462,19 +532,26 @@ BEGIN
   INSERT INTO public.audit_events(organization_id,campaign_id,actor_id,action,subject_id) VALUES(t.from_org,c.id,p_actor,'campaign.transfer.declined',t.id);
   RETURN jsonb_build_object('campaign_id',c.id,'declined',true);
  END IF;
- IF EXISTS(SELECT 1 FROM public.organizations WHERE free_campaign_id=c.id) OR EXISTS(SELECT 1 FROM public.payment_orders WHERE campaign_id=c.id AND state='PENDING') THEN
+ IF EXISTS(SELECT 1 FROM public.organizations WHERE free_campaign_id=c.id) THEN
   RAISE EXCEPTION 'Campaign cannot be transferred' USING errcode='23514'; END IF;
+ v_block:=public.gm_r58_transfer_blocker(c.id);
+ IF v_block IS NOT NULL THEN RAISE EXCEPTION 'Campaign cannot be transferred: %',v_block USING errcode='23514'; END IF;
  SELECT id INTO v_org FROM public.organizations WHERE owner_id=p_actor FOR UPDATE;
  IF v_org IS NULL THEN INSERT INTO public.organizations(owner_id) VALUES(p_actor) RETURNING id INTO v_org; END IF;
  v_old:=c.organization_id;
  UPDATE public.campaigns SET organization_id=v_org,updated_at=clock_timestamp() WHERE id=c.id;
  -- The new owner is no longer staff; the previous owner keeps no access (they may be invited back as staff).
  DELETE FROM public.gm_campaign_staff WHERE campaign_id=c.id AND user_id=p_actor;
+ -- Staff are never moved silently: every remaining membership is paused until the new owner confirms or drops it.
+ INSERT INTO public.gm_r58_transfer_staff(transfer_id,campaign_id,user_id,role)
+  SELECT t.id,c.id,s.user_id,s.role FROM public.gm_campaign_staff s WHERE s.campaign_id=c.id AND s.active;
+ UPDATE public.gm_campaign_staff SET active=false WHERE campaign_id=c.id AND active;
  UPDATE public.gm_r58_transfers SET status='accepted',decided_at=clock_timestamp(),decided_by=p_actor WHERE id=t.id;
  INSERT INTO public.audit_events(organization_id,campaign_id,actor_id,action,subject_id,metadata) VALUES
   (v_old,c.id,p_actor,'campaign.transfer.accepted',t.id,jsonb_build_object('to_org',v_org,'from_org',v_old)),
-  (v_org,c.id,p_actor,'campaign.transfer.received',t.id,jsonb_build_object('to_org',v_org,'from_org',v_old));
- RETURN jsonb_build_object('campaign_id',c.id,'accepted',true);
+  (v_org,c.id,p_actor,'campaign.transfer.received',t.id,jsonb_build_object('to_org',v_org,'from_org',v_old,
+    'staff_paused',(SELECT count(*) FROM public.gm_r58_transfer_staff WHERE transfer_id=t.id)));
+ RETURN jsonb_build_object('campaign_id',c.id,'accepted',true,'staff_paused',(SELECT count(*) FROM public.gm_r58_transfer_staff WHERE transfer_id=t.id));
 END $f$;
 
 -- ============================================================ automations: validation and scheduling
@@ -732,6 +809,8 @@ BEGIN
   RETURN jsonb_build_object('status','skipped','code','CAMPAIGN_NOT_ACTIVE'); END IF;
  CASE ru.action_kind
   WHEN 'grant_bonus' THEN
+   -- Derived points (R56 registry): the bonus counts for the score, never for a box or automation trigger (no chain).
+   INSERT INTO public.gm_r56_derived_points(run_id,request_id,source) VALUES(r.id,v_req,'automation') ON CONFLICT DO NOTHING;
    res:=public.gm_adjust_score(v_owner,c.id,r.id,q.subject_profile,v_req,(ru.action_params->>'points')::bigint,left('אוטומציה: '||ru.name,300));
    RETURN jsonb_build_object('status','done','code',CASE WHEN (res->>'already_applied')::boolean THEN 'ALREADY_APPLIED' ELSE 'BONUS_GRANTED' END,
     'detail',jsonb_build_object('points',(ru.action_params->>'points')::int));
@@ -912,7 +991,9 @@ BEGIN
   n:=n+1;
   IF v='done' THEN n_done:=n_done+1; ELSIF v='skipped' THEN n_skip:=n_skip+1; ELSIF v='failed' THEN n_fail:=n_fail+1; ELSIF v='watched' THEN n_watch:=n_watch+1; END IF;
  END LOOP;
- out:=jsonb_build_object('processed',n,'done',n_done,'skipped',n_skip,'failed',n_fail,'watched',n_watch,'at',clock_timestamp());
+ -- Campaign-wide and group goal boxes reached since the last tick are given to everyone in their scope (R56, bounded, idempotent).
+ out:=jsonb_build_object('processed',n,'done',n_done,'skipped',n_skip,'failed',n_fail,'watched',n_watch,'at',clock_timestamp(),
+  'box_goals',public.gm_r56_goal_fanout(200,NULL));
  INSERT INTO public.gm_r58_scheduler(id,last_tick_at,last_result) VALUES(1,clock_timestamp(),out)
  ON CONFLICT (id) DO UPDATE SET last_tick_at=excluded.last_tick_at,last_result=excluded.last_result;
  RETURN out;
@@ -927,7 +1008,7 @@ BEGIN
  FOR q IN SELECT id FROM public.gm_r58_queue WHERE campaign_id=p_campaign AND status='due' AND next_due_at<=clock_timestamp() ORDER BY next_due_at,id LIMIT 20 FOR UPDATE SKIP LOCKED LOOP
   v:=public.gm_r58_process(q.id,'manual'); n:=n+1; IF v='done' THEN n_done:=n_done+1; END IF;
  END LOOP;
- RETURN jsonb_build_object('processed',n,'done',n_done);
+ RETURN jsonb_build_object('processed',n,'done',n_done,'box_goals',public.gm_r56_goal_fanout(200,p_campaign));
 END $f$;
 
 -- Special event: the manager presses "now". p_request makes a retry the same occurrence (exactly-once).
@@ -986,13 +1067,15 @@ BEGIN
   ON CONFLICT ON CONSTRAINT gm_r58_queue_once DO NOTHING;
  ELSE
   v_delta:=NEW.delta;
+  -- Box and automation payouts are derived points: they never reach a level for an automation (review P2-R1-02).
+  IF EXISTS(SELECT 1 FROM public.gm_r56_derived_points d WHERE d.run_id=NEW.run_id AND d.request_id=NEW.request_id) THEN RETURN NULL; END IF;
  END IF;
  IF v_delta<=0 OR NOT EXISTS(SELECT 1 FROM public.gm_r58_rules WHERE campaign_id=NEW.campaign_id AND active AND archived_at IS NULL AND trigger_kind='level_reached') THEN RETURN NULL; END IF;
  SELECT levels INTO lv FROM public.campaigns WHERE id=NEW.campaign_id;
- IF lv IS NULL THEN RETURN NULL; END IF;
- SELECT coalesce(sum(amount),0) INTO v_after FROM public.gm_effective_score_ledger WHERE run_id=NEW.run_id AND profile_id=NEW.profile_id;
+ -- The shared level definition: R56 trigger points against the R46 ladder (gm_r56_level_at), the same one boxes use.
+ v_after:=public.gm_r56_trigger_points(NEW.run_id,NEW.profile_id);
  FOR ru IN SELECT id,(trigger_params->>'level')::int AS lvl FROM public.gm_r58_rules WHERE campaign_id=NEW.campaign_id AND active AND archived_at IS NULL AND trigger_kind='level_reached' LOOP
-  v_at:=(lv->ru.lvl->>'at')::bigint;
+  v_at:=public.gm_r56_level_at(lv,ru.lvl);
   IF v_at IS NOT NULL AND v_after>=v_at AND v_after-v_delta<v_at THEN
    INSERT INTO public.gm_r58_queue(rule_id,campaign_id,occurrence_key,kind,next_due_at,subject_profile)
    VALUES(ru.id,NEW.campaign_id,'level:'||NEW.profile_id,'fire',clock_timestamp(),NEW.profile_id) ON CONFLICT ON CONSTRAINT gm_r58_queue_once DO NOTHING;
@@ -1024,7 +1107,7 @@ DO $acl$ DECLARE f regprocedure; BEGIN
  END LOOP;
  -- Internal pieces are not API: only the definer functions above call them.
  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname IN
-   ('gm_r58_act','gm_r58_watch','gm_r58_process','gm_r58_schedule','gm_r58_on_join','gm_r58_on_points','gm_r58_on_run') LOOP
+   ('gm_r58_act','gm_r58_watch','gm_r58_process','gm_r58_schedule','gm_r58_on_join','gm_r58_on_points','gm_r58_on_run','gm_r58_transfer_blocker') LOOP
   EXECUTE format('REVOKE ALL ON FUNCTION %s FROM service_role',f);
  END LOOP;
 END $acl$;
