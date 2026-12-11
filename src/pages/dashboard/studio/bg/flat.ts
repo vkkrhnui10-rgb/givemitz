@@ -93,6 +93,40 @@ function inside(mask: Uint8Array, w: number, h: number) {
   return D
 }
 
+/**
+ * The few flat colours a logo is drawn in (k-means on its solid pixels), or null when it has gradients or photo
+ * content and so must keep its own colours.
+ */
+export function palette(px: Uint8ClampedArray, a: Float32Array, n: number): number[] | null {
+  const sample: number[] = []
+  const step = Math.max(1, Math.floor(n / 40000))
+  for (let i = 0; i < n; i += step) if (a[i] === 1) sample.push(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])
+  const m = sample.length / 3
+  if (m < 20) return null
+  for (let k = 1; k <= 6; k++) {
+    // Farthest-point start, then a few rounds of k-means.
+    const c: number[] = [sample[0], sample[1], sample[2]]
+    while (c.length < k * 3) {
+      let bi = 0, bd = -1
+      for (let i = 0; i < m; i++) { let dm = 1e9; for (let j = 0; j < c.length; j += 3) dm = Math.min(dm, sq(sample[i * 3] - c[j]) + sq(sample[i * 3 + 1] - c[j + 1]) + sq(sample[i * 3 + 2] - c[j + 2])); if (dm > bd) { bd = dm; bi = i } }
+      c.push(sample[bi * 3], sample[bi * 3 + 1], sample[bi * 3 + 2])
+    }
+    let near = 0
+    for (let it = 0; it < 8; it++) {
+      const sum = new Float64Array(k * 3), cnt = new Float64Array(k); near = 0
+      for (let i = 0; i < m; i++) {
+        let bj = 0, bd = 1e9
+        for (let j = 0; j < k; j++) { const dd = sq(sample[i * 3] - c[j * 3]) + sq(sample[i * 3 + 1] - c[j * 3 + 1]) + sq(sample[i * 3 + 2] - c[j * 3 + 2]); if (dd < bd) { bd = dd; bj = j } }
+        sum[bj * 3] += sample[i * 3]; sum[bj * 3 + 1] += sample[i * 3 + 1]; sum[bj * 3 + 2] += sample[i * 3 + 2]; cnt[bj]++; if (bd <= 14 * 14) near++
+      }
+      for (let j = 0; j < k; j++) if (cnt[j]) { c[j * 3] = sum[j * 3] / cnt[j]; c[j * 3 + 1] = sum[j * 3 + 1] / cnt[j]; c[j * 3 + 2] = sum[j * 3 + 2] / cnt[j] }
+    }
+    // Flat colours: nearly every solid pixel sits close to one of them (the rest are edges between colours).
+    if (near / m >= 0.92) return c.map(Math.round)
+  }
+  return null
+}
+
 /** Is the picture's edge plain enough for this method? Returns the share of edge pixels close to the guess. */
 export function plainEdge(px: Uint8ClampedArray, w: number, h: number): number {
   const { bg, b } = backdrop(px, w, h)
@@ -142,7 +176,7 @@ export function removeFlat(px: Uint8ClampedArray, w: number, h: number, holes: H
   const take = new Uint8Array(comps.length)
   if (holes === 'all') take.fill(1)
   else if (holes === 'auto' && comps.length) {
-    // Like the inside of a letter: about as wide as the strokes around it, and small. The white text inside a
+    // Like the inside of a letter: about as wide as the strokes around it (up to 5x), and not huge. The white text inside a
     // badge sits in much thicker colour; the white inside a shield outline is much wider than its line.
     const fg = new Uint8Array(n); for (let i = 0; i < n; i++) fg[i] = !out[i] && d[i] >= lo ? 1 : 0
     const fgIn = inside(fg, w, h)
@@ -157,36 +191,87 @@ export function removeFlat(px: Uint8ClampedArray, w: number, h: number, holes: H
       let t = 0
       for (let y = Math.max(0, y0 - pad); y <= Math.min(h - 1, y1 + pad); y++) for (let x = Math.max(0, x0 - pad); x <= Math.min(w - 1, x1 + pad); x++) { const v = fgIn[y * w + x]; if (v > t && v < 1e8) t = v }
       const ratio = t / Math.max(r, 0.5)
-      if (ratio >= 0.4 && ratio <= 2.5) take[c] = 1
+      if (ratio >= 0.4 && ratio <= 5) take[c] = 1
     }
   }
 
   const alpha = new Uint8ClampedArray(n), rgba = new Uint8ClampedArray(n * 4)
   let removed = 0
   for (let c = 0; c < comps.length; c++) if (take[c]) removed++
-  // Background: the outside and the holes taken. Its edge band (2 px) is where soft, anti-aliased pixels live.
   const bgish = new Uint8Array(n)
   for (let i = 0; i < n; i++) bgish[i] = out[i] || (comp[i] >= 0 && take[comp[i]]) ? 1 : 0
-  const band = new Uint8Array(n)
+
+  // The logo colour next to every pixel: the pixel farthest from the background within a few pixels.
+  const R = 5, rowArg = new Int32Array(n), far = new Int32Array(n)
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!bgish[y * w + x]) continue
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h) band[yy * w + xx] = 1 }
+    let best = y * w + x
+    for (let k = -R; k <= R; k++) { const xx = x + k; if (xx >= 0 && xx < w && d[y * w + xx] > d[best]) best = y * w + xx }
+    rowArg[y * w + x] = best
   }
-  // How far the nearby logo colour is from the background: an edge pixel's share of it is its opacity.
-  const rowMax = new Float32Array(n), near = new Float32Array(n)
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 0; for (let k = -2; k <= 2; k++) { const xx = x + k; if (xx >= 0 && xx < w && d[y * w + xx] > m) m = d[y * w + xx] } rowMax[y * w + x] = m }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 0; for (let k = -2; k <= 2; k++) { const yy = y + k; if (yy >= 0 && yy < h && rowMax[yy * w + x] > m) m = rowMax[yy * w + x] } near[y * w + x] = m }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let best = rowArg[y * w + x]
+    for (let k = -R; k <= R; k++) { const yy = y + k; if (yy >= 0 && yy < h) { const j = rowArg[yy * w + x]; if (d[j] > d[best]) best = j } }
+    far[y * w + x] = best
+  }
+  // An edge pixel is a mix of that logo colour and the background: how much of the logo colour it holds is its
+  // opacity (measured along the line between the two colours, so a stray tint does not count).
+  const mix = new Float32Array(n)
   for (let i = 0; i < n; i++) {
-    let a = !band[i] ? 1 : d[i] < lo ? 0 : Math.min(1, (d[i] - lo) / Math.max(near[i] - lo, hi - lo))
-    // A faint trace next to the logo is noise (JPEG, paper grain), not edge: its colour cannot be recovered.
-    if (a < 0.12) a = 0
-    alpha[i] = Math.round(a * 255)
-    const o = i * 4
-    if (a > 0 && a < 1) {
-      // Take the background's tint out of edge pixels, so no white or coloured halo is left on a new background.
-      for (let k = 0; k < 3; k++) rgba[o + k] = Math.round(Math.min(255, Math.max(0, (px[o + k] - (1 - a) * bg[i * 3 + k]) / a)))
-    } else { rgba[o] = px[o]; rgba[o + 1] = px[o + 1]; rgba[o + 2] = px[o + 2] }
-    rgba[o + 3] = alpha[i]
+    const f = far[i]
+    if (d[f] < hi) { mix[i] = 0; continue }
+    let num = 0, den = 0
+    for (let k = 0; k < 3; k++) { const fb = px[f * 4 + k] - bg[i * 3 + k]; num += (px[i * 4 + k] - bg[i * 3 + k]) * fb; den += fb * fb }
+    mix[i] = den > 0 ? Math.min(1, Math.max(0, num / den)) : 0
+  }
+  // The soft edge: from the background inwards, through pixels that are still a mix (up to 10 px for blurry logos).
+  const edge = new Uint8Array(n), depth = new Uint8Array(n), q: number[] = []
+  for (let i = 0; i < n; i++) if (bgish[i]) { edge[i] = 1; q.push(i) }
+  for (let k = 0; k < q.length; k++) {
+    const i = q[k], x = i % w, y = (i / w) | 0
+    if (depth[i] >= 10) continue
+    for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y ? i - w : -1, y < h - 1 ? i + w : -1]) {
+      if (j < 0 || edge[j] || mix[j] >= 0.96) continue
+      edge[j] = 1; depth[j] = depth[i] + 1; q.push(j)
+    }
+  }
+  const a = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    let v = !edge[i] ? 1 : bgish[i] && d[i] < lo ? 0 : mix[i]
+    // A faint trace is noise (JPEG, paper grain), a nearly full one is the logo itself.
+    if (v < 0.15) v = 0; else if (v > 0.94) v = 1
+    a[i] = v
+  }
+  // Specks: tiny islands of colour away from the logo (JPEG ringing, dust) go.
+  const seen = new Uint8Array(n), minArea = Math.max(8, Math.round(n / 25000))
+  for (let i = 0; i < n; i++) {
+    if (seen[i] || a[i] === 0) continue
+    const list = [i]; seen[i] = 1; let solid = false
+    for (let k = 0; k < list.length; k++) {
+      const j = list[k], x = j % w, y = (j / w) | 0
+      if (a[j] === 1) solid = true
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue
+        const m = yy * w + xx; if (!seen[m] && a[m] > 0) { seen[m] = 1; list.push(m) }
+      }
+    }
+    if (list.length < minArea || (!solid && list.length < minArea * 6)) for (const j of list) a[j] = 0
+  }
+
+  // Only the logo's own colours: a logo drawn in a few flat colours is snapped to them (JPEG noise and paper grain
+  // go); a logo with gradients or a photo keeps its colours.
+  const pal = palette(px, a, n)
+  for (let i = 0; i < n; i++) {
+    const o = i * 4, v = a[i]
+    alpha[i] = Math.round(v * 255)
+    // Edge pixels take the colour of the logo beside them, never a mix with the old background.
+    const src = v > 0 && v < 1 ? far[i] * 4 : o
+    let r = px[src], g = px[src + 1], b2 = px[src + 2]
+    if (pal && v > 0) {
+      let best = -1, bd = 1e9
+      for (let c = 0; c < pal.length; c += 3) { const dd = sq(r - pal[c]) + sq(g - pal[c + 1]) + sq(b2 - pal[c + 2]); if (dd < bd) { bd = dd; best = c } }
+      if (best >= 0) { r = pal[best]; g = pal[best + 1]; b2 = pal[best + 2] }
+    }
+    rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b2; rgba[o + 3] = alpha[i]
   }
   return { alpha, rgba, holes: { found: comps.length, removed } }
 }

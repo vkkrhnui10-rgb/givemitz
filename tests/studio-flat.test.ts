@@ -72,4 +72,24 @@ describe('background removal for logos on a plain background', () => {
     expect(plainEdge(px, w, h)).toBeLessThan(0.7)
     expect(removeFlat(px, w, h)).toBeNull()
   })
+
+  it('keeps only the logo colours: noise in a flat logo is snapped away, a gradient logo keeps its shades', () => {
+    const w = 100, h = 60
+    let seed = 3
+    const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 13) - 6 }
+    const flat = canvas(w, h, [255, 255, 255])
+    paint(flat, w, (x, y) => x >= 20 && x < 80 && y >= 15 && y < 45, [30, 90, 200])
+    for (let i = 0; i < w * h; i++) if (i % w >= 20 && i % w < 80 && Math.floor(i / w) >= 15 && Math.floor(i / w) < 45) for (let k = 0; k < 3; k++) flat[i * 4 + k] += noise()
+    const r = removeFlat(flat, w, h)!
+    const colours = new Set<string>()
+    for (let i = 0; i < w * h; i++) if (r.alpha[i] > 0) colours.add(`${r.rgba[i * 4]},${r.rgba[i * 4 + 1]},${r.rgba[i * 4 + 2]}`)
+    expect(colours.size).toBe(1)
+    const grad = canvas(w, h, [0, 0, 0])
+    paint(grad, w, (x, y) => x >= 10 && x < 90 && y >= 15 && y < 45, [0, 0, 0])
+    for (let i = 0; i < w * h; i++) { const x = i % w, y = Math.floor(i / w); if (x >= 10 && x < 90 && y >= 15 && y < 45) { grad[i * 4] = 40 + x * 2; grad[i * 4 + 1] = 80; grad[i * 4 + 2] = 220 - x * 2 } }
+    const g = removeFlat(grad, w, h)!
+    const shades = new Set<number>()
+    for (let i = 0; i < w * h; i++) if (g.alpha[i] === 255) shades.add(g.rgba[i * 4])
+    expect(shades.size).toBeGreaterThan(30)
+  })
 })

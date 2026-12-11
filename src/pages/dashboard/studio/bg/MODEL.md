@@ -3,8 +3,11 @@
 ## First, without any model: logos and graphics on a plain background (`flat.ts`)
 The owner's main use is logos. A logo on white, on one colour, on paper or on a soft gradient is handled with no
 model and no download, on every device, in about 0.1–0.4 s: the background is read from the picture's edges (a
-smooth guess across the picture), every pixel is measured against it, soft edges get their opacity from the nearby
-logo colour, and the background's tint is taken out of them (no white halo on a dark flyer). Pictures whose edges
+smooth guess across the picture), every pixel is measured against it, and only the logo's own colours are kept:
+edge pixels take the colour of the logo beside them with an opacity measured along the line between that colour
+and the background (no halo, no stray tint), tiny islands of noise are dropped, and a logo drawn in up to six flat
+colours is snapped to exactly those colours (JPEG noise and paper grain go). A logo with gradients or photo
+content keeps its own shades. Pictures whose edges
 are not plain return null and go to the model below, if the deployment has one.
 Enclosed areas in the background's colour are the one real ambiguity (the inside of an "O" is background, white
 text in a red badge is logo). `auto` removes areas shaped like letter insides; the editor then offers
