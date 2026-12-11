@@ -7,6 +7,7 @@ import { useRoute } from './lib/router'
 // phone) downloads neither the marketing home page nor the organiser screens. index.html starts fetching the
 // chunk of the route being opened in parallel with the entry (vite.config.ts `routePreload`), so the first
 // screen does not wait for an extra round trip.
+import { RouteBoundary } from './components/app/RouteBoundary' // ws-infra
 const HomePage = lazy(() => import('./pages/home/HomePage').then((m) => ({ default: m.HomePage })))
 const CampaignPage = lazy(() => import('./pages/campaign/CampaignPage').then((m) => ({ default: m.CampaignPage })))
 const GroupPage = lazy(() => import('./pages/campaign/GroupPage').then((m) => ({ default: m.GroupPage })))
@@ -37,6 +38,8 @@ export default function App() {
       {r.name === 'login' && <LoginPage />}
       {r.name === 'help' && <HelpPage />}
       {r.name === 'notfound' && <NotFoundPage />}
+      {/* ws-infra: a route that fails to load or crashes shows a Hebrew state with reload, never a blank page */}
+      <RouteBoundary key={JSON.stringify(r)}>
       <Suspense fallback={<div className="route-wait" aria-busy="true" />}>
         {r.name === 'home' && <HomePage />}
         {r.name === 'campaign' && <CampaignPage key={r.slug} slug={r.slug} />}
@@ -60,6 +63,7 @@ export default function App() {
         {r.name === 'purchases' && <PurchasesPage />}
         {r.name === 'audience' && <AudiencePage key={r.slug} slug={r.slug} />}
       </Suspense>
+      </RouteBoundary>
     </ToastProvider>
   )
 }

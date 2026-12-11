@@ -29,7 +29,7 @@
 .pa__code{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pa__code span{font-size:14px;word-break:break-all;padding:6px 10px;border-radius:8px;background:var(--surface-2,#f4f6f8)}
 .pa-tag.is-locked{background:var(--surface-2,#eef0f3);color:var(--ink-2,#475467)}
-.pa-tag.is-done{color:var(--spark,#0e9384)}
+.pa-tag.is-done{background:var(--spark-soft,#e2f6f1);color:var(--spark-ink,#087260)} /* ws-infra: AA (was teal on the yellow tag, 2.4:1) */
 .cp__task.is-ruled-locked{opacity:.78}
 .md-proof-sheet__why{font-size:13.5px;border-radius:12px;padding:8px 12px;background:var(--surface-2,#f4f6f8)}
 .md-proof-sheet__why summary{cursor:pointer;display:flex;gap:6px;align-items:center;font-weight:600;min-height:32px}

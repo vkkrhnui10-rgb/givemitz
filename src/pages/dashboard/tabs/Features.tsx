@@ -69,12 +69,18 @@ export function FeaturesTab() {
   useEffect(() => { let live = true; setFailed(false); api.features.list(c.id).then((l) => live && setList(l), () => live && setFailed(true)); return () => { live = false } }, [c.id, tick])
   const set = async (id: FeatureId, v: boolean) => {
     setBusy(id)
+    const before = list?.find((f) => f.id === id)
     setList((l) => l!.map((f) => (f.id === id ? { ...f, enabled: v } : f)))
     try {
       const f = await api.features.set(c.id, id, v)
       setList((l) => l!.map((x) => (x.id === id ? f : x)))
       toast(f.enabled ? `${META[id].t} הופעל` : `${META[id].t} כובה`, 'info')
-    } catch (x) { toast(errorText(x), 'err') } finally { setBusy(null) }
+    } catch (x) {
+      // ws-infra: the switch goes back to what it was; the server is the truth (re-read it, an uncertain write may have landed).
+      if (before) setList((l) => l!.map((f) => (f.id === id ? before : f)))
+      toast(errorText(x), 'err')
+      api.features.list(c.id).then((l) => setList(l), () => { /* keep the restored state */ })
+    } finally { setBusy(null) }
   }
   const on = list?.filter((f) => f.enabled).length ?? 0
   if (failed && !list) return <Empty icon={<WifiOff />} title="לא הצלחנו לטעון את היכולות" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>בדקו את החיבור ונסו שוב. שום הגדרה לא השתנתה.</Empty>

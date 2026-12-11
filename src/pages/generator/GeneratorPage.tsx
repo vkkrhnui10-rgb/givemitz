@@ -120,7 +120,7 @@ export function GeneratorPage() {
           <section id="gn-panel-write" aria-label="כתיבה חופשית" className="gn-card">
             <label htmlFor="gn-prompt" className="gn__lbl">מה תרצו לעשות?</label>
             <textarea id="gn-prompt" className="gn__prompt" rows={4} maxLength={600} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={`למשל: ${OWNER_EXAMPLE}`} />
-            <div className="gn__ex" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="gn-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
+            <div className="gn__ex" role="group" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="gn-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
             <div className="gn__go">
               <Btn size="lg" busy={busy === 'gen'} onClick={() => generate()}><Sparkles aria-hidden="true" /> בנו לי קמפיין</Btn>
               {aiOn && <label className="gn-check"><input type="checkbox" checked={provider.id === 'ai'} onChange={(e) => setProvider(e.target.checked ? aiProvider(gen) : rulesProvider)} /> טיוטה מבינה מלאכותית (הופעל על ידי הבעלים, בעלות)</label>}

@@ -1,0 +1,115 @@
+// R62 (worker "infra", phase 2): abuse limits for the public / participant Edge routes. Candidate, NOT deployed.
+//
+// Two layers, both free on Supabase Free:
+//  1. a per-isolate in-memory token bucket (no DB call; stops a flood that lands on one isolate, bounded to MAX_KEYS keys)
+//  2. for writes, one Postgres call gm_r62_rate_take(route, ip_key, cred_key) (R62): shared by every isolate.
+// A refusal is HTTP 429 with Retry-After (seconds) and code RATE_LIMITED; the client shows a Hebrew text with the wait.
+//
+// Privacy: no IP address or credential leaves this file. Memory keys use a random per-isolate salt; DB keys are
+//   HMAC-SHA256(secret, 'givemitz:rl:v1:<kind>:<UTC day>:<value>') cut to 32 hex (unlinkable across days).
+// The secret is GIVEMITZ_RATE_LIMIT_SECRET, or else the existing GIVEMITZ_RECOVERY_DERIVATION_SECRET under its own
+// domain string (the same pattern campaign-api already uses for enrollment). With neither, only the memory layer runs.
+//
+// Fail-open on purpose: if the DB guard errors (R62 not applied = PGRST202, pool busy, timeout) the request goes on.
+// The DB keeps its own per-profile limits (reports, proofs, coupons, service requests); turning a guard outage into a
+// full outage would hurt every participant to stop a hypothetical flood. R62 missing disables the DB layer for 5 min.
+//
+// Env: GIVEMITZ_R62_RATE_LIMIT = 'off' | 'memory' | (anything else / unset = 'on': memory + DB)
+//      GIVEMITZ_CLIENT_IP_HEADER (optional, default: cf-connecting-ip, then x-real-ip, then the first x-forwarded-for)
+
+/** Same numbers as gm_r62_rate_rules (the DB is authoritative for writes; memory never refuses earlier than the DB would). */
+export const RULES={
+ join:{ip:[120,60]},recover:{ip:[30,10],cred:[10,1]},report:{ip:[1200,600],cred:[60,30]},quiz:{ip:[600,300],cred:[20,10]},
+ box:{ip:[600,300],cred:[20,10]},pwrite:{ip:[600,300],cred:[30,15]},proof:{ip:[120,60],cred:[10,5]},
+ coupon:{ip:[60,20],cred:[15,5]},support:{ip:[30,10],cred:[10,2]},transfer:{ip:[30,10],cred:[10,2]},
+ // memory-only: participant reads (progress, missions, history, shop view...) and the public join projection
+ read:{ip:[1800,1200]},
+};
+export const DB_ROUTES=new Set(['join','recover','report','quiz','box','pwrite','proof','coupon','support','transfer']);
+const MAX_KEYS=5000;
+const HEX64=/^[0-9a-f]{64}$/i, UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** campaign-api body → {route, cred} (cred = the participant credential or target, never stored as is). null = not limited here. */
+export function campaignApiRoute(b){
+ const a=typeof b?.action==='string'?b.action:'';
+ const tok=v=>typeof v==='string'&&HEX64.test(v)?v.toLowerCase():null;
+ switch(a){
+  case 'enroll-participant':return {route:'join',cred:null};
+  case 'recover-profile':{const p=typeof b.recovery_key==='string'?b.recovery_key.split('.')[0]:'';return {route:'recover',cred:UUID.test(p)?'profile:'+p.toLowerCase():null};}
+  case 'submit-report':return {route:'report',cred:tok(b.device_token)};
+  case 'submit-report-batch':return {route:'report',cred:Array.isArray(b.reports)&&b.reports[0]?tok(b.reports[0].device_token):null};
+  case 'participant-quiz-answer':return {route:'quiz',cred:tok(b.device_token)};
+  case 'participant-box-open':return {route:'box',cred:tok(b.device_token)};
+  case 'participant-set-goal':case 'participant-shop-buy':case 'participant-daily-surprise-claim':return {route:'pwrite',cred:tok(b.device_token)};
+  case 'public-get':case 'public-list':return {route:'read',cred:null};
+  default:return a.startsWith('participant-')?{route:'read',cred:null}:null;
+ }
+}
+
+/** The client address as the platform reports it. Never returned to anyone, never stored. */
+export function clientIp(headers,preferred){
+ const get=n=>{const v=headers.get(n);return v&&v.trim()?v.trim():null};
+ const order=preferred?[String(preferred).toLowerCase()]:['cf-connecting-ip','x-real-ip'];
+ for(const n of order){const v=get(n);if(v)return n==='x-forwarded-for'?v.split(',')[0].trim():v;}
+ const xff=get('x-forwarded-for');return xff?xff.split(',')[0].trim():null;
+}
+
+const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
+
+/**
+ * deps: {env(name), rpc(name,args) → {data,error} | data (throws), now?() ms, crypto?}
+ * check(req, route, cred?, {db=true}) → null (go on) | {retryAfter:int seconds, scope:'ip'|'cred', layer:'memory'|'db'}
+ */
+export function createAbuseGuard({env,rpc,now=()=>Date.now(),cryptoImpl=globalThis.crypto}){
+ const mode=String(env('GIVEMITZ_R62_RATE_LIMIT')||'on').toLowerCase();
+ const secret=env('GIVEMITZ_RATE_LIMIT_SECRET')||env('GIVEMITZ_RECOVERY_DERIVATION_SECRET')||'';
+ const ipHeader=env('GIVEMITZ_CLIENT_IP_HEADER')||'';
+ const salt=hex(cryptoImpl.getRandomValues(new Uint8Array(16)));
+ const mem=new Map();let dbOffUntil=0,keyPromise=null;
+ const enc=new TextEncoder();
+ async function hmac(msg){
+  keyPromise??=cryptoImpl.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return hex(await cryptoImpl.subtle.sign('HMAC',await keyPromise,enc.encode(msg))).slice(0,32);
+ }
+ async function memKey(kind,value){return hex(await cryptoImpl.subtle.digest('SHA-256',enc.encode(`${salt}:${kind}:${value}`))).slice(0,32);}
+ function take(id,[cap,perMin]){
+  const t=now(),b=mem.get(id);
+  let tokens=cap;
+  if(b){tokens=Math.min(cap,b.tokens+(t-b.t)/60000*perMin);mem.delete(id);}  // re-insert = most recently used last
+  const ok=tokens>=1;
+  mem.set(id,{tokens:ok?tokens-1:tokens,t});
+  if(mem.size>MAX_KEYS)mem.delete(mem.keys().next().value);
+  return ok?0:Math.min(3600,Math.max(1,Math.ceil((1-tokens)*60/perMin)));
+ }
+ return {
+  mode,
+  async check(req,route,cred,opts={}){
+   if(mode==='off')return null;
+   const rule=RULES[route];if(!rule)return null;
+   const ip=clientIp(req.headers,ipHeader);
+   // memory layer: network first, then credential
+   if(ip&&rule.ip){const w=take(`${route}:ip:${await memKey('ip',ip)}`,rule.ip);if(w)return {retryAfter:w,scope:'ip',layer:'memory'};}
+   if(cred&&rule.cred){const w=take(`${route}:cred:${await memKey('cred',cred)}`,rule.cred);if(w)return {retryAfter:w,scope:'cred',layer:'memory'};}
+   if(mode==='memory'||opts.db===false||!DB_ROUTES.has(route)||!secret||secret.length<32||now()<dbOffUntil)return null;
+   const day=new Date(now()).toISOString().slice(0,10);
+   const ipKey=ip&&rule.ip?await hmac(`givemitz:rl:v1:ip:${day}:${ip}`):null;
+   const credKey=cred&&rule.cred?await hmac(`givemitz:rl:v1:cred:${day}:${cred}`):null;
+   if(!ipKey&&!credKey)return null;
+   try{
+    const res=await rpc('gm_r62_rate_take',{p_route:route,p_ip_key:ipKey,p_cred_key:credKey});
+    const data=res&&typeof res==='object'&&'error' in res?(res.error?(()=>{throw res.error})():res.data):res;
+    if(data&&data.allowed===false&&Number.isInteger(data.retry_after)&&data.retry_after>=1&&data.retry_after<=3600)
+     return {retryAfter:data.retry_after,scope:data.scope==='cred'?'cred':'ip',layer:'db'};
+    return null;
+   }catch(e){
+    if(e&&typeof e==='object'&&e.code==='PGRST202')dbOffUntil=now()+300000;  // R62 not applied on this project yet
+    return null;  // fail open (see header)
+   }
+  },
+  /** test hook */
+  size:()=>mem.size,
+ };
+}
+
+/** The 429 every route returns (Hebrew text comes from the caller's own error table). */
+export function tooManyHeaders(limited){return {'retry-after':String(limited.retryAfter),'cache-control':'no-store'};}

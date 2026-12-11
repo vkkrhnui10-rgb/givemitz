@@ -6,7 +6,7 @@
  */
 import type { BoxDef, BoxDesign, BoxEvent, BoxGrantRow, BoxInput, BoxReward, BoxesApi, BoxTrigger, MyBox, RevealItem, TriggerKind } from '../boxes'
 import { BOX_DESIGNS, boxInputError, cleanInput, grantReqKey, openReqKey } from '../boxes'
-import { ForbiddenError, RejectedError, UnavailableError, UncertainError } from '../contracts'
+import { ForbiddenError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 
 type J = Record<string, any>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -68,13 +68,13 @@ function ownerError(e: unknown): Error {
   if (e instanceof RejectedError && e.code === 'MODULE_LOCKED') return new UnavailableError('MODULE_NOT_CONNECTED')
   return e as Error
 }
-function participantError(res: { status: number; data: any }): Error {
+function participantError(res: { status: number; data: any; retryAfterMs?: number }): Error {
   const code = typeof res.data?.code === 'string' ? res.data.code : ''
   if (res.status === 403) return new ForbiddenError()
   if (res.status === 409 && code === 'MODULE_LOCKED') return new UnavailableError('MODULE_NOT_CONNECTED')
   // our requests are validated before sending: a 400 here means this campaign-api has no box routes yet
   if (res.status === 400) return new UnavailableError('MODULE_NOT_CONNECTED')
-  if (res.status === 429) return new RejectedError('RATE_LIMITED')
+  if (res.status === 429) return new RateLimitedError((res.retryAfterMs ?? 0) / 1000) // ws-infra (R62)
   if (res.status >= 500) return new UncertainError(code || 'UNAVAILABLE')
   return new RejectedError(code || 'REJECTED')
 }

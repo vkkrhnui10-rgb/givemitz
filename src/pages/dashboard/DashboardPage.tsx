@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
 import { api } from '../../api'
 import { errorText } from '../../lib/errors'
@@ -17,11 +17,12 @@ import { Ctx, creditState, fmtDate, hoursLeft, isExample, lateEndOf } from './ct
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
 import { TasksTab } from './tabs/Tasks'
-import { PeopleTab } from './tabs/People'
-import { FeaturesTab } from './tabs/Features'
-import { SettingsTab } from './tabs/Settings'
-import { StudioTab } from './studio/StudioTab'
-import { InsightsTab } from '../../features/ops/InsightsTab' // ws-ops
+// ws-infra (perf): the less-visited tabs load on first open (Overview and Tasks stay in the dashboard chunk).
+const PeopleTab = lazy(() => import('./tabs/People').then((m) => ({ default: m.PeopleTab })))
+const FeaturesTab = lazy(() => import('./tabs/Features').then((m) => ({ default: m.FeaturesTab })))
+const SettingsTab = lazy(() => import('./tabs/Settings').then((m) => ({ default: m.SettingsTab })))
+const StudioTab = lazy(() => import('./studio/StudioTab').then((m) => ({ default: m.StudioTab })))
+const InsightsTab = lazy(() => import('../../features/ops/InsightsTab').then((m) => ({ default: m.InsightsTab }))) // ws-ops
 import './dashboard.css'
 
 type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'studio' | 'settings'
@@ -173,6 +174,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           </div>
 
           <main className="dsh__main" role="tabpanel">
+            <Suspense fallback={<Skel h={320} />}>{/* ws-infra: lazy tabs */}
             {tab === 'overview' && <Overview participants={participants} onActivate={() => setConfirmGo(true)} />}
             {tab === 'tasks' && <TasksTab />}
             {tab === 'people' && <PeopleTab />}
@@ -180,6 +182,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {tab === 'features' && <FeaturesTab />}
             {tab === 'studio' && <StudioTab />}
             {tab === 'settings' && <SettingsTab key={sub ?? ''} initial={sub} onActivate={() => setConfirmGo(true)} />}
+            </Suspense>
           </main>
         </div>
         </div>

@@ -4,7 +4,7 @@
  * closed too until their GIVEMITZ_R60_* switch is on, and every rule (owner, operator, MFA, prices) is the server's.
  */
 import type { LiveConfig } from '../../config/live'
-import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, type OrderState } from '../contracts'
+import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, type OrderState, RateLimitedError, retryAfterSeconds } from '../contracts'
 import type { AdminApi, AdminCoupon, CommerceApi, Purchase, ServiceKind, ServiceStatus } from '../commerceTypes'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -46,6 +46,7 @@ export function r60Call(d: R60Deps, fn: 'commerce-api' | 'platform-admin', gate:
     const code = typeof data?.code === 'string' ? data.code : ''
     if (res.status === 401) throw new ForbiddenError()
     if (res.status === 403) { if (code === 'REAUTH_REQUIRED' || code === 'MFA_REQUIRED') throw new RejectedError(code); throw new ForbiddenError() }
+    if (res.status === 429) throw new RateLimitedError(retryAfterSeconds(res.headers.get('retry-after'))) // ws-infra (R62)
     if (res.status === 409 && code === 'DISABLED') throw new UnavailableError(gateCode)
     if (res.status === 409 || res.status === 400 || res.status === 413) throw new RejectedError(code || 'REJECTED')
     throw kind === 'write' ? new UncertainError(code || 'UNAVAILABLE') : new NetworkError()

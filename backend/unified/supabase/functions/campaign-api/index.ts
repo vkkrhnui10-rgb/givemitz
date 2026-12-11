@@ -7,6 +7,8 @@ import {generatorAction} from '../_shared/campaign-generator.mjs';
 import {handleOpsAction} from '../_shared/ops-routes.mjs';
 // ---- ws-participant (R59) ----
 import {missionRulesInput,participantMissions,adminMissionRules,savedMissionRules} from '../_shared/mission-rules.mjs';
+// ---- ws-infra (R62): abuse limits (per-isolate memory + Postgres token buckets) ----
+import {createAbuseGuard,campaignApiRoute} from '../_shared/abuse-guard.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -18,6 +20,9 @@ const SERVICE_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const allowedOrigins=(Deno.env.get('GIVEMITZ_ALLOWED_ORIGINS')||'').split(',').map(x=>x.trim()).filter(Boolean);
 const api=createClient(SUPABASE_URL||'https://localhost.invalid',SERVICE_KEY||'not-configured',{auth:{persistSession:false,autoRefreshToken:false}});
 const MAX_REQUEST_BYTES=16_384;
+// ---- ws-infra (R62): typeof keeps the Edge test harnesses (which strip imports) working without the guard.
+const abuseGuard=typeof createAbuseGuard==='function'?createAbuseGuard({env:(k:string)=>Deno.env.get(k)||'',rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a)}):null;
+function tooMany(limited:{retryAfter:number},origin:string){const r=respond({code:'RATE_LIMITED'},429,origin);r.headers.set('retry-after',String(limited.retryAfter));return r;}
 const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const uuid=(x:unknown)=>typeof x==='string'&&UUID_RE.test(x)?x:null;
 async function tokenHash(token:string){
@@ -208,6 +213,9 @@ Deno.serve(async req=>{
     if(raw===null)return respond({error:'Request too large'},413,origin);
     const b=JSON.parse(raw);
     if(!b||typeof b!=='object'||Array.isArray(b))return respond({error:'Invalid object'},400,origin);
+    // ---- ws-infra (R62): participant/public routes are limited per network and per credential before any other work.
+    const rl=abuseGuard&&typeof campaignApiRoute==='function'?campaignApiRoute(b):null;
+    if(rl){const limited=await abuseGuard!.check(req,rl.route,rl.cred);if(limited)return tooMany(limited,origin);}
     // Direct public SQL reads are operationally unsafe as a viewer fallback:
     // a missing CDN object during a 5,000-viewer spike can stampede the DB.
     // Opt in explicitly for controlled staging/support only; no public production
@@ -526,6 +534,8 @@ Deno.serve(async req=>{
     if(/^(generator|plan|template|duplicate)-[a-z-]{3,40}$/.test(String(b.action))){const g=await generatorAction(b,user.id,(fn:string,args:unknown)=>api.rpc(fn,args as Record<string,unknown>),Deno.env,fetch);if(g)return respond(g.body,g.status,origin);}
     // R58 (ws-ops): analytics, automations, organization and transfer routes (ops-*). The SQL enforces every scope.
     // (typeof: the Edge test harnesses strip imports and inject only what they use.)
+    // ---- ws-infra (R62): accepting an ownership transfer is limited per network and per signed-in account.
+    if(abuseGuard&&b.action==='ops-transfer'&&(b.op==='accept'||b.op==='decline')){const limited=await abuseGuard.check(req,'transfer','user:'+user.id);if(limited)return tooMany(limited,origin);}
     const opsResponse=typeof handleOpsAction==='function'?await handleOpsAction(b,{userId:user.id,token:(req.headers.get('authorization')||'').replace(/^Bearer /i,''),rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
     if(opsResponse)return opsResponse;
     if(b.action==='admin-list-participants'){

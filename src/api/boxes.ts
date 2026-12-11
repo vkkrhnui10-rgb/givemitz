@@ -9,7 +9,7 @@
 import type { Campaign } from '../domain/app'
 import { liveAccepted } from '../config/accepted'
 import { api } from './index'
-import { demoBoxes } from './demoBoxes'
+import { lazyApi } from './lazyApi' // ws-infra: the demo store loads on first use, not with the entry chunk
 import { UnavailableError } from './contracts'
 
 export type BoxDesign = 'gift' | 'treasure' | 'gold' | 'parcel' | 'trophy' | 'hanukkah' | 'festive' | 'brand'
@@ -82,10 +82,13 @@ export const liveBoxesAccepted = () => liveAccepted('surpriseBoxes')
 /** The boxes API for this campaign: demo store for demo campaigns, the live adapter's when accepted, else null. */
 export function boxesFor(c: Pick<Campaign, 'demo'> | null | undefined): BoxesApi | null {
   if (!c) return null
-  if (c.demo) return demoBoxes
+  if (c.demo) return demoBoxesLazy
   if (!liveBoxesAccepted()) return null
   return (api as typeof api & { boxes?: BoxesApi }).boxes ?? null
 }
+
+const demoBoxesLazy: BoxesApi = lazyApi<BoxesApi>(() => import('./demoBoxes').then((m) => m.demoBoxes),
+  ['list', 'save', 'addCodes', 'grant', 'grants', 'redeem', 'history', 'setHidden', 'mine', 'open'], { mode: 'demo' })
 
 /** Routed (live build) entry: waits for the lazily loaded live adapter. */
 export function routedBoxes(ready: Promise<{ boxes?: BoxesApi }>): BoxesApi {

@@ -24,7 +24,7 @@ export function ReportView() {
   const t = a.totals
   const best = a.byDay.reduce((m, d) => (d.reports > (m?.reports ?? -1) ? d : m), a.byDay[0])
   const download = () => {
-    const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(c.name)} - דוח סיום</title><style>${PRINT_CSS}</style></head><body>${ref.current?.innerHTML ?? ''}</body></html>`
+    const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(c.name)} - דוח סיום</title><style>${PRINT_CSS}</style></head><body>${(ref.current?.innerHTML ?? '').replace(/<h2 class="op__rtitle">([\s\S]*?)<\/h2>/, '<h1>$1</h1>')}</body></html>`
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }))
     const el = document.createElement('a'); el.href = url; el.download = `${c.name.replace(/[^\p{L}\p{N} _.-]/gu, '').trim() || 'givemitz'} - דוח סיום.html`; el.click()
     setTimeout(() => URL.revokeObjectURL(url), 2000)
@@ -37,7 +37,7 @@ export function ReportView() {
       </div>
       {a.demo && <div className="op__noprint"><Banner tone="demo">דוח הדגמה.</Banner></div>}
       <div className="op__report" ref={ref}>
-        <header><h1>{c.name}</h1><p>דוח סיום · {a.startsAt ? new Date(a.startsAt).toLocaleDateString('he-IL') : ''} – {a.endsAt ? new Date(a.endsAt).toLocaleDateString('he-IL') : ''}{a.scope.groupId ? ' · הקבוצה שלי' : ''}{a.demo ? ' · הדגמה' : ''}</p></header>
+        <header><h2 className="op__rtitle">{c.name}</h2><p>דוח סיום · {a.startsAt ? new Date(a.startsAt).toLocaleDateString('he-IL') : ''} – {a.endsAt ? new Date(a.endsAt).toLocaleDateString('he-IL') : ''}{a.scope.groupId ? ' · הקבוצה שלי' : ''}{a.demo ? ' · הדגמה' : ''}</p></header>
         <section className="op__rk">
           <div><b>{num(t.participants)}</b><span>משתתפים</span></div>
           {!a.partial && <div><b>{pct(t.activeParticipants, t.participants)}%</b><span>השתתפו בפועל</span></div>}
