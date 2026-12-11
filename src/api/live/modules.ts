@@ -227,7 +227,7 @@ export function createLiveModules(d: LiveModulesDeps): ModulesApi & OwnerShopApi
       return ownerShop(true, async () => { const r = await shopOwner(cid).resolve({ orderId, state, confirmed: true }); return { orderId: r.order_id, state: r.state } })
     },
     // ws-shop: only where the build accepted public media (the deps carry the uploader); otherwise the owner form shows no upload.
-    ...(d.uploadImage ? { shopUploadImage: (cid: string, file: File) => { needId(cid); return d.uploadImage!(cid, file) } } : {}),
+    ...(d.uploadImage ? { shopUploadImage: async (cid: string, file: File) => { needId(cid); return d.uploadImage!(cid, file) } } : {}),
   }
   return api
 }

@@ -49,13 +49,18 @@ async function campaign(cid: string) {
   if (!c) throw new RejectedError('INVALID_ID')
   return c
 }
+// Concurrent first reads (catalog + orders on one screen) must seed ONCE, or each would see other sample ids.
+const seeding = new Map<string, Promise<void>>()
 async function shopOf(cid: string): Promise<DemoShop> {
   const cur = read(cid)
   if (cur) return cur
-  await campaign(cid)
-  const s = seed()
-  write(cid, s)
-  return s
+  let p = seeding.get(cid)
+  if (!p) {
+    p = campaign(cid).then(() => { if (!read(cid)) write(cid, seed()) }).finally(() => seeding.delete(cid))
+    seeding.set(cid, p)
+  }
+  await p
+  return read(cid) ?? seed()
 }
 
 const taken = (s: DemoShop, itemId: string, profileId?: string) => s.orders.filter((o) => o.itemId === itemId && o.state !== 'CANCELLED' && (profileId === undefined || o.profileId === profileId)).length

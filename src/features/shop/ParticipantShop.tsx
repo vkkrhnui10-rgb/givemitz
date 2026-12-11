@@ -63,7 +63,7 @@ export function ShopBody({ c, profileId, preview, onChanged }: ShopProps) {
   // Move focus to the new step's heading (the sheet keeps its focus trap).
   useEffect(() => { if (step.k !== 'list') setTimeout(() => head.current?.focus(), 40) }, [step])
 
-  const go = (s: Step) => { setBuyErr(null); setStep(s) }
+  const go = (s: Step) => { setBuyErr(null); setSay(''); setStep(s) }
   const buy = async (item: ShopItem) => {
     if (!profileId || !m?.shopBuy || preview || busy) return
     setBusy(true); setBuyErr(null)
@@ -184,7 +184,8 @@ function PrizeCard({ item: i, view, preview, onPick }: { item: ShopItem; view: S
 function Confirm({ c, item, view, busy, err, head, onBack, onBuy }: { c: Campaign; item: ShopItem; view: ShopView; busy: boolean; err: BuyErr; head: RefObject<HTMLHeadingElement | null>; onBack: () => void; onBuy: () => void }) {
   const after = view.wallet.available - item.points
   const now = view.items.find((i) => i.id === item.id)
-  const stale = !now || now.version !== item.version
+  // The fresh view decides: gone, changed, sold out, over the cap or too expensive → no second try from here.
+  const stale = !now || now.version !== item.version || itemStatus(view, now).kind !== 'ok'
   return (
     <div className="shop__step">
       <button type="button" className="shop__back" onClick={onBack}><ArrowRight aria-hidden="true" /> חזרה לחנות</button>
@@ -202,7 +203,7 @@ function Confirm({ c, item, view, busy, err, head, onBack, onBuy }: { c: Campaig
           {err && <p className={cx('shop__err', err.uncertain && 'is-unsure')} role="alert">{err.text}</p>}
           <div className="shop__acts">
             <Btn variant="ghost" onClick={onBack} disabled={busy}>לא עכשיו</Btn>
-            <Btn busy={busy} disabled={(stale && !err?.uncertain) || (!err?.uncertain && after < 0)} onClick={onBuy}>{err?.uncertain ? 'לנסות שוב' : 'כן, לממש'}</Btn>
+            <Btn busy={busy} disabled={stale && !err?.uncertain} onClick={onBuy}>{err?.uncertain ? 'לנסות שוב' : 'כן, לממש'}</Btn>
           </div>
         </div>
       </div>
