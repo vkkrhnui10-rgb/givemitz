@@ -9,6 +9,8 @@ import {handleOpsAction} from '../_shared/ops-routes.mjs';
 import {missionRulesInput,participantMissions,adminMissionRules,savedMissionRules} from '../_shared/mission-rules.mjs';
 // ---- ws-infra (R62): abuse limits (per-isolate memory + Postgres token buckets) ----
 import {createAbuseGuard,campaignApiRoute} from '../_shared/abuse-guard.mjs';
+// ---- ws-fixes ---- hidden bonus tasks never in public-get (review P2-R1-06)
+import {publicMissions} from '../_shared/public-missions.mjs';
 /** GiveMitz S23 staging release candidate. COMMERCIAL_RELEASE_BLOCKED.
  * Deliberately fail-closed API. No live billing; participant enrollment requires Turnstile.
  * All private table access uses a secret kept inside the Edge Function, never in a browser.
@@ -240,16 +242,17 @@ Deno.serve(async req=>{
         .eq('slug',slug).in('status',['FREE_ACTIVE','LIVE','ENDED']).maybeSingle();
       if(error)throw error;
       if(!campaign)return respond({error:'Not found'},404,origin);
-      const [{data:missions,error:missionsError},{data:groups,error:groupsError},{data:runs,error:runsError}]=await Promise.all([
+      const [{data:missions,error:missionsError},{data:groups,error:groupsError},{data:runs,error:runsError},{data:hiddenRows,error:hiddenError}]=await Promise.all([
         api.from('missions').select('id,title,impact_unit,field_schema,verify_mode,description,repeat_mode,daily_limit,scheduled_from,is_special,proof_mode').eq('campaign_id',campaign.id).eq('is_active',true).limit(100),
         api.from('campaign_groups').select('id,name').eq('campaign_id',campaign.id).limit(100),
         api.from('campaign_runs').select('id,mode,starts_at,ends_at,participant_limit').eq('campaign_id',campaign.id)
-          .eq('status','ACTIVE').order('created_at',{ascending:false}).limit(1)
+          .eq('status','ACTIVE').order('created_at',{ascending:false}).limit(1),
+        api.from('gm_r56_hidden_missions').select('mission_id').eq('campaign_id',campaign.id).limit(200)
       ]);
       if(missionsError||groupsError||runsError)throw new Error('Campaign projection unavailable');
       return respond({campaign_id:campaign.id,campaign:{slug:campaign.slug,name:campaign.name,status:campaign.status,
         goal_unit:campaign.goal_unit,goal_amount:campaign.goal_amount,strategy:campaign.strategy,theme_key:campaign.theme_key,description:campaign.description,name_privacy:campaign.name_privacy},
-        missions,groups,run:campaign.status==='ENDED'?null:(runs?.[0]||null)},200,origin);
+        missions:publicMissions(missions,hiddenRows,hiddenError),groups,run:campaign.status==='ENDED'?null:(runs?.[0]||null)},200,origin);
     }
     // Participant endpoints use a server-issued random bearer secret, NEVER just a profile name or IP.
     if(b.action==='enroll-participant'){

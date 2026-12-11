@@ -157,17 +157,17 @@ GRANT SELECT,INSERT ON public.gm_r56_mission_unlocks TO service_role;
 -- Derived points count for the score, the leaderboard and the public page (they stay gm_score_adjustments rows inside
 -- gm_effective_score_ledger) but NEVER for a trigger: box eligibility (R56) and automation triggers (R58 level_reached) both read
 -- gm_r56_trigger_points, which leaves them out. So no chain: box -> points -> automation -> points -> box (or the reverse).
-CREATE TABLE public.gm_r56_derived_points(
+CREATE TABLE public.gm_r56_derived_requests(
  run_id uuid NOT NULL,
  request_id uuid NOT NULL,
  source text NOT NULL CHECK(source IN ('box','automation')),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(run_id,request_id)
 );
-ALTER TABLE public.gm_r56_derived_points ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.gm_r56_derived_points FROM PUBLIC,anon,authenticated,service_role;
-GRANT SELECT ON public.gm_r56_derived_points TO service_role;
-CREATE TRIGGER immutable_gm_r56_derived_points BEFORE DELETE OR UPDATE ON public.gm_r56_derived_points FOR EACH ROW EXECUTE FUNCTION public.reject_ledger_mutation();
+ALTER TABLE public.gm_r56_derived_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.gm_r56_derived_requests FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON public.gm_r56_derived_requests TO service_role;
+CREATE TRIGGER immutable_gm_r56_derived_requests BEFORE DELETE OR UPDATE ON public.gm_r56_derived_requests FOR EACH ROW EXECUTE FUNCTION public.reject_ledger_mutation();
 
 -- Running totals for campaign-wide and group goal boxes (review P2-R1-07): ONE row per run, kept by a commit-time trigger only for
 -- campaigns that have such a box, so an approval never re-sums the run. Trigger points only (derived points left out).
@@ -240,7 +240,7 @@ CREATE FUNCTION public.gm_r56_trigger_points(p_run uuid, p_profile uuid) RETURNS
 LANGUAGE sql STABLE SET search_path='' AS $f$
  SELECT coalesce((SELECT sum(l.amount) FROM public.score_ledger l WHERE l.run_id=p_run AND l.profile_id=p_profile),0)
   +coalesce((SELECT sum(a.delta) FROM public.gm_score_adjustments a WHERE a.run_id=p_run AND a.profile_id=p_profile
-   AND NOT EXISTS(SELECT 1 FROM public.gm_r56_derived_points d WHERE d.run_id=a.run_id AND d.request_id=a.request_id)),0)
+   AND NOT EXISTS(SELECT 1 FROM public.gm_r56_derived_requests d WHERE d.run_id=a.run_id AND d.request_id=a.request_id)),0)
 $f$;
 REVOKE ALL ON FUNCTION public.gm_r56_trigger_points(uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.gm_r56_trigger_points(uuid,uuid) TO service_role;
@@ -256,7 +256,7 @@ CREATE FUNCTION public.gm_r56_scope_sum(p_run uuid, p_group uuid) RETURNS bigint
 LANGUAGE sql STABLE SET search_path='' AS $f$
  SELECT coalesce((SELECT sum(l.amount) FROM public.score_ledger l WHERE l.run_id=p_run AND (p_group IS NULL OR l.group_id=p_group)),0)
   +coalesce((SELECT sum(a.delta) FROM public.gm_score_adjustments a WHERE a.run_id=p_run AND (p_group IS NULL OR a.group_id=p_group)
-   AND NOT EXISTS(SELECT 1 FROM public.gm_r56_derived_points d WHERE d.run_id=a.run_id AND d.request_id=a.request_id)),0)
+   AND NOT EXISTS(SELECT 1 FROM public.gm_r56_derived_requests d WHERE d.run_id=a.run_id AND d.request_id=a.request_id)),0)
 $f$;
 REVOKE ALL ON FUNCTION public.gm_r56_scope_sum(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
 
@@ -396,7 +396,7 @@ BEGIN
  -- Points: the existing S34 adjustment path (gm_score_adjustments, inside gm_effective_score_ledger), as the campaign owner,
  -- request_id = this grant id, registered first as derived points: no trigger metric counts it (no chain, review P2-R1-02).
  IF v_points>0 THEN
-  INSERT INTO public.gm_r56_derived_points(run_id,request_id,source) VALUES(p_run,v_id,'box');
+  INSERT INTO public.gm_r56_derived_requests(run_id,request_id,source) VALUES(p_run,v_id,'box');
   PERFORM public.gm_adjust_score(v_owner,b.campaign_id,p_run,p_profile,v_id,v_points::bigint,'תיבת הפתעה: '||b.title);
  END IF;
  INSERT INTO public.audit_events(organization_id,campaign_id,actor_id,action,subject_id,metadata)
@@ -538,7 +538,7 @@ BEGIN
    SELECT l.group_id gid,sum(l.amount) pts FROM public.score_ledger l WHERE l.run_id=p_run AND l.group_id IS NOT NULL GROUP BY 1
    UNION ALL
    SELECT a.group_id,sum(a.delta) FROM public.gm_score_adjustments a WHERE a.run_id=p_run AND a.group_id IS NOT NULL
-    AND NOT EXISTS(SELECT 1 FROM public.gm_r56_derived_points d WHERE d.run_id=a.run_id AND d.request_id=a.request_id) GROUP BY 1) y
+    AND NOT EXISTS(SELECT 1 FROM public.gm_r56_derived_requests d WHERE d.run_id=a.run_id AND d.request_id=a.request_id) GROUP BY 1) y
   GROUP BY 1) x;
  INSERT INTO public.gm_r56_run_totals(run_id,campaign_id,total,groups) VALUES(p_run,p_campaign,v_total,v_groups)
  ON CONFLICT(run_id) DO UPDATE SET total=excluded.total,groups=excluded.groups,updated_at=clock_timestamp();
@@ -550,9 +550,13 @@ REVOKE ALL ON FUNCTION public.gm_r56_totals_start(uuid,uuid,boolean) FROM PUBLIC
 CREATE FUNCTION public.gm_r56_totals_after() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $f$
 DECLARE v_delta bigint; t public.gm_r56_run_totals%ROWTYPE; st text;
 BEGIN
- IF TG_TABLE_NAME='score_ledger' THEN v_delta:=NEW.amount; ELSE v_delta:=NEW.delta; END IF;
- IF v_delta=0 OR (TG_TABLE_NAME='gm_score_adjustments'
-  AND EXISTS(SELECT 1 FROM public.gm_r56_derived_points d WHERE d.run_id=NEW.run_id AND d.request_id=NEW.request_id)) THEN RETURN NULL; END IF;
+ IF TG_TABLE_NAME='score_ledger' THEN v_delta:=NEW.amount;
+ ELSE
+  v_delta:=NEW.delta;
+  -- a box or automation payout never counts for a goal (derived points)
+  IF EXISTS(SELECT 1 FROM public.gm_r56_derived_requests d WHERE d.run_id=NEW.run_id AND d.request_id=NEW.request_id) THEN RETURN NULL; END IF;
+ END IF;
+ IF v_delta=0 THEN RETURN NULL; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.gm_r56_boxes b WHERE b.campaign_id=NEW.campaign_id AND b.trigger_kind IN ('campaign_points','group_goal')) THEN
   PERFORM pg_advisory_xact_lock_shared(public.gm_r56_totals_lock_key(NEW.campaign_id));
   IF NOT EXISTS(SELECT 1 FROM public.gm_r56_boxes b WHERE b.campaign_id=NEW.campaign_id AND b.trigger_kind IN ('campaign_points','group_goal')) THEN RETURN NULL; END IF;
@@ -1006,7 +1010,7 @@ DO $verify$ DECLARE snap text:=pg_get_functiondef('public.gm_public_snapshot_pay
   OR EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='public.gm_score_adjustments'::regclass AND tgname LIKE 'gm_r56%' AND tgname<>'gm_r56_totals_adjust')
   OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='gm_r56_totals_adjust' AND tgdeferrable AND tginitdeferred)
   OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='gm_r56_totals_ledger' AND tgrelid='public.score_ledger'::regclass AND tgdeferrable AND tginitdeferred)
-  OR has_table_privilege('service_role','public.gm_r56_derived_points','INSERT') OR has_table_privilege('authenticated','public.gm_r56_derived_points','SELECT')
+  OR has_table_privilege('service_role','public.gm_r56_derived_requests','INSERT') OR has_table_privilege('authenticated','public.gm_r56_derived_requests','SELECT')
   OR has_table_privilege('service_role','public.gm_r56_run_totals','UPDATE') OR has_table_privilege('anon','public.gm_r56_goal_reached','SELECT')
   OR has_function_privilege('service_role','public.gm_r56_goal_fanout(integer,uuid)','EXECUTE')
   OR has_function_privilege('service_role','public.gm_r56_totals_start(uuid,uuid,boolean)','EXECUTE')

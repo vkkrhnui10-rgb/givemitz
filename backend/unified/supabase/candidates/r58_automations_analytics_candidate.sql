@@ -36,7 +36,7 @@ DO $guard$ BEGIN
   OR to_regclass('public.gm_r47_submissions_queue_idx') IS NULL OR to_regclass('public.gm_r58_submissions_run_stats_idx') IS NOT NULL THEN
   RAISE EXCEPTION 'R58_VERSION_DRIFT: R46/R47/R54 schema missing' USING errcode='55000'; END IF;
  -- One definition of trigger points and levels for boxes and automations (review P2-R1-02) lives in R56.
- IF to_regclass('public.gm_r56_derived_points') IS NULL OR to_regprocedure('public.gm_r56_trigger_points(uuid,uuid)') IS NULL
+ IF to_regclass('public.gm_r56_derived_requests') IS NULL OR to_regprocedure('public.gm_r56_trigger_points(uuid,uuid)') IS NULL
   OR to_regprocedure('public.gm_r56_level_at(jsonb,integer)') IS NULL OR to_regprocedure('public.gm_r56_goal_fanout(integer,uuid)') IS NULL THEN
   RAISE EXCEPTION 'R58_VERSION_DRIFT: R56 trigger points missing' USING errcode='55000'; END IF;
 END $guard$;
@@ -810,7 +810,7 @@ BEGIN
  CASE ru.action_kind
   WHEN 'grant_bonus' THEN
    -- Derived points (R56 registry): the bonus counts for the score, never for a box or automation trigger (no chain).
-   INSERT INTO public.gm_r56_derived_points(run_id,request_id,source) VALUES(r.id,v_req,'automation') ON CONFLICT DO NOTHING;
+   INSERT INTO public.gm_r56_derived_requests(run_id,request_id,source) VALUES(r.id,v_req,'automation') ON CONFLICT DO NOTHING;
    res:=public.gm_adjust_score(v_owner,c.id,r.id,q.subject_profile,v_req,(ru.action_params->>'points')::bigint,left('אוטומציה: '||ru.name,300));
    RETURN jsonb_build_object('status','done','code',CASE WHEN (res->>'already_applied')::boolean THEN 'ALREADY_APPLIED' ELSE 'BONUS_GRANTED' END,
     'detail',jsonb_build_object('points',(ru.action_params->>'points')::int));
@@ -1068,7 +1068,7 @@ BEGIN
  ELSE
   v_delta:=NEW.delta;
   -- Box and automation payouts are derived points: they never reach a level for an automation (review P2-R1-02).
-  IF EXISTS(SELECT 1 FROM public.gm_r56_derived_points d WHERE d.run_id=NEW.run_id AND d.request_id=NEW.request_id) THEN RETURN NULL; END IF;
+  IF EXISTS(SELECT 1 FROM public.gm_r56_derived_requests d WHERE d.run_id=NEW.run_id AND d.request_id=NEW.request_id) THEN RETURN NULL; END IF;
  END IF;
  IF v_delta<=0 OR NOT EXISTS(SELECT 1 FROM public.gm_r58_rules WHERE campaign_id=NEW.campaign_id AND active AND archived_at IS NULL AND trigger_kind='level_reached') THEN RETURN NULL; END IF;
  SELECT levels INTO lv FROM public.campaigns WHERE id=NEW.campaign_id;

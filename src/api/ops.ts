@@ -61,7 +61,18 @@ export interface Automations {
 export interface OrgCampaign { id: string; name: string; slug: string; status: string; startsAt: string | null; endsAt: string | null; goal: { unit: string | null; amount: number | null; progress: number | null }; totals: Analytics['totals'] | null }
 export interface OrgGoal { id: string; name: string; unit: string; amount: number; version: number; parts: { campaignId: string; name: string; amount: number }[] }
 export interface OrgOverview { demo: boolean; name: string | null; campaigns: OrgCampaign[]; goals: OrgGoal[] }
-export interface TransferState { pending: { email: string; expiresAt: string } | null }
+/** Why a transfer cannot start now (money is never moved silently: settle these first). */
+export type TransferBlock = 'PAYMENT_PENDING' | 'PAID_NOT_ACTIVATED' | 'PAYMENT_EXCEPTION_OPEN'
+export interface PausedStaff { userId: string; role: string; email: string | null }
+export interface TransferState {
+  pending: { email: string; expiresAt: string } | null
+  /** null/absent: nothing blocks a transfer */
+  blocked?: TransferBlock | null
+  /** staff the last accepted transfer paused; the (new) owner confirms or drops each one */
+  pausedStaff?: PausedStaff[]
+}
+/** A receipt the previous owner paid for a campaign their organization handed over (read only). */
+export interface PastReceipt { orderId: string; campaignName: string; plan: string; amountAgorot: number; state: string; paidAt: string | null; transferredAt: string | null; reference: string | null }
 
 export interface OpsApi {
   mode: 'demo' | 'live'
@@ -88,6 +99,10 @@ export interface OpsApi {
     cancelTransfer(campaignId: string): Promise<void>
     acceptTransfer(token: string): Promise<{ campaignId: string }>
     declineTransfer(token: string): Promise<void>
+    /** new owner: confirm (reactivate) or drop a staff membership the transfer paused */
+    decideStaff(campaignId: string, userId: string, decision: 'confirm' | 'drop'): Promise<void>
+    /** previous owner: receipts of campaigns they handed over */
+    pastReceipts(): Promise<PastReceipt[]>
   }
 }
 

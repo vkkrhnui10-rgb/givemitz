@@ -19,7 +19,7 @@ DO $guard$ BEGIN
  IF to_regprocedure('public.gm_r61_box_stats(uuid,uuid,uuid)') IS NOT NULL THEN
   RAISE EXCEPTION 'R61_VERSION_DRIFT: already applied' USING errcode='55000'; END IF;
  IF md5(pg_get_functiondef('public.gm_r58_analytics_ext(uuid,uuid,uuid)'::regprocedure))<>'49c8b10c0cb6184d169d274e4833917c'
-  OR md5(pg_get_functiondef('public.gm_r58_act(public.gm_r58_queue,public.gm_r58_rules)'::regprocedure))<>'16bab51eb98a08f2dd1332e88834d75a'
+  OR md5(pg_get_functiondef('public.gm_r58_act(public.gm_r58_queue,public.gm_r58_rules)'::regprocedure))<>'17cf997d6195f1b958db48dca8cbdda2'
   OR md5(pg_get_functiondef('public.gm_r58_validate(uuid,text,jsonb,text,jsonb)'::regprocedure))<>'108ef0e5faad8bfc34443464449bbcdf' THEN
   RAISE EXCEPTION 'R61_VERSION_DRIFT: R58 analytics extension point or automation box action changed' USING errcode='55000'; END IF;
 END $guard$;

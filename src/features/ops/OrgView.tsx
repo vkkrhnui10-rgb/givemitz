@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { ArrowLeftRight, Building2, Copy, Download, Flag, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react'
-import { opsAccount, opsFor, type OrgGoal, type OrgOverview, type TransferState } from '../../api/ops'
+import { opsAccount, opsFor, type OrgGoal, type OrgOverview, type PastReceipt, type TransferBlock, type TransferState } from '../../api/ops'
 import { Banner, Btn, Empty, IconBtn, Modal, Skel, copyText, num, useToast } from '../../components/ui/kit'
 import { downloadCsv } from '../../lib/csv'
 import { errorText } from '../../lib/errors'
@@ -80,6 +80,7 @@ export function OrgView() {
       </section>
 
       {!c.demo || c.id !== 'demo' ? <TransferCard /> : null}
+      {!c.demo ? <PastReceiptsCard /> : null}
       {goal && <GoalModal o={o} g={goal} onClose={() => setGoal(null)} onSaved={() => { setGoal(null); load() }} />}
     </div>
   )
@@ -108,6 +109,37 @@ function GoalModal({ o, g, onClose, onSaved }: { o: OrgOverview; g: Partial<OrgG
   )
 }
 
+const BLOCK: Record<TransferBlock, string> = {
+  PAYMENT_PENDING: 'יש תשלום פתוח שעוד לא הושלם. סיימו או בטלו אותו לפני ההעברה.',
+  PAID_NOT_ACTIVATED: 'יש רכישה ששולמה ועוד לא הופעלה. הפעילו אותה (או בקשו החזר) לפני ההעברה.',
+  PAYMENT_EXCEPTION_OPEN: 'יש בירור תשלום פתוח מול הצוות שלנו. אחרי שייסגר אפשר להעביר.',
+}
+const ROLE: Record<string, string> = { manager: 'מנהל/ת', guide: 'מדריך/ה', viewer: 'צפייה' }
+
+/** Receipts the previous owner paid for campaigns they handed over: read only, stay theirs after the transfer. */
+function PastReceiptsCard() {
+  const org = opsAccount()?.org
+  const [rows, setRows] = useState<PastReceipt[] | null>(null)
+  useEffect(() => { org?.pastReceipts().then(setRows, () => setRows(null)) }, [org])
+  if (!org || !rows || rows.length === 0) return null
+  return (
+    <section className="ui-card" aria-labelledby="past-receipts-h">
+      <div className="ui-card__head"><h3 className="ui-card__title" id="past-receipts-h">קבלות של קמפיינים שהעברתם</h3></div>
+      <p className="ui-muted">הרכישות נשארות עם הקמפיין אצל הבעלים החדשים. כאן אתם ממשיכים לראות את הקבלות ששילמתם.</p>
+      <ul className="ui-stack" role="list">
+        {rows.map((r) => (
+          <li key={r.orderId} className="op__row">
+            <b>{r.campaignName}</b> · <span className="num">₪{num(Math.round(r.amountAgorot / 100))}</span>
+            {r.paidAt ? <> · שולם {new Date(r.paidAt).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' })}</> : null}
+            {r.state === 'REFUNDED' ? ' · הוחזר' : null}
+            {r.reference ? <> · אסמכתא <code dir="ltr">{r.reference}</code></> : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** Two steps: the owner creates a one-time link for one e-mail; the recipient signs in with that verified e-mail and accepts. */
 function TransferCard() {
   const { c } = useDash()
@@ -127,17 +159,38 @@ function TransferCard() {
     try { const r = await org.startTransfer(c.id, email, confirmName); setToken(r.token); load() } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   const okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())
+  const decide = async (userId: string, d: 'confirm' | 'drop') => {
+    setBusy(true)
+    try { await org.decideStaff(c.id, userId, d); toast(d === 'confirm' ? 'חבר הצוות אושר ויכול לעבוד שוב' : 'חבר הצוות הוסר'); load() } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+  }
   return (
     <section className="ui-card">
       <div className="ui-card__head"><h3 className="ui-card__title"><ArrowLeftRight size={18} /> העברת בעלות על הקמפיין</h3></div>
+      {st?.pausedStaff && st.pausedStaff.length > 0 && (
+        <div className="ui-stack" role="region" aria-label="צוות שממתין לאישור שלכם">
+          <Banner tone="warn">הקמפיין עבר אליכם. אנשי הצוות הקודמים מושהים עד שתאשרו כל אחד מהם (או תסירו).</Banner>
+          <ul className="ui-stack" role="list">
+            {st.pausedStaff.map((p) => (
+              <li key={p.userId} className="op__row">
+                <span>{p.email ? <b dir="ltr">{p.email}</b> : 'חבר/ת צוות'} · {ROLE[p.role] ?? p.role}</span>
+                <span className="op__acts">
+                  <Btn size="sm" variant="dark" busy={busy} onClick={() => decide(p.userId, 'confirm')}>אישור</Btn>
+                  <Btn size="sm" variant="ghost" busy={busy} onClick={() => decide(p.userId, 'drop')}>הסרה</Btn>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {st?.pending ? (
         <div className="ui-stack">
           <p>ממתין לאישור של <b dir="ltr">{st.pending.email}</b> עד {new Date(st.pending.expiresAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}.</p>
           <span className="op__acts"><Btn size="sm" variant="ghost" busy={busy} onClick={async () => { setBusy(true); try { await org.cancelTransfer(c.id); setToken(null); load(); toast('ההעברה בוטלה') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) } }}>ביטול ההעברה</Btn></span>
         </div>
       ) : <>
-        <p className="ui-muted">שני שלבים: אתם יוצרים קישור חד־פעמי לכתובת מייל אחת, והנמען מאשר אחרי שהוא מתחבר עם המייל הזה. אחרי האישור הקמפיין עובר לחשבון שלו, ואתם כבר לא רואים אותו (אפשר לבקש שיצרף אתכם לצוות). קמפיין חינמי או קמפיין עם תשלום פתוח לא עוברים.</p>
-        <span className="op__acts"><Btn size="sm" variant="ghost" onClick={() => setOpen(true)}>העברה לחשבון אחר</Btn></span>
+        <p className="ui-muted">שני שלבים: אתם יוצרים קישור חד־פעמי לכתובת מייל אחת, והנמען מאשר אחרי שהוא מתחבר עם המייל הזה. אחרי האישור הקמפיין עובר לחשבון שלו, ואתם כבר לא רואים אותו (אפשר לבקש שיצרף אתכם לצוות). היסטוריית הרכישות נשארת עם הקמפיין, ואתם ממשיכים לראות את הקבלות ששילמתם. אנשי הצוות מושהים עד שהבעלים החדשים יאשרו אותם. קמפיין חינמי או קמפיין עם תשלום פתוח לא עוברים.</p>
+        {st?.blocked ? <Banner tone="warn">{BLOCK[st.blocked]}</Banner> : null}
+        <span className="op__acts"><Btn size="sm" variant="ghost" disabled={!!st?.blocked} onClick={() => setOpen(true)}>העברה לחשבון אחר</Btn></span>
       </>}
       <Modal open={open} onClose={() => { setOpen(false); setToken(null) }} title="העברת בעלות" sub="שום מייל לא נשלח מכאן. את הקישור אתם שולחים בעצמכם."
         foot={token ? <Btn variant="dark" onClick={() => { setOpen(false); setToken(null) }}>סיום</Btn> : <><Btn variant="ghost" onClick={() => setOpen(false)}>ביטול</Btn><Btn variant="danger" busy={busy} disabled={!okEmail || confirmName !== c.name} onClick={start}>יצירת קישור העברה</Btn></>}>

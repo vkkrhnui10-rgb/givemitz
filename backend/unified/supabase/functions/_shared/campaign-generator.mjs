@@ -8,7 +8,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const uuid = (x) => (typeof x === 'string' && UUID_RE.test(x) ? x.toLowerCase() : null);
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const bytes = (x) => new TextEncoder().encode(JSON.stringify(x)).length;
-const COMPONENTS = ['tasks','groups','points','rules','levels','goals','automations','boxes','gamification','prizes','shop','design','flyers','messages'];
+const COMPONENTS = ['tasks','groups','points','rules','levels','goals','automations','boxes','gamification','prizes','shop','design','flyers','messages','mission_rules'];
+/** Per-user daily AI draft quota (review P2-R1-13). Owner setting GIVEMITZ_GENERATOR_AI_DAILY_LIMIT (1..200), default 20. */
+export function aiDailyLimit(env) {
+  const raw = typeof env?.get === 'function' ? env.get('GIVEMITZ_GENERATOR_AI_DAILY_LIMIT') : env?.GIVEMITZ_GENERATOR_AI_DAILY_LIMIT;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n >= 1 && n <= 200 ? n : 20;
+}
 export const GENERATOR_ACTIONS = ['generator-capabilities','generator-ai-draft','plan-read','plan-save','template-list','template-get','template-save',
   'template-delete','template-from-campaign','duplicate-preview','duplicate-campaign'];
 
@@ -50,6 +56,12 @@ export async function generatorAction(b, userId, rpc, env, fetchImpl) {
     }
     case 'generator-ai-draft': {
       if (!aiDraftEnabled(env)) return locked();
+      if (typeof b.prompt !== 'string' || b.prompt.trim().length < 4 || b.prompt.length > 600) return bad();
+      // One unit of the caller's daily quota BEFORE any paid provider call; without the quota function nothing is called (fail closed).
+      const q = await call(rpc, 'gm_r57_ai_draft_take', { p_actor: owner, p_daily_limit: aiDailyLimit(env) });
+      if (q.locked) return locked();
+      if (!isObj(q.data) || typeof q.data.allowed !== 'boolean') throw new Error('Invalid R57 acknowledgment');
+      if (!q.data.allowed) return { status: 429, body: { code: 'QUOTA_EXCEEDED', limit: q.data.limit, resets_at: q.data.resets_at } };
       try { return { status: 200, body: await requestAiDraft({ prompt: b.prompt, env, fetchImpl }) } } catch (e) {
         const code = e?.code === 'INVALID_INPUT' ? 'INVALID_INPUT' : e?.code === 'MODULE_LOCKED' ? 'MODULE_LOCKED' : 'UNAVAILABLE';
         return { status: code === 'INVALID_INPUT' ? 400 : code === 'MODULE_LOCKED' ? 409 : 503, body: { code } };

@@ -106,3 +106,4 @@
   .dsh__wrap, .dsh__main { padding: 0 !important; margin: 0 !important; }
   .op__report { border: 0; padding: 0; }
 }
+.op__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 4px; }

@@ -297,7 +297,7 @@ export const demoOps: OpsApi = {
       save(s)
     },
     async removeGoal(id) { const s = load(); s.goals = s.goals.filter((g) => g.id !== id); save(s) },
-    async transferStatus(cid) { return { pending: load().transfers[cid] ?? null } },
+    async transferStatus(cid) { return { pending: load().transfers[cid] ?? null, blocked: null, pausedStaff: [] } },
     async startTransfer(cid, email, confirmName) {
       const c = await demoAdapter.campaigns.get(cid)
       if (!c || confirmName !== c.name) throw new RejectedError('INVALID_INPUT')
@@ -311,6 +311,9 @@ export const demoOps: OpsApi = {
     // The demo has one account: an ownership transfer can be prepared and cancelled, never completed.
     async acceptTransfer() { throw new RejectedError('DEMO_SINGLE_ACCOUNT') },
     async declineTransfer() { throw new RejectedError('DEMO_SINGLE_ACCOUNT') },
+    // One account: no transfer ever completes here, so there are no paused staff and no handed-over receipts.
+    async decideStaff() { throw new RejectedError('DEMO_SINGLE_ACCOUNT') },
+    async pastReceipts() { return [] },
   },
 }
 export type { TriggerKind, ActionKind }

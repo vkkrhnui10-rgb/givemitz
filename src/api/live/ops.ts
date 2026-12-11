@@ -107,11 +107,26 @@ export function createLiveOps(deps: LiveOpsDeps): OpsApi {
       overview: async () => orgFromServer((await d.account('read', 'ops-org'))?.org ?? {}),
       async saveGoal(g) { await d.account('write', 'ops-org-goal', { op: 'save', goal: { ...(g.id ? { id: g.id, version: g.version } : {}), name: g.name.trim(), unit: g.unit.trim(), amount: g.amount, campaign_ids: g.campaignIds } }) },
       async removeGoal(id, version) { await d.account('write', 'ops-org-goal', { op: 'remove', goal: { id, version } }) },
-      async transferStatus(cid) { const x = (await d.campaign('read', cid, 'ops-transfer', { op: 'status' }))?.transfer ?? {}; return { pending: x.pending ? { email: s(x.pending.email), expiresAt: s(x.pending.expires_at) } : null } },
+      async transferStatus(cid) {
+        const x = (await d.campaign('read', cid, 'ops-transfer', { op: 'status' }))?.transfer ?? {}
+        const blocked = ['PAYMENT_PENDING', 'PAID_NOT_ACTIVATED', 'PAYMENT_EXCEPTION_OPEN'].includes(x.blocked) ? x.blocked : null
+        const pausedStaff = Array.isArray(x.paused_staff) ? x.paused_staff.slice(0, 50).filter((p: Record<string, unknown>) => p && typeof p.user_id === 'string')
+          .map((p: Record<string, unknown>) => ({ userId: s(p.user_id), role: s(p.role), email: typeof p.email === 'string' ? p.email : null })) : []
+        return { pending: x.pending ? { email: s(x.pending.email), expiresAt: s(x.pending.expires_at) } : null, blocked, pausedStaff }
+      },
       async startTransfer(cid, email, confirmName) { const x = (await d.campaign('write', cid, 'ops-transfer', { op: 'start', email, confirm_name: confirmName }))?.transfer ?? {}; if (typeof x.token !== 'string') throw new RejectedError('OPS_INVALID_ACK'); return { token: x.token, expiresAt: s(x.expires_at) } },
       async cancelTransfer(cid) { await d.campaign('write', cid, 'ops-transfer', { op: 'cancel' }) },
       async acceptTransfer(token) { const x = (await d.account('write', 'ops-transfer', { op: 'accept', token }))?.transfer ?? {}; return { campaignId: s(x.campaign_id) } },
       async declineTransfer(token) { await d.account('write', 'ops-transfer', { op: 'decline', token }) },
+      async decideStaff(cid, userId, decision) { await d.campaign('write', cid, 'ops-transfer', { op: decision === 'confirm' ? 'staff-confirm' : 'staff-drop', user_id: userId }) },
+      async pastReceipts() {
+        const x = (await d.account('read', 'ops-transfer', { op: 'past-receipts' }))?.transfer ?? {}
+        return (Array.isArray(x.receipts) ? x.receipts.slice(0, 100) : []).filter((r: Record<string, unknown>) => r && typeof r.order_id === 'string').map((r: Record<string, unknown>) => ({
+          orderId: s(r.order_id), campaignName: s(r.campaign_name), plan: s(r.plan), amountAgorot: n(r.amount_agorot), state: s(r.state),
+          paidAt: typeof r.paid_at === 'string' ? r.paid_at : null, transferredAt: typeof r.transferred_at === 'string' ? r.transferred_at : null,
+          reference: typeof r.provider_reference === 'string' ? r.provider_reference : null,
+        }))
+      },
     },
   }
 }
