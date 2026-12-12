@@ -45,6 +45,26 @@ export function giftReady(name: GiftName, size: GiftSize = 640): Promise<void> {
   return loader(name, size).catch(() => undefined)
 }
 
+// ---------- reward art (v2): the owner's reward illustrations (set by rewardAssets.ts in the browser, by the render script in node) ----------
+export type RewardArt = 'coins' | 'gift' | 'discount-coupon' | 'shield' | 'keys' | 'confetti'
+export const REWARD_ART: readonly RewardArt[] = ['coins', 'gift', 'discount-coupon', 'shield', 'keys', 'confetti']
+const art: Partial<Record<RewardArt, Img>> = {}
+let artLoader: (() => Promise<void>) | null = null
+export function setRewardArt(k: RewardArt, im: Img) { art[k] = im }
+export function setRewardArtLoader(fn: typeof artLoader) { artLoader = fn }
+/** Which illustration a reward shows (none: the drawn medal). A badge stands on the blank shield with its own icon on it. */
+export function rewardArtOf(r: RevealItem): RewardArt | null {
+  switch (r.kind) {
+    case 'points': return 'coins'
+    case 'prize': return 'gift'
+    case 'code': return 'discount-coupon'
+    case 'badge': return 'shield'
+    case 'unlock_mission': return 'keys'
+    case 'greeting': return 'confetti'
+    default: return null
+  }
+}
+
 // ---------- timing ----------
 export const GIFT_PERIOD = 5
 /** The opener's timing for the gift: taps at 0 / 0.23 / 0.46 s, the light circle at 0.60 s, the reward screen at 1.10 s, the first reward at about 1.45 s. */
@@ -151,7 +171,7 @@ export class GiftStage extends HeroStage {
     this.G = GIFT[this.gl.base]
     const b = this.G.layers.body
     this.cx = b[0] + b[2] / 2
-    this.ready = Promise.all([loadCanvasFont(), giftReady(this.gl.base, 640)]).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
+    this.ready = Promise.all([loadCanvasFont(), giftReady(this.gl.base, 640), artLoader ? artLoader().catch(() => undefined) : Promise.resolve()]).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
   }
   /** the gift's lights (variants.ts, per type): the heart's turquoise and the type's metal (gold, silver, copper) */
   private get turq(): RGB { return this.T1 }
@@ -540,7 +560,7 @@ export class GiftStage extends HeroStage {
       if (c.r.kind === 'points') { const q = c.full ? 1 : cl((e - 0.3) / (BM.countUp / 1000)); big = `+${Math.round(c.r.amount * (1 - Math.pow(1 - q, 3)))}` }
       ctx.save(); ctx.globalAlpha = a
       // the title on top (what it is)
-      this.gameText(small, x, y - W * 0.7, W * 0.16, W * 0.9, lite(col, 0.75), FONT, 'rtl')
+      this.gameText(small, x, y - W * (c.rare ? 0.8 : 0.7), W * 0.16, W * 0.9, lite(col, 0.75), FONT, 'rtl')
       // the emblem, large, in a soft light of its colour
       const ER = W * 0.33, ey = y - W * 0.1
       ctx.globalCompositeOperation = 'lighter'; const eg = glow(lite(col, 0.2)), Re = ER * 2.1
@@ -561,7 +581,7 @@ export class GiftStage extends HeroStage {
       // the amount or the name, big, under it
       const isPts = c.r.kind === 'points'
       this.gameText(big, x, y + W * 0.46, W * (isPts ? 0.26 : big.length > 12 ? 0.13 : 0.17), W * 1.05, isPts ? col : lite(col, 0.6), FONT, isPts ? 'ltr' : 'rtl')
-      if (c.rare) this.gameText('פרס נדיר', x, y - W * 0.53, W * 0.085, W * 0.8, PAL.sun, FONT, 'rtl')
+      if (c.rare) this.gameText('פרס נדיר', x, y - W * 0.64, W * 0.085, W * 0.8, PAL.sun, FONT, 'rtl')
       ctx.restore()
       if (isPts && !c.full && !calm && e > 0.3 && e < 0.3 + BM.countUp / 1000 && Math.random() < 0.35) this.emit(x + (Math.random() - 0.5) * W * 0.5, y + W * 0.3, 1, 'glint', { speed: 1.5, color: css(lite(col, 0.6)) })
     }
@@ -570,6 +590,19 @@ export class GiftStage extends HeroStage {
    *  (light from the top), the reward's own disc and icon inside (stage.ts emblem), and a glossy highlight. */
   private gameEmblem(r: RevealItem, R: number, col: RGB) {
     const ctx = this.ctx, ink = PAL.inkDeep
+    const k = rewardArtOf(r), im = k ? art[k] : undefined
+    if (im) {
+      // the illustration: its own outline and light; a soft shadow under it, and a badge's icon on the shield
+      ctx.save(); ctx.fillStyle = css(ink, 0.35); ctx.beginPath(); ctx.ellipse(0, R * 1.12, R * 0.9, R * 0.15, 0, 0, TAU); ctx.fill(); ctx.restore()
+      const sz = R * 2.5
+      ctx.drawImage(im, -sz / 2, -sz / 2, sz, sz)
+      if (r.kind === 'badge') {
+        ctx.font = `${R * 0.8}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.save(); ctx.shadowColor = 'rgba(8,9,14,0.45)'; ctx.shadowBlur = R * 0.12; ctx.shadowOffsetY = R * 0.05
+        ctx.fillText((r as { icon?: string }).icon || '🏅', 0, R * 0.02); ctx.restore()
+      }
+      return
+    }
     // the shadow on the floor of light
     ctx.save(); ctx.fillStyle = css(ink, 0.35); ctx.beginPath(); ctx.ellipse(0, R * 1.08, R * 0.8, R * 0.14, 0, 0, TAU); ctx.fill(); ctx.restore()
     // a hard ink drop under the medal (the game look: no blur)

@@ -498,6 +498,7 @@ async function giftModule() {
     const l = {}
     for (const k of ['body', 'lid', 'band', 'bow', 'heart']) l[k] = await loadImage(readFileSync(join(ROOT, `src/assets/boxes/gift/${name}/${k}-${size}.png`)))
     M.setGiftLayers(name, size, l)
+    for (const k of M.REWARD_ART ?? []) { const f = join(ROOT, `src/assets/boxes/rewards/${k}.webp`); if (existsSync(f)) M.setRewardArt(k, await loadImage(readFileSync(f))) }
   }
   for (const d of DESIGNS) { const gl = M.giftLook(d, LOOK); for (const size of [640, 1024]) await M.prepareGiftTint(gl, size, M.giftLayers(gl.base, size)) }
   return M

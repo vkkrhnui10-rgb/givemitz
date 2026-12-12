@@ -4,6 +4,7 @@
  */
 import { setGiftLayers, setGiftLoader, type GiftLayers, type GiftSize } from './gift'
 import type { GiftName } from './giftManifest'
+import './rewardAssets' // the reward illustrations load with the gift (gift v2)
 
 const FILES = import.meta.glob('../../assets/boxes/gift/*/*.{webp,png}', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const url = (n: GiftName, k: keyof GiftLayers, z: GiftSize, ext: 'webp' | 'png') => FILES[`../../assets/boxes/gift/${n}/${k}-${z}.${ext}`]
