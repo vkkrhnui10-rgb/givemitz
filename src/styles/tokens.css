@@ -62,6 +62,12 @@
   --serp-link: #1a0dab;      /* Google result title, in the search-result preview only */
   --serp-text: #4d5156;      /* Google result snippet, in the search-result preview only */
 
+  /* opening-box room (boxes): --ink-deep warmed toward the owner's chest artwork; glows only, never text */
+  --box-room: #353251;       /* the room: --ink-deep warmed by the chest's violet (16 %) */
+  --box-night: #14161f;      /* the room's dark edge (--ink-deep, darker) */
+  --box-turq: #4ee8d4;       /* lock-crystal turquoise of the chest, glows */
+  --box-violet: #a878ff;     /* lacquer violet of the chest, glows */
+
   /* ranking marks (crowns, podium, medals) */
   --medal-1: #d9a400;        /* gold */
   --medal-2: #9aa3b2;        /* silver */

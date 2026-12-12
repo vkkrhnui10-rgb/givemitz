@@ -1,0 +1,42 @@
+{"s":"ref-home","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"ref-home","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"ref-overview","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"ref-overview","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":["heading-order(moderate) x1: #sd-auto-h"]}
+{"s":"studio","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":["heading-order(moderate) x1: #sd-auto-h"]}
+{"s":"editor","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":["button-name(critical) x1: .cv__top > .ui-btn--primary.ui-btn--sm.ui-btn"]}
+{"s":"editor","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"boxes","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"boxes","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"city-hub","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"city-hub","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"city-board","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"city-board","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"shop-owner","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"shop-owner","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"shop-participant","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"shop-participant","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"modules","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"modules","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"checkout","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"checkout","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"pay","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"pay","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"generator","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"generator","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"teach","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"teach","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"claim","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"claim","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"school-panel","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"school-panel","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"participant","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"participant","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"screen-tv","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"screen-tv","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"city-tv","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"city-tv","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"account","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"account","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"control","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"control","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}

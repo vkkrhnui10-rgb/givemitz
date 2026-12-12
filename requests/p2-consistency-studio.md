@@ -37,6 +37,12 @@ studio.css 19, 34, 40, 59, 60 (`12px 0 12px 12px` → `var(--r-md) 0 var(--r-md)
 - Tip bubble `.cv__tip` button (`#fff`, 999px) → `<Btn size="sm" variant="ghost">` on the dark tip.
 - Sheets on the phone (`.cv` sheets rising from the bottom) → same radius as `.ui-modal__box` on phones (`--r-lg` top corners) and the same close `<IconBtn>`.
 
-## 5. Check after the fix
+## 5. Accessibility (axe, real browser, demo build)
+- Editor top bar, phone 390: `button-name` (critical) on `.cv__top > .ui-btn--primary.ui-btn--sm` — the save button shows
+  only an icon on phones; give it `aria-label="שמירה"` (or keep the text visible). Desktop 1440 is clean.
+- Studio tab, 390 and 1440: `heading-order` (moderate) on `#sd-auto-h` — it is an h3 right under the page h1; make it an
+  h2 (style unchanged via its class), or put the section under an h2.
+
+## 6. Check after the fix
 `node scripts/check-design-tokens.mjs` green with the studio allowlist entry removed (only the two narrow FlyerEditor
 entries above), screenshots of studio + editor at 390 and 1440 next to the dashboard Overview, `npm test`, three builds.

@@ -536,7 +536,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </div>
       </header>
 
-      <section className="container cp__board" aria-label="לוח התוצאות">
+      <section className="container cp__board" aria-label="מצב הקמפיין">
         {showGroups && s && <Scoreboard slug={c.slug} rows={groupRows} updated={s.generatedAt} newLead={on('group-alerts') ? newLead : null} />}
         {showPeople && s && <Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} />}
         {!compete && c.goal && (
@@ -656,9 +656,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
       <div className="container"><Rules c={c} tasks={tasks} /></div>
 
       {live && (
-        <section className="container cp__final">
+        <section className="container cp__final" aria-labelledby="cp-final-h">
           <div className="cp__finalin">
-            <h2>{compete ? 'מוכנים לצבור נקודות?' : 'מוכנים לעשות טוב?'}</h2>
+            <h2 id="cp-final-h">{compete ? 'מוכנים לצבור נקודות?' : 'מוכנים לעשות טוב?'}</h2>
             <p>{compete ? 'כל משימה שתעשו מקרבת אתכם, ואת הקבוצה שלכם, לניצחון.' : 'כל מעשה קטן מקרב את כולנו ליעד.'}</p>
             <button className="cp__go" onClick={() => setQuick(true)}><Sparkles size={19} /> דיווח על משימה</button>
           </div>
