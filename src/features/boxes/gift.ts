@@ -248,7 +248,8 @@ export class GiftStage extends HeroStage {
     const A = this.gA, sl = this.full && this.slot ? this.slot : { x: 0, y: 0, w, h }
     const live = this.cards.some((c) => !c.out)
     A.rv += ((live ? 1 : 0) - A.rv) * Math.min(1, 0.1 * dt); A.sv += ((this.sum.length ? 1 : 0) - A.sv) * Math.min(1, 0.1 * dt)
-    const base = this.compact ? Math.min(w, h * 1.02) * 1.02 : this.full ? Math.min(sl.w * 0.9, sl.h * 0.76) : Math.min(w, h) * 0.92
+    // room for the idle jump (about 0.17 of the box) above the bow: the editor preview and the shelf thumbnail are short
+    const base = this.compact ? Math.min(w, h * 0.9) * 0.98 : this.full ? Math.min(sl.w * 0.9, sl.h * 0.76) : Math.min(w * 0.92, h * 0.8)
     const tS = base * (1 - 0.3 * A.rv - 0.16 * A.sv)
     const tY = sl.y + sl.h * (this.compact ? 1.0 : 0.94 + 0.04 * A.rv + 0.03 * A.sv) - (this.compact ? 0 : tS * 0.01)
     const tX = sl.x + sl.w / 2

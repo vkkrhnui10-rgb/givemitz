@@ -1,0 +1,15 @@
+ws-gift (2026-12-12): claude/ws-boxtypes @ 884c8e0 merged onto claude/integration @ a66f98a, then fixed
+browser: demo build (npm run build) served locally, headless Chromium (@sparticuz/chromium + puppeteer-core, outside the repo)
+screens (390 dpr 2, 1440 dpr 1; JPEG q86): opener-idle / opener-mid (1.25 s after "לפתוח את הקופסה") / opener-reveal (3.4 s) =
+  home "פתחו תיבת הפתעה לדוגמה"; demo-silver / demo-copper = the type arrows (3 types: זהב, כסף, נחושת);
+  editor-new / editor-copper = dashboard -> features -> "ניהול הקופסאות" -> "+ קופסה חדשה" (type picker, copper picked); manager-list
+qa-320-1440-axe.jsonl: overflow 0 and no clipped text at 320/360/390/414/768/1024/1280/1440 on all 8 screens; axe 0 violations
+network during the shots: no request outside the local server, no page errors (NET [])
+render-gift-sheet.jpg: the app's own gift.ts on Skia (scripts/boxes-render.mjs gift --sheet): rows gold/silver/copper, idle moments then opening moments
+gift-box-sheet.jpg: phone contact sheet (1080 px wide) of the 390 shots
+owner video: /mnt/project-files/givemitz/gift-box/gift-open-final.mp4 (720x1280, h264 + aac, 14.38 s, tier 5, audio peak -2.1 dBFS, mean -22.4 dB)
+  node scripts/boxes-render.mjs gift --final --design gold --out DIR (idle 5 s loop, taps 5.00/5.23/5.46, unwrap 5.70, pop 6.10, 3 rewards, summary)
+checks: npx tsc -b OK | npx vitest run --maxWorkers=3: 66 files, 618 tests pass | build, build:public, build:staging OK (CSP + font checks),
+  no data: audio/image in bundles, 72 gift layer files + 6 gift sound files emitted as assets | backend node --test 688/688 | check-design-tokens 0 violations
+sounds: 19 cues x (.webm + .mp3), each <= 30 KB, no ID3, total 358,109 B (349.7 KiB) under the 360 KB limit set in 884c8e0 (3 new gift cues = 47.5 KB);
+  only the active renderer's core cues load (gift: not tap/release/burst/rise), signatures load per type via sfx.prime
