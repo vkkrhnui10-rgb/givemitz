@@ -394,14 +394,14 @@ def main():
     report, total = {}, 0
     for k, x in snds.items():
         wav = os.path.join(tmp, k + '.wav'); write_wav(wav, x)
-        webm, m4a = os.path.join(a.out, k + '.webm'), os.path.join(a.out, k + '.m4a')
+        webm, mp3 = os.path.join(a.out, k + '.webm'), os.path.join(a.out, k + '.mp3')
         run(['-i', wav, '-c:a', 'libopus', '-b:a', '32k', '-vbr', 'on', '-application', 'audio', '-map_metadata', '-1', '-f', 'webm', webm])
-        run(['-i', wav, '-c:a', 'aac', '-b:a', '48k', '-map_metadata', '-1', '-movflags', '+faststart', m4a])
+        run(['-i', wav, '-c:a', 'libmp3lame', '-b:a', '56k', '-map_metadata', '-1', '-id3v2_version', '0', mp3])
         m = metrics(x)
         dec = decode(webm)
         m['opus_peak_dbfs'] = round(20 * np.log10(np.max(np.abs(dec)) + 1e-12), 2)
-        m['webm_kb'] = round(os.path.getsize(webm) / 1024, 1); m['m4a_kb'] = round(os.path.getsize(m4a) / 1024, 1)
-        total += os.path.getsize(webm) + os.path.getsize(m4a)
+        m['webm_kb'] = round(os.path.getsize(webm) / 1024, 1); m['mp3_kb'] = round(os.path.getsize(mp3) / 1024, 1)
+        total += os.path.getsize(webm) + os.path.getsize(mp3)
         report[k] = m
         if a.evidence:
             os.makedirs(a.evidence, exist_ok=True)
@@ -421,7 +421,7 @@ def main():
         run(['-i', wav, '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', a.reel])
         print('reel', a.reel, 'order:', ', '.join(SOUNDS))
     # hard limits
-    bad = [k for k, m in report.items() if not k.startswith('_') and (m['peak_dbfs'] > -1 or m['webm_kb'] > 30 or m['m4a_kb'] > 30)]
+    bad = [k for k, m in report.items() if not k.startswith('_') and (m['peak_dbfs'] > -1 or m['webm_kb'] > 30 or m['mp3_kb'] > 30)]
     if bad or report['_total_kb'] > 250:
         print('LIMITS FAILED', bad, report['_total_kb']); sys.exit(1)
     print('SFX_OK', report['_total_kb'], 'KB')

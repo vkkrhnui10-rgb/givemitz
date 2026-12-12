@@ -11,8 +11,8 @@
  */
 import { CALM_GAIN, CALM_SFX, CUES, MASTER_GAIN, SFX_NAMES, type Cue, type SfxName } from './sfxPlan'
 
-const FILES = import.meta.glob('../../assets/boxes/sfx/*.{webm,m4a}', { query: '?url', import: 'default', eager: true }) as Record<string, string>
-const urlOf = (name: SfxName, ext: 'webm' | 'm4a') => FILES[`../../assets/boxes/sfx/${name}.${ext}`]
+const FILES = import.meta.glob('../../assets/boxes/sfx/*.{webm,mp3}', { query: '?url', import: 'default', eager: true }) as Record<string, string>
+const urlOf = (name: SfxName, ext: 'webm' | 'mp3') => FILES[`../../assets/boxes/sfx/${name}.${ext}`]
 
 const MUTE_KEY = 'gm:boxes:mute'
 export const isMuted = (): boolean => { try { return localStorage.getItem(MUTE_KEY) !== '0' } catch { return true } }
@@ -57,14 +57,14 @@ function audio(): AudioContext | null {
   } catch { return null }
 }
 
-function format(): 'webm' | 'm4a' {
-  try { return typeof document !== 'undefined' && document.createElement('audio').canPlayType?.('audio/webm; codecs="opus"') ? 'webm' : 'm4a' } catch { return 'm4a' }
+function format(): 'webm' | 'mp3' {
+  try { return typeof document !== 'undefined' && document.createElement('audio').canPlayType?.('audio/webm; codecs="opus"') ? 'webm' : 'mp3' } catch { return 'mp3' }
 }
 function decode(c: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
   // the callback form too: older Safari has no promise from decodeAudioData
   return new Promise((res, rej) => { const p = c.decodeAudioData(data, res, rej) as Promise<AudioBuffer> | undefined; p?.then?.(res, rej) })
 }
-async function fetchBuf(c: AudioContext, name: SfxName, ext: 'webm' | 'm4a'): Promise<AudioBuffer> {
+async function fetchBuf(c: AudioContext, name: SfxName, ext: 'webm' | 'mp3'): Promise<AudioBuffer> {
   const u = urlOf(name, ext)
   if (!u) throw new Error('missing ' + name)
   const r = await fetch(u)
@@ -76,7 +76,7 @@ function loadOne(c: AudioContext, name: SfxName): Promise<AudioBuffer | null> {
   if (!p) {
     const ext = format()
     p = fetchBuf(c, name, ext)
-      .catch(() => (ext === 'webm' ? fetchBuf(c, name, 'm4a') : Promise.reject(new Error('decode'))))
+      .catch(() => (ext === 'webm' ? fetchBuf(c, name, 'mp3') : Promise.reject(new Error('decode'))))
       .then((b) => { buffers.set(name, b); return b }, () => null)
     loading.set(name, p)
   }

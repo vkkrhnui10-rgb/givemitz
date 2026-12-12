@@ -3,7 +3,7 @@
 Branch `claude/ws-boxsound`. All output below is from real runs in this worktree (2026-12-12).
 
 ## Sound
-Generator: `python3 scripts/boxes-sfx.py --evidence backend/unified/evidence/unified/p2_boxsound_sfx --reel …/sfx-reel.m4a`
+Generator: `python3 scripts/boxes-sfx.py --evidence backend/unified/evidence/unified/p2_boxsound_sfx --reel …/sfx-reel.mp3`
 (numpy/scipy, deterministic seeds; original synthesis only: no samples, no generation service). Key: D major pentatonic.
 Voices: soft sine/FM bells (attack >= 5 ms, exponential decays, partials above 9 kHz dropped, every note faded at its end),
 a wooden tap, a velvet low thump (falling sine + low-passed noise), low-passed noise for air (4th-order, moving cutoff),
@@ -14,7 +14,7 @@ Output: `SFX_OK 225.2 KB` (Opus 32 kb/s WebM + AAC 48 kb/s M4A, 24 files).
 
 Metrics (decoded/measured by the script; spectrograms + waveforms of the decoded Opus: `p2_boxsound_sfx/sfx-*.png`):
 
-| sound | dur s | peak dBFS | momentary LUFS | short-term LUFS | >8 kHz % | mono loss dB | first/last sample | webm KB | m4a KB |
+| sound | dur s | peak dBFS | momentary LUFS | short-term LUFS | >8 kHz % | mono loss dB | first/last sample | webm KB | mp3 KB |
 |---|---|---|---|---|---|---|---|---|---|
 | idle | 0.767 | -16.39 | -28.06 | -36.81 | 0.0 | -0.12 | 1.8e-05 / 3.4e-08 | 3.2 | 5.5 |
 | tap | 0.757 | -7.03 | -19.06 | -27.81 | 0.0 | -0.02 | 0.00076 / 3.6e-08 | 3.5 | 5.5 |
@@ -56,7 +56,7 @@ sound, haptics, skip, open, next, done, copy, mission; boxes.css opener rules on
 `node scripts/boxes-render.mjs hero --video --out /mnt/project-files/givemitz/boxes-hero`
 - hero-open-v2.mp4: h264 720x1280 60 fps + AAC, 13.7 s (idle, tap, opening, 3 rewards, summary)
 - hero-idle-loop-v2.mp4: 720x1280 60 fps, 6.0 s; `loop check: frame 0 vs frame 360: max channel diff 0`
-- sfx-reel.m4a: all 12 sounds in order (idle, tap, charge, release, burst, rise, reveal1-3, sparkle, summary, tick)
+- sfx-reel.mp3: all 12 sounds in order (idle, tap, charge, release, burst, rise, reveal1-3, sparkle, summary, tick)
 The page layer in the videos is the render script's approximation of the HTML (labelled so in the script).
 
 ## Checks (this worktree)

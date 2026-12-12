@@ -297,7 +297,7 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     HTMLMediaElement.prototype.canPlayType = () => ''
     setMuted(false)
     expect(f.fetched.length).toBeGreaterThan(0)
-    expect(f.fetched.every((u) => /\.m4a/.test(u))).toBe(true)
+    expect(f.fetched.every((u) => /\.mp3/.test(u))).toBe(true)
   })
 
   it('reduced motion: quieter, and only the sounds that carry meaning', async () => {
@@ -318,12 +318,12 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     const { readFileSync, statSync } = await import('node:fs')
     const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
     let total = 0
-    for (const n of SFX_NAMES) for (const ext of ['webm', 'm4a']) {
+    for (const n of SFX_NAMES) for (const ext of ['webm', 'mp3']) {
       const p = `src/assets/boxes/sfx/${n}.${ext}`, size = statSync(p).size
       expect(size, p).toBeLessThanOrEqual(30 * 1024); total += size
       const head = readFileSync(p).subarray(0, 12)
       if (ext === 'webm') expect(head.readUInt32BE(0)).toBe(0x1a45dfa3) // EBML
-      else expect(head.toString('latin1', 4, 8)).toBe('ftyp')
+      else { expect(head[0]).toBe(0xff); expect(head[1] & 0xe0).toBe(0xe0) } // MPEG audio frame sync, no ID3 tag
     }
     expect(total).toBeLessThanOrEqual(250 * 1024)
   })
