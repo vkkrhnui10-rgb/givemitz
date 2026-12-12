@@ -107,7 +107,8 @@ const lerpPose = (a: GiftPose, b: GiftPose, k: number): GiftPose => Object.fromE
 export const GIFT_DROP = 520
 /** the light circle covers the screen this long after the windup (seconds); the reward screen fades in over IRIS_OUT after the burst */
 export const IRIS_IN = 0.42
-export const IRIS_OUT = 0.38
+/** v2: shorter, so the reward pops out of the light instead of fading in (the reference: the light holds for a beat, not a pause) */
+export const IRIS_OUT = 0.24
 /** a rare reward's entrance: the light gathers this long (ms) before its card lands */
 export const RARE_MS = 750
 /** the box comes closer while it is tapped */
@@ -426,6 +427,17 @@ export class GiftStage extends HeroStage {
       const g = glow(this.T2); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35
       if (g) ctx.drawImage(g, A.x - S * 0.4, this.ground - S * 0.7, S * 0.8, S * 0.8)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
+    }
+    // v2: as the light pours out, the box itself turns to light (warm gold, never white) before the circle swallows it
+    if (lay && this.mode === 'iris' && !calmNow()) {
+      const lk = ss(e / 0.3)
+      if (lk > 0.01) {
+        const Lg = this.G.layers, set = (m: M) => ctx.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * m[4], dpr * m[5])
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * lk
+        set(M0); ctx.drawImage(lay.body, Lg.body[0] * S, Lg.body[1] * S, Lg.body[2] * S, Lg.body[3] * S)
+        const LM = mul(M0, T(0, -p.peek * 0.012 * S)); set(LM); ctx.drawImage(lay.lid, Lg.lid[0] * S, Lg.lid[1] * S, Lg.lid[2] * S, Lg.lid[3] * S)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
+      }
     }
     if (this.mode === 'charge' || this.mode === 'iris') this.drawGathers(t, S)
 
