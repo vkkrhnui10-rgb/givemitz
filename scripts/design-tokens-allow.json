@@ -1,7 +1,6 @@
 {
   "about": "Justified exceptions to scripts/check-design-tokens.mjs (docs/DESIGN_CONTRACT.md). Keep this list short; every entry needs a reason. path = path prefix; rules = which checks it waives (all if absent); match = only violations whose text contains this.",
   "allow": [
-    { "path": "src/features/boxes/", "reason": "owned by another workstream this round (boxsound); fixes listed in requests/ (p2-boxsound.md token requests)" },
     { "path": "src/pages/dashboard/studio/FlyerEditor.tsx", "rules": ["font-family", "raw-button"], "match": "fontFamily", "reason": "font picker: each row is a sample of the flyer font it picks (flyer fonts appear only in the canvas and in these samples)" },
     { "path": "src/pages/dashboard/studio/FlyerEditor.tsx", "rules": ["raw-button"], "match": "background", "reason": "colour swatch: the swatch shows the colour it picks (the user's flyer colour)" },
     { "path": "src/pages/home/hero.css", "rules": ["hex", "radius-px"], "reason": "home page is the reference and stays pixel-identical: shades and corner radii of the drawn phone mockup (illustration, not UI)" },

@@ -9,7 +9,7 @@
  * - A sound asked for while its file is still loading plays if it arrives within 250 ms, otherwise it is dropped (no late cues).
  * - Reduced motion: quieter, and only the sounds that carry meaning (CALM_SFX).
  */
-import { CALM_GAIN, CALM_SFX, CUES, MASTER_GAIN, SFX_NAMES, type Cue, type SfxName } from './sfxPlan'
+import { CALM_GAIN, CALM_SFX, CUES, MASTER_GAIN, SFX_NAMES, type Cue, type SfxName, type SigName } from './sfxPlan'
 
 const FILES = import.meta.glob('../../assets/boxes/sfx/*.{webm,mp3}', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const urlOf = (name: SfxName, ext: 'webm' | 'mp3') => FILES[`../../assets/boxes/sfx/${name}.${ext}`]
@@ -82,8 +82,10 @@ function loadOne(c: AudioContext, name: SfxName): Promise<AudioBuffer | null> {
   }
   return p
 }
-/** Lazy: every file starts loading on the first armed, unmuted call (they are small, about 100 KB in one format). */
-function load() { const c = audio(); if (!c) return; for (const n of SFX_NAMES) void loadOne(c, n) }
+/** The opening's own sounds; a type's signature (sig-*) loads only for a box of that type (sfx.prime). */
+export const CORE_SFX: readonly SfxName[] = SFX_NAMES.filter((n) => !n.startsWith('sig-'))
+/** Lazy: the core files start loading on the first armed, unmuted call (they are small, about 120 KB in one format). */
+function load() { const c = audio(); if (!c) return; for (const n of CORE_SFX) void loadOne(c, n) }
 
 function start(c: AudioContext, buf: AudioBuffer, cue: Cue, when: number, calm: boolean) {
   if (!master) return
@@ -124,7 +126,9 @@ export const sfx = {
   },
   upgrade() { play(CUES.upgrade()) },
   release() { play(CUES.release()) },
-  burst(tier = 2) { play(CUES.burst(tier)) },
+  burst(tier = 2, sig: SigName | null = null) { play(CUES.burst(tier, sig)) },
+  /** start loading a type's signature sound ahead of its burst (nothing before a gesture, nothing while muted) */
+  prime(sig: SigName | null) { const c = sig ? audio() : null; if (c && sig) void loadOne(c, sig) },
   reveal(i: number, weight = 1, count = 1) { play(CUES.reveal(i, weight, count)) },
   tick() { const c = ctx; if (!c) return; const now = c.currentTime; if (now - lastTick < 0.07) return; lastTick = now; play(CUES.tick()) },
   fanfare(tier = 2) { play(CUES.fanfare(tier)) },

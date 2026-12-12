@@ -3,7 +3,8 @@
  * (tests/boxes-hero.test.tsx checks they still match), so the canvas, the page and the rest of GiveMitz stay one colour world.
  * The chest's own violet and turquoise come from the owner's chest image (they are in his artwork, not new brand colours).
  */
-import type { RGB } from './geo'
+import { mix, type RGB } from './geo'
+import type { BoxDesign } from '../../api/boxes'
 
 /** tokens.css values, as RGB for canvas drawing (token name -> value) */
 export const TOKENS = {
@@ -35,6 +36,10 @@ export const PAL = {
   /** from the owner's chest image (its lock crystal and its lacquer) */
   chestTurq: [78, 232, 212] as RGB,
   chestViolet: [168, 120, 255] as RGB,
+  /** the chest's silver frame (the lid's inner lip, the frame ring of a type swatch) */
+  chestSilver: [214, 214, 232] as RGB,
+  /** candle flame, for the Hanukkah type's embers (ws-boxtypes) */
+  flame: [255, 150, 60] as RGB,
 }
 
 /** The room behind the chest: the deepest brand slate, warmed by the chest's violet (subtle, no new hue). */
@@ -43,3 +48,21 @@ export const ROOM: [string, string] = ['#353251', '#14161f']
 export const CARD_RADIUS = 16
 export const FONT = "Polin, 'Heebo Variable', Heebo, system-ui, sans-serif"
 export const CONFETTI = ['#4fd8bf', '#16b89d', '#ffffff', '#ffc933', '#a878ff', '#e2f6f1']
+
+/**
+ * The room behind each classic code-drawn design (ws-boxes2; used when renderer.ts switches to 'classic'): the colours the
+ * classic stage's light is tuned for. One table for the canvas (designs.ts) and the page around it (BoxOpener sets them as
+ * --bx-room / --bx-night), so boxes.css holds no colour of its own.
+ */
+export const CLASSIC_ROOM: Record<Exclude<BoxDesign, 'brand'>, [string, string]> = {
+  gift: ['#3d1f55', '#120a1e'],
+  treasure: ['#3a240f', '#0c0704'],
+  gold: ['#3a300b', '#0b0902'],
+  parcel: ['#34281a', '#0d0905'],
+  trophy: ['#15284a', '#050912'],
+  hanukkah: ['#1b2152', '#070818'],
+  festive: ['#4a1840', '#0e0510'],
+}
+/** The classic brand design's room: the campaign's primary sunk into the night. */
+export const brandRoom = (primary: RGB): [string, string] => [`rgb(${mix(primary, [12, 10, 24], 0.62).map(Math.round).join(',')})`, '#06060a']
+export const classicRoom = (design: BoxDesign, primary: RGB): [string, string] => (design === 'brand' ? brandRoom(primary) : CLASSIC_ROOM[design] ?? CLASSIC_ROOM.gift)

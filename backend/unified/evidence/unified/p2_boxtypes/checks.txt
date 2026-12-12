@@ -1,0 +1,6 @@
+ws-boxtypes-merge (2026-12-12), demo build served locally, headless Chromium (@sparticuz/chromium + puppeteer-core, outside the repo)
+screens: editor-new / editor-treasure (dashboard -> features -> boxes manager -> new box, type picker), demo-sample / demo-switched (home "פתחו תיבת הפתעה לדוגמה", arrows)
+screenshots: 390 (dpr 2) and 1440 (dpr 1); demo-type2..8 = every type after the next arrow (1.5 s each)
+qa-320-1440-axe.jsonl: overflow 0 and no clipped text at 320/360/390/414/768/1024/1280/1440 on all 4 screens; axe 0 violations (after fixing label-content-name-mismatch on the reward "הסרה" button)
+network during the shots: no request outside the local server, no page errors
+npx tsc -b OK | npx vitest run --maxWorkers=3: 61 files, 579 tests pass | build, build:public, build:staging OK (CSP + font checks) | backend node --test: 688/688 | check-design-tokens: 0 violations (boxes entry removed)

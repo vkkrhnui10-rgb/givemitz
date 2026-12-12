@@ -18,7 +18,14 @@ import { Backdrop } from './backdrop'
 import { HERO } from './heroManifest'
 import { BOX_MOTION, TIERS, cardText, emblem, itemWeight, type Slot, type StageState, type Tier } from './stage'
 import type { BoxStage } from './renderer'
-import { CARD_RADIUS, CONFETTI, FONT, PAL, ROOM } from './palette'
+import { CARD_RADIUS, FONT, PAL } from './palette'
+import type { BoxDesign } from '../../api/boxes'
+import { heroVariant, mapColor, LAC_CENTER, type HeroVariant } from './variants'
+import { prepareTint, tintedLayers } from './tint'
+import { TYPE_DRAG, TYPE_GRAV, TYPE_SIZE, drawTypeParticle, driftTypeParticle, isTypeKind, typeBurst, typeLife, type TypeKind } from './typeFx'
+// the render script (scripts/boxes-render.mjs) bundles this module; it needs the types too
+export { heroVariant } from './variants'
+export { prepareTint } from './tint'
 
 // ---------- layers (set by heroAssets.ts in the browser, by the render script in node) ----------
 export type HeroSize = 640 | 1024
@@ -98,18 +105,15 @@ const ap = (m: M, x: number, y: number): [number, number] => [m[0] * x + m[2] * 
 
 // ---------- colours ----------
 // one palette (palette.ts: GiveMitz tokens + the two colours of the owner's chest)
-const TURQ: RGB = PAL.chestTurq
-const VIOLET: RGB = PAL.chestViolet
+// the type's colours (variants.ts) replace these two per box; the owner's chest has exactly these
 const WHITE: RGB = PAL.white
-const BG: [string, string] = ROOM
-const CONF = CONFETTI
 
-type PK = 'spark' | 'star' | 'glint' | 'confetti' | 'mote'
+type PK = 'spark' | 'star' | 'glint' | 'confetti' | 'mote' | TypeKind
 interface Pt { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; rgb: RGB; color: string; kind: PK; r: number; vr: number; r2: number; vr2: number }
 interface Ring { r: number; v: number; a: number; rgb: RGB; w: number; x: number; y: number }
 interface Card { r: RevealItem; at: number; y: number; vy: number; s: number; vs: number; out: number; full: boolean }
-const GRAV: Record<PK, number> = { spark: 0.12, star: 0.06, glint: 0, confetti: 0.16, mote: -0.015 }
-const DRAG: Record<PK, number> = { spark: 0.95, star: 0.95, glint: 0.97, confetti: 0.965, mote: 0.99 }
+const GRAV: Record<PK, number> = { spark: 0.12, star: 0.06, glint: 0, confetti: 0.16, mote: -0.015, ...TYPE_GRAV }
+const DRAG: Record<PK, number> = { spark: 0.95, star: 0.95, glint: 0.97, confetti: 0.965, mote: 0.99, ...TYPE_DRAG }
 const lowEnd = () => { const n = globalThis.navigator as (Navigator & { deviceMemory?: number }) | undefined; return !!n && ((n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 2) }
 const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
 const rgbOf = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
@@ -160,14 +164,21 @@ export class HeroStage implements BoxStage {
   private rimY = 0
   private S = 0
   private cam: M = [1, 0, 0, 1, 0, 0]
-  constructor(canvas: HTMLCanvasElement, opts: { compact?: boolean; full?: boolean } = {}) {
+  /** the box type (ws-boxtypes): its recoloured chest, light, room, confetti and extra particles */
+  readonly vt: HeroVariant
+  /** the type's light (the chest's turquoise on the original) and second glow (the chest's violet) */
+  readonly T1: RGB
+  readonly T2: RGB
+  constructor(canvas: HTMLCanvasElement, opts: { compact?: boolean; full?: boolean; design?: BoxDesign; look?: { primary: RGB; accent: RGB } } = {}) {
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')!
     this.compact = !!opts.compact
     this.full = !!opts.full
     this.quality = lowEnd() ? 'low' : 'high'
     this.pool = Array.from({ length: this.compact ? 24 : 170 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, rgb: WHITE, color: '#fff', kind: 'spark' as PK, r: 0, vr: 0, r2: 0, vr2: 0 }))
-    this.ready = heroReady(640)
+    this.vt = heroVariant(opts.design ?? 'gift', opts.look)
+    this.T1 = this.vt.light; this.T2 = this.vt.glow2
+    this.ready = heroReady(640).then(() => { const src = sets[640]; if (src) return prepareTint(this.vt, 640, src).then(() => undefined) })
     this.bd.patternAlpha = 0.35
     this.resize()
   }
@@ -183,7 +194,7 @@ export class HeroStage implements BoxStage {
   get sqv() { return this.kick.sqv }
   set sqv(x: number) { this.kick.sqv = x }
   private get unit() { return (this.S || 300) / 300 }
-  private light(): RGB { return this.tierRgb ? mix(this.tierRgb, TURQ, 0.25) : TURQ }
+  private light(): RGB { return this.tierRgb ? mix(this.tierRgb, this.T1, 0.25) : this.T1 }
 
   // ---------- phase API (same as the classic stage) ----------
   enter() { this.enterAt = this.tNow || -1 }
@@ -202,9 +213,9 @@ export class HeroStage implements BoxStage {
     this.vel.seam += 0.06 * L; this.vel.peek += 0.08
     this.flashTo(0.04 + 0.02 * L)
     const [x, y] = this.seamPoint(0.5)
-    this.emit(x, y, 2 + L * 2, 'spark', { speed: 2.2 + L, spread: 2.4, color: css(lite(TURQ, 0.3)) })
+    this.emit(x, y, 2 + L * 2, 'spark', { speed: 2.2 + L, spread: 2.4, color: css(lite(this.T1, 0.3)) })
     if (L >= 2) this.emit(x, y, L, 'glint', { speed: 2.2, color: '#ffffff' })
-    this.addRing(x, y, TURQ, 0.35 + 0.12 * L, 0.5)
+    this.addRing(x, y, this.T1, 0.35 + 0.12 * L, 0.5)
   }
   upgrade(tier: Tier) {
     this.tier = tier; this.tierRgb = TIERS[tier].rgb
@@ -224,15 +235,20 @@ export class HeroStage implements BoxStage {
     this.vel.lid = 0.16; this.kick.sqv += 0.2; this.vel.lift += 0.004
     this.flashTo(0.18 + 0.03 * tier)
     const [mx, my] = this.mouth
-    this.addRing(mx, my, this.light(), 1.1, 1.4); if (tier >= 3) this.addRing(mx, my, VIOLET, 1.6, 0.8)
-    this.addRing(gx, gy, TURQ, 0.6, 0.9)
-    this.emit(gx, gy, 5, 'spark', { speed: 6, color: css(TURQ) })
+    this.addRing(mx, my, this.light(), 1.1, 1.4); if (tier >= 3) this.addRing(mx, my, this.T2, 1.6, 0.8)
+    this.addRing(gx, gy, this.T1, 0.6, 0.9)
+    this.emit(gx, gy, 5, 'spark', { speed: 6, color: css(this.T1) })
     if (!this.compact && this.quality === 'high') this.shakeAmp = [0, 2.5, 4, 5.5, 7][tier - 1] * this.unit
     const mult = [0.55, 0.7, 0.85, 1, 1.15][tier - 1]
     this.emit(mx, my, Math.round((8 + tier * 2) * mult), 'spark', { speed: 10, color: css(lite(this.light(), 0.15)) })
-    this.emit(mx, my, Math.round(12 * mult), 'star', { speed: 7, color: css(lite(VIOLET, 0.45)) })
+    this.emit(mx, my, Math.round(12 * mult), 'star', { speed: 7, color: css(lite(this.T2, 0.45)) })
     this.emit(mx, my, Math.round(38 * mult), 'confetti', { speed: 9, up: 2.5 })
     this.emit(mx, my, 6, 'glint', { speed: 3, color: '#ffffff' })
+    this.burstExtra(mx, my, mult)
+  }
+  /** The type's own touch at the burst (typeFx.ts: coins, embers, hearts, ice glints or a second wave of confetti). */
+  private burstExtra(x: number, y: number, mult: number) {
+    for (const e of typeBurst(this.vt, mult)) this.emit(x, y, e.n, e.kind, e)
   }
   reveal(r: RevealItem) {
     for (const c of this.cards) if (!c.out) c.out = this.tNow || 1
@@ -285,10 +301,10 @@ export class HeroStage implements BoxStage {
       if (p.on) continue
       const a = -Math.PI / 2 + (Math.random() - 0.5) * (o.spread ?? 2.8)
       const sp = (o.speed ?? 6) * (0.45 + Math.random()) * u
-      const color = o.color ?? CONF[made % CONF.length]
+      const color = o.color ?? this.vt.confetti[made % this.vt.confetti.length]
       p.on = true; p.x = x + (Math.random() - 0.5) * 6 * u; p.y = y; p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - (o.up ?? 0) * u; p.life = 0
-      p.max = kind === 'mote' ? 120 : kind === 'glint' ? 34 + Math.random() * 20 : kind === 'spark' ? 28 + Math.random() * 26 : 70 + Math.random() * 70
-      p.size = (kind === 'confetti' ? 4.2 : kind === 'star' ? 4.8 : kind === 'mote' ? 2 : 3.2) * (0.7 + Math.random() * 0.6) * u
+      p.max = kind === 'mote' ? 120 : kind === 'glint' ? 34 + Math.random() * 20 : kind === 'spark' ? 28 + Math.random() * 26 : isTypeKind(kind) ? typeLife(kind, Math.random()) : 70 + Math.random() * 70
+      p.size = (kind === 'confetti' ? 4.2 : kind === 'star' ? 4.8 : kind === 'mote' ? 2 : isTypeKind(kind) ? TYPE_SIZE[kind] : 3.2) * (0.7 + Math.random() * 0.6) * u
       p.color = color; p.rgb = color[0] === '#' ? rgbOf(color) : (/(\d+)\D+(\d+)\D+(\d+)/.exec(color)?.slice(1, 4).map(Number) as RGB | undefined) ?? WHITE
       p.kind = kind; p.r = Math.random() * 6; p.vr = (Math.random() - 0.5) * 0.3; p.r2 = Math.random() * 6; p.vr2 = 0.08 + Math.random() * 0.2
       made++
@@ -315,7 +331,11 @@ export class HeroStage implements BoxStage {
     const want: HeroSize = this.S * this.dpr > 700 ? 1024 : 640
     const got = sets[want]
     if (!got && want === 1024 && loader) { void loader(1024).catch(() => undefined) }
-    return got ?? sets[640] ?? sets[1024] ?? null
+    // the type's recoloured layers (made once per type and size, in the background); never the wrong colour meanwhile
+    // the small set first: the big one is only recoloured once the small one shows (one heavy job at a time on a phone)
+    const pick = (z: HeroSize, start: boolean) => { const src = sets[z]; if (!src) return null; const t = tintedLayers(this.vt, z, src); if (!t && start) void prepareTint(this.vt, z, src); return t }
+    const small = pick(640, true)
+    return want === 640 && small ? small : pick(1024, !!small || !sets[640]) ?? small
   }
 
   /** Draw one frame. `dt` in 60 fps units (0 = a still frame). */
@@ -375,7 +395,7 @@ export class HeroStage implements BoxStage {
     if (!this.compact) {
       // the pattern sways with the loop (not a drift), so the idle loop stays seamless
       this.bd.clock = 2.4 * Math.sin((TAU * t) / HERO_PERIOD)
-      this.bd.draw(ctx, w, h, 0, BG, VIOLET, mix(Lc, VIOLET, 0.5), A.x, this.mouth[1] - S * 0.05, S * 0.42, 0.5 + p.glowIn * 0.5 + p.seam * 0.15, 1, this.quality === 'low')
+      this.bd.draw(ctx, w, h, 0, this.vt.room, this.T2, mix(Lc, this.T2, 0.5), A.x, this.mouth[1] - S * 0.05, S * 0.42, 0.5 + p.glowIn * 0.5 + p.seam * 0.15, 1, this.quality === 'low')
     }
     this.shakeAmp *= Math.pow(0.86, dt)
     const sh = this.shakeAmp > 0.2 ? this.shakeAmp : 0
@@ -388,7 +408,7 @@ export class HeroStage implements BoxStage {
     const [mx, my] = this.mouth
     ctx.globalCompositeOperation = 'lighter'
     {
-      const g = glow(mix(Lc, VIOLET, 0.45)), Rr = S * (0.62 + 0.18 * p.glowIn + 0.08 * p.crystal)
+      const g = glow(mix(Lc, this.T2, 0.45)), Rr = S * (0.62 + 0.18 * p.glowIn + 0.08 * p.crystal)
       ctx.globalAlpha = this.compact ? 0.24 : 0.16 + 0.14 * p.glowIn + 0.05 * p.seam
       if (g) ctx.drawImage(g, mx - Rr, my - Rr * 0.95, Rr * 2, Rr * 2)
     }
@@ -422,7 +442,7 @@ export class HeroStage implements BoxStage {
       if (this.hint && mode === 'idle' && !this.compact) {
         const ph = (t * 0.9) % 1
         ctx.save(); ctx.translate(A.x, gy); ctx.scale(1, 0.28)
-        ctx.globalAlpha = 0.55 * (1 - ph); ctx.strokeStyle = css(lite(TURQ, 0.4)); ctx.lineWidth = 6
+        ctx.globalAlpha = 0.55 * (1 - ph); ctx.strokeStyle = css(lite(this.T1, 0.4)); ctx.lineWidth = 6
         ctx.beginPath(); ctx.arc(0, 0, fr * (1.05 + ph * 0.5), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1
       }
     }
@@ -434,7 +454,7 @@ export class HeroStage implements BoxStage {
     if (lay) this.drawBox(lay, M0, S, t)
     else {
       // the images are on their way: a soft glow where the box will be
-      const g = glow(VIOLET); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35
+      const g = glow(this.T2); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35
       if (g) ctx.drawImage(g, A.x - S * 0.4, gy - S * 0.7, S * 0.8, S * 0.8)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
@@ -460,7 +480,7 @@ export class HeroStage implements BoxStage {
       ctx.save(); ctx.globalAlpha = Math.max(0, gm.a); ctx.translate(gm.x, gm.y); ctx.rotate(gm.r); ctx.scale(gm.s, gm.s)
       const gw = L_.gem[2] * S, gh = L_.gem[3] * S
       ctx.drawImage(lay.gem, (L_.gem[0] - GX) * S, (L_.gem[1] - GY) * S, gw, gh)
-      ctx.globalCompositeOperation = 'lighter'; const g = glow(TURQ); ctx.globalAlpha = Math.max(0, gm.a) * 0.6
+      ctx.globalCompositeOperation = 'lighter'; const g = glow(this.T1); ctx.globalAlpha = Math.max(0, gm.a) * 0.6
       if (g) ctx.drawImage(g, -gw * 0.7, -gw * 0.7, gw * 1.4, gw * 1.4)
       ctx.restore(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
@@ -530,7 +550,7 @@ export class HeroStage implements BoxStage {
     const inner = Math.min(1.2, p.glowIn + p.peek * 0.5 + k)
     if (inner > 0.02) {
       ctx.globalCompositeOperation = 'lighter'
-      const g = glow(mix(Lc, VIOLET, 0.35)), cx0 = MOUTH[0] * S, cy0 = MOUTH[1] * S, Rr = S * 0.42
+      const g = glow(mix(Lc, this.T2, 0.35)), cx0 = MOUTH[0] * S, cy0 = MOUTH[1] * S, Rr = S * 0.42
       ctx.globalAlpha = Math.min(1, inner * 0.55)
       if (g) ctx.drawImage(g, cx0 - Rr, cy0 - Rr * 0.16, Rr * 2, Rr * 0.32)
       const g2 = glow(lite(Lc, 0.3)); ctx.globalAlpha = Math.min(1, inner * 0.45)
@@ -560,10 +580,10 @@ export class HeroStage implements BoxStage {
       const jx = tr * S * Math.sin(t * 53), jy = tr * S * 0.6 * Math.cos(t * 47)
       set(pre(mul(M0, T(jx, jy)))); img(lay.gem, L_.gem)
       ctx.globalCompositeOperation = 'lighter'
-      const c = Math.min(1.3, p.crystal), g = glow(TURQ), Rr = S * (0.045 + 0.03 * c)
+      const c = Math.min(1.3, p.crystal), g = glow(this.T1), Rr = S * (0.045 + 0.03 * c)
       ctx.globalAlpha = Math.min(1, 0.25 + c * 0.55)
       if (g) ctx.drawImage(g, GX * S - Rr, GY * S - Rr, Rr * 2, Rr * 2)
-      const tw = twinkle(lite(TURQ, 0.5)), q = S * 0.03 * c
+      const tw = twinkle(lite(this.T1, 0.5)), q = S * 0.03 * c
       if (tw && c > 0.6) { ctx.globalAlpha = Math.min(1, (c - 0.6) * 1.5); ctx.drawImage(tw, GX * S - q * 0.4 - q, GY * S - q * 0.6 - q, q * 2, q * 2) }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
@@ -581,12 +601,13 @@ export class HeroStage implements BoxStage {
     if (maxY - minY < 1) return
     const g = ctx.createLinearGradient(0, minY, 0, maxY)
     // lit from below by the light in the box: dark velvet at the lid's edge, bright where it faces the opening
-    g.addColorStop(0, css([30, 14, 70])); g.addColorStop(0.45, css(mix([76, 40, 160], Lc, 0.15))); g.addColorStop(1, css(mix([190, 160, 255], Lc, 0.45)))
+    const vel = (c: RGB) => mapColor(c, this.vt.lac, LAC_CENTER)
+    g.addColorStop(0, css(vel([30, 14, 70]))); g.addColorStop(0.45, css(mix(vel([76, 40, 160]), Lc, 0.15))); g.addColorStop(1, css(mix(vel([190, 160, 255]), Lc, 0.45)))
     ctx.fillStyle = g
     ctx.beginPath(); top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); for (const [x, y] of bot) ctx.lineTo(x, y); ctx.closePath(); ctx.fill()
     // a silver lip along the front edge of the lid's inner side
     ctx.beginPath(); top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
-    ctx.strokeStyle = 'rgba(214,214,232,0.85)'; ctx.lineWidth = Math.max(1, S * 0.008); ctx.stroke()
+    ctx.strokeStyle = css(this.vt.metal ? mix(PAL.chestSilver, this.vt.metal, 0.7) : PAL.chestSilver, 0.85); ctx.lineWidth = Math.max(1, S * 0.008); ctx.stroke()
   }
 
   /** Analytic sparkles that drift up around the box (a function of the loop time, so the loop stays seamless). */
@@ -599,7 +620,7 @@ export class HeroStage implements BoxStage {
       const m = 1 + (i % 2), f = (u * m / HERO_PERIOD + hash(i)) % 1
       const x = this.A.x + (hash(i + 40) - 0.5) * S * 1.15 + Math.sin(TAU * (f + hash(i + 7))) * S * 0.03
       const y = this.A.y - S * (0.08 + f * 0.85 + hash(i + 3) * 0.1)
-      const a = Math.sin(Math.PI * f) ** 2 * (back ? 0.55 : 0.85), c: RGB = i % 3 === 1 ? TURQ : i % 3 === 2 ? VIOLET : WHITE
+      const a = Math.sin(Math.PI * f) ** 2 * (back ? 0.55 : 0.85), c: RGB = i % 3 === 1 ? this.T1 : i % 3 === 2 ? this.T2 : WHITE
       const s = S * (0.01 + 0.012 * hash(i + 9)) * (0.7 + 0.3 * Math.sin(TAU * f * 3 + i))
       ctx.globalAlpha = a
       const sp = i % 2 ? twinkle(c) : glow(c)
@@ -626,7 +647,7 @@ export class HeroStage implements BoxStage {
       ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, this.rimY + 1e4); ctx.clip()
       // the light it rises in: a soft halo and slow rays in the chest's turquoise (quiet, the card is the subject)
       ctx.globalCompositeOperation = 'lighter'
-      const g = glow(mix(Lc, VIOLET, 0.3)), Rr = cw * (1.15 + 0.05 * Math.sin(e * 3))
+      const g = glow(mix(Lc, this.T2, 0.3)), Rr = cw * (1.15 + 0.05 * Math.sin(e * 3))
       ctx.globalAlpha = a * 0.55; if (g) ctx.drawImage(g, x - Rr, y - Rr, Rr * 2, Rr * 2)
       const rs = rays(Lc, 10, 3)
       if (rs) { ctx.save(); ctx.translate(x, y); ctx.rotate(e * 0.3); ctx.globalAlpha = a * 0.3; ctx.drawImage(rs, -Rr * 1.2, -Rr * 1.2, Rr * 2.4, Rr * 2.4); ctx.restore() }
@@ -670,7 +691,7 @@ export class HeroStage implements BoxStage {
   private drawSummary(now: number, S: number, sl: Slot) {
     const n = this.sum.length
     if (!n) return
-    const ctx = this.ctx, Lc = mix(this.light(), VIOLET, 0.35), R0 = S * (n > 4 ? 0.075 : 0.095), [mx, my] = this.mouth
+    const ctx = this.ctx, Lc = mix(this.light(), this.T2, 0.35), R0 = S * (n > 4 ? 0.075 : 0.095), [mx, my] = this.mouth
     const spread = Math.min(1.25, 0.42 * (n - 1))
     for (let i = 0; i < n; i++) {
       const it = this.sum[i], e = (now - it.at) / 1000
@@ -698,6 +719,7 @@ export class HeroStage implements BoxStage {
       p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.r2 += p.vr2 * dt
       const alpha = Math.min(1, (1 - p.life / p.max) * 1.6)
       if (alpha <= 0.01) continue
+      if (isTypeKind(p.kind)) { driftTypeParticle(p as Pt & { kind: TypeKind }, u, dt); drawTypeParticle(ctx, p as Pt & { kind: TypeKind }, alpha, glow); continue }
       if (p.kind !== 'confetti') {
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alpha
         if (p.kind === 'spark') {

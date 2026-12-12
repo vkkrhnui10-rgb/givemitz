@@ -3,7 +3,9 @@
  * (scripts/boxes-render.mjs) both play exactly these cues. The sounds themselves are mastered files made by
  * scripts/boxes-sfx.py (one key, D major pentatonic; relative levels are baked in, so a cue's gain is a small adjustment).
  */
-export const SFX_NAMES = ['idle', 'tap', 'charge', 'release', 'burst', 'rise', 'reveal1', 'reveal2', 'reveal3', 'sparkle', 'summary', 'tick'] as const
+export const SFX_NAMES = ['idle', 'tap', 'charge', 'release', 'burst', 'rise', 'reveal1', 'reveal2', 'reveal3', 'sparkle', 'summary', 'tick', 'sig-coins', 'sig-bells', 'sig-ice', 'sig-pop'] as const
+/** A box type's own touch at the burst (ws-boxtypes, variants.ts): coins, Hanukkah bells, ice, a party pop. */
+export type SigName = Extract<SfxName, `sig-${string}`>
 export type SfxName = (typeof SFX_NAMES)[number]
 /** One sound: `at` seconds after the call, `gain` on top of the mastered level, `rate` = playback rate (pitch in the key). */
 export interface Cue { name: SfxName; at: number; gain: number; rate?: number }
@@ -26,9 +28,10 @@ export const CUES = {
   riser: (level: number): Cue[] => (level === 1 ? [{ name: 'charge', at: 0, gain: 1 }] : []),
   upgrade: (): Cue[] => [{ name: 'sparkle', at: 0, gain: 0.8 }],
   release: (): Cue[] => [{ name: 'release', at: 0, gain: 1 }],
-  burst: (tier: number): Cue[] => [
+  burst: (tier: number, sig: SigName | null = null): Cue[] => [
     { name: 'burst', at: 0, gain: 1 },
-    { name: 'sparkle', at: 0.12, gain: Math.min(1, 0.45 + 0.1 * tier) },
+    { name: 'sparkle', at: 0.12, gain: Math.min(1, 0.45 + 0.1 * tier) * (sig ? 0.6 : 1) },
+    ...(sig ? [{ name: sig, at: 0.07, gain: 0.95 }] : []),
     { name: 'rise', at: 0.42, gain: 0.85 },
   ],
   reveal: (i: number, weight: number, count: number): Cue[] => [{ name: revealSound(weight), at: 0, gain: i === count - 1 ? 1 : 0.88 }],

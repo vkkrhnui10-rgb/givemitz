@@ -4,6 +4,7 @@
  */
 import type { BoxDesign } from '../../api/boxes'
 import { Mesh, dark, lite, mix, type Decal, type RGB, type V } from './geo'
+import { CLASSIC_ROOM, brandRoom } from './palette'
 
 export interface Part { pivot: V; rx: number; ry: number; rz: number; t: V; s: number; alpha: number }
 export interface Look { primary: RGB; secondary: RGB; accent: RGB; initial: string; logo: HTMLImageElement | null }
@@ -83,7 +84,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       m.loop([0.03, 0.69, 0], 0.23, 0.19, 0.55, 0.3, ribL, 1); m.loop([-0.03, 0.69, 0], 0.23, 0.19, Math.PI - 0.55, -0.3, rib, 1)
       m.strip([0.06, 0.645, -0.04], [0.42, 0.645, -0.48], 0.15, Y, rib, 1, 'satin', true); m.strip([-0.06, 0.645, -0.04], [-0.36, 0.645, -0.52], 0.15, Y, ribL, 1, 'satin', true)
       m.box([0, 0.71, 0], 0.25, 0.18, 0.25, C.goldDeep, 1, 'satin', 0.06)
-      return { mesh: m, parts: 2, ink: dark(mix(body, C.night, 0.5), 0.55), light: [255, 214, 120], bg: ['#3d1f55', '#120a1e'], colors: ['#ff5a6e', '#ffd166', '#4ac6ff', '#7ce0a5', '#ffffff', '#b38cff'],
+      return { mesh: m, parts: 2, ink: dark(mix(body, C.night, 0.5), 0.55), light: [255, 214, 120], bg: CLASSIC_ROOM.gift, colors: ['#ff5a6e', '#ffd166', '#4ac6ff', '#7ce0a5', '#ffffff', '#b38cff'],
         lid: [0.09, 0.74], mote: 'glint', moteColor: '#ffd98a', em: em(0, [0, -0.08, -0.675], 0.33),
         open: (k, t, P) => { P[1].t = [0.8 * k, 1.05 * k, 0.15 * k]; P[1].rz = -0.65 * k; P[1].rx = -0.4 * k; P[1].ry = 0.9 * k + Math.sin(t * 1.3) * 0.15 * k; P[1].alpha = away(k) },
         idle: (t, P) => { P[1].t[1] += Math.max(0, Math.sin(t * 2.6)) * 0.014; P[1].ry += Math.sin(t * 1.3) * 0.05 },
@@ -101,7 +102,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       // a big carry handle on the lid
       for (const x of [-0.3, 0.3]) m.box([x, 0.8, 0], 0.1, 0.16, 0.14, C.iron, 1, 'iron', 0.03)
       m.box([0, 0.9, 0], 0.76, 0.1, 0.16, C.gold, 1, 'metal', 0.04)
-      return { mesh: m, parts: 2, ink: [42, 20, 8], light: [255, 196, 90], bg: ['#3a240f', '#0c0704'], colors: ['#ffd166', '#f4b400', '#fff1b8', '#ffb347'],
+      return { mesh: m, parts: 2, ink: [42, 20, 8], light: [255, 196, 90], bg: CLASSIC_ROOM.treasure, colors: ['#ffd166', '#f4b400', '#fff1b8', '#ffb347'],
         lid: [0.05, 0.8], mote: 'mote', moteColor: '#ffcf6a', em: em(0, [0, 0.02, -0.605], 0.27),
         open: (k, _t, P) => { P[1].pivot = [0, 0.2, 0.55]; P[1].rx = 1.9 * k },
         idle: (t, P) => { P[1].pivot = [0, 0.2, 0.55]; P[1].rx = 0.04 + Math.sin(t * 1.7) * 0.035 },
@@ -115,7 +116,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       m.prism([0, 0.28, 0], 0.86, 0.1, n, () => lite(C.gold, 0.15), C.gold, 1, 'metal', { b: 0.03, smooth: false })
       m.cone([0, 0, 0], 0.84, 0.33, 0.78, n, (i) => (i % 2 ? lite(C.gold, 0.12) : C.gold), 1, 'metal')
       m.gem([0, 0.96, 0], 0.25, C.gem, 1)
-      return { mesh: m, parts: 2, ink: [70, 40, 4], light: [255, 228, 150], bg: ['#3a300b', '#0b0902'], colors: ['#fff4c2', '#ffd166', '#ffe9a8', '#ffffff', '#7fe6f2'],
+      return { mesh: m, parts: 2, ink: [70, 40, 4], light: [255, 228, 150], bg: CLASSIC_ROOM.gold, colors: ['#fff4c2', '#ffd166', '#ffe9a8', '#ffffff', '#7fe6f2'],
         lid: [0.07, 0.77], mote: 'glint', moteColor: '#fff1b8', em: em(0, [0, -0.22, -0.745], 0.25),
         open: (k, t, P) => { P[1].t = [-0.6 * k, 0.95 * k, 0.35 * k]; P[1].ry = 2.6 * k + t * 0.6 * k; P[1].rz = 0.35 * k; P[1].alpha = away(k) },
         idle: (t, P) => { P[1].ry += t * 0.35 },
@@ -131,7 +132,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       m.box([0.35, 0.35, -0.33], 0.05, 0.012, 0.64, C.twine, 1, 'paper', 0.004); m.box([0.35, 0.35, 0.33], 0.05, 0.012, 0.64, C.twine, 2, 'paper', 0.004)
       m.box([0.35, -0.12, -0.655], 0.05, 0.88, 0.012, C.twine, 0, 'paper', 0.004); m.box([0.86, -0.12, 0], 0.012, 0.88, 0.05, C.twine, 0, 'paper', 0.004)
       m.loop([0.37, 0.4, -0.02], 0.12, 0.07, 0.6, 0.2, C.twine, 1); m.loop([0.33, 0.4, -0.02], 0.12, 0.07, Math.PI - 0.6, -0.2, C.twine, 1)
-      return { mesh: m, parts: 3, ink: [62, 38, 16], light: [255, 228, 170], bg: ['#34281a', '#0d0905'], colors: ['#e7c08a', '#fff1d6', '#c88e4f', '#ffd166', '#ffffff'],
+      return { mesh: m, parts: 3, ink: [62, 38, 16], light: [255, 228, 170], bg: CLASSIC_ROOM.parcel, colors: ['#e7c08a', '#fff1d6', '#c88e4f', '#ffd166', '#ffffff'],
         lid: [0.1, 0.72], mote: 'mote', moteColor: '#f1d9b0', em: em(0, [-0.36, -0.14, -0.655], 0.32),
         open: (q, _t, P) => { P[1].pivot = [0, 0.31, -0.65]; P[1].rx = -1.95 * Math.min(1, q * 1.25); P[2].pivot = [0, 0.31, 0.65]; P[2].rx = 1.95 * Math.max(0, Math.min(1, q * 1.25 - 0.18)) },
         idle: (t, P) => { P[1].pivot = [0, 0.31, -0.65]; P[1].rx = -Math.abs(Math.sin(t * 2.2)) * 0.05; P[2].pivot = [0, 0.31, 0.65]; P[2].rx = Math.abs(Math.sin(t * 2.2 + 1)) * 0.04 },
@@ -149,7 +150,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       m.prism([0, -0.27, 0], 0.16, 0.05, 12, () => C.gold, C.gold, 2, 'metal', { b: 0.015 })
       m.dome([0, -0.28, 0], 0.84, 6, 18, C.glass, 1)
       m.prism([0, 0.6, 0], 0.12, 0.12, 10, () => C.gold, C.gold, 1, 'metal', { b: 0.03 }); m.gem([0, 0.78, 0], 0.11, C.gem, 1)
-      return { mesh: m, parts: 3, ink: [14, 16, 40], light: [190, 225, 255], bg: ['#15284a', '#050912'], colors: ['#bfe3ff', '#ffffff', '#ffd166', '#9ad0ff'],
+      return { mesh: m, parts: 3, ink: [14, 16, 40], light: [190, 225, 255], bg: CLASSIC_ROOM.trophy, colors: ['#bfe3ff', '#ffffff', '#ffd166', '#9ad0ff'],
         lid: [0.06, 0.8], mote: 'bubble', moteColor: '#d8efff', em: em(2, [0, 0.07, -0.08], 0.22),
         open: (k, t, P) => { P[1].t = [0, 1.4 * k, 0]; P[1].alpha = 1 - 0.8 * k; P[2].t = [0, 0.38 * k, 0]; P[2].ry = t * 1.6 * k; P[2].s = 1 + 0.35 * k },
         idle: (t, P) => { P[2].ry += t * 0.9 },
@@ -162,7 +163,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       m.box([0, 0.55, 0], 1.02, 0.16, 1.02, [w, dark(w, 0.06), w], 1, 'metal', 0.05)
       m.prism([0, 0.8, 0], 0.08, 0.34, 10, () => C.gold, C.gold, 1, 'metal', { b: 0.02 })
       m.prism([0, 0.99, 0], 0.13, 0.06, 12, () => C.gold, C.gold, 1, 'metal', { b: 0.02 })
-      return { mesh: m, parts: 2, spin: 0.9, ink: [12, 18, 60], light: [255, 190, 100], bg: ['#1b2152', '#070818'], colors: ['#ffd166', '#ffffff', '#ffb347', '#8fb2ff'],
+      return { mesh: m, parts: 2, spin: 0.9, ink: [12, 18, 60], light: [255, 190, 100], bg: CLASSIC_ROOM.hanukkah, colors: ['#ffd166', '#ffffff', '#ffb347', '#8fb2ff'],
         lid: [0.08, 0.76], mote: 'ember', moteColor: '#ffc066', candles: true, em: em(1, [0, 1.17, 0], 0.17, 0.17, true),
         open: (k, _t, P) => { P[1].t = [0.5 * k, 0.9 * k, 0.2 * k]; P[1].ry = 1.8 * k; P[1].rz = -0.5 * k; P[1].alpha = away(k) },
         idle: none,
@@ -175,7 +176,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       m.prism([0, 0.37, 0], 0.875, 0.07, 24, () => C.gold, C.gold, 1, 'satin')
       m.loop([0.03, 0.54, 0], 0.2, 0.16, 0.5, 0.4, C.red, 1); m.loop([-0.03, 0.54, 0], 0.2, 0.16, Math.PI - 0.5, -0.4, C.red, 1)
       m.box([0, 0.54, 0], 0.17, 0.14, 0.17, dark(C.red, 0.15), 1, 'satin', 0.05)
-      return { mesh: m, parts: 2, ink: [60, 16, 52], light: [255, 196, 226], bg: ['#4a1840', '#0e0510'], colors: ['#ff6b9a', '#38c4a0', '#ffd166', '#7aa8ff', '#ffffff'],
+      return { mesh: m, parts: 2, ink: [60, 16, 52], light: [255, 196, 226], bg: CLASSIC_ROOM.festive, colors: ['#ff6b9a', '#38c4a0', '#ffd166', '#7aa8ff', '#ffffff'],
         lid: [0.13, 0.66], mote: 'confetti', moteColor: '#ff9cc0', hop: true, em: em(0, [0, -0.1, -0.805], 0.34),
         open: (k, t, P) => { P[1].t = [-0.7 * k, 1.05 * k, 0.2 * k]; P[1].rz = 0.8 * k; P[1].ry = t * 1.4 * k; P[1].alpha = away(k) },
         idle: (t, P) => { P[1].rz += Math.sin(t * 3.1) * 0.02 },
@@ -187,7 +188,7 @@ export function buildDesign(d: BoxDesign, look: Look): DesignSpec {
       for (const x of [-0.5, 0.5]) m.box([x, 0, 0], 0.12, 0.68, 1.24, a, 0, 'satin', 0.02, { skip: ['front', 'back'], tex: 'satin' })
       m.box([0, -0.02, 0], 1.4, 0.52, 1.14, [lite(q, 0.1), q, dark(q, 0.3)], 1, 'paint', 0.04, { skip: ['top'] })
       m.box([0, 0.05, 0], 1.3, 0.04, 1.04, [255, 236, 190], 1, 'glow', 0.005)
-      return { mesh: m, parts: 2, ink: dark(mix(p, C.night, 0.5), 0.55), light: [255, 236, 200], bg: [`rgb(${mix(p, [12, 10, 24], 0.62).map(Math.round).join(',')})`, '#06060a'],
+      return { mesh: m, parts: 2, ink: dark(mix(p, C.night, 0.5), 0.55), light: [255, 236, 200], bg: brandRoom(p),
         colors: [`rgb(${p.join(',')})`, `rgb(${q.join(',')})`, '#ffffff', '#ffd166'],
         lid: [0.08, 0.76], mote: 'heart', moteColor: '#ffffff', zb: [-0.5, 0], em: { ...em(1, [0, -0.02, -0.575], 0.32, 0.28), late: true },
         open: (k, _t, P) => { P[1].t = [0, 0.04 * k, -1.0 * k] },

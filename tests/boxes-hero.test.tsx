@@ -213,6 +213,25 @@ describe('demo entry (demo build)', () => {
     expect(Object.keys(localStorage).filter((k) => k.startsWith('gm:boxes:demo')).length).toBe(0)
     expect(Object.keys(localStorage).length).toBeLessThanOrEqual(keys + 1)
   }, 15000)
+  it('ws-boxtypes: while the sample waits, arrows switch between the 8 box types (and wrap around); the switcher hides once it opens', async () => {
+    await mount(<DemoBoxEntry>{(open) => <button type="button" onClick={open}>{DEMO_BOX_LABEL}</button>}</DemoBoxEntry>)
+    await act(async () => { btn('פתחו תיבת הפתעה לדוגמה')!.click() })
+    for (let i = 0; i < 40 && !btn('סוג התיבה הבא'); i++) await tick(50)
+    const name = () => document.querySelector('.bx-op__choose-name')?.textContent ?? ''
+    expect(name()).toContain('סגולה'); expect(name()).toContain('1/8')
+    await tick(120); btn('סוג התיבה הבא')!.focus()
+    await act(async () => { btn('סוג התיבה הבא')!.click() }); await tick(80)
+    expect(name()).toContain('אוצר'); expect(name()).toContain('2/8')
+    // the opener stays mounted: focus stays on the arrow (a keyboard user can keep pressing it) and the room follows the type
+    expect(document.activeElement).toBe(btn('סוג התיבה הבא'))
+    expect((document.querySelector('.bx-op') as HTMLElement).style.getPropertyValue('--box-room')).not.toBe('')
+    await act(async () => { btn('סוג התיבה הקודם')!.click() }); await tick()
+    await act(async () => { btn('סוג התיבה הקודם')!.click() }); await tick()
+    expect(name()).toContain('8/8')
+    expect(document.querySelector('.bx-op--hero')).toBeTruthy()
+    await act(async () => { btn('לפתוח את הקופסה')!.click() }); await tick(60)
+    expect(document.querySelector('.bx-op__choose')).toBeNull()
+  }, 15000)
 })
 
 describe('one palette (ws-boxsound)', () => {

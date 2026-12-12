@@ -3,7 +3,7 @@
  * prizes to hand over, and the action history. Staff with review permission see the boxes and can give/hand over inside
  * their group; only the owner edits. Random rewards, raffle tickets and group-only points are shown locked, never as controls.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Campaign } from '../../domain/app'
 import { normalizeLevels } from '../../domain/app'
 import { BOX_DESIGNS, DESIGN_LABEL, REWARD_LABEL, TRIGGER_LABEL, TRIGGER_RANGE, boxInputError, triggerText,
@@ -12,6 +12,9 @@ import { api as root } from '../../api'
 import { Badge, Banner, Btn, Field, Seg, Skel, Toggle, num, useToast } from '../../components/ui/kit'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
 import { BOX_RENDERER } from './renderer'
+import { HERO_LABEL, heroVariant, roomVars, sigOf } from './variants'
+import { PAL } from './palette'
+import { css } from './geo'
 import { preloadHero } from './heroAssets'
 import { campaignLook, itemWeight, tierOf } from './stage'
 import { orderForReveal } from './reveal'
@@ -89,10 +92,10 @@ function BoxList({ data, c, look, levels, onNew, onEdit }: { data: OwnerBoxes; c
       <ul className="bx-mg__list">
         {data.boxes.map((b) => (
           <li key={b.id} className={`bx-mg__item ${b.active ? '' : 'is-off'}`}>
-            <BoxCanvas design={b.design} look={look} compact still className="bx-mg__thumb" />
+            <BoxCanvas design={b.design} look={look} compact still className="bx-mg__thumb" style={roomVars(b.design, look) as CSSProperties} />
             <div className="bx-mg__info">
               <b>{b.title}</b> {!b.active && <Badge>כבויה</Badge>}
-              <small>{DESIGN_LABEL[b.design]} · {triggerText(b.trigger, (i) => levels[i] ? `${levels[i].name} ${levels[i].icon}` : undefined, (id) => c.tasks.find((t) => t.id === id)?.title)}</small>
+              <small>{BOX_RENDERER === 'hero' ? HERO_LABEL[b.design] : DESIGN_LABEL[b.design]} · {triggerText(b.trigger, (i) => levels[i] ? `${levels[i].name} ${levels[i].icon}` : undefined, (id) => c.tasks.find((t) => t.id === id)?.title)}</small>
               <small>{b.rewards.map((r) => REWARD_LABEL[r.kind]).join(' · ')}</small>
               <small><span className="num">{num(b.grantedCount)}</span> ניתנו · <span className="num">{num(b.openedCount)}</span> נפתחו{b.prizeStock !== null && <> · מלאי <span className="num">{num(Math.max(0, b.prizeStock - b.prizeReserved))}</span> מתוך <span className="num">{num(b.prizeStock)}</span></>}{b.rewards.some((r) => r.kind === 'code') && <> · קודים פנויים <span className="num">{num(b.codesLeft)}</span></>}{b.maxGrants !== null && <> · מכסה <span className="num">{num(b.maxGrants)}</span></>}</small>
               {b.rewards.some((r) => r.kind === 'code') && b.codesLeft === 0 && <small className="bx-warn">אין קודים פנויים: הקופסה לא תינתן עד שתוסיפו קודים.</small>}
@@ -124,6 +127,7 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
   const range = TRIGGER_RANGE[x.trigger.kind]
   const tryOpen = () => {
     armAudio() // a click: the sound (if it is on) may start now
+    sfx.prime(sigOf(x.design, look))
     const s = preview.current?.stage(); if (!s) return
     // the same renderer and phases as the participant's opening, with this box's rewards as a sample (display only, no code shown)
     const sample = orderForReveal(x.rewards.map((r): RevealItem => (r.kind === 'code' ? { kind: 'code', label: r.label, code: '' } : r.kind === 'unlock_mission' ? { kind: 'unlock_mission', missionId: r.missionId, title: '' } : r)))
@@ -133,7 +137,7 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
     ;[0, 260, 520].forEach((ms, i) => setTimeout(() => { s.tap(i + 1); sfx.knock(i) }, ms))
     if (tr >= 4) setTimeout(() => { s.upgrade(tr); sfx.upgrade() }, 640)
     setTimeout(() => s.windup(), 860)
-    setTimeout(() => { s.burst(tr); sfx.burst(tr) }, 1140)
+    setTimeout(() => { s.burst(tr); sfx.burst(tr, sigOf(x.design, look)) }, 1140)
     sample.forEach((r, i) => setTimeout(() => { s.reveal(r); sfx.reveal(i, itemWeight(r), sample.length) }, 1700 + i * 800))
     setTimeout(() => s.summary(sample), 1700 + sample.length * 800)
     setTimeout(() => { s.reset(); preview.current?.kick() }, 4200 + sample.length * 800)
@@ -154,13 +158,15 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
   const missions = c.tasks
   return (
     <div className="bx-ed">
-      <div className="bx-ed__preview">
-        <BoxCanvas ref={preview} key={x.design} design={x.design} look={look} className="bx-ed__cv" label={`תצוגה מקדימה: ${BOX_RENDERER === 'hero' ? 'תיבת GiveMitz' : DESIGN_LABEL[x.design]}`} />
+      <div className="bx-ed__preview" style={roomVars(x.design, look) as CSSProperties}>
+        <BoxCanvas ref={preview} key={x.design} design={x.design} look={look} className="bx-ed__cv" label={`תצוגה מקדימה: ${BOX_RENDERER === 'hero' ? `תיבת GiveMitz, ${HERO_LABEL[x.design]}` : DESIGN_LABEL[x.design]}`} />
         <Btn size="sm" variant="ghost" onClick={tryOpen}>לראות את הפתיחה</Btn>
       </div>
       <div className="bx-ed__form ui-stack">
         {BOX_RENDERER === 'hero'
-          ? <p className="bx-designs bx-designs--hero"><b>עיצוב הקופסה: תיבת GiveMitz</b><br /><small className="ui-field__hint">כל הקופסאות נפתחות כרגע בתיבה הזו (ws-herobox).</small></p>
+          ? <fieldset className="bx-designs bx-designs--hero"><legend>סוג התיבה</legend>
+              {BOX_DESIGNS.map((d) => { const v = heroVariant(d, look); return <label key={d} className="bx-design"><input type="radio" name="bx-design" checked={x.design === d} onChange={() => set({ design: d })} /><span className="bx-sw" aria-hidden="true" style={{ ['--bx-sw-a' as string]: css(v.glow2), ['--bx-sw-b' as string]: css(v.light), ['--bx-sw-m' as string]: css(v.metal ?? PAL.chestSilver) } as CSSProperties} /><span>{HERO_LABEL[d]}</span></label> })}
+            </fieldset>
           : <fieldset className="bx-designs"><legend>עיצוב הקופסה</legend>
               {BOX_DESIGNS.map((d) => <label key={d} className={`bx-design bx-tint--${d}`}><input type="radio" name="bx-design" checked={x.design === d} onChange={() => set({ design: d })} /><span>{DESIGN_LABEL[d]}</span></label>)}
             </fieldset>}
@@ -178,7 +184,7 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
               {r.kind === 'badge' && <span className="bx-rw__pair"><input className="ui-input bx-rw__ico" aria-label="סמל התג" maxLength={4} value={r.icon} onChange={(e) => setR(i, { ...r, icon: e.target.value })} /><input className="ui-input" aria-label="שם התג" maxLength={24} value={r.name} onChange={(e) => setR(i, { ...r, name: e.target.value })} /></span>}
               {r.kind === 'content' && <span className="bx-rw__col"><input className="ui-input" aria-label="כותרת התוכן" maxLength={60} value={r.title} onChange={(e) => setR(i, { ...r, title: e.target.value })} /><textarea className="ui-input" aria-label="התוכן" maxLength={600} rows={3} value={r.body} onChange={(e) => setR(i, { ...r, body: e.target.value })} /></span>}
               {r.kind === 'unlock_mission' && <select className="ui-input ui-select" aria-label="משימת הבונוס" value={r.missionId} onChange={(e) => setR(i, { ...r, missionId: e.target.value })}><option value="">בחרו משימה</option>{missions.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>}
-              <button type="button" className="bx-mini" onClick={() => set({ rewards: x.rewards.filter((_, k) => k !== i) })} aria-label={`הסרת ${REWARD_LABEL[r.kind]}`}>הסרה</button>
+              <button type="button" className="bx-mini" onClick={() => set({ rewards: x.rewards.filter((_, k) => k !== i) })} aria-label={`הסרה: ${REWARD_LABEL[r.kind]}`}>הסרה</button>
               {r.kind === 'greeting' && <small className="ui-field__hint">{'{שם}'} יוחלף בשם המשתתף.</small>}
               {r.kind === 'unlock_mission' && <small className="ui-field__hint">המשימה תוסתר מכולם, ותיפתח רק למי שמקבל את הקופסה.</small>}
               {r.kind === 'code' && <small className="ui-field__hint">כל קוד ניתן פעם אחת בלבד. מוסיפים קודים אחרי השמירה.</small>}

@@ -261,10 +261,10 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     expect(audioState()).toEqual({ armed: false, context: false, loading: 0, loaded: 0 })
   })
 
-  it('a gesture with sound off loads nothing; turning it on (a gesture) loads every file once, Opus where it plays, and plays decoded buffers', async () => {
+  it('a gesture with sound off loads nothing; turning it on (a gesture) loads every core file once, Opus where it plays, and plays decoded buffers', async () => {
     const f = fakeAudio()
-    const { sfx, setMuted, armAudio, resetAudio, audioState } = await import('../src/features/boxes/sound')
-    const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
+    const { sfx, setMuted, armAudio, resetAudio, audioState, CORE_SFX } = await import('../src/features/boxes/sound')
+    const SFX_NAMES = CORE_SFX // the type signatures (sig-*) load only for their own box (next test)
     resetAudio(); localStorage.clear()
     HTMLMediaElement.prototype.canPlayType = () => 'probably'
     armAudio(); sfx.knock(0)
@@ -290,7 +290,25 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     const n = f.started.length; setMuted(true); sfx.burst(5); sfx.fanfare(5); expect(f.started.length).toBe(n)
   })
 
-  it('falls back to AAC/M4A where Opus does not play (Safari)', async () => {
+  it('ws-boxtypes: a type signature loads only when its box primes it, then plays at the burst; muted or before a gesture, nothing loads', async () => {
+    const f = fakeAudio()
+    const { sfx, setMuted, resetAudio, CORE_SFX } = await import('../src/features/boxes/sound')
+    const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
+    resetAudio(); localStorage.clear()
+    HTMLMediaElement.prototype.canPlayType = () => 'probably'
+    expect(CORE_SFX.length).toBe(SFX_NAMES.length - 4)
+    sfx.prime('sig-coins'); expect(f.fetched).toEqual([]) // no gesture, sound off
+    setMuted(false)
+    expect(f.fetched.some((u) => /sig-/.test(u))).toBe(false)
+    sfx.prime('sig-coins'); sfx.prime('sig-coins'); sfx.prime(null)
+    expect(f.fetched.filter((u) => /sig-/.test(u)).map((u) => u.replace(/^.*\//, '').replace(/\?.*$/, ''))).toEqual(['sig-coins.webm'])
+    await settle(); await settle()
+    sfx.burst(3, 'sig-coins')
+    expect(f.started.map((s) => (s.buffer as { name: string }).name)).toContain('sig-coins.webm')
+    setMuted(true); const n = f.fetched.length; sfx.prime('sig-bells'); expect(f.fetched.length).toBe(n)
+  })
+
+  it('falls back to MP3 where Opus does not play (Safari)', async () => {
     const f = fakeAudio()
     const { setMuted, resetAudio } = await import('../src/features/boxes/sound')
     resetAudio(); localStorage.clear()
@@ -314,7 +332,7 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     expect(f.started.every((s) => s.gain <= CALM_GAIN + 1e-9)).toBe(true)
   })
 
-  it('every cue has both files, each <= 30 KB, all together <= 250 KB', async () => {
+  it('every cue has both files, each <= 30 KB, all together <= 300 KB', async () => {
     const { readFileSync, statSync } = await import('node:fs')
     const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
     let total = 0
@@ -325,7 +343,7 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
       if (ext === 'webm') expect(head.readUInt32BE(0)).toBe(0x1a45dfa3) // EBML
       else { expect(head[0]).toBe(0xff); expect(head[1] & 0xe0).toBe(0xe0) } // MPEG audio frame sync, no ID3 tag
     }
-    expect(total).toBeLessThanOrEqual(250 * 1024)
+    expect(total).toBeLessThanOrEqual(300 * 1024) // 12 opening sounds + 4 type signatures (ws-boxtypes)
   })
 })
 
