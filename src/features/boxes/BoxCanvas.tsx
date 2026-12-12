@@ -26,7 +26,7 @@ export const BoxCanvas = forwardRef<BoxCanvasHandle, Props>(function BoxCanvas({
     if (!el || typeof el.getContext !== 'function' || !el.getContext('2d')) return
     const hero = rendererFor(design) === 'hero'
     if (hero) void preloadHero(640)
-    const s: BoxStage = hero ? new HeroStage(el, { compact, full }) : new Stage(el, design, look, { compact, full })
+    const s: BoxStage = hero ? new HeroStage(el, { compact, full, design, look }) : new Stage(el, design, look, { compact, full })
     st.current = s
     if (opened) { s.settle(); if (items?.length) s.summary(items, true) }
     const place = () => {

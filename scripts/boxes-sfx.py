@@ -287,11 +287,52 @@ def s_tick():
     b = place(b, wood(hz('D6'), 0.12, 1.0, decay=0.018, seed=100), 0.0)
     return verb(b, 0.05)
 
+# ---------- the box types' own touch at the burst (ws-boxtypes) ----------
+def s_sig_coins():
+    """Treasure and gold: a small shower of coins, bright metallic clinks (inharmonic FM) settling in the key."""
+    b = silence(1.1)
+    rng = np.random.default_rng(110)
+    notes = ['A5', 'D6', 'B5', 'F#6', 'E6', 'A6', 'D6', 'B6', 'F#6', 'A5', 'E6', 'D7']
+    t = 0.0
+    for i, f in enumerate(notes):
+        g = 0.42 * (0.93 ** i) * (0.8 + 0.4 * rng.random())
+        b = place(b, bell(hz(f) * (1 + 0.004 * (rng.random() - 0.5)), 0.32, g, decay=0.07 + 0.04 * rng.random(), att=0.002, bright=1.2, fm=1.6, fm_ratio=2.76, fm_decay=0.03, p=float(rng.uniform(-0.45, 0.45))), t)
+        t += 0.035 + 0.05 * rng.random() * (1 + i / 8)
+    b = place(b, air(0.5, 2500, 6000, 0.05, kind='band', q=1.2, att=0.01, rel=0.4, seed=111), 0.0)
+    return verb(b, 0.18)
+
+def s_sig_bells():
+    """Hanukkah: three warm bells (D, F#, A) rising like candles being lit, a soft low D under them."""
+    b = silence(1.6)
+    for i, f in enumerate(['D5', 'F#5', 'A5']):
+        b = place(b, bell(hz(f), 1.3, 0.42, decay=0.5, att=0.006, bright=0.7, fm=0.9, fm_ratio=3.0, fm_decay=0.08, p=(-0.3, 0.0, 0.3)[i]), i * 0.13)
+    b = place(b, bell(hz('D6'), 1.1, 0.2, decay=0.45, att=0.01, bright=0.4), 0.42)
+    b = place(b, pad([hz('D3'), hz('A3')], 1.3, 0.22, att=0.04, rel=0.9), 0.0)
+    return verb(b, 0.24)
+
+def s_sig_ice():
+    """Ice: glassy high chimes (pure partials, very short), a cold air shimmer that opens upward."""
+    b = silence(1.3)
+    for i, f in enumerate(['F#6', 'B6', 'A6', 'D7', 'E7']):
+        b = place(b, bell(hz(f), 0.7, 0.3 - 0.03 * i, decay=0.16, att=0.003, bright=0.25, p=(-0.4, 0.4, -0.15, 0.2, 0.0)[i]), 0.02 + i * 0.06)
+    b = place(b, air(0.9, 3000, 9000, 0.12, kind='band', q=0.9, att=0.05, rel=0.6, curve=0.8, seed=120), 0.0)
+    return verb(b, 0.28)
+
+def s_sig_pop():
+    """Festive: a soft party pop (short round thump and a puff of air) and paper streamers settling."""
+    b = silence(1.0)
+    b = place(b, thump(420, 160, 0.18, 0.8, decay=0.025, seed=130, fur=0.5), 0.0)
+    b = place(b, air(0.12, 1800, 900, 0.35, kind='band', q=0.8, att=0.004, rel=0.08, seed=131), 0.0)
+    b = place(b, air(0.7, 4200, 2600, 0.07, kind='band', q=1.5, att=0.05, rel=0.45, seed=132), 0.05)
+    b = place(b, cluster(['D6', 'F#6', 'A6', 'B6'], 0.35, 5, 0.08, seed=133, start=0.1, dur=0.5, decay=0.12), 0.0)
+    return verb(b, 0.16)
+
 # name -> (builder, loudness relative to the loudest, in dB of momentary K-weighted loudness)
 SOUNDS = {
     'idle': (s_idle, -16), 'tap': (s_tap, -7), 'charge': (s_charge, -6), 'release': (s_release, -7), 'burst': (s_burst, 0),
     'rise': (s_rise, -6), 'reveal1': (lambda: s_reveal(1), -4), 'reveal2': (lambda: s_reveal(2), -2.5), 'reveal3': (lambda: s_reveal(3), -1),
     'sparkle': (s_sparkle, -9), 'summary': (s_summary, -1), 'tick': (s_tick, -14),
+    'sig-coins': (s_sig_coins, -8), 'sig-bells': (s_sig_bells, -7), 'sig-ice': (s_sig_ice, -9), 'sig-pop': (s_sig_pop, -8),
 }
 
 # ---------- mastering ----------
@@ -422,7 +463,7 @@ def main():
         print('reel', a.reel, 'order:', ', '.join(SOUNDS))
     # hard limits
     bad = [k for k, m in report.items() if not k.startswith('_') and (m['peak_dbfs'] > -1 or m['webm_kb'] > 30 or m['mp3_kb'] > 30)]
-    if bad or report['_total_kb'] > 250:
+    if bad or report['_total_kb'] > 300:  # 12 opening sounds + 4 type signatures (ws-boxtypes), both formats
         print('LIMITS FAILED', bad, report['_total_kb']); sys.exit(1)
     print('SFX_OK', report['_total_kb'], 'KB')
 

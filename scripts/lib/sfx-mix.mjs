@@ -26,7 +26,7 @@ export class SfxMix {
     const P = this.plan.CUES, m = this
     return {
       idle: () => m.play(P.idle()), knock: (s) => m.play(P.knock(s)), riser: (l) => m.play(P.riser(l)), upgrade: () => m.play(P.upgrade()),
-      release: () => m.play(P.release()), burst: (t) => m.play(P.burst(t)), reveal: (i, w, n) => m.play(P.reveal(i, w, n)),
+      release: () => m.play(P.release()), burst: (t, sig) => m.play(P.burst(t, sig)), reveal: (i, w, n) => m.play(P.reveal(i, w, n)),
       fanfare: (t) => m.play(P.fanfare(t)),
       tick: () => { if (m.time - m.lastTick < 0.07) return; m.lastTick = m.time; m.play(P.tick()) },
       riserStop: () => { if (m.charge) { m.charge.stop = m.time; m.charge = null } },

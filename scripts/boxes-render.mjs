@@ -290,7 +290,6 @@ if (cmd === 'frame') {
 // node scripts/boxes-render.mjs hero --video --out /mnt/.../boxes-hero      (hero-open-v2.mp4 with sound + hero-idle-loop-v2.mp4)
 // three rewards as a sample (display only); in the app the server's content is drawn the same way
 const HERO_SAMPLE = [{ kind: 'points', amount: 20 }, { kind: 'badge', name: 'צעד ראשון', icon: '🌱' }, { kind: 'prize', name: 'חולצת הקמפיין' }]
-const HERO_BG = ['#353251', '#14161f'] // palette.ts ROOM
 const TAP_AT = 1.6 // a short idle, then the tap
 function heroTimeline(items, tier, M) {
   const ev = [], at = (t, a) => ev.push([t, a])
@@ -308,12 +307,13 @@ function heroTimeline(items, tier, M) {
 }
 const HERO_SLOT = { ready: { x: 10, y: 124, w: 340, h: 380 }, charging: { x: 10, y: 124, w: 340, h: 380 }, opening: { x: 10, y: 124, w: 340, h: 380 }, reveal: { x: 10, y: 62, w: 340, h: 420 }, summary: { x: 10, y: 96, w: 340, h: 200 } }
 async function runHero(M, S, o) {
-  const { W = 360, H = 640, dpr = 2, fps = 60, onFrame, audio, end: forceEnd, items: given, idleOnly } = o
+  const { W = 360, H = 640, dpr = 2, fps = 60, onFrame, audio, end: forceEnd, items: given, idleOnly, design = 'gift' } = o
+  const vt = M.heroVariant(design, LOOK)
   seed = 4242
   globalThis.window.devicePixelRatio = dpr
   const items = M.orderForReveal(given ?? HERO_SAMPLE), tier = M.tierOf(items)
   const cv = stageCanvas(W, H, dpr)
-  const st = new M.HeroStage(cv, { full: true })
+  const st = new M.HeroStage(cv, { full: true, design, look: LOOK })
   const out = createCanvas(W * dpr, H * dpr), g = out.getContext('2d')
   let ph = 'ready', idx = 0, level = 0, countFrom = -1
   const { ev, end } = idleOnly ? { ev: [], end: M.HERO_PERIOD } : heroTimeline(items, tier, M)
@@ -328,7 +328,7 @@ async function runHero(M, S, o) {
       if (a.startsWith('tap')) { level = +a.slice(3); ph = 'charging'; st.tap(level); S?.sfx.knock(level - 1); S?.sfx.riser(level) }
       else if (a === 'upgrade') { st.upgrade(tier); S?.sfx.upgrade() }
       else if (a === 'windup') { st.windup(); S?.sfx.release() }
-      else if (a === 'burst') { st.burst(tier); S?.sfx.burst(tier); ph = 'opening' }
+      else if (a === 'burst') { st.burst(tier); S?.sfx.burst(tier, vt.sig); ph = 'opening' }
       else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length); countFrom = items[idx].kind === 'points' ? sec + 0.35 : -1 }
       else if (a === 'summary') { ph = 'summary'; st.summary(items); S?.sfx.fanfare(tier) }
     }
@@ -336,7 +336,7 @@ async function runHero(M, S, o) {
     st.setSlot(HERO_SLOT[ph])
     st.frame(now, i === 0 ? 1 : 60 / fps)
     if (onFrame) {
-      g.setTransform(1, 0, 0, 1, 0, 0); paintBg(g, W * dpr, H * dpr, HERO_BG); g.drawImage(cv, 0, 0)
+      g.setTransform(1, 0, 0, 1, 0, 0); paintBg(g, W * dpr, H * dpr, vt.room); g.drawImage(cv, 0, 0)
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
       heroPage(g, W, H, ph, items, idx, `${M.TIERS[tier].icon} ${M.TIERS[tier].name}`, sec)
       await onFrame(out, i, sec, ph, st)
@@ -400,11 +400,25 @@ if (cmd === 'hero') {
     for (const k of ['body', 'lid', 'gem', 'bow']) l[k] = await loadImage(readFileSync(join(ROOT, `src/assets/boxes/hero/${k}-${size}.png`)))
     M.setHeroLayers(size, l)
   }
+  // the box types (ws-boxtypes): --design one type for the frames/video, or --types-sheet for all of them
+  const design = opt('design', 'gift')
+  for (const d of DESIGNS) for (const size of [640, 1024]) await M.prepareTint(M.heroVariant(d, LOOK), size, M.heroLayers(size))
   const dir = resolve(opt('out', '/tmp/hero')); mkdirSync(dir, { recursive: true })
+  if (flag('types-sheet')) {
+    // every type at three moments: waiting (1.3 s), the lid bursting open, the first reward rising (owner video timeline)
+    const at = (opt('at', '1.3,6.45,7.4')).split(',').map(Number), W = 360, H = 640, k = 0.5
+    const sheet = createCanvas(DESIGNS.length * W * 2 * k, at.length * H * 2 * k), sg = sheet.getContext('2d')
+    for (const [c, d] of DESIGNS.entries()) {
+      await runHero(M, null, { design: d, fps: 30, end: Math.max(...at) + 0.05, onFrame: async (img, i, sec) => {
+        for (const [r, t] of at.entries()) if (Math.abs(sec - t) < 0.5 / 30) sg.drawImage(img, c * W * 2 * k, r * H * 2 * k, W * 2 * k, H * 2 * k)
+      } })
+    }
+    writeFileSync(join(dir, 'types-sheet.png'), sheet.toBuffer('image/png')); console.log('wrote', join(dir, 'types-sheet.png'))
+  }
   if (opt('frames')) {
     const at = opt('frames').split(',').map(Number), fps = 60
     const last = Math.max(...at)
-    await runHero(M, null, { fps, end: last + 0.02, onFrame: async (img, i, sec) => { for (const t of at) if (Math.abs(sec - t) < 0.5 / fps) writeFileSync(join(dir, `hero-${t.toFixed(2)}.png`), img.toBuffer('image/png')) } })
+    await runHero(M, null, { design, fps, end: last + 0.02, onFrame: async (img, i, sec) => { for (const t of at) if (Math.abs(sec - t) < 0.5 / fps) writeFileSync(join(dir, `hero-${t.toFixed(2)}.png`), img.toBuffer('image/png')) } })
     console.log('wrote frames to', dir)
   }
   if (flag('thumb')) {
@@ -425,7 +439,7 @@ if (cmd === 'hero') {
     const tmp = mkdtempSync(join(tmpdir(), 'gm-hero-')), wav = join(tmp, 'a.wav'), raw = join(tmp, 'v.mp4'), loopRaw = join(tmp, 'loop.mp4')
     const enc = (file) => ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', file])
     const f = enc(raw)
-    const r = await runHero(M, { sfx: mix.sfx }, { W, H, dpr, fps, audio: mix, onFrame: async (img) => { await writeFrame(f.p, img.data()) } })
+    const r = await runHero(M, { sfx: mix.sfx }, { design, W, H, dpr, fps, audio: mix, onFrame: async (img) => { await writeFrame(f.p, img.data()) } })
     f.p.stdin.end(); await f.done
     writeFileSync(wav, mix.renderWav(r.end)); console.log('  audio peak', mix.peak.toFixed(3))
     const name = opt('name', 'hero-open-v2.mp4'), loopName = opt('loop-name', 'hero-idle-loop-v2.mp4')
@@ -433,7 +447,7 @@ if (cmd === 'hero') {
     // the seamless idle loop: frames 0 .. period-1 of the pure idle; frame `period` must equal frame 0
     const lf = enc(loopRaw)
     let first = null, loopEnd = null
-    await runHero(M, null, { W, H, dpr, fps, idleOnly: true, end: P + 1 / fps, onFrame: async (img, i) => {
+    await runHero(M, null, { design, W, H, dpr, fps, idleOnly: true, end: P + 1 / fps, onFrame: async (img, i) => {
       const buf = img.data()
       if (i < P * fps) await writeFrame(lf.p, buf)
       if (i === 0) first = Buffer.from(buf)
