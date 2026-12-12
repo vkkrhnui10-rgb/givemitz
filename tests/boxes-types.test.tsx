@@ -1,7 +1,7 @@
 /**
  * The box types on the owner's chest (ws-boxtypes): every type is the owner's image recoloured. The original type is the
  * chest exactly as drawn; the others move the lacquer, the accents and (two types) the frame, never the logo plate; each type
- * has its own light, room, confetti, burst particle and (four types) a signature sound on the cue plan.
+ * has its own light, room, confetti, burst particle and (five types) one of four signature sounds on the cue plan.
  */
 import { describe, expect, it } from 'vitest'
 import { BOX_DESIGNS } from '../src/api/boxes'
@@ -69,13 +69,14 @@ describe('box types (ws-boxtypes)', () => {
     expect(variantKey(b1)).not.toBe(variantKey(b2))
     expect(mapColor(PAL.chestViolet, null, LAC_CENTER)).toEqual(PAL.chestViolet)
   })
-  it('four types add their signature to the burst; the others keep the burst as it was', () => {
+  it('five types add one of four signature sounds to the burst; the others keep the burst as it was', () => {
     expect(CUES.burst(3).map((c) => c.name)).toEqual(['burst', 'sparkle', 'rise'])
     const sig = heroVariant('treasure').sig!
     const cues = CUES.burst(3, sig)
     expect(cues.map((c) => c.name)).toContain(sig)
     expect(cues.every((c) => c.gain <= 1)).toBe(true)
-    expect(BOX_DESIGNS.filter((d) => heroVariant(d).sig).length).toBe(4)
+    expect(BOX_DESIGNS.filter((d) => heroVariant(d).sig).length).toBe(5)
+    expect(new Set(BOX_DESIGNS.map((d) => heroVariant(d).sig).filter(Boolean)).size).toBe(4)
   })
   it('a typed stage runs every phase with its own particles (no layers yet: no wrong-colour chest is drawn)', () => {
     const calls: string[] = []

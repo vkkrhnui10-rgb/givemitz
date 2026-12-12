@@ -249,7 +249,7 @@ export class HeroStage implements BoxStage {
   private burstExtra(x: number, y: number, mult: number) {
     switch (this.vt.extra) {
       case 'coin': this.emit(x, y, Math.round(22 * mult), 'coin', { speed: 9, up: 3, spread: 1.9, color: css(this.vt.metal ?? PAL.sun) }); break
-      case 'ember': this.emit(x, y, Math.round(26 * mult), 'ember', { speed: 5, spread: 2.2, color: css(mix(this.T1, [255, 150, 60], 0.35)) }); break
+      case 'ember': this.emit(x, y, Math.round(34 * mult), 'ember', { speed: 6, spread: 2.4, up: 1.5, color: css(mix(this.T1, [255, 150, 60], 0.35)) }); break
       case 'heart': this.emit(x, y, Math.round(14 * mult), 'heart', { speed: 6.5, up: 1.5, spread: 2.2, color: css(lite(this.T2, 0.25)) }); break
       case 'ice': this.emit(x, y, Math.round(18 * mult), 'glint', { speed: 6, color: css(lite(this.T1, 0.5)) }); this.emit(x, y, Math.round(10 * mult), 'star', { speed: 4, color: '#ffffff' }); break
       case 'confetti': this.emit(x, y, Math.round(26 * mult), 'confetti', { speed: 11, up: 3 }); break
@@ -309,7 +309,7 @@ export class HeroStage implements BoxStage {
       const color = o.color ?? this.vt.confetti[made % this.vt.confetti.length]
       p.on = true; p.x = x + (Math.random() - 0.5) * 6 * u; p.y = y; p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - (o.up ?? 0) * u; p.life = 0
       p.max = kind === 'mote' ? 120 : kind === 'glint' ? 34 + Math.random() * 20 : kind === 'spark' ? 28 + Math.random() * 26 : kind === 'ember' ? 60 + Math.random() * 50 : 70 + Math.random() * 70
-      p.size = (kind === 'confetti' ? 4.2 : kind === 'star' ? 4.8 : kind === 'mote' ? 2 : kind === 'coin' ? 5.2 : kind === 'heart' ? 5 : kind === 'ember' ? 2.6 : 3.2) * (0.7 + Math.random() * 0.6) * u
+      p.size = (kind === 'confetti' ? 4.2 : kind === 'star' ? 4.8 : kind === 'mote' ? 2 : kind === 'coin' ? 7.5 : kind === 'heart' ? 7.5 : kind === 'ember' ? 3.6 : 3.2) * (0.7 + Math.random() * 0.6) * u
       p.color = color; p.rgb = color[0] === '#' ? rgbOf(color) : (/(\d+)\D+(\d+)\D+(\d+)/.exec(color)?.slice(1, 4).map(Number) as RGB | undefined) ?? WHITE
       p.kind = kind; p.r = Math.random() * 6; p.vr = (Math.random() - 0.5) * 0.3; p.r2 = Math.random() * 6; p.vr2 = 0.08 + Math.random() * 0.2
       made++

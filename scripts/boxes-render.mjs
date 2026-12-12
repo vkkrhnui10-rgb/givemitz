@@ -198,7 +198,7 @@ function ffmpeg(argv) {
 async function writeFrame(p, buf) { if (!p.stdin.write(buf)) await new Promise((r) => p.stdin.once('drain', r)) }
 
 let bufs = null
-const BUFS = () => (bufs ??= decodeSfx(join(ROOT, 'src/assets/boxes/sfx'), ['idle', 'tap', 'charge', 'release', 'burst', 'rise', 'reveal1', 'reveal2', 'reveal3', 'sparkle', 'summary', 'tick']))
+const BUFS = () => (bufs ??= decodeSfx(join(ROOT, 'src/assets/boxes/sfx'), ['idle', 'tap', 'charge', 'release', 'burst', 'rise', 'reveal1', 'reveal2', 'reveal3', 'sparkle', 'summary', 'tick', 'sig-coins', 'sig-bells', 'sig-ice', 'sig-pop']))
 async function load(src) {
   const M = { ...(await bundle(src ?? join(ROOT, 'src/features/boxes/stage.ts'))) }
   let S = null
