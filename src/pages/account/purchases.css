@@ -1,6 +1,6 @@
 /* #/purchases (ws-commerce) */
 .pur { min-height: 100vh; background: var(--paper); }
-.pur__main { padding-block: clamp(16px, 3vw, 32px) 64px; max-width: 820px; }
+.pur__main { min-width: 0; } /* frame: .ui-page */
 .pur__h2 { margin: 0; font-size: 20px; font-weight: var(--fw-head); color: var(--ink); }
 .pur__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .pur__list, .pur__reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }

@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { BadgeCheck, CircleAlert, Clock, CreditCard, KeyRound, LifeBuoy, MessageSquare, ReceiptText, RefreshCw, Store } from 'lucide-react'
 import { api, ForbiddenError, type Purchase, type ServiceKind, type ServiceRequest } from '../../api'
 import { AppBar } from '../../components/app/common'
-import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, StateScreen, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, StateScreen, useToast, BackLink } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { REFUND_POLICY } from '../../config/refundPolicy'
@@ -61,8 +61,8 @@ function Purchases() {
   const demo = api.mode === 'demo' || items.some((x) => x.demo)
   return (
     <div className="pur">
-      <AppBar center={demo ? <DemoBadge /> : undefined}><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
-      <main className="container pur__main ui-stack">
+      <AppBar center={demo ? <DemoBadge /> : undefined}><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
+      <main className="ui-page pur__main">
         <header className="ui-page-head pur__head"><div className="ui-page-head__t">
           <h1>רכישות ושירות</h1>
           <p className="ui-page-head__sub">כל רכישה היא לקמפיין אחד ולתקופה אחת, בלי חידוש אוטומטי. המצב כאן מגיע מהשרת אחרי אישור חברת הסליקה.</p>

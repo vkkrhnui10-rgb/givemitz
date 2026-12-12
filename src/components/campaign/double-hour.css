@@ -1,12 +1,12 @@
-.dh { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: calc(var(--tpl-r, 14px) + 4px); background: var(--hero-bg, var(--ink)); color: var(--hero-fg, #fff); border: 1.5px solid var(--card-bd, transparent); }
+.dh { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: calc(var(--tpl-r, 14px) + 4px); background: var(--hero-bg, var(--ink)); color: var(--hero-fg, var(--white)); border: 1.5px solid var(--card-bd, transparent); }
 .dh.is-on { background: var(--sun); color: var(--ink); border-color: color-mix(in srgb, var(--ink) 18%, var(--sun)); }
-.dh__ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r, 12px); background: var(--ink); color: var(--sun); transform: rotate(-8deg); }
+.dh__ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r, var(--r-md)); background: var(--ink); color: var(--sun); transform: rotate(-8deg); }
 .dh.is-on .dh__ico { animation: dh-pulse 1.6s ease-in-out infinite; }
 .dh__ico svg { width: 22px; height: 22px; fill: currentColor; }
 .dh__txt { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .dh__txt b { font-size: 19px; font-weight: var(--fw-head, 800); line-height: 1.2; }
 .dh__txt span { font-size: 14px; opacity: .85; }
-.dh__clock { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: var(--sun); font-size: 18px; font-weight: 800; letter-spacing: .02em; direction: ltr; }
+.dh__clock { flex: none; padding: 6px 12px; border-radius: var(--r-pill); background: var(--ink); color: var(--sun); font-size: 18px; font-weight: 800; letter-spacing: .02em; direction: ltr; }
 .dh--big { padding: 22px 28px; gap: 22px; }
 .dh--big .dh__ico { width: 72px; height: 72px; }
 .dh--big .dh__ico svg { width: 36px; height: 36px; }

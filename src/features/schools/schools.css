@@ -1,6 +1,6 @@
 /* ws-schools: teacher roster, school panel, entry cards, claim page. Phone first (360px), RTL, large touch targets. */
 .sch { min-height: 100dvh; background: var(--paper); }
-.sch__main { display: grid; gap: 16px; padding-block: 16px 48px; max-width: 760px; }
+.sch__main { min-width: 0; } /* frame: .ui-page */
 .sch__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .sch__sub { color: var(--ink-2); margin: 4px 0 0; }
 .sch__hint { color: var(--muted); font-size: var(--fs-sm); margin: 0; }
@@ -85,7 +85,7 @@
 .sch-att { position: relative; display: grid; gap: 8px; overflow-x: auto; }
 .sch-meter { display: inline-block; width: 64px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(to left, var(--spark) var(--v), var(--line) var(--v)); vertical-align: middle; }
 .sch-spark { display: inline-flex; gap: 3px; align-items: flex-end; height: 28px; }
-.sch-spark i { display: block; width: 7px; border-radius: 2px; background: var(--sky); }
+.sch-spark i { display: block; width: 7px; border-radius: var(--r-3xs); background: var(--sky); }
 .sch-att.is-compact .sch__table { font-size: var(--fs-body); }
 
 /* entry cards (print) */
@@ -100,7 +100,7 @@
   body * { visibility: hidden !important; }
   .sch-print, .sch-print * { visibility: visible !important; }
   .sch-print { position: absolute; inset: 0; grid-template-columns: repeat(2, 1fr); gap: 6mm; padding: 8mm; }
-  .sch-card { border-color: #999; }
+  .sch-card { border-color: var(--line-input); }
 }
 
 /* claim */

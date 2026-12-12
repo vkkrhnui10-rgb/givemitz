@@ -9,7 +9,7 @@ import { BookMarked, CopyPlus, LayoutDashboard } from 'lucide-react'
 import { generatorApi, COMPONENTS, NEVER_COPIED_LABEL, reasonText, type ComponentId, type DuplicateResult } from '../../api/generator'
 import { UncertainError } from '../../api'
 import { AppBar } from '../../components/app/common'
-import { Banner, Btn, StateScreen, useToast } from '../../components/ui/kit'
+import { Banner, Btn, StateScreen, useToast, BackLink } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { errorText } from '../../lib/errors'
@@ -35,7 +35,7 @@ export function DuplicatePage({ id }: { id: string }) {
   const [done, setDone] = useState<DuplicateResult | null>(null)
   const [tplName, setTplName] = useState('')
 
-  if (data.loading) return <div className="gn"><AppBar /><main className="gn__main container" aria-busy="true"><p className="gn-meta">טוענים…</p></main></div>
+  if (data.loading) return <div className="gn"><AppBar /><main className="ui-page gn__main" aria-busy="true"><p className="gn-meta">טוענים…</p></main></div>
   if (data.error) return <StateScreen icon={<CopyPlus />} title="לא הצלחנו לטעון" actions={<Btn variant="dark" onClick={data.reload}>לנסות שוב</Btn>}>{errorText(data.error)}</StateScreen>
   if (!data.data?.preview) return <StateScreen icon={<CopyPlus />} title="שכפול מתקדם לא זמין כאן" actions={<Btn variant="dark" href="#/campaigns">הקמפיינים שלי</Btn>}>השרת הזה עוד לא מציע שכפול מתקדם. אפשר להשתמש בשכפול הרגיל מרשימת הקמפיינים.</StateScreen>
   const { preview: p, caps } = data.data
@@ -54,8 +54,8 @@ export function DuplicatePage({ id }: { id: string }) {
   }
 
   if (done) return (
-    <div className="gn"><AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
-      <main className="gn__main container">
+    <div className="gn"><AppBar><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
+      <main className="ui-page gn__main">
         <section className="ui-card gn-result gn-done" aria-labelledby="dp-done">
           <h1 id="dp-done">{done.replayed ? 'העותק כבר נוצר' : 'העותק מוכן כטיוטה'}</h1>
           <p>נוצר קמפיין חדש, בלי משתתפים, דיווחים, נקודות, צוות או חבילה. ההפעלה בדשבורד.</p>
@@ -71,8 +71,8 @@ export function DuplicatePage({ id }: { id: string }) {
 
   return (
     <div className="gn">
-      <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
-      <main className="gn__main container">
+      <AppBar><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
+      <main className="ui-page gn__main">
         <header className="ui-page-head gn__head">
           <div className="ui-page-head__t">
           <h1>שכפול מתקדם: {p.name}</h1>

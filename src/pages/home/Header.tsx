@@ -37,13 +37,13 @@ export function Header() {
 
   return (
     <>
-    <div className="hdr__top">
+    <nav className="hdr__top" aria-label="חשבון">
       <div className="hdr__acc">
         <a href={brand.loginHref} className="hdr__tl"><User aria-hidden="true" /><span>כניסה</span></a>
         <a href={brand.startHref} className="hdr__tl"><span>הרשמה</span></a>
       </div>
       <a href={brand.startHref} className="hdr__tblock">פתחו קמפיין בחינם</a>
-    </div>
+    </nav>
     <header className={`hdr ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
       <div className="hdr__inner">
         <a href={brand.startHref} className="hdr__block">פתחו קמפיין בחינם</a>

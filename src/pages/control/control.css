@@ -1,11 +1,10 @@
 /* Control (operator console) */
 .ctl { min-height: 100vh; background: var(--paper); }
-.ctl__main { padding-block: 24px 60px; }
-.ctl__main h1 { margin: 0; font-size: 30px; }
+.ctl__main { min-width: 0; } /* frame: .ui-page */
 .ctl__gate { max-width: 520px; margin-block: 40px; }
 .ctl__gate h1 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 26px; }
 .ctl__qr { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; }
-.ctl__qr img { background: #fff; border-radius: var(--r-sm); border: 1px solid var(--line); }
+.ctl__qr img { background: var(--white); border-radius: var(--r-sm); border: 1px solid var(--line); }
 .ctl__secret { display: block; padding: 8px 10px; border-radius: var(--r-sm); background: var(--paper); font-size: 14px; overflow-wrap: anywhere; user-select: all; }
 .ctl__code { font-size: 26px; letter-spacing: .3em; text-align: center; font-family: var(--font-num); }
 .ctl__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }

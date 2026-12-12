@@ -11,7 +11,7 @@ import type { Campaign } from '../../domain/app'
 import type { ParticipantRow } from '../../api/contracts'
 import { generatorApi, type CampaignPlan } from '../../api/generator'
 import { AppBar } from '../../components/app/common'
-import { Badge, Banner, Btn, Empty, StateScreen, copyText, useToast, waHref } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Empty, StateScreen, copyText, useToast, waHref, BackLink } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { errorText } from '../../lib/errors'
@@ -44,7 +44,7 @@ export function PackPage({ id }: { id: string }) {
   const [showPoints, setShowPoints] = useState(false)
   const [mode, setMode] = useState<'people' | 'groups'>('people')
 
-  if (data.loading) return <div className="gn"><AppBar /><main className="gn__main container" aria-busy="true"><p className="gn-meta">טוענים…</p></main></div>
+  if (data.loading) return <div className="gn"><AppBar /><main className="ui-page gn__main" aria-busy="true"><p className="gn-meta">טוענים…</p></main></div>
   if (data.error) return <StateScreen icon={<Share2 />} title="לא הצלחנו לטעון" actions={<Btn variant="dark" onClick={data.reload}>לנסות שוב</Btn>}>{errorText(data.error)}</StateScreen>
   if (!data.data) return <StateScreen icon={<Share2 />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">הקמפיינים שלי</Btn>}>אולי אין לכם הרשאה לקמפיין הזה.</StateScreen>
   const { campaign: c, messages, certificate, derived } = data.data
@@ -55,8 +55,8 @@ export function PackPage({ id }: { id: string }) {
 
   return (
     <div className="gn gn--pack">
-      <AppBar><Btn size="sm" variant="ghost" href={link.dashboard(c.id)}>חזרה לדשבורד</Btn></AppBar>
-      <main className="gn__main container">
+      <AppBar><BackLink href={link.dashboard(c.id)}>חזרה לדשבורד</BackLink></AppBar>
+      <main className="ui-page gn__main">
         <header className="ui-page-head gn__head">
           <div className="ui-page-head__t">
           <h1>הודעות ותעודות: {c.name}</h1>

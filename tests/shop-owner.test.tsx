@@ -89,9 +89,9 @@ describe('owner shop on the demo store (labelled)', () => {
     expect(item('גלידה בפעולה').querySelector('svg[aria-hidden="true"]')).toBeTruthy()
     expect(await axeSerious()).toEqual([])
     // hide → shown as hidden; show again
-    await click(button('הסתרת ספר קריאה לבחירה'), 300)
+    await click(button('הסתרה: ספר קריאה לבחירה'), 300)
     expect(item('ספר קריאה לבחירה').textContent).toContain('מוסתר')
-    await click(button('הצגת ספר קריאה לבחירה'), 300)
+    await click(button('הצגה: ספר קריאה לבחירה'), 300)
     expect(item('ספר קריאה לבחירה').textContent).not.toContain('מוסתר')
     // preview as participant, inline, buying off
     await click(button('תצוגה כמשתתף'))
@@ -109,7 +109,7 @@ describe('owner shop on the demo store (labelled)', () => {
     const { api } = await import('../src/api')
     const c = (await api.campaigns.get('demo'))!
     await dash(c)
-    await click(button('עריכת גלידה בפעולה'))
+    await click(button('עריכה: גלידה בפעולה'))
     const form = document.querySelector('form.os__form')!
     const sel = form.querySelector('select')!
     await act(async () => { sel.value = 'gift'; sel.dispatchEvent(new Event('change', { bubbles: true })) })
@@ -125,7 +125,7 @@ describe('owner shop on the demo store (labelled)', () => {
     const saved = (await demoModules.shopCatalog('demo')).items.find((i) => i.name === 'גלידה בפעולה')!
     expect(saved).toMatchObject({ category: 'gift', imageUrl: expect.stringMatching(/^data:image\//) })
     // remove the picture again
-    await click(button('עריכת גלידה בפעולה'))
+    await click(button('עריכה: גלידה בפעולה'))
     await click(button('בלי תמונה'))
     await click(button('שמירה'), 300)
     await until(() => !item('גלידה בפעולה')?.querySelector('img'))
@@ -178,7 +178,7 @@ describe('owner shop on a live campaign (fake adapter): truthful controls', () =
     const { api } = await import('../src/api')
     ;(api as any).modules = shop
     await dash(withModules(liveCamp(), { caps: CAPS, rewardShop: true }))
-    await click(button('עריכת גלידה'))
+    await click(button('עריכה: גלידה'))
     expect(document.querySelector('form.os__form select')).toBeNull()
     expect(button('העלאת תמונה')).toBeUndefined()
     expect(text()).toContain('מוצג איור של מתנה')
@@ -192,7 +192,7 @@ describe('owner shop on a live campaign (fake adapter): truthful controls', () =
     const { api } = await import('../src/api')
     ;(api as any).modules = shop
     await dash(withModules(liveCamp(), { caps: CAPS, rewardShop: true }))
-    await click(button('עריכת גלידה'))
+    await click(button('עריכה: גלידה'))
     const form = document.querySelector('form.os__form')!
     const sel = form.querySelector('select')!
     await act(async () => { sel.value = 'treat'; sel.dispatchEvent(new Event('change', { bubbles: true })) })
@@ -204,7 +204,7 @@ describe('owner shop on a live campaign (fake adapter): truthful controls', () =
     expect(shop.shopUploadImage).toHaveBeenCalledWith(CID, expect.any(File))
     expect(shop.shopSaveItem.mock.calls[0][1]).toMatchObject({ category: 'treat', imageRequestId: MR })
     // a second edit that touches nothing sends neither (the server keeps them)
-    await click(button('עריכת גלידה'))
+    await click(button('עריכה: גלידה'))
     await click(button('שמירה'), 200)
     const again = shop.shopSaveItem.mock.calls[1][1]
     expect('category' in again || 'imageRequestId' in again).toBe(false)

@@ -48,7 +48,7 @@ export function CityPublicPage({ slug }: { slug: string }) {
           </div>
         </div>
       </header>
-      <main className="container cty__main" id="main">
+      <main className="ui-page cty__main" id="main">
         {d.demo && <Banner tone="demo">זה מבצע לדוגמה: היחידות והמספרים כאן מומצאים.</Banner>}
         {d.messages.length > 0 && <section className="ui-card cty__msgs" aria-label="הודעות מהעיר"><Megaphone size={18} aria-hidden="true" /><ul>{d.messages.map((m, i) => <li key={i}>{m.text}</li>)}</ul></section>}
         {d.goal && <section className="ui-card"><GoalMeter value={d.goal.value} amount={d.goal.amount} label={metricName(c)} milestones={d.goal.milestones} /></section>}

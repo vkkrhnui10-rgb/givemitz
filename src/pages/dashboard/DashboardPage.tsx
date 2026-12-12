@@ -130,7 +130,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           <span data-tour="share"><Btn size="sm" variant="primary" onClick={ctx.share}><Share2 /> שיתוף</Btn></span>
         </AppBar>
 
-        <div className="container dsh__wrap">
+        <main className="container dsh__wrap" id="main">
           <div className="dsh__top">
             <div><p className="dsh__hello">שלום{acc ? `, ${acc.name}` : ''} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
             <div className="dsh__topend">
@@ -174,7 +174,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {c.state === 'active' && !isExample(c) && participants < max && participants >= max * 0.8 && <Banner tone="info" action={<Btn size="sm" variant="ghost" onClick={() => setUp('limit')}>לחבילות</Btn>}>עוד <span className="num">{max - participants}</span> מקומות פנויים בחבילה.</Banner>}
           </div>
 
-          <main className="dsh__main" role="tabpanel">
+          <div className="dsh__main">
             <Suspense fallback={<Skel h={320} />}>{/* ws-infra: lazy tabs */}
             {tab === 'overview' && <ClaudeDrafts campaign={c} />}{/* ws-mcp: drafts Claude prepared, waiting for the manager */}
             {tab === 'overview' && <Overview participants={participants} onActivate={() => setConfirmGo(true)} />}
@@ -185,8 +185,8 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {tab === 'studio' && <StudioTab />}
             {tab === 'settings' && <SettingsTab key={sub ?? ''} initial={sub} onActivate={() => setConfirmGo(true)} />}
             </Suspense>
-          </main>
-        </div>
+          </div>
+        </main>
         </div>
 
         <nav className="dsh__bnav" aria-label="ניווט ראשי">

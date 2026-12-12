@@ -11,7 +11,7 @@ import { schoolsFor, type MarkResult, type RosterStudent, type SchoolsApi, type 
 import { useAsync } from '../../lib/useAsync'
 import { link } from '../../lib/router'
 import { AppBar } from '../../components/app/common'
-import { Banner, Btn, DemoBadge, Empty, Modal, Skel, StateScreen, num, useOnline, useToast } from '../../components/ui/kit'
+import { Banner, Btn, DemoBadge, Empty, Modal, Skel, StateScreen, num, useOnline, useToast, BackLink } from '../../components/ui/kit'
 import { due, effectiveMarked, enqueue, readQueue, SEND_DELAY_MS, writeQueue, type QueuedOp } from './markQueue'
 import { MARK_TEXT, hhmm, schoolErrorText } from './text'
 import './schools.css'
@@ -113,8 +113,8 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
 
   return (
     <div className="sch">
-      <AppBar><Btn size="sm" variant="ghost" href={demo ? link.dashboard(id, 'people') : `#/staff/${id}`}>חזרה</Btn></AppBar>
-      <main className="container sch__main" aria-busy={ros.loading}>
+      <AppBar><BackLink href={demo ? link.dashboard(id, 'people') : `#/staff/${id}`} /></AppBar>
+      <main className="ui-page sch__main" aria-busy={ros.loading}>
         <header className="ui-page-head sch__head">
           <div className="ui-page-head__t">
             <h1>מסך המורה {demo && <DemoBadge />}</h1>

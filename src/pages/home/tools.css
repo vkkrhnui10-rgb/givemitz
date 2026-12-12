@@ -1,5 +1,5 @@
 .tools { position: relative; padding-block: var(--section-y); background: var(--white); isolation: isolate; }
-.tools::before { content: ''; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(var(--line-2, #eef1f5) 1px, transparent 1px), linear-gradient(90deg, var(--line-2, #eef1f5) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent); }
+.tools::before { content: ''; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(var(--line-2) 1px, transparent 1px), linear-gradient(90deg, var(--line-2) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent); }
 .tools__grid { display: grid; gap: clamp(32px, 4vw, 56px); }
 .tools__side { max-width: 34em; }
 .tools__sub { margin-top: 18px; font-size: var(--fs-lead); color: var(--text-2); }
