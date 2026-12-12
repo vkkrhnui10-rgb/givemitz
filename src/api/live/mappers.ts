@@ -7,6 +7,7 @@ import type { Campaign, CampaignState, Competition, FeatureId, FeatureState, Gro
 import { TEMPLATES } from '../../domain/app'
 import type { CampaignInput } from '../contracts'
 import { adminModuleFields, publicModuleFields } from './modules'
+import { localDay } from '../../lib/localDay'
 
 type J = Record<string, unknown>
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -228,8 +229,9 @@ export function draftFromInput(input: CampaignInput, opts: { autoApproval?: bool
     ...(t.scheduledFrom ? { scheduled_from: new Date(t.scheduledFrom).toISOString() } : {}),
   }))
   const hours = [24, 48, 72].includes(input.durationHours) ? input.durationHours : 72
-  const today = new Date().toISOString().slice(0, 10)
-  const startDay = input.startsAt ? input.startsAt.slice(0, 10) : today
+  // Campaign days are Israel days: the start instant's day there, and today there (not the UTC day).
+  const today = localDay()
+  const startDay = input.startsAt ? localDay(input.startsAt) || today : today
   return {
     name: input.name.trim(), org_kind: input.orgKind, competition: comp, theme_key: input.template, duration_hours: hours,
     start_mode: startDay <= today ? 'now' : startDay,

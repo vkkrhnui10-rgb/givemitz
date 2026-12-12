@@ -6,7 +6,9 @@
  *   3. a font-family that does not come from a token (var(--font-*), inherit),
  *   4. a raw <button> in TSX that styles itself with an inline style (outside src/components/ui).
  * Scope: every .css under src/ and inline style={{…}} objects in .tsx under src/.
- * Justified cases live in scripts/design-tokens-allow.json (path prefix + rule + reason).
+ * Justified cases live in scripts/design-tokens-allow.json (path prefix + rule + reason). Campaign themes are listed
+ * there too ("themes": one entry per .tpl-* class, the files that may carry its palette, and why): a hex in a .tpl-*
+ * rule passes only when its theme and file are listed (rule "theme-hex"), so a new theme or file needs a reason.
  * Usage: node scripts/check-design-tokens.mjs [--report] [--all]
  *   --report  counts per file (including allowlisted files), exit 0
  *   --all     list every violation, not only the first 40
@@ -79,6 +81,19 @@ export function scanCss(rel, text) {
   return v
 }
 
+/** Hex colours inside campaign theme rules (.tpl-*): { file, line, themes, text }. Checked against allow.themes. */
+export function scanThemeHex(rel, text) {
+  const v = []
+  if (rel === TOKENS_FILE) return v
+  for (const d of declarations(text)) {
+    if (!isTheme(d.sel) || !HEX.test(d.value)) continue
+    HEX.lastIndex = 0
+    v.push({ file: rel, line: d.line, sel: d.sel, rule: 'theme-hex', themes: [...new Set(d.sel.match(/\.tpl-[\w-]+/g))], count: d.value.match(HEX).length, text: `${d.prop}: ${d.value}`.slice(0, 120) })
+  }
+  return v
+}
+export const themeListed = (themes, x) => x.themes.every((t) => themes.some((e) => e.theme === t && e.paths.some((p) => x.file.startsWith(p))))
+
 /** Inline style objects in TSX: style={{ … }} (one level of braces). */
 export function scanTsx(rel, text) {
   const v = []
@@ -97,21 +112,24 @@ export function scanTsx(rel, text) {
   return v
 }
 
-export function loadAllow() {
+function loadJson() {
   const p = path.join(ROOT, 'scripts/design-tokens-allow.json')
-  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')).allow : []
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {}
 }
+export function loadAllow() { return loadJson().allow ?? [] }
+export function loadThemes() { return loadJson().themes ?? [] }
 const allowed = (allow, x) => allow.some((a) => x.file.startsWith(a.path) && (!a.rules || a.rules.includes(x.rule)) && (!a.match || `${x.sel ?? ''} ${x.text}`.includes(a.match)))
 
 export function check({ root = ROOT } = {}) {
   const src = path.join(root, 'src')
-  const all = []
-  for (const f of walk(src, '.css')) { const rel = path.relative(root, f).split(path.sep).join('/'); all.push(...scanCss(rel, fs.readFileSync(f, 'utf8'))) }
+  const all = [], themeHex = []
+  for (const f of walk(src, '.css')) { const rel = path.relative(root, f).split(path.sep).join('/'); const t = fs.readFileSync(f, 'utf8'); all.push(...scanCss(rel, t)); themeHex.push(...scanThemeHex(rel, t)) }
   for (const f of walk(src, '.tsx')) { const rel = path.relative(root, f).split(path.sep).join('/'); all.push(...scanTsx(rel, fs.readFileSync(f, 'utf8'))) }
   const allow = loadAllow()
-  const fails = all.filter((x) => !allowed(allow, x))
+  const themes = loadThemes()
+  const fails = [...all.filter((x) => !allowed(allow, x)), ...themeHex.filter((x) => !themeListed(themes, x))]
   const waived = all.filter((x) => allowed(allow, x))
-  return { all, fails, waived, allow }
+  return { all, fails, waived, allow, themes, themeHex }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -120,11 +138,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const per = {}
     for (const x of r.all) { per[x.file] ??= { hex: 0, 'radius-px': 0, 'font-family': 0, 'raw-button': 0 }; per[x.file][x.rule]++ }
     for (const [f, c] of Object.entries(per).sort((a, b) => Object.values(b[1]).reduce((s, n) => s + n, 0) - Object.values(a[1]).reduce((s, n) => s + n, 0))) console.log(`${String(c.hex).padStart(4)} hex ${String(c['radius-px']).padStart(3)} radius ${String(c['font-family']).padStart(2)} font ${String(c['raw-button']).padStart(2)} button  ${f}`)
+    const th = {}
+    for (const x of r.themeHex) th[x.file] = (th[x.file] ?? 0) + x.count
+    for (const [f, n] of Object.entries(th)) console.log(`${String(n).padStart(4)} theme hex (.tpl-*, listed in "themes")  ${f}`)
     console.log(`total ${r.all.length} (allowlisted ${r.waived.length}, failing ${r.fails.length})`)
     process.exit(0)
   }
   const show = process.argv.includes('--all') ? r.fails : r.fails.slice(0, 40)
   for (const x of show) console.log(`${x.file}:${x.line} [${x.rule}] ${x.text}`)
   if (r.fails.length) { console.log(`design tokens: ${r.fails.length} violation(s) (${r.waived.length} allowlisted). See docs/DESIGN_CONTRACT.md.`); process.exit(1) }
-  console.log(`design tokens: OK (0 violations; ${r.waived.length} allowlisted in ${new Set(r.waived.map((x) => x.file)).size} file(s), see scripts/design-tokens-allow.json)`)
+  console.log(`design tokens: OK (0 violations; ${r.waived.length} allowlisted in ${new Set(r.waived.map((x) => x.file)).size} file(s); ${r.themeHex.reduce((n, x) => n + x.count, 0)} theme colours in ${r.themes.length} listed .tpl-* themes; see scripts/design-tokens-allow.json)`)
 }

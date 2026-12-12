@@ -608,7 +608,7 @@ describe('control: discounts', () => {
     expect(await h.api.control.discounts(CAMPAIGN)).toEqual([{ code: 'regular', percent: 20, expiresAt: '2027-01-01T00:00:00Z', version: 3 }])
     await h.api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 25, expiresAt: '2027-02-01', version: 3, reason: 'עמותה שותפה' })
     expect(sent[0]).toMatchObject({ campaign_id: CAMPAIGN, code: 'regular', basis_points: 2500, version: 3, reason: 'עמותה שותפה' })
-    expect(sent[0].expires_at).toMatch(/^2027-02-01T/)
+    expect(sent[0].expires_at).toBe('2027-01-31T22:00:00.000Z') // the picked day starts at 00:00 Israel time, not UTC midnight (ws-datefix)
     await h.api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 0, version: 4, reason: 'הסתיים ההסכם' })
     expect(sent[1]).toMatchObject({ basis_points: 0, expires_at: null })
     await expect(h.api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 95, expiresAt: '2027-02-01', version: 4, reason: 'יותר מדי' })).rejects.toBeInstanceOf(RejectedError)

@@ -13,6 +13,7 @@ import { commerceErrorText } from '../../../features/commerce/errors'
 import { KIND_HE, PLAN_HE, STATUS_HE, day, dayTime, ils } from '../../../features/commerce/format'
 import { useSensitive } from './Sensitive'
 import './admin.css'
+import { addDay, localDay } from '../../../lib/localDay'
 
 export type AdminTabId = 'status' | 'customers' | 'purchases' | 'support' | 'anomalies' | 'offers' | 'system' | 'audit'
 export const ADMIN_TABS: { id: AdminTabId; label: string }[] = [
@@ -151,13 +152,13 @@ function CustomerModal({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="ctl__grant ui-stack">
             <b>הסכם ארגוני</b>
             {c.agreement ? <p>{c.agreement.percent}% הנחה, {num(c.agreement.claimed)} מתוך {num(c.agreement.quota)} קמפיינים, עד {day(c.agreement.expiresAt)}.</p> : <small className="ui-muted">אין הסכם. הסכם נותן הנחה קבועה לקמפיינים של הארגון, דרך מנגנון ההנחות הרגיל.</small>}
-            {!ag ? <Btn size="sm" variant="ghost" onClick={() => setAg({ percent: c.agreement?.percent ?? 15, quota: c.agreement?.quota ?? 10, expiresAt: c.agreement?.expiresAt?.slice(0, 10) ?? '', reason: '' })}>{c.agreement ? 'עדכון ההסכם' : 'יצירת הסכם'}</Btn> : (
+            {!ag ? <Btn size="sm" variant="ghost" onClick={() => setAg({ percent: c.agreement?.percent ?? 15, quota: c.agreement?.quota ?? 10, expiresAt: localDay(c.agreement?.expiresAt), reason: '' })}>{c.agreement ? 'עדכון ההסכם' : 'יצירת הסכם'}</Btn> : (
               <div className="ui-stack">
                 <div className="adm__two">
                   <label className="ui-field"><span className="ui-field__label">אחוז הנחה</span><input className="ui-input" type="number" min={0} max={90} value={ag.percent} onChange={(e) => setAg({ ...ag, percent: Math.max(0, Math.min(90, Number(e.target.value) || 0)) })} /></label>
                   <label className="ui-field"><span className="ui-field__label">מספר קמפיינים</span><input className="ui-input" type="number" min={1} max={500} value={ag.quota} onChange={(e) => setAg({ ...ag, quota: Math.max(1, Math.min(500, Number(e.target.value) || 1)) })} /></label>
                 </div>
-                <label className="ui-field"><span className="ui-field__label">בתוקף עד</span><input className="ui-input" type="date" min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} value={ag.expiresAt} onChange={(e) => setAg({ ...ag, expiresAt: e.target.value })} /></label>
+                <label className="ui-field"><span className="ui-field__label">בתוקף עד</span><input className="ui-input" type="date" min={addDay(localDay(), 1)} value={ag.expiresAt} onChange={(e) => setAg({ ...ag, expiresAt: e.target.value })} /></label>
                 <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><textarea className="ui-textarea" rows={2} maxLength={300} value={ag.reason} onChange={(e) => setAg({ ...ag, reason: e.target.value })} /></label>
                 <div className="ctl__pager"><Btn size="sm" variant="ghost" onClick={() => setAg(null)}>ביטול</Btn><Btn size="sm" variant="dark" busy={busy} disabled={!ag.expiresAt || ag.reason.trim().length < 5} onClick={save}>שמירה</Btn></div>
               </div>
@@ -332,7 +333,7 @@ function OffersTab() {
               <label className="ui-field"><span className="ui-field__label">מספר שימושים</span><input className="ui-input" type="number" min={1} max={10000} value={cp.maxRedemptions ?? 10} onChange={(e) => setCp({ ...cp, maxRedemptions: Math.max(1, Math.min(10000, Number(e.target.value) || 1)) })} /></label>
             </div>
             <fieldset className="adm__checks"><legend>חל על</legend>{(['regular', 'extended', 'upgrade'] as const).map((t) => <label key={t}><input type="checkbox" checked={(cp.appliesTo ?? []).includes(t)} onChange={(e) => setCp({ ...cp, appliesTo: e.target.checked ? [...(cp.appliesTo ?? []), t] : (cp.appliesTo ?? []).filter((x) => x !== t) })} /> {TARGET_HE[t]}</label>)}</fieldset>
-            <label className="ui-field"><span className="ui-field__label">בתוקף עד</span><input className="ui-input" type="date" min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} max={new Date(Date.now() + 364 * 864e5).toISOString().slice(0, 10)} value={(cp.expiresAt ?? '').slice(0, 10)} onChange={(e) => setCp({ ...cp, expiresAt: e.target.value })} /></label>
+            <label className="ui-field"><span className="ui-field__label">בתוקף עד</span><input className="ui-input" type="date" min={addDay(localDay(), 1)} max={addDay(localDay(), 364)} value={localDay(cp.expiresAt)} onChange={(e) => setCp({ ...cp, expiresAt: e.target.value })} /></label>
             <label className="adm__check"><input type="checkbox" checked={cp.active ?? true} onChange={(e) => setCp({ ...cp, active: e.target.checked })} /> פעיל</label>
             <label className="ui-field"><span className="ui-field__label">למה (נרשם ביומן)</span><textarea className="ui-textarea" rows={2} maxLength={300} value={cp.reason} onChange={(e) => setCp({ ...cp, reason: e.target.value })} /></label>
             <div className="ctl__pager"><Btn size="sm" variant="ghost" onClick={() => setCp(null)}>ביטול</Btn><Btn size="sm" variant="dark" busy={busy} disabled={cp.reason.trim().length < 5 || !cp.expiresAt || !(cp.appliesTo ?? []).length || (!cp.id && !/^[A-Z0-9]{6,24}$/.test(cp.code ?? ''))} onClick={saveCoupon}>שמירה</Btn></div>

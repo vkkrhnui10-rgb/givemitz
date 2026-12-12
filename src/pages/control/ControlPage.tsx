@@ -13,6 +13,7 @@ import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, num, useT
 import './control.css'
 import { ADMIN_TABS, AdminTab, type AdminTabId } from './admin/AdminTabs' // ws-commerce
 import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
+import { addDay, localDay } from '../../lib/localDay'
 
 const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
 const PLAN_HE: Record<string, string> = { free: 'חינם', regular: 'רגילה', extended: 'מורחבת' }
@@ -303,7 +304,7 @@ function Discounts({ id }: { id: string }) {
             <label className="ui-field"><span className="ui-field__label">על</span><select className="ui-input ui-select" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })}>{Object.entries(CODE_HE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label className="ui-field"><span className="ui-field__label">אחוז</span><input className="ui-input" type="number" min={0} max={90} value={f.percent} onChange={(e) => setF({ ...f, percent: Math.max(0, Math.min(90, Number(e.target.value) || 0)) })} /></label>
           </div>
-          {f.percent > 0 && <label className="ui-field"><span className="ui-field__label">בתוקף עד</span><input className="ui-input" type="date" min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} max={new Date(Date.now() + 364 * 864e5).toISOString().slice(0, 10)} value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></label>}
+          {f.percent > 0 && <label className="ui-field"><span className="ui-field__label">בתוקף עד</span><input className="ui-input" type="date" min={addDay(localDay(), 1)} max={addDay(localDay(), 364)} value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></label>}
           <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><textarea className="ui-textarea" rows={2} maxLength={300} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
           <div className="ctl__pager"><Btn size="sm" variant="ghost" onClick={() => setF(null)}>ביטול</Btn><Btn size="sm" variant="dark" busy={busy} disabled={f.reason.trim().length < 5 || (f.percent > 0 && !f.expiresAt)} onClick={save}>{f.percent ? 'שמירה' : 'הסרת ההנחה'}</Btn></div>
         </div>

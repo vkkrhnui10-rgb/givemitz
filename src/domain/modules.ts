@@ -5,6 +5,7 @@
  * Nothing here scores, grades or decides: points, multipliers and quiz grading are the server's.
  */
 import type { Campaign, Task } from './app'
+import { dayNumber, localDay } from '../lib/localDay'
 
 /** Owner record `capabilities` (R54). raffles/wheel are always false (legal lock, P2302). */
 export interface ModuleCaps { dailyChallenge: boolean; flashTasks: boolean; quiz: boolean; rewardShop: boolean; raffles: false; wheel: false; /** studio-editor history (R53 + GIVEMITZ_R28_STUDIO_HISTORY_ENABLED) */ studioHistory?: boolean }
@@ -46,8 +47,7 @@ export function todaysChallenge(c: Campaign, opts: { demoOn: boolean; now?: numb
     if (!opts.demoOn) return null
     const pool = c.tasks.filter((t) => t.special && open(t) && !t.quiz)
     if (!pool.length) return null
-    const d = new Date(now)
-    const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2000, 0, 1)) / 864e5)
+    const day = dayNumber(localDay(now))
     return { task: pool[((day % pool.length) + pool.length) % pool.length], multiplier: 2, demo: true }
   }
   const dc = modulesOf(c)?.dailyChallenge

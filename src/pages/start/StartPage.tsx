@@ -12,6 +12,7 @@ import { link } from '../../lib/router'
 import { slugify } from '../../lib/slug'
 import { Glyph } from './glyphs'
 import './start.css'
+import { dayStartIso, localDay } from '../../lib/localDay'
 
 export type Draft = {
   orgKind?: OrgKind
@@ -60,7 +61,7 @@ function presetFor(focus: Focus, org?: OrgKind) {
 }
 
 export const DRAFT_KEY = 'givemitz:wizard-draft'
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDay()
 const blankGroups = (): Group[] => COLORS.slice(0, 3).map((color, i) => ({ id: `g${i + 1}`, name: '', color }))
 const mkTask = (k: TaskKind): Task => ({ id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, kind: k, title: TASK_META[k].title, points: TASK_META[k].points, repeat: 'daily', approval: k === 'volunteer' || k === 'group' ? 'manual' : 'auto', active: true })
 const initial = (): Draft => ({ name: '', template: 'branch', tasks: [], goalOn: true, goalLabel: 'מעשים טובים', goalTarget: 1000, competition: 'group', groups: blankGroups(), startMode: 'now', startDate: today(), plan: 'free', durationHours: 72 })
@@ -151,7 +152,7 @@ export function StartPage() {
         tasks: d.tasks.map((t, i) => ({ ...t, id: `t${i + 1}`, title: t.title.trim() || TASK_META[t.kind].title })),
         goal: d.goalOn ? { label: d.goalLabel.trim() || 'מעשים טובים', target: d.goalTarget } : undefined,
         groups: needGroups ? named : [], competition: d.competition,
-        startsAt: d.startMode === 'now' ? new Date().toISOString() : new Date(d.startDate).toISOString(),
+        startsAt: d.startMode === 'now' ? new Date().toISOString() : dayStartIso(d.startDate),
         durationHours: Math.min(d.durationHours, 72), plan: 'free',
       })
       localStorage.removeItem(DRAFT_KEY)

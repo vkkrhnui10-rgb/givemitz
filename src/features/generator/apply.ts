@@ -16,11 +16,13 @@ import type { Blueprint } from './types'
 import { addDays } from './hebrew'
 import { OCCASIONS } from './catalog'
 import { applyPlanBoxes } from '../glue/planBoxes' // ws-glue
+import { zonedTime } from '../../lib/localDay'
 
 export interface ApplyStep { id: string; label: string; status: 'done' | 'skipped' | 'failed'; note?: string }
 export interface ApplyResult { campaign: Campaign; steps: ApplyStep[] }
 
-const localDate = (day: string, hour = 0) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, hour, 0, 0, 0) }
+// Wall-clock time on a campaign day in Israel (not the runtime's zone): 00:00 on the start day, 08:00 for a scheduled task.
+const localDate = (day: string, hour = 0) => zonedTime(day, hour)
 const grp = (b: Blueprint) => b.competition === 'group' || b.competition === 'both'
 
 /** Blueprint → the wizard's CampaignInput (same shape the 5-step wizard sends). */
