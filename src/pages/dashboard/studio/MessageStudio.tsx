@@ -4,7 +4,7 @@ import { Bold, Copy, Italic, RefreshCw, RotateCcw, Send, Strikethrough } from 'l
 import { api } from '../../../api'
 import type { MessageOpts, MessageType, StudioMessage } from '../../../domain/studio'
 import { TYPE_LABEL } from '../../../domain/studio'
-import { Banner, Btn, Seg, Skel, Toggle, copyText, useToast, waHref } from '../../../components/ui/kit'
+import { Banner, Btn, IconBtn, Seg, Skel, Toggle, copyText, useToast, waHref } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { studioError, timeHe } from './util'
 
@@ -68,10 +68,10 @@ export function MessageStudio() {
   return (
     <div className="sd-msg">
       <div className="sd-msg__opts ui-card">
-        <div className="sd-head"><h3 className="ui-card__title">הודעה ל-WhatsApp</h3><p className="ui-card__sub">השרת מנסח מהמספרים העדכניים, ואתם עורכים ושולחים.</p></div>
+        <div className="sd-head"><h2 className="ui-card__title">הודעה ל-WhatsApp</h2><p className="ui-card__sub">השרת מנסח מהמספרים העדכניים, ואתם עורכים ושולחים.</p></div>
         <div className="ui-field"><span className="ui-field__label">על מה ההודעה</span>
           {!types ? <Skel h={44} /> : (
-            <div className="sd-auto__types" role="radiogroup" aria-label="סוג ההודעה">
+            <div className="ui-seg sd-auto__types" role="radiogroup" aria-label="סוג ההודעה">
               {types.map((t) => <button key={t} type="button" role="radio" aria-checked={t === type} onClick={() => setType(t)}>{TYPE_LABEL[t]}</button>)}
             </div>
           )}
@@ -88,11 +88,11 @@ export function MessageStudio() {
             <Seg label="תצוגה" value={view} onChange={setView} items={[{ id: 'edit', label: 'עריכה' }, { id: 'preview', label: 'כמו ב-WhatsApp' }]} />
             {view === 'edit' && <>
               <span className="sd-fmt__sep" aria-hidden="true" />
-              <button type="button" aria-label="מודגש" title="מודגש: *טקסט*" onClick={() => insert('*', '*')}><Bold /></button>
-              <button type="button" aria-label="נטוי" title="נטוי: _טקסט_" onClick={() => insert('_', '_')}><Italic /></button>
-              <button type="button" aria-label="קו חוצה" title="קו חוצה: ~טקסט~" onClick={() => insert('~', '~')}><Strikethrough /></button>
+              <IconBtn label="מודגש" title="מודגש: *טקסט*" onClick={() => insert('*', '*')}><Bold /></IconBtn>
+              <IconBtn label="נטוי" title="נטוי: _טקסט_" onClick={() => insert('_', '_')}><Italic /></IconBtn>
+              <IconBtn label="קו חוצה" title="קו חוצה: ~טקסט~" onClick={() => insert('~', '~')}><Strikethrough /></IconBtn>
               <span className="sd-fmt__sep" aria-hidden="true" />
-              {EMOJI.map((e) => <button key={e} type="button" className="is-emoji" aria-label={`הוספת ${e}`} onClick={() => insert(e)}>{e}</button>)}
+              {EMOJI.map((e) => <button key={e} type="button" className="ui-icon-btn is-emoji" aria-label={`הוספת ${e}`} onClick={() => insert(e)}>{e}</button>)}
             </>}
           </div>
         )}

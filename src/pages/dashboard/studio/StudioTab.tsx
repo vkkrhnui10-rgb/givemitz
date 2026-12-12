@@ -161,11 +161,11 @@ function FlyerHome() {
           </div>
           <div className="sd-auto__side">
             <div>
-              <h3 id="sd-auto-h" className="sd-auto__h">הפלייר שלכם מוכן</h3>
+              <h2 id="sd-auto-h" className="sd-auto__h">הפלייר שלכם מוכן</h2>
               <p className="sd-auto__sub">{auto ? `בתבנית של הקמפיין, עם המספרים של עכשיו (נכון לשעה ${timeHe(auto.draft.asOf)}). אפשר לשתף כמו שהוא, או להיכנס ולשנות הכל.` : 'מכינים פלייר בתבנית של הקמפיין, עם המספרים העדכניים…'}</p>
             </div>
             {allowed.length > 1 && (
-              <div className="sd-auto__types" role="radiogroup" aria-label="על מה הפלייר">
+              <div className="ui-seg sd-auto__types" role="radiogroup" aria-label="על מה הפלייר">
                 {allowed.map((t) => <button key={t} type="button" role="radio" aria-checked={t === type} title={TYPE_HINT[t]} onClick={() => { setAuto(null); setAutoType(t) }}>{TYPE_LABEL[t]}</button>)}
               </div>
             )}
@@ -174,7 +174,7 @@ function FlyerHome() {
               <Btn variant="wa" disabled={!auto} onClick={() => setShare(true)}><Share2 /> שיתוף ל-WhatsApp</Btn>
               <Btn variant="dark" disabled={!auto} onClick={() => auto && setEditing({ meta: newMeta(auto.draft.type), doc: auto.doc })}><Pencil /> עריכה</Btn>
             </div>
-            <button type="button" className="sd-auto__tpl" disabled={!auto} onClick={() => auto && setEditing({ meta: newMeta(auto.draft.type), doc: auto.doc })}>
+            <button type="button" className="ui-opt sd-auto__tpl" disabled={!auto} onClick={() => auto && setEditing({ meta: newMeta(auto.draft.type), doc: auto.doc })}>
               <LayoutTemplate aria-hidden="true" />
               <span><b>תבנית הקמפיין</b><small>{LOOKS[look].label} · {LAYOUT_LABEL[readLayout(c.id)].t}{brand?.brand ? '' : ', לפי דף הקמפיין'}</small></span>
               <em>לבחור תבנית</em>
@@ -184,7 +184,7 @@ function FlyerHome() {
       )}
 
       <section aria-labelledby="sd-mine" className="ui-card sd-mine">
-        <div className="ui-card__head"><div><h3 id="sd-mine" className="ui-card__title">העיצובים שלי</h3><p className="ui-card__sub">פרטיים לכם. המספרים לא נשמרים בעיצוב, הם נקראים מחדש בכל פתיחה ובכל שיתוף.</p></div>{list && <Badge>{list.length}/20</Badge>}</div>
+        <div className="ui-card__head"><div><h2 id="sd-mine" className="ui-card__title">העיצובים שלי</h2><p className="ui-card__sub">פרטיים לכם. המספרים לא נשמרים בעיצוב, הם נקראים מחדש בכל פתיחה ובכל שיתוף.</p></div>{list && <Badge>{list.length}/20</Badge>}</div>
         {!list && <div className="ui-stack"><Skel h={48} /><Skel h={48} /></div>}
         {list && list.length === 0 && <p className="ui-muted">עוד לא שמרתם עיצוב. פלייר שתשמרו בעורך יחכה כאן, ואפשר לחזור אליו ולשתף אותו שוב עם מספרים מעודכנים.</p>}
         {list && list.length > 0 && (

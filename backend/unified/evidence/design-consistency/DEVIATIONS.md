@@ -9,7 +9,7 @@ Sheet for the owner: `comparison-sheet.jpg` (19 rows: reference | before | after
 ## Hard-coded values (owner's raw count `grep -o '#hex'` / `radius: …px`, before → after)
 | file | hex | px radii | what is left and why |
 |---|---|---|---|
-| studio/editor.css | 42 → 42 | 49 → 49 | studio thread owns it this round; exact list in `requests/p2-consistency-studio.md` |
+| studio/editor.css | 42 → 0 | 49 → 0 | studio pass (claude/ws-studiofix): also 15 rgba → 0, 67 px font sizes → 18 (all left are samples: text-design art, add-text samples, stickers, font-picker and effect samples) |
 | features/boxes/boxes.css | 83 → 83 | 0 | boxsound worker owns it; its 4 token requests added to tokens.css (`--box-*`) |
 | campaign/campaign-page.css | 183 → 137 | 31 → 22 | all 137 / 22 inside `.tpl-*` campaign themes or `calc(var(--tpl-r) …)` (allowed) |
 | dashboard/dashboard.css | 55 → 0 | 11 → 0 | |
@@ -18,7 +18,7 @@ Sheet for the owner: `comparison-sheet.jpg` (19 rows: reference | before | after
 | campaign/group-page.css | 28 → 0 | 1 → 0 | |
 | features/city/city.css | 20 → 0 | 2 → 0 | navy board/TV → GiveMitz slate (`--ink-deep`) |
 | screen/screen.css | 17 → 2 | 1 → 0 | 2 = night theme on the big screen (`.scr.tpl-night`) |
-| studio/studio.css | 12 → 12 | 16 → 16 | studio thread (fix list) |
+| studio/studio.css | 12 → 0 | 16 → 0 | studio pass: 8 rgba → 0, 27 px font sizes → 4 (WhatsApp look-alike bubble text/time, emoji buttons) |
 | branches/branches.css, shirt.css, launch.css, ops.css, shop.css, schools.css, generator.css, control.css, modules.css, double-hour.css | 27 → 0 | 31 → 2 | 2 = `calc(var(--tpl-r, …) + 4px)`: derived from the campaign theme radius (allowed) |
 | home/hero.css, demo.css | 10 → 10 | 2 → 2 | home is the reference and stays pixel-identical: drawn phone mockup (allowlisted) |
 Gate count (themes excluded): 496 → 0 failing; 183 allowlisted in 7 files (boxes 52, studio 120, home 7, start 3; listed in the allowlist).
@@ -26,7 +26,7 @@ Gate count (themes excluded): 496 → 0 failing; 183 allowlisted in 7 files (box
 ## Per screen (390 / 1440)
 | screen | deviation from the contract | fix | status |
 |---|---|---|---|
-| studio, editor | own 36 px toolbar buttons, 49 px radii, own colours, mono font, raw self-styled buttons; axe: heading-order (studio), button-name on phone save (editor) | not touched (studio thread active); exact list in `requests/p2-consistency-studio.md` | listed |
+| studio, editor | own 36 px toolbar buttons, 49 px radii, own colours, mono font, raw self-styled buttons; axe: heading-order (studio, message tab), button-name on the phone share button (editor), contrast of the WhatsApp time stamp (message tab) | see “Studio pass” below | fixed |
 | boxes | own close button and palette (52 hex) | not touched (boxsound owns it); its token requests added | listed |
 | city hub / manage / join | own width (980/720 in city.css), back link with/without arrow | `.ui-page` frame, `<BackLink>` | fixed |
 | city board + city TV | navy world (`#0d1535`, `#f3f5ff`, `#3be28b`, `#9fd3ff`) | slate `--ink-deep`, `--white`, `--spark`, `--sky-soft` | fixed |
@@ -58,3 +58,24 @@ findings are studio (390, 1440) and editor (390) (listed for the studio thread).
 two browsers ran, passes alone and in the full rerun) · `npm run build`, `build:public`, `build:staging` → OK (font gate, CSP) ·
 `backend/unified: node --test tests/*.test.mjs` → pass 685 fail 0 · `node scripts/check-contrast.mjs` → 144 rules, 0 below AA ·
 `node scripts/check-design-tokens.mjs` → OK, 0 violations (183 allowlisted in 7 files) · `python3 backend/operations/r34_verify_release.py` → rc 0 (no candidate).
+
+## Studio pass (claude/ws-studiofix, base claude/integration @ 84b03e1)
+Fix list `requests/p2-consistency-studio.md`. Gate without the studio folder entry: 0 violations; only two narrow FlyerEditor
+entries remain (font-picker rows = samples of the flyer font they pick; colour swatches = the colour they pick).
+- Tokens: every colour, radius, shadow (`--sh-*`, translucent via `rgb(var(--ink-deep-rgb) / a)`), spacing (`--sp-*`, odd
+  values snapped up: 6→8, 10→12, 14→16), UI text size (`--fs-xs/sm/body/h3`) and duration (`--dur*`) in editor.css and studio.css.
+  WhatsApp preview uses `--wa-*`; colour wheel uses the brand colours; key caps `--font-mono`. Dead rules removed (sd-docs, sd-link…).
+- Parts: context bar, zoom, steppers, message format bar → `<IconBtn>`/`<Btn>`; tip and fit pill → `<Btn>`; element tabs →
+  `<SubTabs>`; segmented choices → `<Seg>` (weight/align keep `.ui-seg` markup for their preview/icons); AI chips → `.ui-chip`;
+  layout/format/effect/shape/add-text/export-size grids → `.ui-tile`; campaign template row and version list → `.ui-opt`;
+  type pickers → `.ui-seg` with radio semantics kept; switches → `<Toggle>`; "refresh" → `.ui-link`. Phone tool bar and
+  computer rail keep their layout but use the dashboard bottom-nav look (muted idle, ink + teal pill when on).
+- Flyer fonts appear only in the canvas, the font-picker rows and the add-text/text-design samples; the UI is `--font-sans`.
+- Kept on purpose: top-bar variants (save = ghost, share = primary: share is the one main action and opens the export sheet,
+  which is not WhatsApp-only, so `wa` would mislead); the certificate participant list keeps its compact dark-selected rows
+  (tokens only; a 48 px list of up to hundreds of names).
+- Not changed: tokens.css, components/ui, behaviour, API.
+Evidence: `before/` and `after/` studio, studio-msg, studio-cert, editor, editor-sel (390 and 1440; before = 84b03e1),
+`comparison-sheet-part4.jpg` (reference | before | after at 390), `qa-studio-320-1440-axe.jsonl`.
+QA after: 5 screens × 320/360/390/414 and 768/1024/1280/1440: no overflow, no clipped text; axe at 390 and 1440: 0 findings
+(before: heading-order on studio and message tab, button-name on the phone editor, color-contrast on the WhatsApp time).

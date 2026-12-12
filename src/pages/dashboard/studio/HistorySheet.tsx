@@ -116,7 +116,7 @@ export function HistorySheet({ cid, h, target, fonts, demo, dirty, onRestored, o
             <>
               <div className="sd-hist__list" role="radiogroup" aria-label="גרסה">
                 {revs.map((r) => (
-                  <button key={r.version} type="button" role="radio" aria-checked={pick === r.version} onClick={() => setPick(r.version)}>
+                  <button key={r.version} type="button" className="ui-opt" role="radio" aria-checked={pick === r.version} onClick={() => setPick(r.version)}>
                     <b>גרסה {r.version}</b>
                     <span>{r.name}</span>
                     <small>{dateHe(r.savedAt)}</small>

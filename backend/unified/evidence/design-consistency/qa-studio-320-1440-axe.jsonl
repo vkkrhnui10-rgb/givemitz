@@ -1,0 +1,24 @@
+# studio pass (claude/ws-studiofix): after build, 320-1440 overflow/clipping + axe at 390/1440
+{"s":"ref-overview","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"ref-overview","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"editor","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"editor","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"editor-sel","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"editor-sel","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio-msg","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio-msg","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio-cert","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio-cert","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+# same screens, before build (claude/integration @ 84b03e1)
+{"s":"studio","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":["heading-order(moderate) x1: #sd-auto-h"]}
+{"s":"studio","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":["heading-order(moderate) x1: #sd-auto-h"]}
+{"s":"editor","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":["button-name(critical) x1: .cv__top > .ui-btn--primary.ui-btn--sm.ui-btn"]}
+{"s":"editor","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"editor-sel","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":["button-name(critical) x1: .cv__top > .ui-btn--primary.ui-btn--sm.ui-btn"]}
+{"s":"editor-sel","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio-msg","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":["color-contrast(serious) x1: .sd-wa__time","heading-order(moderate) x1: .sd-head > .ui-card__title"]}
+{"s":"studio-msg","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":["color-contrast(serious) x1: .sd-wa__time","heading-order(moderate) x1: .sd-head > .ui-card__title"]}
+{"s":"studio-cert","g":"phone","widths":{"320":{"over":0,"clipped":[]},"360":{"over":0,"clipped":[]},"390":{"over":0,"clipped":[]},"414":{"over":0,"clipped":[]}},"axe":[]}
+{"s":"studio-cert","g":"desk","widths":{"768":{"over":0,"clipped":[]},"1024":{"over":0,"clipped":[]},"1280":{"over":0,"clipped":[]},"1440":{"over":0,"clipped":[]}},"axe":[]}

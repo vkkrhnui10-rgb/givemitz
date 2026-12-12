@@ -61,7 +61,7 @@ export function CertStudio() {
   return (
     <div className="sd-cert">
       <div className="ui-card sd-cert__list">
-        <div className="sd-head"><h3 className="ui-card__title">תעודת השתתפות</h3><p className="ui-card__sub">בוחרים משתתף, והתעודה מוכנה להורדה.</p></div>
+        <div className="sd-head"><h2 className="ui-card__title">תעודת השתתפות</h2><p className="ui-card__sub">בוחרים משתתף, והתעודה מוכנה להורדה.</p></div>
         {c.groups.length > 0 && (
           <select className="ui-select" value={grp} onChange={(e) => setGrp(e.target.value)} aria-label="קבוצה">
             <option value="">כל הקבוצות</option>
@@ -72,7 +72,7 @@ export function CertStudio() {
         <ul role="listbox" aria-label="משתתפים">
           {shown.map((p) => (
             <li key={p.profileId} role="option" aria-selected={pick === p.profileId}>
-              <button className={cx(pick === p.profileId && 'is-on')} onClick={() => setPick(p.profileId)}>
+              <button type="button" className={cx(pick === p.profileId && 'is-on')} onClick={() => setPick(p.profileId)}>
                 <span>{p.name}{p.groupId && <small>{c.groups.find((g) => g.id === p.groupId)?.name}</small>}</span>
                 <b className="num">{num(p.approvedPoints)}</b>
               </button>
