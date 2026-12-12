@@ -9,7 +9,7 @@
  * - A sound asked for while its file is still loading plays if it arrives within 250 ms, otherwise it is dropped (no late cues).
  * - Reduced motion: quieter, and only the sounds that carry meaning (CALM_SFX).
  */
-import { CALM_GAIN, CALM_SFX, CUES, MASTER_GAIN, SFX_NAMES, type Cue, type SfxName, type SigName } from './sfxPlan'
+import { CALM_GAIN, CALM_SFX, CUES, MASTER_GAIN, SFX_NAMES, UNUSED_SFX, type Cue, type SfxName, type SigName } from './sfxPlan'
 
 const FILES = import.meta.glob('../../assets/boxes/sfx/*.{webm,mp3}', { query: '?url', import: 'default', eager: true }) as Record<string, string>
 const urlOf = (name: SfxName, ext: 'webm' | 'mp3') => FILES[`../../assets/boxes/sfx/${name}.${ext}`]
@@ -82,8 +82,8 @@ function loadOne(c: AudioContext, name: SfxName): Promise<AudioBuffer | null> {
   }
   return p
 }
-/** The opening's own sounds; a type's signature (sig-*) loads only for a box of that type (sfx.prime). */
-export const CORE_SFX: readonly SfxName[] = SFX_NAMES.filter((n) => !n.startsWith('sig-'))
+/** The opening's own sounds for the active renderer; a type's signature (sig-*) loads only for a box of that type (sfx.prime). */
+export const CORE_SFX: readonly SfxName[] = SFX_NAMES.filter((n) => !n.startsWith('sig-') && !UNUSED_SFX.has(n))
 /** Lazy: the core files start loading on the first armed, unmuted call (they are small, about 120 KB in one format). */
 function load() { const c = audio(); if (!c) return; for (const n of CORE_SFX) void loadOne(c, n) }
 

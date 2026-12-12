@@ -8,9 +8,10 @@
  */
 import type { BoxDesign } from '../../api/boxes'
 import { mix, type RGB } from './geo'
-import { PAL, ROOM, classicRoom } from './palette'
+import { GIFT_TONE, PAL, ROOM, classicRoom } from './palette'
 import { rendererFor } from './renderer'
 import type { SigName } from './sfxPlan'
+import type { GiftName } from './giftManifest'
 
 /** [target hue in degrees, hue spread (1 = the chest's own range), saturation factor, value factor] */
 export type HueMap = readonly [h: number, spread: number, sat: number, val: number]
@@ -114,11 +115,88 @@ export const variantKey = (v: HeroVariant) => (v.lac || v.acc || v.metal ? JSON.
  * canvas (the opener overlay, the editor preview, the list thumbnail): boxes.css keeps no colour of its own.
  */
 export function roomOf(design: BoxDesign, look: { primary: RGB; accent: RGB }): [string, string] {
-  return rendererFor(design) === 'hero' ? heroVariant(design, look).room : classicRoom(design, look.primary)
+  const r = rendererFor(design)
+  return r === 'gift' ? giftVariant(design, look).room : r === 'hero' ? heroVariant(design, look).room : classicRoom(design, look.primary)
 }
 export const roomVars = (design: BoxDesign, look: { primary: RGB; accent: RGB }) => {
   const [a, b] = roomOf(design, look)
   return { '--box-room': a, '--box-night': b } as Record<string, string>
 }
 /** The type's signature sound at the burst (hero renderer only; the classic designs have none). */
-export const sigOf = (design: BoxDesign, look?: { primary: RGB; accent: RGB }): Signature => (rendererFor(design) === 'hero' ? heroVariant(design, look).sig : null)
+export const sigOf = (design: BoxDesign, look?: { primary: RGB; accent: RGB }): Signature => {
+  const r = rendererFor(design)
+  return r === 'gift' ? giftVariant(design, look).sig : r === 'hero' ? heroVariant(design, look).sig : null
+}
+
+// ---------- the gift box (ws-giftbox): the owner's three gift images, and the types made from them ----------
+/** A recolour of one part of a gift (box or ribbon): pixels whose hue is within `win`° of `from` move to the map. */
+export interface PartMap { from: number; win: number; to: HueMap }
+export interface GiftLook { design: BoxDesign; base: GiftName; label: string; box: PartMap | null; rib: PartMap | null; tone: RGB; ribTone: RGB }
+// the hue centres of the owner's images (measured): yellow box ~44°, its red ribbon ~345°; copper box ~12°, its yellow ribbon ~40°;
+// silver box (no hue), its purple ribbon ~280° with gold edges (kept)
+const GIFT_BASE: Record<GiftName, { box: number; rib: number; tone: RGB; ribTone: RGB }> = {
+  yellow: { box: 44, rib: 345, tone: GIFT_TONE.yellow.box, ribTone: GIFT_TONE.yellow.rib },
+  silver: { box: 0, rib: 280, tone: GIFT_TONE.silver.box, ribTone: GIFT_TONE.silver.rib },
+  copper: { box: 12, rib: 40, tone: GIFT_TONE.copper.box, ribTone: GIFT_TONE.copper.rib },
+}
+/**
+ * The owner chose three gift types (12 Dec 2026): gold (his yellow gift), silver and copper, each exactly as his image.
+ * The server's other design values still open as one of the three (old boxes keep working); only these three are offered.
+ * Recolours (box and ribbon maps) stay possible here, for a later type.
+ */
+export const GIFT_DESIGNS: BoxDesign[] = ['gold', 'gift', 'treasure']
+const GIFT_TYPES: Record<Exclude<BoxDesign, 'brand'>, { base: GiftName; label: string; box?: HueMap; rib?: HueMap }> = {
+  gold: { base: 'yellow', label: 'זהב' },
+  gift: { base: 'silver', label: 'כסף' },
+  treasure: { base: 'copper', label: 'נחושת' },
+  parcel: { base: 'copper', label: 'נחושת' },
+  trophy: { base: 'silver', label: 'כסף' },
+  hanukkah: { base: 'silver', label: 'כסף' },
+  festive: { base: 'yellow', label: 'זהב' },
+}
+export const GIFT_LABEL: Record<BoxDesign, string> = { ...Object.fromEntries(Object.entries(GIFT_TYPES).map(([k, v]) => [k, v.label])), brand: 'זהב' } as Record<BoxDesign, string>
+
+const giftCache = new Map<string, GiftLook>()
+export function giftLook(design: BoxDesign, look?: { primary: RGB; accent: RGB }): GiftLook {
+  const key = design === 'brand' ? `brand:${(look?.primary ?? []).join(',')}:${(look?.accent ?? []).join(',')}` : design
+  const hit = giftCache.get(key)
+  if (hit) return hit
+  let t: { base: GiftName; label: string; box?: HueMap; rib?: HueMap }
+  // an old box with the campaign-colours type opens as the gold gift (the owner's three types have no campaign recolour)
+  if (design === 'brand') { void look; t = GIFT_TYPES.gold } else t = GIFT_TYPES[design] ?? GIFT_TYPES.gold
+  const b = GIFT_BASE[t.base]
+  const g: GiftLook = {
+    design, base: t.base, label: t.label,
+    box: t.box && t.base !== 'silver' ? { from: b.box, win: 40, to: t.box } : null,
+    rib: t.rib ? { from: b.rib, win: 45, to: t.rib } : null,
+    tone: t.box && t.base !== 'silver' ? mapColor(b.tone, t.box, b.box) : b.tone,
+    ribTone: t.rib ? mapColor(b.ribTone, t.rib, b.rib) : b.ribTone,
+  }
+  giftCache.set(key, g)
+  return g
+}
+export const giftKey = (g: GiftLook) => (g.box || g.rib ? `${g.base}:${JSON.stringify([g.box, g.rib])}` : `${g.base}:orig`)
+
+/**
+ * A gift type's own touch (colours, room, confetti, burst particle, signature sound), in the same shape as a chest type, so
+ * the motion (gift.ts) only reads it: gold rains coins, silver sparkles with ice glints and a crystal chime, copper sends
+ * hearts with bells (the opening's own pop plays for all three). The light is the turquoise of his hearts; the second glow and the metal come from the box's own colour.
+ */
+const GIFT_FX: Record<GiftName, Pick<HeroVariant, 'extra' | 'sig'>> = {
+  yellow: { extra: 'coin', sig: 'sig-coins' },
+  silver: { extra: 'ice', sig: 'sig-ice' },
+  copper: { extra: 'heart', sig: 'sig-bells' },
+}
+const giftVar = new Map<string, HeroVariant>()
+export function giftVariant(design: BoxDesign, look?: { primary: RGB; accent: RGB }): HeroVariant {
+  const g = giftLook(design, look), key = giftKey(g) + design
+  const hit = giftVar.get(key)
+  if (hit) return hit
+  const metal = GIFT_TONE[g.base].metal
+  const light = PAL.giftHeart, glow2 = mix(g.tone, PAL.white, 0.25)
+  const room: [string, string] = [hex(mix(PAL.inkDeep, glow2, 0.14)), ROOM[1]]
+  const confetti = [hex(PAL.sparkBright), hex(light), hex(PAL.white), hex(g.ribTone), hex(glow2), hex(metal)]
+  const v: HeroVariant = { design, label: g.label, lac: null, acc: null, metal, light, glow2, room, confetti, ...GIFT_FX[g.base] }
+  giftVar.set(key, v)
+  return v
+}

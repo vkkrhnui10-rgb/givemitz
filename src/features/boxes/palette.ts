@@ -40,7 +40,21 @@ export const PAL = {
   chestSilver: [214, 214, 232] as RGB,
   /** candle flame, for the Hanukkah type's embers (ws-boxtypes) */
   flame: [255, 150, 60] as RGB,
+  /** the turquoise of the heart on the owner's three gift boxes (ws-giftbox) */
+  giftHeart: [64, 226, 214] as RGB,
+  /** the warm gold light of the gift box's opening (the gold edges of his ribbons) */
+  giftGold: [255, 204, 107] as RGB,
 }
+
+/**
+ * The owner's three gift boxes (ws-giftbox), measured on his images: the box's colour and the ribbon's (the swatch in the
+ * editor, the inside of the open box, the type's light). The silver box's metal is a pale lavender-silver.
+ */
+export const GIFT_TONE = {
+  yellow: { box: [238, 163, 6] as RGB, rib: [222, 28, 72] as RGB, metal: [255, 204, 107] as RGB },
+  silver: { box: [176, 178, 214] as RGB, rib: [150, 60, 220] as RGB, metal: [226, 228, 246] as RGB },
+  copper: { box: [170, 66, 44] as RGB, rib: [246, 184, 30] as RGB, metal: [236, 140, 84] as RGB },
+} as const
 
 /** The room behind the chest: the deepest brand slate, warmed by the chest's violet (subtle, no new hue). */
 export const ROOM: [string, string] = ['#353251', '#14161f']

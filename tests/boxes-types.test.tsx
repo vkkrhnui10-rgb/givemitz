@@ -10,7 +10,7 @@ import { PLATE, plateMask, tintPixels } from '../src/features/boxes/tint'
 import { CUES, SFX_NAMES } from '../src/features/boxes/sfxPlan'
 import { PAL, ROOM } from '../src/features/boxes/palette'
 import { HeroStage } from '../src/features/boxes/hero'
-import { roomOf, roomVars, sigOf } from '../src/features/boxes/variants'
+import { giftVariant, roomOf, roomVars, sigOf } from '../src/features/boxes/variants'
 import { CLASSIC_ROOM, classicRoom } from '../src/features/boxes/palette'
 import { typeBurst, TYPE_KINDS } from '../src/features/boxes/typeFx'
 import { readFileSync } from 'node:fs'
@@ -74,7 +74,7 @@ describe('box types (ws-boxtypes)', () => {
     expect(mapColor(PAL.chestViolet, null, LAC_CENTER)).toEqual(PAL.chestViolet)
   })
   it('five types add one of four signature sounds to the burst; the others keep the burst as it was', () => {
-    expect(CUES.burst(3).map((c) => c.name)).toEqual(['burst', 'sparkle', 'rise'])
+    expect(CUES.burst(3).map((c) => c.name)).toEqual(['gift-pop', 'sparkle']) // the gift box's pop (ws-giftbox)
     const sig = heroVariant('treasure').sig!
     const cues = CUES.burst(3, sig)
     expect(cues.map((c) => c.name)).toContain(sig)
@@ -96,10 +96,11 @@ describe('box types (ws-boxtypes)', () => {
   })
   it('the room around the canvas comes from the canvas palette (variants/palette), never from boxes.css', () => {
     const look = { primary: [22, 184, 157] as [number, number, number], accent: [255, 209, 102] as [number, number, number] }
+    // the active renderer is the gift (renderer.ts): the room and the signature come from its type (variants.giftVariant)
     for (const d of BOX_DESIGNS) {
-      expect(roomOf(d, look)).toEqual(heroVariant(d, look).room)
-      expect(roomVars(d, look)).toEqual({ '--box-room': heroVariant(d, look).room[0], '--box-night': heroVariant(d, look).room[1] })
-      expect(sigOf(d, look)).toBe(heroVariant(d, look).sig)
+      expect(roomOf(d, look)).toEqual(giftVariant(d, look).room)
+      expect(roomVars(d, look)).toEqual({ '--box-room': giftVariant(d, look).room[0], '--box-night': giftVariant(d, look).room[1] })
+      expect(sigOf(d, look)).toBe(giftVariant(d, look).sig)
     }
     expect(classicRoom('treasure', look.primary)).toEqual(CLASSIC_ROOM.treasure)
     expect(classicRoom('brand', look.primary)[0]).toMatch(/^rgb\(/)
