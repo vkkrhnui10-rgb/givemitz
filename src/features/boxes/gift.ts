@@ -21,8 +21,8 @@ import { css, lite, mix, type RGB } from './geo'
 import { glow, rays, twinkle, type Img } from './fx'
 import { GIFT, type GiftName } from './giftManifest'
 import { HeroStage, T, R, Sc, mul, ap, hash, shadow, type M } from './hero'
-import { TIERS, isRare, type Tier } from './stage'
-import { PAL, loadCanvasFont } from './palette'
+import { TIERS, isRare, cardText, emblem, BOX_MOTION as BM, type Tier } from './stage'
+import { PAL, loadCanvasFont, canvasFont } from './palette'
 import { giftLook, giftVariant, type GiftLook } from './variants'
 import { prepareGiftTint, tintedGift } from './tint'
 // the render script (scripts/boxes-render.mjs) bundles this module; it needs these too
@@ -333,7 +333,7 @@ export class GiftStage extends HeroStage {
       }
       me.drawMotes(t, S, true)
       if (this.rareAt) this.drawRare(time, cb, ch)
-      me.drawCards(time, S, sl); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
+      this.drawShowcase(time, cb); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
       this.drawRings(dt, cb.x, cb.y, Lc)
       // the light that covered the screen fades away into the reward screen
       if (this.shown < 1) this.drawIris(1, 1 - ss(this.shown))
@@ -499,6 +499,120 @@ export class GiftStage extends HeroStage {
       ctx.globalAlpha = 0.4 * fade; if (g) ctx.drawImage(g, cb.x - Rg, cb.y - Rg, Rg * 2, Rg * 2)
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
+  }
+
+  /** v2: each reward gets the whole stage, like a game's reward screen (no white card): its own colour washes the room, a big
+   *  title on top, the reward's emblem large in the middle, popping in with a squash and stretch, and its amount or name big
+   *  under it (points count up). The next reward swipes it away. Reduced motion: no stretch and no swipe, a calm fade. */
+  private drawShowcase(now: number, cb: { x: number; y: number; w: number }) {
+    const { ctx, w, h } = this, me = this as unknown as { cards: { r: RevealItem; at: number; out: number; full: boolean; s: number; y: number; rare?: boolean; calm?: boolean }[] }
+    const FONT = canvasFont(), W = cb.w
+    for (let i = me.cards.length - 1; i >= 0; i--) {
+      const c = me.cards[i], e = (now - c.at) / 1000
+      if (e < 0) { if (c.out) me.cards.splice(i, 1); continue }
+      const calm = !!c.calm || calmNow()
+      // a new reward slides in from the side the last one left to; the last one swipes away fast (they never sit on each other)
+      const after = me.cards.some((o2) => o2 !== c && o2.out && o2.at < c.at)
+      let a = calm ? cl(e / 0.5) : cl((e - (after ? 0.08 : 0)) * 6), dx = calm || !after ? 0 : (1 - ss(e / 0.3)) * w * 0.55
+      if (c.out) { const o = (now - c.out) / 240; if (o >= 1) { me.cards.splice(i, 1); continue } a *= calm ? 1 - o : (1 - o) ** 2; if (!calm) dx = -Math.pow(o, 1.5) * w * 0.9 }
+      const col = this.kindColor(c.r), x = cb.x + dx, y = cb.y
+      // the room takes the reward's colour (a wash behind everything of this reward)
+      ctx.globalCompositeOperation = 'lighter'
+      const g = glow(col), Rr = Math.max(w, h) * 0.75
+      ctx.globalAlpha = 0.32 * a; if (g) ctx.drawImage(g, x - Rr, y - Rr, Rr * 2, Rr * 2)
+      const sp = rays(col, 14, 7), Rw = Math.max(w, h) * 0.8
+      if (sp) { ctx.save(); ctx.translate(x, y - W * 0.05); ctx.rotate(calm ? 0 : now / 1000 * 0.18); ctx.globalAlpha = 0.14 * a; ctx.drawImage(sp, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore() }
+      ctx.globalCompositeOperation = 'source-over'
+      // the pop: thin and tall, then wide and short, then settled (a squash and stretch), with a small overshoot in size
+      let sx = 1, sy = 1, sc = 1
+      if (!calm && !c.full) {
+        const k = e / 0.42
+        if (k < 1) {
+          const sq = Math.sin(Math.PI * Math.min(1, k * 1.25)) * (1 - k) ** 0.6
+          sx = 1 - 0.38 * sq * (k < 0.35 ? 1 : -0.6); sy = 1 + 0.32 * sq * (k < 0.35 ? 1 : -0.7)
+          sc = 1.0 + 0.18 * Math.sin(Math.PI * Math.min(1, k)) * (1 - k) - 0.6 * (1 - ss(k * 2.2))
+        }
+      }
+      // keep the card's own spring state in step (the opener and the tests read it: 1 = in place)
+      c.s = Math.max(0.05, sc); c.y = 1
+      const [big0, small] = cardText(c.r)
+      let big = big0
+      if (c.r.kind === 'points') { const q = c.full ? 1 : cl((e - 0.3) / (BM.countUp / 1000)); big = `+${Math.round(c.r.amount * (1 - Math.pow(1 - q, 3)))}` }
+      ctx.save(); ctx.globalAlpha = a
+      // the title on top (what it is)
+      this.gameText(small, x, y - W * 0.7, W * 0.16, W * 0.9, lite(col, 0.75), FONT, 'rtl')
+      // the emblem, large, in a soft light of its colour
+      const ER = W * 0.33, ey = y - W * 0.1
+      ctx.globalCompositeOperation = 'lighter'; const eg = glow(lite(col, 0.2)), Re = ER * 2.1
+      ctx.globalAlpha = a * 0.55; if (eg) ctx.drawImage(eg, x - Re, ey - Re, Re * 2, Re * 2)
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
+      ctx.save(); ctx.translate(x, ey + ER); ctx.scale(sx * Math.max(0.05, sc), sy * Math.max(0.05, sc)); ctx.translate(0, -ER)
+      this.gameEmblem(c.r, ER, col)
+      ctx.restore()
+      // twinkles around it while it is new
+      if (!calm && e < 1.6) {
+        const tw = twinkle(lite(col, 0.6))
+        if (tw) for (let j = 0; j < 7; j++) {
+          const ph = ((e * 0.9 + hash(j + 7)) % 1), an = hash(j + 31) * TAU, rr = ER * (1.25 + 0.35 * hash(j + 3)), s2 = ER * 0.12 * Math.sin(Math.PI * ph)
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.9; ctx.drawImage(tw, x + Math.cos(an) * rr - s2, ey + Math.sin(an) * rr - s2, s2 * 2, s2 * 2)
+        }
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
+      }
+      // the amount or the name, big, under it
+      const isPts = c.r.kind === 'points'
+      this.gameText(big, x, y + W * 0.46, W * (isPts ? 0.26 : big.length > 12 ? 0.13 : 0.17), W * 1.05, isPts ? col : lite(col, 0.6), FONT, isPts ? 'ltr' : 'rtl')
+      if (c.rare) this.gameText('פרס נדיר', x, y - W * 0.53, W * 0.085, W * 0.8, PAL.sun, FONT, 'rtl')
+      ctx.restore()
+      if (isPts && !c.full && !calm && e > 0.3 && e < 0.3 + BM.countUp / 1000 && Math.random() < 0.35) this.emit(x + (Math.random() - 0.5) * W * 0.5, y + W * 0.3, 1, 'glint', { speed: 1.5, color: css(lite(col, 0.6)) })
+    }
+  }
+  /** A chunky game medal at (0, 0): a soft shadow under it, a thick ink outline, a bevelled metal rim in the reward's colour
+   *  (light from the top), the reward's own disc and icon inside (stage.ts emblem), and a glossy highlight. */
+  private gameEmblem(r: RevealItem, R: number, col: RGB) {
+    const ctx = this.ctx, ink = PAL.inkDeep
+    // the shadow on the floor of light
+    ctx.save(); ctx.fillStyle = css(ink, 0.35); ctx.beginPath(); ctx.ellipse(0, R * 1.08, R * 0.8, R * 0.14, 0, 0, TAU); ctx.fill(); ctx.restore()
+    // a hard ink drop under the medal (the game look: no blur)
+    ctx.fillStyle = css(ink); ctx.beginPath(); ctx.arc(0, R * 0.08, R * 1.06, 0, TAU); ctx.fill()
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.06, 0, TAU); ctx.fill()
+    // the bevelled rim: bright at the top, deep at the bottom
+    const rim = ctx.createLinearGradient(0, -R, 0, R)
+    rim.addColorStop(0, css(lite(col, 0.7))); rim.addColorStop(0.45, css(lite(col, 0.15))); rim.addColorStop(1, css(mix(col, ink, 0.55)))
+    ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill()
+    // the inner face and icon
+    emblem(ctx, r, 0, R * 0.02, R * 0.8, col, ink)
+    // gloss: a soft white sweep on the upper left
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R * 0.98, 0, TAU); ctx.clip()
+    const gl = ctx.createLinearGradient(-R, -R, R * 0.2, R * 0.2)
+    gl.addColorStop(0, 'rgba(255,255,255,0.55)'); gl.addColorStop(0.45, 'rgba(255,255,255,0.12)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)')
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(-R * 0.25, -R * 0.35, R * 0.85, R * 0.55, -0.5, 0, TAU); ctx.fill()
+    ctx.restore()
+  }
+  /** Bold game type in Polin Black: a hard ink shadow, a thick ink outline, a fill with a light top (or the colour); shrinks to fit maxW. */
+  private gameText(s: string, x: number, y: number, size: number, maxW: number, fill: RGB, FONT: string, dir: CanvasDirection) {
+    const ctx = this.ctx
+    let fs = size
+    ctx.font = `900 ${fs}px ${FONT}`
+    while ((ctx.measureText?.(s)?.width ?? 0) > maxW && fs > size * 0.45) { fs *= 0.92; ctx.font = `900 ${fs}px ${FONT}` }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = dir; ctx.lineJoin = 'round'; ctx.miterLimit = 2
+    const ink = css(PAL.inkDeep)
+    // hard drop shadow, then the outline, then the fill (white at the top melting into the colour)
+    ctx.lineWidth = fs * 0.22; ctx.strokeStyle = ink; ctx.strokeText(s, x, y + fs * 0.09); ctx.fillStyle = ink; ctx.fillText(s, x, y + fs * 0.09)
+    ctx.strokeText(s, x, y)
+    const g = ctx.createLinearGradient(0, y - fs * 0.45, 0, y + fs * 0.45)
+    g.addColorStop(0, css(lite(fill, 0.85))); g.addColorStop(0.5, css(lite(fill, 0.3))); g.addColorStop(1, css(fill))
+    ctx.fillStyle = g; ctx.fillText(s, x, y)
+    ctx.direction = 'inherit'
+  }
+  /** Each kind of reward has its own colour (the brand's): points turquoise, a prize or a badge gold, a code violet, a greeting coral, the rest the type's light. */
+  private kindColor(r: RevealItem): RGB {
+    switch (r.kind) {
+      case 'points': return this.turq
+      case 'prize': case 'badge': return PAL.sun
+      case 'code': return PAL.chestViolet
+      case 'greeting': return PAL.coral
+      default: return mix(this.turq, this.gold, 0.5)
+    }
   }
 
   /** v2: the heart charges. Each tap's ring of light closes in on the heart (0.45 s) and the heart answers with a soft pop;

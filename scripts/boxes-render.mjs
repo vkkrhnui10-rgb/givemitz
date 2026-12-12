@@ -51,7 +51,7 @@ for (const f of ['hebrew', 'latin']) GlobalFonts.registerFromPath(join(ROOT, `no
 // the app's text face (Polin, gitignored trial files) when present; Heebo otherwise
 const POLIN = join(ROOT, 'src/assets/fonts/polin')
 let FACE = 'Heebo'
-for (const w of ['Regular', 'Medium', 'Bold']) { const f = join(POLIN, `Polin-${w}.woff2`); if (existsSync(f)) { GlobalFonts.registerFromPath(f, 'Polin'); FACE = 'Polin, Heebo' } }
+for (const w of ['Regular', 'Medium', 'Bold', 'Extrabold', 'Black']) { const f = join(POLIN, `Polin-${w}.woff2`); if (existsSync(f)) { GlobalFonts.registerFromPath(f, 'Polin'); FACE = 'Polin, Heebo' } }
 if (existsSync('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf')) GlobalFonts.registerFromPath('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf', 'Noto Color Emoji')
 
 async function bundle(entry) {
