@@ -1,6 +1,6 @@
 /* Smart campaign generator, message pack, advanced duplication. Mobile first (360px), RTL, reduced motion respected. */
 .gn { min-height: 100dvh; background: var(--paper); color: var(--text); }
-.gn__main { display: grid; gap: 20px; padding-block: clamp(14px, 3vw, 32px) 64px; max-width: 980px; }
+.gn__main { min-width: 0; } /* frame: .ui-page */
 .gn__badges { display: flex; flex-wrap: wrap; gap: 8px; }
 .gn__tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .gn__tabs::-webkit-scrollbar { display: none; }
@@ -72,7 +72,7 @@
 .gn-msgs h3 { margin: 0; font-size: 15px; font-weight: var(--fw-head); color: var(--ink); }
 .gn-bubble { white-space: pre-wrap; padding: 10px 12px; border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-2xs); background: var(--wa-bubble); color: var(--ink-deep); font-size: 14.5px; line-height: 1.5; max-width: 520px; }
 /* a WhatsApp-like preview of the message (their chat colours, on purpose) */
-.gn { --wa-bubble: #dcf8c6; --wa-chat: #ece5dd; }
+/* WhatsApp preview colours: --wa-chat / --wa-bubble in tokens.css */
 .gn-wa { padding: 12px; border-radius: var(--r-md); background: var(--wa-chat); }
 .gn-copy { justify-self: start; }
 .gn-cert { display: grid; gap: 6px; padding: 18px; border: 2px solid var(--sun); border-radius: var(--r); background: var(--sun-soft); color: var(--ink); text-align: center; }
@@ -99,5 +99,5 @@
   .gn .appbar, .no-print, .gn__head .ui-badge { display: none !important; }
   .gn, .gn-result { background: var(--white); border: 0; padding: 0; box-shadow: none; }
   .gn-certs { gap: 0; }
-  .gn-cert--print { break-after: page; border: 3px double #b8860b; min-height: 60vh; align-content: center; font-size: 20px; }
+  .gn-cert--print { break-after: page; border: 3px double var(--sun-ink); min-height: 60vh; align-content: center; font-size: 20px; }
 }

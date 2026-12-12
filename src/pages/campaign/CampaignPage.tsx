@@ -110,7 +110,7 @@ function Ticker({ items, example }: { items: Snapshot['feed']; example: boolean 
   if (items.length < 2) return null
   const row = items.slice(0, 10)
   return (
-    <div className="tick" role="group" aria-label="פעילות אחרונה">
+    <div className="tick" role="region" aria-label="פעילות אחרונה">
       <span className="tick__lbl"><i className="ui-dot ui-dot--live" /> {example ? 'לדוגמה' : 'עכשיו בקמפיין'}</span>
       <div className="tick__vp">
         <div className="tick__track">
@@ -536,7 +536,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </div>
       </header>
 
-      <div className="container cp__board">
+      <section className="container cp__board" aria-label="לוח התוצאות">
         {showGroups && s && <Scoreboard slug={c.slug} rows={groupRows} updated={s.generatedAt} newLead={on('group-alerts') ? newLead : null} />}
         {showPeople && s && <Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} />}
         {!compete && c.goal && (
@@ -547,7 +547,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         )}
         {!s && (compete || c.goal) && <Skel h={260} r={24} />}
         {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
-      </div>
+      </section>
 
       {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
       {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => setArea(true)} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}

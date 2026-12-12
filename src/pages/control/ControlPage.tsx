@@ -9,7 +9,7 @@ import { api, type ControlAccount, type ControlCampaignDetail, type MfaState } f
 import { errorText } from '../../lib/errors'
 import { useAsync } from '../../lib/useAsync'
 import { AppBar } from '../../components/app/common'
-import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, num, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, num, useToast, BackLink } from '../../components/ui/kit'
 import './control.css'
 import { ADMIN_TABS, AdminTab, type AdminTabId } from './admin/AdminTabs' // ws-commerce
 import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
@@ -87,9 +87,9 @@ function Console() {
   return (
     <SensitiveProvider>
     <div className="ctl">
-      <AppBar center={<Badge tone={live ? 'coral' : 'demo'}>{live ? 'מפעיל' : 'מפעיל · הדגמה'}</Badge>}><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
-      <main className="container ctl__main ui-stack">
-        <header><h1>Control</h1><p className="ui-muted">{live ? 'כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.' : 'הדגמה: הנתונים הם של הדפדפן הזה בלבד.'}{admin && live ? ' פעולות רגישות דורשות אימות מחדש מהאפליקציה.' : ''}</p></header>
+      <AppBar center={<Badge tone={live ? 'coral' : 'demo'}>{live ? 'מפעיל' : 'מפעיל · הדגמה'}</Badge>}><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
+      <main className="ui-page ctl__main">
+        <header className="ui-page-head"><div className="ui-page-head__t"><h1>לוח בקרה</h1><p className="ui-page-head__sub">{live ? 'כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.' : 'הדגמה: הנתונים הם של הדפדפן הזה בלבד.'}{admin && live ? ' פעולות רגישות דורשות אימות מחדש מהאפליקציה.' : ''}</p></div></header>
         <SubTabs label="ממשק המפעיל" value={tab} onChange={setTab} items={items} />
         {tab === 'overview' && <Overview />}
         {tab === 'accounts' && <Accounts />}

@@ -205,8 +205,8 @@ export function RewardShopManager() {
                         </div>
                       </div>
                       <div className="os__item-a">
-                        <Btn size="sm" variant="ghost" disabled={!!edit || busy} onClick={() => setEdit(toInput(i))} aria-label={`עריכת ${i.name}`}><Pencil /> עריכה</Btn>
-                        <Btn size="sm" variant="ghost" disabled={!!edit || busy} onClick={() => void saveItem({ ...toInput(i), active: !i.active }, i.active ? `${i.name} הוסתר מהמשתתפים` : `${i.name} מוצג למשתתפים`)} aria-label={i.active ? `הסתרת ${i.name}` : `הצגת ${i.name}`}>{i.active ? <><EyeOff /> הסתרה</> : <><Eye /> הצגה</>}</Btn>
+                        <Btn size="sm" variant="ghost" disabled={!!edit || busy} onClick={() => setEdit(toInput(i))} aria-label={`עריכה: ${i.name}`}><Pencil /> עריכה</Btn>
+                        <Btn size="sm" variant="ghost" disabled={!!edit || busy} onClick={() => void saveItem({ ...toInput(i), active: !i.active }, i.active ? `${i.name} הוסתר מהמשתתפים` : `${i.name} מוצג למשתתפים`)} aria-label={i.active ? `הסתרה: ${i.name}` : `הצגה: ${i.name}`}>{i.active ? <><EyeOff /> הסתרה</> : <><Eye /> הצגה</>}</Btn>
                       </div>
                     </li>
                   ))}

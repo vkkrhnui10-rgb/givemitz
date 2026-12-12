@@ -27,9 +27,9 @@
 .op__back { background: var(--sky); } .op__new { background: var(--spark); }
 .op__legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--muted); }
 .op__legend span { display: inline-flex; align-items: center; gap: 6px; }
-.op__legend i { width: 10px; height: 10px; border-radius: 3px; }
+.op__legend i { width: 10px; height: 10px; border-radius: var(--r-3xs); }
 .op__hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 2px; height: 120px; direction: ltr; }
-.op__hours span { background: var(--sky-soft); border-radius: 3px 3px 0 0; min-height: 2px; }
+.op__hours span { background: var(--sky-soft); border-radius: var(--r-3xs) var(--r-3xs) 0 0; min-height: 2px; }
 .op__hours span.is-top { background: var(--sky); }
 .op__haxis { display: flex; justify-content: space-between; direction: ltr; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 .op__trend { width: 100%; height: 150px; display: block; }
@@ -42,8 +42,8 @@
 .op__rec.is-warn > span { color: var(--coral-ink); } .op__rec.is-good > span { color: var(--spark-ink); } .op__rec.is-info > span { color: var(--sky-ink); }
 .op__rec p { margin: 2px 0 0; font-size: 14px; color: var(--text-2); }
 @media (max-width: 560px) { .op__rec { grid-template-columns: auto minmax(0, 1fr); } .op__rec .op__link { grid-column: 2; justify-self: start; } }
-.op__barcell { display: block; height: 4px; margin-bottom: 4px; background: var(--line-2); border-radius: 2px; max-width: 160px; }
-.op__barcell i { display: block; height: 100%; background: var(--spark); border-radius: 2px; }
+.op__barcell { display: block; height: 4px; margin-bottom: 4px; background: var(--line-2); border-radius: var(--r-3xs); max-width: 160px; }
+.op__barcell i { display: block; height: 100%; background: var(--spark); border-radius: var(--r-3xs); }
 .op__zero { color: var(--coral-ink); }
 .op__dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 8px; vertical-align: middle; }
 .op__mini { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 0 12px; color: var(--text-2); }

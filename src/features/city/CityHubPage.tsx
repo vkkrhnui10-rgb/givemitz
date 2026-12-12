@@ -7,7 +7,7 @@ import { Building2, KeyRound, Landmark, MonitorPlay, Plus, RefreshCw } from 'luc
 import { api } from '../../api'
 import { DEMO_CITY_SLUG, MODE_SHORT, cityApi, cityLink, normalizeInviteCode, validInviteCode, type City, type CitySpec } from '../../api/city'
 import { AppBar } from '../../components/app/common'
-import { Badge, Btn, DemoBadge, Empty, Field, Skel, StateScreen, useToast } from '../../components/ui/kit'
+import { Badge, Btn, DemoBadge, Empty, Field, Skel, StateScreen, useToast, BackLink } from '../../components/ui/kit'
 import { go } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { CityForm, defaultSpec } from './CityForm'
@@ -50,8 +50,8 @@ export function CityHubPage() {
   const okCode = validInviteCode(code)
   return (
     <div className="cty">
-      <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
-      <main className="container cty__main" id="main">
+      <AppBar><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
+      <main className="ui-page cty__main" id="main">
         <header className="cty__head">
           <div>
             <h1><Landmark aria-hidden="true" /> מבצע עירוני {city.mode === 'demo' && <DemoBadge />}</h1>

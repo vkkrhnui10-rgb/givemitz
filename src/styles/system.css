@@ -238,6 +238,12 @@ body:has(.ui-modal) .ui-toasts { inset-block-end: auto; inset-block-start: calc(
    Same type, colour and radius language as the dashboard and the wizard. See docs/DESIGN_SYSTEM_HE.md.
    ========================================================================= */
 
+/* page frame: every app screen under the AppBar (city, schools, generator, purchases, control, connect...) has the
+   same content width, side gutters and top/bottom space. Forms with one column use --narrow. */
+.ui-page { display: grid; gap: var(--sp-4); align-content: start; width: 100%; max-width: calc(var(--page-w) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); padding-block: var(--page-top) var(--page-bottom); }
+.ui-page--narrow { max-width: calc(var(--page-w-narrow) + var(--gutter) * 2); }
+.ui-back svg { width: 16px; height: 16px; }
+
 /* page head: the dashboard title (.dsh__title) as a reusable block */
 .ui-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; }
 .ui-page-head__t { display: grid; gap: 8px; min-width: 0; flex: 1 1 320px; }

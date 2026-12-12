@@ -30,7 +30,7 @@
 @media (max-width: 420px) { .mcp__card { padding: 12px; } .mcp__acts .ui-btn { flex: 1 1 100%; } .mcp__dl { grid-template-columns: 1fr; } }
 
 /* connect page */
-.mcp-cn { display: grid; gap: 18px; max-width: 680px; padding-block: clamp(16px, 3vw, 32px) 56px; }
+.mcp-cn { min-width: 0; } /* frame: .ui-page--narrow */
 .mcp-cn__card { display: grid; gap: 12px; }
 .mcp-cn__card p { margin: 0; overflow-wrap: anywhere; }
 .mcp-cn__ok, .mcp-cn__no, .mcp-cn__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

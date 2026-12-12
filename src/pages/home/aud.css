@@ -43,7 +43,7 @@
   .aud__ft { text-align: start; }
 }
 
-.aud__phone { align-self: start; width: 270px; padding: 10px; border-radius: 40px; background: var(--ink-deep); box-shadow: 0 0 0 2px rgb(var(--white-rgb) / .14), 0 30px 60px -26px rgba(0,0,0,.65); color: var(--on-color); }
+.aud__phone { align-self: start; width: 270px; padding: 10px; border-radius: var(--r-device); background: var(--ink-deep); box-shadow: 0 0 0 2px rgb(var(--white-rgb) / .14), 0 30px 60px -26px rgba(0,0,0,.65); color: var(--on-color); }
 .ph__notch { width: 70px; height: 6px; margin: 2px auto 8px; border-radius: var(--r-btn); background: var(--ink-2); }
 .ph__cover { position: relative; height: 120px; overflow: hidden; border-radius: var(--r-lg) var(--r-lg) var(--r-btn) var(--r-btn); }
 .ph__cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }

@@ -13,7 +13,7 @@
  *  --hero-bg/--hero-fg/--hero-sub  hero          --pg  page background
  *  --sf/--sf2  card surfaces  --tx/--tx2 text     --ln  hairlines
  *  --accent/--on-accent  CTA   --tpl-r radius     --disp-w/--disp-ls display type */
-.tpl { --pg: var(--paper); --sf: #fff; --sf2: var(--paper); --tx: var(--ink); --tx2: var(--text-2); --ln: var(--line); --on-accent: #1f2530; --disp-w: 700; --disp-ls: -0.01em; --card-sh: var(--sh-1); --card-bd: transparent; }
+.tpl { --pg: var(--paper); --sf: var(--white); --sf2: var(--paper); --tx: var(--ink); --tx2: var(--text-2); --ln: var(--line); --on-accent: var(--on-color); --disp-w: 700; --disp-ls: -0.01em; --card-sh: var(--sh-1); --card-bd: transparent; }
 .tpl-branch { --hero-bg: #2c3544; --hero-fg: #fff; --hero-sub: #b4bcc9; --accent: var(--spark); --tpl-r: 16px; --cell: rgba(255,255,255,.09); --pg: #f2f4f7; }
 .tpl-happy { --hero-bg: var(--sun); --hero-fg: #1f2530; --hero-sub: #5a4300; --accent: var(--coral); --on-accent: #1f2530; --tpl-r: 22px; --cell: rgba(31,37,48,.1); --pg: #fff8e4; --sf2: #fff3cf; --card-sh: 4px 4px 0 #1f2530; --card-bd: #1f2530; --disp-w: 800; }
 .tpl-luxury { --hero-bg: #121418; --hero-fg: #efe4c8; --hero-sub: #b9ab86; --accent: #d6b25e; --on-accent: #16181d; --tpl-r: 6px; --cell: rgba(214,178,94,.1); --pg: #0f1114; --sf: #191c21; --sf2: #20242a; --tx: #efe4c8; --tx2: #a99c7c; --ln: rgba(214,178,94,.22); --card-sh: none; --card-bd: rgba(214,178,94,.25); --disp-w: 300; --disp-ls: .02em; }
@@ -23,7 +23,7 @@
 .tpl-blank { --hero-bg: #fff; --hero-fg: var(--ink); --hero-sub: var(--muted); --accent: var(--spark); --tpl-r: 14px; --cell: var(--paper); --pg: #fff; --sf: #fff; --card-sh: none; --card-bd: var(--line); --disp-w: 700; --disp-ls: -0.02em; }
 
 /* ---------- mini preview phone ---------- */
-.pv { position: relative; width: 100%; max-width: 300px; margin-inline: auto; border-radius: 34px; padding: 10px; background: var(--ink-deep); box-shadow: var(--sh-3); }
+.pv { position: relative; width: 100%; max-width: 300px; margin-inline: auto; border-radius: var(--r-device); padding: 10px; background: var(--ink-deep); box-shadow: var(--sh-3); }
 .pv__notch { position: absolute; top: 14px; left: 50%; width: 70px; height: 6px; border-radius: var(--r-btn); background: rgb(var(--white-rgb) / .18); translate: -50% 0; z-index: 2; }
 .pv__hero { display: grid; justify-items: start; gap: 8px; padding: 30px 16px 16px; border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--hero-bg); color: var(--hero-fg); transition: background .4s, color .4s; }
 .tpl-blank .pv__hero { box-shadow: inset 0 -1px 0 var(--line); }

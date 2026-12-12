@@ -1,7 +1,7 @@
 /* GiveMitz app UI kit. Styles live in src/styles/system.css (.ui-*). */
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
-import { AlertTriangle, Check, CircleAlert, Info, WifiOff, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, WifiOff, X } from 'lucide-react'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -21,6 +21,25 @@ export function Btn({ variant = 'primary', size = 'md', block, busy, href, class
 
 export function IconBtn({ label, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return <button type="button" className="ui-icon-btn" aria-label={label} title={label} {...rest}>{children}</button>
+}
+
+/** The one back / up link of every app screen: sits at the end of the AppBar, same look everywhere. */
+export function BackLink({ href, children = 'חזרה' }: { href: string; children?: ReactNode }) {
+  return <Btn size="sm" variant="ghost" href={href} className="ui-back"><ArrowRight aria-hidden="true" />{children}</Btn>
+}
+
+/** Screen title block (eyebrow, h1, one line under it, actions): the dashboard title as one component. */
+export function PageHead({ title, eyebrow, sub, icon, actions, className }: { title: ReactNode; eyebrow?: ReactNode; sub?: ReactNode; icon?: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <header className={cx('ui-page-head', className)}>
+      <div className="ui-page-head__t">
+        {eyebrow && <span className="ui-page-head__eyebrow">{eyebrow}</span>}
+        <h1>{icon}{title}</h1>
+        {sub && <p className="ui-page-head__sub">{sub}</p>}
+      </div>
+      {actions && <div className="ui-page-head__acts">{actions}</div>}
+    </header>
+  )
 }
 
 /* ---------- field ---------- */

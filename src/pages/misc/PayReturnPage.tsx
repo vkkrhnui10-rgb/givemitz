@@ -7,7 +7,7 @@ import { CircleAlert, Clock, Compass, KeyRound, Loader2, PartyPopper } from 'luc
 import { api, ForbiddenError, type OrderStatus } from '../../api'
 import { clearPendingOrder, readPendingOrder } from '../../api/live/billing'
 import { AppBar } from '../../components/app/common'
-import { Btn, Confetti, StateScreen } from '../../components/ui/kit'
+import { Btn, Confetti, StateScreen, BackLink } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import { planById } from '../../config/plans'
 import { link } from '../../lib/router'
@@ -90,5 +90,5 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
       screen = <StateScreen icon={<CircleAlert />} color="coral" title={o.state === 'REFUNDED' ? 'התשלום הוחזר' : 'ההזמנה בוטלה'} actions={<><Btn variant="dark" href={toCampaign}>חזרה לקמפיין</Btn>{talk}</>}>{o.state === 'REFUNDED' ? 'הכסף הוחזר לאמצעי התשלום. החבילה לא הופעלה.' : 'ההזמנה הזאת לא חויבה. אפשר להתחיל תשלום חדש מהקמפיין.'}</StateScreen>
     }
   }
-  return <div className="mx"><AppBar /> {screen}</div>
+  return <div className="mx"><AppBar><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar> {screen}</div>
 }

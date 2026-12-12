@@ -4,11 +4,11 @@
  * The code stays in this browser (hash part of the link); only its one-way hash goes to the server.
  */
 import { useEffect, useState } from 'react'
-import { ArrowRight, CheckCircle2, EyeOff, KeyRound, Landmark, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, EyeOff, KeyRound, Landmark, ShieldCheck } from 'lucide-react'
 import { api } from '../../api'
 import { KIND_LABEL, MODE_LABEL, cityApi, cityLink, fairnessLine, normalizeInviteCode, plainOk, validInviteCode, type JoinPreview } from '../../api/city'
 import { AppBar } from '../../components/app/common'
-import { Banner, Btn, DemoBadge, Field, Skel, StateScreen, useToast } from '../../components/ui/kit'
+import { Banner, Btn, DemoBadge, Field, Skel, StateScreen, useToast, BackLink } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { CONSENT, cityErrorText, day } from './text'
@@ -52,8 +52,8 @@ export function CityJoinPage({ code: initial }: { code?: string }) {
 
   return (
     <div className="cty">
-      <AppBar><Btn size="sm" variant="ghost" href="#/campaigns"><ArrowRight aria-hidden="true" /> הקמפיינים שלי</Btn></AppBar>
-      <main className="container cty__main cty__main--narrow" id="main">
+      <AppBar><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
+      <main className="ui-page ui-page--narrow cty__main" id="main">
         <h1><Landmark aria-hidden="true" /> הצטרפות למבצע עירוני {city.mode === 'demo' && <DemoBadge />}</h1>
         {done ? (
           <section className="ui-card ui-stack cty__done" aria-live="polite">

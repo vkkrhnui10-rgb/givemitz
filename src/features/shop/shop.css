@@ -78,7 +78,7 @@
 .shop__confirm-txt { display: grid; gap: 10px; min-width: 0; }
 .shop__step-h { margin: 0; font-size: 21px; font-weight: var(--fw-head); color: var(--ink); line-height: 1.3; overflow-wrap: anywhere; }
 .shop__step-h:focus { outline: none; }
-.shop__step-h:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.shop__step-h:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: var(--r-2xs); }
 .shop__sum { margin: 0; display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--r); background: var(--paper); border: 1.5px solid var(--line); }
 .shop__sum div { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; }
 .shop__sum dt { color: var(--text-2); }
@@ -95,7 +95,7 @@
 .shop__done-t { margin: 0; max-width: 42ch; color: var(--text); line-height: 1.55; }
 .shop__done-w { margin: 0; font-size: 14px; color: var(--text-2); }
 .shop__cele { position: relative; width: min(220px, 70vw); }
-.shop__cele i { position: absolute; top: 50%; left: 50%; width: 8px; height: 14px; margin: -7px 0 0 -4px; border-radius: 3px; background: var(--sun); opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); animation: shop-burst .9s var(--ease-out) var(--d) both; }
+.shop__cele i { position: absolute; top: 50%; left: 50%; width: 8px; height: 14px; margin: -7px 0 0 -4px; border-radius: var(--r-3xs); background: var(--sun); opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); animation: shop-burst .9s var(--ease-out) var(--d) both; }
 .shop__cele i:nth-child(3n) { background: var(--coral); }
 .shop__cele i:nth-child(3n + 1) { background: var(--spark); }
 .shop__cele .shop__pic { animation: shop-pop .5s var(--ease-out) both; }

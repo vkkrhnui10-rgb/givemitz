@@ -9,7 +9,7 @@ import { ArrowLeft, BookMarked, Check, Library, LayoutDashboard, MessageSquareTe
 import { api } from '../../api'
 import { generatorApi, NO_CAPS, type GeneratorCaps, type TemplateMeta } from '../../api/generator'
 import { AppBar } from '../../components/app/common'
-import { Badge, Banner, Btn, Empty, Skel, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Empty, Skel, useToast, BackLink } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import type { Blueprint, GenResult, Question } from '../../features/generator/types'
@@ -105,8 +105,8 @@ export function GeneratorPage() {
 
   return (
     <div className="gn">
-      <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
-      <main className="gn__main container">
+      <AppBar><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
+      <main className="ui-page gn__main">
         <header className="ui-page-head gn__head">
           <div className="ui-page-head__t">
           <span className="ui-page-head__eyebrow"><Sparkles size={14} aria-hidden="true" /> מחולל קמפיינים</span>

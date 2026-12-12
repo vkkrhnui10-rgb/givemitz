@@ -43,7 +43,7 @@ export function ClaudeConnectPage({ authorizationId }: { authorizationId?: strin
   return (
     <>
       <AppBar home="#/campaigns" />
-      <main className="container mcp-cn">
+      <main className="ui-page ui-page--narrow mcp-cn">
         {authorizationId ? (!d ? <div aria-busy="true"><Skel h={28} w="60%" /><Skel h={160} /></div> : (
           <section className="mcp-cn__card" aria-labelledby="mcp-cn-h">
             <header className="ui-page-head"><div className="ui-page-head__t"><span className="ui-page-head__eyebrow">חיבור Claude</span><h1 id="mcp-cn-h"><ShieldCheck aria-hidden="true" /> לחבר את {d.clientName || 'Claude'} לחשבון שלכם?</h1></div></header>

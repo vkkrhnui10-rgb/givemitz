@@ -55,7 +55,7 @@ export function ClaimPage({ slug }: { slug: string }) {
   }, [camp])
 
   if (c.error || (c.data === null && !c.loading)) return <StateScreen icon={<GraduationCap />} color="coral" title="לא מצאנו את הקמפיין" actions={<Btn variant="ghost" href="#/">לדף הבית</Btn>}>בדקו את הקישור או בקשו מהמורה קישור חדש.</StateScreen>
-  if (!camp) return <div className="sch"><AppBar /><main className="container sch__main"><Skel h={40} /><Skel h={120} /></main></div>
+  if (!camp) return <div className="sch"><AppBar /><main className="ui-page ui-page--narrow sch__main"><Skel h={40} /><Skel h={120} /></main></div>
   if (done) return <StateScreen icon={<LogIn />} color="spark" title={`ברוכים הבאים, ${done}!`} actions={<Btn size="lg" href={link.campaign(camp.slug)}>לקמפיין</Btn>}>המכשיר הזה מחובר עכשיו לפרופיל שלכם. מכאן מדווחים על שיעורים ומטלות.</StateScreen>
 
   const find = async (e: React.FormEvent) => {
@@ -76,7 +76,7 @@ export function ClaimPage({ slug }: { slug: string }) {
   return (
     <div className="sch">
       <AppBar />
-      <main className="container sch__main sch-claim" aria-busy={busy}>
+      <main className="ui-page ui-page--narrow sch__main sch-claim" aria-busy={busy}>
         <header className="ui-page-head"><div className="ui-page-head__t">
           <h1><GraduationCap aria-hidden="true" /> כניסה לתלמידים</h1>
           <p className="ui-page-head__sub">{camp.name}</p>
