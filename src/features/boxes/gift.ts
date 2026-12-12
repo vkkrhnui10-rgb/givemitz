@@ -22,7 +22,7 @@ import { glow, rays, twinkle, type Img } from './fx'
 import { GIFT, type GiftName } from './giftManifest'
 import { HeroStage, T, R, Sc, mul, ap, hash, shadow, type M } from './hero'
 import { TIERS, type Tier } from './stage'
-import { PAL } from './palette'
+import { PAL, loadCanvasFont } from './palette'
 import { giftLook, type GiftLook } from './variants'
 import { prepareGiftTint, tintedGift } from './tint'
 // the render script (scripts/boxes-render.mjs) bundles this module; it needs these too
@@ -136,7 +136,7 @@ export class GiftStage extends HeroStage {
     this.G = GIFT[this.gl.base]
     const b = this.G.layers.body
     this.cx = b[0] + b[2] / 2
-    this.ready = giftReady(this.gl.base, 640).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
+    this.ready = Promise.all([loadCanvasFont(), giftReady(this.gl.base, 640)]).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
   }
   /** the gift's lights: the heart's turquoise and gold */
   private get turq(): RGB { return this.T1 }

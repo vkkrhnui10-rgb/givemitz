@@ -41,5 +41,21 @@ export const PAL = {
 export const ROOM: [string, string] = ['#353251', '#14161f']
 /** The card radius of GiveMitz (--r, in CSS px) and its text face (--font-sans). */
 export const CARD_RADIUS = 16
+/** The fallback when there is no document (tests, the render script); the same stack as --font-sans. */
 export const FONT = "Polin, 'Heebo Variable', Heebo, system-ui, sans-serif"
+let fontMemo: string | null = null
+/** The canvas text face: read from the design token --font-sans (Polin first), so the canvas follows the app's font. */
+export function canvasFont(): string {
+  if (fontMemo) return fontMemo
+  const v = typeof document !== 'undefined' && typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() : ''
+  fontMemo = v || FONT
+  return fontMemo
+}
+/** Load the token's face (regular and bold) before the canvas draws text, so the reward card is never drawn in a fallback face. */
+export function loadCanvasFont(): Promise<void> {
+  const f = typeof document !== 'undefined' ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined
+  if (!f?.load) return Promise.resolve()
+  const fam = canvasFont()
+  return Promise.all([f.load(`500 20px ${fam}`, 'אב'), f.load(`700 20px ${fam}`, 'אב')]).then(() => undefined, () => undefined)
+}
 export const CONFETTI = ['#4fd8bf', '#16b89d', '#ffffff', '#ffc933', '#a878ff', '#e2f6f1']

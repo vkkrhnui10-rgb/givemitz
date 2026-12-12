@@ -18,7 +18,7 @@ import { Backdrop } from './backdrop'
 import { HERO } from './heroManifest'
 import { BOX_MOTION, TIERS, cardText, emblem, itemWeight, type Slot, type StageState, type Tier } from './stage'
 import type { BoxStage } from './renderer'
-import { CARD_RADIUS, FONT, PAL } from './palette'
+import { CARD_RADIUS, PAL, canvasFont } from './palette'
 import type { BoxDesign } from '../../api/boxes'
 import { heroVariant, mapColor, LAC_CENTER, type HeroVariant } from './variants'
 import { prepareTint, tintedLayers } from './tint'
@@ -677,6 +677,7 @@ export class HeroStage implements BoxStage {
       if (c.r.kind === 'points') { const q = c.full ? 1 : cl((e - 0.35) / (BOX_MOTION.countUp / 1000)); big = `+${Math.round(c.r.amount * (1 - Math.pow(1 - q, 3)))}` }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = c.r.kind === 'points' ? 'ltr' : 'rtl'
       let fs = W * (big.length > 9 ? 0.12 : c.r.kind === 'points' ? 0.2 : 0.15)
+      const FONT = canvasFont()
       ctx.font = `700 ${fs}px ${FONT}`
       while ((ctx.measureText?.(big)?.width ?? 0) > W * 0.84 && fs > W * 0.08) { fs *= 0.9; ctx.font = `700 ${fs}px ${FONT}` }
       ctx.fillStyle = css(c.r.kind === 'points' ? PAL.sparkInk : PAL.inkDeep); ctx.fillText(big, 0, H * 0.18)
