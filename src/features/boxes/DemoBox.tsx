@@ -6,24 +6,27 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { BOX_DESIGNS, type BoxDesign, type BoxesApi, type MyBox } from '../../api/boxes'
+import { BOX_RENDERER } from './renderer'
+import { GIFT_DESIGNS } from './variants'
 import { demoBoxes, demoSampleOpen, DEMO_SAMPLE_BOX } from '../../api/demoBoxes'
 import { IconBtn } from '../../components/ui/kit'
 import { BoxOpener } from './BoxOpener'
 import { campaignLook } from './stage'
-import { HERO_LABEL } from './variants'
+import { boxTypeLabel } from './labels'
 import './boxes.css'
 
 export default function DemoBoxOpener({ onClose }: { onClose: () => void }) {
   const look = useMemo(() => campaignLook({ color: 'spark', name: 'GiveMitz' }), [])
   const api = useMemo<BoxesApi>(() => ({ ...demoBoxes, open: async () => demoSampleOpen() }), [])
-  const [design, setDesign] = useState<BoxDesign>('gift')
-  const i = BOX_DESIGNS.indexOf(design), n = BOX_DESIGNS.length
-  const go = (d: number) => setDesign(BOX_DESIGNS[(i + d + n) % n])
+  const list = BOX_RENDERER === 'gift' ? GIFT_DESIGNS : BOX_DESIGNS
+  const [design, setDesign] = useState<BoxDesign>(list[0])
+  const i = list.indexOf(design), n = list.length
+  const go = (d: number) => setDesign(list[(i + d + n) % n])
   const box: MyBox = { grantId: 'demo-sample', design, title: DEMO_SAMPLE_BOX.title, teaser: DEMO_SAMPLE_BOX.teaser, state: 'sealed', grantedAt: new Date().toISOString(), openedAt: null, content: null, prizeState: null }
   const chooser = (
     <>
       <IconBtn onClick={() => go(-1)} label="סוג התיבה הקודם"><ChevronRight aria-hidden="true" /></IconBtn>
-      <span className="bx-op__choose-name" aria-live="polite">{HERO_LABEL[design]} <small>{i + 1}/{n}</small></span>
+      <span className="bx-op__choose-name" aria-live="polite">{boxTypeLabel(design)} <small>{i + 1}/{n}</small></span>
       <IconBtn onClick={() => go(1)} label="סוג התיבה הבא"><ChevronLeft aria-hidden="true" /></IconBtn>
     </>
   )

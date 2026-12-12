@@ -327,12 +327,51 @@ def s_sig_pop():
     b = place(b, cluster(['D6', 'F#6', 'A6', 'B6'], 0.35, 5, 0.08, seed=133, start=0.1, dur=0.5, decay=0.12), 0.0)
     return verb(b, 0.16)
 
+# ---------- the gift box (ws-giftbox): its own tap, ribbon and pop (the charge, chimes and summary are shared) ----------
+def s_gift_bounce():
+    """A playful bounce: a soft rubbery boing (a sine that bends up then settles) on a round low thump, in the key."""
+    b = silence(0.6)
+    n = int(0.32 * SR); t = tt(n)
+    f = hz('D4') * (1 + 0.5 * np.exp(-t / 0.03)) * (1 + 0.04 * np.sin(2 * np.pi * 9 * t) * np.exp(-t / 0.12))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = (np.sin(ph) + 0.25 * np.sin(2 * ph)) * np.exp(-t / 0.09) * attack_env(n, 0.004) * tail(n, 0.06) * 0.55
+    b = place(b, pan(y, 0.0), 0.0)
+    b = place(b, thump(150, 90, 0.25, 0.5, decay=0.05, seed=140, fur=0.06), 0.0)
+    b = place(b, bell(hz('A5'), 0.3, 0.1, decay=0.08, att=0.004, bright=0.3), 0.012)
+    return verb(b, 0.14)
+
+def s_gift_ribbon():
+    """The ribbon lets go: a silky swish that rises, a soft satin flutter and a little magic run up the scale."""
+    b = silence(1.0)
+    b = place(b, air(0.42, 900, 4200, 0.4, kind='band', q=1.1, att=0.06, rel=0.22, curve=0.8, seed=150, width=0.8), 0.0)
+    b = place(b, air(0.25, 2400, 5200, 0.12, kind='band', q=2.0, att=0.02, rel=0.15, seed=151), 0.12)
+    for i, f in enumerate(['D5', 'E5', 'F#5', 'A5', 'B5', 'D6']):
+        b = place(b, bell(hz(f), 0.5, 0.16 + 0.02 * i, decay=0.16, att=0.006, bright=0.5, p=-0.4 + 0.16 * i), 0.05 + i * 0.045)
+    return verb(b, 0.22)
+
+def s_gift_pop():
+    """The lid pops: a round, satisfying pop (short body, bright tip), a whoosh of air, a bloom and a cheerful chime."""
+    b = silence(2.2)
+    b = place(b, thump(260, 120, 0.22, 0.9, decay=0.035, seed=160, fur=0.3), 0.0)
+    b = place(b, thump(95, 45, 0.7, 0.7, decay=0.16, seed=161, fur=0.25), 0.0)
+    n = int(0.05 * SR); t = tt(n)
+    tip = np.sin(2 * np.pi * np.cumsum(hz('A5') * (1.6 - 0.6 * t / 0.05)) / SR) * np.exp(-t / 0.012) * attack_env(n, 0.002) * 0.35
+    b = place(b, pan(tip, 0.0), 0.0)
+    b = place(b, air(0.6, 400, 3000, 0.45, att=0.01, rel=0.45, curve=0.6, seed=162), 0.0)
+    for i, f in enumerate(['D5', 'F#5', 'A5', 'D6']):
+        b = place(b, bell(hz(f), 1.6, 0.26 - 0.02 * i, decay=0.6, att=0.02, bright=0.55, fm=0.5, fm_ratio=2.0, fm_decay=0.2, p=(-0.3, 0.3, -0.15, 0.15)[i]), 0.04 + i * 0.012)
+    for i, f in enumerate(['A5', 'D6', 'F#6']):
+        b = place(b, bell(hz(f), 1.0, 0.3, decay=0.35, att=0.006, bright=0.6, p=(-0.2, 0.0, 0.2)[i]), 0.36 + i * 0.08)
+    b = place(b, cluster(['D6', 'E6', 'F#6', 'A6', 'B6'], 0.5, 7, 0.06, seed=163, start=0.1), 0.0)
+    return verb(b, 0.24)
+
 # name -> (builder, loudness relative to the loudest, in dB of momentary K-weighted loudness)
 SOUNDS = {
     'idle': (s_idle, -16), 'tap': (s_tap, -7), 'charge': (s_charge, -6), 'release': (s_release, -7), 'burst': (s_burst, 0),
     'rise': (s_rise, -6), 'reveal1': (lambda: s_reveal(1), -4), 'reveal2': (lambda: s_reveal(2), -2.5), 'reveal3': (lambda: s_reveal(3), -1),
     'sparkle': (s_sparkle, -9), 'summary': (s_summary, -1), 'tick': (s_tick, -14),
     'sig-coins': (s_sig_coins, -8), 'sig-bells': (s_sig_bells, -7), 'sig-ice': (s_sig_ice, -9), 'sig-pop': (s_sig_pop, -8),
+    'gift-bounce': (s_gift_bounce, -8), 'gift-ribbon': (s_gift_ribbon, -8), 'gift-pop': (s_gift_pop, 0),
 }
 
 # ---------- mastering ----------
@@ -463,7 +502,7 @@ def main():
         print('reel', a.reel, 'order:', ', '.join(SOUNDS))
     # hard limits
     bad = [k for k, m in report.items() if not k.startswith('_') and (m['peak_dbfs'] > -1 or m['webm_kb'] > 30 or m['mp3_kb'] > 30)]
-    if bad or report['_total_kb'] > 300:  # 12 opening sounds + 4 type signatures (ws-boxtypes), both formats
+    if bad or report['_total_kb'] > 360:  # 12 opening sounds + 4 type signatures (ws-boxtypes) + 3 gift sounds (ws-giftbox), both formats
         print('LIMITS FAILED', bad, report['_total_kb']); sys.exit(1)
     print('SFX_OK', report['_total_kb'], 'KB')
 

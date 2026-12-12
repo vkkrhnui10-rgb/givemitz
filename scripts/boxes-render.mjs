@@ -105,9 +105,9 @@ function pageLayer(g, W, H, ph, design, items, idx, tierName, alpha = 1) {
   if (ph === 'ready' || ph === 'charging') text(g, ph === 'charging' ? 'עוד נקישה… ועוד אחת…' : 'קופסת הפתעה מחכה לך', W / 2, 112, 15, 500, '#fff', 'center', 0.8)
   if (ph === 'ready' || ph === 'charging') {
     const bw = 230, bx = (W - bw) / 2, by = H - 104
-    const gr = g.createLinearGradient(0, by, 0, by + 54); gr.addColorStop(0, '#ffe08a'); gr.addColorStop(1, '#ffb627')
-    g.shadowColor = 'rgba(255,182,39,0.45)'; g.shadowBlur = 24; pill(g, bx, by, bw, 54, gr); g.shadowBlur = 0
-    text(g, ph === 'charging' ? 'נפתחת…' : 'לפתוח את הקופסה', W / 2, by + 28, 18, 800, '#2a1600')
+    const gr = g.createLinearGradient(0, by, 0, by + 54); gr.addColorStop(0, '#4fd8bf'); gr.addColorStop(1, '#16b89d')
+    g.shadowColor = 'rgba(22,184,157,0.45)'; g.shadowBlur = 24; pill(g, bx, by, bw, 54, gr); g.shadowBlur = 0
+    text(g, ph === 'charging' ? 'נפתחת…' : 'לפתוח את הקופסה', W / 2, by + 28, 18, 800, '#06302a')
     text(g, ph === 'charging' ? 'כל הקשה מקרבת את הפתיחה' : 'אפשר להקיש על הקופסה, או להחזיק עליה', W / 2, by + 74, 13, 500, '#fff', 'center', 0.65)
   }
   if (ph === 'reveal' && items[idx]) {
@@ -198,7 +198,7 @@ function ffmpeg(argv) {
 async function writeFrame(p, buf) { if (!p.stdin.write(buf)) await new Promise((r) => p.stdin.once('drain', r)) }
 
 let bufs = null
-const BUFS = () => (bufs ??= decodeSfx(join(ROOT, 'src/assets/boxes/sfx'), ['idle', 'tap', 'charge', 'release', 'burst', 'rise', 'reveal1', 'reveal2', 'reveal3', 'sparkle', 'summary', 'tick', 'sig-coins', 'sig-bells', 'sig-ice', 'sig-pop']))
+const BUFS = () => (bufs ??= decodeSfx(join(ROOT, 'src/assets/boxes/sfx'), ['idle', 'tap', 'charge', 'release', 'burst', 'rise', 'reveal1', 'reveal2', 'reveal3', 'sparkle', 'summary', 'tick', 'sig-coins', 'sig-bells', 'sig-ice', 'sig-pop', 'gift-bounce', 'gift-ribbon', 'gift-pop']))
 async function load(src) {
   const M = { ...(await bundle(src ?? join(ROOT, 'src/features/boxes/stage.ts'))) }
   let S = null
@@ -460,5 +460,165 @@ if (cmd === 'hero') {
     await ffmpeg(['-i', loopRaw, '-c:v', 'copy', '-movflags', '+faststart', join(dir, loopName)]).done
     rmSync(tmp, { recursive: true, force: true })
     console.log('wrote', join(dir, name), `(${r.end.toFixed(1)} s, tier ${r.tier})`, 'and', loopName)
+  }
+}
+
+// ---------- the gift box (ws-giftbox): the owner's gift images, layered (src/features/boxes/gift.ts) ----------
+// node scripts/boxes-render.mjs gift --sheet --out DIR                 (every type: idle moments + the opening's moments)
+// node scripts/boxes-render.mjs gift --video --design gift --out DIR   (idle loop 5 s + opening 3 s, phone 720x1280 and desktop 1280x720,
+//                                                                       with sound; --alpha also writes transparent WebM)
+// The opening video is the owner's timeline: tap at 0, more knocks at 0.23 / 0.46, unwrap at 0.70, the lid pops at 1.10; it ends
+// at 3.0 s on the open box and its light (no reward is baked in). It starts on the idle loop's first frame (the neutral pose).
+const GIFT_EVENTS = [[0, 'tap1'], [0.23, 'tap2'], [0.46, 'tap3'], [0.7, 'windup'], [1.1, 'burst']]
+async function giftModule() {
+  const { loadImage } = await import('@napi-rs/canvas')
+  const M = { ...(await bundle(join(ROOT, 'src/features/boxes/gift.ts'))) }
+  for (const name of Object.keys(M.GIFT)) for (const size of [640, 1024]) {
+    const l = {}
+    for (const k of ['body', 'lid', 'band', 'bow', 'heart']) l[k] = await loadImage(readFileSync(join(ROOT, `src/assets/boxes/gift/${name}/${k}-${size}.png`)))
+    M.setGiftLayers(name, size, l)
+  }
+  for (const d of DESIGNS) { const gl = M.giftLook(d, LOOK); for (const size of [640, 1024]) await M.prepareGiftTint(gl, size, M.giftLayers(gl.base, size)) }
+  return M
+}
+/** Runs one gift clip: idle only (seconds = period) or the opening; calls onFrame(canvas, i, sec). */
+async function runGift(M, S, o) {
+  const { W = 360, H = 640, dpr = 2, fps = 60, onFrame, audio, design = 'gift', opening = false, end, bg = true, slot } = o
+  seed = 777
+  globalThis.window.devicePixelRatio = dpr
+  const vt = M.giftVariant(design, LOOK)
+  const cv = stageCanvas(W, H, dpr)
+  const st = new M.GiftStage(cv, { full: true, design, look: LOOK })
+  st.setSlot(slot ?? { x: 0, y: H * 0.12, w: W, h: H * 0.76 })
+  const out = createCanvas(W * dpr, H * dpr), g = out.getContext('2d')
+  const total = end ?? (opening ? 3.0 : M.GIFT_PERIOD), n = Math.round(total * fps)
+  const ev = opening ? GIFT_EVENTS : []
+  let e = 0
+  for (let i = 0; i < n; i++) {
+    const sec = i / fps, now = 1000 + sec * 1000
+    if (audio) audio.time = sec
+    while (e < ev.length && ev[e][0] <= sec + 1e-9) {
+      const a = ev[e++][1]; st.tNow = now
+      if (a.startsWith('tap')) { const L = +a.slice(3); st.tap(L); S?.sfx.knock(L - 1); S?.sfx.riser(L) }
+      else if (a === 'windup') { st.windup(); S?.sfx.release() }
+      else if (a === 'burst') { st.burst(3); S?.sfx.burst(3, vt.sig) }
+    }
+    st.frame(now, i === 0 ? 0 : 60 / fps)
+    if (onFrame) {
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      if (bg) paintBg(g, W * dpr, H * dpr, vt.room); else g.clearRect(0, 0, W * dpr, H * dpr)
+      g.drawImage(cv, 0, 0)
+      await onFrame(out, i, sec, st)
+    }
+  }
+  return { end: total, frames: n }
+}
+if (cmd === 'gift') {
+  const M = await giftModule()
+  const op = await bundle(join(ROOT, 'scripts/lib/opener-entry.ts'))
+  const dir = resolve(opt('out', '/tmp/gift')); mkdirSync(dir, { recursive: true })
+  if (flag('sheet')) {
+    const at = opt('at', '0.0,0.9,1.65,2.05,2.3,3.4|0.1,0.45,0.8,0.95,1.2,1.6,2.2,2.9').split('|').map((r) => r.split(',').map(Number))
+    const W = +opt('w', 300), H = +opt('h', 400), k = 1
+    const cols = at[0].length + at[1].length, types = (opt('designs', DESIGNS.join(','))).split(',')
+    const sheet = createCanvas(cols * W * k, types.length * H * k), sg = sheet.getContext('2d')
+    for (const [r, d] of types.entries()) {
+      for (const [part, times] of at.entries()) {
+        const last = Math.max(...times)
+        await runGift(M, null, { design: d, W, H, dpr: 1, fps: 60, opening: part === 1, end: last + 0.02, onFrame: async (img, i, sec) => {
+          for (const [c, t] of times.entries()) if (Math.abs(sec - t) < 0.5 / 60) sg.drawImage(img, (c + (part ? at[0].length : 0)) * W * k, r * H * k, W * k, H * k)
+        } })
+      }
+    }
+    writeFileSync(join(dir, 'gift-sheet.png'), sheet.toBuffer('image/png')); console.log('wrote', join(dir, 'gift-sheet.png'))
+  }
+  if (flag('video')) {
+    const design = opt('design', 'gift'), fps = 60
+    for (const [tag, W, H, dpr, slot] of [['phone', 360, 640, 2, null], ['desktop', 640, 360, 2, { x: 170, y: 24, w: 300, h: 320 }]]) {
+      const tmp = mkdtempSync(join(tmpdir(), 'gm-gift-'))
+      const enc = (file, alpha) => ffmpeg(alpha
+        ? ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '28', '-row-mt', '1', '-deadline', 'good', '-auto-alt-ref', '0', file]
+        : ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', file])
+      // idle loop (5 s): frame `period` must equal frame 0
+      for (const alpha of flag('alpha') ? [false, true] : [false]) {
+        const raw = join(tmp, `idle${alpha ? '.webm' : '.mp4'}`), f = enc(raw, alpha)
+        let first = null, last = null
+        await runGift(M, null, { design, W, H, dpr, fps, bg: !alpha, slot, end: M.GIFT_PERIOD + 1 / fps, onFrame: async (img, i) => {
+          const buf = img.data()
+          if (i < M.GIFT_PERIOD * fps) await writeFrame(f.p, buf)
+          if (i === 0) first = Buffer.from(buf); if (i === M.GIFT_PERIOD * fps) last = Buffer.from(buf)
+        } })
+        f.p.stdin.end(); await f.done
+        let maxd = 0; for (let q = 0; q < first.length; q += 4) for (let c = 0; c < 3; c++) maxd = Math.max(maxd, Math.abs(first[q + c] - last[q + c]))
+        console.log(`  ${tag} idle loop check: frame 0 vs frame ${M.GIFT_PERIOD * fps}: max channel diff ${maxd}`)
+        const name = `gift-${design}-idle-${tag}${alpha ? '-alpha.webm' : '.mp4'}`
+        await ffmpeg(['-i', raw, '-c:v', 'copy', ...(alpha ? [] : ['-movflags', '+faststart']), join(dir, name)]).done
+        // the opening (3 s), with the app's sounds on the app's cue plan
+        const mix = new SfxMix(op, BUFS())
+        const rawO = join(tmp, `open${alpha ? '.webm' : '.mp4'}`), fo = enc(rawO, alpha)
+        const r = await runGift(M, alpha ? null : { sfx: mix.sfx }, { design, W, H, dpr, fps, bg: !alpha, slot, opening: true, audio: alpha ? null : mix, onFrame: async (img) => { await writeFrame(fo.p, img.data()) } })
+        fo.p.stdin.end(); await fo.done
+        const oname = `gift-${design}-open-${tag}${alpha ? '-alpha.webm' : '.mp4'}`
+        if (alpha) await ffmpeg(['-i', rawO, '-c:v', 'copy', join(dir, oname)]).done
+        else {
+          const wav = join(tmp, 'a.wav'); writeFileSync(wav, mix.renderWav(r.end + 0.6))
+          await ffmpeg(['-i', rawO, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', join(dir, oname)]).done
+          console.log(`  ${tag} audio peak`, mix.peak.toFixed(3))
+        }
+      }
+      rmSync(tmp, { recursive: true, force: true })
+    }
+    console.log('wrote gift videos for', design, 'to', dir)
+  }
+  // the owner's preview (ws-gift): one MP4 with sound, 720x1280: the idle loop (5 s), a tap, the opening on his timing and the
+  // reveal of three rewards, then the summary. The page layer (title, buttons, cards text) is the approximation pageLayer().
+  // node scripts/boxes-render.mjs gift --final --design gold --out DIR
+  if (flag('final')) {
+    const design = opt('design', 'gold'), fps = 60, W = 360, H = 640, dpr = 2
+    seed = 4242; globalThis.window.devicePixelRatio = dpr
+    const items = op.orderForReveal([{ kind: 'points', amount: 120 }, { kind: 'badge', name: 'מתמיד', icon: '🔥' }, { kind: 'prize', name: 'כדורגל חתום' }])
+    const tier = op.tierOf(items), vt = M.giftVariant(design, LOOK)
+    const T0 = M.GIFT_PERIOD, ev = [[1.3, 'hint'], [T0, 'tap1'], [T0 + 0.23, 'tap2'], [T0 + 0.46, 'tap3']]
+    if (tier >= 4) ev.push([T0 + 0.6, 'upgrade'])
+    ev.push([T0 + 0.7, 'windup'], [T0 + 1.1, 'burst'])
+    let t = T0 + 2.3
+    items.forEach((_, i) => { if (i === items.length - 1 && tier >= 4) t += 0.38; ev.push([t, 'reveal' + i]); t += 1.5 })
+    ev.push([t, 'summary']); const end = t + 2.2
+    ev.sort((a, b) => a[0] - b[0])
+    const mix = new SfxMix(op, BUFS()), S = { sfx: mix.sfx }
+    const cv = stageCanvas(W, H, dpr), st = new M.GiftStage(cv, { full: true, design, look: LOOK })
+    const out = createCanvas(W * dpr, H * dpr), g = out.getContext('2d')
+    const tmp = mkdtempSync(join(tmpdir(), 'gm-gift-final-')), raw = join(tmp, 'v.mp4')
+    const f = ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', raw])
+    let e = 0, ph = 'ready', idx = 0, countFrom = -1
+    const n = Math.round(end * fps), stills = (opt('stills', '') || '').split(',').filter(Boolean).map(Number)
+    for (let i = 0; i < n; i++) {
+      const sec = i / fps, now = 1000 + sec * 1000
+      mix.time = sec
+      while (e < ev.length && ev[e][0] <= sec + 1e-9) {
+        const a = ev[e++][1]; st.tNow = now
+        if (a === 'hint') st.hint = true
+        else if (a.startsWith('tap')) { const L = +a.slice(3); ph = 'charging'; st.tap(L); S.sfx.knock(L - 1); S.sfx.riser(L) }
+        else if (a === 'upgrade') { st.upgrade(tier); S.sfx.upgrade() }
+        else if (a === 'windup') { st.windup(); S.sfx.release() }
+        else if (a === 'burst') { st.burst(tier); S.sfx.burst(tier, vt.sig); ph = 'opening' }
+        else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); S.sfx.reveal(idx, op.itemWeight(items[idx]), items.length); countFrom = items[idx].kind === 'points' ? sec + 0.35 : -1 }
+        else if (a === 'summary') { ph = 'summary'; st.summary(items); S.sfx.fanfare(tier) }
+      }
+      if (countFrom >= 0 && sec >= countFrom && sec < countFrom + 0.65 && i % Math.round(fps / 16) === 0) S.sfx.tick()
+      st.setSlot(SLOT[ph])
+      st.frame(now, i === 0 ? 0 : 60 / fps)
+      g.setTransform(1, 0, 0, 1, 0, 0); paintBg(g, W * dpr, H * dpr, vt.room); g.drawImage(cv, 0, 0)
+      g.setTransform(dpr, 0, 0, dpr, 0, 0)
+      pageLayer(g, W, H, ph, design, items, idx, `${op.TIERS[tier].icon} ${op.TIERS[tier].name}`)
+      await writeFrame(f.p, out.data())
+      for (const q of stills) if (Math.abs(sec - q) < 0.5 / fps) writeFileSync(join(dir, `final-${q.toFixed(2)}.png`), out.toBuffer('image/png'))
+    }
+    f.p.stdin.end(); await f.done
+    const wav = join(tmp, 'a.wav'); writeFileSync(wav, mix.renderWav(end + 0.2))
+    const name = opt('name', `gift-open-final.mp4`)
+    await ffmpeg(['-i', raw, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', join(dir, name)]).done
+    rmSync(tmp, { recursive: true, force: true })
+    console.log('wrote', join(dir, name), `${end.toFixed(2)} s, tier ${tier}, audio peak ${mix.peak.toFixed(3)}`)
   }
 }
