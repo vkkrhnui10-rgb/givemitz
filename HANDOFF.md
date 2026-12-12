@@ -1,15 +1,16 @@
-# GiveMitz: מסמך העברה (11.12.2026, אחרי שלב 2)
+# GiveMitz: מסמך העברה (12.12.2026, אחרי שלב 2 וסבב העיצוב)
 
 פלטפורמת קמפיינים קהילתיים למעשים טובים (סניפים, בתי ספר, עמותות, ערים). עברית RTL, משתתפים קטינים. הבעלים: הלל. סטטוס: **COMMERCIAL NO GO**.
 
 ## מצב המוצר
 - **שלב 2 בנוי ונבדק אוטומטית בענף**, ומחכה להפעלה: תיבות הפתעה עם פתיחה מונפשת, מחולל + ספרייה (19 תבניות) + שכפול, נתונים ואוטומציות מהשרת, ארגון והעברת בעלות, משימות מתקדמות, הוכחה בתמונה, אזור אישי ו-PWA, בתי ספר ולמידה מרחוק, חנות פרסים עם קטגוריות, רכישות וקונסולת ניהול, 10 דפי נחיתה, מבצע עירוני, MCP ל-Claude, מגבלות שימוש, CSP, פונטי מותג. פירוט לכל יכולת: [CAPABILITY_MAP.md](CAPABILITY_MAP.md).
-- **ענף:** `claude/integration` @ `4d5541d` (כל ענפי העובדים מוזגו; `claude/ws-studio` לא מוזג, בבעלות שרשור נפרד).
-- **הדגמה:** https://claude.ai/artifact/DCti8FAUiV2dhBLNbN3fxD (מ-`dist-public` @ 4d5541d, מצב demo בלבד).
-- **בסביבה הזאת אין דפדפן ואין HTTP ל-`*.supabase.co`:** אף יכולת לא נבדקה בטלפון או בדסקטופ אמיתי.
+- **ענף:** `claude/integration` @ `82c195a` (כל ענפי העובדים מוזגו, כולל `claude/ws-studio`).
+- **12.12:** תיבה מהתמונה של הבעלים (שכבות, אנימציה לפי המפרט שלו), 12 צלילים מקוריים מאסטרים (`scripts/boxes-sfx.py`, WebM Opus + MP3), חוזה עיצוב [`docs/DESIGN_CONTRACT.md`](docs/DESIGN_CONTRACT.md) עם בדיקה אוטומטית (`scripts/check-design-tokens.mjs`, 0 חריגות), כל המסכים כולל הסטודיו על טוקנים וקומפוננטות kit, Polin ראשון בכל משקל. ראיות: `backend/unified/evidence/design-consistency/`, `p2_herobox_owner_chest.md`, `p2_boxsound_sfx.md`, `p2_unity_ui_unification.md`, `p2_review_round2_2026-12-12.md` (0 קריטי/גבוה, 2 בינוני תוקנו).
+- **הדגמה:** https://claude.ai/artifact/DCti8FAUiV2dhBLNbN3fxD (מ-`dist` @ 84b03e1 עם Polin, מצב demo בלבד; כפתור "פתחו תיבת הפתעה לדוגמה" בדף הבית).
+- **דפדפן:** Chromium headless (`@sparticuz/chromium` + `puppeteer-core`, מחוץ לריפו) שימש לצילומים, axe ובדיקת גלישה 320–1440. **אין HTTP ל-`*.supabase.co`:** שום דבר לא נבדק מול staging בדפדפן, ושום דבר לא נבדק בטלפון אמיתי.
 
-## איך מריצים (ירוק @ 4d5541d)
-`npx tsc -b` · `npm test` (vitest **541**) · `npm run build` / `build:public` / `build:staging` · `cd backend/unified && node --test tests/*.test.mjs` (**685**) · `python3 backend/operations/r34_verify_release.py` (**40 candidates**, R3…R67, אין R64). DB: `tools/local_pg16_harness.sh` ואז `tools/w1b_r55/run_pg17_all.sh` → **43/44**, וה-FAIL היחיד הוא r35 (ה-preflight שלו דורש PG17, D11 ידוע).
+## איך מריצים (ירוק @ 82c195a)
+`npx tsc -b` · `npx vitest run --maxWorkers=3` (vitest **568**; בעומס כבד חלק מבדיקות ה-UI העצלות איטיות) · `npm run build` / `build:public` / `build:staging` · `cd backend/unified && node --test tests/*.test.mjs` (**688**) · `python3 backend/operations/r34_verify_release.py` (**40 candidates**, R3…R67, אין R64). DB: `tools/local_pg16_harness.sh` ואז `tools/w1b_r55/run_pg17_all.sh` → **44/45**, וה-FAIL היחיד הוא r35 (ה-preflight שלו דורש PG17, D11 ידוע).
 
 ## staging (`npzqmbtnmmdonupjpvlz`)
 מוחלים עד **R55** (75 מיגרציות, קטלוג זהה לענף). **R56–R67 לא הוחלו.** 0 משתמשים, 0 קמפיינים. Edge פרוס: campaign-api v27, snapshot-publisher v16, studio-editor v4, campaign-media v3, campaign-workspace v10, givemitz-mcp v3, grow-make-billing v5. לא פרוס: campaign-proof, campaign-seo, commerce-api, platform-admin. אין cron. אף טוקן `VITE_GM_ACCEPTED` לא פעיל.
@@ -22,7 +23,9 @@
 5. **בדיקה בטלפון ובדסקטופ** על `build:staging` ממחשב עם דפדפן.
 
 ## פתוחים טכניים
-- r35 לא רץ ברתמה המקומית (D11). flake אחד ב-vitest שלא שוחזר ב-3 ריצות (p2_fixes_round3.md).
+- r35 לא רץ ברתמה המקומית (D11). בדיקות UI שחיכו בזמן קבוע היו flaky בעומס; glue ו-boxes עברו להמתנה לתנאי.
+- `dist-public` המחויב נבנה בלי Polin (רישיון ניסיון). לא לבנות ולחייב אותו כשקבצי Polin בתיקייה.
+- 7 ממצאים נמוכים מסקירה 2 (p2_review_round2_2026-12-12.md) מתועדים ולא תוקנו.
 - חסר: פאנל `ops-platform-failures` בבקרה, נתונים במסך המדריך, הסרה יזומה של לוח עירוני שהסתיים, חיבור `textToDesign` לסטודיו (ws-studio), תזמון `gm_r66_mcp_cleanup`, העתקת קטגוריות פרסים בשכפול, התקדמות משותפת בדף הקבוצה.
 - רצף לתיבות מחושב בכל אישור (למשתתף, באינדקס). תג עירוני = GET אחד ל-CDN לכל צפייה.
 - `generator-core.gen.mjs` נבנה מ-`src/features/generator`: אחרי כל מיזוג שנוגע במחולל להריץ `npm run build:mcp-core` (בדיקת parity נכשלת אחרת).
@@ -79,5 +82,17 @@
 34. טיוטות MCP רק ל-Client ID ברשימה (ברירת מחדל: קריאה בלבד). אוטומציות מטיוטה נוצרות מושהות, ותיבות לא פעילות (כן). 60 קריאות ל-5 דק', 10 טיוטות ל-10 דק', 40 ביום (כן).
 35. **Polin:** רישיון ניסיון בלבד; לקנות רישיון web לפני עלייה לאוויר (בלי הקבצים: Heebo).
 36. **Bingo:** הוחזר כלוגו לפי החלטתך, אבל אין רישיון מתועד בריפו (בקובץ כתוב "Commercial License"). להשאיר רק אם יש רישיון.
+
+**סבב 12.12 (תיבות, עיצוב, סקירה 2)**
+37. סאונד התיבות כבוי כברירת מחדל ונזכר אחרי הפעלה (כן).
+38. אבן המנעול עפה בפתיחה (כן). העיצובים הישנים המצוירים בקוד נשארים בקוד, לא מוצגים (כן).
+39. כל סוגי התיבות משתמשים בתיבה שלך; גוונים שונים לכל סוג כשיגיעו תמונות (מחכה לך).
+40. מסכי העיר והמסך הגדול בצבעי GiveMitz במקום כחול כהה (כן; כחול יכול לחזור כערכת נושא עירונית).
+41. "Control" נקרא "לוח בקרה" (כן).
+42. ביטול סימון של מורה מחזיר נקודות, אבל הדיווח נשאר מאושר בספירות (מחכה לך).
+43. יחידות קטנות מהמינימום מוצגות בלוח העירוני הציבורי (מחכה לך: להסתיר?).
+44. העברת קמפיין שומרת הסכמה עירונית; מדד וחלון ניתנים לשינוי אחרי הסכמה (מחכה לך).
+45. תביעת שם בקוד כיתה מבוססת אמון, גם בכיתות צעירות (מחכה לך).
+46. הדגמה: כיתת דוגמה מוכנה במסך המורה (מחכה לך).
 
 שאלות פתוחות משלב 1: `docs/OWNER_STEPS_HE.md` §9.
