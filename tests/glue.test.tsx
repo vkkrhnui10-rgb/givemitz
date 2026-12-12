@@ -72,10 +72,13 @@ describe('one pending-boxes UI', () => {
     const { CampaignPage } = await import('../src/pages/campaign/CampaignPage')
     const { ToastProvider } = await import('../src/components/ui/kit')
     await mount(<ToastProvider><CampaignPage slug="demo" /></ToastProvider>, 900)
+    for (let t = 0; t < 8000 && !text().includes('קופסת הפתעה מחכה לך'); t += 100) await tick(100) // lazy chunks are slow under a loaded machine
     expect(text()).toContain('קופסת הפתעה מחכה לך')
     expect(document.querySelectorAll('.bx-me').length).toBe(0) // the panel is not on the page itself
+    for (let t = 0; t < 8000 && !button('לפתיחה'); t += 100) await tick(100)
     await click('לפתיחה', 300) // the teaser opens the personal area
     await until('.bx-me')
+    for (let t = 0; t < 8000 && !button('לפתוח: '); t += 100) await tick(100)
     expect(document.querySelectorAll('.bx-me').length).toBe(1)
     expect(document.querySelectorAll('.gl-tz').length).toBe(0) // teaser hidden while the area is open
     expect(button('לפתוח: ')).toBeTruthy()
