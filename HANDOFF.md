@@ -6,7 +6,7 @@
 - **שלב 2 בנוי ונבדק אוטומטית בענף**, ומחכה להפעלה: תיבות הפתעה עם פתיחה מונפשת, מחולל + ספרייה (19 תבניות) + שכפול, נתונים ואוטומציות מהשרת, ארגון והעברת בעלות, משימות מתקדמות, הוכחה בתמונה, אזור אישי ו-PWA, בתי ספר ולמידה מרחוק, חנות פרסים עם קטגוריות, רכישות וקונסולת ניהול, 10 דפי נחיתה, מבצע עירוני, MCP ל-Claude, מגבלות שימוש, CSP, פונטי מותג. פירוט לכל יכולת: [CAPABILITY_MAP.md](CAPABILITY_MAP.md).
 - **ענף:** `claude/integration` @ `82c195a` (כל ענפי העובדים מוזגו, כולל `claude/ws-studio`).
 - **12.12:** תיבה מהתמונה של הבעלים (שכבות, אנימציה לפי המפרט שלו), 12 צלילים מקוריים מאסטרים (`scripts/boxes-sfx.py`, WebM Opus + MP3), חוזה עיצוב [`docs/DESIGN_CONTRACT.md`](docs/DESIGN_CONTRACT.md) עם בדיקה אוטומטית (`scripts/check-design-tokens.mjs`, 0 חריגות), כל המסכים כולל הסטודיו על טוקנים וקומפוננטות kit, Polin ראשון בכל משקל. ראיות: `backend/unified/evidence/design-consistency/`, `p2_herobox_owner_chest.md`, `p2_boxsound_sfx.md`, `p2_unity_ui_unification.md`, `p2_review_round2_2026-12-12.md` (0 קריטי/גבוה, 2 בינוני תוקנו).
-- **הדגמה:** https://claude.ai/artifact/DCti8FAUiV2dhBLNbN3fxD (מ-`dist` @ 84b03e1 עם Polin, מצב demo בלבד; כפתור "פתחו תיבת הפתעה לדוגמה" בדף הבית).
+- **הדגמה:** https://claude.ai/artifact/DCti8FAUiV2dhBLNbN3fxD (מ-`dist` @ 1196640 עם Polin, מצב demo בלבד; כפתור "פתחו תיבת הפתעה לדוגמה" בדף הבית).
 - **דפדפן:** Chromium headless (`@sparticuz/chromium` + `puppeteer-core`, מחוץ לריפו) שימש לצילומים, axe ובדיקת גלישה 320–1440. **אין HTTP ל-`*.supabase.co`:** שום דבר לא נבדק מול staging בדפדפן, ושום דבר לא נבדק בטלפון אמיתי.
 
 ## איך מריצים (ירוק @ 82c195a)
