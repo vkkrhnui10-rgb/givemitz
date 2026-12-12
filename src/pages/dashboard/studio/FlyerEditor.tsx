@@ -25,7 +25,7 @@ import { textColor } from 'gm/studio/brand-model.mjs'
 import { api } from '../../../api'
 import type { ColorRef, FlyerDoc, FlyerDraft, ProDoc, ProLayer, ProShadow, ProShape, ProText, StudioBrand, StudioDoc, StudioDocMeta, StudioFont, StudioFormat, StudioTheme } from '../../../domain/studio'
 import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, TYPE_LABEL } from '../../../domain/studio'
-import { Banner, Btn, IconBtn, Modal, Skel, cx, useToast } from '../../../components/ui/kit'
+import { Banner, Btn, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, cx, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { LOOKS, applyLook } from './render'
 import { LAYOUTS, LAYOUT_LABEL, applyLayout, layoutOf, lookOrder, readLayout, suggestTemplates, writeLayout, type Template } from './layouts'
@@ -686,9 +686,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       {tool === 'text' && (
         <div className="cv-p">
           <div className="cv-addtext">
-            <button type="button" className="is-h1" onClick={() => addText('h1')}>הוספת כותרת</button>
-            <button type="button" className="is-h2" onClick={() => addText('h2')}>הוספת כותרת משנה</button>
-            <button type="button" className="is-body" onClick={() => addText('body')}>הוספת טקסט רגיל</button>
+            <button type="button" className="ui-tile is-h1" onClick={() => addText('h1')}>הוספת כותרת</button>
+            <button type="button" className="ui-tile is-h2" onClick={() => addText('h2')}>הוספת כותרת משנה</button>
+            <button type="button" className="ui-tile is-body" onClick={() => addText('body')}>הוספת טקסט רגיל</button>
           </div>
           <h3 className="cv-h">עיצובי טקסט מוכנים</h3>
           <div className="cv-combos" style={{ ['--c-bg' as string]: pal.bg, ['--c-ac' as string]: pal.accent, ['--c-fg' as string]: show('@fg'), ['--c-on' as string]: show('@onAccent') }}>
@@ -710,11 +710,11 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         <div className="cv-p">
           <h3 className="cv-h">צורות</h3>
           <div className="cv-shapes">
-            <button type="button" aria-label="מלבן" onClick={() => addShape('rect')}><i className="is-rect" /></button>
-            <button type="button" aria-label="מלבן מעוגל" onClick={() => addShape('round')}><i className="is-round" /></button>
-            <button type="button" aria-label="עיגול" onClick={() => addShape('ellipse')}><i className="is-ellipse" /></button>
-            <button type="button" aria-label="גלולה" onClick={() => addShape('pill')}><i className="is-pill" /></button>
-            <button type="button" aria-label="קו" onClick={() => addShape('line')}><i className="is-line" /></button>
+            <button type="button" className="ui-tile" aria-label="מלבן" onClick={() => addShape('rect')}><i className="is-rect" /></button>
+            <button type="button" className="ui-tile" aria-label="מלבן מעוגל" onClick={() => addShape('round')}><i className="is-round" /></button>
+            <button type="button" className="ui-tile" aria-label="עיגול" onClick={() => addShape('ellipse')}><i className="is-ellipse" /></button>
+            <button type="button" className="ui-tile" aria-label="גלולה" onClick={() => addShape('pill')}><i className="is-pill" /></button>
+            <button type="button" className="ui-tile" aria-label="קו" onClick={() => addShape('line')}><i className="is-line" /></button>
           </div>
           <h3 className="cv-h">קוד QR להצטרפות</h3>
           <div className="cv-qr">
@@ -729,9 +729,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           <p className="cv-hint">מי שסורק את הקוד מהפלייר מגיע ישר לדף ההצטרפות{qrGroup ? ' ומצטרף לקבוצה' : ''}.</p>
           <h3 className="cv-h">מסגרות</h3>
           <div className="cv-shapes">
-            <button type="button" aria-label="מסגרת" onClick={() => addShape('frame')}><i className="is-rect is-out" /></button>
-            <button type="button" aria-label="מסגרת מעוגלת" onClick={() => addShape('frameRound')}><i className="is-round is-out" /></button>
-            <button type="button" aria-label="טבעת" onClick={() => addShape('ring')}><i className="is-ellipse is-out" /></button>
+            <button type="button" className="ui-tile" aria-label="מסגרת" onClick={() => addShape('frame')}><i className="is-rect is-out" /></button>
+            <button type="button" className="ui-tile" aria-label="מסגרת מעוגלת" onClick={() => addShape('frameRound')}><i className="is-round is-out" /></button>
+            <button type="button" className="ui-tile" aria-label="טבעת" onClick={() => addShape('ring')}><i className="is-ellipse is-out" /></button>
           </div>
           {STICKERS.map(([t, list]) => (
             <div key={t} className="cv-stickset">
@@ -788,7 +788,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         <div className="cv-p">
           <div className="cv-formats">
             {FORMATS.map((f) => (
-              <button key={f} type="button" aria-pressed={doc.base.format === f} onClick={() => setFormat(f as StudioFormat)}>
+              <button key={f} type="button" className="ui-tile" aria-pressed={doc.base.format === f} onClick={() => setFormat(f as StudioFormat)}>
                 <span className={cx('cv-formats__box', `is-${f}`)} aria-hidden="true" /><b>{FORMAT_LABEL[f].t}</b><small className="num" dir="ltr">{FORMAT_LABEL[f].d}</small>
               </button>
             ))}
@@ -847,7 +847,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           <IconBtn label="שחזור פעולה" onClick={redo} disabled={!future.length}><Redo2 /></IconBtn>
         </span>
         <Btn size="sm" variant="ghost" className="cv__save" busy={saving} onClick={save} disabled={!dirty && meta.version > 0}>{dirty || meta.version === 0 ? 'שמירה' : <><Check /> נשמר</>}</Btn>
-        <Btn size="sm" variant="primary" onClick={() => setExportOpen(true)} disabled={!draft}><Share2 /> <span className="cv__sharet">שיתוף</span></Btn>
+        <Btn size="sm" variant="primary" aria-label="שיתוף" onClick={() => setExportOpen(true)} disabled={!draft}><Share2 aria-hidden="true" /> <span className="cv__sharet">שיתוף</span></Btn>
       </header>
 
       {draftErr && (
@@ -875,9 +875,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             {!wide && <IconBtn label="סיום" onClick={() => setSheet(false)}><Check /></IconBtn>}
           </div>
           {layer && !multi && wide && (
-            <div className="cv-etabs" role="tablist" aria-label="כלי הרכיב">
-              {etools.map((id) => { const { label, icon: I } = ET[id]; return <button key={id} role="tab" aria-selected={etool === id} onClick={() => setEtool(id)}><I aria-hidden="true" />{label}</button> })}
-            </div>
+            <div className="cv-etabs"><SubTabs label="כלי הרכיב" items={etools.map((id) => ({ id, label: ET[id].label }))} value={etool} onChange={setEtool} /></div>
           )}
           <div className="cv__pb">{panel}</div>
         </section>
@@ -899,13 +897,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
                   <i data-h="rot" className="is-rot" title="סיבוב"><RotateCw aria-hidden="true" /></i>
                 </>}
                 <span className={cx('cv__ctx', ctxBelow && 'is-below')} data-ctx="1" dir="rtl" style={box.rot ? { rotate: `${-box.rot}deg` } : undefined}>
-                  {etools.includes('edit') && layer.kind === 'text' && <button type="button" onClick={() => openE('edit')}><Pencil /> עריכה</button>}
-                  {!isFact(layer) && <button type="button" aria-label="שכפול" title="שכפול" onClick={dup}><Copy /></button>}
-                  <button type="button" aria-label="העתקת סגנון" title="העתקת סגנון" onClick={() => copyStyle(layer)}><Paintbrush /></button>
-                  <button type="button" aria-label="בחירה של כמה רכיבים" title="בחירה של כמה רכיבים" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></button>
-                  <button type="button" aria-label={layer.locked ? 'שחרור' : 'נעילה'} title={layer.locked ? 'שחרור' : 'נעילה'} onClick={() => setL(layer.id, { locked: !layer.locked })}>{layer.locked ? <Unlock /> : <Lock />}</button>
-                  <button type="button" aria-label="קדימה" title="קדימה" onClick={() => commit(moveLayer(doc, layer.id, 'front'))}><BringToFront /></button>
-                  <button type="button" aria-label={removable(layer) ? 'מחיקה' : 'הסתרה'} title={removable(layer) ? 'מחיקה' : 'הסתרה'} onClick={del}>{removable(layer) ? <Trash2 /> : <EyeOff />}</button>
+                  {etools.includes('edit') && layer.kind === 'text' && <Btn size="sm" variant="soft" onClick={() => openE('edit')}><Pencil aria-hidden="true" /> עריכה</Btn>}
+                  {!isFact(layer) && <IconBtn label="שכפול" onClick={dup}><Copy /></IconBtn>}
+                  <IconBtn label="העתקת סגנון" onClick={() => copyStyle(layer)}><Paintbrush /></IconBtn>
+                  <IconBtn label="בחירה של כמה רכיבים" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></IconBtn>
+                  <IconBtn label={layer.locked ? 'שחרור' : 'נעילה'} onClick={() => setL(layer.id, { locked: !layer.locked })}>{layer.locked ? <Unlock /> : <Lock />}</IconBtn>
+                  <IconBtn label="קדימה" onClick={() => commit(moveLayer(doc, layer.id, 'front'))}><BringToFront /></IconBtn>
+                  <IconBtn label={removable(layer) ? 'מחיקה' : 'הסתרה'} onClick={del}>{removable(layer) ? <Trash2 /> : <EyeOff />}</IconBtn>
                 </span>
               </span>
             )}
@@ -913,11 +911,11 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             {gbox && (
               <span className="cv__sel is-group" style={{ left: `${gbox.left}%`, top: `${gbox.top}%`, width: `${gbox.width}%`, height: `${gbox.height}%` }}>
                 <span className={cx('cv__ctx', gbox.top < 16 && 'is-below')} data-ctx="1" dir="rtl">
-                  <button type="button" onClick={() => { setSheet(true) }}><AlignCenterHorizontal /> יישור</button>
-                  <button type="button" aria-label="שכפול" title="שכפול" onClick={() => dupMany(group)}><Copy /></button>
-                  <button type="button" aria-label="העתקה" title="העתקה" onClick={() => doCopy(group)}><ClipboardPaste /></button>
-                  <button type="button" aria-label="הוספה והסרה מהבחירה" title="הוספה והסרה מהבחירה" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></button>
-                  <button type="button" aria-label="מחיקה" title="מחיקה" onClick={() => delMany(group)}><Trash2 /></button>
+                  <Btn size="sm" variant="soft" onClick={() => { setSheet(true) }}><AlignCenterHorizontal aria-hidden="true" /> יישור</Btn>
+                  <IconBtn label="שכפול" onClick={() => dupMany(group)}><Copy /></IconBtn>
+                  <IconBtn label="העתקה" onClick={() => doCopy(group)}><ClipboardPaste /></IconBtn>
+                  <IconBtn label="הוספה והסרה מהבחירה" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></IconBtn>
+                  <IconBtn label="מחיקה" onClick={() => delMany(group)}><Trash2 /></IconBtn>
                 </span>
               </span>
             )}
@@ -926,18 +924,18 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           {(styleClip || addMode) && (
             <div className="cv__tip" role="status">
               {styleClip ? <><Paintbrush aria-hidden="true" /><span>לוחצים על רכיב כדי להדביק עליו את הסגנון.</span></> : <><SquareDashedMousePointer aria-hidden="true" /><span>לוחצים על עוד רכיבים כדי לבחור כמה ביחד.</span></>}
-              <button type="button" onClick={() => { setStyleClip(null); setAddMode(false) }}>{styleClip ? 'ביטול' : 'סיום'}</button>
+              <Btn size="sm" variant="ghost" onClick={() => { setStyleClip(null); setAddMode(false) }}>{styleClip ? 'ביטול' : 'סיום'}</Btn>
             </div>
           )}
         </div>
-        {!wide && zoom !== 1 && <button type="button" className="cv__fit" onClick={() => zoomBy(0)}><Maximize aria-hidden="true" /> {Math.round(zoom * 100)}% · חזרה לגודל המסך</button>}
+        {!wide && zoom !== 1 && <Btn size="sm" variant="dark" className="cv__fit" onClick={() => zoomBy(0)}><Maximize aria-hidden="true" /> {Math.round(zoom * 100)}% · חזרה לגודל המסך</Btn>}
         {wide && (
           <div className="cv__zoom" role="group" aria-label="זום">
-            <button type="button" aria-label="הקטנה" title="הקטנה (Ctrl -)" disabled={zoom <= 0.5} onClick={() => zoomBy(0.8)}><ZoomOut /></button>
-            <button type="button" className="num" title="גודל אמיתי" onClick={() => setZoom(Math.min(4, W / fit))}>{Math.round((fw / W) * 100)}%</button>
-            <button type="button" aria-label="הגדלה" title="הגדלה (Ctrl +)" disabled={zoom >= 4} onClick={() => zoomBy(1.25)}><ZoomIn /></button>
-            <button type="button" aria-label="התאמה למסך" title="התאמה למסך (Ctrl 0)" aria-pressed={zoom === 1} onClick={() => zoomBy(0)}><Maximize /></button>
-            <button type="button" aria-label="קווי עזר" title="קווי עזר: שלישים ושוליים בטוחים" aria-pressed={grid} onClick={() => setGrid((v) => !v)}><Grid3x3 /></button>
+            <IconBtn label="הקטנה" title="הקטנה (Ctrl -)" disabled={zoom <= 0.5} onClick={() => zoomBy(0.8)}><ZoomOut /></IconBtn>
+            <Btn size="sm" variant="soft" className="num" title="גודל אמיתי" onClick={() => setZoom(Math.min(4, W / fit))}>{Math.round((fw / W) * 100)}%</Btn>
+            <IconBtn label="הגדלה" title="הגדלה (Ctrl +)" disabled={zoom >= 4} onClick={() => zoomBy(1.25)}><ZoomIn /></IconBtn>
+            <IconBtn label="התאמה למסך" title="התאמה למסך (Ctrl 0)" aria-pressed={zoom === 1} onClick={() => zoomBy(0)}><Maximize /></IconBtn>
+            <IconBtn label="קווי עזר" title="קווי עזר: שלישים ושוליים בטוחים" aria-pressed={grid} onClick={() => setGrid((v) => !v)}><Grid3x3 /></IconBtn>
           </div>
         )}
       </div>
@@ -1054,7 +1052,7 @@ function AiPanel({ doc, facts, res, has, campaignLook, onPick, onReady }: ThumbA
         <label htmlFor="cv-ai-q" className="cv-h">איזה פלייר בא לכם?</label>
         <textarea id="cv-ai-q" className="ui-textarea" rows={2} maxLength={200} value={q} placeholder="למשל: חגיגי לסוף היום, עם המספר בגדול" onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go() } }} />
-        <div className="cv-chips">{AI_EXAMPLES.map((x) => <button key={x} type="button" onClick={() => { setQ(x); go(x) }}>{x}</button>)}</div>
+        <div className="cv-chips">{AI_EXAMPLES.map((x) => <button key={x} type="button" className="ui-chip" onClick={() => { setQ(x); go(x) }}>{x}</button>)}</div>
         <Btn variant="dark" onClick={() => go()}><WandSparkles /> הצעות לעיצוב</Btn>
       </div>
       {!AI_DESIGNER_LIVE && <p className="cv-hint">מעצב ה-AI עוד לא מחובר, כי הוא שירות בתשלום שמחכה לאישור. בינתיים ההצעות נבחרות לפי המילים שכתבתם מתוך התבניות של GiveMitz, בלי עלות.</p>}
@@ -1093,10 +1091,7 @@ function FontsPanel({ fonts, doc, onPick }: { fonts: StudioFont[]; doc: ProDoc; 
   const cur = doc.base[k]
   return (
     <div className="cv-p">
-      <div className="cv-seg" role="group" aria-label="איזה גופן">
-        <button type="button" aria-pressed={k === 'fontId'} onClick={() => setK('fontId')}>גופן הטקסטים</button>
-        <button type="button" aria-pressed={k === 'numberFontId'} onClick={() => setK('numberFontId')}>גופן המספרים</button>
-      </div>
+      <Seg label="איזה גופן" items={[{ id: 'fontId', label: 'גופן הטקסטים' }, { id: 'numberFontId', label: 'גופן המספרים' }]} value={k} onChange={setK} />
       <p className="cv-hint">{k === 'fontId' ? 'חל על כל הטקסטים בפלייר. טקסט מסוים יכול לעבור לגופן המספרים מכלי הגופן שלו.' : 'חל על המספר הגדול ועל כל טקסט שבחרתם לו את גופן המספרים.'}</p>
       <ul className="cv-fonts">
         <li><button type="button" aria-pressed={cur === null} onClick={() => onPick(k, null)} style={{ fontFamily: `"${FLYER_FONT}"` }}><b>Heebo</b><span>ברירת המחדל, נקי ומודרני</span><em>אבג 1,240</em></button></li>
@@ -1115,7 +1110,7 @@ function FontsPanel({ fonts, doc, onPick }: { fonts: StudioFont[]; doc: ProDoc; 
 function FactsBox({ draft, err, onRefresh }: { draft: FlyerDraft | null; err: string | null; onRefresh: () => void }) {
   return (
     <div className="cv-facts">
-      <div className="cv-facts__h"><b>מספרים מהשרת</b><button type="button" onClick={onRefresh}><RefreshCw /> רענון</button></div>
+      <div className="cv-facts__h"><b>מספרים מהשרת</b><button type="button" className="ui-link" onClick={onRefresh}><RefreshCw aria-hidden="true" /> רענון</button></div>
       {!draft && !err && <><Skel h={40} /><Skel h={40} /></>}
       {draft && (draft.metrics.length
         ? <ul>{draft.metrics.map((m, i) => <li key={i}><b className="num" dir="ltr">{m.value}</b><span>{m.label}</span></li>)}</ul>
@@ -1157,10 +1152,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
       {tool === 'font' && l.kind === 'text' && <>
         {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהשרת, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}
         <h3 className="cv-h">הגופן של הטקסט הזה</h3>
-        <div className="cv-seg" role="group" aria-label="גופן">
-          <button type="button" aria-pressed={l.font === 'brand'} onClick={() => set({ font: 'brand' })}>גופן הטקסטים</button>
-          <button type="button" aria-pressed={l.font === 'number'} onClick={() => set({ font: 'number' })}>גופן המספרים</button>
-        </div>
+        <Seg label="גופן" items={[{ id: 'brand', label: 'גופן הטקסטים' }, { id: 'number', label: 'גופן המספרים' }]} value={l.font} onChange={(font) => set({ font })} />
         <label className="cv-field"><span className="cv-h">{l.font === 'brand' ? 'גופן הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</span>
           <select className="ui-select" value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? ''} onChange={(e) => onBase({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: e.target.value || null } as Partial<FlyerDoc>)}>
             <option value="">Heebo (ברירת מחדל)</option>
@@ -1180,12 +1172,12 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
       </>}
       {tool === 'format' && l.kind === 'text' && <>
         <h3 className="cv-h">עובי</h3>
-        <div className="cv-seg" role="group" aria-label="עובי">
-          {([[400, 'רגיל'], [700, 'בולט'], [900, 'כבד']] as const).map(([w, t]) => <button key={w} type="button" aria-pressed={l.weight === w} style={{ fontWeight: w }} onClick={() => set({ weight: w })}>{t}</button>)}
+        <div className="ui-seg" role="group" aria-label="עובי">
+          {([[400, 'רגיל'], [700, 'בולט'], [900, 'כבד']] as const).map(([w, t]) => <button key={w} type="button" className={`cv-wt is-${w}`} aria-pressed={l.weight === w} onClick={() => set({ weight: w })}>{t}</button>)}
         </div>
         <h3 className="cv-h">יישור</h3>
-        <div className="cv-seg" role="group" aria-label="יישור הטקסט">
-          {([['right', AlignRight, 'ימין'], ['center', AlignCenter, 'מרכז'], ['left', AlignLeft, 'שמאל']] as const).map(([a, I, t]) => <button key={a} type="button" aria-pressed={l.align === a} aria-label={`יישור ל${t}`} onClick={() => set({ align: a })}><I /></button>)}
+        <div className="ui-seg cv-seg-ico" role="group" aria-label="יישור הטקסט">
+          {([['right', AlignRight, 'ימין'], ['center', AlignCenter, 'מרכז'], ['left', AlignLeft, 'שמאל']] as const).map(([a, I, t]) => <button key={a} type="button" aria-pressed={l.align === a} aria-label={`יישור ל${t}`} onClick={() => set({ align: a })}><I aria-hidden="true" /></button>)}
         </div>
         <Stepper label="ריווח בין אותיות" value={l.spacing} min={0} max={16} onLive={(v) => onLive({ spacing: v })} onEnd={onLiveEnd} onStep={(v) => set({ spacing: v })} />
         <Stepper label="גובה שורה" value={Math.round(l.lineHeight * 100)} suffix="%" min={85} max={200} onLive={(v) => onLive({ lineHeight: v / 100 })} onEnd={onLiveEnd} onStep={(v) => set({ lineHeight: v / 100 })} />
@@ -1193,7 +1185,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
       {tool === 'effects' && l.kind === 'text' && <>
         <div className="cv-fx">
           {SHADOWS.map((s) => (
-            <button key={s.id} type="button" aria-pressed={same(l.shadow, s.v)} onClick={() => set({ shadow: s.v })}>
+            <button key={s.id} type="button" className="ui-tile" aria-pressed={same(l.shadow, s.v)} onClick={() => set({ shadow: s.v })}>
               <span style={{ textShadow: s.v ? `${s.v.x / 3}px ${s.v.y / 3}px ${s.v.blur / 3}px ${show(s.v.color)}` : undefined }}>אב</span>{s.label}
             </button>
           ))}
@@ -1213,10 +1205,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
         <Stepper label="עובי המסגרת" value={l.strokeWidth} min={0} max={50} onLive={(v) => onLive({ strokeWidth: v })} onEnd={onLiveEnd} onStep={(v) => set({ strokeWidth: v })} />
       </>}
       {tool === 'fit' && l.kind === 'image' && <>
-        <div className="cv-seg" role="group" aria-label="התאמת התמונה">
-          <button type="button" aria-pressed={l.fit === 'cover'} onClick={() => set({ fit: 'cover' })}>ממלאת את המסגרת</button>
-          <button type="button" aria-pressed={l.fit === 'contain'} onClick={() => set({ fit: 'contain' })}>כל התמונה</button>
-        </div>
+        <Seg label="התאמת התמונה" items={[{ id: 'cover', label: 'ממלאת את המסגרת' }, { id: 'contain', label: 'כל התמונה' }]} value={l.fit} onChange={(fit) => set({ fit })} />
         <Stepper label="זום" suffix="%" value={Math.round(l.zoom * 100)} min={100} max={500} onLive={(v) => onLive({ zoom: v / 100 })} onEnd={onLiveEnd} onStep={(v) => set({ zoom: v / 100 })} />
         <Stepper label="מיקוד לרוחב" suffix="%" value={Math.round(l.cropX * 100)} min={0} max={100} onLive={(v) => onLive({ cropX: v / 100 })} onEnd={onLiveEnd} onStep={(v) => set({ cropX: v / 100 })} />
         <Stepper label="מיקוד לגובה" suffix="%" value={Math.round(l.cropY * 100)} min={0} max={100} onLive={(v) => onLive({ cropY: v / 100 })} onEnd={onLiveEnd} onStep={(v) => set({ cropY: v / 100 })} />
@@ -1229,7 +1218,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
           {([
             ['ימין', AlignEndVertical, { x: 1 - l.w / 2 }], ['מרכז', AlignCenterVertical, { x: 0.5 }], ['שמאל', AlignStartVertical, { x: l.w / 2 }],
             ['למעלה', AlignStartHorizontal, { y: l.h / 2 }], ['באמצע', AlignCenterHorizontal, { y: 0.5 }], ['למטה', AlignEndHorizontal, { y: 1 - l.h / 2 }],
-          ] as const).map(([t, I, p]) => <button key={t} type="button" disabled={l.locked} onClick={() => set(p)}><I aria-hidden="true" />{t}</button>)}
+          ] as const).map(([t, I, p]) => <button key={t} type="button" className="ui-tile" disabled={l.locked} onClick={() => set(p)}><I aria-hidden="true" />{t}</button>)}
         </div>
         <Stepper label="סיבוב" suffix="°" value={Math.round(l.rotation)} min={-180} max={180} onLive={(v) => onLive({ rotation: v })} onEnd={onLiveEnd} onStep={(v) => set({ rotation: v })} />
         <h3 className="cv-h">מיקום וגודל מדויקים</h3>
@@ -1245,10 +1234,10 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
         </div>
         <h3 className="cv-h">סדר השכבות</h3>
         <div className="cv-grid3 is-4">
-          <button type="button" onClick={() => onMove('front')}><BringToFront aria-hidden="true" />הכי קדימה</button>
-          <button type="button" onClick={() => onMove('up')}><ArrowUp aria-hidden="true" />קדימה</button>
-          <button type="button" onClick={() => onMove('down')}><ArrowDown aria-hidden="true" />אחורה</button>
-          <button type="button" onClick={() => onMove('back')}><SendToBack aria-hidden="true" />הכי אחורה</button>
+          <button type="button" className="ui-tile" onClick={() => onMove('front')}><BringToFront aria-hidden="true" />הכי קדימה</button>
+          <button type="button" className="ui-tile" onClick={() => onMove('up')}><ArrowUp aria-hidden="true" />קדימה</button>
+          <button type="button" className="ui-tile" onClick={() => onMove('down')}><ArrowDown aria-hidden="true" />אחורה</button>
+          <button type="button" className="ui-tile" onClick={() => onMove('back')}><SendToBack aria-hidden="true" />הכי אחורה</button>
         </div>
         <div className="cv-row">
           {!isFact(l) && <Btn size="sm" variant="ghost" onClick={onDup}><Copy /> שכפול</Btn>}
@@ -1282,12 +1271,12 @@ function GroupPanel({ doc, ids, show, used, styleClip, onAlign, onDistribute, on
         {([
           ['ימין', AlignEndVertical, 'right'], ['מרכז', AlignCenterVertical, 'centerX'], ['שמאל', AlignStartVertical, 'left'],
           ['למעלה', AlignStartHorizontal, 'top'], ['באמצע', AlignCenterHorizontal, 'centerY'], ['למטה', AlignEndHorizontal, 'bottom'],
-        ] as const).map(([t, I, e]) => <button key={t} type="button" disabled={locked} onClick={() => onAlign(e)}><I aria-hidden="true" />{t}</button>)}
+        ] as const).map(([t, I, e]) => <button key={t} type="button" className="ui-tile" disabled={locked} onClick={() => onAlign(e)}><I aria-hidden="true" />{t}</button>)}
       </div>
       <h3 className="cv-h">רווחים שווים</h3>
       <div className="cv-grid3 is-2">
-        <button type="button" disabled={ls.length < 3 || locked} onClick={() => onDistribute('x')}><AlignHorizontalSpaceAround aria-hidden="true" />לרוחב</button>
-        <button type="button" disabled={ls.length < 3 || locked} onClick={() => onDistribute('y')}><AlignVerticalSpaceAround aria-hidden="true" />לגובה</button>
+        <button type="button" className="ui-tile" disabled={ls.length < 3 || locked} onClick={() => onDistribute('x')}><AlignHorizontalSpaceAround aria-hidden="true" />לרוחב</button>
+        <button type="button" className="ui-tile" disabled={ls.length < 3 || locked} onClick={() => onDistribute('y')}><AlignVerticalSpaceAround aria-hidden="true" />לגובה</button>
       </div>
       {ls.length < 3 && <p className="cv-hint">רווחים שווים צריכים לפחות שלושה רכיבים.</p>}
       {colorable && <Swatches label="צבע לכולם" value="" tokens={tokens} used={used} colors={palette} show={show} onPick={onColor} />}
@@ -1295,10 +1284,10 @@ function GroupPanel({ doc, ids, show, used, styleClip, onAlign, onDistribute, on
       {styleClip && <Btn size="sm" variant="ghost" onClick={onPasteStyle}><Paintbrush /> הדבקת הסגנון שהועתק</Btn>}
       <h3 className="cv-h">סדר השכבות</h3>
       <div className="cv-grid3 is-4">
-        <button type="button" onClick={() => onMove('front')}><BringToFront aria-hidden="true" />הכי קדימה</button>
-        <button type="button" onClick={() => onMove('up')}><ArrowUp aria-hidden="true" />קדימה</button>
-        <button type="button" onClick={() => onMove('down')}><ArrowDown aria-hidden="true" />אחורה</button>
-        <button type="button" onClick={() => onMove('back')}><SendToBack aria-hidden="true" />הכי אחורה</button>
+        <button type="button" className="ui-tile" onClick={() => onMove('front')}><BringToFront aria-hidden="true" />הכי קדימה</button>
+        <button type="button" className="ui-tile" onClick={() => onMove('up')}><ArrowUp aria-hidden="true" />קדימה</button>
+        <button type="button" className="ui-tile" onClick={() => onMove('down')}><ArrowDown aria-hidden="true" />אחורה</button>
+        <button type="button" className="ui-tile" onClick={() => onMove('back')}><SendToBack aria-hidden="true" />הכי אחורה</button>
       </div>
       <div className="cv-row">
         <Btn size="sm" variant="ghost" onClick={onDup}><Copy /> שכפול</Btn>
@@ -1335,7 +1324,7 @@ const KEYS: [string, string][] = [
 
 /* ---------- small controls ---------- */
 function Toggle2({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
-  return <label className="cv-toggle"><span>{label}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} /><i aria-hidden="true" /></label>
+  return <label className="cv-toggle"><span>{label}</span><Toggle label={label} checked={on} onChange={onChange} /></label>
 }
 function Stepper({ label, value, min, max, onLive, onEnd, onStep, suffix = '' }: { label: string; value: number; min: number; max: number; onLive: (v: number) => void; onEnd: () => void; onStep: (v: number) => void; suffix?: string }) {
   const clamp = (v: number) => Math.max(min, Math.min(max, v))
@@ -1346,9 +1335,9 @@ function Stepper({ label, value, min, max, onLive, onEnd, onStep, suffix = '' }:
       <div className="cv-step__row">
         <input type="range" aria-label={label} min={min} max={max} value={value} onChange={(e) => onLive(Number(e.target.value))} onPointerUp={onEnd} onKeyUp={onEnd} onBlur={onEnd} onTouchEnd={onEnd} />
         <span className="cv-step__box">
-          <button type="button" aria-label={`הקטנת ${label}`} onClick={() => onStep(clamp(value - step))}><Minus /></button>
+          <IconBtn label={`הקטנת ${label}`} onClick={() => onStep(clamp(value - step))}><Minus /></IconBtn>
           <b className="num" dir="ltr">{value}{suffix}</b>
-          <button type="button" aria-label={`הגדלת ${label}`} onClick={() => onStep(clamp(value + step))}><Plus /></button>
+          <IconBtn label={`הגדלת ${label}`} onClick={() => onStep(clamp(value + step))}><Plus /></IconBtn>
         </span>
       </div>
     </div>

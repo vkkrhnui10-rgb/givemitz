@@ -80,7 +80,7 @@ export function ExportSheet({ doc, name, fonts, onClose }: { doc: ProDoc; name: 
         </div>
         <footer className="sd-exp__foot">
           <div className="sd-exp__sizes" role="radiogroup" aria-label="גודל">
-            {FORMATS.map((f) => <button key={f} type="button" role="radio" aria-checked={format === f} onClick={() => { if (f !== format) { setPng(null); setOk(false); setFormat(f as StudioFormat) } }}><b>{FORMAT_LABEL[f].t}</b><small className="num" dir="ltr">{FORMAT_LABEL[f].d}</small></button>)}
+            {FORMATS.map((f) => <button key={f} type="button" className="ui-tile" role="radio" aria-checked={format === f} onClick={() => { if (f !== format) { setPng(null); setOk(false); setFormat(f as StudioFormat) } }}><b>{FORMAT_LABEL[f].t}</b><small className="num" dir="ltr">{FORMAT_LABEL[f].d}</small></button>)}
           </div>
           {format !== doc.base.format && <p className="sd-exp__note">בגודל הזה חלקי התבנית מסתדרים מחדש, ומה שהוספתם נשאר במקומו היחסי. העיצוב השמור לא משתנה.</p>}
           {draft?.provisional && <Banner tone="warn">התוצאות עוד לא סופיות, ועל הפלייר כתוב "עד כה".</Banner>}
