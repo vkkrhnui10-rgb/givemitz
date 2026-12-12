@@ -4,7 +4,7 @@
  */
 import type { BoxDesign } from '../../api/boxes'
 import { Mesh, dark, lite, mix, type Decal, type RGB, type V } from './geo'
-import { CLASSIC_ROOM, brandRoom } from './palette'
+import { CLASSIC_ROOM, brandRoom, canvasFont } from './palette'
 
 export interface Part { pivot: V; rx: number; ry: number; rz: number; t: V; s: number; alpha: number }
 export interface Look { primary: RGB; secondary: RGB; accent: RGB; initial: string; logo: HTMLImageElement | null }
@@ -51,7 +51,7 @@ const shipLabel: Decal = (g) => {
 }
 const letter = (ch: string): Decal => (g) => {
   g.fillStyle = 'rgba(255,214,102,0.25)'; g.beginPath(); g.arc(50, 52, 34, 0, Math.PI * 2); g.fill()
-  g.font = '800 64px Heebo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.font = `800 64px ${canvasFont()}`; g.textAlign = 'center'; g.textBaseline = 'middle'
   g.lineWidth = 7; g.strokeStyle = 'rgba(20,24,70,0.85)'; g.strokeText(ch, 50, 56)
   g.fillStyle = '#ffd166'; g.fillText(ch, 50, 56)
 }
@@ -63,7 +63,7 @@ const plate = (look: Look): Decal => (g) => {
   g.strokeStyle = `rgb(${look.accent.join(',')})`; g.lineWidth = 4; g.beginPath(); g.arc(50, 50, 29, 0, Math.PI * 2); g.stroke()
   const img = look.logo
   if (img && img.complete && img.naturalWidth) { g.save(); g.beginPath(); g.arc(50, 50, 26, 0, Math.PI * 2); g.clip(); g.drawImage(img, 24, 24, 52, 52); g.restore() }
-  else { g.fillStyle = `rgb(${dark(look.primary, 0.2).join(',')})`; g.font = '800 40px Heebo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(look.initial, 50, 53) }
+  else { g.fillStyle = `rgb(${dark(look.primary, 0.2).join(',')})`; g.font = `800 40px ${canvasFont()}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(look.initial, 50, 53) }
 }
 
 const none = () => {}

@@ -1,0 +1,25 @@
+ws-flow (2026-12-12): origin/claude/ws-boxtypes @ 6ba7f75 (0a4b2c8, 2dd109e, 6ba7f75 after 884c8e0) merged onto claude/integration @ 7802f27
+merge: gift.ts and tests/boxes-gift.test.tsx conflicted; the approved flow kept as is (drop GIFT_DROP 520 ms, idle + caption, charge
+  squash/shake/zoom, IRIS_IN 0.42 / IRIS_OUT 0.38, GIFT_MOTION 230/140/500/350/380, gold circle + turquoise rim, no white, no camera
+  shake, reward screen with confetti/rays, one card at a time with "הבא", summary). Kept from integration: giftVariant per type
+  (constructor variant, gold = type metal ?? PAL.giftGold), room for the idle jump in compact/preview layout, ribbon split at the seam
+  (below with the body, above with the lid and moving with it), heart over both, seam light inside the outline (draw-order test:
+  body, band, lid, band, heart, bow; the reward screen draws no box). The open-box inside is gone with the flow (the box no longer opens).
+  scripts/boxes-gift-prep.py and src/assets/boxes/gift/* unchanged on the ws-boxtypes side: no regeneration needed (0 asset diffs).
+iris colours moved to PAL (irisCream, irisAmber); the circle stays gold for every type (silver's pale metal only tints it 35%, never near white)
+canvas font: stage.ts and designs.ts use canvasFont() (--font-sans); no "Heebo" left in src/features/boxes outside palette.ts' fallback
+review fixes (BoxOpener): skip while the light circle grows goes straight to the summary (no second burst/confetti/chime);
+  focus moves to the next control (הבא / דלג / יופי, תודה! / the dialog) when the focused control leaves between phases;
+  reduced motion: no light circle, the canvas fades in (.45 s opacity) on the reward/summary screen
+browser (demo build, headless Chromium, page clock slowed x6/x40 for the transient shots): flow-1..7 at 390 (dpr 2) and 1440,
+  switch-1..3 (זהב/כסף/נחושת), editor-picker (נחושת picked), calm-summary/calm-fade (reduced motion). States logged:
+  idle focus "לפתוח את הקופסה"; reveal focus "הבא", live region "קיבלת: …" per card; summary focus "יופי, תודה!";
+  skip from the iris -> summary; Escape closes; reduced motion -> summary, canvas animation bx-in 0.45s. NET [] (no request
+  outside the local server, no page errors)
+qa-320-1440-axe.jsonl: 9 screens x 8 widths (320/360/390/414/768/1024/1280/1440): overflow 0, no clipped text; axe 0 violations
+flashes: flashTo capped 0.5, rings/flash 0.4; the circle is one dark->light->dark change in ~0.9 s (1 flash, limit 3/s), no red
+owner video /mnt/project-files/givemitz/gift-box/flow-final.mp4: node scripts/boxes-render.mjs gift --video --design gold --only phone
+  --no-idle; 720x1280 h264 + aac, 13.05 s, 3 rewards (+20, צעד ראשון, חולצת הקמפיין) + summary, mean -22.2 dB, max -1.9 dB;
+  frames checked at 0.3/1.5/2.75/3.05/3.35/3.6/3.75/4.2/6.0/6.6/7.2/8.5/11.5 s
+checks: tsc -b OK | vitest --maxWorkers=3: 66 files, 618 tests | build, build:public, build:staging OK | backend node --test 688/688 |
+  check-design-tokens 0 violations

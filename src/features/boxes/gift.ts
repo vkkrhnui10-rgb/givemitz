@@ -7,26 +7,30 @@
  * Idle (GIFT_PERIOD = 5 s, `giftIdle(t)` is a pure function of t mod the period, so the loop has no seam): it floats, wiggles
  * side to side, squashes, stretches into a little jump, lands with a squash and settles; the bow follows with its own bounce;
  * a soft turquoise light escapes under the lid; the heart pulses.
- * Opening (the owner's 3 s timing when the opener calls tap at 0, windup at 0.70 and burst at 1.10):
- *   tap 0–0.20 squash and bounce · charge 0.20–0.70 fast wiggle, bow bounce, light builds inside (it keeps charging while the
- *   server answers) · windup 0.70–1.10 the ribbon unwraps (the bands draw back into the knot, the bow springs up and away) and
- *   the box compresses · burst 1.10–1.50 the lid pops up in a burst of gold and turquoise light, stars, rays and confetti ·
- *   1.50–2.30 the lid moves away, the light rises over the open box · then the particles settle around the reward space.
+ * Opening (the owner's flow, 12 Dec): the box does not open on screen. It drops in from above (lands with a squash, the bow
+ * swings), waits on its loop until it is tapped, and on the tap squashes, shakes harder and harder with light at the seams and
+ * comes closer; then a circle of light opens from the heart and covers the screen (gold inside, a turquoise edge, never white,
+ * no camera shake), and the screen behind it is the reward screen: the reward alone in the middle on a big card that springs
+ * in, confetti, slow rays. With the opener's GIFT_MOTION: taps at 0 / 0.23 / 0.46 s, the light circle at 0.60 s (it covers
+ * the screen at about 1.0 s), the reward screen at 1.10 s, the first reward at about 1.45 s; more rewards one after another
+ * ("הבא"), then the summary on the same screen.
  * Flashes: tinted, ≤ 0.5, ≤ 3 a second (the hero stage's rule).
  */
 import type { BoxDesign, RevealItem } from '../../api/boxes'
-import { css, dark, lite, mix, type RGB } from './geo'
+import { css, lite, mix, type RGB } from './geo'
 import { glow, rays, twinkle, type Img } from './fx'
 import { GIFT, type GiftName } from './giftManifest'
 import { HeroStage, T, R, Sc, mul, ap, hash, shadow, type M } from './hero'
-import { BOX_MOTION, TIERS, type Tier } from './stage'
-import { PAL } from './palette'
+import { TIERS, type Tier } from './stage'
+import { PAL, loadCanvasFont } from './palette'
 import { giftLook, giftVariant, type GiftLook } from './variants'
 import { prepareGiftTint, tintedGift } from './tint'
 // the render script (scripts/boxes-render.mjs) bundles this module; it needs these too
 export { GIFT } from './giftManifest'
 export { giftLook, giftVariant, heroVariant } from './variants'
 export { prepareGiftTint } from './tint'
+export { itemWeight } from './stage'
+export { orderForReveal } from './reveal'
 
 // ---------- layers (set by giftAssets.ts in the browser, by the render script in node) ----------
 export type GiftSize = 640 | 1024
@@ -43,15 +47,14 @@ export function giftReady(name: GiftName, size: GiftSize = 640): Promise<void> {
 
 // ---------- timing ----------
 export const GIFT_PERIOD = 5
-/** The opener's timing for the gift: taps at 0 / 0.23 / 0.46 s, unwrap at 0.70 s, the lid pops at 1.10 s, the reward at 2.30 s. */
-export const GIFT_MOTION = { autoStep: 230, minStep: 240, windup: 400, burst: 1200, finalPause: 380 } as const
+/** The opener's timing for the gift: taps at 0 / 0.23 / 0.46 s, the light circle at 0.60 s, the reward screen at 1.10 s, the first reward at about 1.45 s. */
+export const GIFT_MOTION = { autoStep: 230, minStep: 140, windup: 500, burst: 350, finalPause: 380 } as const
 const TAU = Math.PI * 2
 const cl = (x: number) => Math.max(0, Math.min(1, x))
 const ss = (x: number) => { x = cl(x); return x * x * (3 - 2 * x) }
 const win = (u: number, a: number, b: number) => (u <= a || u >= b ? 0 : Math.sin((Math.PI * (u - a)) / (b - a)) ** 2)
 /** A decaying bounce after time a: amplitude 1 at a, `n` half-swings over `d` seconds. */
 const ring = (u: number, a: number, d: number, n: number) => (u < a || u > a + d ? 0 : Math.sin((Math.PI * n * (u - a)) / d) * (1 - (u - a) / d) ** 2)
-const backOut = (x: number, k = 1.9) => { x = cl(x) - 1; return 1 + (k + 1) * x * x * x + k * x * x }
 
 export interface GiftPose {
   /** box: lift / x in box heights, rot radians, sq > 0 stretches */
@@ -96,8 +99,15 @@ export function giftIdle(t: number): GiftPose {
   return { lift, x, rot, sq, bowSq, bowRot, seam, peek, heart }
 }
 
-type Mode = 'idle' | 'charge' | 'unwrap' | 'open' | 'done'
+type Mode = 'idle' | 'charge' | 'iris' | 'reward'
 const lerpPose = (a: GiftPose, b: GiftPose, k: number): GiftPose => Object.fromEntries(KEYS.map((q) => [q, a[q] + (b[q] - a[q]) * k])) as unknown as GiftPose
+/** the drop-in: it falls from above the screen, lands with a squash, the bow swings (≈ 0.8 s with the settle) */
+export const GIFT_DROP = 520
+/** the light circle covers the screen this long after the windup (seconds); the reward screen fades in over IRIS_OUT after the burst */
+export const IRIS_IN = 0.42
+export const IRIS_OUT = 0.38
+/** the box comes closer while it is tapped */
+const ZOOM_CHARGE = 0.16, ZOOM_IRIS = 0.1
 
 export class GiftStage extends HeroStage {
   readonly gl: GiftLook
@@ -107,14 +117,17 @@ export class GiftStage extends HeroStage {
   /** stage seconds when the current phase started, and the pose it started from */
   at = 0
   from: GiftPose = giftIdle(0)
-  /** ribbon unwrap 0..1, bow away 0..1, lid pop 0..1+ / away 0..1, open light 0..1 */
-  rib = 0; bowAway = 0; lidUp = 0; lidAway = 0; openK = 0
+  /** how close the box has come (1 = its place), the light circle 0..1 (1 covers the screen), the reward screen's fade-in 0..1 */
+  zoom = 1; iris = 0; shown = 0
+  /** stage seconds when the box landed (the bow's swing) */
+  landAt = -10
+  private zoomFrom = 1
   private chargeLevel = 0
   private cx = 0.5
-  private gcam: M = [1, 0, 0, 1, 0, 0]
   private gS = 0
   private gA = { x: 0, y: 0, s: 0, rv: 0, sv: 0 }
-  private gmouth: [number, number] = [0, 0]
+  private ground = 0
+  private irisC: [number, number] = [0, 0]
   private lastFx = 0
   constructor(canvas: HTMLCanvasElement, opts: { compact?: boolean; full?: boolean; design?: BoxDesign; look?: { primary: RGB; accent: RGB } } = {}) {
     super(canvas, { ...opts, noLayers: true, variant: giftVariant(opts.design ?? 'gift', opts.look) })
@@ -123,50 +136,56 @@ export class GiftStage extends HeroStage {
     this.G = GIFT[this.gl.base]
     const b = this.G.layers.body
     this.cx = b[0] + b[2] / 2
-    this.ready = giftReady(this.gl.base, 640).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
+    this.ready = Promise.all([loadCanvasFont(), giftReady(this.gl.base, 640)]).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
   }
   /** the gift's lights (variants.ts, per type): the heart's turquoise and the type's metal (gold, silver, copper) */
   private get turq(): RGB { return this.T1 }
   private get gold(): RGB { return this.vt.metal ?? PAL.giftGold }
 
   // ---------- phase API (the opener's calls) ----------
-  private begin(m: Mode) { this.from = { ...this.gpose }; this.mode = m; this.at = this.clock }
+  private begin(m: Mode) { this.from = { ...this.gpose }; this.zoomFrom = this.zoom; this.mode = m; this.at = this.clock; this.lastFx = 0 }
   override tap(level: number) {
     const L = Math.max(1, Math.min(3, level))
     if (this.mode === 'idle') { this.begin('charge'); this.chargeLevel = 0 }
+    if (this.mode !== 'charge') return
     this.chargeLevel = L
     this.st.mode = 'charge'; this.st.charge = L / 3; this.hint = false
     this.wobv += (L % 2 ? 1 : -1) * 0.01
     const [x, y] = this.heartPt()
     this.emit(x, y, 2 + L * 2, 'glint', { speed: 2.4 + L, spread: 2.6, color: css(lite(this.turq, 0.35)) })
-    this.flashFx(0.04 + 0.02 * L)
+    this.flashTo(0.04 + 0.02 * L)
   }
   override upgrade(tier: Tier) {
     this.tier = tier; this.tierRgb = TIERS[tier].rgb
-    const [x, y] = this.gmouth
-    this.flashFx(0.3); this.emit(x, y, 16, 'star', { color: css(this.tierRgb), speed: 5 })
+    const [x, y] = this.mode === 'reward' ? this.irisC : this.heartPt()
+    this.flashTo(0.3); this.emit(x, y, 16, 'star', { color: css(this.tierRgb), speed: 5 })
   }
-  override windup() { if (this.mode === 'idle') this.begin('charge'); this.begin('unwrap'); this.st.mode = 'windup'; this.rumble = false }
+  /** The light circle opens from the heart and covers the screen. */
+  override windup() {
+    if (this.mode === 'reward') return
+    if (this.mode === 'idle') this.begin('charge')
+    this.irisC = this.heartPt()
+    this.begin('iris'); this.st.mode = 'windup'; this.rumble = false
+  }
+  /** The screen is replaced: the reward screen, with confetti and a chime (the opener plays it); the box is gone. */
   override burst(tier: Tier = this.tier) {
-    if (this.mode !== 'unwrap') { this.begin('unwrap'); this.rib = 1; this.bowAway = 1 }
+    if (this.mode !== 'iris') { this.irisC = this.heartPt(); this.iris = 1 }
     this.tier = tier
     if (tier >= 4 && !this.tierRgb) this.tierRgb = TIERS[tier].rgb
-    this.begin('open'); this.st.mode = 'open'; this.st.charge = 1; this.rumble = false
-    this.lastFx = 0
+    this.begin('reward'); this.st.mode = 'open'; this.st.charge = 1; this.rumble = false
+    this.iris = 1; this.shown = 0
   }
   override settle() {
     super.settle()
-    this.mode = 'done'; this.rib = 1; this.bowAway = 1; this.lidUp = 1; this.lidAway = 1; this.openK = 1
+    this.mode = 'reward'; this.at = this.clock - 10; this.iris = 1; this.shown = 1; this.zoom = 1; this.lastFx = 2
     this.gpose = { ...giftIdle(0), lift: 0.02, rot: 0, x: 0, sq: 0, seam: 0, peek: 0 }
   }
   override reset() {
     super.reset()
-    this.mode = 'idle'; this.rib = 0; this.bowAway = 0; this.lidUp = 0; this.lidAway = 0; this.openK = 0
+    this.mode = 'idle'; this.iris = 0; this.shown = 0; this.zoom = 1; this.landAt = -10
     this.gpose = giftIdle(this.clock)
   }
 
-  private flashFx(v: number) { (this as unknown as { flashTo(v: number): void }).flashTo(v) }
-  private ringFx(x: number, y: number, rgb: RGB, v = 1, w = 1) { (this as unknown as { addRing(x: number, y: number, rgb: RGB, v: number, w: number): void }).addRing(x, y, rgb, v, w) }
   private heartPt(): [number, number] { const S = this.gS || 300; return ap(this.boxM(), this.G.heart[0] * S, this.G.heart[1] * S) }
 
   /** The phase pose at stage time t (pure in the phase clock). */
@@ -174,43 +193,39 @@ export class GiftStage extends HeroStage {
     const e = t - this.at, f = this.from
     const id = giftIdle(t)
     if (this.mode === 'charge') {
-      // 0–0.20 squash and bounce, then a fast wiggle with the light building inside (it keeps going while the server answers)
+      // squash and bounce on the tap, then a growing shake with the light building in the seams (it keeps going while the server answers)
       const k = ss(e / 0.12)
       const tapSq = e < 0.1 ? -0.13 * Math.sin((Math.PI * e) / 0.1) : e < 0.34 ? 0.08 * Math.sin((Math.PI * (e - 0.1)) / 0.24) * (1 - (e - 0.1) / 0.24) : 0
       const hop = e > 0.08 && e < 0.3 ? 0.05 * Math.sin((Math.PI * (e - 0.08)) / 0.22) : 0
-      const w = ss((e - 0.16) / 0.12), L = this.chargeLevel
-      const om = TAU * (6.5 + 0.8 * L)
+      const w = ss((e - 0.14) / 0.12) * (0.7 + 0.3 * ss((e - 0.2) / 0.4)), L = this.chargeLevel
+      const om = TAU * (6.5 + 0.9 * L)
       const tgt: GiftPose = {
-        lift: 0.012 + hop, x: 0.014 * w * Math.sin(om * e * 1.3), rot: (0.06 + 0.012 * L) * w * Math.sin(om * e), sq: tapSq - 0.02 * w,
+        lift: 0.012 + hop, x: 0.016 * w * Math.sin(om * e * 1.3), rot: (0.06 + 0.014 * L) * w * Math.sin(om * e), sq: tapSq - 0.02 * w,
         bowSq: -0.6 * tapSq + 0.07 * w * Math.abs(Math.sin(om * e + 0.8)), bowRot: 0.05 * w * Math.sin(om * e - 1),
-        seam: 0.3 + 0.9 * ss((e - 0.2) / 0.5), peek: 0.25 * w * (0.5 + 0.5 * Math.sin(om * 1.7 * e)), heart: 0.5 + 0.5 * ss((e - 0.15) / 0.4),
+        seam: 0.3 + 1.0 * ss((e - 0.15) / 0.45), peek: 0.3 * w * (0.5 + 0.5 * Math.sin(om * 1.7 * e)), heart: 0.5 + 0.5 * ss((e - 0.15) / 0.4),
       }
       return lerpPose(f, tgt, k)
     }
-    if (this.mode === 'unwrap') {
-      // 0–0.40: the ribbon unwraps, the box gathers itself (compresses) for the pop
-      const k = ss(e / 0.1), c = ss((e - 0.18) / 0.2)
-      const om = TAU * 8
+    if (this.mode === 'iris') {
+      // the light pours out: a hard shake, the box gathers itself, light at every seam, the heart at full glow
+      const k = ss(e / 0.08), c = ss(e / 0.3), om = TAU * 9.5
       const tgt: GiftPose = {
-        lift: 0.006, x: 0.008 * (1 - c) * Math.sin(om * e), rot: 0.035 * (1 - c) * Math.sin(om * e), sq: -0.1 * c,
-        bowSq: 0.25 * ss(e / 0.14), bowRot: 0.12 * ss((e - 0.12) / 0.2), seam: 1.1 + 0.4 * c, peek: 0.3 + 0.4 * c * (0.5 + 0.5 * Math.sin(t * 47)), heart: 1,
+        lift: 0.012, x: 0.02 * Math.sin(om * e * 1.2), rot: 0.085 * Math.sin(om * e), sq: -0.08 * c + 0.025 * Math.sin(om * e * 2),
+        bowSq: 0.12 * Math.abs(Math.sin(om * e + 0.6)), bowRot: 0.07 * Math.sin(om * e - 1), seam: 1.3 + 0.5 * c, peek: 0.5 + 0.5 * c * (0.5 + 0.5 * Math.sin(t * 47)), heart: 1,
       }
       return lerpPose(f, tgt, k)
     }
-    if (this.mode === 'open') {
-      // the pop: a stretch out of the compression, an overshoot and a settle; then the open box breathes gently
-      const pop = e < 0.5 ? 0.11 * Math.sin((Math.PI * e) / 0.25) * Math.exp(-e * 5) : 0
-      const sq = -0.1 * Math.exp(-e * 18) + pop
-      return { lift: 0.02 + 0.006 * Math.sin(t * 1.8) * ss((e - 0.8) / 0.6) + 0.03 * Math.sin(Math.PI * cl(e / 0.35)) * (e < 0.35 ? 1 : 0), x: 0, rot: 0, sq, bowSq: 0, bowRot: 0, seam: 0, peek: 0, heart: 1 - 0.6 * ss((e - 0.3) / 0.6) }
-    }
-    if (this.mode === 'done') return { ...id, lift: 0.02 + 0.006 * Math.sin(t * 1.8), x: 0, rot: 0, sq: 0, bowSq: 0, bowRot: 0, seam: 0, peek: 0, heart: 0.3 }
+    if (this.mode === 'reward') return { ...id, x: 0, rot: 0, sq: 0, seam: 0, peek: 0, heart: 0 }
+    // idle: the loop, and the bow's swing after the landing
+    const lt = t - this.landAt
+    if (lt >= 0 && lt < 1) { id.bowSq += 0.16 * ring(lt, 0, 0.8, 4); id.bowRot += 0.09 * ring(lt, 0.03, 0.85, 3); id.sq -= 0.05 * ring(lt, 0, 0.5, 2) }
     return id
   }
 
   /** Box transform: source-image pixels (u·S) to canvas CSS px. */
   protected override boxM(): M {
     const S = this.gS, p = this.gpose, sx = 1 - 0.6 * p.sq, sy = 1 + p.sq
-    return mul(mul(mul(T(this.gA.x + p.x * S, this.gA.y - p.lift * S), R(p.rot)), Sc(sx, sy)), T(-this.cx * S, -this.G.ground * S))
+    return mul(mul(mul(T(this.gA.x + p.x * S, this.ground - p.lift * S), R(p.rot)), Sc(sx, sy)), T(-this.cx * S, -this.G.ground * S))
   }
 
   private glayers(): GiftLayers | null {
@@ -220,6 +235,12 @@ export class GiftStage extends HeroStage {
     return pick(want) ?? pick(want === 1024 ? 640 : 1024)
   }
 
+  /** The reward screen's layout: where the card stands and how wide it is. */
+  private rewardBox(sl: { x: number; y: number; w: number; h: number }) {
+    const w = Math.min(sl.w * 0.64, (sl.h * 0.54) / 1.08)
+    return { x: sl.x + sl.w / 2, y: sl.y + sl.h * (this.full ? 0.42 : 0.4), w }
+  }
+
   override frame(time: number, dt = 1) {
     const { ctx, w, h, dpr } = this
     this.tNow = time
@@ -227,75 +248,120 @@ export class GiftStage extends HeroStage {
     const t = this.clock
     if (this.enterAt === -1) this.enterAt = time
     const e = t - this.at
+    const sl = this.full && this.slot ? this.slot : { x: 0, y: 0, w, h }
+    const Lc = this.tierRgb ? mix(this.tierRgb, this.turq, 0.3) : this.turq
+    const bd = this.bd as unknown as { clock: number; draw: (...a: unknown[]) => void }
+    const low = this.quality === 'low'
+    const me = this as unknown as { drawCards(n: number, S: number, sl: unknown): void; drawSummary(n: number, S: number, sl: unknown): void; drawParticles(dt: number): void; drawMotes(t: number, S: number, back: boolean): void; rings: { r: number; v: number; a: number; rgb: RGB; w: number; x: number; y: number }[]; kick: { sq: number; sqv: number; rot: number; rotv: number } }
 
     // --- phase clocks ---
-    if (this.mode === 'unwrap') { this.rib = ss(e / 0.36) + 0.03 * Math.sin(cl(e / 0.36) * Math.PI) * (e < 0.36 ? 1 : 0); this.bowAway = cl((e - 0.12) / 0.26) }
-    if (this.mode === 'open') { this.rib = 1; this.bowAway = 1; this.lidUp = backOut(e / 0.4, 1.6); this.lidAway = ss((e - 0.4) / 0.8); this.openK = ss(e / 0.3) }
+    if (this.mode === 'charge') this.zoom = this.zoomFrom + (1 + ZOOM_CHARGE - this.zoomFrom) * ss(e / 0.55)
+    else if (this.mode === 'iris') { this.zoom = this.zoomFrom + ZOOM_IRIS * ss(e / 0.5); this.iris = cl(e / IRIS_IN) }
+    else if (this.mode === 'reward') this.shown = cl(e / IRIS_OUT)
+    else this.zoom += (1 - this.zoom) * Math.min(1, 0.12 * dt)
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+
+    if (this.mode === 'reward') {
+      // ---------------- the reward screen: a clean room, slow rays, the reward alone in the middle ----------------
+      const cb = this.rewardBox(sl), ch = cb.w * 1.08, S = cb.w / 0.6
+      this.cardBox = cb
+      ;(this as unknown as { S: number }).S = S
+      this.mouth = [cb.x, cb.y + (this.sum.length ? S * 0.4 : ch * 0.38)]
+      this.rimY = 1e9
+      bd.clock = 2.4 * Math.sin((TAU * t) / GIFT_PERIOD)
+      bd.draw(ctx, w, h, 0, this.vt.room, this.T2, mix(Lc, this.gold, 0.45), cb.x, cb.y, S * 0.45, 0.6, 1, low)
+      ctx.globalCompositeOperation = 'lighter'
+      {
+        const g = glow(mix(this.gold, Lc, 0.4)), Rr = Math.max(cb.w * 1.5, Math.min(w, h) * 0.55)
+        ctx.globalAlpha = 0.2; if (g) ctx.drawImage(g, cb.x - Rr, cb.y - Rr, Rr * 2, Rr * 2)
+        const Rw = Math.max(w, h) * 0.9
+        const wheels: [number, number, number, number, RGB][] = low ? [[16, 1, 0.17, 1, this.gold]] : [[16, 1, 0.17, 1, this.gold], [10, -1, 0.13, 2, Lc]]
+        for (const [n, dir, a, seed, col] of wheels) {
+          const sp = rays(mix(col, PAL.white, 0.1), n, seed)
+          ctx.save(); ctx.translate(cb.x, cb.y); ctx.rotate(dir * t * 0.12); ctx.globalAlpha = a
+          if (sp) ctx.drawImage(sp, -Rw, -Rw, Rw * 2, Rw * 2)
+          ctx.restore()
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
+      // the moment the screen changes (once): confetti from above the reward, stars, a soft ring
+      if (this.lastFx < 2 && e >= 0) {
+        this.lastFx = 2
+        const tier = this.tier, mult = [0.6, 0.75, 0.9, 1.05, 1.2][tier - 1]
+        const [mx, my] = [cb.x, cb.y - ch * 0.1]
+        this.flashTo(0.14 + 0.03 * tier)
+        this.addRing(mx, my, this.gold, 1.3, 1.3); this.addRing(mx, my, this.turq, 0.9, 1); if (tier >= 3) this.addRing(mx, my, this.T2, 1.7, 0.7)
+        this.emit(mx, my, Math.round(56 * mult), 'confetti', { speed: 11, up: 3 })
+        this.emit(mx, my, Math.round(16 * mult), 'star', { speed: 8, color: css(lite(this.gold, 0.2)) })
+        this.emit(mx, my, Math.round(10 * mult), 'star', { speed: 6.5, color: css(lite(this.turq, 0.3)) })
+        this.emit(mx, my, Math.round(12 * mult), 'spark', { speed: 10, color: css(lite(this.gold, 0.4)) })
+        ;(this as unknown as { burstExtra(x: number, y: number, m: number): void }).burstExtra(mx, my, mult)
+      }
+      me.drawMotes(t, S, true)
+      me.drawCards(time, S, sl); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
+      this.drawRings(dt, cb.x, cb.y, Lc)
+      // the light that covered the screen fades away into the reward screen
+      if (this.shown < 1) this.drawIris(1, 1 - ss(this.shown))
+      return
+    }
+
+    // ---------------- the box screen: it drops in, waits, is tapped, and the light pours out ----------------
+    this.cardBox = null
     this.gpose = this.phasePose(t)
     const p = this.gpose
     // the opener's extra knocks (tap 2, 3) as small kicks on top (the hero stage's springs)
-    const kk = (this as unknown as { kick: { sq: number; sqv: number; rot: number; rotv: number } }).kick
+    const kk = me.kick
     kk.sqv = (kk.sqv + -kk.sq * 0.3 * dt) * Math.pow(0.74, dt); kk.sq += kk.sqv * dt
     kk.rotv = (kk.rotv + -kk.rot * 0.25 * dt) * Math.pow(0.8, dt); kk.rot += kk.rotv * dt
     p.sq += kk.sq; p.rot += kk.rot
-    if (this.enterAt > 0) {
-      const en = (time - this.enterAt) / BOX_MOTION.drop
-      if (en < 1) p.lift += (1 - en * en * en) * 1.3
-      else { this.enterAt = 0; kk.sqv -= 0.12 }
-    }
 
-    // --- layout (it makes room for the cards, then for the summary) ---
-    const A = this.gA, sl = this.full && this.slot ? this.slot : { x: 0, y: 0, w, h }
-    const live = this.cards.some((c) => !c.out)
-    A.rv += ((live ? 1 : 0) - A.rv) * Math.min(1, 0.1 * dt); A.sv += ((this.sum.length ? 1 : 0) - A.sv) * Math.min(1, 0.1 * dt)
+    // --- layout ---
+    const A = this.gA
     // room for the idle jump (about 0.17 of the box) above the bow: the editor preview and the shelf thumbnail are short
     const base = this.compact ? Math.min(w, h * 0.9) * 0.98 : this.full ? Math.min(sl.w * 0.9, sl.h * 0.76) : Math.min(w * 0.92, h * 0.8)
-    const tS = base * (1 - 0.3 * A.rv - 0.16 * A.sv)
-    const tY = sl.y + sl.h * (this.compact ? 1.0 : 0.94 + 0.04 * A.rv + 0.03 * A.sv) - (this.compact ? 0 : tS * 0.01)
+    const tY = sl.y + sl.h * (this.compact ? 1.0 : 0.94) - (this.compact ? 0 : base * 0.01)
     const tX = sl.x + sl.w / 2
-    if (!A.s || !dt) { A.s = tS; A.x = tX; A.y = tY } else { const q = Math.min(1, 0.14 * dt); A.s += (tS - A.s) * q; A.x += (tX - A.x) * q; A.y += (tY - A.y) * q }
-    const S = (this.gS = A.s)
+    if (!A.s || !dt) { A.s = base; A.x = tX; A.y = tY } else { const q = Math.min(1, 0.14 * dt); A.s += (base - A.s) * q; A.x += (tX - A.x) * q; A.y += (tY - A.y) * q }
+    const S = (this.gS = A.s * this.zoom)
+    this.ground = A.y - (this.zoom - 1) * A.s * 0.42
     ;(this as unknown as { S: number }).S = S
+    // the drop: from above the screen, stretched as it falls; a squash and the bow's swing on landing
+    if (this.enterAt > 0) {
+      const en = (time - this.enterAt) / GIFT_DROP
+      if (en < 1) { const top = (this.ground - sl.y) / S + 0.08; p.lift += (1 - en * en) * top; p.sq += 0.07 * en * (1 - en) * 4 * 0.5 }
+      else { this.enterAt = 0; kk.sqv -= 0.14; this.landAt = t }
+    }
     const M0 = this.boxM()
     const seam = this.G.seam.map(([x, y]) => ap(M0, x * S, y * S))
     let bi = 0; for (let i = 1; i < seam.length; i++) if (seam[i][1] > seam[bi][1]) bi = i
     const Apt = seam[0], Bpt = seam[bi], Cpt = seam[seam.length - 1]
-    const depth: [number, number] = [Cpt[0] - Bpt[0], Cpt[1] - Bpt[1]]
-    const Dpt: [number, number] = [Apt[0] + depth[0], Apt[1] + depth[1]]
-    const mouth: [number, number] = [(Apt[0] + Bpt[0]) / 2 + depth[0] * 0.5, (Apt[1] + Bpt[1]) / 2 + depth[1] * 0.5]
-    this.gmouth = mouth
-    ;(this as unknown as { mouth: [number, number] }).mouth = mouth
-    ;(this as unknown as { rimY: number }).rimY = Math.max(Apt[1], Bpt[1]) - S * 0.02
-    const Lc = this.tierRgb ? mix(this.tierRgb, this.turq, 0.3) : this.turq
+    const mouth: [number, number] = [(Apt[0] + Cpt[0]) / 2, (Apt[1] + Bpt[1]) / 2]
+    this.mouth = mouth
+    this.rimY = Math.max(Apt[1], Bpt[1]) - S * 0.02
 
     // --- background ---
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.clearRect(0, 0, w, h)
-    const bd = (this as unknown as { bd: { clock: number; patternAlpha: number; draw: (...a: unknown[]) => void } }).bd
     if (!this.compact) {
       bd.clock = 2.4 * Math.sin((TAU * t) / GIFT_PERIOD)
-      bd.draw(ctx, w, h, 0, this.vt.room, this.T2, mix(Lc, this.gold, 0.4), A.x, mouth[1] - S * 0.1, S * 0.42, 0.45 + 0.5 * this.openK + p.seam * 0.15, 1, this.quality === 'low')
+      const charge = this.mode === 'idle' ? 0 : this.mode === 'charge' ? ss(e / 0.5) : 1
+      bd.draw(ctx, w, h, 0, this.vt.room, this.T2, mix(Lc, this.gold, 0.4), A.x, mouth[1] - S * 0.1, S * 0.42, 0.45 + p.seam * 0.15 + 0.25 * charge, 1, low)
     }
-    // a gentle shake at the pop only (no camera move otherwise)
-    const shk = this.mode === 'open' && e < 0.3 && !this.compact && this.quality === 'high' ? (1 - e / 0.3) * [0, 1.5, 2.5, 3.5, 4.5][this.tier - 1] * (S / 300) : 0
-    const ox = shk * Math.sin(time * 0.071), oy = shk * Math.cos(time * 0.057)
-    this.gcam = T(ox, oy)
-    ctx.setTransform(dpr, 0, 0, dpr, dpr * ox, dpr * oy)
 
-    // --- light behind the box: halo; rays when the light escapes, rays from the opened box ---
+    // --- light behind the box: halo; rays when light escapes the seams ---
     ctx.globalCompositeOperation = 'lighter'
     {
-      const g = glow(mix(Lc, this.T2, 0.45)), Rr = S * (0.6 + 0.2 * this.openK + 0.06 * p.heart)
-      ctx.globalAlpha = this.compact ? 0.22 : 0.14 + 0.18 * this.openK + 0.05 * p.seam
+      const g = glow(mix(Lc, this.T2, 0.45)), Rr = S * (0.6 + 0.06 * p.heart)
+      ctx.globalAlpha = this.compact ? 0.22 : 0.14 + 0.06 * p.seam
       if (g) ctx.drawImage(g, mouth[0] - Rr, mouth[1] - Rr * 0.95, Rr * 2, Rr * 2)
     }
-    const rk = Math.min(1.2, 0.3 * p.seam * (this.mode === 'idle' ? 0.6 : 1) + 1.0 * this.openK * (1 - 0.35 * ss((e - 1.2) / 0.7)))
+    const rk = Math.min(1, 0.3 * p.seam * (this.mode === 'idle' ? 0.6 : 1))
     if (rk > 0.01 && !this.compact) {
       const Rr = Math.min(Math.max(w, h) * 0.85, S * 1.6)
-      const wheels: [number, number, number, number, RGB][] = this.quality === 'low' ? [[14, 1, 1, 1, this.gold]] : [[14, 1, 1, 1, this.gold], [9, -1, 0.75, 2, Lc]]
+      const wheels: [number, number, number, number, RGB][] = low ? [[14, 1, 1, 1, this.gold]] : [[14, 1, 1, 1, this.gold], [9, -1, 0.75, 2, Lc]]
       for (const [n, dir, a, seed, col] of wheels) {
         const sp = rays(mix(col, PAL.white, 0.1), n, seed)
-        const ang = dir * ((TAU / n) * (t / GIFT_PERIOD) + (this.mode === 'idle' ? 0 : t * 0.18))
+        const ang = dir * ((TAU / n) * (t / GIFT_PERIOD) + (this.mode === 'idle' ? 0 : t * 0.25))
         ctx.save(); ctx.translate(mouth[0], mouth[1] - S * 0.04); ctx.rotate(ang); ctx.globalAlpha = Math.min(1, rk * a * 0.32)
         if (sp) ctx.drawImage(sp, -Rr, -Rr, Rr * 2, Rr * 2)
         ctx.restore()
@@ -303,11 +369,11 @@ export class GiftStage extends HeroStage {
     }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
 
-    // --- the contact shadow ---
+    // --- the contact shadow, and the ring that invites a tap ---
     {
-      const up = Math.max(0, p.lift), a = Math.max(0.2, 1 - up * 3.2), sc = 1 - Math.min(0.5, up * 2.2), fr = S * 0.36
-      const g = shadow(), gx = A.x + p.x * S, gy = A.y
-      if (g) {
+      const up = Math.max(0, p.lift), a = Math.max(0, 1 - up * 3.2), sc = 1 - Math.min(0.5, up * 2.2), fr = S * 0.36
+      const g = shadow(), gx = A.x + p.x * S, gy = this.ground
+      if (g && a > 0.01) {
         ctx.globalAlpha = 0.42 * a; ctx.drawImage(g, gx - fr * 1.45 * sc, gy - fr * 0.24 * sc, fr * 2.9 * sc, fr * 0.48 * sc)
         ctx.globalAlpha = 0.85 * a; ctx.drawImage(g, gx - fr * 1.12 * sc, gy - fr * 0.075 * sc, fr * 2.24 * sc, fr * 0.15 * sc)
         ctx.globalAlpha = 1
@@ -319,54 +385,69 @@ export class GiftStage extends HeroStage {
         ctx.beginPath(); ctx.arc(0, 0, fr * (1.05 + ph * 0.5), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1
       }
     }
-    ;(this as unknown as { drawMotes(t: number, S: number, back: boolean): void }).drawMotes(t, S, true)
+    me.drawMotes(t, S, true)
 
     // --- the box ---
     const lay = this.glayers()
-    if (lay) this.drawGift(lay, M0, S, t, e, { Apt, Bpt, Cpt, Dpt, seam })
+    if (lay) this.drawGift(lay, M0, S)
     else {
       const g = glow(this.T2); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35
-      if (g) ctx.drawImage(g, A.x - S * 0.4, A.y - S * 0.7, S * 0.8, S * 0.8)
+      if (g) ctx.drawImage(g, A.x - S * 0.4, this.ground - S * 0.7, S * 0.8, S * 0.8)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
 
-    // --- the burst moments (once each) ---
-    if (this.mode === 'unwrap' && this.lastFx === 0 && e > 0.12) {
-      this.lastFx = 1
-      const [kx, ky] = ap(M0, this.G.knot[0] * S, this.G.knot[1] * S)
-      this.emit(kx, ky, 14, 'glint', { speed: 4, color: css(lite(this.gold, 0.3)) }); this.emit(kx, ky, 8, 'star', { speed: 3.5, color: css(lite(this.turq, 0.3)) })
-      this.ringFx(kx, ky, this.gold, 0.5, 0.6)
-    }
-    if (this.mode === 'open' && this.lastFx < 2) {
-      this.lastFx = 2
-      const tier = this.tier, mult = [0.55, 0.7, 0.85, 1, 1.15][tier - 1]
-      const [mx, my] = mouth
-      this.flashFx(0.2 + 0.03 * tier)
-      this.ringFx(mx, my, this.gold, 1.2, 1.4); this.ringFx(mx, my, this.turq, 0.85, 1); if (tier >= 3) this.ringFx(mx, my, this.T2, 1.6, 0.7)
-      this.emit(mx, my, Math.round(16 * mult), 'star', { speed: 8, color: css(lite(this.gold, 0.2)) })
-      this.emit(mx, my, Math.round(10 * mult), 'star', { speed: 6.5, color: css(lite(this.turq, 0.3)) })
-      this.emit(mx, my, Math.round(14 * mult), 'spark', { speed: 10, color: css(lite(this.gold, 0.4)) })
-      this.emit(mx, my, Math.round(44 * mult), 'confetti', { speed: 10, up: 2.5 })
-      this.emit(mx, my, 6, 'glint', { speed: 3, color: '#ffffff' })
-      ;(this as unknown as { burstExtra(x: number, y: number, m: number): void }).burstExtra(mx, my, mult)
-    }
-
-    // the light column rising from the open box
-    if (this.openK > 0.02 && !this.compact) {
-      const [mx, my] = mouth
-      ctx.globalCompositeOperation = 'lighter'
-      const bw = S * (0.22 + 0.14 * this.openK), top = my - h
-      for (const [wk, a, col] of [[1, 0.16, this.gold], [0.5, 0.24, Lc]] as const) {
-        const g = ctx.createLinearGradient(0, my, 0, top)
-        g.addColorStop(0, css(lite(col, 0.5), a * this.openK * (0.6 + 0.4 * (live ? 1 : 0)))); g.addColorStop(0.35, css(col, a * 0.4 * this.openK)); g.addColorStop(1, css(col, 0))
-        ctx.fillStyle = g
-        ctx.beginPath(); ctx.moveTo(mx - bw * 0.5 * wk, my); ctx.lineTo(mx + bw * 0.5 * wk, my); ctx.lineTo(mx + bw * 1.5 * wk, top); ctx.lineTo(mx - bw * 1.5 * wk, top); ctx.closePath(); ctx.fill()
+    // --- the light circle: it opens from the heart and covers the screen (gold inside, a turquoise edge; never white) ---
+    if (this.mode === 'iris') {
+      if (this.lastFx === 0) {
+        this.lastFx = 1
+        const [hx, hy] = this.irisC
+        this.addRing(hx, hy, this.turq, 0.8, 0.9)
+        this.emit(hx, hy, 14, 'glint', { speed: 5, color: css(lite(this.gold, 0.3)) }); this.emit(hx, hy, 10, 'star', { speed: 4, color: css(lite(this.turq, 0.3)) })
       }
-      ctx.globalCompositeOperation = 'source-over'
+      this.irisC = this.heartPt()
+      this.drawIris(this.iris, 1)
     }
-    const me = this as unknown as { drawCards(n: number, S: number, sl: unknown): void; drawSummary(n: number, S: number, sl: unknown): void; drawParticles(dt: number): void; drawMotes(t: number, S: number, back: boolean): void; rings: { r: number; v: number; a: number; rgb: RGB; w: number; x: number; y: number }[] }
     me.drawCards(time, S, sl); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
-    // shockwave rings and the flash (the hero stage's caps)
+    this.drawRings(dt, mouth[0], mouth[1], Lc)
+  }
+
+  /** The circle of light from the heart: k 0..1 of its growth (1 covers the screen), a its opacity. */
+  private drawIris(k: number, a: number) {
+    if (a <= 0.003 || k <= 0) return
+    const { ctx, w, h, dpr } = this
+    const [cx, cy] = this.irisC
+    const far = Math.max(Math.hypot(cx, cy), Math.hypot(w - cx, cy), Math.hypot(cx, h - cy), Math.hypot(w - cx, h - cy)) * 1.04
+    const ek = k >= 1 ? 1 : Math.pow(k, 1.6)
+    const r = Math.max(2, far * ek * 1.12)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    // the fill: warm gold at the heart, deeper gold, the turquoise edge. Gold for every type (the owner approved a gold circle;
+    // a silver type's pale metal would make it near white): the type's metal only tints it a little
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r), gold = mix(PAL.giftGold, this.gold, 0.35)
+    const cream = mix(gold, PAL.irisCream, 0.55), deep = mix(gold, PAL.irisAmber, 0.35), tq = lite(this.turq, 0.15)
+    g.addColorStop(0, css(cream)); g.addColorStop(0.55, css(mix(gold, cream, 0.3))); g.addColorStop(0.84, css(deep)); g.addColorStop(0.95, css(mix(deep, tq, 0.7))); g.addColorStop(1, css(tq))
+    ctx.globalAlpha = a; ctx.fillStyle = g
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill()
+    // the bright turquoise rim and its glow, while it is still on the screen
+    if (k < 1 && r < far * 1.1) {
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.strokeStyle = css(lite(this.turq, 0.45)); ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.012); ctx.globalAlpha = a * 0.7
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke()
+      ctx.lineWidth = Math.max(6, Math.min(w, h) * 0.05); ctx.globalAlpha = a * 0.16
+      ctx.beginPath(); ctx.arc(cx, cy, r * 1.01, 0, TAU); ctx.stroke()
+      ctx.globalCompositeOperation = 'source-over'
+      // sparkles riding the edge
+      if (this.quality !== 'low') for (let i = 0; i < 3; i++) {
+        const th = Math.random() * TAU, x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r
+        if (x > 0 && x < w && y > 0 && y < h) this.emit(x, y, 1, 'glint', { speed: 2, color: css(lite(this.turq, 0.6)) })
+      }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
+  }
+
+  /** Shockwave rings and the flash (the hero stage's caps: tinted, ≤ 0.4 here). */
+  private drawRings(dt: number, fx: number, fy: number, Lc: RGB) {
+    const { ctx, w, h } = this
+    const me = this as unknown as { rings: { r: number; v: number; a: number; rgb: RGB; w: number; x: number; y: number }[] }
     ctx.globalCompositeOperation = 'lighter'
     for (let i = me.rings.length - 1; i >= 0; i--) {
       const r = me.rings[i]
@@ -378,89 +459,34 @@ export class GiftStage extends HeroStage {
     }
     this.flash *= Math.pow(0.84, dt)
     if (this.flash > 0.01) {
-      const Rr = Math.max(w, h) * 0.7, g = glow(mix(PAL.white, mix(this.gold, Lc, 0.5), 0.6))
+      const Rr = Math.max(w, h) * 0.7, g = glow(mix(this.gold, Lc, 0.4))
       ctx.globalAlpha = Math.min(0.4, this.flash)
-      if (g) ctx.drawImage(g, mouth[0] - Rr, mouth[1] - Rr, Rr * 2, Rr * 2)
+      if (g) ctx.drawImage(g, fx - Rr, fy - Rr, Rr * 2, Rr * 2)
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
   }
 
-  /** The ribbon bands (below the seam on the body, above it on the lid): they draw back from the bottom into the knot as the ribbon unwraps. */
+  /** The ribbon band split at the seam: the part below on the body (M = the body's matrix), the part above on the lid (M = the lid's matrix). */
   private drawBand(lay: GiftLayers, M: M, S: number, below: boolean) {
-    const ctx = this.ctx, dpr = this.dpr, Lg = this.G.layers, M0 = M
-    const set = (m: M) => { const c = mul(this.gcam, m); ctx.setTransform(dpr * c[0], dpr * c[1], dpr * c[2], dpr * c[3], dpr * c[4], dpr * c[5]) }
-    const img = (im: Img, l: readonly number[]) => ctx.drawImage(im, l[0] * S, l[1] * S, l[2] * S, l[3] * S)
-    if (this.rib >= 0.999) return
-    {
-      const yTop = this.G.bandTop * S, yBot = this.G.bandBottom * S + 2
-      const cut = yBot - (yBot - yTop) * cl(this.rib)
-      set(M)
-      ctx.save(); ctx.beginPath(); ctx.rect(-S, -S, S * 3, cut + S); ctx.clip()
-      // split at the seam: the part below on the body, the part above on the lid (it overlaps the seam by 1.5 px)
-      const sp = this.G.seam, o = below ? 0 : 1.5, far = below ? 3 * S : -2 * S
-      ctx.beginPath(); ctx.moveTo(-S, sp[0][1] * S + o); for (const [x, y] of sp) ctx.lineTo(x * S, y * S + o)
-      ctx.lineTo(2 * S, sp[sp.length - 1][1] * S + o); ctx.lineTo(2 * S, far); ctx.lineTo(-S, far); ctx.closePath(); ctx.clip()
-      // the part on the lid goes with the bow (nothing of the ribbon is left on the lid once the bow has sprung away)
-      ctx.globalAlpha = (1 - 0.6 * ss((this.rib - 0.75) / 0.25)) * (below ? 1 : 1 - ss((this.bowAway - 0.15) / 0.45))
-      img(lay.band, Lg.band); ctx.restore(); ctx.globalAlpha = 1
-      if (!below && this.rib > 0.02) {
-        // the magic edge where the ribbon lets go: a soft gold line with sparkles (drawn once, over the lid)
-        ctx.globalCompositeOperation = 'lighter'
-        const g = glow(lite(this.gold, 0.2)), bx = Lg.band[0] * S, bw = Lg.band[2] * S
-        ctx.globalAlpha = 0.55 * (1 - ss((this.rib - 0.8) / 0.2))
-        if (g) ctx.drawImage(g, bx, cut - S * 0.03, bw, S * 0.06)
-        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
-        if (Math.random() < 0.6) { const [sx, sy] = ap(M0, bx + Math.random() * bw, cut); this.emit(sx, sy, 1, 'glint', { speed: 1.5, color: css(lite(this.gold, 0.4)) }) }
-      }
-    }
+    const ctx = this.ctx, dpr = this.dpr, Lg = this.G.layers
+    ctx.setTransform(dpr * M[0], dpr * M[1], dpr * M[2], dpr * M[3], dpr * M[4], dpr * M[5])
+    // the part above overlaps the seam by 1.5 px (no hairline gap between the two halves)
+    const sp = this.G.seam, o = below ? 0 : 1.5, far = below ? 3 * S : -2 * S
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-S, sp[0][1] * S + o); for (const [x, y] of sp) ctx.lineTo(x * S, y * S + o)
+    ctx.lineTo(2 * S, sp[sp.length - 1][1] * S + o); ctx.lineTo(2 * S, far); ctx.lineTo(-S, far); ctx.closePath(); ctx.clip()
+    ctx.drawImage(lay.band, Lg.band[0] * S, Lg.band[1] * S, Lg.band[2] * S, Lg.band[3] * S)
+    ctx.restore()
   }
 
-  /** The gift: the inside of the open box, body, ribbon bands (unwrapping), heart, lid (popping, flying away), bow. */
-  private drawGift(lay: GiftLayers, M0: M, S: number, t: number, e: number, geo: { Apt: [number, number]; Bpt: [number, number]; Cpt: [number, number]; Dpt: [number, number]; seam: [number, number][] }) {
+  /** The gift: body, the ribbon below the seam, the light at the seams, the lid (it lifts a hair) with the ribbon above the seam, the heart (it pulses, over both), the bow. */
+  private drawGift(lay: GiftLayers, M0: M, S: number) {
     const ctx = this.ctx, dpr = this.dpr, p = this.gpose, Lg = this.G.layers
-    const set = (m: M) => { const c = mul(this.gcam, m); ctx.setTransform(dpr * c[0], dpr * c[1], dpr * c[2], dpr * c[3], dpr * c[4], dpr * c[5]) }
+    const set = (m: M) => ctx.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * m[4], dpr * m[5])
     const img = (im: Img, l: readonly number[]) => ctx.drawImage(im, l[0] * S, l[1] * S, l[2] * S, l[3] * S)
-    const lidOff = this.lidUp > 0.001
-    // the inside of the open box (behind the body): his boxes are glossy and deep, so the opening is dark, the inner walls
-    // a shade of the box's own colour that sinks into shadow under the front wall, the rim a soft highlight of the same colour,
-    // and the light comes from low inside (no outline, no flat plate)
-    if (lidOff) {
-      ctx.setTransform(dpr, 0, 0, dpr, dpr * this.gcam[4], dpr * this.gcam[5])
-      // the seam's ends are the lid's overhang: the walls' top is a little narrower (no wings past the body)
-      const mid = (geo.Apt[0] + geo.Cpt[0]) / 2, inset = ([x, y]: [number, number]): [number, number] => [mid + (x - mid) * 0.965, y]
-      const seam = geo.seam.map(inset), Apt = seam[0], Cpt = seam[seam.length - 1], Bpt = inset(geo.Bpt), Dpt = inset(geo.Dpt)
-      const tone = this.gl.tone, deep = dark(PAL.inkDeep, 0.35)
-      const opening = () => { ctx.beginPath(); seam.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.lineTo(Dpt[0], Dpt[1]); ctx.closePath() }
-      // walls: lit at the back rim, dark towards the front wall (whose inner side is in its own shadow)
-      const fx = (Apt[0] + Bpt[0]) / 2, fy = (Apt[1] + Bpt[1]) / 2
-      const g = ctx.createLinearGradient(Dpt[0], Dpt[1], fx, fy)
-      g.addColorStop(0, css(mix(dark(tone, 0.2), deep, 0.25))); g.addColorStop(0.5, css(mix(dark(tone, 0.35), deep, 0.55))); g.addColorStop(1, css(mix(tone, deep, 0.82)))
-      ctx.fillStyle = g; opening(); ctx.fill()
-      ctx.save(); opening(); ctx.clip()
-      // the inner corners of the back walls (a soft shade down from the back corner)
-      const cg = glow(deep), cr = S * 0.16
-      if (cg) { ctx.globalAlpha = 0.55; ctx.drawImage(cg, Dpt[0] - cr, Dpt[1] - cr * 0.4, cr * 2, cr * 1.6) }
-      // the light low inside the box
-      ctx.globalCompositeOperation = 'lighter'
-      const cx = (Apt[0] + Cpt[0]) / 2, cy = (Apt[1] + Cpt[1]) / 2 + S * 0.015, Rr = S * 0.34
-      const g1 = glow(mix(this.gold, this.turq, 0.35)); ctx.globalAlpha = Math.min(1, this.openK * 0.7)
-      if (g1) ctx.drawImage(g1, cx - Rr, cy - Rr * 0.25, Rr * 2, Rr * 0.5)
-      const g2 = glow(lite(this.gold, 0.4)); ctx.globalAlpha = Math.min(1, this.openK * 0.35)
-      if (g2) ctx.drawImage(g2, cx - Rr * 0.45, cy - Rr * 0.12, Rr * 0.9, Rr * 0.24)
-      ctx.restore(); ctx.globalCompositeOperation = 'source-over'
-      // the top of the walls along the back: a soft highlight in the box's colour (two passes, no hard line)
-      ctx.lineJoin = 'round'; ctx.lineCap = 'round'
-      for (const [lw, a] of [[0.024, 0.22], [0.009, 0.55]] as const) {
-        ctx.strokeStyle = css(lite(tone, 0.2), a); ctx.lineWidth = Math.max(1, S * lw)
-        ctx.beginPath(); ctx.moveTo(Apt[0], Apt[1]); ctx.lineTo(Dpt[0], Dpt[1]); ctx.lineTo(Cpt[0], Cpt[1]); ctx.stroke()
-      }
-      ctx.globalAlpha = 1
-    }
-    // body
     set(M0); img(lay.body, Lg.body)
     this.drawBand(lay, M0, S, true)
     // the light that escapes under the lid
-    const seamK = Math.min(1.5, p.seam) * (1 - cl(this.lidUp * 3))
+    const seamK = Math.min(1.8, p.seam)
     if (seamK > 0.02) {
       set(M0)
       ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'butt'
@@ -472,17 +498,11 @@ export class GiftStage extends HeroStage {
       }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
-    // the lid: lifts a hair while light escapes; pops up (overshoot) and moves away
-    const lc: [number, number] = [(Lg.lid[0] + Lg.lid[2] / 2) * S, (Lg.lid[1] + Lg.lid[3] / 2) * S]
-    const up = this.lidUp, aw = this.lidAway
-    const ly = -(p.peek * 0.012 + 0.5 * up + 0.75 * aw) * S, lx = (0.05 * up + 0.85 * aw) * S
-    const lr = -0.2 * up - 0.55 * aw, ls = 1 + 0.05 * up - 0.4 * aw
-    const LM = mul(M0, mul(mul(mul(T(lc[0] + lx, lc[1] + ly), R(lr)), Sc(ls, ls)), T(-lc[0], -lc[1])))
-    const lidA = 1 - ss((this.lidAway - 0.35) / 0.65)
-    if (lidA > 0.01) { set(LM); ctx.globalAlpha = lidA; img(lay.lid, Lg.lid); ctx.globalAlpha = 1 }
-    // the ribbon on the lid travels with the lid (it is gone before the lid pops); the heart sits on the front, over both
+    // the lid lifts a hair while light escapes; the ribbon on the lid travels with it
+    const LM = mul(M0, T(0, -p.peek * 0.012 * S))
+    set(LM); img(lay.lid, Lg.lid)
     this.drawBand(lay, LM, S, false)
-    // the heart (on the body; it pulses, and glows at the opening)
+    // the heart (on the front, over the body and the lid's edge)
     {
       const [hx, hy] = [this.G.heart[0] * S, this.G.heart[1] * S]
       const k = 1 + 0.045 * p.heart
@@ -495,16 +515,13 @@ export class GiftStage extends HeroStage {
       if (tw && p.heart > 0.5) { ctx.globalAlpha = Math.min(1, (p.heart - 0.5) * 1.6); ctx.drawImage(tw, hx - S * 0.03 - q, hy - S * 0.035 - q, q * 2, q * 2) }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
-    // the bow: follows the box with its own bounce; on the unwrap it stretches up, springs away and fades into sparkles
-    if (this.bowAway < 0.999) {
-      const [kx, ky] = [this.G.knot[0] * S, this.G.knot[1] * S]
-      const b = this.bowAway, bs = 1 + p.bowSq, away = ss(b)
-      const by = -(0.55 * away) * S, sc = (1 - 0.45 * away) * (1 + 0.15 * Math.sin(Math.PI * Math.min(1, b * 1.6)))
-      const BM = mul(mul(M0, T(0, -p.peek * 0.012 * S)), mul(mul(mul(T(kx, ky + by), R(p.bowRot + 0.5 * away)), Sc(sc * (1 - 0.35 * p.bowSq), sc * bs)), T(-kx, -ky)))
-      set(BM); ctx.globalAlpha = 1 - ss((b - 0.45) / 0.55); img(lay.bow, Lg.bow); ctx.globalAlpha = 1
+    // the bow: follows the box (and the lid) with its own bounce
+    {
+      const [kx, ky] = [this.G.knot[0] * S, this.G.knot[1] * S], bs = 1 + p.bowSq
+      set(mul(LM, mul(mul(mul(T(kx, ky), R(p.bowRot)), Sc(1 - 0.35 * p.bowSq, bs)), T(-kx, -ky)))); img(lay.bow, Lg.bow)
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    void e; void t; void hash
+    void hash
   }
 }
 

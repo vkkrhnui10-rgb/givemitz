@@ -12,6 +12,7 @@ import { buildDesign, type DesignSpec, type Look, type PKind, type Part } from '
 import { glow, offscreen, rays, ring as ringSprite, texture, twinkle, type Img } from './fx'
 import { Backdrop } from './backdrop'
 import { EMBLEMS, type Mood } from './emblem'
+import { canvasFont } from './palette'
 
 export { hex, buildDesign }
 export type { Look, DesignSpec }
@@ -691,11 +692,11 @@ export class Stage {
         const small = cardText(c.r)[1]
         if (c.r.kind === 'points') { const q = c.full ? 1 : Math.min(1, Math.max(0, (e - 0.35) / (BOX_MOTION.countUp / 1000))); big = `+${Math.round(c.r.amount * (1 - Math.pow(1 - q, 3)))}` }
         let fs = W * (big.length > 9 ? 0.13 : 0.2)
-        ctx.font = `800 ${fs}px Heebo, system-ui, sans-serif`
-        while ((ctx.measureText?.(big)?.width ?? 0) > W * 0.84 && fs > W * 0.08) { fs *= 0.9; ctx.font = `800 ${fs}px Heebo, system-ui, sans-serif` }
+        ctx.font = `800 ${fs}px ${canvasFont()}`
+        while ((ctx.measureText?.(big)?.width ?? 0) > W * 0.84 && fs > W * 0.08) { fs *= 0.9; ctx.font = `800 ${fs}px ${canvasFont()}` }
         ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.16; ctx.strokeStyle = css(this.spec.ink); ctx.strokeText(big, 0, H * 0.2)
         ctx.fillStyle = '#ffffff'; ctx.fillText(big, 0, H * 0.2)
-        ctx.font = `700 ${W * 0.095}px Heebo, system-ui, sans-serif`; ctx.fillStyle = css(lite(L, 0.55)); ctx.fillText(small, 0, H * 0.36)
+        ctx.font = `700 ${W * 0.095}px ${canvasFont()}`; ctx.fillStyle = css(lite(L, 0.55)); ctx.fillText(small, 0, H * 0.36)
         const sw = (e - 0.5) / 0.6
         if (sw > 0 && sw < 1) {
           ctx.save(); ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.clip()
@@ -704,7 +705,7 @@ export class Stage {
           ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gg; ctx.fillRect(-W / 2, -H / 2, W, H); ctx.restore()
         }
       } else {
-        ctx.fillStyle = css(lite(L, 0.4)); ctx.font = `800 ${W * 0.3}px Heebo, system-ui, sans-serif`; ctx.fillText('✦', 0, 0)
+        ctx.fillStyle = css(lite(L, 0.4)); ctx.font = `800 ${W * 0.3}px ${canvasFont()}`; ctx.fillText('✦', 0, 0)
       }
       ctx.restore()
       if (c.r.kind === 'points' && !c.full && e > 0.35 && e < 0.35 + BOX_MOTION.countUp / 1000 && Math.random() < 0.3) this.emit(x + (Math.random() - 0.5) * W * 0.6, y + H * 0.2, 1, 'glint', { speed: 1.5, color: '#fff1b8' })

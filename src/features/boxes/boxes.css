@@ -80,6 +80,10 @@
 .bx-op__nav { display: flex; gap: 12px; align-items: center; justify-content: center; width: 100%; }
 .bx-op__left { color: var(--bx-on-2); min-width: 72px; font-weight: var(--fw-meta); }
 @media (prefers-reduced-motion: reduce) { .bx-op, .bx-rc, .bx-rc.is-spot, .bx-tier { animation: bx-in .2s ease-out both !important; } .bx-op::before { display: none; } .bx-rc .num.is-pop { animation: none; } }
+/* reduced motion: no light circle; the reward screen comes in with a calm fade of the canvas */
+.bx-op.is-calm[data-phase='summary'] .bx-op__cv { animation: bx-in .45s ease-out both !important; }
+/* the dialog itself takes focus only when no control is left to hold it (between phases); the controls keep their ring */
+.bx-op__box:focus { outline: none; }
 
 /* ---------- participant area ---------- */
 .bx-me { margin-top: 18px; padding: 18px; border-radius: var(--r-lg); background: linear-gradient(160deg, var(--ink-deep), color-mix(in srgb, var(--ink-deep) 80%, var(--box-violet)) 100%); color: var(--white); box-shadow: var(--sh-3); }

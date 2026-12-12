@@ -37,7 +37,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
 }) {
   const calm = useMemo(reducedMotion, [])
   // ws-herobox: the owner's chest. One tap is enough: the charge builds by itself (no pressure to keep tapping)
-  // ws-giftbox: the owner's gift box, on his timing (taps at 0, 0.23, 0.46 s, unwrap at 0.70 s, the lid pops at 1.10 s)
+  // ws-giftbox: the owner's gift box, on his approved flow (taps at 0, 0.23, 0.46 s, the light circle at 0.60 s, the reward screen at 1.10 s)
   const kind = rendererFor(box.design), hero = kind !== 'classic'
   const MOTION = kind === 'gift' ? { ...BOX_MOTION, ...GIFT_MOTION } : hero ? { ...BOX_MOTION, ...HERO_MOTION } : BOX_MOTION
   const already = box.state === 'opened' && !!box.content
@@ -70,6 +70,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const closeBtn = useRef<HTMLButtonElement>(null)
   const nextBtn = useRef<HTMLButtonElement>(null)
   const doneBtn = useRef<HTMLButtonElement>(null)
+  const skipBtn = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
   const stage = () => canvas.current?.stage() ?? null
   const hinted = useRef(false)
@@ -180,6 +181,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     // windup → burst
     st?.windup(); setFx('windup'); sfx.release()
     await wait(MOTION.windup)
+    if (!alive.current) return
+    // skipped while the light grew: straight to everything in the box (no second burst, no confetti, no chime)
+    if (skip.current) { sfx.riserStop(); st?.settle(); if (st && !st.sum.length) st.summary(list, true); st?.frame(performance.now(), 0); setIdx(list.length - 1); finish(list, tr); return }
     st?.burst(tr); canvas.current?.kick(); sfx.burst(tr, sigOf(box.design, look)); buzz(tr >= 4 ? [30, 40, 60] : [25, 30, 25])
     setFx(tr >= 5 ? 'great' : 'burst'); setPhase('opening')
     await wait(MOTION.burst + (tr >= 5 ? MOTION.finalPause : 0))
@@ -224,6 +228,16 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     sfx.riserStop(); skip.current = true; hurry.current?.(); advance.current?.()
     const s = stage(); if (s && items.length) { s.settle(); s.summary(items, true); s.frame(performance.now(), 0) }
   }
+  // the control that had focus can leave the page between phases (the open button once the light grows, the last "הבא"):
+  // focus moves to the next control in the dialog (or the dialog itself), never to the page behind it
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const d = dialog.current, a = document.activeElement
+      if (!d || (a && a !== document.body && d.contains(a))) return
+      ;(nextBtn.current ?? skipBtn.current ?? doneBtn.current ?? d).focus()
+    }, 80)
+    return () => clearTimeout(t)
+  }, [phase, idx])
   const toggleMute = () => { const v = !muted; setMuted(v); setMute(v) }
   const press = () => { armAudio(); act() }
   const toggleHaptic = () => { const v = !haptic; setHaptics(v); setHaptic(v); if (v) buzz(12) }
@@ -232,7 +246,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
 
   return (
     <div className={`bx-op bx-op--${hero ? 'hero' : box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})`, ...roomVars(box.design, look) } as CSSProperties}>
-      <div ref={dialog} className="bx-op__box" role="dialog" aria-modal="true" aria-labelledby="bx-op-t" aria-describedby="bx-op-d">
+      <div ref={dialog} className="bx-op__box" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="bx-op-t" aria-describedby="bx-op-d">
         <div className="bx-op__bar">
           <IconBtn {...withRef(closeBtn)} onClick={onClose} label="סגירה"><X aria-hidden="true" /></IconBtn>
           <span className="bx-op__spacer" />
@@ -241,7 +255,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
             ? <Btn variant="ghost" size="sm" className="bx-op__sound" onClick={toggleMute} aria-pressed aria-label="הפעלת צלילים"><VolumeX aria-hidden="true" /><span aria-hidden="true">צלילים</span></Btn>
             : <IconBtn onClick={toggleMute} aria-pressed={false} label="השתקת צלילים"><Volume2 aria-hidden="true" /></IconBtn>}
           {!calm && hapticsAvailable() && <IconBtn onClick={toggleHaptic} aria-pressed={!haptic} label={haptic ? 'כיבוי רטט' : 'הפעלת רטט'}>{haptic ? <Vibrate aria-hidden="true" /> : <VibrateOff aria-hidden="true" />}</IconBtn>}
-          {showSkip && <Btn variant="ghost" size="sm" className="bx-op__skip" onClick={doSkip}>דלג</Btn>}
+          {showSkip && <Btn {...withRef(skipBtn)} variant="ghost" size="sm" className="bx-op__skip" onClick={doSkip}>דלג</Btn>}
         </div>
         <h2 id="bx-op-t" className="bx-op__title">{box.title}</h2>
         <p id="bx-op-d" className="bx-op__teaser">{phase === 'summary' ? 'הנה מה שחיכה לך' : phase === 'charging' ? (hero ? 'משהו מתעורר בפנים…' : 'עוד נקישה… ועוד אחת…') : box.teaser || 'קופסת הפתעה מחכה לך'}</p>
