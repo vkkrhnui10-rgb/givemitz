@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BoxesApi, MyBox, OpenResult, RevealItem } from '../../api/boxes'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
-import { BOX_MOTION, TIERS, itemWeight, tierOf, type Look, type Tier } from './stage'
+import { BOX_MOTION, TIERS, isRare, itemWeight, tierOf, type Look, type Tier } from './stage'
 import { armAudio, isMuted, setMuted, sfx } from './sound'
 import { Btn, IconBtn } from '../../components/ui/kit'
 import { Vibrate, VibrateOff, Volume2, VolumeX, X } from 'lucide-react'
@@ -21,7 +21,7 @@ import { boxErrorText } from './text'
 import { orderForReveal, revealLine } from './reveal'
 import { rendererFor } from './renderer'
 import { HERO_MOTION } from './hero'
-import { GIFT_MOTION } from './gift'
+import { GIFT_MOTION, RARE_MS } from './gift'
 import { roomVars, sigOf } from './variants'
 
 /** React 19 passes `ref` to function components as a prop; the kit's buttons spread it onto their <button>. */
@@ -38,7 +38,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const calm = useMemo(reducedMotion, [])
   // ws-herobox: the owner's chest. One tap is enough: the charge builds by itself (no pressure to keep tapping)
   // ws-giftbox: the owner's gift box, on his approved flow (taps at 0, 0.23, 0.46 s, the light circle at 0.60 s, the reward screen at 1.10 s)
-  const kind = rendererFor(box.design), hero = kind !== 'classic'
+  const kind = rendererFor(box.design), hero = kind !== 'classic', gift = kind === 'gift'
+  /** a rare reward's landing sound, waiting for its card */
+  const rareSnd = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const MOTION = kind === 'gift' ? { ...BOX_MOTION, ...GIFT_MOTION } : hero ? { ...BOX_MOTION, ...HERO_MOTION } : BOX_MOTION
   const already = box.state === 'opened' && !!box.content
   const [phase, setPhase] = useState<Phase>(already ? 'summary' : 'ready')
@@ -87,7 +89,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     // a rare, very quiet rattle while the box waits (plays only once a gesture has started the sound; never in reduced motion)
     const rattle = calm ? 0 : setInterval(() => { if (phaseRef.current === 'ready' && Math.random() < 0.5) sfx.idle() }, 6000)
     return () => {
-      alive.current = false; clearTimeout(hint); if (rattle) clearInterval(rattle); if (hold.current) clearInterval(hold.current); sfx.riserStop()
+      alive.current = false; clearTimeout(hint); clearTimeout(rareSnd.current); if (rattle) clearInterval(rattle); if (hold.current) clearInterval(hold.current); sfx.riserStop()
       document.body.style.overflow = prevOverflow; prev?.focus?.()
     }
   }, [])
@@ -131,9 +133,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     setPhase('summary'); setFx('')
     const st = stage(); if (st && !st.sum.length) st.summary(list, calm || skip.current)
     sfx.fanfare(tr) // reduced motion: sound.ts plays it quieter
-    setAnnounce(`נפתחה ${box.title}. גודל ההפתעה: ${TIERS[tr].name}. בפנים: ${revealLine(list)}`)
+    setAnnounce(`נפתחה ${box.title}. גודל ההפתעה: ${TIERS[tr].name}. בפנים: ${revealLine(list, { rare: gift })}`)
     setTimeout(() => (doneBtn.current ?? closeBtn.current)?.focus(), 60)
-  }, [box.title, calm])
+  }, [box.title, calm, gift])
 
   const open = async () => {
     if (busy.current || phaseRef.current === 'summary') return
@@ -195,8 +197,13 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
       if (skip.current || !alive.current) break
       const wt = itemWeight(list[i]), big = wt >= 2.2
       hurriedRef.current = false; setHurried(false); setHintNext(false); setIdx(i)
-      stage()?.reveal(list[i]); sfx.reveal(i, wt, list.length); buzz(big ? 18 : 8)
-      setAnnounce(`קיבלת: ${revealLine([list[i]])}`)
+      stage()?.reveal(list[i])
+      // a rare reward on the gift's reward screen: the light gathers first (a shimmer), the reward's sound when its card lands
+      // (never late: a skip, the next card or closing cancels it)
+      clearTimeout(rareSnd.current)
+      if (gift && isRare(list[i])) { sfx.upgrade(); rareSnd.current = setTimeout(() => alive.current && !skip.current && sfx.reveal(i, wt, list.length), RARE_MS) } else sfx.reveal(i, wt, list.length)
+      buzz(big ? 18 : 8)
+      setAnnounce(`קיבלת: ${revealLine([list[i]], { rare: gift })}`)
       if (list.length === 1) { await wait(BOX_MOTION.countUp + 350); break }
       const hint = setTimeout(() => alive.current && setHintNext(true), 1000)
       setTimeout(() => nextBtn.current?.focus(), 40)
@@ -225,7 +232,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   }
   const onUp = () => { if (hold.current) { clearInterval(hold.current); hold.current = null } }
   const doSkip = () => {
-    sfx.riserStop(); skip.current = true; hurry.current?.(); advance.current?.()
+    clearTimeout(rareSnd.current); sfx.riserStop(); skip.current = true; hurry.current?.(); advance.current?.()
     const s = stage(); if (s && items.length) { s.settle(); s.summary(items, true); s.frame(performance.now(), 0) }
   }
   // the control that had focus can leave the page between phases (the open button once the light grows, the last "הבא"):
@@ -280,7 +287,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
         {phase === 'reveal' && items[idx] && (
           <div className="bx-op__one">
             <ul className="bx-op__cards bx-op__cards--one" aria-label="מה יצא מהקופסה">
-              <RevealCard key={idx} r={items[idx]} i={0} hurried={hurried} onMission={onMission} spotlight />
+              <RevealCard key={idx} r={items[idx]} i={0} hurried={hurried} onMission={onMission} spotlight rare={gift && isRare(items[idx])} hold={!calm} />
             </ul>
             {items.length > 1 && (
               <div className="bx-op__nav">
@@ -293,7 +300,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
         )}
         {phase === 'summary' && items.length > 0 && (
           <ul className="bx-op__cards" aria-label="מה היה בקופסה">
-            {items.map((r, i) => <RevealCard key={i} r={r} i={i} hurried onMission={onMission} />)}
+            {items.map((r, i) => <RevealCard key={i} r={r} i={i} hurried onMission={onMission} rare={gift && isRare(r)} />)}
           </ul>
         )}
         {phase === 'summary' && <Btn {...withRef(doneBtn)} size="lg" className="bx-op__done" onClick={onClose}>יופי, תודה!</Btn>}
@@ -320,15 +327,18 @@ function CountUp({ to, instant }: { to: number; instant?: boolean }) {
   return <span className={`num ${v === to ? 'is-pop' : ''}`}>+{v.toLocaleString('he-IL')}</span>
 }
 
-function RevealCard({ r, i, onMission, hurried, spotlight }: { r: RevealItem; i: number; onMission?: (id: string) => void; hurried?: boolean; spotlight?: boolean }) {
+/** `rare` (the gift's reward screen, a prize or a code): a gold frame and a "פרס נדיר" tag, as on the canvas card; `hold`: the
+ *  spotlight card waits RARE_MS for the canvas card to land (not with reduced motion). */
+function RevealCard({ r, i, onMission, hurried, spotlight, rare, hold }: { r: RevealItem; i: number; onMission?: (id: string) => void; hurried?: boolean; spotlight?: boolean; rare?: boolean; hold?: boolean }) {
   const [copied, setCopied] = useState(false)
-  const style = { ['--i' as string]: i }
-  const cls = (k: string) => `bx-rc bx-rc--${k}${spotlight ? ' is-spot' : ''}`
+  const style = { ['--i' as string]: i, ...(rare && spotlight && hold ? { ['--bx-hold' as string]: `${RARE_MS}ms` } : {}) }
+  const cls = (k: string) => `bx-rc bx-rc--${k}${spotlight ? ' is-spot' : ''}${rare ? ' is-rare' : ''}`
+  const tag = rare ? <small className="bx-rc__rare">פרס נדיר</small> : null
   switch (r.kind) {
     case 'points': return <li className={cls('points')} style={style}><span className="bx-rc__ico" aria-hidden="true">✦</span><b className="bx-rc__big"><CountUp to={r.amount} instant={hurried} /></b><span>נקודות נוספו לך</span></li>
-    case 'prize': return <li className={cls('prize')} style={style}><span className="bx-rc__ico" aria-hidden="true">🎁</span><b>{r.name}</b><span>פרס אמיתי! המארגנים ימסרו לך אותו.</span></li>
+    case 'prize': return <li className={cls('prize')} style={style}>{tag}<span className="bx-rc__ico" aria-hidden="true">🎁</span><b>{r.name}</b><span>פרס אמיתי! המארגנים ימסרו לך אותו.</span></li>
     case 'code': return (
-      <li className={cls('code')} style={style}><span className="bx-rc__ico" aria-hidden="true">🎟️</span><b>{r.label}</b>
+      <li className={cls('code')} style={style}>{tag}<span className="bx-rc__ico" aria-hidden="true">🎟️</span><b>{r.label}</b>
         <span className="bx-rc__code" dir="ltr">{r.code}</span>
         <Btn variant="soft" size="sm" className="bx-rc__btn" onClick={async () => { try { await navigator.clipboard.writeText(r.code); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'הועתק' : 'העתקת הקוד'}</Btn>
       </li>)

@@ -172,7 +172,7 @@ describe('hero opener', () => {
     expect(document.querySelectorAll('.bx-rc').length).toBe(3)
     expect(document.body.textContent).toContain('כדור כדורסל חתום') // dynamic: the server's prize name, in the page
     expect(document.body.textContent).toContain('כל הכבוד, נועה!')
-    expect(document.querySelector('[aria-live="polite"]')!.textContent).toContain('פרס: כדור כדורסל חתום')
+    expect(document.querySelector('[aria-live="polite"]')!.textContent).toContain('פרס נדיר: כדור כדורסל חתום')
   })
   it('reduced motion: no charge, the summary appears at once', async () => {
     reduce = true

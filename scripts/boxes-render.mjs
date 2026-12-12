@@ -471,14 +471,24 @@ if (cmd === 'hero') {
 // knocks by themselves (+0.23 / +0.46), the light circle at +0.60, the reward screen at +1.10, the first reward at +1.45, then
 // the sample rewards one after another (in the app the participant taps "הבא") and the summary.
 const TAP_AT_GIFT = 2.6
-function giftTimeline(M, items) {
+/** The app's gift timeline (BoxOpener.open with GIFT_MOTION), with "הבא" pressed after each card: the tier from the content (a
+ *  tier 4+ box upgrades its glow mid-charge, as soon as the demo-speed answer is in), the burst (+ finalPause at tier 5), the
+ *  rewards smallest first (+ finalPause before the last at tier 4+), a rare reward's 750 ms hold (its sound when it lands). */
+function giftTimeline(M, items, tier) {
   const GM = M.GIFT_MOTION, ev = [[0, 'enter']], at = (t, a) => ev.push([t, a]), T0 = TAP_AT_GIFT
   at(T0, 'tap1'); at(T0 + GM.autoStep / 1000, 'tap2'); at(T0 + (2 * GM.autoStep) / 1000, 'tap3')
+  if (tier >= 4) at(T0 + 0.1, 'upgrade')
   const wu = T0 + (2 * GM.autoStep + GM.minStep) / 1000; at(wu, 'windup')
   const bu = wu + GM.windup / 1000; at(bu, 'burst')
-  let t = bu + GM.burst / 1000
-  items.forEach((r, i) => { at(t, 'reveal' + i); t += r.kind === 'points' ? 2.2 : 2.0 })
+  let t = bu + (GM.burst + (tier >= 5 ? GM.finalPause : 0)) / 1000
+  items.forEach((r, i) => {
+    if (i > 0) t += M.BOX_MOTION.revealGap / 1000
+    if (i === items.length - 1 && items.length > 1 && tier >= 4) t += GM.finalPause / 1000
+    at(t, 'reveal' + i); if (M.isRare(r)) at(t + M.RARE_MS / 1000, 'rsnd' + i)
+    t += M.isRare(r) ? 3.0 : r.kind === 'points' ? 2.2 : 2.0
+  })
   at(t, 'summary')
+  ev.sort((a, b) => a[0] - b[0])
   return { ev, end: t + 2.8 }
 }
 async function giftModule() {
@@ -493,19 +503,21 @@ async function giftModule() {
   return M
 }
 /** The opener's words over the stage, as the app shows them: the caption while it waits, the reward line and "הבא", the summary line. */
-function giftChrome(g, W, H, dpr, sl, ph, sec, items, idx) {
+function giftChrome(g, W, H, dpr, sl, ph, sec, items, idx, hold = 0) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0)
   const desk = W > H, y = desk ? H - 16 : Math.min(H - 40, sl.y + sl.h + 26)
   if (ph === 'ready' && sec > 1.2) text(g, 'לחצו לפתיחת ההפתעה', W / 2, y, desk ? 15 : 17, 700, '#fff', 'center', Math.min(1, (sec - 1.2) * 3) * (0.75 + 0.25 * Math.sin(sec * 4)))
-  if (ph === 'reveal' && items[idx]) {
-    const [a] = revealLine(items[idx])
+  if (ph === 'reveal' && items[idx] && !(hold > 0)) {
+    const rare = M_RARE(items[idx]), [a0] = revealLine(items[idx]), a = rare ? `פרס נדיר: ${a0}` : a0
     if (desk) { text(g, a, 85, H / 2 - 10, 16, 700); if (idx < items.length - 1) { pill(g, 45, H / 2 + 14, 80, 34, 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.4)'); text(g, 'הבא', 85, H / 2 + 31, 15, 700) } }
     else { text(g, a, W / 2, y - 22, 17, 700); if (idx < items.length - 1) { pill(g, W / 2 - 50, y - 2, 100, 38, 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.4)'); text(g, 'הבא', W / 2, y + 17, 16, 700) } }
   }
   if (ph === 'summary') text(g, `קיבלתם ${items.length} הפתעות`, desk ? 85 : W / 2, desk ? H / 2 : y, desk ? 16 : 18, 800)
   g.setTransform(1, 0, 0, 1, 0, 0)
 }
-/** Runs one gift clip: idle only (seconds = period) or the whole flow; calls onFrame(canvas, i, sec). */
+/** the page card's words wait for a rare reward's canvas card to land (as .bx-rc.is-spot.is-rare does with --bx-hold) */
+const M_RARE = (r) => r.kind === 'prize' || r.kind === 'code'
+/** Runs one gift clip: idle only (seconds = period) or the whole flow (`items`: the rewards, any order); calls onFrame(canvas, i, sec). */
 async function runGift(M, S, o) {
   const { W = 360, H = 640, dpr = 2, fps = 60, onFrame, audio, design = 'gift', opening = false, end, bg = true, slot } = o
   seed = 777
@@ -515,11 +527,11 @@ async function runGift(M, S, o) {
   const st = new M.GiftStage(cv, { full: true, design, look: LOOK })
   st.setSlot(slot ?? { x: 0, y: H * 0.12, w: W, h: H * 0.76 })
   const out = createCanvas(W * dpr, H * dpr), g = out.getContext('2d')
-  const items = M.orderForReveal(HERO_SAMPLE)
-  const tl = opening ? giftTimeline(M, items) : { ev: [], end: M.GIFT_PERIOD }
+  const items = M.orderForReveal(o.items ?? HERO_SAMPLE), tier = M.tierOf(items)
+  const tl = opening ? giftTimeline(M, items, tier) : { ev: [], end: M.GIFT_PERIOD }
   const total = end ?? tl.end, n = Math.round(total * fps)
   const ev = tl.ev
-  let e = 0, ph = 'ready', idx = 0
+  let e = 0, ph = 'ready', idx = 0, revAt = 0, countFrom = -1
   for (let i = 0; i < n; i++) {
     const sec = i / fps, now = 1000 + sec * 1000
     if (audio) audio.time = sec
@@ -527,17 +539,24 @@ async function runGift(M, S, o) {
       const a = ev[e++][1]; st.tNow = now
       if (a === 'enter') st.enter()
       else if (a.startsWith('tap')) { const L = +a.slice(3); ph = 'charging'; st.tap(L); S?.sfx.knock(L - 1); S?.sfx.riser(L) }
+      else if (a === 'upgrade') { st.upgrade(tier); S?.sfx.upgrade() }
       else if (a === 'windup') { st.windup(); S?.sfx.release() }
-      else if (a === 'burst') { ph = 'opening'; st.burst(3); S?.sfx.burst(3, vt.sig) }
-      else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length) }
-      else if (a === 'summary') { ph = 'summary'; st.summary(items); S?.sfx.fanfare(3) }
+      else if (a === 'burst') { ph = 'opening'; st.burst(tier); S?.sfx.burst(tier, vt.sig) }
+      else if (a.startsWith('reveal')) {
+        idx = +a.slice(6); ph = 'reveal'; revAt = sec; st.reveal(items[idx])
+        if (M.isRare(items[idx])) S?.sfx.upgrade(); else S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length)
+        countFrom = items[idx].kind === 'points' ? sec : -1 // the page card counts up at once, ticking (CountUp)
+      }
+      else if (a.startsWith('rsnd')) { const k = +a.slice(4); S?.sfx.reveal(k, M.itemWeight(items[k]), items.length) }
+      else if (a === 'summary') { ph = 'summary'; st.summary(items); S?.sfx.fanfare(tier) }
     }
+    if (countFrom >= 0 && sec >= countFrom && sec < countFrom + M.BOX_MOTION.countUp / 1000 && i % Math.round(fps / 16) === 0) S?.sfx.tick()
     st.frame(now, i === 0 ? 0 : 60 / fps)
     if (onFrame) {
       g.setTransform(1, 0, 0, 1, 0, 0)
       if (bg) paintBg(g, W * dpr, H * dpr, vt.room); else g.clearRect(0, 0, W * dpr, H * dpr)
       g.drawImage(cv, 0, 0)
-      if (opening && bg) giftChrome(g, W, H, dpr, slot ?? { x: 0, y: H * 0.12, w: W, h: H * 0.76 }, ph, sec, items, idx)
+      if (opening && bg) giftChrome(g, W, H, dpr, slot ?? { x: 0, y: H * 0.12, w: W, h: H * 0.76 }, ph, sec, items, idx, ph === 'reveal' && M_RARE(items[idx]) ? M.RARE_MS / 1000 - (sec - revAt) : 0)
       await onFrame(out, i, sec, st)
     }
   }
@@ -603,55 +622,34 @@ if (cmd === 'gift') {
     }
     console.log('wrote gift videos for', design, 'to', dir)
   }
-  // the owner's preview (ws-gift): one MP4 with sound, 720x1280: the idle loop (5 s), a tap, the opening on his timing and the
-  // reveal of three rewards, then the summary. The page layer (title, buttons, cards text) is the approximation pageLayer().
-  // node scripts/boxes-render.mjs gift --final --design gold --out DIR
+  // the owner's video: one MP4 with sound, 720x1280, on the app's current flow (giftTimeline: the drop, the wait with its caption,
+  // the taps, the light circle, the reward screen, the rewards one by one with a rare reward's entrance, the summary).
+  // It is --video --only phone --no-idle with the rewards of your choice and one file name; the old --final timeline (box opening
+  // in place, 1.5 s per card) no longer matches the app and is gone.
+  // node scripts/boxes-render.mjs gift --final --design gold --out DIR [--rewards rare|sample] [--name file.mp4] [--stills 3.1,6.5]
   if (flag('final')) {
     const design = opt('design', 'gold'), fps = 60, W = 360, H = 640, dpr = 2
-    seed = 4242; globalThis.window.devicePixelRatio = dpr
-    const items = op.orderForReveal([{ kind: 'points', amount: 120 }, { kind: 'badge', name: 'מתמיד', icon: '🔥' }, { kind: 'prize', name: 'כדורגל חתום' }])
-    const tier = op.tierOf(items), vt = M.giftVariant(design, LOOK)
-    const T0 = M.GIFT_PERIOD, ev = [[1.3, 'hint'], [T0, 'tap1'], [T0 + 0.23, 'tap2'], [T0 + 0.46, 'tap3']]
-    if (tier >= 4) ev.push([T0 + 0.6, 'upgrade'])
-    ev.push([T0 + 0.7, 'windup'], [T0 + 1.1, 'burst'])
-    let t = T0 + 2.3
-    items.forEach((_, i) => { if (i === items.length - 1 && tier >= 4) t += 0.38; ev.push([t, 'reveal' + i]); t += 1.5 })
-    ev.push([t, 'summary']); const end = t + 2.2
-    ev.sort((a, b) => a[0] - b[0])
-    const mix = new SfxMix(op, BUFS()), S = { sfx: mix.sfx }
-    const cv = stageCanvas(W, H, dpr), st = new M.GiftStage(cv, { full: true, design, look: LOOK })
-    const out = createCanvas(W * dpr, H * dpr), g = out.getContext('2d')
-    const tmp = mkdtempSync(join(tmpdir(), 'gm-gift-final-')), raw = join(tmp, 'v.mp4')
-    const f = ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', raw])
-    let e = 0, ph = 'ready', idx = 0, countFrom = -1
-    const n = Math.round(end * fps), stills = (opt('stills', '') || '').split(',').filter(Boolean).map(Number)
-    for (let i = 0; i < n; i++) {
-      const sec = i / fps, now = 1000 + sec * 1000
-      mix.time = sec
-      while (e < ev.length && ev[e][0] <= sec + 1e-9) {
-        const a = ev[e++][1]; st.tNow = now
-        if (a === 'hint') st.hint = true
-        else if (a.startsWith('tap')) { const L = +a.slice(3); ph = 'charging'; st.tap(L); S.sfx.knock(L - 1); S.sfx.riser(L) }
-        else if (a === 'upgrade') { st.upgrade(tier); S.sfx.upgrade() }
-        else if (a === 'windup') { st.windup(); S.sfx.release() }
-        else if (a === 'burst') { st.burst(tier); S.sfx.burst(tier, vt.sig); ph = 'opening' }
-        else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); S.sfx.reveal(idx, op.itemWeight(items[idx]), items.length); countFrom = items[idx].kind === 'points' ? sec + 0.35 : -1 }
-        else if (a === 'summary') { ph = 'summary'; st.summary(items); S.sfx.fanfare(tier) }
-      }
-      if (countFrom >= 0 && sec >= countFrom && sec < countFrom + 0.65 && i % Math.round(fps / 16) === 0) S.sfx.tick()
-      st.setSlot(SLOT[ph])
-      st.frame(now, i === 0 ? 0 : 60 / fps)
-      g.setTransform(1, 0, 0, 1, 0, 0); paintBg(g, W * dpr, H * dpr, vt.room); g.drawImage(cv, 0, 0)
-      g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      pageLayer(g, W, H, ph, design, items, idx, `${op.TIERS[tier].icon} ${op.TIERS[tier].name}`)
-      await writeFrame(f.p, out.data())
-      for (const q of stills) if (Math.abs(sec - q) < 0.5 / fps) writeFileSync(join(dir, `final-${q.toFixed(2)}.png`), out.toBuffer('image/png'))
+    const REWARDS = {
+      rare: [{ kind: 'points', amount: 40 }, { kind: 'prize', name: 'חולצת הקמפיין' }, { kind: 'greeting', text: 'כל הכבוד על ההתמדה!' }],
+      sample: HERO_SAMPLE,
     }
+    const which = opt('rewards', 'rare')
+    if (!REWARDS[which]) { console.error(`--rewards ${which}: unknown (rare | sample)`); process.exit(2) }
+    const mix = new SfxMix(op, BUFS())
+    const tmp = mkdtempSync(join(tmpdir(), 'gm-gift-final-')), raw = join(tmp, 'v.mp4')
+    const f = ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', raw])
+    const stills = (opt('stills', '') || '').split(',').filter(Boolean).map(Number)
+    const r = await runGift(M, { sfx: mix.sfx }, { design, W, H, dpr, fps, opening: true, audio: mix, items: REWARDS[which], onFrame: async (img, i, sec) => {
+      await writeFrame(f.p, img.data())
+      for (const q of stills) if (Math.abs(sec - q) < 0.5 / fps) writeFileSync(join(dir, `final-${q.toFixed(2)}.png`), img.toBuffer('image/png'))
+    } })
     f.p.stdin.end(); await f.done
-    const wav = join(tmp, 'a.wav'); writeFileSync(wav, mix.renderWav(end + 0.2))
-    const name = opt('name', `gift-open-final.mp4`)
+    const wav = join(tmp, 'a.wav'); writeFileSync(wav, mix.renderWav(r.end + 0.6))
+    const name = opt('name', `gift-${design}-final.mp4`)
     await ffmpeg(['-i', raw, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', join(dir, name)]).done
     rmSync(tmp, { recursive: true, force: true })
-    console.log('wrote', join(dir, name), `${end.toFixed(2)} s, tier ${tier}, audio peak ${mix.peak.toFixed(3)}`)
+    const items = M.orderForReveal(REWARDS[which])
+    console.log('wrote', join(dir, name), `${r.end.toFixed(2)} s, tier ${M.tierOf(items)}, rewards ${items.map((x) => x.kind + (M.isRare(x) ? ' (rare)' : '')).join(', ')}, audio peak ${mix.peak.toFixed(3)}`)
+    console.log('timeline', JSON.stringify(giftTimeline(M, items, M.tierOf(items)).ev.map(([t, a]) => [+t.toFixed(3), a])))
   }
 }

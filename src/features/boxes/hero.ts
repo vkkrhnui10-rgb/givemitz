@@ -16,7 +16,7 @@ import { css, dark, lite, mix, type RGB } from './geo'
 import { glow, rays, ring as ringSprite, twinkle, type Img } from './fx'
 import { Backdrop } from './backdrop'
 import { HERO } from './heroManifest'
-import { BOX_MOTION, TIERS, cardText, emblem, itemWeight, type Slot, type StageState, type Tier } from './stage'
+import { BOX_MOTION, TIERS, cardText, emblem, isRare, itemWeight, type Slot, type StageState, type Tier } from './stage'
 import type { BoxStage } from './renderer'
 import { CARD_RADIUS, PAL, canvasFont } from './palette'
 import type { BoxDesign } from '../../api/boxes'
@@ -111,7 +111,7 @@ const WHITE: RGB = PAL.white
 export type PK = 'spark' | 'star' | 'glint' | 'confetti' | 'mote' | TypeKind
 interface Pt { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; rgb: RGB; color: string; kind: PK; r: number; vr: number; r2: number; vr2: number }
 interface Ring { r: number; v: number; a: number; rgb: RGB; w: number; x: number; y: number }
-interface Card { r: RevealItem; at: number; y: number; vy: number; s: number; vs: number; out: number; full: boolean }
+interface Card { r: RevealItem; at: number; y: number; vy: number; s: number; vs: number; out: number; full: boolean; rare?: boolean; calm?: boolean }
 const GRAV: Record<PK, number> = { spark: 0.12, star: 0.06, glint: 0, confetti: 0.16, mote: -0.015, ...TYPE_GRAV }
 const DRAG: Record<PK, number> = { spark: 0.95, star: 0.95, glint: 0.97, confetti: 0.965, mote: 0.99, ...TYPE_DRAG }
 const lowEnd = () => { const n = globalThis.navigator as (Navigator & { deviceMemory?: number }) | undefined; return !!n && ((n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 2) }
@@ -142,6 +142,8 @@ export class HeroStage implements BoxStage {
   pool: Pt[]
   rings: Ring[] = []
   flash = 0
+  /** the gift's reward screen marks a rare reward (a prize, a code) with a gold frame; the other boxes do not */
+  protected markRare = false
   tier: Tier = 2; tierRgb: RGB | null = null
   /** seconds of stage time (advances only with dt: a still frame stays still) */
   clock = 0
@@ -638,9 +640,10 @@ export class HeroStage implements BoxStage {
     const ctx = this.ctx, Lc = this.light(), [mx, my] = this.mouth
     for (let i = this.cards.length - 1; i >= 0; i--) {
       const c = this.cards[i], e = (now - c.at) / 1000
-      c.vy = (c.vy + (1 - c.y) * 0.08) * 0.76; c.y += c.vy
-      c.vs = (c.vs + (1 - c.s) * 0.12) * 0.72; c.s += c.vs
-      let a = Math.min(1, e * 5), lift = 0, shrink = 1
+      if (e < 0) { if (c.out) this.cards.splice(i, 1); continue } // a rare reward waits for its entrance (gone if skipped meanwhile)
+      // reduced motion: no spring, the card fades in calmly where it stays
+      if (!c.calm) { c.vy = (c.vy + (1 - c.y) * 0.08) * 0.76; c.y += c.vy; c.vs = (c.vs + (1 - c.s) * 0.12) * 0.72; c.s += c.vs }
+      let a = c.calm ? Math.min(1, e / 0.6) : Math.min(1, e * 5), lift = 0, shrink = 1
       if (c.out) { const o = (now - c.out) / 380; if (o >= 1) { this.cards.splice(i, 1); continue } a *= 1 - o; lift = o * o * S * 0.4; shrink = 1 - 0.3 * o }
       const cb = this.cardBox
       const cw = cb ? cb.w : Math.min(S * 0.6, sl.w * 0.6), ch = cw * 1.08
@@ -655,7 +658,7 @@ export class HeroStage implements BoxStage {
       const g = glow(mix(Lc, this.T2, 0.3)), Rr = cw * (1.15 + 0.05 * Math.sin(e * 3))
       ctx.globalAlpha = a * 0.55; if (g) ctx.drawImage(g, x - Rr, y - Rr, Rr * 2, Rr * 2)
       const rs = rays(Lc, 10, 3)
-      if (rs) { ctx.save(); ctx.translate(x, y); ctx.rotate(e * 0.3); ctx.globalAlpha = a * 0.3; ctx.drawImage(rs, -Rr * 1.2, -Rr * 1.2, Rr * 2.4, Rr * 2.4); ctx.restore() }
+      if (rs) { ctx.save(); ctx.translate(x, y); ctx.rotate(c.calm ? 0 : e * 0.3); ctx.globalAlpha = a * 0.3; ctx.drawImage(rs, -Rr * 1.2, -Rr * 1.2, Rr * 2.4, Rr * 2.4); ctx.restore() }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
       ctx.translate(x, y); ctx.scale(sc, sc)
       // a GiveMitz card: white surface, the card radius (--r), a hairline (--line), a soft low shadow, Polin type in the inks
@@ -680,7 +683,16 @@ export class HeroStage implements BoxStage {
       ctx.fillStyle = css(c.r.kind === 'points' ? PAL.sparkInk : PAL.inkDeep); ctx.fillText(big, 0, H * 0.18)
       ctx.font = `500 ${W * 0.085}px ${FONT}`; ctx.fillStyle = css(PAL.muted); ctx.fillText(small, 0, H * 0.35)
       ctx.direction = 'inherit'
-      const sw = (e - 0.5) / 0.6
+      if (c.rare) {
+        // a rare reward: a gold frame (the brand's sun) with a soft glow, and a "פרס נדיר" tag over the top edge
+        ctx.save(); ctx.shadowColor = css(PAL.sun, 0.8); ctx.shadowBlur = W * 0.08
+        ctx.lineWidth = Math.max(2, W * 0.026); ctx.strokeStyle = css(PAL.sun); ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.stroke(); ctx.restore()
+        const tw = W * 0.5, th = W * 0.12
+        ctx.fillStyle = css(PAL.sun); ctx.beginPath(); ctx.roundRect?.(-tw / 2, -H / 2 - th / 2, tw, th, th / 2); ctx.fill()
+        ctx.fillStyle = css(PAL.inkDeep); ctx.font = `700 ${th * 0.56}px ${canvasFont()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'
+        ctx.fillText('פרס נדיר', 0, -H / 2 + th * 0.04); ctx.direction = 'inherit'
+      }
+      const sw = c.calm ? -1 : (e - 0.5) / 0.6
       if (sw > 0 && sw < 1) {
         ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.clip()
         const x0 = -W + sw * W * 2.2, gg = ctx.createLinearGradient(x0, -H / 2, x0 + W * 0.5, H / 2)
@@ -708,7 +720,10 @@ export class HeroStage implements BoxStage {
       ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, e * 4) * 0.5
       const g = glow(Lc); if (g) ctx.drawImage(g, x - R0 * 2.2, y - R0 * 2.2, R0 * 4.4, R0 * 4.4)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, e * 4)
-      ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop)); emblem(ctx, it.r, 0, 0, R0, PAL.white, PAL.sparkInk, true); ctx.restore()
+      ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop)); emblem(ctx, it.r, 0, 0, R0, PAL.white, PAL.sparkInk, true)
+      // a rare reward keeps its gold frame in the summary too (the gift's reward screen)
+      if (this.markRare && isRare(it.r)) { ctx.lineWidth = Math.max(2, R0 * 0.14); ctx.strokeStyle = css(PAL.sun); ctx.beginPath(); ctx.arc(0, 0, R0 * 1.08, 0, Math.PI * 2); ctx.stroke() }
+      ctx.restore()
       if (e < 0.05) this.emit(x, y, 6, 'glint', { speed: 2.4, color: '#ffffff' })
     }
     ctx.globalAlpha = 1

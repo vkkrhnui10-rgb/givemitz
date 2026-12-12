@@ -75,6 +75,13 @@
 .bx-rc.is-spot > .bx-rc__ico, .bx-rc.is-spot > .bx-rc__medal { display: none; }
 .bx-rc.is-spot > * { grid-column: 1 !important; justify-self: center; }
 @keyframes bx-spot { 0% { opacity: 0; transform: translateY(16px) scale(.94) } 100% { opacity: 1; transform: none } }
+/* a rare reward (a prize, a code) on the gift's reward screen: a gold frame and a "פרס נדיר" tag (special, not a matter of chance);
+   the spotlight card waits for the canvas card to land (--bx-hold; reduced motion drops the delay) */
+.bx-rc.is-rare { position: relative; margin-top: 8px; border: 2px solid var(--sun); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sun) 28%, transparent), var(--sh-2); }
+.bx-rc.is-spot.is-rare { animation-delay: var(--bx-hold, 0ms); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sun) 28%, transparent), var(--sh-3); }
+/* the tag sits on the card's top edge (as on the canvas card), so the card keeps its height */
+.bx-rc__rare { position: absolute; top: 0; inset-inline-start: 14px; transform: translateY(-50%); padding: 1px 10px; border-radius: var(--r-pill); background: var(--sun); color: var(--on-color); font-size: var(--fs-xs); font-weight: var(--fw-head); line-height: 1.5; white-space: nowrap; }
+.bx-rc.is-spot .bx-rc__rare { inset-inline: 0; margin-inline: auto; width: fit-content; }
 .bx-rc .num.is-pop { display: inline-block; animation: bx-pop .32s var(--ease-out); }
 @keyframes bx-pop { 50% { transform: scale(1.15) } }
 .bx-op__nav { display: flex; gap: 12px; align-items: center; justify-content: center; width: 100%; }

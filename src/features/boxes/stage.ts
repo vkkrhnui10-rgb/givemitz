@@ -43,6 +43,9 @@ export function itemWeight(r: { kind: string; amount?: number }): number {
     default: return 0.6
   }
 }
+/** A rare reward: a physical prize or a code (never points, however many). It gets its own entrance on the gift's reward screen.
+ *  "Rare" says the reward is special, not how likely it was: every reward in a box is set in advance and given in full. */
+export const isRare = (r: { kind: string }) => r.kind === 'prize' || r.kind === 'code'
 export function tierOf(items: { kind: string; amount?: number }[]): Tier {
   const s = items.reduce((a, r) => a + itemWeight(r), 0)
   return s < 1.5 ? 1 : s < 3 ? 2 : s < 5 ? 3 : s < 8 ? 4 : 5

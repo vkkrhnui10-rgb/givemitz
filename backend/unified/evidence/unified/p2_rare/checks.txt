@@ -1,0 +1,36 @@
+ws-rare (2026-12-12): origin/claude/ws-boxtypes @ 63bcff5 (rare-reward entrance) merged onto claude/integration @ 984afa0
+merge: BoxOpener.tsx, hero.ts, tests/boxes-gift.test.tsx conflicted; kept integration's roomVars/sigOf, TypeKind particles
+  (TYPE_GRAV/TYPE_DRAG), setGiftLayers/giftVariant/typeBurst tests, canvasFont(), skip-from-iris, focus handling, calm fade;
+  added 63bcff5's RARE_MS, Card.rare, isRare, drawRare. No asset or sound file changed.
+review fixes on top of 63bcff5:
+  isRare = a prize or a code by kind (63bcff5's itemWeight >= 3.2 also made 156+ points "rare" and tagged them "פרס נדיר")
+  colours: PAL.sun / PAL.inkDeep / the type's turq only (canvas); CSS uses var(--sun) / var(--on-color) (token gate 0)
+  the entrance fades out with its card when a normal card or the summary follows (was cut at once); a card that leaves
+    during the hold never lands; skip (instant summary) drops it; flash: none added (flashTo caps 0.5 / 3 per s; rings <= 0.6)
+  reduced motion: GiftStage.reveal gives a rare card no hold, no spiral, no spring: a 0.6 s fade with frame + tag
+    (the opener itself goes straight to the summary, as before; there the rare reward keeps its gold frame + tag in the
+    page list and a gold ring on its canvas medallion)
+  DOM: .bx-rc.is-rare gold frame + "פרס נדיר" tag on the card edge (spotlight card waits --bx-hold 750 ms; reduced motion
+    drops the delay); live region "קיבלת: פרס נדיר: <name>" and the summary line names it "פרס נדיר: <name>"
+  sound: sfx.upgrade (existing sparkle file) while the light gathers, sfx.reveal when it lands; the landing sound is
+    cancelled by skip, the next card or closing (was a bare setTimeout). No new sound file: 38 files 349,917 B (<= 360 KB)
+  wording: no luck/odds/percent words (test greps gift.ts, hero.ts, BoxOpener.tsx, reveal.ts)
+render script: gift --final now runs the app's current flow (runGift + giftTimeline: drop, wait, taps, light circle, reward
+  screen, rewards with revealGap, finalPause at tier 4/5, mid-charge upgrade at tier 4+, the rare 750 ms hold, summary,
+  count-up ticks); the old final timeline (box opening in place, 1.5 s per card) is gone. --rewards rare|sample, --name, --stills
+owner video /mnt/project-files/givemitz/gift-box/rare-final.mp4: node scripts/boxes-render.mjs gift --final --design gold
+  --rewards rare --name rare-final.mp4; 720x1280 h264 + aac, 14.87 s, tier 4, rewards greeting, +40, חולצת הקמפיין (rare);
+  timeline tap 2.6, upgrade 2.7, windup 3.2, burst 3.7, reveal 4.05 / 6.27 / 9.07 (rare, lands 9.82), summary 12.07;
+  mean -22.8 dB, max -2.0 dB; 8.6-9.05 s silent, hold 9.07-9.77 max -19.2 dB (shimmer), landing 9.82-10.62 max -7.3 dB;
+  frames checked at 3.5/4.4/7.3/9.6/10.0/10.4/11.6/13.0 s (circle, normal cards, dim + spiral, gold frame + tag, summary ring)
+browser (demo build, headless Chromium, page clock slowed x6/x10; sample box: greeting, +20, צעד ראשון, חולצת הקמפיין):
+  390 (dpr 2) and 1440: rare-1-normal (the last normal card; the prize is always shown last, biggest last, so no normal card
+  can follow it in this box), rare-2-hold (dim + spiral; page card opacity 0.00), rare-3-landed (frame + tag, page card 1.00),
+  rare-4-summary, rare-skip (skip during the hold -> summary, focus "יופי, תודה!"), rare-calm (reduced motion: summary,
+  animation bx-in delay 0s, border rgb(255, 201, 51)). Live region "קיבלת: פרס נדיר: חולצת הקמפיין". NET [] (no request
+  outside the local server, no page errors)
+qa (6 screens x 8 widths 320/360/390/414/768/1024/1280/1440): overflow 0, clipped text 0; axe 0 on rare-normal/hold/landed/
+  summary/skip-hold; rare-calm: 1 pre-existing home-page finding behind the dialog (scrollable-region-focusable on
+  .orgs__marquee, src/pages/home/orgs.css reduced-motion rule, baseline 506d1d1), not in the box code
+checks: tsc -b OK | vitest --maxWorkers=3: 66 files, 624 tests | build, build:public, build:staging OK | backend node --test
+  688/688 | check-design-tokens 0 violations

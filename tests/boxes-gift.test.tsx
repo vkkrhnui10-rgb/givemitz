@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { BOX_DESIGNS } from '../src/api/boxes'
-import { GIFT_PERIOD, GIFT_MOTION, GiftStage, IRIS_IN, giftIdle, setGiftLayers } from '../src/features/boxes/gift'
+import { GIFT_PERIOD, GIFT_MOTION, GiftStage, IRIS_IN, RARE_MS, giftIdle, setGiftLayers } from '../src/features/boxes/gift'
 import { GIFT } from '../src/features/boxes/giftManifest'
 import { GIFT_DESIGNS, GIFT_LABEL, giftLook, giftKey, giftVariant, rgbToHsv } from '../src/features/boxes/variants'
 import { typeBurst } from '../src/features/boxes/typeFx'
@@ -66,6 +66,58 @@ describe('gift box (ws-giftbox)', () => {
     s.reveal({ kind: 'points', amount: 10 }); run(0.3); expect(s.cards.length).toBe(1)
     s.settle(); expect(s.mode).toBe('reward'); expect(s.shown).toBe(1)
     s.reset(); expect(s.mode).toBe('idle'); expect(s.iris).toBe(0); expect(s.zoom).toBe(1)
+  })
+  it('a rare reward (a prize, a code) gets its own entrance: its card waits while the light gathers, then lands with a gold frame', () => {
+    const s = new GiftStage(fakeCanvas(), { full: true, design: 'gold' })
+    s.setSlot({ x: 0, y: 80, w: 360, h: 480 })
+    let t = 1000; const run = (sec: number) => { for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; s.frame(t, 1) } }
+    s.frame(t, 0); s.windup(); run(0.5); s.burst(5); run(0.5)
+    s.reveal({ kind: 'points', amount: 10 }); expect(s.rareAt).toBe(0)
+    run(1); s.reveal({ kind: 'prize', name: 'חולצה' })
+    const c = s.cards[s.cards.length - 1]
+    expect(c.rare).toBe(true); expect(s.rareAt).toBeGreaterThan(0); expect(c.at - s.rareAt).toBe(RARE_MS)
+    run(RARE_MS / 1000 - 0.1); expect(c.s).toBeLessThan(0.3) // still waiting
+    run(0.6); expect(c.s).toBeGreaterThan(0.5); expect(s.flash).toBeLessThanOrEqual(0.5)
+    s.summary([{ kind: 'prize', name: 'חולצה' }]); run(0.5); expect(s.rareAt).toBe(0) // fades out with its card
+  })
+  it('rare means a prize or a code, never points (however many); the wording never speaks of luck or odds', async () => {
+    const { isRare } = await import('../src/features/boxes/stage')
+    const { revealLine } = await import('../src/features/boxes/reveal')
+    expect(isRare({ kind: 'prize' })).toBe(true); expect(isRare({ kind: 'code' })).toBe(true)
+    for (const r of [{ kind: 'points', amount: 1000 }, { kind: 'badge' }, { kind: 'greeting' }, { kind: 'unlock_mission' }]) expect(isRare(r)).toBe(false)
+    const line = revealLine([{ kind: 'prize', name: 'חולצה' }, { kind: 'code', label: 'שובר', code: 'AB12' }], { rare: true })
+    expect(line).toBe('פרס נדיר: חולצה. פרס נדיר: שובר: קוד AB12')
+    expect(revealLine([{ kind: 'prize', name: 'חולצה' }])).toBe('פרס: חולצה')
+    const { readFileSync } = await import('node:fs')
+    for (const f of ['src/features/boxes/gift.ts', 'src/features/boxes/hero.ts', 'src/features/boxes/BoxOpener.tsx', 'src/features/boxes/reveal.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/מזל|סיכוי|הגרל|אחוז|%\s*לזכות/)
+  })
+  it('a normal card after a rare one: the entrance fades out with the rare card; a skip during the hold drops the waiting card and the entrance', () => {
+    const s = new GiftStage(fakeCanvas(), { full: true, design: 'silver' })
+    s.setSlot({ x: 0, y: 80, w: 360, h: 480 })
+    let t = 1000; const run = (sec: number) => { for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; s.frame(t, 1) } }
+    s.frame(t, 0); s.windup(); run(0.5); s.burst(3); run(0.5)
+    s.reveal({ kind: 'code', label: 'שובר', code: 'AB12' }); run(1.4)
+    s.reveal({ kind: 'points', amount: 300 }); expect(s.rareAt).toBeGreaterThan(0) // still fading with the leaving card
+    expect(s.cards[s.cards.length - 1].rare).toBeFalsy()
+    run(0.5); expect(s.rareAt).toBe(0)
+    // skip while the light gathers: the waiting card never lands, nothing of the entrance stays
+    s.reveal({ kind: 'prize', name: 'חולצה' }); run(0.3)
+    s.settle(); s.summary([{ kind: 'prize', name: 'חולצה' }], true); run(1)
+    expect(s.rareAt).toBe(0); expect(s.cards.length).toBe(0); expect(s.flash).toBeLessThanOrEqual(0.5)
+  })
+  it('reduced motion: a rare card has no hold and no spiral; it fades in where it stays, with its frame and tag', () => {
+    const mm = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: /reduce/.test(q), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+    try {
+      const s = new GiftStage(fakeCanvas(), { full: true, design: 'gold' })
+      s.setSlot({ x: 0, y: 80, w: 360, h: 480 })
+      let t = 1000; const run = (sec: number) => { for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; s.frame(t, 1) } }
+      s.frame(t, 0); s.settle(); run(0.2)
+      s.reveal({ kind: 'prize', name: 'חולצה' })
+      const c = s.cards[s.cards.length - 1]
+      expect(c.rare).toBe(true); expect(c.calm).toBe(true); expect(s.rareAt).toBe(0); expect(c.at).toBeLessThanOrEqual(t)
+      expect(c.s).toBe(1); run(0.3); expect(c.s).toBe(1); expect(c.y).toBe(1)
+    } finally { window.matchMedia = mm }
   })
   it("the owner's three types: gold, silver and copper, each exactly his image; old type values still open as one of them", () => {
     expect(GIFT_DESIGNS.map((d) => GIFT_LABEL[d])).toEqual(['זהב', 'כסף', 'נחושת'])

@@ -2,12 +2,13 @@
 import type { RevealItem } from '../../api/boxes'
 import { itemWeight } from './stage'
 
-export function revealLine(items: RevealItem[]): string {
+/** One line for the live region. `rare` (the gift's reward screen): a prize or a code is named "פרס נדיר", as its card shows. */
+export function revealLine(items: RevealItem[], opts: { rare?: boolean } = {}): string {
   return items.map((r) => {
     switch (r.kind) {
       case 'points': return `${r.amount} נקודות`
-      case 'prize': return `פרס: ${r.name}`
-      case 'code': return `${r.label}: קוד ${r.code}`
+      case 'prize': return `${opts.rare ? 'פרס נדיר' : 'פרס'}: ${r.name}`
+      case 'code': return `${opts.rare ? 'פרס נדיר: ' : ''}${r.label}: קוד ${r.code}`
       case 'badge': return `תג חדש: ${r.name}`
       case 'unlock_mission': return `נפתחה משימת בונוס${r.title ? `: ${r.title}` : ''}`
       case 'content': return r.title

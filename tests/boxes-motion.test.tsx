@@ -77,11 +77,41 @@ describe('opening phases', () => {
     await act(async () => { btn('הבא')!.click() })
     await tick(900)
     expect(document.querySelector('.bx-rc')!.className).toContain('bx-rc--prize') // the prize is saved for last
+    // a rare reward: a gold frame and a "פרס נדיר" tag in the page too, and in the live region
+    expect(document.querySelector('.bx-rc.is-rare .bx-rc__rare')!.textContent).toBe('פרס נדיר')
+    expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('קיבלת: פרס נדיר: כדור')
     await act(async () => { btn('לכל מה שבקופסה')!.click() })
     await tick(60)
     expect(document.querySelectorAll('.bx-rc').length).toBe(3)
     expect(btn('יופי, תודה')).toBeTruthy()
-    expect(document.querySelector('[aria-live="polite"]')!.textContent).toContain('פרס: כדור')
+    expect(document.querySelector('[aria-live="polite"]')!.textContent).toContain('פרס נדיר: כדור')
+    expect([...document.querySelectorAll('.bx-rc.is-rare')].map((e) => e.className)).toEqual([expect.stringContaining('bx-rc--prize')])
+  })
+  it('skip during a rare reward\'s hold: straight to the summary, and its landing sound never plays late', async () => {
+    const { sfx } = await import('../src/features/boxes/sound')
+    const rev = vi.spyOn(sfx, 'reveal'), up = vi.spyOn(sfx, 'upgrade')
+    await mount(<BoxOpener api={fakeApi(vi.fn(async () => result))} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
+    await act(async () => { btn('לפתוח את הקופסה')!.click() })
+    for (let w = 0; w < 40 && !document.querySelector('.bx-rc'); w++) await tick(100)
+    await act(async () => { btn('הבא')!.click() }); await tick(320)
+    await act(async () => { btn('הבא')!.click() }); await act(async () => { btn('הבא')!.click() }); await tick(900)
+    expect(document.querySelector('.bx-rc.is-spot.is-rare')).toBeTruthy()
+    expect(up).toHaveBeenCalledTimes(2) // the mid-charge upgrade (tier 4) and the rare reward's gathering light
+    const before = rev.mock.calls.length
+    await act(async () => { btn('דלג')!.click() }) // within the 750 ms hold
+    await tick(1000)
+    expect(rev.mock.calls.length).toBe(before)
+    expect(document.querySelector('.bx-op')!.getAttribute('data-phase')).toBe('summary')
+    expect(document.querySelectorAll('.bx-rc').length).toBe(3)
+  })
+  it('reduced motion: straight to the summary, the rare reward framed and tagged without a hold', async () => {
+    reduce = true
+    await mount(<BoxOpener api={fakeApi(vi.fn(async () => result))} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
+    await act(async () => { btn('לפתוח את הקופסה')!.click() })
+    for (let w = 0; w < 20 && document.querySelector('.bx-op')!.getAttribute('data-phase') !== 'summary'; w++) await tick(100)
+    const rare = document.querySelector<HTMLElement>('.bx-rc.is-rare')!
+    expect(rare.querySelector('.bx-rc__rare')!.textContent).toBe('פרס נדיר'); expect(rare.style.getPropertyValue('--bx-hold')).toBe('')
+    expect(document.querySelector('[aria-live="polite"]')!.textContent).toContain('פרס נדיר: כדור')
   })
   it('skip during the reveal goes straight to the summary', async () => {
     await mount(<BoxOpener api={fakeApi(vi.fn(async () => result))} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
