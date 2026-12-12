@@ -486,7 +486,7 @@ async function runGift(M, S, o) {
   const { W = 360, H = 640, dpr = 2, fps = 60, onFrame, audio, design = 'gift', opening = false, end, bg = true, slot } = o
   seed = 777
   globalThis.window.devicePixelRatio = dpr
-  const vt = M.heroVariant(design, LOOK)
+  const vt = M.giftVariant(design, LOOK)
   const cv = stageCanvas(W, H, dpr)
   const st = new M.GiftStage(cv, { full: true, design, look: LOOK })
   st.setSlot(slot ?? { x: 0, y: H * 0.12, w: W, h: H * 0.76 })

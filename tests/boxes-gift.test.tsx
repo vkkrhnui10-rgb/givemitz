@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { BOX_DESIGNS } from '../src/api/boxes'
-import { GIFT_PERIOD, GIFT_MOTION, GiftStage, giftIdle } from '../src/features/boxes/gift'
+import { GIFT_PERIOD, GIFT_MOTION, GiftStage, giftIdle, setGiftLayers } from '../src/features/boxes/gift'
 import { GIFT } from '../src/features/boxes/giftManifest'
 import { GIFT_DESIGNS, GIFT_LABEL, giftLook, giftKey, giftVariant, rgbToHsv } from '../src/features/boxes/variants'
 import { typeBurst } from '../src/features/boxes/typeFx'
@@ -84,5 +84,18 @@ describe('gift box (ws-giftbox)', () => {
     // the stage reads the type's variant (no colour of its own for the type)
     const s = new GiftStage(fakeCanvas(), { full: true, design: 'treasure' })
     expect(s.vt).toBe(giftVariant('treasure'))
+  })
+  it('at rest the layers give back his image: the ribbon on the lid is drawn over the lid, the heart over both; open, the inside comes first', () => {
+    const drawn: string[] = []
+    const mark = (k: string) => ({ k, width: 10, height: 10 })
+    for (const size of [640, 1024] as const) setGiftLayers('silver', size, { body: mark('body'), lid: mark('lid'), band: mark('band'), bow: mark('bow'), heart: mark('heart') } as never)
+    const state: Record<string | symbol, unknown> = { globalAlpha: 1, globalCompositeOperation: 'source-over' }
+    const ctx = new Proxy(state, { get: (t, k) => (k in t ? t[k] : k === 'drawImage' ? (im: { k?: string }) => { if (im?.k) drawn.push(im.k) } : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (t, k, v) => { t[k] = v; return true } }) as unknown as CanvasRenderingContext2D
+    const cv = { getContext: () => ctx, getBoundingClientRect: () => ({ width: 360, height: 640 }), width: 0, height: 0 } as unknown as HTMLCanvasElement
+    const s = new GiftStage(cv, { full: true, design: 'gift' })
+    s.frame(1000, 0)
+    expect(drawn).toEqual(['body', 'band', 'lid', 'band', 'heart', 'bow'])
+    s.settle(); drawn.length = 0; s.frame(1100, 0)
+    expect(drawn).toEqual(['body', 'heart']) // ribbon, lid and bow are gone; the inside is drawn (no layer) under the body
   })
 })

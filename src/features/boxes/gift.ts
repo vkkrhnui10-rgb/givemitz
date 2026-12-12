@@ -15,7 +15,7 @@
  * Flashes: tinted, ≤ 0.5, ≤ 3 a second (the hero stage's rule).
  */
 import type { BoxDesign, RevealItem } from '../../api/boxes'
-import { css, lite, mix, type RGB } from './geo'
+import { css, dark, lite, mix, type RGB } from './geo'
 import { glow, rays, twinkle, type Img } from './fx'
 import { GIFT, type GiftName } from './giftManifest'
 import { HeroStage, T, R, Sc, mul, ap, hash, shadow, type M } from './hero'
@@ -25,7 +25,7 @@ import { giftLook, giftVariant, type GiftLook } from './variants'
 import { prepareGiftTint, tintedGift } from './tint'
 // the render script (scripts/boxes-render.mjs) bundles this module; it needs these too
 export { GIFT } from './giftManifest'
-export { giftLook, heroVariant } from './variants'
+export { giftLook, giftVariant, heroVariant } from './variants'
 export { prepareGiftTint } from './tint'
 
 // ---------- layers (set by giftAssets.ts in the browser, by the render script in node) ----------
@@ -384,47 +384,26 @@ export class GiftStage extends HeroStage {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
   }
 
-  /** The gift: the inside of the open box, body, ribbon bands (unwrapping), heart, lid (popping, flying away), bow. */
-  private drawGift(lay: GiftLayers, M0: M, S: number, t: number, e: number, geo: { Apt: [number, number]; Bpt: [number, number]; Cpt: [number, number]; Dpt: [number, number]; seam: [number, number][] }) {
-    const ctx = this.ctx, dpr = this.dpr, p = this.gpose, Lg = this.G.layers
+  /** The ribbon bands (below the seam on the body, above it on the lid): they draw back from the bottom into the knot as the ribbon unwraps. */
+  private drawBand(lay: GiftLayers, M: M, S: number, below: boolean) {
+    const ctx = this.ctx, dpr = this.dpr, Lg = this.G.layers, M0 = M
     const set = (m: M) => { const c = mul(this.gcam, m); ctx.setTransform(dpr * c[0], dpr * c[1], dpr * c[2], dpr * c[3], dpr * c[4], dpr * c[5]) }
     const img = (im: Img, l: readonly number[]) => ctx.drawImage(im, l[0] * S, l[1] * S, l[2] * S, l[3] * S)
-    const lidOff = this.lidUp > 0.001
-    // the inside of the open box (behind the body): a darker version of the box's colour, lit from the reward
-    if (lidOff) {
-      ctx.setTransform(dpr, 0, 0, dpr, dpr * this.gcam[4], dpr * this.gcam[5])
-      const { Apt, Cpt, Dpt, seam } = geo
-      const tone = this.gl.tone
-      const g = ctx.createLinearGradient(0, Math.min(Dpt[1], Cpt[1]), 0, geo.Bpt[1])
-      g.addColorStop(0, css(mix(tone, [20, 14, 30], 0.35))); g.addColorStop(1, css(mix(tone, [8, 6, 14], 0.72)))
-      ctx.fillStyle = g
-      // the opening: the front rim (the seam, left corner -> front corner -> back right), then the back left corner
-      ctx.beginPath(); seam.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.lineTo(Dpt[0], Dpt[1]); ctx.closePath()
-      ctx.fill()
-      // the back rim (the box's own colour, a light edge)
-      ctx.lineJoin = 'round'; ctx.lineCap = 'round'
-      ctx.strokeStyle = css(lite(tone, 0.25)); ctx.lineWidth = Math.max(1.5, S * 0.016)
-      ctx.beginPath(); ctx.moveTo(Apt[0], Apt[1]); ctx.lineTo(Dpt[0], Dpt[1]); ctx.lineTo(Cpt[0], Cpt[1]); ctx.stroke()
-      // the light inside
-      ctx.globalCompositeOperation = 'lighter'
-      const cx = (Apt[0] + Cpt[0]) / 2, cy = (Apt[1] + Cpt[1]) / 2 + S * 0.02, Rr = S * 0.42
-      const g1 = glow(mix(this.gold, this.turq, 0.35)); ctx.globalAlpha = Math.min(1, this.openK * 0.75)
-      if (g1) ctx.drawImage(g1, cx - Rr, cy - Rr * 0.3, Rr * 2, Rr * 0.6)
-      const g2 = glow(lite(this.gold, 0.4)); ctx.globalAlpha = Math.min(1, this.openK * 0.6)
-      if (g2) ctx.drawImage(g2, cx - Rr * 0.5, cy - Rr * 0.18, Rr, Rr * 0.36)
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
-    }
-    // body
-    set(M0); img(lay.body, Lg.body)
-    // the ribbon bands: they draw back from the bottom into the knot as the ribbon unwraps
-    if (this.rib < 0.999) {
+    if (this.rib >= 0.999) return
+    {
       const yTop = this.G.bandTop * S, yBot = this.G.bandBottom * S + 2
       const cut = yBot - (yBot - yTop) * cl(this.rib)
+      set(M)
       ctx.save(); ctx.beginPath(); ctx.rect(-S, -S, S * 3, cut + S); ctx.clip()
-      ctx.globalAlpha = 1 - 0.6 * ss((this.rib - 0.75) / 0.25)
+      // split at the seam: the part below on the body, the part above on the lid (it overlaps the seam by 1.5 px)
+      const sp = this.G.seam, o = below ? 0 : 1.5, far = below ? 3 * S : -2 * S
+      ctx.beginPath(); ctx.moveTo(-S, sp[0][1] * S + o); for (const [x, y] of sp) ctx.lineTo(x * S, y * S + o)
+      ctx.lineTo(2 * S, sp[sp.length - 1][1] * S + o); ctx.lineTo(2 * S, far); ctx.lineTo(-S, far); ctx.closePath(); ctx.clip()
+      // the part on the lid goes with the bow (nothing of the ribbon is left on the lid once the bow has sprung away)
+      ctx.globalAlpha = (1 - 0.6 * ss((this.rib - 0.75) / 0.25)) * (below ? 1 : 1 - ss((this.bowAway - 0.15) / 0.45))
       img(lay.band, Lg.band); ctx.restore(); ctx.globalAlpha = 1
-      if (this.rib > 0.02) {
-        // the magic edge where the ribbon lets go: a soft gold line with sparkles
+      if (!below && this.rib > 0.02) {
+        // the magic edge where the ribbon lets go: a soft gold line with sparkles (drawn once, over the lid)
         ctx.globalCompositeOperation = 'lighter'
         const g = glow(lite(this.gold, 0.2)), bx = Lg.band[0] * S, bw = Lg.band[2] * S
         ctx.globalAlpha = 0.55 * (1 - ss((this.rib - 0.8) / 0.2))
@@ -433,25 +412,59 @@ export class GiftStage extends HeroStage {
         if (Math.random() < 0.6) { const [sx, sy] = ap(M0, bx + Math.random() * bw, cut); this.emit(sx, sy, 1, 'glint', { speed: 1.5, color: css(lite(this.gold, 0.4)) }) }
       }
     }
-    // the heart (on the body; it pulses, and glows at the opening)
-    {
-      const [hx, hy] = [this.G.heart[0] * S, this.G.heart[1] * S]
-      const k = 1 + 0.045 * p.heart
-      set(mul(M0, mul(mul(T(hx, hy), Sc(k, k)), T(-hx, -hy)))); img(lay.heart, Lg.heart)
+  }
+
+  /** The gift: the inside of the open box, body, ribbon bands (unwrapping), heart, lid (popping, flying away), bow. */
+  private drawGift(lay: GiftLayers, M0: M, S: number, t: number, e: number, geo: { Apt: [number, number]; Bpt: [number, number]; Cpt: [number, number]; Dpt: [number, number]; seam: [number, number][] }) {
+    const ctx = this.ctx, dpr = this.dpr, p = this.gpose, Lg = this.G.layers
+    const set = (m: M) => { const c = mul(this.gcam, m); ctx.setTransform(dpr * c[0], dpr * c[1], dpr * c[2], dpr * c[3], dpr * c[4], dpr * c[5]) }
+    const img = (im: Img, l: readonly number[]) => ctx.drawImage(im, l[0] * S, l[1] * S, l[2] * S, l[3] * S)
+    const lidOff = this.lidUp > 0.001
+    // the inside of the open box (behind the body): his boxes are glossy and deep, so the opening is dark, the inner walls
+    // a shade of the box's own colour that sinks into shadow under the front wall, the rim a soft highlight of the same colour,
+    // and the light comes from low inside (no outline, no flat plate)
+    if (lidOff) {
+      ctx.setTransform(dpr, 0, 0, dpr, dpr * this.gcam[4], dpr * this.gcam[5])
+      // the seam's ends are the lid's overhang: the walls' top is a little narrower (no wings past the body)
+      const mid = (geo.Apt[0] + geo.Cpt[0]) / 2, inset = ([x, y]: [number, number]): [number, number] => [mid + (x - mid) * 0.965, y]
+      const seam = geo.seam.map(inset), Apt = seam[0], Cpt = seam[seam.length - 1], Bpt = inset(geo.Bpt), Dpt = inset(geo.Dpt)
+      const tone = this.gl.tone, deep = dark(PAL.inkDeep, 0.35)
+      const opening = () => { ctx.beginPath(); seam.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.lineTo(Dpt[0], Dpt[1]); ctx.closePath() }
+      // walls: lit at the back rim, dark towards the front wall (whose inner side is in its own shadow)
+      const fx = (Apt[0] + Bpt[0]) / 2, fy = (Apt[1] + Bpt[1]) / 2
+      const g = ctx.createLinearGradient(Dpt[0], Dpt[1], fx, fy)
+      g.addColorStop(0, css(mix(dark(tone, 0.2), deep, 0.25))); g.addColorStop(0.5, css(mix(dark(tone, 0.35), deep, 0.55))); g.addColorStop(1, css(mix(tone, deep, 0.82)))
+      ctx.fillStyle = g; opening(); ctx.fill()
+      ctx.save(); opening(); ctx.clip()
+      // the inner corners of the back walls (a soft shade down from the back corner)
+      const cg = glow(deep), cr = S * 0.16
+      if (cg) { ctx.globalAlpha = 0.55; ctx.drawImage(cg, Dpt[0] - cr, Dpt[1] - cr * 0.4, cr * 2, cr * 1.6) }
+      // the light low inside the box
       ctx.globalCompositeOperation = 'lighter'
-      const g = glow(this.turq), Rr = S * (0.06 + 0.05 * p.heart)
-      ctx.globalAlpha = Math.min(1, 0.15 + 0.6 * p.heart)
-      if (g) ctx.drawImage(g, hx - Rr, hy - Rr, Rr * 2, Rr * 2)
-      const tw = twinkle(lite(this.turq, 0.6)), q = S * 0.035 * p.heart
-      if (tw && p.heart > 0.5) { ctx.globalAlpha = Math.min(1, (p.heart - 0.5) * 1.6); ctx.drawImage(tw, hx - S * 0.03 - q, hy - S * 0.035 - q, q * 2, q * 2) }
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
+      const cx = (Apt[0] + Cpt[0]) / 2, cy = (Apt[1] + Cpt[1]) / 2 + S * 0.015, Rr = S * 0.34
+      const g1 = glow(mix(this.gold, this.turq, 0.35)); ctx.globalAlpha = Math.min(1, this.openK * 0.7)
+      if (g1) ctx.drawImage(g1, cx - Rr, cy - Rr * 0.25, Rr * 2, Rr * 0.5)
+      const g2 = glow(lite(this.gold, 0.4)); ctx.globalAlpha = Math.min(1, this.openK * 0.35)
+      if (g2) ctx.drawImage(g2, cx - Rr * 0.45, cy - Rr * 0.12, Rr * 0.9, Rr * 0.24)
+      ctx.restore(); ctx.globalCompositeOperation = 'source-over'
+      // the top of the walls along the back: a soft highlight in the box's colour (two passes, no hard line)
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round'
+      for (const [lw, a] of [[0.024, 0.22], [0.009, 0.55]] as const) {
+        ctx.strokeStyle = css(lite(tone, 0.2), a); ctx.lineWidth = Math.max(1, S * lw)
+        ctx.beginPath(); ctx.moveTo(Apt[0], Apt[1]); ctx.lineTo(Dpt[0], Dpt[1]); ctx.lineTo(Cpt[0], Cpt[1]); ctx.stroke()
+      }
+      ctx.globalAlpha = 1
     }
+    // body
+    set(M0); img(lay.body, Lg.body)
+    this.drawBand(lay, M0, S, true)
     // the light that escapes under the lid
     const seamK = Math.min(1.5, p.seam) * (1 - cl(this.lidUp * 3))
     if (seamK > 0.02) {
       set(M0)
-      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round'
-      const pts = this.G.seam, lift = p.peek * 0.01 * S
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'butt'
+      // inside the outline (the first and last samples are the silhouette's own ends: a line there would stick out)
+      const pts = this.G.seam.slice(1, -1), lift = p.peek * 0.01 * S
       for (const [lw, a, c] of [[0.045, 0.12, this.turq], [0.02, 0.3, lite(this.turq, 0.3)], [0.007, 0.75, lite(this.turq, 0.85)]] as const) {
         ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S - lift) : ctx.moveTo(x * S, y * S - lift)))
         ctx.globalAlpha = Math.min(1, seamK * a); ctx.strokeStyle = css(c); ctx.lineWidth = lw * S * (1 + p.peek * 0.6); ctx.stroke()
@@ -466,6 +479,21 @@ export class GiftStage extends HeroStage {
     const LM = mul(M0, mul(mul(mul(T(lc[0] + lx, lc[1] + ly), R(lr)), Sc(ls, ls)), T(-lc[0], -lc[1])))
     const lidA = 1 - ss((this.lidAway - 0.35) / 0.65)
     if (lidA > 0.01) { set(LM); ctx.globalAlpha = lidA; img(lay.lid, Lg.lid); ctx.globalAlpha = 1 }
+    // the ribbon on the lid travels with the lid (it is gone before the lid pops); the heart sits on the front, over both
+    this.drawBand(lay, LM, S, false)
+    // the heart (on the body; it pulses, and glows at the opening)
+    {
+      const [hx, hy] = [this.G.heart[0] * S, this.G.heart[1] * S]
+      const k = 1 + 0.045 * p.heart
+      set(mul(M0, mul(mul(T(hx, hy), Sc(k, k)), T(-hx, -hy)))); img(lay.heart, Lg.heart)
+      ctx.globalCompositeOperation = 'lighter'
+      const g = glow(this.turq), Rr = S * (0.06 + 0.05 * p.heart)
+      ctx.globalAlpha = Math.min(1, 0.15 + 0.6 * p.heart)
+      if (g) ctx.drawImage(g, hx - Rr, hy - Rr, Rr * 2, Rr * 2)
+      const tw = twinkle(lite(this.turq, 0.6)), q = S * 0.035 * p.heart
+      if (tw && p.heart > 0.5) { ctx.globalAlpha = Math.min(1, (p.heart - 0.5) * 1.6); ctx.drawImage(tw, hx - S * 0.03 - q, hy - S * 0.035 - q, q * 2, q * 2) }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
+    }
     // the bow: follows the box with its own bounce; on the unwrap it stretches up, springs away and fades into sparkles
     if (this.bowAway < 0.999) {
       const [kx, ky] = [this.G.knot[0] * S, this.G.knot[1] * S]

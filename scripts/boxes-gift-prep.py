@@ -97,6 +97,35 @@ def seam_dp(L, x0, x1, est, skip, band=45, lam=2.5):
     return xs, path
 
 
+def bridge_seam(xs, path, rib, heart, reach=30, pad=10, end=60):
+    """Where a ribbon strip or the heart crosses the seam, the edge found there is the ribbon's, not the lid's (it made a
+    notch in the lid at the band cut): the seam is a straight line across those columns, from the lid edge on either side
+    (at the end of the box, the slope of the edge just before it)."""
+    H = rib.shape[0]
+    cover = np.zeros(len(xs), bool)
+    for i, x in enumerate(xs):
+        y = int(round(path[i])); a, b = max(0, y - reach), min(H, y + reach)
+        cover[i] = rib[a:b, x].any() or heart[a:b, x].any()
+    cover = ndi.binary_dilation(cover, np.ones(2 * pad + 1, bool))
+    # a strip that ends just before the end of the box: the few columns after it follow the rounded corner, not the lid edge
+    for k in range(1, ndi.label(cover)[1] + 1):
+        idx = np.where(ndi.label(cover)[0] == k)[0]
+        if len(xs) - 1 - idx[-1] < end: cover[idx[-1]:] = True
+        if idx[0] < end: cover[:idx[0] + 1] = True
+    out = path.copy(); lab, n = ndi.label(cover)
+    for k in range(1, n + 1):
+        idx = np.where(lab == k)[0]; i0, i1 = idx[0] - 1, idx[-1] + 1
+        if i0 >= 0 and i1 < len(xs):
+            out[idx] = np.interp(idx, [i0, i1], [path[i0], path[i1]])
+        elif i0 >= 0:  # runs to the right end: continue the edge before it
+            j = max(0, i0 - 40); sl = (path[i0] - path[j]) / max(1, i0 - j)
+            out[idx] = path[i0] + sl * (idx - i0)
+        elif i1 < len(xs):
+            j = min(len(xs) - 1, i1 + 40); sl = (path[j] - path[i1]) / max(1, j - i1)
+            out[idx] = path[i1] + sl * (idx - i1)
+    return ndi.uniform_filter1d(out, 7)
+
+
 def pushpull(img, known):
     """Smooth fill of unknown pixels (pull-push pyramid)."""
     levels = []
@@ -168,6 +197,7 @@ def main(name, src, outdir):
     skip = np.zeros(a.shape[1], bool); hx = np.where(heart.any(0))[0]; skip[hx.min() - 6:hx.max() + 7] = True
     xs, path = seam_dp(L, x0, x1, H_['seam'], skip)
     path = ndi.uniform_filter1d(path, 9)
+    path = bridge_seam(xs, path, rib, heart)
     seamY = np.full(a.shape[1], np.nan); seamY[xs] = path
     yy = np.arange(a.shape[0])[:, None]
     above = yy < seamY[None, :]
