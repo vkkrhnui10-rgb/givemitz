@@ -157,6 +157,6 @@ export default defineConfig(({ mode }) => {
       ],
     },
     // fonts are never inlined as data: URLs (CSP font-src 'self'; the logo face is preloaded by file name)
-    build: { outDir: PUBLIC_FONT ? 'dist-public' : 'dist', assetsInlineLimit: (file: string) => (/\.(woff2?|otf|ttf)$/i.test(file) ? false : undefined) },
+    build: { outDir: PUBLIC_FONT ? 'dist-public' : 'dist', assetsInlineLimit: (file: string) => (/\.(woff2?|otf|ttf|webm|mp3)$/i.test(file) ? false : undefined) },
   }
 })
