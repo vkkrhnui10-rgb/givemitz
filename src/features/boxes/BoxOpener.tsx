@@ -9,7 +9,7 @@
  * Reduced motion: no shaking, no particles, no flashing; the summary appears at once with a short fade.
  * Keyboard: the main button does what a tap does; Escape closes. Every reward is announced in an aria-live region.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BoxesApi, MyBox, OpenResult, RevealItem } from '../../api/boxes'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
 import { BOX_MOTION, TIERS, itemWeight, tierOf, type Look, type Tier } from './stage'
@@ -21,6 +21,7 @@ import { boxErrorText } from './text'
 import { orderForReveal, revealLine } from './reveal'
 import { rendererFor } from './renderer'
 import { HERO_MOTION } from './hero'
+import { heroVariant } from './variants'
 
 /** React 19 passes `ref` to function components as a prop; the kit's buttons spread it onto their <button>. */
 const withRef = (r: React.Ref<HTMLButtonElement>) => ({ ref: r }) as Record<string, unknown>
@@ -28,8 +29,10 @@ const withRef = (r: React.Ref<HTMLButtonElement>) => ({ ref: r }) as Record<stri
 type Phase = 'ready' | 'charging' | 'opening' | 'reveal' | 'summary' | 'error'
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOpened, onMission }: {
+export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOpened, onMission, chooser }: {
   api: BoxesApi; campaignId: string; profileId: string; box: MyBox; look: Look; onClose: () => void; onOpened: (r: OpenResult) => void; onMission?: (id: string) => void
+  /** the sample opening only (ws-boxtypes): a row that switches the box type, shown while the box waits */
+  chooser?: ReactNode
 }) {
   const calm = useMemo(reducedMotion, [])
   // ws-herobox: the owner's chest. One tap is enough: the charge builds by itself (no pressure to keep tapping)
@@ -170,7 +173,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     // windup → burst
     st?.windup(); setFx('windup'); sfx.release()
     await wait(MOTION.windup)
-    st?.burst(tr); canvas.current?.kick(); sfx.burst(tr); buzz(tr >= 4 ? [30, 40, 60] : [25, 30, 25])
+    st?.burst(tr); canvas.current?.kick(); sfx.burst(tr, hero ? heroVariant(box.design, look).sig : null); buzz(tr >= 4 ? [30, 40, 60] : [25, 30, 25])
     setFx(tr >= 5 ? 'great' : 'burst'); setPhase('opening')
     await wait(MOTION.burst + (tr >= 5 ? MOTION.finalPause : 0))
     if (!alive.current) return
@@ -221,7 +224,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const showSkip = phase === 'charging' || phase === 'opening' || (phase === 'reveal' && items.length > 1)
 
   return (
-    <div className={`bx-op bx-op--${hero ? 'hero' : box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})` } as CSSProperties}>
+    <div className={`bx-op bx-op--${hero ? 'hero' : box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})`, ...(hero ? { ['--box-room' as string]: heroVariant(box.design, look).room[0] } : {}) } as CSSProperties}>
       <div ref={dialog} className="bx-op__box" role="dialog" aria-modal="true" aria-labelledby="bx-op-t" aria-describedby="bx-op-d">
         <div className="bx-op__bar">
           <IconBtn {...withRef(closeBtn)} onClick={onClose} label="סגירה"><X aria-hidden="true" /></IconBtn>
@@ -235,6 +238,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
         </div>
         <h2 id="bx-op-t" className="bx-op__title">{box.title}</h2>
         <p id="bx-op-d" className="bx-op__teaser">{phase === 'summary' ? 'הנה מה שחיכה לך' : phase === 'charging' ? (hero ? 'משהו מתעורר בפנים…' : 'עוד נקישה… ועוד אחת…') : box.teaser || 'קופסת הפתעה מחכה לך'}</p>
+        {chooser && phase === 'ready' && <div className="bx-op__choose">{chooser}</div>}
         <div ref={slot} className="bx-op__stage" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={onUp}>
           <BoxCanvas ref={canvas} design={box.design} look={look} className="bx-op__cv" opened={already} enter={!already} label={`קופסה: ${box.title}`} full slot={slot} items={already ? items : undefined} />
         </div>

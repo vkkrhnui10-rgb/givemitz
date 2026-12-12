@@ -1,17 +1,31 @@
 /**
  * "Open a sample surprise box" (ws-herobox, demo build only): the real opener over a read-only sample from the demo store.
  * Nothing is granted, opened or scored; the title and teaser say it is a sample.
+ * ws-boxtypes: while the box waits, arrows switch between the box types, so every type can be tried.
  */
-import { useMemo } from 'react'
-import type { BoxesApi, MyBox } from '../../api/boxes'
+import { useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { BOX_DESIGNS, type BoxDesign, type BoxesApi, type MyBox } from '../../api/boxes'
 import { demoBoxes, demoSampleOpen, DEMO_SAMPLE_BOX } from '../../api/demoBoxes'
+import { IconBtn } from '../../components/ui/kit'
 import { BoxOpener } from './BoxOpener'
 import { campaignLook } from './stage'
+import { HERO_LABEL } from './variants'
 import './boxes.css'
 
 export default function DemoBoxOpener({ onClose }: { onClose: () => void }) {
   const look = useMemo(() => campaignLook({ color: 'spark', name: 'GiveMitz' }), [])
   const api = useMemo<BoxesApi>(() => ({ ...demoBoxes, open: async () => demoSampleOpen() }), [])
-  const box: MyBox = { grantId: 'demo-sample', design: 'gift', title: DEMO_SAMPLE_BOX.title, teaser: DEMO_SAMPLE_BOX.teaser, state: 'sealed', grantedAt: new Date().toISOString(), openedAt: null, content: null, prizeState: null }
-  return <BoxOpener api={api} campaignId="demo" profileId="demo-sample" box={box} look={look} onClose={onClose} onOpened={() => {}} />
+  const [design, setDesign] = useState<BoxDesign>('gift')
+  const i = BOX_DESIGNS.indexOf(design), n = BOX_DESIGNS.length
+  const go = (d: number) => setDesign(BOX_DESIGNS[(i + d + n) % n])
+  const box: MyBox = { grantId: 'demo-sample', design, title: DEMO_SAMPLE_BOX.title, teaser: DEMO_SAMPLE_BOX.teaser, state: 'sealed', grantedAt: new Date().toISOString(), openedAt: null, content: null, prizeState: null }
+  const chooser = (
+    <>
+      <IconBtn onClick={() => go(-1)} label="סוג התיבה הקודם"><ChevronRight aria-hidden="true" /></IconBtn>
+      <span className="bx-op__choose-name" aria-live="polite">{HERO_LABEL[design]} <small>{i + 1}/{n}</small></span>
+      <IconBtn onClick={() => go(1)} label="סוג התיבה הבא"><ChevronLeft aria-hidden="true" /></IconBtn>
+    </>
+  )
+  return <BoxOpener key={design} api={api} campaignId="demo" profileId="demo-sample" box={box} look={look} onClose={onClose} onOpened={() => {}} chooser={chooser} />
 }

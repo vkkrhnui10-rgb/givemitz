@@ -314,7 +314,7 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     expect(f.started.every((s) => s.gain <= CALM_GAIN + 1e-9)).toBe(true)
   })
 
-  it('every cue has both files, each <= 30 KB, all together <= 250 KB', async () => {
+  it('every cue has both files, each <= 30 KB, all together <= 300 KB', async () => {
     const { readFileSync, statSync } = await import('node:fs')
     const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
     let total = 0
@@ -325,7 +325,7 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
       if (ext === 'webm') expect(head.readUInt32BE(0)).toBe(0x1a45dfa3) // EBML
       else { expect(head[0]).toBe(0xff); expect(head[1] & 0xe0).toBe(0xe0) } // MPEG audio frame sync, no ID3 tag
     }
-    expect(total).toBeLessThanOrEqual(250 * 1024)
+    expect(total).toBeLessThanOrEqual(300 * 1024) // 12 opening sounds + 4 type signatures (ws-boxtypes)
   })
 })
 

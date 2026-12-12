@@ -32,6 +32,10 @@
 .bx-op__skip, .bx-op__sound { min-height: 44px; }
 .bx-op__title { margin: 2px 0 0; font-size: clamp(22px, 6vw, 28px); font-weight: var(--fw-head); line-height: var(--lh-title); letter-spacing: -.01em; }
 .bx-op__teaser { margin: 0; color: var(--bx-on-2); font-weight: var(--fw-text); }
+/* ws-boxtypes: the sample opening's type switcher (arrows around the type's name), under the teaser while the box waits */
+.bx-op__choose { display: flex; align-items: center; justify-content: center; gap: 8px; margin-block-start: 6px; color: var(--bx-on); }
+.bx-op__choose-name { min-inline-size: 9em; text-align: center; font-weight: var(--fw-ui); }
+.bx-op__choose-name small { color: var(--bx-on-2); font-weight: var(--fw-text); margin-inline-start: 4px; }
 .bx-op__stage { position: relative; width: 100%; flex: 1 1 auto; min-height: 240px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 [data-phase='summary'] .bx-op__stage { flex: 0 0 clamp(200px, 32vh, 300px); min-height: 0; cursor: default; }
 /* the stage canvas covers the whole screen behind the page; the box sits in .bx-op__stage (the stage follows its rectangle) */
@@ -149,6 +153,8 @@
 .bx-designs legend, .bx-rw legend, .bx-tr legend { font-weight: 700; padding: 0 6px; }
 .bx-design { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); cursor: pointer; min-height: 44px; }
 .bx-design:has(input:checked) { border-color: var(--ink); background: var(--paper); font-weight: 700; }
+/* ws-boxtypes: a swatch of each type on the owner's chest (its lacquer glow, its light, its frame) */
+.bx-sw { inline-size: 22px; block-size: 22px; flex: none; border-radius: var(--r-pill); background: radial-gradient(circle at 35% 35%, var(--bx-sw-b) 0 28%, transparent 30%), var(--bx-sw-a); box-shadow: 0 0 0 2px var(--bx-sw-m), 0 1px 2px color-mix(in srgb, var(--ink-deep) 30%, transparent); }
 .bx-rw__row { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .bx-rw__row > small { grid-column: 2 / -1; }
 .bx-rw__pair { display: flex; gap: 6px; } .bx-rw__ico { width: 64px; text-align: center; }
