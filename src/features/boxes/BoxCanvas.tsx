@@ -4,7 +4,7 @@
  * `full` (the opener): the canvas covers the screen behind the page (light and particles are never clipped) and the box sits in
  * the `slot` element's rectangle, which the stage follows as the layout changes.
  */
-import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type RefObject } from 'react'
 import type { BoxDesign, RevealItem } from '../../api/boxes'
 import { Stage, type Look } from './stage'
 import { HeroStage } from './hero'
@@ -14,9 +14,9 @@ import { rendererFor, type BoxStage } from './renderer'
 export const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export interface BoxCanvasHandle { stage: () => BoxStage | null; kick: () => void }
-interface Props { design: BoxDesign; look: Look; compact?: boolean; className?: string; label?: string; opened?: boolean; still?: boolean; enter?: boolean; full?: boolean; slot?: RefObject<HTMLElement | null>; items?: RevealItem[] }
+interface Props { design: BoxDesign; look: Look; compact?: boolean; className?: string; style?: CSSProperties; label?: string; opened?: boolean; still?: boolean; enter?: boolean; full?: boolean; slot?: RefObject<HTMLElement | null>; items?: RevealItem[] }
 
-export const BoxCanvas = forwardRef<BoxCanvasHandle, Props>(function BoxCanvas({ design, look, compact, className, label, opened, still, enter, full, slot, items }, ref) {
+export const BoxCanvas = forwardRef<BoxCanvasHandle, Props>(function BoxCanvas({ design, look, compact, className, style, label, opened, still, enter, full, slot, items }, ref) {
   const cv = useRef<HTMLCanvasElement>(null)
   const st = useRef<BoxStage | null>(null)
   const kickRef = useRef<() => void>(() => {})
@@ -67,5 +67,5 @@ export const BoxCanvas = forwardRef<BoxCanvasHandle, Props>(function BoxCanvas({
     // items only matter at mount (an already opened box); later changes come through the stage handle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [design, look, compact, opened, still, enter, full])
-  return <canvas ref={cv} className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />
+  return <canvas ref={cv} className={className} style={style} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />
 })

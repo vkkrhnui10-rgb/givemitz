@@ -8,7 +8,8 @@
  */
 import type { BoxDesign } from '../../api/boxes'
 import { mix, type RGB } from './geo'
-import { PAL } from './palette'
+import { PAL, ROOM, classicRoom } from './palette'
+import { rendererFor } from './renderer'
 import type { SigName } from './sfxPlan'
 
 /** [target hue in degrees, hue spread (1 = the chest's own range), saturation factor, value factor] */
@@ -99,11 +100,25 @@ export function heroVariant(design: BoxDesign, look?: { primary: RGB; accent: RG
   const light = mapColor(PAL.chestTurq, base.acc, ACC_CENTER)
   const glow2 = mapColor(PAL.chestViolet, base.lac, LAC_CENTER)
   // the room: the deepest brand slate warmed by the box's own glow (the owner's chest gives the original #353251)
-  const room: [string, string] = [hex(mix(PAL.inkDeep, glow2, 0.16)), '#14161f']
-  const confetti = [hex(PAL.sparkBright), hex(light), '#ffffff', hex(base.metal ?? PAL.sun), hex(glow2), hex(PAL.sparkSoft)]
+  const room: [string, string] = [hex(mix(PAL.inkDeep, glow2, 0.16)), ROOM[1]]
+  const confetti = [hex(PAL.sparkBright), hex(light), hex(PAL.white), hex(base.metal ?? PAL.sun), hex(glow2), hex(PAL.sparkSoft)]
   const v: HeroVariant = { design, ...base, light, glow2, room, confetti }
   cache.set(key, v)
   return v
 }
 /** A stable key for the recoloured layers of a variant (same maps = same pixels). */
 export const variantKey = (v: HeroVariant) => (v.lac || v.acc || v.metal ? JSON.stringify([v.lac, v.acc, v.metal]) : 'orig')
+
+/**
+ * The room behind a box (top, bottom) for whichever renderer draws it, as CSS custom properties for the page around the
+ * canvas (the opener overlay, the editor preview, the list thumbnail): boxes.css keeps no colour of its own.
+ */
+export function roomOf(design: BoxDesign, look: { primary: RGB; accent: RGB }): [string, string] {
+  return rendererFor(design) === 'hero' ? heroVariant(design, look).room : classicRoom(design, look.primary)
+}
+export const roomVars = (design: BoxDesign, look: { primary: RGB; accent: RGB }) => {
+  const [a, b] = roomOf(design, look)
+  return { '--box-room': a, '--box-night': b } as Record<string, string>
+}
+/** The type's signature sound at the burst (hero renderer only; the classic designs have none). */
+export const sigOf = (design: BoxDesign, look?: { primary: RGB; accent: RGB }): Signature => (rendererFor(design) === 'hero' ? heroVariant(design, look).sig : null)

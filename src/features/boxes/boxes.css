@@ -2,22 +2,13 @@
 .bx-demo { display: inline-block; font-size: var(--fs-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); background: var(--sun-soft); color: var(--sun-ink); vertical-align: middle; }
 
 /* ---------- opener overlay ---------- */
-/* ws-boxsound: on tokens (tokens.css). The box room and the chest's two colours are not tokens yet (asked for in
-   requests/p2-boxsound.md); until then they are local variables with the same values as src/features/boxes/palette.ts. */
-.bx-op { --bx-room: var(--box-room, #353251); --bx-night: var(--box-night, #14161f); --bx-turq: var(--box-turq, #4ee8d4); --bx-violet: var(--box-violet, #a878ff);
+/* on tokens only (tokens.css --box-*). The room of the box being opened (its type on the owner's chest, or a classic design)
+   comes from the canvas palette (variants.ts roomVars: palette.ts / tint colours), set inline as --box-room / --box-night. */
+.bx-op { --bx-room: var(--box-room); --bx-night: var(--box-night); --bx-turq: var(--box-turq); --bx-violet: var(--box-violet);
   --bx-on: var(--white); --bx-on-2: rgb(var(--white-rgb) / .78); --bx-glass: rgb(var(--white-rgb) / .1); --bx-glass-line: rgb(var(--white-rgb) / .24);
   position: fixed; inset: 0; z-index: 220; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
   font-family: var(--font-sans); font-feature-settings: var(--font-features);
   background: radial-gradient(130% 95% at 50% 38%, var(--bx-room) 0%, var(--bx-night) 62%, var(--ink-deep) 100%); color: var(--bx-on); animation: bx-in .35s var(--ease-out) both; }
-/* ws-boxes2: each classic design keeps its own room (the colours the classic stage's light is tuned for) */
-.bx-op--treasure { --bx-room: #3a240f; --bx-night: #0c0704; }
-.bx-op--gold { --bx-room: #3a300b; --bx-night: #0b0902; }
-.bx-op--parcel { --bx-room: #34281a; --bx-night: #0d0905; }
-.bx-op--trophy { --bx-room: #15284a; --bx-night: #050912; }
-.bx-op--hanukkah { --bx-room: #1b2152; --bx-night: #070818; }
-.bx-op--festive { --bx-room: #4a1840; --bx-night: #0e0510; }
-.bx-op--gift { --bx-room: #3d1f55; --bx-night: #120a1e; }
-.bx-op--brand { --bx-room: color-mix(in srgb, var(--bx-tint, var(--spark)) 38%, var(--ink-deep)); --bx-night: #06060a; }
 .bx-op--loading { font-weight: var(--fw-ui); }
 .bx-op__box { position: relative; z-index: 1; width: min(560px, 100%); height: 100%; max-height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; scrollbar-width: thin; }
 .bx-op__bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; width: 100%; align-items: center; }
@@ -91,7 +82,7 @@
 @media (prefers-reduced-motion: reduce) { .bx-op, .bx-rc, .bx-rc.is-spot, .bx-tier { animation: bx-in .2s ease-out both !important; } .bx-op::before { display: none; } .bx-rc .num.is-pop { animation: none; } }
 
 /* ---------- participant area ---------- */
-.bx-me { margin-top: 18px; padding: 18px; border-radius: var(--r-lg); background: linear-gradient(160deg, var(--ink-deep), color-mix(in srgb, var(--ink-deep) 80%, var(--box-violet, #a878ff)) 100%); color: var(--white); box-shadow: var(--sh-3); }
+.bx-me { margin-top: 18px; padding: 18px; border-radius: var(--r-lg); background: linear-gradient(160deg, var(--ink-deep), color-mix(in srgb, var(--ink-deep) 80%, var(--box-violet)) 100%); color: var(--white); box-shadow: var(--sh-3); }
 .bx-me__head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .bx-me__head h2 { margin: 0; font-size: var(--fs-h3); }
 .bx-me__err { margin: 0; }
@@ -137,7 +128,7 @@
 .bx-mg__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .bx-mg__item { display: grid; grid-template-columns: 76px 1fr auto; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); }
 .bx-mg__item.is-off { opacity: .65; }
-.bx-mg__thumb { width: 76px; height: 76px; border-radius: var(--r-sm); background: radial-gradient(circle at 50% 30%, var(--box-room, #353251), var(--box-night, #14161f)); }
+.bx-mg__thumb { width: 76px; height: 76px; border-radius: var(--r-sm); background: radial-gradient(circle at 50% 30%, var(--box-room), var(--box-night)); }
 .bx-mg__info { display: grid; gap: 2px; min-width: 0; }
 .bx-mg__info small { color: var(--ink-2); }
 .bx-warn { color: var(--danger-ink); font-weight: 600; }
@@ -145,11 +136,18 @@
 .bx-locks { display: grid; gap: 6px; padding: 12px; border-radius: var(--r-md); background: var(--paper); color: var(--ink-2); font-size: var(--fs-sm); }
 .bx-ed { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 820px) { .bx-ed { grid-template-columns: 320px minmax(0, 1fr); align-items: start; } .bx-ed__preview { position: sticky; top: 0; } }
-.bx-ed__preview { display: grid; gap: 8px; justify-items: center; padding: 10px; border-radius: var(--r-lg); background: radial-gradient(120% 100% at 50% 25%, var(--box-room, #353251), var(--box-night, #14161f)); }
+.bx-ed__preview { display: grid; gap: 8px; justify-items: center; padding: 10px; border-radius: var(--r-lg); background: radial-gradient(120% 100% at 50% 25%, var(--box-room), var(--box-night)); }
 .bx-ed__cv { width: 100%; aspect-ratio: 1; max-width: 320px; display: block; }
 .bx-ed__preview .ui-btn { color: var(--white); border-color: rgb(var(--white-rgb) / .4); }
+/* the kit's ghost button is white: on the dark preview room it becomes glass (as in the opener), so its white label shows */
+.bx-ed__preview .ui-btn--ghost { background: rgb(var(--white-rgb) / .12); box-shadow: inset 0 0 0 1.5px rgb(var(--white-rgb) / .4); }
+.bx-ed__preview .ui-btn--ghost:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px rgb(var(--white-rgb) / .7); }
 .bx-designs, .bx-rw, .bx-tr { border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px; margin: 0; display: grid; gap: 8px; }
 .bx-designs { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+/* ws-boxtypes: the type picker's names are longer ("אוצר אדום־זהב"): three columns on desktop, two on a phone */
+.bx-designs--hero { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.bx-designs--hero .bx-design { padding-inline: 8px; gap: 5px; }
+.bx-designs--hero .bx-design:has(input:checked) { font-weight: var(--fw-ui); } /* a lighter bold and a little less padding: the longest name stays on one line in three columns */
 .bx-designs legend, .bx-rw legend, .bx-tr legend { font-weight: 700; padding: 0 6px; }
 .bx-design { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-radius: var(--r-sm); border: 1px solid var(--line); cursor: pointer; min-height: 44px; }
 .bx-design:has(input:checked) { border-color: var(--ink); background: var(--paper); font-weight: 700; }

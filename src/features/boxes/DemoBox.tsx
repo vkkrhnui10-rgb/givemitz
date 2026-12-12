@@ -27,5 +27,6 @@ export default function DemoBoxOpener({ onClose }: { onClose: () => void }) {
       <IconBtn onClick={() => go(1)} label="סוג התיבה הבא"><ChevronLeft aria-hidden="true" /></IconBtn>
     </>
   )
-  return <BoxOpener key={design} api={api} campaignId="demo" profileId="demo-sample" box={box} look={look} onClose={onClose} onOpened={() => {}} chooser={chooser} />
+  // no key: the opener stays mounted while the type changes, so keyboard focus stays on the arrow just pressed
+  return <BoxOpener api={api} campaignId="demo" profileId="demo-sample" box={box} look={look} onClose={onClose} onOpened={() => {}} chooser={chooser} />
 }

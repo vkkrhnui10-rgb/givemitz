@@ -10,6 +10,10 @@ import { PLATE, plateMask, tintPixels } from '../src/features/boxes/tint'
 import { CUES, SFX_NAMES } from '../src/features/boxes/sfxPlan'
 import { PAL, ROOM } from '../src/features/boxes/palette'
 import { HeroStage } from '../src/features/boxes/hero'
+import { roomOf, roomVars, sigOf } from '../src/features/boxes/variants'
+import { CLASSIC_ROOM, classicRoom } from '../src/features/boxes/palette'
+import { typeBurst, TYPE_KINDS } from '../src/features/boxes/typeFx'
+import { readFileSync } from 'node:fs'
 
 const px = (...c: number[][]) => new Uint8ClampedArray(c.flatMap((x) => [...x, 255]))
 const hueOf = (a: Uint8ClampedArray, i: number) => rgbToHsv([a[i * 4], a[i * 4 + 1], a[i * 4 + 2]])[0]
@@ -88,6 +92,27 @@ describe('box types (ws-boxtypes)', () => {
       run(3); s.tap(1); run(5); s.windup(); run(5); s.burst(4); run(40)
       if (s.vt.extra && s.vt.extra !== 'confetti' && s.vt.extra !== 'ice') expect(s.pool.some((p) => p.on && p.kind === ({ coin: 'coin', ember: 'ember', heart: 'heart' } as const)[s.vt.extra as 'coin'])).toBe(true)
       s.reveal({ kind: 'points', amount: 10 }); run(10); s.summary([{ kind: 'points', amount: 10 }]); run(10); s.settle()
+    }
+  })
+  it('the room around the canvas comes from the canvas palette (variants/palette), never from boxes.css', () => {
+    const look = { primary: [22, 184, 157] as [number, number, number], accent: [255, 209, 102] as [number, number, number] }
+    for (const d of BOX_DESIGNS) {
+      expect(roomOf(d, look)).toEqual(heroVariant(d, look).room)
+      expect(roomVars(d, look)).toEqual({ '--box-room': heroVariant(d, look).room[0], '--box-night': heroVariant(d, look).room[1] })
+      expect(sigOf(d, look)).toBe(heroVariant(d, look).sig)
+    }
+    expect(classicRoom('treasure', look.primary)).toEqual(CLASSIC_ROOM.treasure)
+    expect(classicRoom('brand', look.primary)[0]).toMatch(/^rgb\(/)
+    const css = readFileSync('src/features/boxes/boxes.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull()
+  })
+  it('the types\' burst particles live apart from the motion (typeFx.ts) and scale with the tier', () => {
+    expect([...TYPE_KINDS].sort()).toEqual(['coin', 'ember', 'heart'])
+    for (const d of BOX_DESIGNS) {
+      const v = heroVariant(d, { primary: [230, 90, 30], accent: [255, 209, 102] })
+      const a = typeBurst(v, 0.55), b = typeBurst(v, 1.15)
+      expect(a.length).toBe(v.extra ? (v.extra === 'ice' ? 2 : 1) : 0)
+      a.forEach((e, i) => expect(b[i].n).toBeGreaterThan(e.n))
     }
   })
 })

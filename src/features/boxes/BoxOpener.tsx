@@ -21,7 +21,7 @@ import { boxErrorText } from './text'
 import { orderForReveal, revealLine } from './reveal'
 import { rendererFor } from './renderer'
 import { HERO_MOTION } from './hero'
-import { heroVariant } from './variants'
+import { roomVars, sigOf } from './variants'
 
 /** React 19 passes `ref` to function components as a prop; the kit's buttons spread it onto their <button>. */
 const withRef = (r: React.Ref<HTMLButtonElement>) => ({ ref: r }) as Record<string, unknown>
@@ -70,13 +70,17 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const doneBtn = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
   const stage = () => canvas.current?.stage() ?? null
+  const hinted = useRef(false)
+  // ws-boxtypes: the sample's type switcher changes box.design in place (no remount, so focus stays on the arrow); BoxCanvas
+  // makes a new stage for the new type, which gets the waiting hint again if it was already showing
+  useEffect(() => { const s = stage(); if (s && hinted.current && phaseRef.current === 'ready') s.hint = true }, [box.design])
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     setTimeout(() => (openBtn.current ?? doneBtn.current ?? closeBtn.current)?.focus(), 40)
-    const hint = setTimeout(() => { const s = stage(); if (s && phaseRef.current === 'ready') s.hint = true }, BOX_MOTION.hintAfter)
+    const hint = setTimeout(() => { hinted.current = true; const s = stage(); if (s && phaseRef.current === 'ready') s.hint = true }, BOX_MOTION.hintAfter)
     // a rare, very quiet rattle while the box waits (plays only once a gesture has started the sound; never in reduced motion)
     const rattle = calm ? 0 : setInterval(() => { if (phaseRef.current === 'ready' && Math.random() < 0.5) sfx.idle() }, 6000)
     return () => {
@@ -132,6 +136,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     if (busy.current || phaseRef.current === 'summary') return
     busy.current = true
     setErr(''); setPhase('charging'); skip.current = false; level.current = 0
+    sfx.prime(sigOf(box.design, look)) // the type's signature sound loads only for the box that needs it
     const s = stage()
     if (s) s.hint = false
     const res: { r: OpenResult | null; e: unknown; done: boolean } = { r: null, e: null, done: false }
@@ -173,7 +178,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     // windup → burst
     st?.windup(); setFx('windup'); sfx.release()
     await wait(MOTION.windup)
-    st?.burst(tr); canvas.current?.kick(); sfx.burst(tr, hero ? heroVariant(box.design, look).sig : null); buzz(tr >= 4 ? [30, 40, 60] : [25, 30, 25])
+    st?.burst(tr); canvas.current?.kick(); sfx.burst(tr, sigOf(box.design, look)); buzz(tr >= 4 ? [30, 40, 60] : [25, 30, 25])
     setFx(tr >= 5 ? 'great' : 'burst'); setPhase('opening')
     await wait(MOTION.burst + (tr >= 5 ? MOTION.finalPause : 0))
     if (!alive.current) return
@@ -224,7 +229,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const showSkip = phase === 'charging' || phase === 'opening' || (phase === 'reveal' && items.length > 1)
 
   return (
-    <div className={`bx-op bx-op--${hero ? 'hero' : box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})`, ...(hero ? { ['--box-room' as string]: heroVariant(box.design, look).room[0] } : {}) } as CSSProperties}>
+    <div className={`bx-op bx-op--${hero ? 'hero' : box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})`, ...roomVars(box.design, look) } as CSSProperties}>
       <div ref={dialog} className="bx-op__box" role="dialog" aria-modal="true" aria-labelledby="bx-op-t" aria-describedby="bx-op-d">
         <div className="bx-op__bar">
           <IconBtn {...withRef(closeBtn)} onClick={onClose} label="סגירה"><X aria-hidden="true" /></IconBtn>

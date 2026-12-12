@@ -22,6 +22,7 @@ import { CARD_RADIUS, FONT, PAL } from './palette'
 import type { BoxDesign } from '../../api/boxes'
 import { heroVariant, mapColor, LAC_CENTER, type HeroVariant } from './variants'
 import { prepareTint, tintedLayers } from './tint'
+import { TYPE_DRAG, TYPE_GRAV, TYPE_SIZE, drawTypeParticle, driftTypeParticle, isTypeKind, typeBurst, typeLife, type TypeKind } from './typeFx'
 // the render script (scripts/boxes-render.mjs) bundles this module; it needs the types too
 export { heroVariant } from './variants'
 export { prepareTint } from './tint'
@@ -107,12 +108,12 @@ const ap = (m: M, x: number, y: number): [number, number] => [m[0] * x + m[2] * 
 // the type's colours (variants.ts) replace these two per box; the owner's chest has exactly these
 const WHITE: RGB = PAL.white
 
-type PK = 'spark' | 'star' | 'glint' | 'confetti' | 'mote' | 'coin' | 'ember' | 'heart'
+type PK = 'spark' | 'star' | 'glint' | 'confetti' | 'mote' | TypeKind
 interface Pt { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; rgb: RGB; color: string; kind: PK; r: number; vr: number; r2: number; vr2: number }
 interface Ring { r: number; v: number; a: number; rgb: RGB; w: number; x: number; y: number }
 interface Card { r: RevealItem; at: number; y: number; vy: number; s: number; vs: number; out: number; full: boolean }
-const GRAV: Record<PK, number> = { spark: 0.12, star: 0.06, glint: 0, confetti: 0.16, mote: -0.015, coin: 0.2, ember: -0.03, heart: 0.05 }
-const DRAG: Record<PK, number> = { spark: 0.95, star: 0.95, glint: 0.97, confetti: 0.965, mote: 0.99, coin: 0.975, ember: 0.96, heart: 0.97 }
+const GRAV: Record<PK, number> = { spark: 0.12, star: 0.06, glint: 0, confetti: 0.16, mote: -0.015, ...TYPE_GRAV }
+const DRAG: Record<PK, number> = { spark: 0.95, star: 0.95, glint: 0.97, confetti: 0.965, mote: 0.99, ...TYPE_DRAG }
 const lowEnd = () => { const n = globalThis.navigator as (Navigator & { deviceMemory?: number }) | undefined; return !!n && ((n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 2) }
 const hash = (i: number) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
 const rgbOf = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
@@ -245,15 +246,9 @@ export class HeroStage implements BoxStage {
     this.emit(mx, my, 6, 'glint', { speed: 3, color: '#ffffff' })
     this.burstExtra(mx, my, mult)
   }
-  /** The type's own touch at the burst: coins, embers, hearts, ice glints or a second wave of confetti. */
+  /** The type's own touch at the burst (typeFx.ts: coins, embers, hearts, ice glints or a second wave of confetti). */
   private burstExtra(x: number, y: number, mult: number) {
-    switch (this.vt.extra) {
-      case 'coin': this.emit(x, y, Math.round(22 * mult), 'coin', { speed: 9, up: 3, spread: 1.9, color: css(this.vt.metal ?? PAL.sun) }); break
-      case 'ember': this.emit(x, y, Math.round(34 * mult), 'ember', { speed: 6, spread: 2.4, up: 1.5, color: css(mix(this.T1, [255, 150, 60], 0.35)) }); break
-      case 'heart': this.emit(x, y, Math.round(14 * mult), 'heart', { speed: 6.5, up: 1.5, spread: 2.2, color: css(lite(this.T2, 0.25)) }); break
-      case 'ice': this.emit(x, y, Math.round(18 * mult), 'glint', { speed: 6, color: css(lite(this.T1, 0.5)) }); this.emit(x, y, Math.round(10 * mult), 'star', { speed: 4, color: '#ffffff' }); break
-      case 'confetti': this.emit(x, y, Math.round(26 * mult), 'confetti', { speed: 11, up: 3 }); break
-    }
+    for (const e of typeBurst(this.vt, mult)) this.emit(x, y, e.n, e.kind, e)
   }
   reveal(r: RevealItem) {
     for (const c of this.cards) if (!c.out) c.out = this.tNow || 1
@@ -308,8 +303,8 @@ export class HeroStage implements BoxStage {
       const sp = (o.speed ?? 6) * (0.45 + Math.random()) * u
       const color = o.color ?? this.vt.confetti[made % this.vt.confetti.length]
       p.on = true; p.x = x + (Math.random() - 0.5) * 6 * u; p.y = y; p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - (o.up ?? 0) * u; p.life = 0
-      p.max = kind === 'mote' ? 120 : kind === 'glint' ? 34 + Math.random() * 20 : kind === 'spark' ? 28 + Math.random() * 26 : kind === 'ember' ? 60 + Math.random() * 50 : 70 + Math.random() * 70
-      p.size = (kind === 'confetti' ? 4.2 : kind === 'star' ? 4.8 : kind === 'mote' ? 2 : kind === 'coin' ? 7.5 : kind === 'heart' ? 7.5 : kind === 'ember' ? 3.6 : 3.2) * (0.7 + Math.random() * 0.6) * u
+      p.max = kind === 'mote' ? 120 : kind === 'glint' ? 34 + Math.random() * 20 : kind === 'spark' ? 28 + Math.random() * 26 : isTypeKind(kind) ? typeLife(kind, Math.random()) : 70 + Math.random() * 70
+      p.size = (kind === 'confetti' ? 4.2 : kind === 'star' ? 4.8 : kind === 'mote' ? 2 : isTypeKind(kind) ? TYPE_SIZE[kind] : 3.2) * (0.7 + Math.random() * 0.6) * u
       p.color = color; p.rgb = color[0] === '#' ? rgbOf(color) : (/(\d+)\D+(\d+)\D+(\d+)/.exec(color)?.slice(1, 4).map(Number) as RGB | undefined) ?? WHITE
       p.kind = kind; p.r = Math.random() * 6; p.vr = (Math.random() - 0.5) * 0.3; p.r2 = Math.random() * 6; p.vr2 = 0.08 + Math.random() * 0.2
       made++
@@ -337,8 +332,10 @@ export class HeroStage implements BoxStage {
     const got = sets[want]
     if (!got && want === 1024 && loader) { void loader(1024).catch(() => undefined) }
     // the type's recoloured layers (made once per type and size, in the background); never the wrong colour meanwhile
-    const pick = (z: HeroSize) => { const src = sets[z]; if (!src) return null; const t = tintedLayers(this.vt, z, src); if (!t) void prepareTint(this.vt, z, src); return t }
-    return pick(want) ?? pick(want === 1024 ? 640 : 1024)
+    // the small set first: the big one is only recoloured once the small one shows (one heavy job at a time on a phone)
+    const pick = (z: HeroSize, start: boolean) => { const src = sets[z]; if (!src) return null; const t = tintedLayers(this.vt, z, src); if (!t && start) void prepareTint(this.vt, z, src); return t }
+    const small = pick(640, true)
+    return want === 640 && small ? small : pick(1024, !!small || !sets[640]) ?? small
   }
 
   /** Draw one frame. `dt` in 60 fps units (0 = a still frame). */
@@ -610,7 +607,7 @@ export class HeroStage implements BoxStage {
     ctx.beginPath(); top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); for (const [x, y] of bot) ctx.lineTo(x, y); ctx.closePath(); ctx.fill()
     // a silver lip along the front edge of the lid's inner side
     ctx.beginPath(); top.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
-    ctx.strokeStyle = this.vt.metal ? css(mix([214, 214, 232], this.vt.metal, 0.7), 0.85) : 'rgba(214,214,232,0.85)'; ctx.lineWidth = Math.max(1, S * 0.008); ctx.stroke()
+    ctx.strokeStyle = css(this.vt.metal ? mix(PAL.chestSilver, this.vt.metal, 0.7) : PAL.chestSilver, 0.85); ctx.lineWidth = Math.max(1, S * 0.008); ctx.stroke()
   }
 
   /** Analytic sparkles that drift up around the box (a function of the loop time, so the loop stays seamless). */
@@ -722,32 +719,10 @@ export class HeroStage implements BoxStage {
       p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.r2 += p.vr2 * dt
       const alpha = Math.min(1, (1 - p.life / p.max) * 1.6)
       if (alpha <= 0.01) continue
-      if (p.kind === 'coin' || p.kind === 'heart') {
-        // solid pieces: a coin turning on its edge (light rim, darker face), a small heart that sways
-        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = alpha
-        ctx.save(); ctx.translate(p.x, p.y)
-        if (p.kind === 'coin') {
-          const turn = Math.cos(p.r2), sx = Math.max(0.12, Math.abs(turn)), s = p.size
-          ctx.scale(sx, 1)
-          ctx.fillStyle = css(dark(p.rgb, 0.35)); ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill()
-          ctx.fillStyle = css(turn > 0 ? p.rgb : lite(p.rgb, 0.2)); ctx.beginPath(); ctx.arc(0, 0, s * 0.8, 0, Math.PI * 2); ctx.fill()
-          ctx.fillStyle = css(lite(p.rgb, 0.6), 0.9); ctx.beginPath(); ctx.arc(-s * 0.25, -s * 0.3, s * 0.22, 0, Math.PI * 2); ctx.fill()
-        } else {
-          const s = p.size
-          ctx.rotate(Math.sin(p.life * 0.08 + p.r2) * 0.35)
-          ctx.fillStyle = p.color; ctx.beginPath(); ctx.moveTo(0, s * 0.9)
-          ctx.bezierCurveTo(-s * 1.3, -s * 0.1, -s * 0.6, -s * 1.1, 0, -s * 0.4); ctx.bezierCurveTo(s * 0.6, -s * 1.1, s * 1.3, -s * 0.1, 0, s * 0.9); ctx.fill()
-        }
-        ctx.restore()
-        continue
-      }
-      if (p.kind === 'ember') p.vx += Math.sin(p.life * 0.15 + p.r2) * 0.03 * u * dt
+      if (isTypeKind(p.kind)) { driftTypeParticle(p as Pt & { kind: TypeKind }, u, dt); drawTypeParticle(ctx, p as Pt & { kind: TypeKind }, alpha, glow); continue }
       if (p.kind !== 'confetti') {
-        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = p.kind === 'ember' ? alpha * (0.7 + 0.3 * Math.sin(p.life * 0.6 + p.r2)) : alpha
-        if (p.kind === 'ember') {
-          const g = glow(p.rgb), s = p.size * 2.2
-          if (g) ctx.drawImage(g, p.x - s, p.y - s, s * 2, s * 2)
-        } else if (p.kind === 'spark') {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alpha
+        if (p.kind === 'spark') {
           const g = glow(p.rgb), sp = Math.hypot(p.vx, p.vy), len = Math.max(p.size * 2, sp * 3), wd = p.size * 1.5
           if (g) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx)); ctx.drawImage(g, -len, -wd, len * 2, wd * 2); ctx.restore() }
         } else {

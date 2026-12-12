@@ -219,8 +219,12 @@ describe('demo entry (demo build)', () => {
     for (let i = 0; i < 40 && !btn('סוג התיבה הבא'); i++) await tick(50)
     const name = () => document.querySelector('.bx-op__choose-name')?.textContent ?? ''
     expect(name()).toContain('סגולה'); expect(name()).toContain('1/8')
-    await act(async () => { btn('סוג התיבה הבא')!.click() }); await tick()
+    await tick(120); btn('סוג התיבה הבא')!.focus()
+    await act(async () => { btn('סוג התיבה הבא')!.click() }); await tick(80)
     expect(name()).toContain('אוצר'); expect(name()).toContain('2/8')
+    // the opener stays mounted: focus stays on the arrow (a keyboard user can keep pressing it) and the room follows the type
+    expect(document.activeElement).toBe(btn('סוג התיבה הבא'))
+    expect((document.querySelector('.bx-op') as HTMLElement).style.getPropertyValue('--box-room')).not.toBe('')
     await act(async () => { btn('סוג התיבה הקודם')!.click() }); await tick()
     await act(async () => { btn('סוג התיבה הקודם')!.click() }); await tick()
     expect(name()).toContain('8/8')
