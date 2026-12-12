@@ -40,6 +40,8 @@ const tile = (c: RGB, T: number, size: number, blur: number, seed: number) => me
 
 export class Backdrop {
   clock = 0
+  /** strength of the icon pattern (1 = the classic boxes; the hero room keeps it quieter) */
+  patternAlpha = 1
   /**
    * Paints the whole canvas (CSS px space). (fx, fy) is the box, R its size; `k` how strong the spotlight is (0..1+),
    * `zoom` the camera push-in (the layers follow it by depth).
@@ -60,7 +62,7 @@ export class Backdrop {
       const p = tl && g.createPattern?.(tl, 'repeat')
       if (!p) continue
       const z = 1 + (zoom - 1) * par * 4, ox = (this.clock * vx) % T, oy = (this.clock * vy) % T
-      g.save(); g.globalAlpha = a
+      g.save(); g.globalAlpha = a * this.patternAlpha
       g.translate(fx, fy); g.scale(z, z); g.translate(-fx + ox - T, -fy - oy)
       g.fillStyle = p; g.fillRect(-T, -T, w / z + T * 3, h / z + T * 3)
       g.restore()

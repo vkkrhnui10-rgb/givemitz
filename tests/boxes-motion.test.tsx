@@ -63,7 +63,8 @@ describe('opening phases', () => {
     await act(async () => { btn('נפתחת')!.click(); btn('נפתחת')!.click(); btn('נפתחת')!.click() })
     expect(open).toHaveBeenCalledTimes(1)
     expect(vibrate).toHaveBeenCalled() // knocks buzz (motion allowed, setting on)
-    await tick(1300)
+    // wind-up + burst (~1 s); wait for the first card rather than a fixed time (the full suite runs files in parallel)
+    for (let w = 0; w < 40 && !document.querySelector('.bx-rc'); w++) await tick(100)
     expect(onOpened).toHaveBeenCalledWith(result)
     expect(document.querySelectorAll('.bx-rc').length).toBe(1)
     expect(document.querySelector('.bx-rc')!.className).toContain('bx-rc--greet') // smallest first
@@ -220,21 +221,111 @@ describe('character and backdrop (ws-boxes3)', () => {
   })
 })
 
-describe('sound (ws-boxes2)', () => {
-  it('is off until turned on; when on, everything goes through one master gain and a limiter', async () => {
-    const made: string[] = []
-    const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} })
-    const node = (k: string) => { made.push(k); return { connect: (n: unknown) => n, start() {}, stop() {}, gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), type: '', buffer: null } }
-    class FakeCtx { currentTime = 0; sampleRate = 8000; state = 'running'; destination = {}; createGain() { return node('gain') } createOscillator() { return node('osc') } createBiquadFilter() { return node('filter') } createDynamicsCompressor() { return node('limiter') } createBufferSource() { return node('buffer') } createBuffer(_c: number, n: number) { const d = new Float32Array(n); return { getChannelData: () => d } } resume() { return Promise.resolve() } }
+describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
+  type Src = { buffer: unknown; rate: number; gain: number; when: number; stopped: boolean }
+  function fakeAudio() {
+    const made: string[] = [], started: Src[] = [], decoded: string[] = []
+    const param = (v = 0) => ({ value: v, setValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} })
+    class FakeCtx {
+      currentTime = 1; state = 'running'; destination = {}
+      constructor() { made.push('ctx') }
+      createGain() { made.push('gain'); const g = { gain: param(1), connect: (n: unknown) => n }; return g }
+      createDynamicsCompressor() { made.push('limiter'); return { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n } }
+      createBufferSource() {
+        made.push('source')
+        const s: Src & Record<string, unknown> = { buffer: null, rate: 1, gain: 1, when: -1, stopped: false }
+        const pr = param(1)
+        return Object.assign(s, { playbackRate: pr, connect: (g: { gain: { value: number } }) => { s.gain = g.gain.value; return g }, start: (w: number) => { s.rate = pr.value; s.when = w; started.push(s) }, stop: () => { s.stopped = true } })
+      }
+      decodeAudioData(b: ArrayBuffer) { const name = new TextDecoder().decode(b); decoded.push(name); return Promise.resolve({ name }) }
+      resume() { return Promise.resolve() }
+    }
+    const fetched: string[] = []
+    const fetchFn = vi.fn(async (u: string) => { fetched.push(u); return { ok: true, arrayBuffer: async () => new TextEncoder().encode(u.replace(/^.*\//, '').replace(/\?.*$/, '')).buffer } })
     vi.stubGlobal('AudioContext', FakeCtx)
-    const { sfx, isMuted, setMuted, resetAudio } = await import('../src/features/boxes/sound')
+    vi.stubGlobal('fetch', fetchFn)
+    return { made, started, decoded, fetched }
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 0))
+  afterEach(() => { vi.unstubAllGlobals(); reduce = false })
+
+  it('is off by default; before a gesture nothing is created or fetched, even when sound was left on', async () => {
+    const f = fakeAudio()
+    const { sfx, isMuted, resetAudio, audioState } = await import('../src/features/boxes/sound')
     resetAudio(); localStorage.clear()
     expect(isMuted()).toBe(true)
-    sfx.burst(5); expect(made.length).toBe(0)
-    setMuted(false); sfx.knock(0); sfx.burst(5); sfx.reveal(2, 5, 3); sfx.fanfare(5)
-    expect(made.filter((k) => k === 'limiter').length).toBe(1)
-    expect(made.filter((k) => k === 'osc').length).toBeGreaterThan(10)
-    vi.unstubAllGlobals()
+    sfx.knock(0); sfx.burst(5); sfx.idle()
+    localStorage.setItem('gm:boxes:mute', '0') // on from an earlier visit
+    sfx.knock(0); sfx.burst(5); sfx.idle(); sfx.fanfare(5)
+    expect(f.made).toEqual([]); expect(f.fetched).toEqual([])
+    expect(audioState()).toEqual({ armed: false, context: false, loading: 0, loaded: 0 })
+  })
+
+  it('a gesture with sound off loads nothing; turning it on (a gesture) loads every file once, Opus where it plays, and plays decoded buffers', async () => {
+    const f = fakeAudio()
+    const { sfx, setMuted, armAudio, resetAudio, audioState } = await import('../src/features/boxes/sound')
+    const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
+    resetAudio(); localStorage.clear()
+    HTMLMediaElement.prototype.canPlayType = () => 'probably'
+    armAudio(); sfx.knock(0)
+    expect(f.made).toEqual([]); expect(f.fetched).toEqual([])
+    setMuted(false)
+    expect(f.made.filter((k) => k === 'ctx').length).toBe(1)
+    expect(f.made.filter((k) => k === 'limiter').length).toBe(1)
+    expect(f.fetched.length).toBe(SFX_NAMES.length)
+    expect(f.fetched.every((u) => /\.webm/.test(u))).toBe(true)
+    await settle(); await settle()
+    expect(audioState().loaded).toBe(SFX_NAMES.length)
+    sfx.knock(0); sfx.knock(2)
+    expect(f.started.map((s) => (s.buffer as { name: string }).name)).toEqual(['tap.webm', 'tap.webm'])
+    expect(f.started[1].rate).toBeCloseTo(Math.pow(2, 4 / 12), 5) // D -> F#: inside the key
+    sfx.burst(3)
+    expect(f.started.slice(2).map((s) => (s.buffer as { name: string }).name)).toEqual(['burst.webm', 'sparkle.webm', 'rise.webm'])
+    expect(f.started[4].when).toBeGreaterThan(f.started[2].when) // the sparkle comes after the thump
+    sfx.reveal(0, 1, 3); sfx.reveal(1, 2.2, 3); sfx.reveal(2, 5, 3)
+    expect(f.started.slice(5).map((s) => (s.buffer as { name: string }).name)).toEqual(['reveal1.webm', 'reveal2.webm', 'reveal3.webm'])
+    sfx.riser(1); const ch = f.started[f.started.length - 1]; sfx.riserStop(); expect(ch.stopped).toBe(true)
+    expect(f.fetched.length).toBe(SFX_NAMES.length) // nothing fetched twice
+    // muted again: nothing new plays
+    const n = f.started.length; setMuted(true); sfx.burst(5); sfx.fanfare(5); expect(f.started.length).toBe(n)
+  })
+
+  it('falls back to AAC/M4A where Opus does not play (Safari)', async () => {
+    const f = fakeAudio()
+    const { setMuted, resetAudio } = await import('../src/features/boxes/sound')
+    resetAudio(); localStorage.clear()
+    HTMLMediaElement.prototype.canPlayType = () => ''
+    setMuted(false)
+    expect(f.fetched.length).toBeGreaterThan(0)
+    expect(f.fetched.every((u) => /\.m4a/.test(u))).toBe(true)
+  })
+
+  it('reduced motion: quieter, and only the sounds that carry meaning', async () => {
+    const f = fakeAudio()
+    const { sfx, setMuted, resetAudio } = await import('../src/features/boxes/sound')
+    const { CALM_GAIN } = await import('../src/features/boxes/sfxPlan')
+    resetAudio(); localStorage.clear(); reduce = true
+    HTMLMediaElement.prototype.canPlayType = () => 'probably'
+    setMuted(false); await settle(); await settle()
+    sfx.idle(); sfx.riser(1); sfx.burst(5); sfx.upgrade(); sfx.release(); sfx.tick()
+    expect(f.started.length).toBe(0)
+    sfx.knock(0); sfx.reveal(0, 5, 1); sfx.fanfare(5)
+    expect(f.started.map((s) => (s.buffer as { name: string }).name)).toEqual(['tap.webm', 'reveal3.webm', 'summary.webm'])
+    expect(f.started.every((s) => s.gain <= CALM_GAIN + 1e-9)).toBe(true)
+  })
+
+  it('every cue has both files, each <= 30 KB, all together <= 250 KB', async () => {
+    const { readFileSync, statSync } = await import('node:fs')
+    const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
+    let total = 0
+    for (const n of SFX_NAMES) for (const ext of ['webm', 'm4a']) {
+      const p = `src/assets/boxes/sfx/${n}.${ext}`, size = statSync(p).size
+      expect(size, p).toBeLessThanOrEqual(30 * 1024); total += size
+      const head = readFileSync(p).subarray(0, 12)
+      if (ext === 'webm') expect(head.readUInt32BE(0)).toBe(0x1a45dfa3) // EBML
+      else expect(head.toString('latin1', 4, 8)).toBe('ftyp')
+    }
+    expect(total).toBeLessThanOrEqual(250 * 1024)
   })
 })
 

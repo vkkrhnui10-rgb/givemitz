@@ -18,6 +18,7 @@ import { Backdrop } from './backdrop'
 import { HERO } from './heroManifest'
 import { BOX_MOTION, TIERS, cardText, emblem, itemWeight, type Slot, type StageState, type Tier } from './stage'
 import type { BoxStage } from './renderer'
+import { CARD_RADIUS, CONFETTI, FONT, PAL, ROOM } from './palette'
 
 // ---------- layers (set by heroAssets.ts in the browser, by the render script in node) ----------
 export type HeroSize = 640 | 1024
@@ -96,12 +97,12 @@ const Sc = (x: number, y: number): M => [x, 0, 0, y, 0, 0]
 const ap = (m: M, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 
 // ---------- colours ----------
-const TURQ: RGB = [78, 232, 212]
-const VIOLET: RGB = [168, 120, 255]
-const WHITE: RGB = [255, 255, 255]
-const INK: RGB = [22, 10, 52]
-const BG: [string, string] = ['#2e1670', '#0b0622']
-const CONF = ['#a678ff', '#5fe8d4', '#ffffff', '#ffd166', '#7c4dff', '#ff7ab6']
+// one palette (palette.ts: GiveMitz tokens + the two colours of the owner's chest)
+const TURQ: RGB = PAL.chestTurq
+const VIOLET: RGB = PAL.chestViolet
+const WHITE: RGB = PAL.white
+const BG: [string, string] = ROOM
+const CONF = CONFETTI
 
 type PK = 'spark' | 'star' | 'glint' | 'confetti' | 'mote'
 interface Pt { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; rgb: RGB; color: string; kind: PK; r: number; vr: number; r2: number; vr2: number }
@@ -167,6 +168,7 @@ export class HeroStage implements BoxStage {
     this.quality = lowEnd() ? 'low' : 'high'
     this.pool = Array.from({ length: this.compact ? 24 : 170 }, () => ({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, rgb: WHITE, color: '#fff', kind: 'spark' as PK, r: 0, vr: 0, r2: 0, vr2: 0 }))
     this.ready = heroReady(640)
+    this.bd.patternAlpha = 0.35
     this.resize()
   }
   resize() {
@@ -198,10 +200,10 @@ export class HeroStage implements BoxStage {
     this.kick.sqv -= 0.03 + 0.01 * L
     this.kick.rotv += (L % 2 ? 1 : -1) * (0.012 + 0.006 * L)
     this.vel.seam += 0.06 * L; this.vel.peek += 0.08
-    this.flashTo(0.06 + 0.03 * L)
+    this.flashTo(0.04 + 0.02 * L)
     const [x, y] = this.seamPoint(0.5)
-    this.emit(x, y, 4 + L * 3, 'spark', { speed: 2.5 + L, spread: 2.6, color: css(lite(TURQ, 0.3)) })
-    if (L >= 2) this.emit(x, y, L * 2, 'glint', { speed: 2.2, color: '#ffffff' })
+    this.emit(x, y, 2 + L * 2, 'spark', { speed: 2.2 + L, spread: 2.4, color: css(lite(TURQ, 0.3)) })
+    if (L >= 2) this.emit(x, y, L, 'glint', { speed: 2.2, color: '#ffffff' })
     this.addRing(x, y, TURQ, 0.35 + 0.12 * L, 0.5)
   }
   upgrade(tier: Tier) {
@@ -220,26 +222,26 @@ export class HeroStage implements BoxStage {
     const S = this.S || 300, [gx, gy] = this.screenOf(GX, GY)
     Object.assign(this.gem, { on: false, x: gx, y: gy, vx: -0.0095 * S, vy: -0.026 * S, r: 0, vr: -0.2, s: 1, a: 1 })
     this.vel.lid = 0.16; this.kick.sqv += 0.2; this.vel.lift += 0.004
-    this.flashTo(0.3 + 0.035 * tier)
+    this.flashTo(0.18 + 0.03 * tier)
     const [mx, my] = this.mouth
     this.addRing(mx, my, this.light(), 1.1, 1.4); if (tier >= 3) this.addRing(mx, my, VIOLET, 1.6, 0.8)
     this.addRing(gx, gy, TURQ, 0.6, 0.9)
-    this.emit(gx, gy, 8, 'spark', { speed: 7, color: css(TURQ) })
+    this.emit(gx, gy, 5, 'spark', { speed: 6, color: css(TURQ) })
     if (!this.compact && this.quality === 'high') this.shakeAmp = [0, 2.5, 4, 5.5, 7][tier - 1] * this.unit
     const mult = [0.55, 0.7, 0.85, 1, 1.15][tier - 1]
-    this.emit(mx, my, Math.round((14 + tier * 3) * mult), 'spark', { speed: 11, color: css(lite(this.light(), 0.15)) })
-    this.emit(mx, my, Math.round(26 * mult), 'star', { speed: 7.5, color: css(lite(VIOLET, 0.35)) })
-    this.emit(mx, my, Math.round(60 * mult), 'confetti', { speed: 9.5, up: 2.5 })
-    this.emit(mx, my, 10, 'glint', { speed: 3, color: '#ffffff' })
+    this.emit(mx, my, Math.round((8 + tier * 2) * mult), 'spark', { speed: 10, color: css(lite(this.light(), 0.15)) })
+    this.emit(mx, my, Math.round(12 * mult), 'star', { speed: 7, color: css(lite(VIOLET, 0.45)) })
+    this.emit(mx, my, Math.round(38 * mult), 'confetti', { speed: 9, up: 2.5 })
+    this.emit(mx, my, 6, 'glint', { speed: 3, color: '#ffffff' })
   }
   reveal(r: RevealItem) {
     for (const c of this.cards) if (!c.out) c.out = this.tNow || 1
     const big = itemWeight(r) >= 2.2
     this.cards.push({ r, at: this.tNow || 1, y: 0, vy: 0, s: 0.2, vs: 0, out: 0, full: false })
     const [x, y] = this.mouth
-    this.emit(x, y - (this.S || 300) * 0.05, big ? 20 : 12, big ? 'star' : 'glint', { speed: big ? 5.5 : 3.5, color: css(lite(this.light(), 0.3)) })
+    this.emit(x, y - (this.S || 300) * 0.05, big ? 12 : 7, big ? 'star' : 'glint', { speed: big ? 5 : 3.5, color: css(lite(this.light(), 0.3)) })
     this.addRing(x, y, this.light(), big ? 0.9 : 0.6, big ? 1 : 0.6)
-    if (big) this.flashTo(0.18)
+    if (big) this.flashTo(0.12)
   }
   pop(big = false) { const [x, y] = this.mouth; this.emit(x, y, big ? 20 : 10, big ? 'star' : 'glint', { speed: big ? 5 : 3.5 }) }
   completeCard() { const c = this.cards[this.cards.length - 1]; if (c) c.full = true }
@@ -286,7 +288,7 @@ export class HeroStage implements BoxStage {
       const color = o.color ?? CONF[made % CONF.length]
       p.on = true; p.x = x + (Math.random() - 0.5) * 6 * u; p.y = y; p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp - (o.up ?? 0) * u; p.life = 0
       p.max = kind === 'mote' ? 120 : kind === 'glint' ? 34 + Math.random() * 20 : kind === 'spark' ? 28 + Math.random() * 26 : 70 + Math.random() * 70
-      p.size = (kind === 'confetti' ? 5 : kind === 'star' ? 6.5 : kind === 'mote' ? 2 : 4) * (0.7 + Math.random() * 0.6) * u
+      p.size = (kind === 'confetti' ? 4.2 : kind === 'star' ? 4.8 : kind === 'mote' ? 2 : 3.2) * (0.7 + Math.random() * 0.6) * u
       p.color = color; p.rgb = color[0] === '#' ? rgbOf(color) : (/(\d+)\D+(\d+)\D+(\d+)/.exec(color)?.slice(1, 4).map(Number) as RGB | undefined) ?? WHITE
       p.kind = kind; p.r = Math.random() * 6; p.vr = (Math.random() - 0.5) * 0.3; p.r2 = Math.random() * 6; p.vr2 = 0.08 + Math.random() * 0.2
       made++
@@ -299,9 +301,9 @@ export class HeroStage implements BoxStage {
     return mul(mul(mul(T(this.A.x + p.x * S, this.A.y - p.lift * S), R(p.rot)), Sc(sx, sy)), T(-0.5 * S, -G * S))
   }
   private lidM(): M {
-    const S = this.S, k = Math.max(0, this.pose.lid), pk = Math.max(0, this.pose.peek), th = Math.min(1.2, k) * 1.02
+    const S = this.S, k = Math.max(0, this.pose.lid), pk = Math.max(0, this.pose.peek), th = Math.min(1.2, k) * 1.02, arc = Math.sin(Math.PI * Math.min(1, k))
     const hx = HX * S, hy = HY * S
-    return mul(mul(mul(T(hx + 0.035 * k * S, hy - (0.14 * k + 0.024 * pk) * S), R(-0.035 * k - 0.012 * pk)), [1, 0, -0.1 * k, Math.max(0.46, Math.cos(th)), 0, 0]), T(-hx, -hy))
+    return mul(mul(mul(T(hx + 0.03 * k * S, hy - (0.12 * k + 0.05 * arc + 0.024 * pk) * S), R(-0.03 * k - 0.06 * arc - 0.012 * pk)), [1, 0, -0.1 * k, Math.max(0.46, Math.cos(th)), 0, 0]), T(-hx, -hy))
   }
   private screenOf(u: number, v: number): [number, number] { const S = this.S || 300; return ap(this.boxM(), u * S, v * S) }
   private seamPoint(u: number): [number, number] {
@@ -387,7 +389,7 @@ export class HeroStage implements BoxStage {
     ctx.globalCompositeOperation = 'lighter'
     {
       const g = glow(mix(Lc, VIOLET, 0.45)), Rr = S * (0.62 + 0.18 * p.glowIn + 0.08 * p.crystal)
-      ctx.globalAlpha = this.compact ? 0.28 : 0.2 + 0.18 * p.glowIn + 0.05 * p.seam
+      ctx.globalAlpha = this.compact ? 0.24 : 0.16 + 0.14 * p.glowIn + 0.05 * p.seam
       if (g) ctx.drawImage(g, mx - Rr, my - Rr * 0.95, Rr * 2, Rr * 2)
     }
     const rk = Math.min(1.2, p.rays)
@@ -395,10 +397,10 @@ export class HeroStage implements BoxStage {
       const Rr = Math.min(Math.max(w, h) * 0.8, S * 1.5)
       const wheels: [number, number, number, number][] = this.quality === 'low' ? [[14, 1, 1, 1]] : [[14, 1, 1, 1], [9, -1, 0.7, 2]]
       for (const [n, dir, a, seed] of wheels) {
-        const sp = rays(mix(Lc, WHITE, 0.15), n, seed)
+        const sp = rays(mix(Lc, WHITE, 0.08), n, seed)
         // one ray step per loop: the wheel looks the same at t and t + period
         const ang = dir * ((TAU / n) * (t / HERO_PERIOD) + (mode === 'idle' ? 0 : t * 0.2))
-        ctx.save(); ctx.translate(mx, my - S * 0.02); ctx.rotate(ang); ctx.globalAlpha = Math.min(1, rk * a * 0.7)
+        ctx.save(); ctx.translate(mx, my - S * 0.02); ctx.rotate(ang); ctx.globalAlpha = Math.min(1, rk * a * (mode === 'idle' ? 0.38 : 0.28))
         if (sp) ctx.drawImage(sp, -Rr, -Rr, Rr * 2, Rr * 2)
         ctx.restore()
       }
@@ -411,8 +413,10 @@ export class HeroStage implements BoxStage {
       const up = Math.max(0, p.lift), a = Math.max(0.2, 1 - up * 3.2), sc = 1 - Math.min(0.5, up * 2.2), fr = S * 0.4
       const g = shadow()
       if (g) {
-        ctx.globalAlpha = 0.5 * a; ctx.drawImage(g, A.x + p.x * S - fr * 1.25 * sc, gy - fr * 0.2 * sc, fr * 2.5 * sc, fr * 0.4 * sc)
-        ctx.globalAlpha = 0.7 * a; ctx.drawImage(g, A.x + p.x * S - fr * 0.85 * sc, gy - fr * 0.09 * sc, fr * 1.7 * sc, fr * 0.18 * sc)
+        ctx.globalAlpha = 0.42 * a; ctx.drawImage(g, A.x + p.x * S - fr * 1.45 * sc, gy - fr * 0.24 * sc, fr * 2.9 * sc, fr * 0.48 * sc)
+        ctx.globalAlpha = 0.85 * a; ctx.drawImage(g, A.x + p.x * S - fr * 1.12 * sc, gy - fr * 0.075 * sc, fr * 2.24 * sc, fr * 0.15 * sc)
+        const c2 = Math.max(0, 1 - up * 8)
+        if (c2 > 0.01) { ctx.globalAlpha = 0.75 * c2; ctx.drawImage(g, A.x + p.x * S - fr * 0.98 * sc, gy - fr * 0.035 * sc, fr * 1.96 * sc, fr * 0.07 * sc) }
         ctx.globalAlpha = 1
       }
       if (this.hint && mode === 'idle' && !this.compact) {
@@ -440,7 +444,7 @@ export class HeroStage implements BoxStage {
     if (k > 0.05 && !this.compact) {
       ctx.globalCompositeOperation = 'lighter'
       const bw = S * (0.2 + 0.12 * Math.min(1, k)), top = my - h
-      for (const [wk, a] of [[1, 0.26], [0.5, 0.3]] as const) {
+      for (const [wk, a] of [[1, 0.16], [0.5, 0.22]] as const) {
         const g = ctx.createLinearGradient(0, my, 0, top)
         g.addColorStop(0, css(lite(Lc, 0.5), a * Math.min(1, k) * (0.6 + 0.4 * (live ? 1 : 0)))); g.addColorStop(0.35, css(Lc, a * 0.4 * Math.min(1, k))); g.addColorStop(1, css(Lc, 0))
         ctx.fillStyle = g
@@ -452,7 +456,7 @@ export class HeroStage implements BoxStage {
     if (!this.gem.on && this.gem.a > 0.01 && lay) {
       const gm = this.gem
       gm.vy += 0.0009 * S * dt; gm.x += gm.vx * dt; gm.y += gm.vy * dt; gm.r += gm.vr * dt; gm.vr *= Math.pow(0.985, dt); gm.s += 0.006 * dt
-      if (gm.s > 1.35) gm.a -= 0.035 * dt
+      if (gm.s > 1.2) gm.a -= 0.05 * dt
       ctx.save(); ctx.globalAlpha = Math.max(0, gm.a); ctx.translate(gm.x, gm.y); ctx.rotate(gm.r); ctx.scale(gm.s, gm.s)
       const gw = L_.gem[2] * S, gh = L_.gem[3] * S
       ctx.drawImage(lay.gem, (L_.gem[0] - GX) * S, (L_.gem[1] - GY) * S, gw, gh)
@@ -478,8 +482,8 @@ export class HeroStage implements BoxStage {
     // flash: a tinted radial bloom, never plain white, ≤ 0.5
     this.flash *= Math.pow(0.84, dt)
     if (this.flash > 0.01) {
-      const Rr = Math.max(w, h) * 0.8, g = glow(mix(WHITE, Lc, 0.4))
-      ctx.globalAlpha = Math.min(0.5, this.flash)
+      const Rr = Math.max(w, h) * 0.7, g = glow(mix(WHITE, Lc, 0.6))
+      ctx.globalAlpha = Math.min(0.4, this.flash)
       if (g) ctx.drawImage(g, mx - Rr, my - Rr, Rr * 2, Rr * 2)
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
@@ -545,7 +549,7 @@ export class HeroStage implements BoxStage {
     if (seam > 0.02) {
       ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round'
       const path = () => { ctx.beginPath(); SEAM.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S - p.peek * 0.012 * S) : ctx.moveTo(x * S, y * S - p.peek * 0.012 * S))) }
-      for (const [lw, a, c] of [[0.05, 0.16, Lc], [0.022, 0.34, lite(Lc, 0.2)], [0.007, 0.75, lite(Lc, 0.75)]] as const) {
+      for (const [lw, a, c] of [[0.04, 0.12, Lc], [0.018, 0.3, lite(Lc, 0.25)], [0.006, 0.8, lite(Lc, 0.85)]] as const) {
         path(); ctx.globalAlpha = Math.min(1, seam * a); ctx.strokeStyle = css(c); ctx.lineWidth = lw * S * (1 + p.peek * 0.5); ctx.stroke()
       }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
@@ -613,48 +617,51 @@ export class HeroStage implements BoxStage {
       c.vs = (c.vs + (1 - c.s) * 0.12) * 0.72; c.s += c.vs
       let a = Math.min(1, e * 5), lift = 0, shrink = 1
       if (c.out) { const o = (now - c.out) / 380; if (o >= 1) { this.cards.splice(i, 1); continue } a *= 1 - o; lift = o * o * S * 0.4; shrink = 1 - 0.3 * o }
-      const cw = Math.min(S * 0.62, sl.w * 0.62), ch = cw * 1.12
+      const cw = Math.min(S * 0.6, sl.w * 0.6), ch = cw * 1.08
       const ty = this.full ? sl.y + sl.h * 0.3 : my - S * 0.55
       const y = my + (ty - my) * c.y - lift, x = mx
       const sc = Math.max(0.05, c.s) * shrink
       ctx.save()
       // inside the box until it rises above the front rim
       ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, this.rimY + 1e4); ctx.clip()
+      // the light it rises in: a soft halo and slow rays in the chest's turquoise (quiet, the card is the subject)
       ctx.globalCompositeOperation = 'lighter'
-      const g = glow(mix(Lc, VIOLET, 0.4)), Rr = cw * (1.3 + 0.08 * Math.sin(e * 4))
-      ctx.globalAlpha = a * 0.8; if (g) ctx.drawImage(g, x - Rr, y - Rr, Rr * 2, Rr * 2)
+      const g = glow(mix(Lc, VIOLET, 0.3)), Rr = cw * (1.15 + 0.05 * Math.sin(e * 3))
+      ctx.globalAlpha = a * 0.55; if (g) ctx.drawImage(g, x - Rr, y - Rr, Rr * 2, Rr * 2)
       const rs = rays(Lc, 10, 3)
-      if (rs) { ctx.save(); ctx.translate(x, y); ctx.rotate(e * 0.45); ctx.globalAlpha = a * 0.65; ctx.drawImage(rs, -Rr * 1.2, -Rr * 1.2, Rr * 2.4, Rr * 2.4); ctx.restore() }
+      if (rs) { ctx.save(); ctx.translate(x, y); ctx.rotate(e * 0.3); ctx.globalAlpha = a * 0.3; ctx.drawImage(rs, -Rr * 1.2, -Rr * 1.2, Rr * 2.4, Rr * 2.4); ctx.restore() }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
       ctx.translate(x, y); ctx.scale(sc, sc)
-      const W = cw, H = ch, r = W * 0.12
-      const bg = ctx.createLinearGradient(0, -H / 2, 0, H / 2)
-      bg.addColorStop(0, css([58, 30, 128])); bg.addColorStop(1, css([20, 10, 52]))
-      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.fill()
-      ctx.lineWidth = Math.max(2, W * 0.03); ctx.strokeStyle = '#d9dbe8'; ctx.stroke()
-      ctx.lineWidth = Math.max(1.5, W * 0.016); ctx.strokeStyle = css(TURQ); ctx.beginPath(); ctx.roundRect?.(-W / 2 + W * 0.045, -H / 2 + W * 0.045, W * 0.91, H - W * 0.09, r * 0.7); ctx.stroke()
-      const ig = ctx.createRadialGradient(0, -H * 0.16, 0, 0, -H * 0.16, W * 0.55); ig.addColorStop(0, css(Lc, 0.45)); ig.addColorStop(1, css(Lc, 0))
-      ctx.fillStyle = ig; ctx.fillRect(-W / 2, -H / 2, W, H)
-      emblem(ctx, c.r, 0, -H * 0.16, W * 0.25, mix(Lc, VIOLET, 0.35), INK)
+      // a GiveMitz card: white surface, the card radius (--r), a hairline (--line), a soft low shadow, Polin type in the inks
+      const W = cw, H = ch, r = CARD_RADIUS * Math.min(1, W / 200)
+      ctx.save(); ctx.shadowColor = 'rgba(8,9,14,0.45)'; ctx.shadowBlur = W * 0.12; ctx.shadowOffsetY = W * 0.04
+      ctx.fillStyle = css(PAL.white); ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.fill(); ctx.restore()
+      ctx.lineWidth = Math.max(1, W * 0.006); ctx.strokeStyle = css(PAL.line); ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.stroke()
+      // the top of the card: a soft brand band behind the emblem
+      ctx.save(); ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.clip()
+      const band = ctx.createLinearGradient(0, -H / 2, 0, H * 0.06)
+      band.addColorStop(0, css(PAL.sparkSoft)); band.addColorStop(1, css(PAL.white))
+      ctx.fillStyle = band; ctx.fillRect(-W / 2, -H / 2, W, H * 0.56); ctx.restore()
+      emblem(ctx, c.r, 0, -H * 0.17, W * 0.2, PAL.sparkSoft, PAL.sparkInk, true)
       let [big] = cardText(c.r)
       const small = cardText(c.r)[1]
       if (c.r.kind === 'points') { const q = c.full ? 1 : cl((e - 0.35) / (BOX_MOTION.countUp / 1000)); big = `+${Math.round(c.r.amount * (1 - Math.pow(1 - q, 3)))}` }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-      let fs = W * (big.length > 9 ? 0.13 : 0.2)
-      ctx.font = `800 ${fs}px Heebo, system-ui, sans-serif`
-      while ((ctx.measureText?.(big)?.width ?? 0) > W * 0.84 && fs > W * 0.08) { fs *= 0.9; ctx.font = `800 ${fs}px Heebo, system-ui, sans-serif` }
-      ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.16; ctx.strokeStyle = css(INK); ctx.strokeText(big, 0, H * 0.2)
-      ctx.fillStyle = '#ffffff'; ctx.fillText(big, 0, H * 0.2)
-      ctx.font = `700 ${W * 0.095}px Heebo, system-ui, sans-serif`; ctx.fillStyle = css(lite(TURQ, 0.35)); ctx.fillText(small, 0, H * 0.36)
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = c.r.kind === 'points' ? 'ltr' : 'rtl'
+      let fs = W * (big.length > 9 ? 0.12 : c.r.kind === 'points' ? 0.2 : 0.15)
+      ctx.font = `700 ${fs}px ${FONT}`
+      while ((ctx.measureText?.(big)?.width ?? 0) > W * 0.84 && fs > W * 0.08) { fs *= 0.9; ctx.font = `700 ${fs}px ${FONT}` }
+      ctx.fillStyle = css(c.r.kind === 'points' ? PAL.sparkInk : PAL.inkDeep); ctx.fillText(big, 0, H * 0.18)
+      ctx.font = `500 ${W * 0.085}px ${FONT}`; ctx.fillStyle = css(PAL.muted); ctx.fillText(small, 0, H * 0.35)
+      ctx.direction = 'inherit'
       const sw = (e - 0.5) / 0.6
       if (sw > 0 && sw < 1) {
         ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.clip()
         const x0 = -W + sw * W * 2.2, gg = ctx.createLinearGradient(x0, -H / 2, x0 + W * 0.5, H / 2)
-        gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gg.addColorStop(1, 'rgba(255,255,255,0)')
-        ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gg; ctx.fillRect(-W / 2, -H / 2, W, H)
+        gg.addColorStop(0, 'rgba(79,216,191,0)'); gg.addColorStop(0.5, 'rgba(79,216,191,0.16)'); gg.addColorStop(1, 'rgba(79,216,191,0)')
+        ctx.fillStyle = gg; ctx.fillRect(-W / 2, -H / 2, W, H)
       }
       ctx.restore()
-      if (c.r.kind === 'points' && !c.full && e > 0.35 && e < 0.35 + BOX_MOTION.countUp / 1000 && Math.random() < 0.3) this.emit(x + (Math.random() - 0.5) * W * 0.6, y + H * 0.2, 1, 'glint', { speed: 1.5, color: '#e6fffb' })
+      if (c.r.kind === 'points' && !c.full && e > 0.35 && e < 0.35 + BOX_MOTION.countUp / 1000 && Math.random() < 0.3) this.emit(x + (Math.random() - 0.5) * W * 0.6, y - H * 0.5, 1, 'glint', { speed: 1.5, color: '#e6fffb' })
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
   }
@@ -671,10 +678,10 @@ export class HeroStage implements BoxStage {
       const k = Math.min(1, e / 0.42), pop = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.3 - (1 - k) * (1 - k) : 1
       const th = n === 1 ? 0 : -spread / 2 + (spread * i) / (n - 1)
       const x = mx + Math.sin(th) * S * 0.48, y = Math.max(sl.y + R0 * 1.25, my - S * 0.42) + (1 - Math.cos(th)) * S * 0.33 + Math.sin(now / 520 + i) * S * 0.009
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, e * 4) * 0.8
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, e * 4) * 0.5
       const g = glow(Lc); if (g) ctx.drawImage(g, x - R0 * 2.2, y - R0 * 2.2, R0 * 4.4, R0 * 4.4)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, e * 4)
-      ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop)); emblem(ctx, it.r, 0, 0, R0, Lc, INK); ctx.restore()
+      ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop)); emblem(ctx, it.r, 0, 0, R0, PAL.white, PAL.sparkInk, true); ctx.restore()
       if (e < 0.05) this.emit(x, y, 6, 'glint', { speed: 2.4, color: '#ffffff' })
     }
     ctx.globalAlpha = 1
@@ -723,7 +730,7 @@ function shadow(): Img | null {
     const cv = O ? new O(128, 64) : typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: 128, height: 64 }) : null
     const g = cv?.getContext('2d') as unknown as CanvasRenderingContext2D | null
     if (cv && g) {
-      const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(6,0,20,0.9)'); r.addColorStop(0.45, 'rgba(6,0,20,0.5)'); r.addColorStop(1, 'rgba(6,0,20,0)')
+      const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(8,9,14,0.95)'); r.addColorStop(0.45, 'rgba(8,9,14,0.5)'); r.addColorStop(1, 'rgba(8,9,14,0)')
       g.setTransform(1, 0, 0, 0.5, 0, 0); g.fillStyle = r; g.fillRect(0, 0, 128, 128); shadowImg = cv
     }
   } catch { shadowImg = null }

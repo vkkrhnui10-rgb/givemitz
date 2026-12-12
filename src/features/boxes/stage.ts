@@ -814,14 +814,20 @@ function hull(pts: Pt2[]): Pt2[] {
 }
 
 /** A round medallion with an original vector icon per kind of reward. */
-export function emblem(g: CanvasRenderingContext2D, r: RevealItem, x: number, y: number, R: number, L: RGB, ink: RGB) {
-  const bg = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R)
-  bg.addColorStop(0, css(lite(L, 0.75))); bg.addColorStop(0.55, css(mix(L, [255, 196, 64], 0.35))); bg.addColorStop(1, css(dark(L, 0.45)))
-  g.fillStyle = bg; g.strokeStyle = css(ink); g.lineWidth = Math.max(1.5, R * 0.1)
-  g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill(); g.stroke()
-  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = R * 0.06; g.beginPath(); g.arc(x, y, R * 0.8, Math.PI * 1.05, Math.PI * 1.7); g.stroke()
+export function emblem(g: CanvasRenderingContext2D, r: RevealItem, x: number, y: number, R: number, L: RGB, ink: RGB, flat = false) {
+  if (flat) {
+    // the GiveMitz look (hero box cards): a flat disc in L with a thin ring in the ink, no gloss
+    g.fillStyle = css(L); g.strokeStyle = css(ink, 0.35); g.lineWidth = Math.max(1, R * 0.05)
+    g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill(); g.stroke()
+  } else {
+    const bg = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R)
+    bg.addColorStop(0, css(lite(L, 0.75))); bg.addColorStop(0.55, css(mix(L, [255, 196, 64], 0.35))); bg.addColorStop(1, css(dark(L, 0.45)))
+    g.fillStyle = bg; g.strokeStyle = css(ink); g.lineWidth = Math.max(1.5, R * 0.1)
+    g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill(); g.stroke()
+    g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = R * 0.06; g.beginPath(); g.arc(x, y, R * 0.8, Math.PI * 1.05, Math.PI * 1.7); g.stroke()
+  }
   g.save(); g.translate(x, y); g.scale(R / 50, R / 50)
-  g.fillStyle = '#ffffff'; g.strokeStyle = css(ink); g.lineWidth = 6; g.lineJoin = 'round'
+  g.fillStyle = '#ffffff'; g.strokeStyle = css(ink); g.lineWidth = flat ? 5 : 6; g.lineJoin = 'round'
   const done = () => { g.fill(); g.stroke() }
   switch (r.kind) {
     case 'points': g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2, rr = i % 2 ? 13 : 30; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr + 2) } g.closePath(); done(); break

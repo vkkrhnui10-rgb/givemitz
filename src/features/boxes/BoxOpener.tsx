@@ -13,12 +13,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import type { BoxesApi, MyBox, OpenResult, RevealItem } from '../../api/boxes'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
 import { BOX_MOTION, TIERS, itemWeight, tierOf, type Look, type Tier } from './stage'
-import { isMuted, setMuted, sfx } from './sound'
+import { armAudio, isMuted, setMuted, sfx } from './sound'
+import { Btn, IconBtn } from '../../components/ui/kit'
+import { Vibrate, VibrateOff, Volume2, VolumeX, X } from 'lucide-react'
 import { buzz, hapticsAvailable, isHapticsOn, setHaptics } from './haptics'
 import { boxErrorText } from './text'
 import { orderForReveal, revealLine } from './reveal'
 import { rendererFor } from './renderer'
 import { HERO_MOTION } from './hero'
+
+/** React 19 passes `ref` to function components as a prop; the kit's buttons spread it onto their <button>. */
+const withRef = (r: React.Ref<HTMLButtonElement>) => ({ ref: r }) as Record<string, unknown>
 
 type Phase = 'ready' | 'charging' | 'opening' | 'reveal' | 'summary' | 'error'
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -69,8 +74,10 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     document.body.style.overflow = 'hidden'
     setTimeout(() => (openBtn.current ?? doneBtn.current ?? closeBtn.current)?.focus(), 40)
     const hint = setTimeout(() => { const s = stage(); if (s && phaseRef.current === 'ready') s.hint = true }, BOX_MOTION.hintAfter)
+    // a rare, very quiet rattle while the box waits (plays only once a gesture has started the sound; never in reduced motion)
+    const rattle = calm ? 0 : setInterval(() => { if (phaseRef.current === 'ready' && Math.random() < 0.5) sfx.idle() }, 6000)
     return () => {
-      alive.current = false; clearTimeout(hint); if (hold.current) clearInterval(hold.current); sfx.riserStop()
+      alive.current = false; clearTimeout(hint); if (rattle) clearInterval(rattle); if (hold.current) clearInterval(hold.current); sfx.riserStop()
       document.body.style.overflow = prevOverflow; prev?.focus?.()
     }
   }, [])
@@ -113,7 +120,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     if (!alive.current) return
     setPhase('summary'); setFx('')
     const st = stage(); if (st && !st.sum.length) st.summary(list, calm || skip.current)
-    if (!calm) sfx.fanfare(tr)
+    sfx.fanfare(tr) // reduced motion: sound.ts plays it quieter
     setAnnounce(`נפתחה ${box.title}. גודל ההפתעה: ${TIERS[tr].name}. בפנים: ${revealLine(list)}`)
     setTimeout(() => (doneBtn.current ?? closeBtn.current)?.focus(), 60)
   }, [box.title, calm])
@@ -161,7 +168,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     const st = stage()
     if (calm || skip.current) { sfx.riserStop(); st?.settle(); st?.summary(list, true); st?.frame(performance.now(), 0); setIdx(list.length - 1); finish(list, tr); return }
     // windup → burst
-    st?.windup(); setFx('windup'); sfx.riserStop()
+    st?.windup(); setFx('windup'); sfx.release()
     await wait(MOTION.windup)
     st?.burst(tr); canvas.current?.kick(); sfx.burst(tr); buzz(tr >= 4 ? [30, 40, 60] : [25, 30, 25])
     setFx(tr >= 5 ? 'great' : 'burst'); setPhase('opening')
@@ -199,15 +206,16 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   }
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
-    act()
+    armAudio(); act()
     if (!calm && (phaseRef.current === 'charging' || phaseRef.current === 'ready')) { if (hold.current) clearInterval(hold.current); hold.current = setInterval(() => phaseRef.current === 'charging' && knock(), 280) }
   }
   const onUp = () => { if (hold.current) { clearInterval(hold.current); hold.current = null } }
   const doSkip = () => {
-    skip.current = true; hurry.current?.(); advance.current?.()
+    sfx.riserStop(); skip.current = true; hurry.current?.(); advance.current?.()
     const s = stage(); if (s && items.length) { s.settle(); s.summary(items, true); s.frame(performance.now(), 0) }
   }
   const toggleMute = () => { const v = !muted; setMuted(v); setMute(v) }
+  const press = () => { armAudio(); act() }
   const toggleHaptic = () => { const v = !haptic; setHaptics(v); setHaptic(v); if (v) buzz(12) }
   const left = items.length - idx - 1
   const showSkip = phase === 'charging' || phase === 'opening' || (phase === 'reveal' && items.length > 1)
@@ -216,11 +224,14 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     <div className={`bx-op bx-op--${hero ? 'hero' : box.design} ${calm ? 'is-calm' : ''}`} data-phase={phase} data-fx={fx || undefined} data-tier={tier ?? undefined} style={{ ['--bx-tint' as string]: `rgb(${look.primary.join(',')})` } as CSSProperties}>
       <div ref={dialog} className="bx-op__box" role="dialog" aria-modal="true" aria-labelledby="bx-op-t" aria-describedby="bx-op-d">
         <div className="bx-op__bar">
-          <button ref={closeBtn} type="button" className="bx-op__icon" onClick={onClose} aria-label="סגירה">✕</button>
+          <IconBtn {...withRef(closeBtn)} onClick={onClose} label="סגירה"><X aria-hidden="true" /></IconBtn>
           <span className="bx-op__spacer" />
-          <button type="button" className={`bx-op__icon ${muted ? 'bx-op__icon--label' : ''}`} onClick={toggleMute} aria-pressed={muted} aria-label={muted ? 'הפעלת צלילים' : 'השתקת צלילים'}><span aria-hidden="true">{muted ? '🔇 צלילים' : '🔊'}</span></button>
-          {!calm && hapticsAvailable() && <button type="button" className="bx-op__icon" onClick={toggleHaptic} aria-pressed={!haptic} aria-label={haptic ? 'כיבוי רטט' : 'הפעלת רטט'}><span aria-hidden="true">{haptic ? '📳' : '📴'}</span></button>}
-          {showSkip && <button type="button" className="bx-op__skip" onClick={doSkip}>דלג</button>}
+          {/* sound is off by default: while off the toggle says so in words, so it is easy to find */}
+          {muted
+            ? <Btn variant="ghost" size="sm" className="bx-op__sound" onClick={toggleMute} aria-pressed aria-label="הפעלת צלילים"><VolumeX aria-hidden="true" /><span aria-hidden="true">צלילים</span></Btn>
+            : <IconBtn onClick={toggleMute} aria-pressed={false} label="השתקת צלילים"><Volume2 aria-hidden="true" /></IconBtn>}
+          {!calm && hapticsAvailable() && <IconBtn onClick={toggleHaptic} aria-pressed={!haptic} label={haptic ? 'כיבוי רטט' : 'הפעלת רטט'}>{haptic ? <Vibrate aria-hidden="true" /> : <VibrateOff aria-hidden="true" />}</IconBtn>}
+          {showSkip && <Btn variant="ghost" size="sm" className="bx-op__skip" onClick={doSkip}>דלג</Btn>}
         </div>
         <h2 id="bx-op-t" className="bx-op__title">{box.title}</h2>
         <p id="bx-op-d" className="bx-op__teaser">{phase === 'summary' ? 'הנה מה שחיכה לך' : phase === 'charging' ? (hero ? 'משהו מתעורר בפנים…' : 'עוד נקישה… ועוד אחת…') : box.teaser || 'קופסת הפתעה מחכה לך'}</p>
@@ -234,9 +245,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
         {(phase === 'ready' || phase === 'error' || phase === 'charging') && (
           <div className="bx-op__act">
             {err && <p className="bx-op__err" role="alert">{err}</p>}
-            <button ref={openBtn} type="button" className="bx-op__go" onClick={act} aria-busy={phase === 'charging' || undefined}>
+            <Btn {...withRef(openBtn)} size="lg" className="bx-op__go" onClick={press} aria-busy={phase === 'charging' || undefined}>
               {phase === 'charging' ? 'נפתחת…' : phase === 'error' ? 'לנסות שוב' : 'לפתוח את הקופסה'}
-            </button>
+            </Btn>
             {phase === 'ready' && !hero && <small className="bx-op__hint">אפשר להקיש על הקופסה, או להחזיק עליה</small>}
             {phase === 'charging' && !calm && !hero && <small className="bx-op__hint">כל הקשה מקרבת את הפתיחה</small>}
           </div>
@@ -249,7 +260,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
             {items.length > 1 && (
               <div className="bx-op__nav">
                 <span className="bx-op__left">{left > 0 ? <>נשארו <b className="num">{left}</b></> : 'זה האחרון'}</span>
-                <button ref={nextBtn} type="button" className="bx-op__next" onClick={act}>{left > 0 ? 'הבא' : 'לכל מה שבקופסה'}</button>
+                <Btn {...withRef(nextBtn)} className="bx-op__next" onClick={press}>{left > 0 ? 'הבא' : 'לכל מה שבקופסה'}</Btn>
               </div>
             )}
             {hintNext && <small className="bx-op__hint" aria-hidden="true">הקישו להמשך</small>}
@@ -260,7 +271,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
             {items.map((r, i) => <RevealCard key={i} r={r} i={i} hurried onMission={onMission} />)}
           </ul>
         )}
-        {phase === 'summary' && <button ref={doneBtn} type="button" className="bx-op__done" onClick={onClose}>יופי, תודה!</button>}
+        {phase === 'summary' && <Btn {...withRef(doneBtn)} size="lg" className="bx-op__done" onClick={onClose}>יופי, תודה!</Btn>}
         <div className="sr-only" aria-live="polite" role="status">{announce}</div>
       </div>
     </div>
@@ -294,7 +305,7 @@ function RevealCard({ r, i, onMission, hurried, spotlight }: { r: RevealItem; i:
     case 'code': return (
       <li className={cls('code')} style={style}><span className="bx-rc__ico" aria-hidden="true">🎟️</span><b>{r.label}</b>
         <span className="bx-rc__code" dir="ltr">{r.code}</span>
-        <button type="button" className="bx-rc__btn" onClick={async () => { try { await navigator.clipboard.writeText(r.code); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'הועתק' : 'העתקת הקוד'}</button>
+        <Btn variant="soft" size="sm" className="bx-rc__btn" onClick={async () => { try { await navigator.clipboard.writeText(r.code); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'הועתק' : 'העתקת הקוד'}</Btn>
       </li>)
     case 'badge': return <li className={cls('badge')} style={style}><span className="bx-rc__medal" aria-hidden="true">{r.icon}</span><b>{r.name}</b><span>תג חדש באוסף שלך</span></li>
     case 'greeting': return <li className={cls('greet')} style={style}><span className="bx-rc__ico" aria-hidden="true">💌</span><b className="bx-rc__quote">{r.text}</b></li>
@@ -302,7 +313,7 @@ function RevealCard({ r, i, onMission, hurried, spotlight }: { r: RevealItem; i:
     case 'content': return <li className={cls('content')} style={style}><span className="bx-rc__ico" aria-hidden="true">📜</span><b>{r.title}</b><span className="bx-rc__body">{r.body}</span></li>
     case 'unlock_mission': return (
       <li className={cls('mission')} style={style}><span className="bx-rc__ico" aria-hidden="true">🗝️</span><b>נפתחה לך משימת בונוס</b>{r.title && <span>{r.title}</span>}
-        {onMission && <button type="button" className="bx-rc__btn" onClick={() => onMission(r.missionId)}>למשימה</button>}
+        {onMission && <Btn variant="soft" size="sm" className="bx-rc__btn" onClick={() => onMission(r.missionId)}>למשימה</Btn>}
       </li>)
   }
 }

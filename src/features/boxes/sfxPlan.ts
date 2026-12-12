@@ -1,0 +1,37 @@
+/**
+ * Which sound plays for which moment of the opening (ws-boxsound). Pure data: the app (sound.ts) and the preview video tool
+ * (scripts/boxes-render.mjs) both play exactly these cues. The sounds themselves are mastered files made by
+ * scripts/boxes-sfx.py (one key, D major pentatonic; relative levels are baked in, so a cue's gain is a small adjustment).
+ */
+export const SFX_NAMES = ['idle', 'tap', 'charge', 'release', 'burst', 'rise', 'reveal1', 'reveal2', 'reveal3', 'sparkle', 'summary', 'tick'] as const
+export type SfxName = (typeof SFX_NAMES)[number]
+/** One sound: `at` seconds after the call, `gain` on top of the mastered level, `rate` = playback rate (pitch in the key). */
+export interface Cue { name: SfxName; at: number; gain: number; rate?: number }
+
+/** Reduced motion: quieter, and only the sounds that carry meaning (a tap, a reward, the end). */
+export const CALM_SFX: ReadonlySet<SfxName> = new Set<SfxName>(['tap', 'reveal1', 'reveal2', 'reveal3', 'summary'])
+export const CALM_GAIN = 0.55
+export const MASTER_GAIN = 0.9
+
+// the three taps climb D -> E -> F# (whole steps inside the pentatonic scale)
+const TAP_STEPS = [0, 2, 4]
+const semis = (n: number) => Math.pow(2, n / 12)
+/** The reveal sound by the size of the reward (display weight from stage.itemWeight; never chance, never the server's odds). */
+export const revealSound = (weight: number): SfxName => (weight >= 3.2 ? 'reveal3' : weight >= 2.2 ? 'reveal2' : 'reveal1')
+
+export const CUES = {
+  idle: (): Cue[] => [{ name: 'idle', at: 0, gain: 1 }],
+  knock: (step: number): Cue[] => [{ name: 'tap', at: 0, gain: 1, rate: semis(TAP_STEPS[Math.max(0, Math.min(2, step))]) }],
+  /** the charge starts with the first knock and rises by itself (about 1.15 s) */
+  riser: (level: number): Cue[] => (level === 1 ? [{ name: 'charge', at: 0, gain: 1 }] : []),
+  upgrade: (): Cue[] => [{ name: 'sparkle', at: 0, gain: 0.8 }],
+  release: (): Cue[] => [{ name: 'release', at: 0, gain: 1 }],
+  burst: (tier: number): Cue[] => [
+    { name: 'burst', at: 0, gain: 1 },
+    { name: 'sparkle', at: 0.12, gain: Math.min(1, 0.45 + 0.1 * tier) },
+    { name: 'rise', at: 0.42, gain: 0.85 },
+  ],
+  reveal: (i: number, weight: number, count: number): Cue[] => [{ name: revealSound(weight), at: 0, gain: i === count - 1 ? 1 : 0.88 }],
+  tick: (): Cue[] => [{ name: 'tick', at: 0, gain: 1 }],
+  fanfare: (tier: number): Cue[] => [{ name: 'summary', at: 0, gain: 1 }, ...(tier >= 4 ? [{ name: 'sparkle' as const, at: 0.38, gain: 0.6 }] : [])],
+}

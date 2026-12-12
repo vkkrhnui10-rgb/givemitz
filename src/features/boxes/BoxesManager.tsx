@@ -15,7 +15,7 @@ import { BOX_RENDERER } from './renderer'
 import { preloadHero } from './heroAssets'
 import { campaignLook, itemWeight, tierOf } from './stage'
 import { orderForReveal } from './reveal'
-import { sfx } from './sound'
+import { armAudio, sfx } from './sound'
 import { boxErrorText } from './text'
 import './boxes.css'
 
@@ -123,6 +123,7 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
   const error = boxInputError(x)
   const range = TRIGGER_RANGE[x.trigger.kind]
   const tryOpen = () => {
+    armAudio() // a click: the sound (if it is on) may start now
     const s = preview.current?.stage(); if (!s) return
     // the same renderer and phases as the participant's opening, with this box's rewards as a sample (display only, no code shown)
     const sample = orderForReveal(x.rewards.map((r): RevealItem => (r.kind === 'code' ? { kind: 'code', label: r.label, code: '' } : r.kind === 'unlock_mission' ? { kind: 'unlock_mission', missionId: r.missionId, title: '' } : r)))

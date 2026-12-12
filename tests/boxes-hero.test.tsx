@@ -163,7 +163,8 @@ describe('hero opener', () => {
     await act(async () => { btn('לפתוח את הקופסה')!.click() }) // one tap: the charge builds by itself
     expect(open).toHaveBeenCalledTimes(1)
     expect(document.body.textContent).not.toContain('כל הקשה מקרבת') // no pressure to keep tapping
-    await tick(2000)
+    // the charge, wind-up and burst take about 2 s; wait for the first card (other test files run in parallel)
+    for (let w = 0; w < 60 && !document.querySelector('.bx-rc'); w++) await tick(100)
     expect(document.querySelectorAll('.bx-rc').length).toBe(1)
     expect(document.querySelector('[aria-live="polite"]')!.textContent).toContain('קיבלת')
     await act(async () => { btn('דלג')!.click() })
@@ -212,4 +213,25 @@ describe('demo entry (demo build)', () => {
     expect(Object.keys(localStorage).filter((k) => k.startsWith('gm:boxes:demo')).length).toBe(0)
     expect(Object.keys(localStorage).length).toBeLessThanOrEqual(keys + 1)
   }, 15000)
+})
+
+describe('one palette (ws-boxsound)', () => {
+  it('every brand colour the canvas draws with is the value of its token in tokens.css', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { TOKENS } = await import('../src/features/boxes/palette')
+    const css = readFileSync('src/styles/tokens.css', 'utf8')
+    for (const [name, rgb] of Object.entries(TOKENS)) {
+      const m = new RegExp(`${name}:\\s*#([0-9a-fA-F]{6})`).exec(css)
+      expect(m, name).toBeTruthy()
+      const hex = m![1], v = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16))
+      expect(v, name).toEqual([...rgb])
+    }
+  })
+  it('the opener page uses tokens: no raw colour in the opener rules except the documented room fallbacks', async () => {
+    const { readFileSync } = await import('node:fs')
+    const css = readFileSync('src/features/boxes/boxes.css', 'utf8')
+    const opener = css.slice(css.indexOf('/* ---------- opener overlay'), css.indexOf('/* ---------- participant area'))
+    const raw = opener.split('\n').filter((l) => /#[0-9a-f]{3,6}\b/i.test(l) && !/^\.bx-op--(treasure|gold|parcel|trophy|hanukkah|festive|gift|brand)/.test(l) && !/var\(--box-|\/\*/.test(l))
+    expect(raw).toEqual([])
+  })
 })
