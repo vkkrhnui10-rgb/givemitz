@@ -139,6 +139,10 @@ export class GiftStage extends HeroStage {
   private ground = 0
   private irisC: [number, number] = [0, 0]
   private lastFx = 0
+  /** v2: each tap sends a ring of light that gathers into the heart (stage seconds when it started, and the tap's level) */
+  private gathers: { at: number; L: number }[] = []
+  /** v2: stage seconds when the light circle started (its inside turns and streams from this moment) */
+  private irisAt = 0
   constructor(canvas: HTMLCanvasElement, opts: { compact?: boolean; full?: boolean; design?: BoxDesign; look?: { primary: RGB; accent: RGB } } = {}) {
     super(canvas, { ...opts, noLayers: true, variant: giftVariant(opts.design ?? 'gift', opts.look) })
     this.motePeriod = GIFT_PERIOD
@@ -164,6 +168,8 @@ export class GiftStage extends HeroStage {
     const [x, y] = this.heartPt()
     this.emit(x, y, 2 + L * 2, 'glint', { speed: 2.4 + L, spread: 2.6, color: css(lite(this.turq, 0.35)) })
     this.flashTo(0.04 + 0.02 * L)
+    // v2: the heart charges: a ring of light closes in on it, a little stronger on every tap (the same on every box: no chance cue)
+    this.gathers.push({ at: this.clock, L })
   }
   override upgrade(tier: Tier) {
     this.tier = tier; this.tierRgb = TIERS[tier].rgb
@@ -176,6 +182,7 @@ export class GiftStage extends HeroStage {
     if (this.mode === 'idle') this.begin('charge')
     this.irisC = this.heartPt()
     this.begin('iris'); this.st.mode = 'windup'; this.rumble = false
+    this.irisAt = this.clock
   }
   /** The screen is replaced: the reward screen, with confetti and a chime (the opener plays it); the box is gone. */
   override burst(tier: Tier = this.tier) {
@@ -206,7 +213,7 @@ export class GiftStage extends HeroStage {
   }
   override reset() {
     super.reset()
-    this.mode = 'idle'; this.iris = 0; this.shown = 0; this.zoom = 1; this.landAt = -10; this.rareOff()
+    this.mode = 'idle'; this.iris = 0; this.shown = 0; this.zoom = 1; this.landAt = -10; this.rareOff(); this.gathers = []; this.irisAt = 0
     this.gpose = giftIdle(this.clock)
   }
 
@@ -420,6 +427,7 @@ export class GiftStage extends HeroStage {
       if (g) ctx.drawImage(g, A.x - S * 0.4, this.ground - S * 0.7, S * 0.8, S * 0.8)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
+    if (this.mode === 'charge' || this.mode === 'iris') this.drawGathers(t, S)
 
     // --- the light circle: it opens from the heart and covers the screen (gold inside, a turquoise edge; never white) ---
     if (this.mode === 'iris') {
@@ -481,6 +489,52 @@ export class GiftStage extends HeroStage {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
   }
 
+  /** v2: the heart charges. Each tap's ring of light closes in on the heart (0.45 s) and the heart answers with a soft pop;
+   *  the rings get a little wider and brighter with each tap. Reduced motion: none (the heart's glow alone shows the charge). */
+  private drawGathers(t: number, S: number) {
+    if (!this.gathers.length || calmNow()) return
+    const { ctx, dpr } = this
+    const [hx, hy] = this.heartPt()
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.globalCompositeOperation = 'lighter'
+    for (let i = this.gathers.length - 1; i >= 0; i--) {
+      const gth = this.gathers[i], e = t - gth.at, D = 0.45
+      if (e > D + 0.35) { this.gathers.splice(i, 1); continue }
+      if (e < 0) continue
+      const k = ss(e / D), L = gth.L
+      if (e < D) {
+        // the ring closes in (ease-in: slow at first, fast at the end)
+        const r = S * (0.4 + 0.07 * L) * (1 - Math.pow(e / D, 1.7)) + S * 0.05, fadeIn = ss(e / 0.08)
+        // a soft wide glow under a thin bright line: light, not a drawn outline
+        ctx.strokeStyle = css(this.turq); ctx.globalAlpha = (0.07 + 0.03 * L) * fadeIn
+        ctx.lineWidth = S * (0.05 + 0.015 * L) * (0.5 + 0.5 * k); ctx.beginPath(); ctx.arc(hx, hy, r, 0, TAU); ctx.stroke()
+        ctx.strokeStyle = css(lite(this.turq, 0.5)); ctx.globalAlpha = (0.18 + 0.08 * L) * fadeIn * (0.4 + 0.6 * k)
+        ctx.lineWidth = Math.max(1, S * (0.004 + 0.002 * L)); ctx.beginPath(); ctx.arc(hx, hy, r, 0, TAU); ctx.stroke()
+        // sparks riding it inwards
+        const tw = twinkle(lite(this.turq, 0.6))
+        if (tw) for (let j = 0; j < 6 + 2 * L; j++) {
+          const a = (j / (6 + 2 * L)) * TAU + hash(j + L * 13) * 0.6 + e * 2.2, s2 = S * (0.012 + 0.006 * k)
+          ctx.globalAlpha = 0.85 * ss(e / 0.1); ctx.drawImage(tw, hx + Math.cos(a) * r - s2, hy + Math.sin(a) * r - s2, s2 * 2, s2 * 2)
+        }
+      } else {
+        // the heart's pop when the ring arrives
+        const q = (e - D) / 0.35, g = glow(lite(this.turq, 0.2)), Rr = S * (0.08 + 0.1 * q) * (1 + 0.25 * L)
+        ctx.globalAlpha = (0.55 + 0.12 * L) * (1 - q) ** 2; if (g) ctx.drawImage(g, hx - Rr, hy - Rr, Rr * 2, Rr * 2)
+      }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
+  }
+
+  /** A heart path centred on (x, y), w wide (the brand's heart, drawn for the light circle's centre). */
+  private heartPath(x: number, y: number, w: number) {
+    const c = this.ctx, s = w / 2
+    c.beginPath()
+    c.moveTo(x, y + s * 0.95)
+    c.bezierCurveTo(x - s * 1.25, y + s * 0.05, x - s * 0.95, y - s * 0.95, x, y - s * 0.38)
+    c.bezierCurveTo(x + s * 0.95, y - s * 0.95, x + s * 1.25, y + s * 0.05, x, y + s * 0.95)
+    c.closePath()
+  }
+
   /** The circle of light from the heart: k 0..1 of its growth (1 covers the screen), a its opacity. */
   private drawIris(k: number, a: number) {
     if (a <= 0.003 || k <= 0) return
@@ -497,6 +551,42 @@ export class GiftStage extends HeroStage {
     g.addColorStop(0, css(cream)); g.addColorStop(0.55, css(mix(gold, cream, 0.3))); g.addColorStop(0.84, css(deep)); g.addColorStop(0.95, css(mix(deep, tq, 0.7))); g.addColorStop(1, css(tq))
     ctx.globalAlpha = a; ctx.fillStyle = g
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill()
+    // v2: the inside is alive (no flat moment): slow turning beams of deeper amber and soft light, streaks of light that
+    // stream out of the heart (we fly into it), and the heart itself that grows and lets go. Gold only, never white; no flash.
+    if (!calmNow()) {
+      const tt = this.clock - this.irisAt, low = this.quality === 'low'
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip()
+      const Rw = far * 1.15
+      const beams: [number, number, number, RGB, GlobalCompositeOperation][] = low
+        ? [[12, 1, 0.22, mix(deep, PAL.irisAmber, 0.4), 'source-over']]
+        : [[12, 1, 0.22, mix(deep, PAL.irisAmber, 0.4), 'source-over'], [18, -1, 0.1, lite(cream, 0.08), 'lighter']]
+      for (const [n, dir, al, col, op] of beams) {
+        const sp = rays(col, n, n)
+        if (!sp) continue
+        ctx.globalCompositeOperation = op; ctx.globalAlpha = a * al * ss(tt / 0.25)
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(dir * (0.35 * tt + 0.12 * this.clock)); ctx.drawImage(sp, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore()
+      }
+      // streaks: each one is born near the heart and rushes out, longer as it speeds up (a fixed set, so the render is repeatable)
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'
+      const N = low ? 14 : 30, life = 0.55
+      for (let i = 0; i < N; i++) {
+        const ph = ((tt + hash(i) * life) % life) / life
+        const th = hash(i + 101) * TAU, v = Math.pow(ph, 2.2)
+        const r0 = far * (0.04 + 0.9 * v), r1 = r0 + far * (0.04 + 0.22 * v)
+        const col = i % 3 === 0 ? lite(this.turq, 0.45) : lite(cream, 0.15)
+        ctx.strokeStyle = css(col); ctx.globalAlpha = a * 0.55 * Math.sin(Math.PI * ph) * ss(tt / 0.15)
+        ctx.lineWidth = Math.max(1, Math.min(w, h) * (0.003 + 0.006 * v))
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(th) * r0, cy + Math.sin(th) * r0); ctx.lineTo(cx + Math.cos(th) * r1, cy + Math.sin(th) * r1); ctx.stroke()
+      }
+      // the heart at the centre grows and lets go as we pass through it
+      const hk = cl(tt / 0.7), hw = Math.min(w, h) * (0.1 + 1.6 * Math.pow(hk, 2.4))
+      ctx.globalCompositeOperation = 'lighter'
+      const hg = glow(lite(this.turq, 0.25))
+      ctx.globalAlpha = a * 0.35 * (1 - hk); if (hg) ctx.drawImage(hg, cx - hw, cy - hw, hw * 2, hw * 2)
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a * 0.5 * (1 - hk) ** 1.4; ctx.fillStyle = css(lite(this.turq, 0.4)); this.heartPath(cx, cy, hw); ctx.fill()
+      ctx.restore()
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
+    }
     // the bright turquoise rim and its glow, while it is still on the screen
     if (k < 1 && r < far * 1.1) {
       ctx.globalCompositeOperation = 'lighter'
