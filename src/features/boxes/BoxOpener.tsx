@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BoxesApi, MyBox, OpenResult, RevealItem } from '../../api/boxes'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
-import { BOX_MOTION, TIERS, itemWeight, tierOf, type Look, type Tier } from './stage'
+import { BOX_MOTION, TIERS, isRare, itemWeight, tierOf, type Look, type Tier } from './stage'
 import { armAudio, isMuted, setMuted, sfx } from './sound'
 import { Btn, IconBtn } from '../../components/ui/kit'
 import { Vibrate, VibrateOff, Volume2, VolumeX, X } from 'lucide-react'
@@ -21,7 +21,7 @@ import { boxErrorText } from './text'
 import { orderForReveal, revealLine } from './reveal'
 import { rendererFor } from './renderer'
 import { HERO_MOTION } from './hero'
-import { GIFT_MOTION } from './gift'
+import { GIFT_MOTION, RARE_MS } from './gift'
 import { heroVariant } from './variants'
 
 /** React 19 passes `ref` to function components as a prop; the kit's buttons spread it onto their <button>. */
@@ -186,7 +186,10 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
       if (skip.current || !alive.current) break
       const wt = itemWeight(list[i]), big = wt >= 2.2
       hurriedRef.current = false; setHurried(false); setHintNext(false); setIdx(i)
-      stage()?.reveal(list[i]); sfx.reveal(i, wt, list.length); buzz(big ? 18 : 8)
+      stage()?.reveal(list[i])
+      // a rare reward on the gift's reward screen: the light gathers first (a shimmer), the reward's sound when its card lands
+      if (kind === 'gift' && isRare(list[i])) { sfx.upgrade(); setTimeout(() => alive.current && sfx.reveal(i, wt, list.length), RARE_MS) } else sfx.reveal(i, wt, list.length)
+      buzz(big ? 18 : 8)
       setAnnounce(`קיבלת: ${revealLine([list[i]])}`)
       if (list.length === 1) { await wait(BOX_MOTION.countUp + 350); break }
       const hint = setTimeout(() => alive.current && setHintNext(true), 1000)

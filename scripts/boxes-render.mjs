@@ -477,8 +477,9 @@ function giftTimeline(M, items) {
   const wu = T0 + (2 * GM.autoStep + GM.minStep) / 1000; at(wu, 'windup')
   const bu = wu + GM.windup / 1000; at(bu, 'burst')
   let t = bu + GM.burst / 1000
-  items.forEach((r, i) => { at(t, 'reveal' + i); t += r.kind === 'points' ? 2.2 : 2.0 })
+  items.forEach((r, i) => { at(t, 'reveal' + i); if (M.isRare(r)) at(t + M.RARE_MS / 1000, 'rsnd' + i); t += M.isRare(r) ? 3.0 : r.kind === 'points' ? 2.2 : 2.0 })
   at(t, 'summary')
+  ev.sort((a, b) => a[0] - b[0])
   return { ev, end: t + 2.8 }
 }
 async function giftModule() {
@@ -529,7 +530,8 @@ async function runGift(M, S, o) {
       else if (a.startsWith('tap')) { const L = +a.slice(3); ph = 'charging'; st.tap(L); S?.sfx.knock(L - 1); S?.sfx.riser(L) }
       else if (a === 'windup') { st.windup(); S?.sfx.release() }
       else if (a === 'burst') { ph = 'opening'; st.burst(3); S?.sfx.burst(3, vt.sig) }
-      else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length) }
+      else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); if (M.isRare(items[idx])) S?.sfx.upgrade(); else S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length) }
+      else if (a.startsWith('rsnd')) { const k = +a.slice(4); S?.sfx.reveal(k, M.itemWeight(items[k]), items.length) }
       else if (a === 'summary') { ph = 'summary'; st.summary(items); S?.sfx.fanfare(3) }
     }
     st.frame(now, i === 0 ? 0 : 60 / fps)

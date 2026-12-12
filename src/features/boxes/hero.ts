@@ -110,7 +110,7 @@ const WHITE: RGB = PAL.white
 export type PK = 'spark' | 'star' | 'glint' | 'confetti' | 'mote' | 'coin' | 'ember' | 'heart'
 interface Pt { on: boolean; x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; rgb: RGB; color: string; kind: PK; r: number; vr: number; r2: number; vr2: number }
 interface Ring { r: number; v: number; a: number; rgb: RGB; w: number; x: number; y: number }
-interface Card { r: RevealItem; at: number; y: number; vy: number; s: number; vs: number; out: number; full: boolean }
+interface Card { r: RevealItem; at: number; y: number; vy: number; s: number; vs: number; out: number; full: boolean; rare?: boolean }
 const GRAV: Record<PK, number> = { spark: 0.12, star: 0.06, glint: 0, confetti: 0.16, mote: -0.015, coin: 0.2, ember: -0.03, heart: 0.05 }
 const DRAG: Record<PK, number> = { spark: 0.95, star: 0.95, glint: 0.97, confetti: 0.965, mote: 0.99, coin: 0.975, ember: 0.96, heart: 0.97 }
 const lowEnd = () => { const n = globalThis.navigator as (Navigator & { deviceMemory?: number }) | undefined; return !!n && ((n.hardwareConcurrency ?? 8) <= 4 || (n.deviceMemory ?? 8) <= 2) }
@@ -641,6 +641,7 @@ export class HeroStage implements BoxStage {
     const ctx = this.ctx, Lc = this.light(), [mx, my] = this.mouth
     for (let i = this.cards.length - 1; i >= 0; i--) {
       const c = this.cards[i], e = (now - c.at) / 1000
+      if (e < 0) continue // a rare reward waits for its entrance
       c.vy = (c.vy + (1 - c.y) * 0.08) * 0.76; c.y += c.vy
       c.vs = (c.vs + (1 - c.s) * 0.12) * 0.72; c.s += c.vs
       let a = Math.min(1, e * 5), lift = 0, shrink = 1
@@ -683,6 +684,15 @@ export class HeroStage implements BoxStage {
       ctx.fillStyle = css(c.r.kind === 'points' ? PAL.sparkInk : PAL.inkDeep); ctx.fillText(big, 0, H * 0.18)
       ctx.font = `500 ${W * 0.085}px ${FONT}`; ctx.fillStyle = css(PAL.muted); ctx.fillText(small, 0, H * 0.35)
       ctx.direction = 'inherit'
+      if (c.rare) {
+        // a rare reward: a gold frame (the brand's sun) with a soft glow, and a "פרס נדיר" tag over the top edge
+        ctx.save(); ctx.shadowColor = css(PAL.sun, 0.8); ctx.shadowBlur = W * 0.08
+        ctx.lineWidth = Math.max(2, W * 0.026); ctx.strokeStyle = css(PAL.sun); ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.stroke(); ctx.restore()
+        const tw = W * 0.5, th = W * 0.12
+        ctx.fillStyle = css(PAL.sun); ctx.beginPath(); ctx.roundRect?.(-tw / 2, -H / 2 - th / 2, tw, th, th / 2); ctx.fill()
+        ctx.fillStyle = css(PAL.inkDeep); ctx.font = `700 ${th * 0.56}px ${canvasFont()}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'
+        ctx.fillText('פרס נדיר', 0, -H / 2 + th * 0.04); ctx.direction = 'inherit'
+      }
       const sw = (e - 0.5) / 0.6
       if (sw > 0 && sw < 1) {
         ctx.beginPath(); ctx.roundRect?.(-W / 2, -H / 2, W, H, r); ctx.clip()

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { BOX_DESIGNS } from '../src/api/boxes'
-import { GIFT_PERIOD, GIFT_MOTION, GiftStage, IRIS_IN, giftIdle } from '../src/features/boxes/gift'
+import { GIFT_PERIOD, GIFT_MOTION, GiftStage, IRIS_IN, RARE_MS, giftIdle } from '../src/features/boxes/gift'
 import { GIFT } from '../src/features/boxes/giftManifest'
 import { GIFT_DESIGNS, GIFT_LABEL, giftLook, giftKey, rgbToHsv } from '../src/features/boxes/variants'
 import { tintPart } from '../src/features/boxes/tint'
@@ -65,6 +65,19 @@ describe('gift box (ws-giftbox)', () => {
     s.reveal({ kind: 'points', amount: 10 }); run(0.3); expect(s.cards.length).toBe(1)
     s.settle(); expect(s.mode).toBe('reward'); expect(s.shown).toBe(1)
     s.reset(); expect(s.mode).toBe('idle'); expect(s.iris).toBe(0); expect(s.zoom).toBe(1)
+  })
+  it('a rare reward (a prize, a code) gets its own entrance: its card waits while the light gathers, then lands with a gold frame', () => {
+    const s = new GiftStage(fakeCanvas(), { full: true, design: 'gold' })
+    s.setSlot({ x: 0, y: 80, w: 360, h: 480 })
+    let t = 1000; const run = (sec: number) => { for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; s.frame(t, 1) } }
+    s.frame(t, 0); s.windup(); run(0.5); s.burst(5); run(0.5)
+    s.reveal({ kind: 'points', amount: 10 }); expect(s.rareAt).toBe(0)
+    run(1); s.reveal({ kind: 'prize', name: 'חולצה' })
+    const c = s.cards[s.cards.length - 1]
+    expect(c.rare).toBe(true); expect(s.rareAt).toBeGreaterThan(0); expect(c.at - s.rareAt).toBe(RARE_MS)
+    run(RARE_MS / 1000 - 0.1); expect(c.s).toBeLessThan(0.3) // still waiting
+    run(0.6); expect(c.s).toBeGreaterThan(0.5); expect(s.flash).toBeLessThanOrEqual(0.5)
+    s.summary([{ kind: 'prize', name: 'חולצה' }]); expect(s.rareAt).toBe(0)
   })
   it("the owner's three types: gold, silver and copper, each exactly his image; old type values still open as one of them", () => {
     expect(GIFT_DESIGNS.map((d) => GIFT_LABEL[d])).toEqual(['זהב', 'כסף', 'נחושת'])

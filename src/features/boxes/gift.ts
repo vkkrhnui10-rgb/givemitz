@@ -21,7 +21,7 @@ import { css, lite, mix, type RGB } from './geo'
 import { glow, rays, twinkle, type Img } from './fx'
 import { GIFT, type GiftName } from './giftManifest'
 import { HeroStage, T, R, Sc, mul, ap, hash, shadow, type M } from './hero'
-import { TIERS, type Tier } from './stage'
+import { TIERS, isRare, type Tier } from './stage'
 import { PAL, loadCanvasFont } from './palette'
 import { giftLook, type GiftLook } from './variants'
 import { prepareGiftTint, tintedGift } from './tint'
@@ -29,7 +29,7 @@ import { prepareGiftTint, tintedGift } from './tint'
 export { GIFT } from './giftManifest'
 export { giftLook, heroVariant } from './variants'
 export { prepareGiftTint } from './tint'
-export { itemWeight } from './stage'
+export { itemWeight, isRare } from './stage'
 export { orderForReveal } from './reveal'
 
 // ---------- layers (set by giftAssets.ts in the browser, by the render script in node) ----------
@@ -106,6 +106,8 @@ export const GIFT_DROP = 520
 /** the light circle covers the screen this long after the windup (seconds); the reward screen fades in over IRIS_OUT after the burst */
 export const IRIS_IN = 0.42
 export const IRIS_OUT = 0.38
+/** a rare reward's entrance: the light gathers this long (ms) before its card lands */
+export const RARE_MS = 750
 /** the box comes closer while it is tapped */
 const ZOOM_CHARGE = 0.16, ZOOM_IRIS = 0.1
 
@@ -121,6 +123,9 @@ export class GiftStage extends HeroStage {
   zoom = 1; iris = 0; shown = 0
   /** stage seconds when the box landed (the bow's swing) */
   landAt = -10
+  /** when a rare reward's entrance began (ms, the opener's clock), 0 when none is showing */
+  rareAt = 0
+  private rareHit = false
   private zoomFrom = 1
   private chargeLevel = 0
   private cx = 0.5
@@ -175,14 +180,23 @@ export class GiftStage extends HeroStage {
     this.begin('reward'); this.st.mode = 'open'; this.st.charge = 1; this.rumble = false
     this.iris = 1; this.shown = 0
   }
+  /** A reward. A rare one (a prize, a code) gets its own entrance: the screen dims, light gathers into the middle, and its
+   *  card lands in a burst of gold, with a gold frame and a "פרס נדיר" tag. */
+  override reveal(r: RevealItem) {
+    super.reveal(r)
+    const c = this.cards[this.cards.length - 1]
+    if (c && isRare(r) && this.mode === 'reward') { c.at += RARE_MS; c.rare = true; this.rareAt = this.tNow || 1; this.rareHit = false }
+    else this.rareAt = 0
+  }
+  override summary(items: RevealItem[], instant = false) { super.summary(items, instant); this.rareAt = 0 }
   override settle() {
     super.settle()
-    this.mode = 'reward'; this.at = this.clock - 10; this.iris = 1; this.shown = 1; this.zoom = 1; this.lastFx = 2
+    this.mode = 'reward'; this.at = this.clock - 10; this.iris = 1; this.shown = 1; this.zoom = 1; this.lastFx = 2; this.rareAt = 0
     this.gpose = { ...giftIdle(0), lift: 0.02, rot: 0, x: 0, sq: 0, seam: 0, peek: 0 }
   }
   override reset() {
     super.reset()
-    this.mode = 'idle'; this.iris = 0; this.shown = 0; this.zoom = 1; this.landAt = -10
+    this.mode = 'idle'; this.iris = 0; this.shown = 0; this.zoom = 1; this.landAt = -10; this.rareAt = 0
     this.gpose = giftIdle(this.clock)
   }
 
@@ -300,6 +314,7 @@ export class GiftStage extends HeroStage {
         ;(this as unknown as { burstExtra(x: number, y: number, m: number): void }).burstExtra(mx, my, mult)
       }
       me.drawMotes(t, S, true)
+      if (this.rareAt) this.drawRare(time, cb, ch)
       me.drawCards(time, S, sl); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
       this.drawRings(dt, cb.x, cb.y, Lc)
       // the light that covered the screen fades away into the reward screen
@@ -408,6 +423,49 @@ export class GiftStage extends HeroStage {
     }
     me.drawCards(time, S, sl); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
     this.drawRings(dt, mouth[0], mouth[1], Lc)
+  }
+
+  /** A rare reward's entrance (behind its card): the screen dims, sparks spiral into the middle while a gold ring closes in,
+   *  then the card lands with a gold ring, stars, coins and gold confetti; while it shows, a gold light turns slowly behind it.
+   *  No flash: the brand's gold and turquoise only. */
+  private drawRare(now: number, cb: { x: number; y: number; w: number }, ch: number) {
+    const { ctx, w, h } = this, re = (now - this.rareAt) / 1000, land = RARE_MS / 1000
+    const card = this.cards[this.cards.length - 1]
+    const leaving = card?.out ? cl((now - card.out) / 380) : 0
+    const sun = PAL.sun, far = Math.hypot(w, h) * 0.6
+    // the veil: deeper while the light gathers, then a soft dim that keeps the card the brightest thing on the screen
+    const veil = (re < land ? 0.55 * ss(re / 0.25) : 0.55 - 0.25 * ss((re - land) / 0.5)) * (1 - leaving)
+    ctx.fillStyle = css(PAL.inkDeep, veil); ctx.fillRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'lighter'
+    if (re < land) {
+      const k = ss(re / land), R = far * (1 - k) + cb.w * 0.35
+      ctx.strokeStyle = css(sun, 0.55 * ss(re / 0.2)); ctx.lineWidth = Math.max(2, cb.w * 0.025)
+      ctx.beginPath(); ctx.arc(cb.x, cb.y, R, 0, TAU); ctx.stroke()
+      const tw = twinkle(lite(sun, 0.5))
+      if (tw) for (let i = 0; i < 14; i++) {
+        const q = cl(re / land - (i % 4) * 0.06), rr = far * (1 - ss(q)) * (0.55 + 0.45 * ((i * 7) % 5) / 4), a = (i * TAU) / 14 + re * 3.2
+        const s2 = cb.w * (0.03 + 0.03 * q)
+        ctx.globalAlpha = 0.9 * ss(re / 0.15); ctx.drawImage(tw, cb.x + Math.cos(a) * rr - s2, cb.y + Math.sin(a) * rr - s2, s2 * 2, s2 * 2)
+      }
+      const g = glow(mix(sun, this.turq, 0.25)), Rg = cb.w * (0.2 + 0.7 * k)
+      ctx.globalAlpha = 0.25 + 0.45 * k; if (g) ctx.drawImage(g, cb.x - Rg, cb.y - Rg, Rg * 2, Rg * 2)
+    } else {
+      if (!this.rareHit) {
+        this.rareHit = true
+        this.addRing(cb.x, cb.y, sun, 1.6, 1.4); this.addRing(cb.x, cb.y, this.turq, 1.0, 0.9)
+        this.emit(cb.x, cb.y - ch * 0.2, 22, 'star', { speed: 8, color: css(lite(sun, 0.25)) })
+        this.emit(cb.x, cb.y - ch * 0.2, 12, 'spark', { speed: 10, color: css(lite(sun, 0.4)) })
+        this.emit(cb.x, cb.y - ch * 0.4, 40, 'confetti', { speed: 11, up: 3 })
+        this.emit(cb.x, cb.y, 16, 'coin', { speed: 7, up: 2, color: css(sun) })
+      }
+      // a slow gold light behind the card while it shows
+      const sp = rays(lite(sun, 0.1), 12, 5), Rw = Math.max(w, h) * 0.75
+      if (sp) { ctx.save(); ctx.translate(cb.x, cb.y); ctx.rotate(now / 1000 * 0.35); ctx.globalAlpha = 0.28 * (1 - leaving) * ss((re - land) / 0.3); ctx.drawImage(sp, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore() }
+      const g = glow(sun), Rg = cb.w * (1.05 + 0.05 * Math.sin(now / 300))
+      ctx.globalAlpha = 0.4 * (1 - leaving); if (g) ctx.drawImage(g, cb.x - Rg, cb.y - Rg, Rg * 2, Rg * 2)
+      if (leaving >= 1) this.rareAt = 0
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
   }
 
   /** The circle of light from the heart: k 0..1 of its growth (1 covers the screen), a its opacity. */
