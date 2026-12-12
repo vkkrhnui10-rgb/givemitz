@@ -33,6 +33,7 @@ import { createLiveParticipantKit, liveProofCalls } from './participantKit'
 import { createLiveAdmin, createLiveCommerce } from './commerce' // ws-commerce
 import { createLiveSchools } from './schools' // ws-schools
 import { createLiveCity } from './city' // ws-city
+import { dayStartIso, localDay } from '../../lib/localDay' // ws-datefix
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
@@ -323,7 +324,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           if (v === undefined) continue
           if (k === 'groups') { if (!same(k, v)) p.groups = (v as Campaign['groups']).filter((g) => g.name.trim()).map((g) => ({ ...(UUID.test(g.id) ? { id: g.id } : {}), name: g.name.trim().slice(0, 80), color: g.color })); continue }
           if (k === 'durationHours') { if (!same(k, v)) p.duration_days = Math.max(1, Math.min(30, Math.ceil(Number(v) / 24))); continue }
-          if (k === 'startsAt') { if (String(v).slice(0, 10) !== String(c.startsAt).slice(0, 10)) { const day = String(v).slice(0, 10); p.start_mode = day <= new Date().toISOString().slice(0, 10) ? 'now' : day } continue }
+          if (k === 'startsAt') { const day = localDay(String(v)); if (day && day !== localDay(c.startsAt)) p.start_mode = day <= localDay() ? 'now' : day; continue }
           if (k === 'levels') {
             if (same(k, v)) continue
             if (Array.isArray(c.levels)) levelsSet = (v as Level[]).length ? normalizeLevels(v as Level[]) : []
@@ -729,7 +730,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const bp = Math.round(v.percent * 100)
         if (!Number.isSafeInteger(bp) || bp < 0 || bp > 9000) throw new RejectedError('DISCOUNT_RANGE')
         if (bp > 0 && !v.expiresAt) throw new RejectedError('DISCOUNT_EXPIRY')
-        await (await acct()).api.control('discount-save', { campaign_id: id, code: v.code, basis_points: bp, expires_at: bp > 0 ? new Date(v.expiresAt!).toISOString() : null, version: v.version, reason })
+        await (await acct()).api.control('discount-save', { campaign_id: id, code: v.code, basis_points: bp, expires_at: bp > 0 ? dayStartIso(v.expiresAt) : null, version: v.version, reason })
       }),
       grant: (id, v) => run('write', async () => {
         needUuid(id)

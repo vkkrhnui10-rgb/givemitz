@@ -35,6 +35,7 @@ import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participan
 import { demoHiddenTaskIds } from '../../api/demoHiddenTasks' // ws-fixes: demo bonus tasks stay hidden
 import { CityBadge } from '../../features/city/CityBadge' // ws-city: "part of the city campaign" (public CDN badge)
 import '../../features/city/badge.css' // ws-city
+import { dayNumber, localDay } from '../../lib/localDay'
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
 const SWITCH_BLOCKED = 'יש דיווח של הפרופיל הנוכחי שעוד לא ברור אם נקלט. נסו שוב כשיש חיבור, ואז אפשר להחליף פרופיל.'
@@ -716,7 +717,7 @@ const SURPRISES = [
   'הקדישו חמש דקות לעזור לאח, לאחות או לחבר.',
 ]
 export function surpriseOfDay(d = new Date()): string {
-  const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2000, 0, 1)) / 864e5)
+  const day = dayNumber(localDay(d))
   return 'משימת בונוס קטנה למי שרוצה עוד: ' + SURPRISES[((day % SURPRISES.length) + SURPRISES.length) % SURPRISES.length]
 }
 

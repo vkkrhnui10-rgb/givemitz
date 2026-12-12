@@ -9,13 +9,14 @@ import type { GiveMitzApi } from './contracts'
 import { ForbiddenError, RejectedError } from './contracts'
 import { demoHiddenTaskIds } from './demoHiddenTasks'
 import type { CampaignPlan, ComponentId, DuplicateOptions, DuplicatePreview, DuplicateResult, GeneratorApi, TemplateMeta } from './generator'
+import { localDay, zonedTime } from '../lib/localDay'
 
 const KEY = 'givemitz:demo-generator:v1'
 interface Store { plans: Record<string, { version: number; plan: CampaignPlan }>; templates: (TemplateMeta & { blueprint: unknown })[]; receipts: Record<string, { hash: string; campaignId: string }> }
 const BAD = /[<>]|https?:|www\.|javascript:|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i
 const read = (): Store => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (s && s.plans && s.templates && s.receipts) return s } catch { /* ignore */ } return { plans: {}, templates: [], receipts: {} } }
 const write = (s: Store) => localStorage.setItem(KEY, JSON.stringify(s))
-const day = (iso: string) => iso.slice(0, 10)
+const day = (iso: string) => localDay(iso) // the campaign's Israel day, not the UTC day
 const shiftDays = (iso: string | undefined, delta: number) => (iso ? new Date(Date.parse(iso) + delta * 864e5).toISOString() : undefined)
 /** Hidden bonus tasks of the demo boxes store: they never become visible tasks in a copy or template. */
 const demoHidden = demoHiddenTaskIds
@@ -91,7 +92,7 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
       if (prior) { if (prior.hash !== hash) throw new RejectedError('IDEMPOTENCY_CONFLICT'); return { campaignId: prior.campaignId, replayed: true, copied: {}, skipped: [] } }
       const c = await owned(campaignId)
       const on = (k: ComponentId) => o.components[k] !== false
-      const today = new Date().toISOString().slice(0, 10)
+      const today = localDay()
       const start = !o.start || o.start === 'now' ? today : o.start
       if (start < today) throw new RejectedError('INVALID_START')
       const delta = daysBetween(day(c.startsAt), start)
@@ -111,7 +112,7 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
       const created = await api0.campaigns.create({
         slug: `c-${Date.now().toString(36)}`, name, orgKind: c.orgKind, template: on('design') ? c.template : 'branch', description: on('design') ? c.description : '',
         taskKinds: [...new Set(tasks.map((t) => t.kind))], tasks, goal: on('goals') ? c.goal : undefined, groups, competition,
-        startsAt: start === today ? new Date().toISOString() : new Date(start + 'T00:00:00').toISOString(), durationHours: Math.min(72, c.durationHours || 72), plan: 'free', privacy: c.privacy,
+        startsAt: start === today ? new Date().toISOString() : zonedTime(start).toISOString(), durationHours: Math.min(72, c.durationHours || 72), plan: 'free', privacy: c.privacy,
       })
       const patch: Partial<Campaign> = {}
       if (on('levels') && c.levels?.length) patch.levels = c.levels

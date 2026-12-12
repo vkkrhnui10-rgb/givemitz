@@ -6,6 +6,7 @@
 import type { LiveConfig } from '../../config/live'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, type OrderState, RateLimitedError, retryAfterSeconds } from '../contracts'
 import type { AdminApi, AdminCoupon, CommerceApi, Purchase, ServiceKind, ServiceStatus } from '../commerceTypes'
+import { dayStartIso } from '../../lib/localDay'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const STATES: OrderState[] = ['PENDING', 'VERIFIED', 'REFUNDED', 'CANCELLED']
@@ -216,12 +217,12 @@ export function createLiveAdmin(d: R60Deps & { mfa: MfaDeps }): AdminApi {
     },
     async coupons() { return list(await call('read', 'coupons')).map(couponFrom) },
     async saveCoupon(v) {
-      await call('write', 'coupon-save', { basis_points: pctToBp(v.percent), applies_to: v.appliesTo, max_redemptions: v.maxRedemptions, expires_at: new Date(v.expiresAt).toISOString(), active: v.active, reason: v.reason.trim(), ...(v.id ? { id: v.id, version: v.version } : { code: (v.code ?? '').trim().toUpperCase() }) })
+      await call('write', 'coupon-save', { basis_points: pctToBp(v.percent), applies_to: v.appliesTo, max_redemptions: v.maxRedemptions, expires_at: dayStartIso(v.expiresAt), active: v.active, reason: v.reason.trim(), ...(v.id ? { id: v.id, version: v.version } : { code: (v.code ?? '').trim().toUpperCase() }) })
     },
     async agreements() {
       return list(await call('read', 'agreements')).map((x: any) => ({ organizationId: String(x.organization_id), organizationName: String(x.organization_name ?? ''), percent: bpToPct(x.basis_points), quota: n(x.campaign_quota), claimed: n(x.claimed), expiresAt: String(x.expires_at ?? ''), note: String(x.note ?? ''), version: n(x.version) }))
     },
-    async saveAgreement(v) { needUuid(v.organizationId); await call('write', 'agreement-save', { organization_id: v.organizationId, version: v.version, basis_points: pctToBp(v.percent), campaign_quota: v.quota, expires_at: new Date(v.expiresAt).toISOString(), reason: v.reason.trim() }) },
+    async saveAgreement(v) { needUuid(v.organizationId); await call('write', 'agreement-save', { organization_id: v.organizationId, version: v.version, basis_points: pctToBp(v.percent), campaign_quota: v.quota, expires_at: dayStartIso(v.expiresAt), reason: v.reason.trim() }) },
     async entitlements() {
       const r = await call('read', 'entitlements')
       return { grants: list(r?.grants).map((g: any) => ({ campaignId: String(g.campaign_id), campaignName: String(g.campaign_name ?? ''), plan: String(g.plan_code), days: n(g.days), deadlineAt: String(g.deadline_at), reason: String(g.reason ?? ''), createdAt: String(g.created_at) })), agreements: n(r?.agreements), couponsActive: n(r?.coupons_active), discountsActive: n(r?.discounts_active) }

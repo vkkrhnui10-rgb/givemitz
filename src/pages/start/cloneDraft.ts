@@ -1,5 +1,6 @@
 import type { Campaign } from '../../domain/app'
 import { DRAFT_KEY, type Draft } from './StartPage'
+import { localDay } from '../../lib/localDay'
 
 /**
  * Clone = a new wizard draft built from a campaign the organiser owns, then the normal create path
@@ -20,7 +21,7 @@ export function cloneToDraft(c: Campaign): Draft {
     competition: c.competition,
     groups: c.groups.map((g, i) => ({ id: `g${i + 1}`, name: g.name, color: g.color })),
     startMode: 'now',
-    startDate: new Date().toISOString().slice(0, 10),
+    startDate: localDay(),
     plan: 'free',
     durationHours: Math.min(c.durationHours || 72, 72),
     cloneOf: c.name,

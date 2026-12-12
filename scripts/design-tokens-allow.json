@@ -7,5 +7,15 @@
     { "path": "src/pages/home/hero.css", "rules": ["hex", "radius-px"], "reason": "home page is the reference and stays pixel-identical: shades and corner radii of the drawn phone mockup (illustration, not UI)" },
     { "path": "src/pages/home/demo.css", "rules": ["hex"], "match": "#f4e3ad", "reason": "home page reference, pixel-identical: paper edge of the drawn note in the demo illustration" },
     { "path": "src/pages/start/start.css", "rules": ["hex"], "match": ".d-luxury", "reason": "wizard thumbnail of the 'luxury' campaign theme (.d-luxury): theme palette, same colours as .tpl-luxury" }
+  ],
+  "about_themes": "Campaign theme templates (.tpl-*): the organiser picks one per campaign and its palette is the campaign's identity, so these colours stay out of tokens.css (docs/DESIGN_CONTRACT.md). A hex inside a .tpl-* rule passes only when its theme and file are listed here (rule theme-hex). The system UI around a campaign (modals, dashboard, forms) uses tokens only.",
+  "themes": [
+    { "theme": ".tpl-branch", "paths": ["src/components/app/app.css", "src/pages/campaign/campaign-page.css"], "reason": "'סניף' theme: slate-navy hero (#2c3544) on a cool grey page with the brand spark accent; tints of the hero and its sub-text" },
+    { "theme": ".tpl-happy", "paths": ["src/components/app/app.css", "src/pages/campaign/campaign-page.css"], "reason": "'שמח' theme: sun-yellow hero with a dark ink outline style (hard offset shadows and borders in #1f2530) on a warm cream page; the comic outline look needs its own ink and cream shades" },
+    { "theme": ".tpl-night", "paths": ["src/components/app/app.css", "src/pages/campaign/campaign-page.css", "src/pages/screen/screen.css"], "reason": "'לילה' theme: deep navy surfaces (#101a3d, #15214a) with a gold accent (#ffc933) and pale-blue text; a dark palette by design, also used by the big-screen mode" },
+    { "theme": ".tpl-luxury", "paths": ["src/components/app/app.css", "src/pages/campaign/campaign-page.css"], "reason": "'יוקרתי' theme: near-black surfaces (#121418) with champagne-gold accent (#d6b25e) and parchment text; same palette as the wizard thumbnail .d-luxury" },
+    { "theme": ".tpl-garden", "paths": ["src/components/app/app.css", "src/pages/campaign/campaign-page.css"], "reason": "'טבע' theme: forest-green hero (#2f5d50) with an orange accent (#f2a541) on an off-white paper page and green-grey text" },
+    { "theme": ".tpl-blank", "paths": ["src/components/app/app.css", "src/pages/campaign/campaign-page.css"], "reason": "'נקי' theme: plain white page and cards (#fff) with the brand tokens for everything else; the white is the theme's point" },
+    { "theme": ".tpl-goodday", "paths": ["src/components/app/app.css", "src/pages/campaign/campaign-page.css"], "reason": "'יום המעשים הטובים' theme: magenta hero (#a8105a) with a yellow accent (#ffd23f) on a pink-white page and plum text" }
   ]
 }

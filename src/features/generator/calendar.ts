@@ -4,7 +4,8 @@
  * candle is lit the evening before).
  */
 import type { Occasion } from './types'
-import { addDays, isoDay } from './hebrew'
+import { addDays } from './hebrew'
+import { localDay } from '../../lib/localDay'
 
 const fmt = (() => {
   try { return new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) } catch { return null }
@@ -49,4 +50,5 @@ export function holidayWindow(occasion: Occasion, today: string): { start: strin
   return null
 }
 
-export const todayLocal = () => isoDay(new Date())
+/** Today in Israel (the campaign day), not the browser's or the server's zone. */
+export const todayLocal = () => localDay()
