@@ -181,13 +181,17 @@ export function curatedCitySnapshot(data,slug,now=Date.now()){
  const safe=(x,max)=>typeof x==='string'&&x.length<=max&&!/[<>]/.test(x)?x:(()=>{throw new Error('Invalid city text');})();
  const n=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:(()=>{throw new Error('Invalid city number');})();
  const nn=x=>x===null||x===undefined?null:n(x);
+ // review round 2 (P2-R2-02): a unit's window value can be NEGATIVE (a correction inside the window for points earned before
+ // it). Counts stay >= 0; value / score may be any finite number, else one unit would stop the whole board from publishing.
+ const f=x=>typeof x==='number'&&Number.isFinite(x)?x:(()=>{throw new Error('Invalid city number');})();
+ const fn=x=>x===null||x===undefined?null:f(x);
  return {version:1,slug,generated_at:data.generated_at,
   city:{name:safe(c.name,80),city_name:safe(c.city_name,40),mode:c.mode,metric:c.metric,impact_unit:c.impact_unit==null?null:safe(c.impact_unit,40),normalization:c.normalization,
    min_participants:n(c.min_participants),description:safe(c.description??'',400),starts_at:iso(c.starts_at)?c.starts_at:null,ends_at:iso(c.ends_at)?c.ends_at:null,phase:c.phase},
-  totals:{units:n(data.totals.units),participants:n(data.totals.participants),value:n(data.totals.value)},
-  goal:data.goal==null?null:{amount:n(data.goal.amount),value:n(data.goal.value),milestones:(Array.isArray(data.goal.milestones)?data.goal.milestones:[]).slice(0,4).map(m=>({pct:n(m.pct),reached:m.reached===true}))},
+  totals:{units:n(data.totals.units),participants:n(data.totals.participants),value:f(data.totals.value)},
+  goal:data.goal==null?null:{amount:n(data.goal.amount),value:f(data.goal.value),milestones:(Array.isArray(data.goal.milestones)?data.goal.milestones:[]).slice(0,4).map(m=>({pct:n(m.pct),reached:m.reached===true}))},
   units:data.units.map(u=>({key:id(u.key)??(()=>{throw new Error('Invalid unit');})(),name:safe(u.name,60),kind:KINDS.includes(u.kind)?u.kind:'other',participants:n(u.participants),
-   value:n(u.value),score:nn(u.score),rank:nn(u.rank),population:c.normalization==='per_capita'?nn(u.population):null})),
+   value:f(u.value),score:fn(u.score),rank:nn(u.rank),population:c.normalization==='per_capita'?nn(u.population):null})),
   messages:data.messages.map(m=>({text:safe(m.text,200),at:iso(m.at)?m.at:null}))};
 }
 /** Badge operations for unit campaign pages (public: city name + city slug only). */

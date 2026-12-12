@@ -38,7 +38,8 @@ describe('fonts', () => {
     const v = read('vite.config.ts')
     expect(v).toMatch(/plugins: \[brandFonts\(\),/)
     expect(v).not.toMatch(/fonts-public|licensedFontsOnly/)
-    expect(v).toMatch(/assetsInlineLimit: \(file: string\) => \(\/\\\.\(woff2\?\|otf\|ttf\)\$\/i\.test\(file\) \? false/)
+    // fonts (and, since 84b03e1, the box sounds: CSP connect-src blocks a fetch of data:) are never inlined
+    expect(v).toMatch(/assetsInlineLimit: \(file: string\) => \(\/\\\.\(woff2\?\|otf\|ttf(\|[a-z0-9]+)*\)\$\/i\.test\(file\) \? false/)
     const b = read('scripts/brand-fonts.ts')
     expect(b).toMatch(/Polin files missing: add them to src\/assets\/fonts\/polin\//)
     expect(b).toMatch(/font-display: swap/)

@@ -442,10 +442,10 @@ END $f$;
 
 -- ---------- erase one student (name and everything identifying); anonymous immutable point rows stay ----------
 CREATE FUNCTION public.gm_r63_erase(p_actor uuid, p_campaign uuid, p_profile uuid) RETURNS jsonb LANGUAGE plpgsql SET search_path='' AS $f$
-DECLARE c public.campaigns%ROWTYPE; g uuid; n_proofs integer;
+DECLARE c public.campaigns%ROWTYPE; g uuid; n_proofs integer; v_old text;
 BEGIN
  SELECT * INTO c FROM public.campaigns WHERE id=p_campaign;
- SELECT group_id INTO g FROM public.participant_profiles WHERE id=p_profile AND campaign_id=p_campaign FOR UPDATE;
+ SELECT group_id,alias INTO g,v_old FROM public.participant_profiles WHERE id=p_profile AND campaign_id=p_campaign FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Student unavailable' USING errcode='42501'; END IF;
  UPDATE public.participant_profiles SET alias='תלמיד/ה שהוסר/ה',archived_at=coalesce(archived_at,clock_timestamp()) WHERE id=p_profile;
  UPDATE public.profile_credentials SET revoked_at=clock_timestamp() WHERE profile_id=p_profile AND revoked_at IS NULL;
@@ -458,6 +458,17 @@ BEGIN
  GET DIAGNOSTICS n_proofs=ROW_COUNT;
  UPDATE public.gm_r63_bonuses SET reason='הוסר' WHERE profile_id=p_profile;
  UPDATE public.audit_events SET metadata=metadata-'reason' WHERE campaign_id=p_campaign AND action='score.corrected' AND metadata->>'profile_id'=p_profile::text AND metadata ? 'reason';
+ -- review round 2 (P2-R2-01): the name was also COPIED at the time into a box greeting (R56 grant content) and into the
+ -- R58 certificate drafts ('people'); both go too. Dynamic so R63 still applies on a database without R56/R58.
+ IF to_regclass('public.gm_r56_box_grants') IS NOT NULL THEN
+  EXECUTE $q$UPDATE public.gm_r56_box_grants SET content=(SELECT coalesce(jsonb_agg(CASE WHEN x.e->>'kind'='greeting' THEN jsonb_build_object('kind','greeting','text','ברכה אישית (הוסרה לבקשה)') ELSE x.e END ORDER BY x.o),'[]'::jsonb)
+    FROM jsonb_array_elements(content) WITH ORDINALITY x(e,o)) WHERE campaign_id=$1 AND profile_id=$2 AND content @> '[{"kind":"greeting"}]'::jsonb$q$ USING p_campaign,p_profile;
+ END IF;
+ IF to_regclass('public.gm_r58_drafts') IS NOT NULL AND v_old IS NOT NULL THEN
+  EXECUTE $q$UPDATE public.gm_r58_drafts SET data=jsonb_set(data,'{people}',(SELECT coalesce(jsonb_agg(CASE WHEN x.e->>'alias'=$2 THEN x.e||jsonb_build_object('alias','תלמיד/ה שהוסר/ה') ELSE x.e END ORDER BY x.o),'[]'::jsonb)
+    FROM jsonb_array_elements(data->'people') WITH ORDINALITY x(e,o))) WHERE campaign_id=$1 AND kind='certificates' AND jsonb_typeof(data->'people')='array'
+    AND data->'people' @> jsonb_build_array(jsonb_build_object('alias',$2))$q$ USING p_campaign,v_old;
+ END IF;
  INSERT INTO public.audit_events(organization_id,campaign_id,actor_id,action,subject_id,metadata)
   VALUES(c.organization_id,p_campaign,p_actor,'school.student_removed',p_profile,jsonb_build_object('group_id',g,'proofs_queued_for_deletion',n_proofs));
  UPDATE public.gm_public_snapshot_jobs SET next_due_at=clock_timestamp(),published_at=NULL,updated_at=clock_timestamp() WHERE campaign_id=p_campaign;
