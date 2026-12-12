@@ -464,12 +464,23 @@ if (cmd === 'hero') {
 }
 
 // ---------- the gift box (ws-giftbox): the owner's gift images, layered (src/features/boxes/gift.ts) ----------
-// node scripts/boxes-render.mjs gift --sheet --out DIR                 (every type: idle moments + the opening's moments)
-// node scripts/boxes-render.mjs gift --video --design gift --out DIR   (idle loop 5 s + opening 3 s, phone 720x1280 and desktop 1280x720,
-//                                                                       with sound; --alpha also writes transparent WebM)
-// The opening video is the owner's timeline: tap at 0, more knocks at 0.23 / 0.46, unwrap at 0.70, the lid pops at 1.10; it ends
-// at 3.0 s on the open box and its light (no reward is baked in). It starts on the idle loop's first frame (the neutral pose).
-const GIFT_EVENTS = [[0, 'tap1'], [0.23, 'tap2'], [0.46, 'tap3'], [0.7, 'windup'], [1.1, 'burst']]
+// node scripts/boxes-render.mjs gift --sheet --out DIR                 (every type: idle moments + the flow's moments)
+// node scripts/boxes-render.mjs gift --video --design gift --out DIR   (idle loop 5 s + the whole flow, phone 720x1280 and desktop 1280x720,
+//                                                                       with sound; --alpha also writes the idle loop as transparent WebM)
+// The flow video is the owner's flow (12 Dec): the box drops in, waits on its loop with the caption, the tap at TAP_AT_GIFT, more
+// knocks by themselves (+0.23 / +0.46), the light circle at +0.60, the reward screen at +1.10, the first reward at +1.45, then
+// the sample rewards one after another (in the app the participant taps "הבא") and the summary.
+const TAP_AT_GIFT = 2.6
+function giftTimeline(M, items) {
+  const GM = M.GIFT_MOTION, ev = [[0, 'enter']], at = (t, a) => ev.push([t, a]), T0 = TAP_AT_GIFT
+  at(T0, 'tap1'); at(T0 + GM.autoStep / 1000, 'tap2'); at(T0 + (2 * GM.autoStep) / 1000, 'tap3')
+  const wu = T0 + (2 * GM.autoStep + GM.minStep) / 1000; at(wu, 'windup')
+  const bu = wu + GM.windup / 1000; at(bu, 'burst')
+  let t = bu + GM.burst / 1000
+  items.forEach((r, i) => { at(t, 'reveal' + i); t += r.kind === 'points' ? 2.2 : 2.0 })
+  at(t, 'summary')
+  return { ev, end: t + 2.8 }
+}
 async function giftModule() {
   const { loadImage } = await import('@napi-rs/canvas')
   const M = { ...(await bundle(join(ROOT, 'src/features/boxes/gift.ts'))) }
@@ -481,7 +492,20 @@ async function giftModule() {
   for (const d of DESIGNS) { const gl = M.giftLook(d, LOOK); for (const size of [640, 1024]) await M.prepareGiftTint(gl, size, M.giftLayers(gl.base, size)) }
   return M
 }
-/** Runs one gift clip: idle only (seconds = period) or the opening; calls onFrame(canvas, i, sec). */
+/** The opener's words over the stage, as the app shows them: the caption while it waits, the reward line and "הבא", the summary line. */
+function giftChrome(g, W, H, dpr, sl, ph, sec, items, idx) {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const desk = W > H, y = desk ? H - 16 : Math.min(H - 40, sl.y + sl.h + 26)
+  if (ph === 'ready' && sec > 1.2) text(g, 'לחצו לפתיחת ההפתעה', W / 2, y, desk ? 15 : 17, 700, '#fff', 'center', Math.min(1, (sec - 1.2) * 3) * (0.75 + 0.25 * Math.sin(sec * 4)))
+  if (ph === 'reveal' && items[idx]) {
+    const [a] = revealLine(items[idx])
+    if (desk) { text(g, a, 85, H / 2 - 10, 16, 700); if (idx < items.length - 1) { pill(g, 45, H / 2 + 14, 80, 34, 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.4)'); text(g, 'הבא', 85, H / 2 + 31, 15, 700) } }
+    else { text(g, a, W / 2, y - 22, 17, 700); if (idx < items.length - 1) { pill(g, W / 2 - 50, y - 2, 100, 38, 'rgba(255,255,255,0.16)', 'rgba(255,255,255,0.4)'); text(g, 'הבא', W / 2, y + 17, 16, 700) } }
+  }
+  if (ph === 'summary') text(g, `קיבלתם ${items.length} הפתעות`, desk ? 85 : W / 2, desk ? H / 2 : y, desk ? 16 : 18, 800)
+  g.setTransform(1, 0, 0, 1, 0, 0)
+}
+/** Runs one gift clip: idle only (seconds = period) or the whole flow; calls onFrame(canvas, i, sec). */
 async function runGift(M, S, o) {
   const { W = 360, H = 640, dpr = 2, fps = 60, onFrame, audio, design = 'gift', opening = false, end, bg = true, slot } = o
   seed = 777
@@ -491,23 +515,29 @@ async function runGift(M, S, o) {
   const st = new M.GiftStage(cv, { full: true, design, look: LOOK })
   st.setSlot(slot ?? { x: 0, y: H * 0.12, w: W, h: H * 0.76 })
   const out = createCanvas(W * dpr, H * dpr), g = out.getContext('2d')
-  const total = end ?? (opening ? 3.0 : M.GIFT_PERIOD), n = Math.round(total * fps)
-  const ev = opening ? GIFT_EVENTS : []
-  let e = 0
+  const items = M.orderForReveal(HERO_SAMPLE)
+  const tl = opening ? giftTimeline(M, items) : { ev: [], end: M.GIFT_PERIOD }
+  const total = end ?? tl.end, n = Math.round(total * fps)
+  const ev = tl.ev
+  let e = 0, ph = 'ready', idx = 0
   for (let i = 0; i < n; i++) {
     const sec = i / fps, now = 1000 + sec * 1000
     if (audio) audio.time = sec
     while (e < ev.length && ev[e][0] <= sec + 1e-9) {
       const a = ev[e++][1]; st.tNow = now
-      if (a.startsWith('tap')) { const L = +a.slice(3); st.tap(L); S?.sfx.knock(L - 1); S?.sfx.riser(L) }
+      if (a === 'enter') st.enter()
+      else if (a.startsWith('tap')) { const L = +a.slice(3); ph = 'charging'; st.tap(L); S?.sfx.knock(L - 1); S?.sfx.riser(L) }
       else if (a === 'windup') { st.windup(); S?.sfx.release() }
-      else if (a === 'burst') { st.burst(3); S?.sfx.burst(3, vt.sig) }
+      else if (a === 'burst') { ph = 'opening'; st.burst(3); S?.sfx.burst(3, vt.sig) }
+      else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length) }
+      else if (a === 'summary') { ph = 'summary'; st.summary(items); S?.sfx.fanfare(3) }
     }
     st.frame(now, i === 0 ? 0 : 60 / fps)
     if (onFrame) {
       g.setTransform(1, 0, 0, 1, 0, 0)
       if (bg) paintBg(g, W * dpr, H * dpr, vt.room); else g.clearRect(0, 0, W * dpr, H * dpr)
       g.drawImage(cv, 0, 0)
+      if (opening && bg) giftChrome(g, W, H, dpr, slot ?? { x: 0, y: H * 0.12, w: W, h: H * 0.76 }, ph, sec, items, idx)
       await onFrame(out, i, sec, st)
     }
   }
@@ -518,7 +548,7 @@ if (cmd === 'gift') {
   const op = await bundle(join(ROOT, 'scripts/lib/opener-entry.ts'))
   const dir = resolve(opt('out', '/tmp/gift')); mkdirSync(dir, { recursive: true })
   if (flag('sheet')) {
-    const at = opt('at', '0.0,0.9,1.65,2.05,2.3,3.4|0.1,0.45,0.8,0.95,1.2,1.6,2.2,2.9').split('|').map((r) => r.split(',').map(Number))
+    const at = opt('at', '0.0,0.9,1.65,2.05,2.3,3.4|0.15,0.3,0.6,2.75,3.1,3.3,3.5,3.75,4.3,5.0').split('|').map((r) => r.split(',').map(Number))
     const W = +opt('w', 300), H = +opt('h', 400), k = 1
     const cols = at[0].length + at[1].length, types = (opt('designs', DESIGNS.join(','))).split(',')
     const sheet = createCanvas(cols * W * k, types.length * H * k), sg = sheet.getContext('2d')
@@ -558,7 +588,7 @@ if (cmd === 'gift') {
         const rawO = join(tmp, `open${alpha ? '.webm' : '.mp4'}`), fo = enc(rawO, alpha)
         const r = await runGift(M, alpha ? null : { sfx: mix.sfx }, { design, W, H, dpr, fps, bg: !alpha, slot, opening: true, audio: alpha ? null : mix, onFrame: async (img) => { await writeFrame(fo.p, img.data()) } })
         fo.p.stdin.end(); await fo.done
-        const oname = `gift-${design}-open-${tag}${alpha ? '-alpha.webm' : '.mp4'}`
+        const oname = `gift-${design}-flow-${tag}${alpha ? '-alpha.webm' : '.mp4'}`
         if (alpha) await ffmpeg(['-i', rawO, '-c:v', 'copy', join(dir, oname)]).done
         else {
           const wav = join(tmp, 'a.wav'); writeFileSync(wav, mix.renderWav(r.end + 0.6))

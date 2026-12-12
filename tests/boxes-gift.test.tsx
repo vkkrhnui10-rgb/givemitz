@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { BOX_DESIGNS } from '../src/api/boxes'
-import { GIFT_PERIOD, GIFT_MOTION, GiftStage, giftIdle } from '../src/features/boxes/gift'
+import { GIFT_PERIOD, GIFT_MOTION, GiftStage, IRIS_IN, giftIdle } from '../src/features/boxes/gift'
 import { GIFT } from '../src/features/boxes/giftManifest'
 import { GIFT_DESIGNS, GIFT_LABEL, giftLook, giftKey, rgbToHsv } from '../src/features/boxes/variants'
 import { tintPart } from '../src/features/boxes/tint'
@@ -37,30 +37,34 @@ describe('gift box (ws-giftbox)', () => {
     expect(Math.min(...[1.6, 1.7].map((t) => giftIdle(t).sq))).toBeLessThan(-0.05) // the squash before it
     expect(giftIdle(3.45).seam).toBeGreaterThan(0.6) // light under the lid
   })
-  it("the opener's timing is the owner's: taps at 0/0.23/0.46, unwrap at 0.70, the pop at 1.10, the reward at 2.30", () => {
+  it("the opener's timing: taps at 0/0.23/0.46, the light circle at 0.60, the reward screen at 1.10, the first reward at 1.45", () => {
     const at = { tap3: 2 * GIFT_MOTION.autoStep, windup: 2 * GIFT_MOTION.autoStep + GIFT_MOTION.minStep }
-    expect(at.tap3).toBe(460); expect(at.windup).toBe(700)
-    expect(at.windup + GIFT_MOTION.windup).toBe(1100); expect(at.windup + GIFT_MOTION.windup + GIFT_MOTION.burst).toBe(2300)
+    expect(at.tap3).toBe(460); expect(at.windup).toBe(600)
+    expect(at.windup + GIFT_MOTION.windup).toBe(1100); expect(at.windup + GIFT_MOTION.windup + GIFT_MOTION.burst).toBe(1450)
+    expect(IRIS_IN * 1000).toBeLessThan(GIFT_MOTION.windup) // the light covers the screen before the screen changes
   })
-  it('the opening: the ribbon unwraps, the bow leaves, the lid pops (overshoot) and moves away; flashes stay capped', () => {
+  it('the flow: it drops in and lands, the tap brings it closer, the light circle covers the screen, the reward screen replaces it; flashes stay capped', () => {
     const s = new GiftStage(fakeCanvas(), { full: true, design: 'gift' })
     s.setSlot({ x: 0, y: 80, w: 360, h: 480 })
     let t = 1000; const run = (sec: number) => { for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; s.frame(t, 1) } }
-    run(0.5)
-    s.tap(1); run(0.23); s.tap(2); run(0.23); s.tap(3); run(0.24)
-    expect(s.rib).toBe(0); expect(s.lidUp).toBe(0)
-    s.windup(); run(0.4)
-    expect(s.rib).toBeGreaterThan(0.95); expect(s.bowAway).toBeGreaterThan(0.95)
+    s.frame(t, 0); s.enter(); run(0.1)
+    expect(s.gpose.lift).toBeGreaterThan(0.5) // still falling in from above
+    run(0.8)
+    expect(s.gpose.lift).toBeLessThan(0.2); expect(s.mode).toBe('idle')
+    s.tap(1); run(0.23); s.tap(2); run(0.23); s.tap(3); run(0.14)
+    expect(s.mode).toBe('charge'); expect(s.zoom).toBeGreaterThan(1.08); expect(s.iris).toBe(0)
+    s.windup(); run(0.2)
+    expect(s.mode).toBe('iris'); expect(s.iris).toBeGreaterThan(0.3); expect(s.iris).toBeLessThan(1)
+    run(0.3); expect(s.iris).toBe(1)
     s.burst(4)
-    let maxUp = 0
-    for (let i = 0; i < 24; i++) { run(1 / 60); maxUp = Math.max(maxUp, s.lidUp) }
-    expect(maxUp).toBeGreaterThan(1) // it overshoots
-    expect(s.flash).toBeLessThanOrEqual(0.5)
-    run(1.0)
-    expect(s.lidAway).toBeGreaterThan(0.99); expect(s.openK).toBe(1)
+    expect(s.mode).toBe('reward'); expect(s.shown).toBe(0)
+    let maxFlash = 0
+    for (let i = 0; i < 30; i++) { run(1 / 60); maxFlash = Math.max(maxFlash, s.flash) }
+    expect(maxFlash).toBeLessThanOrEqual(0.5)
+    run(0.3); expect(s.shown).toBe(1)
     s.reveal({ kind: 'points', amount: 10 }); run(0.3); expect(s.cards.length).toBe(1)
-    s.settle(); expect(s.lidAway).toBe(1)
-    s.reset(); expect(s.mode).toBe('idle'); expect(s.rib).toBe(0)
+    s.settle(); expect(s.mode).toBe('reward'); expect(s.shown).toBe(1)
+    s.reset(); expect(s.mode).toBe('idle'); expect(s.iris).toBe(0); expect(s.zoom).toBe(1)
   })
   it("the owner's three types: gold, silver and copper, each exactly his image; old type values still open as one of them", () => {
     expect(GIFT_DESIGNS.map((d) => GIFT_LABEL[d])).toEqual(['זהב', 'כסף', 'נחושת'])

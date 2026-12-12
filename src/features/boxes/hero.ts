@@ -161,6 +161,8 @@ export class HeroStage implements BoxStage {
   protected perf = { n: 0, sum: 0 }
   protected mouth: [number, number] = [0, 0]
   protected rimY = 0
+  /** where a reward card stands and how wide it is, when a subclass lays the reward out on a screen of its own (the gift) */
+  protected cardBox: { x: number; y: number; w: number } | null = null
   protected S = 0
   protected cam: M = [1, 0, 0, 1, 0, 0]
   /** the box type (ws-boxtypes): its recoloured chest, light, room, confetti and extra particles */
@@ -643,9 +645,10 @@ export class HeroStage implements BoxStage {
       c.vs = (c.vs + (1 - c.s) * 0.12) * 0.72; c.s += c.vs
       let a = Math.min(1, e * 5), lift = 0, shrink = 1
       if (c.out) { const o = (now - c.out) / 380; if (o >= 1) { this.cards.splice(i, 1); continue } a *= 1 - o; lift = o * o * S * 0.4; shrink = 1 - 0.3 * o }
-      const cw = Math.min(S * 0.6, sl.w * 0.6), ch = cw * 1.08
-      const ty = this.full ? sl.y + sl.h * 0.3 : my - S * 0.55
-      const y = my + (ty - my) * c.y - lift, x = mx
+      const cb = this.cardBox
+      const cw = cb ? cb.w : Math.min(S * 0.6, sl.w * 0.6), ch = cw * 1.08
+      const ty = cb ? cb.y : this.full ? sl.y + sl.h * 0.3 : my - S * 0.55
+      const y = my + (ty - my) * c.y - lift, x = cb ? cb.x : mx
       const sc = Math.max(0.05, c.s) * shrink
       ctx.save()
       // inside the box until it rises above the front rim
