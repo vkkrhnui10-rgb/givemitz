@@ -129,13 +129,21 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
     }
     document.addEventListener('keydown', k)
     document.body.style.overflow = 'hidden'
-    setTimeout(() => box.current?.querySelector<HTMLElement>('input,button:not(.ui-modal__x),a[href]')?.focus(), 30)
+    // first control that is not the close button (the old selector matched the close button itself, so every sheet
+    // opened with a ring round its X). On touch screens the dialog itself takes focus: no keyboard pops up over the sheet.
+    setTimeout(() => {
+      const b = box.current
+      if (!b) return
+      const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+      const first = [...b.querySelectorAll<HTMLElement>('input,select,textarea,button,a[href]')].find((e) => !e.closest('.ui-modal__x') && !(e as HTMLButtonElement).disabled)
+      ;(touch || !first ? b : first).focus({ preventScroll: true })
+    }, 30)
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
   }, [open, onClose])
   if (!open) return null
   return (
     <div className="ui-modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="ui-modal__box" role="dialog" aria-modal="true" aria-labelledby={tid} style={width ? ({ ['--w' as string]: `${width}px` }) : undefined}>
+      <div ref={box} className="ui-modal__box" role="dialog" tabIndex={-1} aria-modal="true" aria-labelledby={tid} style={width ? ({ ['--w' as string]: `${width}px` }) : undefined}>
         <span className="ui-modal__x"><IconBtn label="סגירה" onClick={onClose}><X /></IconBtn></span>
         <h2 id={tid} className="ui-modal__title">{title}</h2>
         {sub && <p className="ui-modal__sub">{sub}</p>}

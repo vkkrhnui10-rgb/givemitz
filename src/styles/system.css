@@ -138,6 +138,7 @@
 /* ---------- modal / sheet ---------- */
 .ui-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: var(--scrim); animation: ui-fade .25s both; }
 .ui-modal__box { position: relative; width: min(var(--w, 520px), 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--white); border-radius: var(--r-lg); padding: clamp(22px, 4vw, 32px); box-shadow: var(--sh-3); animation: ui-rise .4s var(--ease-out) both; }
+.ui-modal__box:focus { outline: none; }
 .ui-modal__x { position: absolute; top: 14px; inset-inline-end: 14px; }
 .ui-modal__title { font-size: 22px; font-weight: var(--fw-head); color: var(--ink); line-height: 1.25; padding-inline-end: 40px; }
 .ui-modal__sub { margin-top: 6px; font-size: 15.5px; color: var(--text-2); line-height: 1.55; }
@@ -174,6 +175,8 @@
 .ui-toast svg { width: 18px; height: 18px; flex: none; }
 .ui-toast--ok svg { color: var(--spark); }
 .ui-toast--err { background: var(--danger-deep); }
+/* ws-unity: while a sheet or dialog is open the toast moves to the top, so it never covers the sheet's main button */
+body:has(.ui-modal) .ui-toasts { inset-block-end: auto; inset-block-start: calc(12px + env(safe-area-inset-top)); }
 @keyframes ui-toast { from { opacity: 0; transform: translateY(14px) scale(.96); } }
 
 /* ---------- confetti (success moments only) ---------- */
@@ -189,7 +192,7 @@
 .ui-table th { text-align: start; font-size: 13px; font-weight: var(--fw-ui); color: var(--muted); padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .ui-table td { padding: 12px 8px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
 .ui-table tr:last-child td { border-bottom: 0; }
-.ui-scroll-x { overflow-x: auto; }
+.ui-scroll-x { position: relative; overflow-x: auto; max-width: 100%; } /* relative: hidden labels (.sr-only) inside a scrolled table stay inside it instead of widening the page */
 .ui-muted { color: var(--muted); }
 .ui-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

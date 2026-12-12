@@ -36,7 +36,7 @@ export function CityPublicPage({ slug }: { slug: string }) {
     <div className="cty cty--pub">
       <header className="cty__hero">
         <div className="container cty__heroin">
-          <a href="#" className="cty__brand" aria-label="GiveMitz"><WordMark /></a>
+          <a href="#" className="cty__brand logo logo--light" aria-label="GiveMitz"><span className="logo__word" aria-hidden="true"><WordMark /></span></a>
           <p className="cty__kick"><Landmark size={16} aria-hidden="true" /> {c.cityName} · {MODE_LABEL[c.mode]} {d.demo && <DemoBadge>לדוגמה</DemoBadge>}</p>
           <h1>{c.name}</h1>
           {c.description && <p className="cty__desc">{c.description}</p>}

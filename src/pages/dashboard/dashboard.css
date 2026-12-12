@@ -229,8 +229,8 @@
 @media (max-width: 760px) {
   .dsh__tabs { display: none; }
   .dsh { padding-bottom: 110px; }
-  .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
-  .dsh__bnav a { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: var(--r-sm); font-size: 11.5px; font-weight: var(--fw-ui); color: var(--muted); text-decoration: none; }
+  .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
+  .dsh__bnav a { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 0; white-space: nowrap; border-radius: var(--r-sm); font-size: 11.5px; font-weight: var(--fw-ui); color: var(--muted); text-decoration: none; }
   .dsh__bnav a span { position: relative; display: grid; place-items: center; width: 44px; height: 30px; border-radius: var(--r-pill); transition: background .2s; }
   .dsh__bnav a svg { width: 21px; height: 21px; }
   .dsh__bnav a[aria-current='page'] { color: var(--ink); }
@@ -238,6 +238,11 @@
   .dsh__bnav i { position: absolute; top: -3px; inset-inline-end: 0; min-width: 18px; height: 18px; padding-inline: 4px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: 11px; font-style: normal; line-height: 18px; text-align: center; }
   .st2__save { bottom: 84px; }
   .rp__bulk { top: 70px; }
+}
+/* seven destinations in ONE row down to 360 px (ws-unity: an eighth row-wrap used to push "הגדרות" onto its own line) */
+@media (max-width: 400px) {
+  .dsh__bnav a { font-size: 10.5px; }
+  .dsh__bnav a span { width: 38px; }
 }
 
 /* ===== desktop side menu (control-panel style) ===== */
@@ -431,4 +436,25 @@
   .tk__t { flex: 1 1 calc(100% - 56px); }
   .tk__end { width: 100%; justify-content: flex-end; }
   .tm__acts .ui-btn { flex: 1 1 auto; }
+}
+
+/* ws-unity: on phones each report is a card (name, task, points, when, status, and the approve/reject buttons in
+   reach). As a table, the action column sat outside the screen and the manager had to scroll sideways to approve. */
+@media (max-width: 640px) {
+  .rp__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rp__table, .rp__table tbody { display: block; }
+  .rp__table tbody { display: grid; gap: 10px; }
+  .rp__table tr { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; grid-template-areas: 'sel who pts' 'sel task when' 'sel stat act'; align-items: center; gap: 6px 10px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--white); }
+  .rp__table td { display: block; padding: 0; border: 0; min-width: 0; }
+  .rp__table td:nth-child(1) { grid-area: sel; align-self: start; padding-top: 2px; }
+  .rp__table td:nth-child(2) { grid-area: who; }
+  .rp__table td:nth-child(3) { grid-area: task; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .rp__table td:nth-child(4) { grid-area: pts; font-weight: var(--fw-head); color: var(--spark-ink); }
+  .rp__table td:nth-child(4)::before { content: '+'; }
+  .rp__table td:nth-child(5) { grid-area: when; justify-self: end; font-size: 13px; }
+  .rp__table td:nth-child(6) { grid-area: stat; }
+  .rp__table td:nth-child(7) { grid-area: act; justify-self: end; }
+  .rp__table .rp__act button { width: 44px; height: 44px; }
+  .rp__table tr.is-sel { border-color: var(--spark); background: var(--spark-soft); }
+  .rp__table tr.is-sel td { background: transparent; }
 }

@@ -529,7 +529,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
             <CityBadge campaignId={c.id} demo={c.demo} />{/* ws-city */}
             {ends && live && <Clock ends={ends} compete={compete} />}
             <div className="cp__ctas">
-              <button className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
+              <button className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
               <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>
             </div>
           </div>

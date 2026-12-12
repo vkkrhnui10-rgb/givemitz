@@ -76,13 +76,13 @@
 .sch__map { border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
 .sch__map legend { font-weight: var(--fw-head); padding-inline: 4px; }
 .sch__bad ul { margin: 6px 0 0; padding-inline-start: 18px; color: var(--ink-2); }
-.sch__tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+.sch__tablewrap { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
 .sch__table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .sch__table th, .sch__table td { padding: 8px 10px; text-align: start; border-bottom: 1px solid var(--line); }
 .sch__table thead th { background: var(--paper); font-weight: var(--fw-head); }
 
 /* attendance */
-.sch-att { display: grid; gap: 8px; overflow-x: auto; }
+.sch-att { position: relative; display: grid; gap: 8px; overflow-x: auto; }
 .sch-meter { display: inline-block; width: 64px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(to left, var(--spark) var(--v), var(--line) var(--v)); vertical-align: middle; }
 .sch-spark { display: inline-flex; gap: 3px; align-items: flex-end; height: 28px; }
 .sch-spark i { display: block; width: 7px; border-radius: 2px; background: var(--sky); }

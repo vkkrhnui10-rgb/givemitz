@@ -7,15 +7,16 @@
     to the Latin glyphs of "givemitz." (WOFF2, preloaded) and sets --font-logo. Required by the build.
   - Polin (Hafontia, TRIAL licence, files gitignored): when src/assets/fonts/polin/Polin-<Weight>.otf exist they are
     subset to Hebrew + Latin WOFF2 files and become --font-sans / --font-num with "ss01". Without them the build
-    warns "Polin files missing" and text stays on Heebo.
+    warns "Polin files missing" and text stays on Heebo. Polin is FIRST in every stack (also these defaults), so Heebo
+    only ever draws a glyph Polin lacks. Weights 100-900 are all real faces (200/600/800 reuse the nearest file).
   The marker below is replaced at build time by the generated @font-face rules (vite plugin brand-fonts).
   Every screen reads the families from these tokens only: never name a family in a component's CSS.
 */
 @import '@fontsource-variable/heebo/index.css';
 :root {
-  --font-sans: 'Heebo Variable', system-ui, sans-serif;
-  --font-num: 'Heebo Variable', system-ui, sans-serif;
-  --font-logo: 'Heebo Variable', system-ui, sans-serif;
+  --font-sans: 'Polin', 'Heebo Variable', system-ui, sans-serif;
+  --font-num: 'Polin', 'Heebo Variable', system-ui, sans-serif;
+  --font-logo: 'Bingo', 'Heebo Variable', system-ui, sans-serif;
   --font-features: normal;
 }
 /* @brand-fonts */
