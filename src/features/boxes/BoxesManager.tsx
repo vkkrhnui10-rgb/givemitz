@@ -12,7 +12,8 @@ import { api as root } from '../../api'
 import { Badge, Banner, Btn, Field, Seg, Skel, Toggle, num, useToast } from '../../components/ui/kit'
 import { BoxCanvas, reducedMotion, type BoxCanvasHandle } from './BoxCanvas'
 import { BOX_RENDERER } from './renderer'
-import { HERO_LABEL, heroVariant } from './variants'
+import { boxTypeLabel } from './labels'
+import { GIFT_DESIGNS, giftLook, heroVariant } from './variants'
 import { css } from './geo'
 import { preloadHero } from './heroAssets'
 import { campaignLook, itemWeight, tierOf } from './stage'
@@ -23,7 +24,7 @@ import './boxes.css'
 
 type View = 'boxes' | 'grant' | 'given' | 'prizes' | 'history'
 const KINDS: RewardKind[] = ['points', 'badge', 'greeting', 'text', 'content', 'prize', 'code', 'unlock_mission']
-const blank = (): BoxInput => ({ design: 'gift', title: '', teaser: '', rewards: [{ kind: 'points', amount: 50 }], trigger: { kind: 'manual' }, prizeStock: null, maxGrants: null, active: true })
+const blank = (): BoxInput => ({ design: BOX_RENDERER === 'gift' ? 'gold' : 'gift', title: '', teaser: '', rewards: [{ kind: 'points', amount: 50 }], trigger: { kind: 'manual' }, prizeStock: null, maxGrants: null, active: true })
 const newReward = (k: RewardKind): BoxReward => {
   switch (k) {
     case 'points': return { kind: 'points', amount: 50 }
@@ -48,7 +49,7 @@ export function BoxesManager({ c, api, onClose }: { c: Campaign; api: BoxesApi; 
   const levels = normalizeLevels(c.levels)
   const load = useCallback(async () => { try { setData(await api.list(c.id)); setErr('') } catch (e) { setErr(boxErrorText(e)) } }, [api, c.id])
   useEffect(() => { void load() }, [load])
-  useEffect(() => { void preloadHero(640) }, []) // ws-herobox: the chest layers are ready before the first preview
+  useEffect(() => { if (BOX_RENDERER === 'hero') void preloadHero(640) }, []) // ws-herobox: the chest layers are ready before the first preview
   const dialog = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
@@ -94,7 +95,7 @@ function BoxList({ data, c, look, levels, onNew, onEdit }: { data: OwnerBoxes; c
             <BoxCanvas design={b.design} look={look} compact still className="bx-mg__thumb" />
             <div className="bx-mg__info">
               <b>{b.title}</b> {!b.active && <Badge>כבויה</Badge>}
-              <small>{BOX_RENDERER === 'hero' ? HERO_LABEL[b.design] : DESIGN_LABEL[b.design]} · {triggerText(b.trigger, (i) => levels[i] ? `${levels[i].name} ${levels[i].icon}` : undefined, (id) => c.tasks.find((t) => t.id === id)?.title)}</small>
+              <small>{boxTypeLabel(b.design)} · {triggerText(b.trigger, (i) => levels[i] ? `${levels[i].name} ${levels[i].icon}` : undefined, (id) => c.tasks.find((t) => t.id === id)?.title)}</small>
               <small>{b.rewards.map((r) => REWARD_LABEL[r.kind]).join(' · ')}</small>
               <small><span className="num">{num(b.grantedCount)}</span> ניתנו · <span className="num">{num(b.openedCount)}</span> נפתחו{b.prizeStock !== null && <> · מלאי <span className="num">{num(Math.max(0, b.prizeStock - b.prizeReserved))}</span> מתוך <span className="num">{num(b.prizeStock)}</span></>}{b.rewards.some((r) => r.kind === 'code') && <> · קודים פנויים <span className="num">{num(b.codesLeft)}</span></>}{b.maxGrants !== null && <> · מכסה <span className="num">{num(b.maxGrants)}</span></>}</small>
               {b.rewards.some((r) => r.kind === 'code') && b.codesLeft === 0 && <small className="bx-warn">אין קודים פנויים: הקופסה לא תינתן עד שתוסיפו קודים.</small>}
@@ -157,13 +158,13 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
   return (
     <div className="bx-ed">
       <div className="bx-ed__preview">
-        <BoxCanvas ref={preview} key={x.design} design={x.design} look={look} className="bx-ed__cv" label={`תצוגה מקדימה: ${BOX_RENDERER === 'hero' ? `תיבת GiveMitz, ${HERO_LABEL[x.design]}` : DESIGN_LABEL[x.design]}`} />
+        <BoxCanvas ref={preview} key={x.design} design={x.design} look={look} className="bx-ed__cv" label={`תצוגה מקדימה: ${BOX_RENDERER === 'classic' ? DESIGN_LABEL[x.design] : `תיבת GiveMitz, ${boxTypeLabel(x.design)}`}`} />
         <Btn size="sm" variant="ghost" onClick={tryOpen}>לראות את הפתיחה</Btn>
       </div>
       <div className="bx-ed__form ui-stack">
-        {BOX_RENDERER === 'hero'
+        {BOX_RENDERER !== 'classic'
           ? <fieldset className="bx-designs bx-designs--hero"><legend>סוג התיבה</legend>
-              {BOX_DESIGNS.map((d) => { const v = heroVariant(d, look); return <label key={d} className="bx-design"><input type="radio" name="bx-design" checked={x.design === d} onChange={() => set({ design: d })} /><span className="bx-sw" aria-hidden="true" style={{ ['--bx-sw-a' as string]: css(v.glow2), ['--bx-sw-b' as string]: css(v.light), ['--bx-sw-m' as string]: css(v.metal ?? [214, 216, 228]) } as CSSProperties} /><span>{HERO_LABEL[d]}</span></label> })}
+              {(BOX_RENDERER === 'gift' ? GIFT_DESIGNS : BOX_DESIGNS).map((d) => { const v = heroVariant(d, look), g = giftLook(d, look), gift = BOX_RENDERER === 'gift'; return <label key={d} className="bx-design"><input type="radio" name="bx-design" checked={x.design === d} onChange={() => set({ design: d })} /><span className="bx-sw" aria-hidden="true" style={{ ['--bx-sw-a' as string]: css(gift ? g.tone : v.glow2), ['--bx-sw-b' as string]: css(gift ? g.ribTone : v.light), ['--bx-sw-m' as string]: css(gift ? g.ribTone : v.metal ?? [214, 216, 228]) } as CSSProperties} /><span>{boxTypeLabel(d)}</span></label> })}
             </fieldset>
           : <fieldset className="bx-designs"><legend>עיצוב הקופסה</legend>
               {BOX_DESIGNS.map((d) => <label key={d} className={`bx-design bx-tint--${d}`}><input type="radio" name="bx-design" checked={x.design === d} onChange={() => set({ design: d })} /><span>{DESIGN_LABEL[d]}</span></label>)}

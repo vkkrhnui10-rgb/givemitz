@@ -70,7 +70,7 @@ describe('box types (ws-boxtypes)', () => {
     expect(mapColor(PAL.chestViolet, null, LAC_CENTER)).toEqual(PAL.chestViolet)
   })
   it('five types add one of four signature sounds to the burst; the others keep the burst as it was', () => {
-    expect(CUES.burst(3).map((c) => c.name)).toEqual(['burst', 'sparkle', 'rise'])
+    expect(CUES.burst(3).map((c) => c.name)).toEqual(['gift-pop', 'sparkle']) // the gift box's pop (ws-giftbox)
     const sig = heroVariant('treasure').sig!
     const cues = CUES.burst(3, sig)
     expect(cues.map((c) => c.name)).toContain(sig)

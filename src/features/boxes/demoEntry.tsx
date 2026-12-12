@@ -11,7 +11,7 @@ export const DEMO_BOX_LABEL = 'פתחו תיבת הפתעה לדוגמה'
 export function DemoBoxEntry({ children }: { children: (open: () => void) => ReactNode }) {
   const [on, setOn] = useState(false)
   // warm the chest images as soon as the visitor shows interest (hover / focus), not on page load
-  const warm = () => { void import('./heroAssets').then((m) => m.preloadHero(640)) }
+  const warm = () => { void import('./giftAssets').then((m) => m.preloadGift('yellow', 640)) }
   return (
     <span className="bx-demo-entry" onPointerEnter={warm} onFocus={warm}>
       {children(() => { warm(); setOn(true) })}

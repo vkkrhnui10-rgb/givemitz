@@ -13,6 +13,8 @@ import { HERO } from './heroManifest'
 import { ACC_CENTER, LAC_CENTER, hd, variantKey, type HeroVariant, type HueMap } from './variants'
 import type { HeroLayers, HeroSize } from './hero'
 import type { RGB } from './geo'
+import type { GiftLayers, GiftSize } from './gift'
+import { giftKey, type GiftLook, type PartMap } from './variants'
 
 const ss = (e0: number, e1: number, x: number) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t) }
 /** The logo plate, in the chest image's own 0..1 coordinates, and its soft edge. */
@@ -144,4 +146,59 @@ export function prepareTint(v: HeroVariant, size: HeroSize, src: HeroLayers): Pr
   return p
 }
 /** Drop the cache (tests). */
-export function resetTint() { done.clear(); busy.clear() }
+export function resetTint() { done.clear(); busy.clear(); gdone.clear(); gbusy.clear() }
+
+// ---------- the gift box (ws-giftbox): box layers and ribbon layers recolour separately; the heart never ----------
+
+/** Recolours RGBA pixels whose hue is within `m.win`° of `m.from` (saturated pixels only; smooth edges of the window). */
+export function tintPart(px: Uint8ClampedArray, m: PartMap) {
+  const o = [0, 0, 0]
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] === 0) continue
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, s = mx > 1e-6 ? d / mx : 0
+    if (d < 1e-6) continue
+    let hue = mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d; hue = ((((hue / 6) % 1) + 1) % 1) * 360
+    const dist = Math.abs(hd(hue, m.from))
+    const w = (1 - ss(m.win * 0.75, m.win, dist)) * ss(0.12, 0.3, s)
+    if (w <= 0) continue
+    mapPx(hue, s, mx, m.to, m.from, o)
+    px[i] = Math.round((r + (o[0] - r) * w) * 255); px[i + 1] = Math.round((g + (o[1] - g) * w) * 255); px[i + 2] = Math.round((b + (o[2] - b) * w) * 255)
+  }
+}
+function tintImg(im: CanvasImageSource, m: PartMap | null): CanvasImageSource {
+  if (!m) return im
+  const [w, h] = size(im)
+  const cv = w && h ? canvas(w, h) : null
+  const g = cv?.getContext('2d') as CanvasRenderingContext2D | null | undefined
+  if (!cv || !g) return im
+  g.drawImage(im, 0, 0)
+  try { const data = g.getImageData(0, 0, w, h); tintPart(data.data, m); g.putImageData(data, 0, 0) } catch { return im }
+  return cv
+}
+const gdone = new Map<string, GiftLayers>()
+const gbusy = new Map<string, Promise<GiftLayers>>()
+export function tintedGift(gl: GiftLook, z: GiftSize, src: GiftLayers | null): GiftLayers | null {
+  if (!src) return null
+  const k = giftKey(gl)
+  if (k.endsWith(':orig')) return src
+  return gdone.get(`${k}@${z}`) ?? null
+}
+export function prepareGiftTint(gl: GiftLook, z: GiftSize, src: GiftLayers): Promise<GiftLayers> {
+  const k = giftKey(gl), id = `${k}@${z}`
+  if (k.endsWith(':orig')) return Promise.resolve(src)
+  const ready = gdone.get(id); if (ready) return Promise.resolve(ready)
+  let p = gbusy.get(id)
+  if (!p) {
+    const next = () => new Promise<void>((res) => (typeof requestAnimationFrame === 'function' && typeof document !== 'undefined' && !document.hidden ? requestAnimationFrame(() => res()) : setTimeout(res, 0)))
+    p = (async () => {
+      const out = { heart: src.heart } as GiftLayers
+      for (const n of ['body', 'lid'] as const) { await next(); out[n] = tintImg(src[n], gl.box) }
+      for (const n of ['band', 'bow'] as const) { await next(); out[n] = tintImg(src[n], gl.rib) }
+      gdone.set(id, out); gbusy.delete(id)
+      return out
+    })()
+    gbusy.set(id, p)
+  }
+  return p
+}

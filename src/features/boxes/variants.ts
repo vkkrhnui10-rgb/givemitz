@@ -10,6 +10,7 @@ import type { BoxDesign } from '../../api/boxes'
 import { mix, type RGB } from './geo'
 import { PAL } from './palette'
 import type { SigName } from './sfxPlan'
+import type { GiftName } from './giftManifest'
 
 /** [target hue in degrees, hue spread (1 = the chest's own range), saturation factor, value factor] */
 export type HueMap = readonly [h: number, spread: number, sat: number, val: number]
@@ -107,3 +108,52 @@ export function heroVariant(design: BoxDesign, look?: { primary: RGB; accent: RG
 }
 /** A stable key for the recoloured layers of a variant (same maps = same pixels). */
 export const variantKey = (v: HeroVariant) => (v.lac || v.acc || v.metal ? JSON.stringify([v.lac, v.acc, v.metal]) : 'orig')
+
+// ---------- the gift box (ws-giftbox): the owner's three gift images, and the types made from them ----------
+/** A recolour of one part of a gift (box or ribbon): pixels whose hue is within `win`° of `from` move to the map. */
+export interface PartMap { from: number; win: number; to: HueMap }
+export interface GiftLook { design: BoxDesign; base: GiftName; label: string; box: PartMap | null; rib: PartMap | null; tone: RGB; ribTone: RGB }
+// the hue centres of the owner's images (measured): yellow box ~44°, its red ribbon ~345°; copper box ~12°, its yellow ribbon ~40°;
+// silver box (no hue), its purple ribbon ~280° with gold edges (kept)
+const GIFT_BASE: Record<GiftName, { box: number; rib: number; tone: RGB; ribTone: RGB }> = {
+  yellow: { box: 44, rib: 345, tone: [238, 163, 6], ribTone: [222, 28, 72] },
+  silver: { box: 0, rib: 280, tone: [176, 178, 214], ribTone: [150, 60, 220] },
+  copper: { box: 12, rib: 40, tone: [170, 66, 44], ribTone: [246, 184, 30] },
+}
+/**
+ * The owner chose three gift types (12 Dec 2026): gold (his yellow gift), silver and copper, each exactly as his image.
+ * The server's other design values still open as one of the three (old boxes keep working); only these three are offered.
+ * Recolours (box and ribbon maps) stay possible here, for a later type.
+ */
+export const GIFT_DESIGNS: BoxDesign[] = ['gold', 'gift', 'treasure']
+const GIFT_TYPES: Record<Exclude<BoxDesign, 'brand'>, { base: GiftName; label: string; box?: HueMap; rib?: HueMap }> = {
+  gold: { base: 'yellow', label: 'זהב' },
+  gift: { base: 'silver', label: 'כסף' },
+  treasure: { base: 'copper', label: 'נחושת' },
+  parcel: { base: 'copper', label: 'נחושת' },
+  trophy: { base: 'silver', label: 'כסף' },
+  hanukkah: { base: 'silver', label: 'כסף' },
+  festive: { base: 'yellow', label: 'זהב' },
+}
+export const GIFT_LABEL: Record<BoxDesign, string> = { ...Object.fromEntries(Object.entries(GIFT_TYPES).map(([k, v]) => [k, v.label])), brand: 'זהב' } as Record<BoxDesign, string>
+
+const giftCache = new Map<string, GiftLook>()
+export function giftLook(design: BoxDesign, look?: { primary: RGB; accent: RGB }): GiftLook {
+  const key = design === 'brand' ? `brand:${(look?.primary ?? []).join(',')}:${(look?.accent ?? []).join(',')}` : design
+  const hit = giftCache.get(key)
+  if (hit) return hit
+  let t: { base: GiftName; label: string; box?: HueMap; rib?: HueMap }
+  // an old box with the campaign-colours type opens as the gold gift (the owner's three types have no campaign recolour)
+  if (design === 'brand') { void look; t = GIFT_TYPES.gold } else t = GIFT_TYPES[design] ?? GIFT_TYPES.gold
+  const b = GIFT_BASE[t.base]
+  const g: GiftLook = {
+    design, base: t.base, label: t.label,
+    box: t.box && t.base !== 'silver' ? { from: b.box, win: 40, to: t.box } : null,
+    rib: t.rib ? { from: b.rib, win: 45, to: t.rib } : null,
+    tone: t.box && t.base !== 'silver' ? mapColor(b.tone, t.box, b.box) : b.tone,
+    ribTone: t.rib ? mapColor(b.ribTone, t.rib, b.rib) : b.ribTone,
+  }
+  giftCache.set(key, g)
+  return g
+}
+export const giftKey = (g: GiftLook) => (g.box || g.rib ? `${g.base}:${JSON.stringify([g.box, g.rib])}` : `${g.base}:orig`)

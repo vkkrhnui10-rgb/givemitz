@@ -87,7 +87,7 @@ describe('opening phases', () => {
     await mount(<BoxOpener api={fakeApi(vi.fn(async () => result))} campaignId="c" profileId="p" box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
     await act(async () => { btn('לפתוח את הקופסה')!.click() })
     await act(async () => { btn('נפתחת')!.click(); btn('נפתחת')!.click() })
-    await tick(1700)
+    await tick(2500) // the gift's timing: the first reward at about 2.3 s
     expect(document.querySelectorAll('.bx-rc').length).toBe(1)
     await act(async () => { btn('דלג')!.click() })
     await tick(80)
@@ -277,13 +277,13 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     await settle(); await settle()
     expect(audioState().loaded).toBe(SFX_NAMES.length)
     sfx.knock(0); sfx.knock(2)
-    expect(f.started.map((s) => (s.buffer as { name: string }).name)).toEqual(['tap.webm', 'tap.webm'])
+    expect(f.started.map((s) => (s.buffer as { name: string }).name)).toEqual(['gift-bounce.webm', 'gift-bounce.webm'])
     expect(f.started[1].rate).toBeCloseTo(Math.pow(2, 4 / 12), 5) // D -> F#: inside the key
     sfx.burst(3)
-    expect(f.started.slice(2).map((s) => (s.buffer as { name: string }).name)).toEqual(['burst.webm', 'sparkle.webm', 'rise.webm'])
-    expect(f.started[4].when).toBeGreaterThan(f.started[2].when) // the sparkle comes after the thump
+    expect(f.started.slice(2).map((s) => (s.buffer as { name: string }).name)).toEqual(['gift-pop.webm', 'sparkle.webm'])
+    expect(f.started[3].when).toBeGreaterThan(f.started[2].when) // the sparkle comes after the pop
     sfx.reveal(0, 1, 3); sfx.reveal(1, 2.2, 3); sfx.reveal(2, 5, 3)
-    expect(f.started.slice(5).map((s) => (s.buffer as { name: string }).name)).toEqual(['reveal1.webm', 'reveal2.webm', 'reveal3.webm'])
+    expect(f.started.slice(4).map((s) => (s.buffer as { name: string }).name)).toEqual(['reveal1.webm', 'reveal2.webm', 'reveal3.webm'])
     sfx.riser(1); const ch = f.started[f.started.length - 1]; sfx.riserStop(); expect(ch.stopped).toBe(true)
     expect(f.fetched.length).toBe(SFX_NAMES.length) // nothing fetched twice
     // muted again: nothing new plays
@@ -310,11 +310,11 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     sfx.idle(); sfx.riser(1); sfx.burst(5); sfx.upgrade(); sfx.release(); sfx.tick()
     expect(f.started.length).toBe(0)
     sfx.knock(0); sfx.reveal(0, 5, 1); sfx.fanfare(5)
-    expect(f.started.map((s) => (s.buffer as { name: string }).name)).toEqual(['tap.webm', 'reveal3.webm', 'summary.webm'])
+    expect(f.started.map((s) => (s.buffer as { name: string }).name)).toEqual(['gift-bounce.webm', 'reveal3.webm', 'summary.webm'])
     expect(f.started.every((s) => s.gain <= CALM_GAIN + 1e-9)).toBe(true)
   })
 
-  it('every cue has both files, each <= 30 KB, all together <= 300 KB', async () => {
+  it('every cue has both files, each <= 30 KB, all together <= 360 KB', async () => {
     const { readFileSync, statSync } = await import('node:fs')
     const { SFX_NAMES } = await import('../src/features/boxes/sfxPlan')
     let total = 0
@@ -325,7 +325,7 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
       if (ext === 'webm') expect(head.readUInt32BE(0)).toBe(0x1a45dfa3) // EBML
       else { expect(head[0]).toBe(0xff); expect(head[1] & 0xe0).toBe(0xe0) } // MPEG audio frame sync, no ID3 tag
     }
-    expect(total).toBeLessThanOrEqual(300 * 1024) // 12 opening sounds + 4 type signatures (ws-boxtypes)
+    expect(total).toBeLessThanOrEqual(360 * 1024) // 12 opening sounds + 4 type signatures (ws-boxtypes) + 3 gift sounds (ws-giftbox)
   })
 })
 

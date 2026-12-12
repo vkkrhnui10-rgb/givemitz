@@ -9,6 +9,9 @@ import type { BoxDesign, RevealItem } from '../../api/boxes'
 import { Stage, type Look } from './stage'
 import { HeroStage } from './hero'
 import { preloadHero } from './heroAssets'
+import { GiftStage } from './gift'
+import { preloadGift } from './giftAssets'
+import { giftLook } from './variants'
 import { rendererFor, type BoxStage } from './renderer'
 
 export const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -24,9 +27,10 @@ export const BoxCanvas = forwardRef<BoxCanvasHandle, Props>(function BoxCanvas({
   useEffect(() => {
     const el = cv.current
     if (!el || typeof el.getContext !== 'function' || !el.getContext('2d')) return
-    const hero = rendererFor(design) === 'hero'
-    if (hero) void preloadHero(640)
-    const s: BoxStage = hero ? new HeroStage(el, { compact, full, design, look }) : new Stage(el, design, look, { compact, full })
+    const kind = rendererFor(design)
+    if (kind === 'hero') void preloadHero(640)
+    if (kind === 'gift') void preloadGift(giftLook(design, look).base, 640)
+    const s: BoxStage = kind === 'gift' ? new GiftStage(el, { compact, full, design, look }) : kind === 'hero' ? new HeroStage(el, { compact, full, design, look }) : new Stage(el, design, look, { compact, full })
     st.current = s
     if (opened) { s.settle(); if (items?.length) s.summary(items, true) }
     const place = () => {

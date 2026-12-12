@@ -12,6 +12,7 @@ import { UnavailableError } from '../../api/contracts'
 import { BoxCanvas } from './BoxCanvas'
 import { campaignLook } from './stage'
 import { preloadHero } from './heroAssets'
+import { BOX_RENDERER } from './renderer'
 import { boxErrorText } from './text'
 import { notifyBoxesChanged } from '../glue/boxEvents' // ws-glue
 import './boxes.css'
@@ -30,7 +31,7 @@ export function MyBoxesPanel({ c, profileId, points, onMission }: { c: Campaign;
     if (!api || !profileId) return
     try { setData(await api.mine(c.id, profileId)); setErr('') } catch (e) { if (e instanceof UnavailableError) setHidden(true); else setErr(boxErrorText(e)) }
   }, [api, c.id, profileId])
-  useEffect(() => { void preloadHero(640) }, []) // ws-herobox: the chest layers load with the panel, before any opening
+  useEffect(() => { if (BOX_RENDERER === 'hero') void preloadHero(640) }, []) // ws-herobox: the chest layers load with the panel, before any opening
   useEffect(() => { void load() }, [load, points])
   useEffect(() => { const f = () => { if (!document.hidden) void load() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [load])
 

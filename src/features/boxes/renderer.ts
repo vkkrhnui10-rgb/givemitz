@@ -1,14 +1,15 @@
 /**
- * Which box renderer draws a box (ws-herobox). The owner chose his own chest image ("hero") for every box type for now;
- * the code-drawn designs (stage.ts) stay available: set BOX_RENDERER to 'classic' to bring them back.
- * The server's `design` value is kept as is (it still names the box type); only the drawing changes.
+ * Which box renderer draws a box. 'gift' (ws-giftbox): the owner's gift-box images, layered and animated on his timing (the
+ * default). 'hero' (ws-herobox): the owner's chest image. 'classic': the code-drawn designs (stage.ts).
+ * The server's `design` value is kept as is (it names the box type); only the drawing changes.
  */
 import type { BoxDesign, RevealItem } from '../../api/boxes'
 import type { Tier } from './stage'
 
-export type BoxRenderer = 'hero' | 'classic'
-export const BOX_RENDERER: BoxRenderer = 'hero'
+export type BoxRenderer = 'gift' | 'hero' | 'classic'
+export const BOX_RENDERER = 'gift' as BoxRenderer
 export const rendererFor = (_design: BoxDesign): BoxRenderer => BOX_RENDERER
+
 
 /** What the opener, the owner preview and the shelf drive on a stage (both renderers implement it). */
 export interface BoxStage {

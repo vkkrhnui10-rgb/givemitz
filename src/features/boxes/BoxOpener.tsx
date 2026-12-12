@@ -21,6 +21,7 @@ import { boxErrorText } from './text'
 import { orderForReveal, revealLine } from './reveal'
 import { rendererFor } from './renderer'
 import { HERO_MOTION } from './hero'
+import { GIFT_MOTION } from './gift'
 import { heroVariant } from './variants'
 
 /** React 19 passes `ref` to function components as a prop; the kit's buttons spread it onto their <button>. */
@@ -36,8 +37,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
 }) {
   const calm = useMemo(reducedMotion, [])
   // ws-herobox: the owner's chest. One tap is enough: the charge builds by itself (no pressure to keep tapping)
-  const hero = rendererFor(box.design) === 'hero'
-  const MOTION = hero ? { ...BOX_MOTION, ...HERO_MOTION } : BOX_MOTION
+  // ws-giftbox: the owner's gift box, on his timing (taps at 0, 0.23, 0.46 s, unwrap at 0.70 s, the lid pops at 1.10 s)
+  const kind = rendererFor(box.design), hero = kind !== 'classic'
+  const MOTION = kind === 'gift' ? { ...BOX_MOTION, ...GIFT_MOTION } : hero ? { ...BOX_MOTION, ...HERO_MOTION } : BOX_MOTION
   const already = box.state === 'opened' && !!box.content
   const [phase, setPhase] = useState<Phase>(already ? 'summary' : 'ready')
   const [items, setItems] = useState<RevealItem[]>(already ? orderForReveal(box.content!) : [])

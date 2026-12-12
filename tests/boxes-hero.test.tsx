@@ -94,9 +94,9 @@ describe('hero stage (headless)', () => {
     const L = (n: string) => ({ layer: n, width: 10, height: 10 })
     setHeroLayers(640, { body: L('body'), lid: L('lid'), gem: L('gem'), bow: L('bow') } as any)
   })
-  it('the hero is the default renderer for every box type; the manifest keeps the logo body and the seam', () => {
-    expect(BOX_RENDERER).toBe('hero')
-    for (const d of ['gift', 'treasure', 'gold', 'parcel', 'trophy', 'hanukkah', 'festive', 'brand'] as const) expect(rendererFor(d)).toBe('hero')
+  it('the gift box is the default renderer for every box type (ws-giftbox); the chest manifest keeps the logo body and the seam', () => {
+    expect(BOX_RENDERER).toBe('gift')
+    for (const d of ['gift', 'treasure', 'gold', 'parcel', 'trophy', 'hanukkah', 'festive', 'brand'] as const) expect(rendererFor(d)).toBe('gift')
     expect(HERO.seam.length).toBeGreaterThan(10)
     expect(HERO.layers.body[1]).toBeLessThan(HERO.seam[1][1]) // the body layer reaches above the seam (the painted interior)
   })
@@ -213,17 +213,17 @@ describe('demo entry (demo build)', () => {
     expect(Object.keys(localStorage).filter((k) => k.startsWith('gm:boxes:demo')).length).toBe(0)
     expect(Object.keys(localStorage).length).toBeLessThanOrEqual(keys + 1)
   }, 15000)
-  it('ws-boxtypes: while the sample waits, arrows switch between the 8 box types (and wrap around); the switcher hides once it opens', async () => {
+  it('while the sample waits, arrows switch between the 3 gift types (and wrap around); the switcher hides once it opens', async () => {
     await mount(<DemoBoxEntry>{(open) => <button type="button" onClick={open}>{DEMO_BOX_LABEL}</button>}</DemoBoxEntry>)
     await act(async () => { btn('פתחו תיבת הפתעה לדוגמה')!.click() })
     for (let i = 0; i < 40 && !btn('סוג התיבה הבא'); i++) await tick(50)
     const name = () => document.querySelector('.bx-op__choose-name')?.textContent ?? ''
-    expect(name()).toContain('סגולה'); expect(name()).toContain('1/8')
+    expect(name()).toContain('זהב'); expect(name()).toContain('1/3')
     await act(async () => { btn('סוג התיבה הבא')!.click() }); await tick()
-    expect(name()).toContain('אוצר'); expect(name()).toContain('2/8')
+    expect(name()).toContain('כסף'); expect(name()).toContain('2/3')
     await act(async () => { btn('סוג התיבה הקודם')!.click() }); await tick()
     await act(async () => { btn('סוג התיבה הקודם')!.click() }); await tick()
-    expect(name()).toContain('8/8')
+    expect(name()).toContain('3/3')
     expect(document.querySelector('.bx-op--hero')).toBeTruthy()
     await act(async () => { btn('לפתוח את הקופסה')!.click() }); await tick(60)
     expect(document.querySelector('.bx-op__choose')).toBeNull()
