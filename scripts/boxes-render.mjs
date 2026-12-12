@@ -465,7 +465,7 @@ if (cmd === 'hero') {
 
 // ---------- the gift box (ws-giftbox): the owner's gift images, layered (src/features/boxes/gift.ts) ----------
 // node scripts/boxes-render.mjs gift --sheet --out DIR                 (every type: idle moments + the flow's moments)
-// node scripts/boxes-render.mjs gift --video --design gift --out DIR   (idle loop 5 s + the whole flow, phone 720x1280 and desktop 1280x720,
+// node scripts/boxes-render.mjs gift --video --design gift --out DIR [--only phone] [--no-idle]   (idle loop 5 s + the whole flow, phone 720x1280 and desktop 1280x720,
 //                                                                       with sound; --alpha also writes the idle loop as transparent WebM)
 // The flow video is the owner's flow (12 Dec): the box drops in, waits on its loop with the caption, the tap at TAP_AT_GIFT, more
 // knocks by themselves (+0.23 / +0.46), the light circle at +0.60, the reward screen at +1.10, the first reward at +1.45, then
@@ -564,13 +564,15 @@ if (cmd === 'gift') {
   }
   if (flag('video')) {
     const design = opt('design', 'gift'), fps = 60
-    for (const [tag, W, H, dpr, slot] of [['phone', 360, 640, 2, null], ['desktop', 640, 360, 2, { x: 170, y: 24, w: 300, h: 320 }]]) {
+    const only = opt('only', '')
+    for (const [tag, W, H, dpr, slot] of [['phone', 360, 640, 2, null], ['desktop', 640, 360, 2, { x: 170, y: 24, w: 300, h: 320 }]].filter(([tg]) => !only || tg === only)) {
       const tmp = mkdtempSync(join(tmpdir(), 'gm-gift-'))
       const enc = (file, alpha) => ffmpeg(alpha
         ? ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-b:v', '0', '-crf', '28', '-row-mt', '1', '-deadline', 'good', '-auto-alt-ref', '0', file]
         : ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * dpr}x${H * dpr}`, '-r', String(fps), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', file])
       // idle loop (5 s): frame `period` must equal frame 0
       for (const alpha of flag('alpha') ? [false, true] : [false]) {
+        if (!flag('no-idle')) {
         const raw = join(tmp, `idle${alpha ? '.webm' : '.mp4'}`), f = enc(raw, alpha)
         let first = null, last = null
         await runGift(M, null, { design, W, H, dpr, fps, bg: !alpha, slot, end: M.GIFT_PERIOD + 1 / fps, onFrame: async (img, i) => {
@@ -583,6 +585,7 @@ if (cmd === 'gift') {
         console.log(`  ${tag} idle loop check: frame 0 vs frame ${M.GIFT_PERIOD * fps}: max channel diff ${maxd}`)
         const name = `gift-${design}-idle-${tag}${alpha ? '-alpha.webm' : '.mp4'}`
         await ffmpeg(['-i', raw, '-c:v', 'copy', ...(alpha ? [] : ['-movflags', '+faststart']), join(dir, name)]).done
+        }
         // the opening (3 s), with the app's sounds on the app's cue plan
         const mix = new SfxMix(op, BUFS())
         const rawO = join(tmp, `open${alpha ? '.webm' : '.mp4'}`), fo = enc(rawO, alpha)
