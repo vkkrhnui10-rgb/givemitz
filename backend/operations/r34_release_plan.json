@@ -347,6 +347,10 @@
     {
       "path": "unified/supabase/candidates/r67_city_campaigns_candidate.sql",
       "sha256": "4fd484e695049edd222f6a6ba57360d97bdd79c194cf558c26d506d968e2e5d4"
+    },
+    {
+      "path": "unified/supabase/candidates/r68_auth_users_access_candidate.sql",
+      "sha256": "b1fc4a01ce1698709b08d1ff4e52f2758a0a1d18958fb02ef760c03841a4aa84"
     }
   ],
   "operator_review_only": [

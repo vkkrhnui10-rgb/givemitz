@@ -255,6 +255,7 @@
 | חנות פרסים (משתתף, בעלים, קטגוריות) | R65 | p2_shop.md |
 | MCP: כלי קריאה וטיוטה, תיבת "טיוטות מ-Claude" | R66 | p2_mcp.md |
 | מבצע עירוני | R67 | p2_city.md, p2_city_explain_150.txt |
+| גישה ל-auth.users ממסלולי service_role (תבניות R57, לקוחות בקונסולה R60, יצירת קמפיין R35): עוזרי SECURITY DEFINER, בלי הרשאה על auth.users | R68 | p2_r68_auth_users_access.md |
 | פונטי מותג ומעבר עיצוב על מסכי שלב 2 | — | p2_brand.md |
 
 ### 8.2 ריצות על הראש

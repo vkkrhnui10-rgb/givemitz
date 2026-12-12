@@ -13,7 +13,8 @@ $P <<'SQL'
 alter table auth.users add column banned_until timestamptz;
 create table auth.sessions(id uuid primary key, user_id uuid, oauth_client_id uuid, not_after timestamptz);
 create table auth.oauth_clients(id uuid primary key, deleted_at timestamptz, registration_type text, redirect_uris text, grant_types text, client_name text, client_type text, token_endpoint_auth_method text);
-create table auth.oauth_consents(id uuid primary key default gen_random_uuid(), user_id uuid, client_id uuid, scopes text, revoked_at timestamptz);
+-- Supabase's auth.oauth_consents.id has no default.
+create table auth.oauth_consents(id uuid primary key, user_id uuid, client_id uuid, scopes text, revoked_at timestamptz);
 create extension pgcrypto schema extensions;
 grant usage on schema extensions to anon, authenticated, service_role;
 grant execute on all functions in schema extensions to anon, authenticated, service_role;
@@ -21,7 +22,9 @@ grant execute on all functions in schema extensions to anon, authenticated, serv
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-grant all on all tables in schema auth to service_role;
+-- Like Supabase: the API roles have NO privilege on auth tables (service_role cannot SELECT auth.users); only SECURITY
+-- DEFINER functions owned by postgres read them (R68). Do not add an auth grant here: it hides 42501 failures.
+revoke all on all tables in schema auth from anon, authenticated, service_role;
 SQL
 for f in $(ls supabase/migrations/*.sql | sort); do b=$(basename $f); case $b in *s27_scheduler_extensions_preflight*|*s29_pgnet_extensions_security*) continue;; esac; out=$($P -f $f 2>&1 | grep -E "ERROR|FATAL" | head -2); [ -n "$out" ] && { echo "MIGRATION FAIL $b: $out"; exit 1; }; done
 for f in $(ls supabase/candidates/*.sql | sed 's|.*/r\([0-9]*\)_.*|\1 &|' | sort -n | cut -d' ' -f2); do out=$($P -f $f 2>&1 | grep -E "ERROR|FATAL" | head -2); [ -n "$out" ] && { echo "CANDIDATE FAIL $(basename $f): $out"; exit 1; }; done
