@@ -51,7 +51,7 @@ for (const f of ['hebrew', 'latin']) GlobalFonts.registerFromPath(join(ROOT, `no
 // the app's text face (Polin, gitignored trial files) when present; Heebo otherwise
 const POLIN = join(ROOT, 'src/assets/fonts/polin')
 let FACE = 'Heebo'
-for (const w of ['Regular', 'Medium', 'Bold']) { const f = join(POLIN, `Polin-${w}.woff2`); if (existsSync(f)) { GlobalFonts.registerFromPath(f, 'Polin'); FACE = 'Polin, Heebo' } }
+for (const w of ['Regular', 'Medium', 'Bold', 'Extrabold', 'Black']) { const f = join(POLIN, `Polin-${w}.woff2`); if (existsSync(f)) { GlobalFonts.registerFromPath(f, 'Polin'); FACE = 'Polin, Heebo' } }
 if (existsSync('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf')) GlobalFonts.registerFromPath('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf', 'Noto Color Emoji')
 
 async function bundle(entry) {
@@ -176,7 +176,7 @@ async function runClip(M, S, design, o) {
       else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; if (st.reveal) st.reveal(items[idx]); else st.pop(items[idx].kind === 'points' || items[idx].kind === 'prize'); S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length); countFrom = items[idx].kind === 'points' ? sec + 0.35 : -1 }
       else if (a === 'summary') { ph = 'summary'; st.summary?.(items); S?.sfx.fanfare(tier) }
     }
-    if (S && countFrom >= 0 && sec >= countFrom && sec < countFrom + 0.65 && i % Math.round(fps / 16) === 0) S.sfx.tick()
+    if (S && countFrom >= 0 && sec >= countFrom && sec < countFrom + 0.65 && i % Math.round(fps / 16) === 0) S.sfx.tick((sec - countFrom) / 0.65)
     if (!legacy) st.setSlot(SLOT[ph])
     st.frame(now, 60 / fps)
     if (onFrame) {
@@ -332,7 +332,7 @@ async function runHero(M, S, o) {
       else if (a.startsWith('reveal')) { idx = +a.slice(6); ph = 'reveal'; st.reveal(items[idx]); S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length); countFrom = items[idx].kind === 'points' ? sec + 0.35 : -1 }
       else if (a === 'summary') { ph = 'summary'; st.summary(items); S?.sfx.fanfare(tier) }
     }
-    if (S && countFrom >= 0 && sec >= countFrom && sec < countFrom + 0.65 && i % Math.round(fps / 16) === 0) S.sfx.tick()
+    if (S && countFrom >= 0 && sec >= countFrom && sec < countFrom + 0.65 && i % Math.round(fps / 16) === 0) S.sfx.tick((sec - countFrom) / 0.65)
     st.setSlot(HERO_SLOT[ph])
     st.frame(now, i === 0 ? 1 : 60 / fps)
     if (onFrame) {
@@ -498,6 +498,7 @@ async function giftModule() {
     const l = {}
     for (const k of ['body', 'lid', 'band', 'bow', 'heart']) l[k] = await loadImage(readFileSync(join(ROOT, `src/assets/boxes/gift/${name}/${k}-${size}.png`)))
     M.setGiftLayers(name, size, l)
+    for (const k of M.REWARD_ART ?? []) { const f = join(ROOT, `src/assets/boxes/rewards/${k}.webp`); if (existsSync(f)) M.setRewardArt(k, await loadImage(readFileSync(f))) }
   }
   for (const d of DESIGNS) { const gl = M.giftLook(d, LOOK); for (const size of [640, 1024]) await M.prepareGiftTint(gl, size, M.giftLayers(gl.base, size)) }
   return M
@@ -547,10 +548,10 @@ async function runGift(M, S, o) {
         if (M.isRare(items[idx])) S?.sfx.upgrade(); else S?.sfx.reveal(idx, M.itemWeight(items[idx]), items.length)
         countFrom = items[idx].kind === 'points' ? sec : -1 // the page card counts up at once, ticking (CountUp)
       }
-      else if (a.startsWith('rsnd')) { const k = +a.slice(4); S?.sfx.reveal(k, M.itemWeight(items[k]), items.length) }
+      else if (a.startsWith('rsnd')) { S?.sfx.rare() }
       else if (a === 'summary') { ph = 'summary'; st.summary(items); S?.sfx.fanfare(tier) }
     }
-    if (countFrom >= 0 && sec >= countFrom && sec < countFrom + M.BOX_MOTION.countUp / 1000 && i % Math.round(fps / 16) === 0) S?.sfx.tick()
+    if (countFrom >= 0 && sec >= countFrom && sec < countFrom + M.BOX_MOTION.countUp / 1000 && i % Math.round(fps / 16) === 0) S?.sfx.tick((sec - countFrom) / (M.BOX_MOTION.countUp / 1000))
     st.frame(now, i === 0 ? 0 : 60 / fps)
     if (onFrame) {
       g.setTransform(1, 0, 0, 1, 0, 0)

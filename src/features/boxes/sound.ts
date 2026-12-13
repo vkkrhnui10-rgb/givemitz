@@ -130,6 +130,7 @@ export const sfx = {
   /** start loading a type's signature sound ahead of its burst (nothing before a gesture, nothing while muted) */
   prime(sig: SigName | null) { const c = sig ? audio() : null; if (c && sig) void loadOne(c, sig) },
   reveal(i: number, weight = 1, count = 1) { play(CUES.reveal(i, weight, count)) },
-  tick() { const c = ctx; if (!c) return; const now = c.currentTime; if (now - lastTick < 0.07) return; lastTick = now; play(CUES.tick()) },
+  rare() { play(CUES.rare()) },
+  tick(k = 0) { const c = ctx; if (!c) return; const now = c.currentTime; if (now - lastTick < 0.07) return; lastTick = now; play(CUES.tick(k)) },
   fanfare(tier = 2) { play(CUES.fanfare(tier)) },
 }

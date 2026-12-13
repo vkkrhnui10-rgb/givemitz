@@ -20,6 +20,8 @@ export const MASTER_GAIN = 0.9
 // the three taps climb D -> E -> F# (whole steps inside the pentatonic scale)
 const TAP_STEPS = [0, 2, 4]
 const semis = (n: number) => Math.pow(2, n / 12)
+// the count-up's ticks: D E F# A B D' (the pentatonic scale, one octave)
+const TICK_STEPS = [0, 2, 4, 7, 9, 12]
 /** The reveal sound by the size of the reward (display weight from stage.itemWeight; never chance, never the server's odds). */
 export const revealSound = (weight: number): SfxName => (weight >= 3.2 ? 'reveal3' : weight >= 2.2 ? 'reveal2' : 'reveal1')
 
@@ -42,6 +44,14 @@ export const CUES = {
     ...(GIFT ? [] : [{ name: 'rise' as const, at: 0.42, gain: 0.85 }]),
   ],
   reveal: (i: number, weight: number, count: number): Cue[] => [{ name: revealSound(weight), at: 0, gain: i === count - 1 ? 1 : 0.88 }],
-  tick: (): Cue[] => [{ name: 'tick', at: 0, gain: 1 }],
+  /** a rare reward lands (gift v2): the biggest chime, bells over it and a sparkle tail (same key; never a chance cue) */
+  rare: (): Cue[] => [
+    { name: 'reveal3', at: 0, gain: 1 },
+    { name: 'sig-bells', at: 0.06, gain: 0.8 },
+    { name: 'gift-bounce', at: 0.02, gain: 0.5, rate: semis(5) },
+    { name: 'sparkle', at: 0.22, gain: 0.75 },
+  ],
+  /** the count-up ticks climb the pentatonic scale as the number grows (k = 0..1 of the count) */
+  tick: (k = 0): Cue[] => [{ name: 'tick', at: 0, gain: 0.85 + 0.15 * k, rate: semis(TICK_STEPS[Math.max(0, Math.min(TICK_STEPS.length - 1, Math.round(k * (TICK_STEPS.length - 1))))]) }],
   fanfare: (tier: number): Cue[] => [{ name: 'summary', at: 0, gain: 1 }, ...(tier >= 4 ? [{ name: 'sparkle' as const, at: 0.38, gain: 0.6 }] : [])],
 }

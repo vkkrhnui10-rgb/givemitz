@@ -21,8 +21,8 @@ import { css, lite, mix, type RGB } from './geo'
 import { glow, rays, twinkle, type Img } from './fx'
 import { GIFT, type GiftName } from './giftManifest'
 import { HeroStage, T, R, Sc, mul, ap, hash, shadow, type M } from './hero'
-import { TIERS, isRare, type Tier } from './stage'
-import { PAL, loadCanvasFont } from './palette'
+import { TIERS, isRare, cardText, emblem, BOX_MOTION as BM, type Slot, type Tier } from './stage'
+import { PAL, loadCanvasFont, canvasFont } from './palette'
 import { giftLook, giftVariant, type GiftLook } from './variants'
 import { prepareGiftTint, tintedGift } from './tint'
 // the render script (scripts/boxes-render.mjs) bundles this module; it needs these too
@@ -43,6 +43,37 @@ export const giftLayers = (name: GiftName, size: GiftSize) => sets[`${name}@${si
 export function giftReady(name: GiftName, size: GiftSize = 640): Promise<void> {
   if (sets[`${name}@${size}`] || !loader) return Promise.resolve()
   return loader(name, size).catch(() => undefined)
+}
+
+// ---------- reward art (v2): the owner's reward illustrations (set by rewardAssets.ts in the browser, by the render script in node) ----------
+export type RewardArt = 'coins' | 'gift' | 'discount-coupon' | 'shield' | 'keys' | 'confetti'
+export const REWARD_ART: readonly RewardArt[] = ['coins', 'gift', 'discount-coupon', 'shield', 'keys', 'confetti']
+const art: Partial<Record<RewardArt, Img>> = {}
+let artLoader: (() => Promise<void>) | null = null
+export function setRewardArt(k: RewardArt, im: Img) { art[k] = im }
+export function setRewardArtLoader(fn: typeof artLoader) { artLoader = fn }
+/** Which illustration a reward shows (none: the drawn medal). A badge stands on the blank shield with its own icon on it. */
+export function rewardArtOf(r: RevealItem): RewardArt | null {
+  switch (r.kind) {
+    case 'points': return 'coins'
+    case 'prize': return 'gift'
+    case 'code': return 'discount-coupon'
+    case 'badge': return 'shield'
+    case 'unlock_mission': return 'keys'
+    case 'greeting': return 'confetti'
+    default: return null
+  }
+}
+
+/** The reward screen's words: the title on top says what it is, the big line under the art says how much or which (v2). */
+function showText(r: RevealItem): [string, string] {
+  const [big, small] = cardText(r)
+  switch (r.kind) {
+    case 'greeting': return ['אישית בשבילך!', 'ברכה']
+    case 'unlock_mission': return ['נפתחה לך!', 'משימת בונוס']
+    case 'content': return [big, 'לקריאה']
+    default: return [big, small]
+  }
 }
 
 // ---------- timing ----------
@@ -107,7 +138,8 @@ const lerpPose = (a: GiftPose, b: GiftPose, k: number): GiftPose => Object.fromE
 export const GIFT_DROP = 520
 /** the light circle covers the screen this long after the windup (seconds); the reward screen fades in over IRIS_OUT after the burst */
 export const IRIS_IN = 0.42
-export const IRIS_OUT = 0.38
+/** v2: shorter, so the reward pops out of the light instead of fading in (the reference: the light holds for a beat, not a pause) */
+export const IRIS_OUT = 0.24
 /** a rare reward's entrance: the light gathers this long (ms) before its card lands */
 export const RARE_MS = 750
 /** the box comes closer while it is tapped */
@@ -139,6 +171,10 @@ export class GiftStage extends HeroStage {
   private ground = 0
   private irisC: [number, number] = [0, 0]
   private lastFx = 0
+  /** v2: each tap sends a ring of light that gathers into the heart (stage seconds when it started, and the tap's level) */
+  private gathers: { at: number; L: number }[] = []
+  /** v2: stage seconds when the light circle started (its inside turns and streams from this moment) */
+  private irisAt = 0
   constructor(canvas: HTMLCanvasElement, opts: { compact?: boolean; full?: boolean; design?: BoxDesign; look?: { primary: RGB; accent: RGB } } = {}) {
     super(canvas, { ...opts, noLayers: true, variant: giftVariant(opts.design ?? 'gift', opts.look) })
     this.motePeriod = GIFT_PERIOD
@@ -146,7 +182,7 @@ export class GiftStage extends HeroStage {
     this.G = GIFT[this.gl.base]
     const b = this.G.layers.body
     this.cx = b[0] + b[2] / 2
-    this.ready = Promise.all([loadCanvasFont(), giftReady(this.gl.base, 640)]).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
+    this.ready = Promise.all([loadCanvasFont(), giftReady(this.gl.base, 640), artLoader ? artLoader().catch(() => undefined) : Promise.resolve()]).then(() => { const src = giftLayers(this.gl.base, 640); if (src) return prepareGiftTint(this.gl, 640, src).then(() => undefined) })
   }
   /** the gift's lights (variants.ts, per type): the heart's turquoise and the type's metal (gold, silver, copper) */
   private get turq(): RGB { return this.T1 }
@@ -164,6 +200,8 @@ export class GiftStage extends HeroStage {
     const [x, y] = this.heartPt()
     this.emit(x, y, 2 + L * 2, 'glint', { speed: 2.4 + L, spread: 2.6, color: css(lite(this.turq, 0.35)) })
     this.flashTo(0.04 + 0.02 * L)
+    // v2: the heart charges: a ring of light closes in on it, a little stronger on every tap (the same on every box: no chance cue)
+    this.gathers.push({ at: this.clock, L })
   }
   override upgrade(tier: Tier) {
     this.tier = tier; this.tierRgb = TIERS[tier].rgb
@@ -176,6 +214,7 @@ export class GiftStage extends HeroStage {
     if (this.mode === 'idle') this.begin('charge')
     this.irisC = this.heartPt()
     this.begin('iris'); this.st.mode = 'windup'; this.rumble = false
+    this.irisAt = this.clock
   }
   /** The screen is replaced: the reward screen, with confetti and a chime (the opener plays it); the box is gone. */
   override burst(tier: Tier = this.tier) {
@@ -206,7 +245,7 @@ export class GiftStage extends HeroStage {
   }
   override reset() {
     super.reset()
-    this.mode = 'idle'; this.iris = 0; this.shown = 0; this.zoom = 1; this.landAt = -10; this.rareOff()
+    this.mode = 'idle'; this.iris = 0; this.shown = 0; this.zoom = 1; this.landAt = -10; this.rareOff(); this.gathers = []; this.irisAt = 0
     this.gpose = giftIdle(this.clock)
   }
 
@@ -325,7 +364,7 @@ export class GiftStage extends HeroStage {
       }
       me.drawMotes(t, S, true)
       if (this.rareAt) this.drawRare(time, cb, ch)
-      me.drawCards(time, S, sl); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
+      this.drawShowcase(time, cb); me.drawSummary(time, S, sl); me.drawParticles(dt); me.drawMotes(t, S, false)
       this.drawRings(dt, cb.x, cb.y, Lc)
       // the light that covered the screen fades away into the reward screen
       if (this.shown < 1) this.drawIris(1, 1 - ss(this.shown))
@@ -420,6 +459,18 @@ export class GiftStage extends HeroStage {
       if (g) ctx.drawImage(g, A.x - S * 0.4, this.ground - S * 0.7, S * 0.8, S * 0.8)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
     }
+    // v2: as the light pours out, the box itself turns to light (warm gold, never white) before the circle swallows it
+    if (lay && this.mode === 'iris' && !calmNow()) {
+      const lk = ss(e / 0.3)
+      if (lk > 0.01) {
+        const Lg = this.G.layers, set = (m: M) => ctx.setTransform(dpr * m[0], dpr * m[1], dpr * m[2], dpr * m[3], dpr * m[4], dpr * m[5])
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * lk
+        set(M0); ctx.drawImage(lay.body, Lg.body[0] * S, Lg.body[1] * S, Lg.body[2] * S, Lg.body[3] * S)
+        const LM = mul(M0, T(0, -p.peek * 0.012 * S)); set(LM); ctx.drawImage(lay.lid, Lg.lid[0] * S, Lg.lid[1] * S, Lg.lid[2] * S, Lg.lid[3] * S)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1
+      }
+    }
+    if (this.mode === 'charge' || this.mode === 'iris') this.drawGathers(t, S)
 
     // --- the light circle: it opens from the heart and covers the screen (gold inside, a turquoise edge; never white) ---
     if (this.mode === 'iris') {
@@ -481,6 +532,230 @@ export class GiftStage extends HeroStage {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
   }
 
+  /** v2: each reward gets the whole stage, like a game's reward screen (no white card): its own colour washes the room, a big
+   *  title on top, the reward's emblem large in the middle, popping in with a squash and stretch, and its amount or name big
+   *  under it (points count up). The next reward swipes it away. Reduced motion: no stretch and no swipe, a calm fade. */
+  private drawShowcase(now: number, cb: { x: number; y: number; w: number }) {
+    const { ctx, w, h } = this, me = this as unknown as { cards: { r: RevealItem; at: number; out: number; full: boolean; s: number; y: number; rare?: boolean; calm?: boolean }[] }
+    const FONT = canvasFont(), W = cb.w
+    for (let i = me.cards.length - 1; i >= 0; i--) {
+      const c = me.cards[i], e = (now - c.at) / 1000
+      if (e < 0) { if (c.out) me.cards.splice(i, 1); continue }
+      const calm = !!c.calm || calmNow()
+      // a new reward slides in from the side the last one left to; the last one swipes away fast (they never sit on each other)
+      const after = me.cards.some((o2) => o2 !== c && o2.out && o2.at < c.at)
+      let a = calm ? cl(e / 0.5) : cl((e - (after ? 0.08 : 0)) * 6), dx = calm || !after ? 0 : (1 - ss(e / 0.3)) * w * 0.55
+      if (c.out) { const o = (now - c.out) / 240; if (o >= 1) { me.cards.splice(i, 1); continue } a *= calm ? 1 - o : (1 - o) ** 2; if (!calm) dx = -Math.pow(o, 1.5) * w * 0.9 }
+      const col = this.kindColor(c.r), x = cb.x + dx, y = cb.y
+      // the room takes the reward's colour (a wash behind everything of this reward)
+      ctx.globalCompositeOperation = 'lighter'
+      const g = glow(col), Rr = Math.max(w, h) * 0.75
+      ctx.globalAlpha = 0.32 * a; if (g) ctx.drawImage(g, x - Rr, y - Rr, Rr * 2, Rr * 2)
+      const sp = rays(col, 14, 7), Rw = Math.max(w, h) * 0.8
+      if (sp) { ctx.save(); ctx.translate(x, y - W * 0.05); ctx.rotate(calm ? 0 : now / 1000 * 0.18); ctx.globalAlpha = 0.14 * a; ctx.drawImage(sp, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore() }
+      if (c.rare) {
+        // a rare reward owns the room: a second wheel of violet light turning the other way, and a warm gold halo
+        const sv = rays(PAL.chestViolet, 9, 11)
+        if (sv) { ctx.save(); ctx.translate(x, y - W * 0.1); ctx.rotate(calm ? 0 : -now / 1000 * 0.26); ctx.globalAlpha = 0.16 * a; ctx.drawImage(sv, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore() }
+        const gh = glow(lite(PAL.sun, 0.2)), Rh = W * (1.1 + (calm ? 0 : 0.06 * Math.sin(now / 260)))
+        ctx.globalAlpha = 0.45 * a; if (gh) ctx.drawImage(gh, x - Rh, y - W * 0.1 - Rh, Rh * 2, Rh * 2)
+      }
+      ctx.globalCompositeOperation = 'source-over'
+      // the pop: thin and tall, then wide and short, then settled (a squash and stretch), with a small overshoot in size
+      let sx = 1, sy = 1, sc = 1
+      if (!calm && !c.full) {
+        const k = e / 0.42
+        if (k < 1) {
+          const sq = Math.sin(Math.PI * Math.min(1, k * 1.25)) * (1 - k) ** 0.6
+          sx = 1 - 0.38 * sq * (k < 0.35 ? 1 : -0.6); sy = 1 + 0.32 * sq * (k < 0.35 ? 1 : -0.7)
+          sc = 1.0 + 0.18 * Math.sin(Math.PI * Math.min(1, k)) * (1 - k) - 0.6 * (1 - ss(k * 2.2))
+        }
+      }
+      // keep the card's own spring state in step (the opener and the tests read it: 1 = in place)
+      c.s = Math.max(0.05, sc); c.y = 1
+      const [big0, small] = showText(c.r)
+      let big = big0
+      if (c.r.kind === 'points') { const q = c.full ? 1 : cl((e - 0.3) / (BM.countUp / 1000)); big = `+${Math.round(c.r.amount * (1 - Math.pow(1 - q, 3)))}` }
+      ctx.save(); ctx.globalAlpha = a
+      // the title on top (what it is)
+      this.gameText(small, x, y - W * (c.rare ? 0.82 : 0.7), W * 0.16, W * 0.9, lite(col, 0.75), FONT, 'rtl')
+      // the emblem, large, in a soft light of its colour
+      const wide = w > h * 1.2, ER = W * (c.rare ? 0.38 : wide ? 0.37 : 0.33), ey = y - W * 0.1 + (c.rare && !calm ? Math.sin(now / 520) * W * 0.012 : 0)
+      ctx.globalCompositeOperation = 'lighter'; const eg = glow(lite(col, 0.2)), Re = ER * 2.1
+      ctx.globalAlpha = a * 0.55; if (eg) ctx.drawImage(eg, x - Re, ey - Re, Re * 2, Re * 2)
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
+      ctx.save(); ctx.translate(x, ey + ER); ctx.scale(sx * Math.max(0.05, sc), sy * Math.max(0.05, sc)); ctx.translate(0, -ER)
+      this.gameEmblem(c.r, ER, col)
+      // a rare reward: a sweep of light crosses it every 1.8 s
+      if (c.rare && !calm) {
+        const ph = ((now / 1000 - c.at / 1000) % 1.8) / 0.6
+        if (ph < 1) {
+          ctx.save(); ctx.beginPath(); ctx.arc(0, 0, ER * 1.12, 0, TAU); ctx.clip(); ctx.globalCompositeOperation = 'lighter'
+          const sx0 = -ER * 1.6 + ph * ER * 3.2, sg = ctx.createLinearGradient(sx0 - ER * 0.35, -ER, sx0 + ER * 0.35, ER)
+          sg.addColorStop(0, 'rgba(255,240,200,0)'); sg.addColorStop(0.5, 'rgba(255,240,200,0.45)'); sg.addColorStop(1, 'rgba(255,240,200,0)')
+          ctx.fillStyle = sg; ctx.fillRect(-ER * 1.3, -ER * 1.3, ER * 2.6, ER * 2.6); ctx.restore()
+        }
+      }
+      ctx.restore()
+      // a rare reward: gold stars keep rising around it
+      if (c.rare && !calm && e > 0.2 && Math.random() < 0.3 && this.quality !== 'low') this.emit(x + (Math.random() - 0.5) * ER * 2.4, ey + ER * 0.6, 1, 'star', { speed: 2.2, up: 2, color: css(lite(PAL.sun, 0.3)) })
+      // twinkles around it while it is new
+      if (!calm && e < 1.6) {
+        const tw = twinkle(lite(col, 0.6))
+        if (tw) for (let j = 0; j < 7; j++) {
+          const ph = ((e * 0.9 + hash(j + 7)) % 1), an = hash(j + 31) * TAU, rr = ER * (1.25 + 0.35 * hash(j + 3)), s2 = ER * 0.12 * Math.sin(Math.PI * ph)
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.9; ctx.drawImage(tw, x + Math.cos(an) * rr - s2, ey + Math.sin(an) * rr - s2, s2 * 2, s2 * 2)
+        }
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
+      }
+      // the amount or the name, big, under it
+      const isPts = c.r.kind === 'points'
+      this.gameText(big, x, y + W * 0.46, W * (isPts ? 0.26 : big.length > 12 ? 0.13 : 0.17), W * 1.05, isPts ? col : lite(col, 0.6), FONT, isPts ? 'ltr' : 'rtl')
+      if (c.rare) {
+        // the "פרס נדיר" banner: a gold pill with an ink outline and the words in ink
+        const by = y - W * 0.6, bh = W * 0.13
+        ctx.font = `900 ${bh * 0.58}px ${FONT}`; const bw = (ctx.measureText?.('פרס נדיר')?.width ?? W * 0.4) + bh * 1.1
+        ctx.fillStyle = css(PAL.inkDeep); ctx.beginPath(); ctx.roundRect?.(x - bw / 2, by - bh / 2 + bh * 0.1, bw, bh, bh / 2); ctx.fill()
+        const pg = ctx.createLinearGradient(0, by - bh / 2, 0, by + bh / 2); pg.addColorStop(0, css(lite(PAL.sun, 0.55))); pg.addColorStop(1, css(mix(PAL.sun, PAL.irisAmber, 0.4)))
+        ctx.fillStyle = pg; ctx.strokeStyle = css(PAL.inkDeep); ctx.lineWidth = Math.max(2, bh * 0.1)
+        ctx.beginPath(); ctx.roundRect?.(x - bw / 2, by - bh / 2, bw, bh, bh / 2); ctx.fill(); ctx.stroke()
+        ctx.fillStyle = css(PAL.inkDeep); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillText('פרס נדיר', x, by + bh * 0.03); ctx.direction = 'inherit'
+      }
+      ctx.restore()
+      if (isPts && !c.full && !calm && e > 0.3 && e < 0.3 + BM.countUp / 1000 && Math.random() < 0.35) this.emit(x + (Math.random() - 0.5) * W * 0.5, y + W * 0.3, 1, 'glint', { speed: 1.5, color: css(lite(col, 0.6)) })
+    }
+  }
+  /** A chunky game medal at (0, 0): a soft shadow under it, a thick ink outline, a bevelled metal rim in the reward's colour
+   *  (light from the top), the reward's own disc and icon inside (stage.ts emblem), and a glossy highlight. */
+  private gameEmblem(r: RevealItem, R: number, col: RGB) {
+    const ctx = this.ctx, ink = PAL.inkDeep
+    const k = rewardArtOf(r), im = k ? art[k] : undefined
+    if (im) {
+      // the illustration: its own outline and light; a soft shadow under it, and a badge's icon on the shield
+      ctx.save(); ctx.fillStyle = css(ink, 0.35); ctx.beginPath(); ctx.ellipse(0, R * 1.12, R * 0.9, R * 0.15, 0, 0, TAU); ctx.fill(); ctx.restore()
+      const sz = R * 2.5
+      ctx.drawImage(im, -sz / 2, -sz / 2, sz, sz)
+      if (r.kind === 'badge') {
+        ctx.font = `${R * 0.8}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.save(); ctx.shadowColor = 'rgba(8,9,14,0.45)'; ctx.shadowBlur = R * 0.12; ctx.shadowOffsetY = R * 0.05
+        ctx.fillText((r as { icon?: string }).icon || '🏅', 0, R * 0.02); ctx.restore()
+      }
+      return
+    }
+    // the shadow on the floor of light
+    ctx.save(); ctx.fillStyle = css(ink, 0.35); ctx.beginPath(); ctx.ellipse(0, R * 1.08, R * 0.8, R * 0.14, 0, 0, TAU); ctx.fill(); ctx.restore()
+    // a hard ink drop under the medal (the game look: no blur)
+    ctx.fillStyle = css(ink); ctx.beginPath(); ctx.arc(0, R * 0.08, R * 1.06, 0, TAU); ctx.fill()
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.06, 0, TAU); ctx.fill()
+    // the bevelled rim: bright at the top, deep at the bottom
+    const rim = ctx.createLinearGradient(0, -R, 0, R)
+    rim.addColorStop(0, css(lite(col, 0.7))); rim.addColorStop(0.45, css(lite(col, 0.15))); rim.addColorStop(1, css(mix(col, ink, 0.55)))
+    ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill()
+    // the inner face and icon
+    emblem(ctx, r, 0, R * 0.02, R * 0.8, col, ink)
+    // gloss: a soft white sweep on the upper left
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R * 0.98, 0, TAU); ctx.clip()
+    const gl = ctx.createLinearGradient(-R, -R, R * 0.2, R * 0.2)
+    gl.addColorStop(0, 'rgba(255,255,255,0.55)'); gl.addColorStop(0.45, 'rgba(255,255,255,0.12)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)')
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(-R * 0.25, -R * 0.35, R * 0.85, R * 0.55, -0.5, 0, TAU); ctx.fill()
+    ctx.restore()
+  }
+  /** Bold game type in Polin Black: a hard ink shadow, a thick ink outline, a fill with a light top (or the colour); shrinks to fit maxW. */
+  private gameText(s: string, x: number, y: number, size: number, maxW: number, fill: RGB, FONT: string, dir: CanvasDirection) {
+    const ctx = this.ctx
+    let fs = size
+    ctx.font = `900 ${fs}px ${FONT}`
+    while ((ctx.measureText?.(s)?.width ?? 0) > maxW && fs > size * 0.45) { fs *= 0.92; ctx.font = `900 ${fs}px ${FONT}` }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = dir; ctx.lineJoin = 'round'; ctx.miterLimit = 2
+    const ink = css(PAL.inkDeep)
+    // hard drop shadow, then the outline, then the fill (white at the top melting into the colour)
+    ctx.lineWidth = fs * 0.22; ctx.strokeStyle = ink; ctx.strokeText(s, x, y + fs * 0.09); ctx.fillStyle = ink; ctx.fillText(s, x, y + fs * 0.09)
+    ctx.strokeText(s, x, y)
+    const g = ctx.createLinearGradient(0, y - fs * 0.45, 0, y + fs * 0.45)
+    g.addColorStop(0, css(lite(fill, 0.85))); g.addColorStop(0.5, css(lite(fill, 0.3))); g.addColorStop(1, css(fill))
+    ctx.fillStyle = g; ctx.fillText(s, x, y)
+    ctx.direction = 'inherit'
+  }
+  /** v2 summary: the same game medals (illustrations) as the reward screen, in an arc over the open box, popping in one by one. */
+  protected override drawSummary(now: number, S: number, sl: Slot) {
+    const n = this.sum.length
+    if (!n) return
+    const ctx = this.ctx, Lc = mix(this.light(), this.T2, 0.35), R0 = S * (n > 4 ? 0.075 : 0.095), [mx, my] = this.mouth
+    const spread = Math.min(1.25, 0.42 * (n - 1)), calm = calmNow()
+    for (let i = 0; i < n; i++) {
+      const it = this.sum[i], e = (now - it.at) / 1000
+      if (e < 0) continue
+      const k = Math.min(1, e / 0.42), pop = calm || k >= 1 ? 1 : 1 + Math.sin(k * Math.PI) * 0.3 - (1 - k) * (1 - k)
+      const th = n === 1 ? 0 : -spread / 2 + (spread * i) / (n - 1)
+      const x = mx + Math.sin(th) * S * 0.48, y = Math.max(sl.y + R0 * 1.25, my - S * 0.42) + (1 - Math.cos(th)) * S * 0.33 + (calm ? 0 : Math.sin(now / 520 + i) * S * 0.009)
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, e * 4) * 0.5
+      const g = glow(Lc); if (g) ctx.drawImage(g, x - R0 * 2.2, y - R0 * 2.2, R0 * 4.4, R0 * 4.4)
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, e * 4)
+      ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop))
+      this.gameEmblem(it.r, R0, this.kindColor(it.r))
+      if (this.markRare && isRare(it.r)) { ctx.lineWidth = Math.max(2, R0 * 0.14); ctx.strokeStyle = css(PAL.sun); ctx.beginPath(); ctx.arc(0, 0, R0 * 1.08, 0, TAU); ctx.stroke() }
+      ctx.restore()
+      if (!calm && e < 0.05) this.emit(x, y, 6, 'glint', { speed: 2.4, color: '#ffffff' })
+    }
+    ctx.globalAlpha = 1
+  }
+  /** Each kind of reward has its own colour (the brand's): points turquoise, a prize or a badge gold, a code violet, a greeting coral, the rest the type's light. */
+  private kindColor(r: RevealItem): RGB {
+    switch (r.kind) {
+      case 'points': return this.turq
+      case 'prize': case 'badge': return PAL.sun
+      case 'code': return PAL.chestViolet
+      case 'greeting': return PAL.coral
+      default: return mix(this.turq, this.gold, 0.5)
+    }
+  }
+
+  /** v2: the heart charges. Each tap's ring of light closes in on the heart (0.45 s) and the heart answers with a soft pop;
+   *  the rings get a little wider and brighter with each tap. Reduced motion: none (the heart's glow alone shows the charge). */
+  private drawGathers(t: number, S: number) {
+    if (!this.gathers.length || calmNow()) return
+    const { ctx, dpr } = this
+    const [hx, hy] = this.heartPt()
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.globalCompositeOperation = 'lighter'
+    for (let i = this.gathers.length - 1; i >= 0; i--) {
+      const gth = this.gathers[i], e = t - gth.at, D = 0.45
+      if (e > D + 0.35) { this.gathers.splice(i, 1); continue }
+      if (e < 0) continue
+      const k = ss(e / D), L = gth.L
+      if (e < D) {
+        // the ring closes in (ease-in: slow at first, fast at the end)
+        const r = S * (0.4 + 0.07 * L) * (1 - Math.pow(e / D, 1.7)) + S * 0.05, fadeIn = ss(e / 0.08)
+        // a soft wide glow under a thin bright line: light, not a drawn outline
+        ctx.strokeStyle = css(this.turq); ctx.globalAlpha = (0.07 + 0.03 * L) * fadeIn
+        ctx.lineWidth = S * (0.05 + 0.015 * L) * (0.5 + 0.5 * k); ctx.beginPath(); ctx.arc(hx, hy, r, 0, TAU); ctx.stroke()
+        ctx.strokeStyle = css(lite(this.turq, 0.5)); ctx.globalAlpha = (0.18 + 0.08 * L) * fadeIn * (0.4 + 0.6 * k)
+        ctx.lineWidth = Math.max(1, S * (0.004 + 0.002 * L)); ctx.beginPath(); ctx.arc(hx, hy, r, 0, TAU); ctx.stroke()
+        // sparks riding it inwards
+        const tw = twinkle(lite(this.turq, 0.6))
+        if (tw) for (let j = 0; j < 6 + 2 * L; j++) {
+          const a = (j / (6 + 2 * L)) * TAU + hash(j + L * 13) * 0.6 + e * 2.2, s2 = S * (0.012 + 0.006 * k)
+          ctx.globalAlpha = 0.85 * ss(e / 0.1); ctx.drawImage(tw, hx + Math.cos(a) * r - s2, hy + Math.sin(a) * r - s2, s2 * 2, s2 * 2)
+        }
+      } else {
+        // the heart's pop when the ring arrives
+        const q = (e - D) / 0.35, g = glow(lite(this.turq, 0.2)), Rr = S * (0.08 + 0.1 * q) * (1 + 0.25 * L)
+        ctx.globalAlpha = (0.55 + 0.12 * L) * (1 - q) ** 2; if (g) ctx.drawImage(g, hx - Rr, hy - Rr, Rr * 2, Rr * 2)
+      }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'
+  }
+
+  /** A heart path centred on (x, y), w wide (the brand's heart, drawn for the light circle's centre). */
+  private heartPath(x: number, y: number, w: number) {
+    const c = this.ctx, s = w / 2
+    c.beginPath()
+    c.moveTo(x, y + s * 0.95)
+    c.bezierCurveTo(x - s * 1.25, y + s * 0.05, x - s * 0.95, y - s * 0.95, x, y - s * 0.38)
+    c.bezierCurveTo(x + s * 0.95, y - s * 0.95, x + s * 1.25, y + s * 0.05, x, y + s * 0.95)
+    c.closePath()
+  }
+
   /** The circle of light from the heart: k 0..1 of its growth (1 covers the screen), a its opacity. */
   private drawIris(k: number, a: number) {
     if (a <= 0.003 || k <= 0) return
@@ -497,6 +772,42 @@ export class GiftStage extends HeroStage {
     g.addColorStop(0, css(cream)); g.addColorStop(0.55, css(mix(gold, cream, 0.3))); g.addColorStop(0.84, css(deep)); g.addColorStop(0.95, css(mix(deep, tq, 0.7))); g.addColorStop(1, css(tq))
     ctx.globalAlpha = a; ctx.fillStyle = g
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill()
+    // v2: the inside is alive (no flat moment): slow turning beams of deeper amber and soft light, streaks of light that
+    // stream out of the heart (we fly into it), and the heart itself that grows and lets go. Gold only, never white; no flash.
+    if (!calmNow()) {
+      const tt = this.clock - this.irisAt, low = this.quality === 'low'
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip()
+      const Rw = far * 1.15
+      const beams: [number, number, number, RGB, GlobalCompositeOperation][] = low
+        ? [[12, 1, 0.22, mix(deep, PAL.irisAmber, 0.4), 'source-over']]
+        : [[12, 1, 0.22, mix(deep, PAL.irisAmber, 0.4), 'source-over'], [18, -1, 0.1, lite(cream, 0.08), 'lighter']]
+      for (const [n, dir, al, col, op] of beams) {
+        const sp = rays(col, n, n)
+        if (!sp) continue
+        ctx.globalCompositeOperation = op; ctx.globalAlpha = a * al * ss(tt / 0.25)
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(dir * (0.35 * tt + 0.12 * this.clock)); ctx.drawImage(sp, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore()
+      }
+      // streaks: each one is born near the heart and rushes out, longer as it speeds up (a fixed set, so the render is repeatable)
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'
+      const N = low ? 14 : 30, life = 0.55
+      for (let i = 0; i < N; i++) {
+        const ph = ((tt + hash(i) * life) % life) / life
+        const th = hash(i + 101) * TAU, v = Math.pow(ph, 2.2)
+        const r0 = far * (0.04 + 0.9 * v), r1 = r0 + far * (0.04 + 0.22 * v)
+        const col = i % 3 === 0 ? lite(this.turq, 0.45) : lite(cream, 0.15)
+        ctx.strokeStyle = css(col); ctx.globalAlpha = a * 0.55 * Math.sin(Math.PI * ph) * ss(tt / 0.15)
+        ctx.lineWidth = Math.max(1, Math.min(w, h) * (0.003 + 0.006 * v))
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(th) * r0, cy + Math.sin(th) * r0); ctx.lineTo(cx + Math.cos(th) * r1, cy + Math.sin(th) * r1); ctx.stroke()
+      }
+      // the heart at the centre grows and lets go as we pass through it
+      const hk = cl(tt / 0.7), hw = Math.min(w, h) * (0.1 + 1.6 * Math.pow(hk, 2.4))
+      ctx.globalCompositeOperation = 'lighter'
+      const hg = glow(lite(this.turq, 0.25))
+      ctx.globalAlpha = a * 0.35 * (1 - hk); if (hg) ctx.drawImage(hg, cx - hw, cy - hw, hw * 2, hw * 2)
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a * 0.5 * (1 - hk) ** 1.4; ctx.fillStyle = css(lite(this.turq, 0.4)); this.heartPath(cx, cy, hw); ctx.fill()
+      ctx.restore()
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
+    }
     // the bright turquoise rim and its glow, while it is still on the screen
     if (k < 1 && r < far * 1.1) {
       ctx.globalCompositeOperation = 'lighter'
