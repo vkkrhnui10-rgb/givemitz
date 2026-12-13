@@ -43,9 +43,9 @@
 .ftr__tag { font-weight: var(--fw-head); color: var(--text); }
 .ftr__brand p { color: var(--text-2); max-width: 26em; }
 .ftr__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.ftr__cols div { display: grid; gap: 14px; align-content: start; }
-.ftr__h { font-weight: var(--fw-head); margin-bottom: 4px; }
-.ftr__cols a { color: var(--text-2); font-size: 15.5px; width: fit-content; }
+.ftr__cols div { display: grid; gap: 0; align-content: start; }
+.ftr__h { font-weight: var(--fw-head); margin-bottom: 6px; }
+.ftr__cols a { color: var(--text-2); font-size: 15.5px; width: fit-content; padding-block: 10px; } /* 44px tap row */
 .ftr__cols a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .ftr__bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .ftr__legal { display: flex; flex-wrap: wrap; gap: 22px; }

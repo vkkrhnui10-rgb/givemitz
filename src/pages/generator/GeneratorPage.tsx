@@ -113,7 +113,7 @@ export function GeneratorPage() {
           <div className="ui-page-head__t">
           <span className="ui-page-head__eyebrow"><Sparkles size={14} aria-hidden="true" /> מחולל קמפיינים</span>
           <h1>קמפיין באוויר תוך 2 דקות</h1>
-          <p className="ui-page-head__sub">כתבו מה אתם רוצים, ונציע קמפיין כמעט מוכן: משימות, ניקוד, קבוצות, דרגות, תקנון, הודעות ופליירים. הכול נערך לפני השמירה, ושום דבר לא נשלח או מופעל בלי שתלחצו.</p>
+          <p className="ui-page-head__sub">כתבו משפט אחד ונבנה לכם קמפיין מוכן: משימות, קבוצות, דרגות והודעות. הכול נערך לפני השמירה, ושום דבר לא יוצא בלי שתלחצו.</p>
           <div className="gn__badges"><Badge tone="sky">נבנה מתבניות · בלי עלות</Badge>{api.mode === 'demo' && <Badge tone="demo">מצב הדגמה</Badge>}</div>
           </div>
         </header>

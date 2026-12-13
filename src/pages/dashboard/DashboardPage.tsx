@@ -168,8 +168,8 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
           <div className="dsh__main">
             <Suspense fallback={<Skel h={320} />}>{/* ws-infra: lazy tabs */}
-            {tab === 'overview' && <ClaudeDrafts campaign={c} />}{/* ws-mcp: drafts Claude prepared, waiting for the manager */}
             {tab === 'overview' && <Overview participants={participants} onActivate={() => setConfirmGo(true)} />}
+            {tab === 'overview' && <ClaudeDrafts campaign={c} />}{/* ws-mcp: drafts Claude prepared, below the overview so the numbers lead */}
             {tab === 'tasks' && <TasksTab />}
             {tab === 'people' && <PeopleTab />}
             {tab === 'insights' && <InsightsTab key={sub ?? ''} initial={sub} />}
