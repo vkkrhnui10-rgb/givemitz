@@ -2,7 +2,7 @@
  * #/purchases: the organiser's purchases and service requests (ws-commerce, R60).
  * Every state comes from the server's order ledger; this page never says "paid" on its own.
  * Journeys: continue an unpaid order, abandon it (15+ minutes) to change plan, activate a paid-but-not-activated purchase
- * (30-day window, then the late window), see the activation deadline, ask for a refund or help (policy text is a draft
+ * (a paid purchase never expires: activate whenever you like), ask for a refund or help (policy text is a draft
  * marked for the owner's approval), and see the answer here.
  */
 import { useEffect, useState } from 'react'
@@ -103,20 +103,18 @@ function Purchases() {
   )
 }
 
-function stateOf(p: Purchase, now = Date.now()) {
+function stateOf(p: Purchase) {
   if (p.state === 'PENDING') return { tone: 'sun' as const, label: 'ממתין לתשלום', icon: Clock }
   if (p.state === 'CANCELLED') return { tone: 'neutral' as const, label: 'בוטלה', icon: CircleAlert }
   if (p.state === 'REFUNDED') return { tone: 'ink' as const, label: 'הוחזר', icon: CircleAlert }
   if (p.redeemed) return { tone: 'spark' as const, label: 'שולם והופעל', icon: BadgeCheck }
-  if (p.lateUntil && Date.parse(p.lateUntil) <= now) return { tone: 'coral' as const, label: 'תקופת ההפעלה עברה', icon: CircleAlert }
   return { tone: 'sky' as const, label: 'שולם, מחכה להפעלה', icon: BadgeCheck }
 }
 
 function PurchaseCard({ p, onAsk, onCancel }: { p: Purchase; onAsk: (k: ServiceKind) => void; onCancel: () => void }) {
-  const now = Date.now()
-  const s = stateOf(p, now)
-  const late = !p.redeemed && p.state === 'VERIFIED' && p.activateBy && Date.parse(p.activateBy) <= now && p.lateUntil && Date.parse(p.lateUntil) > now
-  const waiting = !p.redeemed && p.state === 'VERIFIED' && p.activateBy && Date.parse(p.activateBy) > now
+  const s = stateOf(p)
+  // a paid purchase never expires (owner's rule, 13.12.2026): it can be activated whenever the buyer likes
+  const waiting = !p.redeemed && p.state === 'VERIFIED'
   return (
     <li className="ui-card pur__card">
       <div className="pur__top">
@@ -131,15 +129,14 @@ function PurchaseCard({ p, onAsk, onCancel }: { p: Purchase; onAsk: (k: ServiceK
       </div>
       <div className="pur__state"><Badge tone={s.tone}>{s.label}</Badge>{p.request && <Badge tone="neutral">{KIND_HE[p.request.kind]}: {STATUS_HE[p.request.status]}</Badge>}</div>
       {p.state === 'PENDING' && <p className="pur__note">אם השלמתם את התשלום, האישור מגיע בדרך כלל תוך דקה. {p.cancellable ? 'אפשר גם לבטל את ההזמנה ולבחור מסלול אחר.' : 'ביטול אפשרי 15 דקות אחרי פתיחת ההזמנה.'}</p>}
-      {waiting && <p className="pur__note">אפשר להפעיל את הקמפיין מתי שתרצו עד <b>{dayTime(p.activateBy)}</b>. 30 ימי הפעילות נספרים מההפעלה.</p>}
-      {late && <p className="pur__note">חלון 30 הימים להפעלה עבר. עדיין אפשר להפעיל עד <b>{dayTime(p.lateUntil)}</b>, אבל הימים נספרים מסוף החלון ({day(p.activateBy)}).</p>}
+      {waiting && <p className="pur__note">אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות נספרים מרגע ההפעלה.</p>}
       {p.redeemed && p.deadlineAt && <p className="pur__note">התקופה ששולמה בתוקף עד <b>{dayTime(p.deadlineAt)}</b>.</p>}
       {p.state === 'CANCELLED' && <p className="pur__note">על הזמנה שבוטלה לא מחייבים. אם בכל זאת ירד חיוב, פתחו בקשה ונבדוק.</p>}
       <div className="pur__acts">
         {p.state === 'PENDING' && p.payUrl && <Btn size="sm" variant="dark" href={p.payUrl}><CreditCard /> המשך לתשלום</Btn>}
         {p.state === 'PENDING' && <Btn size="sm" variant="ghost" href={`#/pay/${p.orderId}`}>בדיקת מצב</Btn>}
         {p.state === 'PENDING' && p.cancellable && <Btn size="sm" variant="ghost" onClick={onCancel}>ביטול ההזמנה</Btn>}
-        {(waiting || late) && <Btn size="sm" variant="dark" href={link.dashboard(p.campaignId)}>להפעלת הקמפיין</Btn>}
+        {waiting && <Btn size="sm" variant="dark" href={link.dashboard(p.campaignId)}>להפעלת הקמפיין</Btn>}
         {p.redeemed && <Btn size="sm" variant="ghost" href={link.dashboard(p.campaignId)}>לקמפיין</Btn>}
         {!p.request && p.state !== 'CANCELLED' && <Btn size="sm" variant="ghost" onClick={() => onAsk(p.state === 'VERIFIED' ? 'REFUND' : 'CHARGE')}><MessageSquare /> בקשת שירות או החזר</Btn>}
         {p.state === 'CANCELLED' && !p.request && <Btn size="sm" variant="ghost" onClick={() => onAsk('CHARGE')}><MessageSquare /> חויבתי בכל זאת</Btn>}

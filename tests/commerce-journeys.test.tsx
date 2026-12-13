@@ -123,7 +123,7 @@ describe('routes and the purchases screen', () => {
   let root: Root | null = null, host: HTMLElement
   afterEach(() => { act(() => root?.unmount()); root = null; host?.remove(); vi.resetModules() })
   it('#/purchases is a route', () => { expect(parse('#/purchases')).toEqual({ name: 'purchases' }) })
-  it('lists a paid purchase waiting for activation with its deadline and a refund request with the draft policy marked', async () => {
+  it('lists a paid purchase waiting for activation (no last day) and a refund request with the draft policy marked', async () => {
     vi.doMock('../src/api', async (orig) => {
       const real: any = await orig()
       const purchases = vi.fn(async () => ({ items: [{ orderId: O, campaignId: C, campaignName: 'שבט אריאל', plan: 'regular', kind: 'FULL', listAgorot: 24900, discountPercent: 20, amountAgorot: 19920, state: 'VERIFIED', createdAt: '2026-12-01T10:00:00Z', verifiedAt: '2026-12-01T10:01:00Z', redeemed: false, activateBy: new Date(Date.now() + 5 * 864e5).toISOString(), lateUntil: new Date(Date.now() + 35 * 864e5).toISOString(), cancellable: false }], next: null }))
@@ -137,7 +137,8 @@ describe('routes and the purchases screen', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
     expect(host.textContent).toContain('שבט אריאל')
     expect(host.textContent).toContain('שולם, מחכה להפעלה')
-    expect(host.textContent).toContain('אפשר להפעיל את הקמפיין מתי שתרצו עד')
+    expect(host.textContent).toContain('אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון')
+    expect(host.textContent).not.toContain('הימים נספרים מסוף החלון')
     expect(host.querySelector('s')?.textContent).toContain('249')
     expect(host.querySelector('a[href="#/dashboard/' + C + '"]')).not.toBeNull()
     const ask = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('בקשת שירות או החזר'))!

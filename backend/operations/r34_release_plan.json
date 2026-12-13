@@ -351,6 +351,10 @@
     {
       "path": "unified/supabase/candidates/r68_auth_users_access_candidate.sql",
       "sha256": "b1fc4a01ce1698709b08d1ff4e52f2758a0a1d18958fb02ef760c03841a4aa84"
+    },
+    {
+      "path": "unified/supabase/candidates/r69_paid_never_expires_candidate.sql",
+      "sha256": "27f2eea0b7b55c8cff41371e0981e7bfa90989e529b85a01612e0f5102219861"
     }
   ],
   "operator_review_only": [
