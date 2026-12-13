@@ -207,7 +207,7 @@ function PurchasesTab() {
         <Seg label="סינון רכישות" value={f} onChange={(v) => { setF(v); setOffset(0) }} items={[{ id: 'ALL', label: 'הכל' }, { id: 'PENDING', label: 'ממתינות' }, { id: 'VERIFIED', label: 'שולמו' }, { id: 'UNREDEEMED', label: 'לא הופעלו' }, { id: 'CANCELLED', label: 'בוטלו' }, { id: 'REFUNDED', label: 'הוחזרו' }]} />
         {page.error ? <Banner tone="danger">{commerceErrorText(page.error)}</Banner> : !page.data ? <><Skel h={44} /><Skel h={44} /></> : !page.data.items.length ? <Empty icon={<Coins />} title="אין רכישות בסינון הזה" /> : (
           <ul className="ctl__list">{page.data.items.map((p) => (
-            <li key={p.orderId}><div><b>{p.organizationName} · {p.campaignName}</b><small>{PLAN_HE[p.plan] ?? p.plan}{p.kind === 'UPGRADE' ? ' (שדרוג)' : ''} · {p.discountPercent ? <><s className="num">{ils(p.listAgorot)}</s> </> : null}<span className="num">{ils(p.amountAgorot)}</span> · {day(p.createdAt)}{p.activateBy ? ` · להפעלה עד ${day(p.activateBy)}` : ''}{p.deadlineAt ? ` · בתוקף עד ${day(p.deadlineAt)}` : ''}</small></div>
+            <li key={p.orderId}><div><b>{p.organizationName} · {p.campaignName}</b><small>{PLAN_HE[p.plan] ?? p.plan}{p.kind === 'UPGRADE' ? ' (שדרוג)' : ''} · {p.discountPercent ? <><s className="num">{ils(p.listAgorot)}</s> </> : null}<span className="num">{ils(p.amountAgorot)}</span> · {day(p.createdAt)}{p.activateBy && !p.deadlineAt ? ' · ממתין להפעלה' : ''}{p.deadlineAt ? ` · בתוקף עד ${day(p.deadlineAt)}` : ''}</small></div>
               <Badge tone={p.state === 'VERIFIED' ? (p.redeemed ? 'spark' : 'sky') : p.state === 'PENDING' ? 'sun' : 'neutral'}>{ORDER_HE[p.state]}{p.state === 'VERIFIED' && !p.redeemed ? ', לא הופעל' : ''}</Badge></li>))}</ul>
         )}
         <div className="ctl__pager"><Btn size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>הקודמות</Btn><Btn size="sm" variant="ghost" disabled={page.data?.next == null} onClick={() => page.data?.next != null && setOffset(page.data.next)}>הבאות</Btn></div>
@@ -264,8 +264,9 @@ function AnomaliesTab() {
   const d = a.data
   const rows: [string, string, string[]][] = [
     ['הזמנות נטושות (יותר מיממה)', 'אפשר לבטל מהעמוד של הלקוח, או לחכות.', d.abandonedOrders.map((x) => `${short(x.orderId)} · ${ils(x.amountAgorot)} · ${day(x.createdAt)}`)],
-    ['חלון ההפעלה נסגר בקרוב', 'שולם ולא הופעל, נשארו עד 7 ימים.', d.activationClosing.map((x) => `${short(x.orderId)} · עד ${day(x.activateBy)}`)],
-    ['עבר חלון ההפעלה', 'אפשר עדיין להפעיל בחלון המאוחר.', d.activationOverdue.map((x) => `${short(x.orderId)} · עד ${day(x.lateUntil)}`)],
+    // R69 (13.12): a paid purchase never expires. The server's two old lists ("window closing" / "window passed") are now
+    // one reminder: paid weeks ago and still not activated, worth a friendly message to the customer.
+    ['שולם ולא הופעל כבר כמה שבועות', 'אין תאריך אחרון להפעלה. אפשר להזכיר ללקוח.', [...d.activationClosing, ...d.activationOverdue].map((x) => `${short(x.orderId)} · קמפיין ${short(x.campaignId)}`)],
     ['קרוב למגבלת המשתתפים', '90% ומעלה מהמקומות.', d.capacityNear.map((x) => `${short(x.campaignId)} · ${num(x.participants)}/${num(x.limit)}`)],
     ['קפיצת דיווחים', 'יותר מ-300 דיווחים בשעה בקמפיין אחד.', d.submissionBursts.map((x) => `${short(x.campaignId)} · ${num(x.lastHour)} בשעה`)],
     ['עדכוני דף ציבורי נכשלים', '3 כשלונות ומעלה ברצף.', d.snapshotFailing.map((x) => `${short(x.campaignId)} · ${num(x.failures)}`)],

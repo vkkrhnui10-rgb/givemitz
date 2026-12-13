@@ -74,7 +74,7 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
       const p = planById(o.plan)
       screen = <>
         <Confetti fire={1} />
-        <StateScreen icon={<PartyPopper />} color="spark" title="התשלום אושר!" actions={<Btn variant="dark" href={toCampaign}>{campaignId ? 'לקמפיין, להפעלה' : 'לקמפיינים שלי'}</Btn>}>חבילת {p.name} מחכה לכם. אפשר להפעיל את הקמפיין מתי שתרצו עד {new Date(o.activateBy).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}, ו־30 ימי הפעילות יתחילו מההפעלה. הקבלה נשלחת מחברת הסליקה.</StateScreen>
+        <StateScreen icon={<PartyPopper />} color="spark" title="התשלום אושר!" actions={<Btn variant="dark" href={toCampaign}>{campaignId ? 'לקמפיין, להפעלה' : 'לקמפיינים שלי'}</Btn>}>חבילת {p.name} מחכה לכם. אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות יתחילו מההפעלה. הקבלה נשלחת מחברת הסליקה.</StateScreen>
       </>
     } else if (o.state === 'VERIFIED' && o.activated) {
       const p = planById(o.plan)
