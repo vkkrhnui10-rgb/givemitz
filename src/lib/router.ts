@@ -126,6 +126,8 @@ export const link = {
   screen: (slug: string) => `#/c/${slug}/tv`,
   dashboard: (id: string, tab?: string) => `#/dashboard/${id}${tab ? `/${tab}` : ''}`,
   /** Full shareable URL of a campaign (or of one group inside it). */
+  /** the visible prefix of a share link (host + route), e.g. "givemitz-staging.pages.dev/#/c/" — from the same base as shareUrl */
+  sharePrefix: () => `${publicBase().replace(/^https?:\/\//, '')}#/c/`,
   shareUrl: (slug: string, groupId?: string) => `${publicBase()}${groupId ? `#/c/${slug}/g/${groupId}` : `#/c/${slug}`}`,
   /** The same URL without the protocol, for display. */
   publicUrl: (slug: string) => `${publicBase()}#/c/${slug}`.replace(/^https?:\/\//, ''),

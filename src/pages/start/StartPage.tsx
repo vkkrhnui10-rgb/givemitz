@@ -288,7 +288,7 @@ export function StartPage() {
           </>
         )}
 
-        {created && <Success id={created.id} initialSlug={created.slug} name={d.name} plan={d.plan} />}
+        {created && <Success id={created.id} initialSlug={created.slug} name={d.name} plan={d.plan} hours={d.durationHours} />}
       </main>
     </div>
   )
@@ -308,7 +308,9 @@ function Pick({ items, value, onPick }: { items: { k: string; e: string; t: stri
   )
 }
 
-function Success({ id, initialSlug, name, plan }: { id: string; initialSlug: string; name: string; plan: PlanId }) {
+const durationText = (h: number) => (h === 24 ? 'יום אחד' : h === 48 ? 'יומיים' : h % 24 === 0 ? `${h / 24} ימים` : `${h} שעות`)
+
+function Success({ id, initialSlug, name, plan, hours }: { id: string; initialSlug: string; name: string; plan: PlanId; hours: number }) {
   const toast = useToast()
   const [saved, setSaved] = useState(initialSlug)
   const [slug, setSlug] = useState(initialSlug)
@@ -332,7 +334,7 @@ function Success({ id, initialSlug, name, plan }: { id: string; initialSlug: str
       <div className="st__summary">
         <p className="st__sname">{name.trim()}</p>
         <div className={`st__link${free === false ? ' is-bad' : ''}`}>
-          <label dir="ltr"><span>givemitz.app/c/</span><input value={slug} onChange={(e) => setSlug(slugify(e.target.value))} maxLength={30} spellCheck={false} aria-label="כתובת הקמפיין באנגלית" /></label>
+          <label dir="ltr"><span>{link.sharePrefix()}</span><input value={slug} onChange={(e) => setSlug(slugify(e.target.value))} maxLength={30} spellCheck={false} aria-label="כתובת הקמפיין באנגלית" /></label>
           {slug !== saved ? (
             <button disabled={free !== true || saving} onClick={async () => { setSaving(true); try { await api.campaigns.update(id, { slug }); setSaved(slug); toast('הכתובת עודכנה') } catch (x) { toast(errorText(x), 'err') } finally { setSaving(false) } }}>{saving ? 'שומר…' : 'שמירה'}</button>
           ) : (
@@ -340,7 +342,7 @@ function Success({ id, initialSlug, name, plan }: { id: string; initialSlug: str
           )}
         </div>
         <p className={`st__slughint${free === false ? ' is-bad' : ''}`} aria-live="polite">{slug !== saved ? (free === null ? 'בודקים זמינות…' : free === 'error' ? 'לא הצלחנו לבדוק. בדקו את החיבור ושנו תו כדי לבדוק שוב.' : free ? '✓ הכתובת פנויה' : 'הכתובת תפוסה או קצרה מדי') : 'אפשר לערוך את הכתובת באותיות באנגלית'}</p>
-        <div className="st__meter"><span>0 מתוך 10 משתתפים · 72 שעות מרגע ההפעלה</span><i><b style={{ width: '0%' }} /></i></div>
+        <div className="st__meter"><span>0 מתוך {p.participants ?? 10} משתתפים · {durationText(hours)} מרגע ההפעלה</span><i><b style={{ width: '0%' }} /></i></div>
       </div>
       {plan !== 'free' && <Banner tone="info">בחרתם בחבילה <b>{p.name}</b>. את התשלום משלימים בדשבורד, כשמפעילים את הקמפיין.</Banner>}
       <div className="wz__done-acts">
@@ -348,7 +350,7 @@ function Success({ id, initialSlug, name, plan }: { id: string; initialSlug: str
         <Btn variant="dark" size="lg" block href={link.dashboard(id)}><LayoutDashboard /> כניסה לניהול הקמפיין</Btn>
         <a className="wz__link" href={link.campaign(saved)}>צפייה בדף הקמפיין</a>
       </div>
-      <Badge tone="demo">מצב הדגמה · הנתונים נשמרים רק בדפדפן הזה</Badge>
+      {api.mode === 'demo' && <Badge tone="demo">מצב הדגמה · הנתונים נשמרים רק בדפדפן הזה</Badge>}
     </div>
   )
 }
