@@ -1,3 +1,4 @@
+import { planById } from '../../config/plans'
 import { normalizeLevels, type Level } from '../../domain/app'
 /**
  * Pure translation between server projections (R37 contracts) and the UI domain.
@@ -99,7 +100,7 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     startsAt: start,
     durationHours: hours,
     state: stateFromServer(rec.status),
-    entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: num(e.participant_limit), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined, paidPending: paidCredit(rec.paid_credit) },
+    entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: typeof e.participant_limit === 'number' && Number.isFinite(e.participant_limit) && e.participant_limit > 0 ? e.participant_limit : (planById(planFromServer(rec.plan_code ?? e.plan_code))?.participants ?? 0), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined, paidPending: paidCredit(rec.paid_credit) },
     privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === rec.name_privacy) ?? 'hidden',
     // R44: present only once the server reports it; undefined keeps the Google switch locked in the UI.
     searchable: typeof (rec as Record<string, unknown>).search_indexable === 'boolean' ? (rec as Record<string, unknown>).search_indexable as boolean : undefined,

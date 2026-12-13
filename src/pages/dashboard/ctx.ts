@@ -22,14 +22,11 @@ export const useDash = () => useContext(Ctx)
 export const isExample = (c: Campaign) => c.id === 'demo'
 export const hoursLeft = (c: Campaign) => (c.entitlement.expiresAt ? (Date.parse(c.entitlement.expiresAt) - Date.now()) / 36e5 : null)
 /**
- * A paid purchase waiting for activation (owner's rule, Dec 10): 'open' until activate_by (30 days after payment);
- * 'late' for 30 more days, when it still activates but ends at activate_by + 30 days; then 'closed' (the server refuses).
+ * A paid purchase waiting for activation. Owner's rule (13.12.2026, R69): it never expires, so it is always 'open'.
+ * ('late' / 'closed' are kept in the type for old callers; nothing returns them any more.)
  */
-export function creditState(c: Campaign, now: number): 'open' | 'late' | 'closed' | null {
-  const p = c.entitlement.paidPending
-  if (!p) return null
-  const by = Date.parse(p.activateBy)
-  return now <= by ? 'open' : now < by + 30 * 864e5 ? 'late' : 'closed'
+export function creditState(c: Campaign, _now: number): 'open' | 'late' | 'closed' | null {
+  return c.entitlement.paidPending ? 'open' : null
 }
 export const lateEndOf = (activateBy: string) => new Date(Date.parse(activateBy) + 30 * 864e5).toISOString()
 export const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–')

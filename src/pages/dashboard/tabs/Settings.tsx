@@ -169,7 +169,7 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
   return (
     <div className="ui-stack">
       <section className="ui-card ui-stack">
-        <div className="st2__row"><div><b>מצב פרסום</b><small>{STATE_LABEL[c.state]}{c.entitlement.activatedAt ? ` · הופעל ${fmtDate(c.entitlement.activatedAt)}` : ''}</small></div>{c.state === 'ready' && <Btn variant="primary" onClick={onActivate}><Rocket /> הפעלה</Btn>}</div>
+        <div className="st2__row"><div><b>מצב פרסום</b><small>{STATE_LABEL[c.state]}{c.entitlement.activatedAt ? ` · הופעל ${fmtDate(c.entitlement.activatedAt)}` : ''}</small></div>{(c.state === 'ready' || c.state === 'draft') && <Btn variant="primary" onClick={onActivate}><Rocket /> הפעלה</Btn>}</div>
         <Field label="כתובת הקמפיין" error={slugOk === false ? (d.slug.length < 3 ? 'לפחות 3 תווים' : 'הכתובת תפוסה') : slugOk === 'error' ? 'לא הצלחנו לבדוק אם הכתובת פנויה. בדקו את החיבור ושנו תו אחד כדי לבדוק שוב.' : undefined} hint={slugOk === null ? 'בודקים…' : c.state === 'active' && d.slug !== c.slug ? 'שימו לב: הקישור הישן יפסיק לעבוד.' : 'אותיות באנגלית, ספרות ומקפים'}>
           {(id, h) => <div className="st2__slug" dir="ltr"><span>{link.sharePrefix()}</span><input id={id} aria-describedby={h} value={d.slug} maxLength={30} spellCheck={false} onChange={(e) => set({ slug: slugify(e.target.value) })} /></div>}
         </Field>

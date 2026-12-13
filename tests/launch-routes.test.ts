@@ -23,15 +23,12 @@ describe('buyer details for the receipt', () => {
   })
 })
 
-import { creditState, lateEndOf } from '../src/pages/dashboard/ctx'
-describe('paid purchase waiting for activation (owner rule, Dec 10)', () => {
+import { creditState } from '../src/pages/dashboard/ctx'
+describe('paid purchase waiting for activation (owner rule 13.12.2026, R69)', () => {
   const by = '2027-01-09T22:00:00.000Z', t = Date.parse(by)
   const c = { entitlement: { plan: 'free', maxParticipants: 10, hours: 72, paidPending: { orderId: 'x', plan: 'regular', activateBy: by } } } as any
-  it('is open until the window ends, then late for 30 days, then closed', () => {
-    expect(creditState(c, t - 1)).toBe('open')
-    expect(creditState(c, t + 1)).toBe('late')
-    expect(creditState(c, t + 30 * 864e5 - 1)).toBe('late')
-    expect(creditState(c, t + 30 * 864e5)).toBe('closed')
-    expect(lateEndOf(by)).toBe('2027-02-08T22:00:00.000Z')
+  it('never expires: open before, after and long after the old window', () => {
+    for (const at of [t - 1, t + 1, t + 30 * 864e5, t + 400 * 864e5]) expect(creditState(c, at)).toBe('open')
+    expect(creditState({ entitlement: { ...c.entitlement, paidPending: undefined } } as any, t)).toBe(null)
   })
 })
