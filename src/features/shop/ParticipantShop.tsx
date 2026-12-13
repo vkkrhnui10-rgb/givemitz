@@ -87,7 +87,12 @@ export function ShopBody({ c, profileId, preview, onChanged }: ShopProps) {
 
   const items = view?.items ?? []
   const cats = useMemo(() => SHOP_CATEGORIES.filter((k) => items.some((i) => i.category === k)), [items])
-  const shown = cat === 'all' ? items : items.filter((i) => i.category === cat)
+  const [onlyBuyable, setOnlyBuyable] = useState(false)
+  const buyable = (i: ShopItem) => !!view && i.available > 0 && i.points <= view.wallet.available
+  const someBuyable = !preview && items.some(buyable) && items.some((i) => !buyable(i))
+  // Sold-out prizes go last and the ones you can get now go first; within each group the organiser's order stays.
+  const rank = (i: ShopItem) => (i.available < 1 ? 2 : buyable(i) || preview ? 0 : 1)
+  const shown = (cat === 'all' ? items : items.filter((i) => i.category === cat)).filter((i) => !onlyBuyable || buyable(i)).map((i, n) => [i, n] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0])
   const reserved = view?.orders.filter((o) => o.state === 'RESERVED').length ?? 0
 
   return (
@@ -111,8 +116,9 @@ export function ShopBody({ c, profileId, preview, onChanged }: ShopProps) {
             <SubTabs label="חנות הפרסים" value={tab} onChange={setTab} items={[{ id: 'prizes', label: `פרסים (${items.length})` }, { id: 'orders', label: reserved ? `ההזמנות שלי · ${reserved} ממתינות` : `ההזמנות שלי (${view.orders.length})` }]} />
             {tab === 'prizes' ? (
               <div role="tabpanel" aria-label="פרסים">
-                {cats.length > 1 && (
-                  <div className="shop__cats" role="group" aria-label="סינון לפי קטגוריה">
+                {(cats.length > 1 || someBuyable) && (
+                  <div className="shop__cats" role="group" aria-label="סינון">
+                    {someBuyable && <button type="button" className="ui-chip shop__now" aria-pressed={onlyBuyable} onClick={() => setOnlyBuyable((v) => !v)}>אפשר לממש עכשיו</button>}
                     {(['all', ...cats] as const).map((k) => <button key={k} type="button" className="ui-chip" aria-pressed={cat === k} onClick={() => setCat(k)}>{k === 'all' ? 'הכול' : CATEGORY_LABEL[k]}</button>)}
                   </div>
                 )}

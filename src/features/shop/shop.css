@@ -164,3 +164,10 @@
   .shop__card.is-ok:hover { transform: none; }
 }
 .shop__note .ui-badge { margin-inline-end: 6px; vertical-align: 1px; }
+
+/* filter row: starts at the reading edge, fades where it scrolls, and the "can get now" chip stands out */
+.shop__cats { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); padding-inline: 12px; margin-inline: -12px; }
+.shop__now { border-color: var(--spark); color: var(--spark-ink); }
+.shop__now[aria-pressed='true'] { background: var(--spark); color: var(--white); }
+.shop__card.is-ok .shop__price b { color: var(--spark-ink); }
+@media (min-width: 720px) { .shop__grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; } }
