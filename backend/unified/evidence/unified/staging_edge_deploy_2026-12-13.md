@@ -108,3 +108,24 @@ ALL MATCH
 Smoke / boot: HTTPS to the project is still blocked from this environment, so no request was sent. query_logs from 09:50Z returned no entries (nothing invoked v28 yet); the deploy produced an eszip bundle, so every import resolved. Not confirmed: a live boot/request.
 Capabilities stay locked: no secret, env var, flag, cron, DB or setting was changed. Flag-gated routes in this code (reward shop, raffle draws/daily claim, legacy upload/pending read, private proof, AI drafts, dynamic public reads) stay off without their flags; R56–R67 routes fail closed (MODULE_LOCKED) where their SQL is absent.
 HANDOFF update: campaign-api now v28 (= branch). Still behind: givemitz-mcp v3 (parallel session), campaign-media v3 (needs approval).
+
+## givemitz-mcp (third session, 2026-12-13 ~09:50–10:00 UTC)
+Same approval and method as above. Branch claude/integration HEAD 21aeba1 at deploy (5ff832e only adds the campaign-api evidence). Only givemitz-mcp was touched.
+
+- Pre-check: `npm run build:mcp-core` regenerated `_shared/generator-core.gen.mjs`; `git status` showed no diff, so the deployed core equals the committed one.
+- Version: v3 → **v4** (deployed 09:57:57Z, ezbr_sha256 0aa8741b…). verify_jwt=false (same as v3, confirmed from list_edge_functions before deploy), no import_map.
+- Layout: v3 was single-file (`index.ts`, `core.mjs`, `messages.mjs` at the root). v4 uses the folder layout with entrypoint `givemitz-mcp/index.ts`, because `tools.mjs` now imports `../_shared/generator-core.gen.mjs`.
+- Files: 5 (137,361 bytes) = `givemitz-mcp/index.ts` + every file reachable through relative imports (transitive resolver, cross-checked with grep).
+- Read-back: get_edge_function output saved to a file and hashed by script against the branch. Result: ALL MATCH, no extra remote files. This also closes the open note in d2_redeploy_2026-12-11.md (v3's automated sha256 re-check never ran): v3 is replaced, and v4 is verified by automated hash.
+
+### givemitz-mcp
+- givemitz-mcp/index.ts `4db0e7f5ad3416fe45b5b7744044a807615f9427f21ecd6ce2c6bfba3c0f5afa` MATCH
+- givemitz-mcp/core.mjs `57c2bd2997edd769f02041e943131f30bc54a94b9c98fbafa5def70a02315364` MATCH
+- givemitz-mcp/messages.mjs `c811bbfa499a56b718e29a00aeedf141899d59e481179ad0eef377c43d01ac87` MATCH
+- givemitz-mcp/tools.mjs `d0d0912ff16c47ae32244f19ee843e2dea51f460a39c1f96f4bb0d3c637fa5ba` MATCH
+- _shared/generator-core.gen.mjs `dcd9835ec62d7211aee1b670a7d43c77d9ccf86ff000d056cb4ffeedd9226236` MATCH
+ALL MATCH
+
+Smoke / boot: HTTPS to the project is still blocked from this environment, so no request was sent. query_logs from 09:50Z returned no entries for this function (nothing invoked v4 yet). The deploy produced an eszip bundle, so every import resolved. Not confirmed: a live boot or request.
+Capabilities stay locked: no secret, env var, flag, cron, DB or setting was changed. The first line of the handler returns 503 "MCP not configured" unless GIVEMITZ_MCP_ENABLED === 'true' (and GIVEMITZ_MCP_RESOURCE is valid and GIVEMITZ_MCP_CLIENT_IDS is a non-empty list of UUIDs), so every call is refused while the flag stays unset. Top-level code only reads env with `|| ''` fallbacks, so missing secrets do not throw at boot.
+HANDOFF update: givemitz-mcp now v4 (= branch). All 9 approved functions are now on staging and equal to the branch. Still behind: campaign-media v3 (needs its own approval). Next: one real request per function from a machine with HTTPS access to confirm boot.
