@@ -45,9 +45,9 @@ describe('fonts', () => {
     expect(b).toMatch(/font-display: swap/)
     expect(b).toMatch(/rel="preload"[^`]*as="font"/)
   })
-  it('the Polin trial files stay out of git; the generated subsets too', () => {
+  it('the Polin files are tracked (owner takes responsibility for publishing, 13.12.2026); the generated subsets stay out of git', () => {
     const g = readFileSync('.gitignore', 'utf8')
-    expect(g).toMatch(/^src\/assets\/fonts\/polin\/$/m)
+    expect(g).not.toMatch(/^src\/assets\/fonts\/polin\/$/m)
     expect(g).toMatch(/^src\/assets\/fonts\/\.generated\/$/m)
   })
   it('no CSS names a font family directly: the families live in the font layer and are read through tokens', () => {

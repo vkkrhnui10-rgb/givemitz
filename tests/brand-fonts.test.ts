@@ -28,9 +28,11 @@ describe('brand-fonts', () => {
       const present = (n: string) => !report.polinMissing.includes(n)
       if (present('Polin-Regular') && present('Polin-Bold') && present('Polin-Black') && present('Polin-Thin') && present('Polin-Light') && present('Polin-Medium'))
         for (const w of [100, 200, 300, 400, 500, 600, 700, 800, 900]) expect(weights.has(w), `weight ${w}`).toBe(true)
-      // the 600 face is the Bold file and the 800 face the Black file (heavier on a tie)
-      if (present('Polin-Bold')) expect(css).toMatch(/polin-bold-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 600;/)
-      if (present('Polin-Black')) expect(css).toMatch(/polin-black-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 800;/)
+      // the 600 face is its own Semibold file, else the Bold file; the 800 face its own Extrabold file, else the Black file (heavier on a tie)
+      if (present('Polin-Semibold')) expect(css).toMatch(/polin-semibold-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 600;/)
+      else if (present('Polin-Bold')) expect(css).toMatch(/polin-bold-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 600;/)
+      if (present('Polin-Extrabold')) expect(css).toMatch(/polin-extrabold-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 800;/)
+      else if (present('Polin-Black')) expect(css).toMatch(/polin-black-hebrew\.[0-9a-f]{10}\.woff2'\) format\('woff2'\); font-weight: 800;/)
     }
   }, 60_000)
   it('knows the Polin files and maps the owner\'s 7 weights (Hairline..Black) onto every CSS weight', () => {
