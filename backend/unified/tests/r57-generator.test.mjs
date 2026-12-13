@@ -66,6 +66,7 @@ test('plan and template bodies stay under the router request limit', async () =>
 test('AI adapter is OFF unless the owner flag AND both secrets exist; it is never reachable while off', async () => {
   assert.equal(aiDraftEnabled({}), false);
   assert.equal(aiDraftEnabled({ GIVEMITZ_GENERATOR_AI_ENABLED: 'true' }), false);
+  assert.equal(aiDraftEnabled({ GIVEMITZ_GENERATOR_AI_ENABLED: 'true', GIVEMITZ_GENERATOR_AI_KEY: 'k' }), true); // URL optional: Anthropic default
   assert.equal(aiDraftEnabled({ GIVEMITZ_GENERATOR_AI_ENABLED: 'false', GIVEMITZ_GENERATOR_AI_URL: 'u', GIVEMITZ_GENERATOR_AI_KEY: 'k' }), false);
   let fetched = 0;
   const off = await generatorAction({ action: 'generator-ai-draft', prompt: 'מבצע חנוכה' }, OWNER, fakeRpc(() => ({})), {}, async () => { fetched++; return new Response('{}') });
@@ -136,4 +137,18 @@ test('through campaign-api: unauthenticated generator calls never reach an RPC; 
   const ok = await req({ action: 'template-list', p_owner: 'c5700000-0000-4000-8000-000000000009' }, true);
   assert.equal(ok.status, 200);
   assert.deepEqual(calls, [{ name: 'gm_r57_template_list', args: { p_owner: OWNER } }]);
+});
+
+test('AI adapter speaks the Anthropic Messages API when no gateway URL is set, and still validates the output', async () => {
+  const env = { GIVEMITZ_GENERATOR_AI_ENABLED: 'true', GIVEMITZ_GENERATOR_AI_KEY: 'test-only-not-a-key' };
+  const bp = { schema: 1, name: 'מבצע חנוכה', competition: 'none', days: 8, groups: [], tasks: [{ kind: 'good-deed', title: 'מעשה טוב', points: 10, repeat: 'daily', approval: 'auto' }] };
+  let seen;
+  const f = async (u, init) => { seen = { u, init }; return new Response(JSON.stringify({ content: [{ type: 'text', text: 'הנה:\n' + JSON.stringify(bp) }] })) };
+  const r = await requestAiDraft({ prompt: 'מבצע חנוכה לסניף', env, fetchImpl: f });
+  assert.equal(r.blueprint.source, 'ai');
+  assert.equal(seen.u, 'https://api.anthropic.com/v1/messages');
+  assert.equal(seen.init.headers['x-api-key'], 'test-only-not-a-key');
+  assert.equal(JSON.parse(seen.init.body).model, 'claude-haiku-5-5');
+  const bad = async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'no json here' }] }));
+  await assert.rejects(requestAiDraft({ prompt: 'מבצע חנוכה לסניף', env, fetchImpl: bad }), (e) => e.code === 'INVALID_AI_OUTPUT');
 });

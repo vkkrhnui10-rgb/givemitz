@@ -46,12 +46,11 @@ export function GeneratorPage() {
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [caps, setCaps] = useState<GeneratorCaps>(NO_CAPS)
   const [provider, setProvider] = useState<CampaignDraftProvider>(rulesProvider)
-  const [aiOn, setAiOn] = useState(false)
   const resultRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => { api.auth.current().then((a) => setAuthed(!!a)).catch(() => setAuthed(false)) }, [])
   useEffect(() => { gen?.capabilities().then(setCaps).catch(() => setCaps(NO_CAPS)) }, [gen])
-  useEffect(() => { aiProvider(gen).available().then(setAiOn) }, [gen])
+  useEffect(() => { aiProvider(gen).available().then((on) => { if (on) setProvider(aiProvider(gen)) }) }, [gen])
   // keep the working draft in this browser (never on a server until the manager saves)
   useEffect(() => { try { const r = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (r?.blueprint) { setRes({ blueprint: normalize(r.blueprint, today), intent: r.intent, questions: [], changes: [] }); setPrompt(r.intent?.prompt ?? '') } } catch { /* ignore */ } }, [today])
   useEffect(() => { if (res && !saved) try { localStorage.setItem(KEY, JSON.stringify({ blueprint: res.blueprint, intent: res.intent })) } catch { /* ignore */ } }, [res, saved])
@@ -129,7 +128,6 @@ export function GeneratorPage() {
             <div className="ui-chips gn__ex" role="group" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="ui-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
             <div className="gn__go">
               <Btn size="lg" busy={busy === 'gen'} onClick={() => generate()}><Sparkles aria-hidden="true" /> בנו לי קמפיין</Btn>
-              {aiOn && <label className="gn-check"><input type="checkbox" checked={provider.id === 'ai'} onChange={(e) => setProvider(e.target.checked ? aiProvider(gen) : rulesProvider)} /> טיוטה מבינה מלאכותית (הופעל על ידי הבעלים, בעלות)</label>}
             </div>
           </section>
         )}

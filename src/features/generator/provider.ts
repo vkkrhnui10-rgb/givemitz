@@ -46,16 +46,18 @@ export const rulesProvider: CampaignDraftProvider = {
 /** AI adapter. Available only when the server reports `ai` (Edge flag + secrets, owner-approved). Output → normalize → validate. */
 export function aiProvider(gen: GeneratorApi | null): CampaignDraftProvider {
   return {
-    id: 'ai', label: 'טיוטה מבינה מלאכותית (דורש אישור בעלים)', costsMoney: true,
+    id: 'ai', label: 'נבנה בעזרת בינה מלאכותית', costsMoney: true,
     available: async () => { try { return !!gen && (await gen.capabilities()).ai } catch { return false } },
     async draft(prompt, ctx) {
-      if (!gen) throw new Error('AI_NOT_AVAILABLE')
-      const raw = await gen.aiDraft(prompt)
-      const blueprint: Blueprint = { ...normalize(raw, ctx.today), source: 'ai' }
-      const v = validate(blueprint)
-      if (!v.ok) throw new Error('AI_OUTPUT_INVALID')
       const base = await rulesProvider.draft(prompt, ctx)
-      return { ...base, blueprint }
+      // AI is the default when the server has it; any failure (limit, outage, invalid output) falls back to the rules draft.
+      try {
+        if (!gen) return base
+        const raw = await gen.aiDraft(prompt)
+        const blueprint: Blueprint = { ...normalize(raw, ctx.today), source: 'ai' }
+        if (!validate(blueprint).ok) return base
+        return { ...base, blueprint, intent: base.intent, questions: [] }
+      } catch { return base }
     },
     answer: (prev, id, value, ctx) => rulesProvider.answer(prev, id, value, ctx),
     // Follow-up edits stay deterministic (rules): free, reviewable, same validation.
