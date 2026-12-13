@@ -340,3 +340,12 @@
   .cv__rail button:focus-visible { outline: 2.5px solid var(--focus); outline-offset: -2px; }
   .cv__body { grid-template-columns: 88px 380px 1fr; }
 }
+
+/* ready-made backgrounds */
+.cv-backs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.cv-backs button { display: grid; gap: var(--sp-1); padding: 0; border: 0; background: none; font: inherit; color: var(--text-2); cursor: pointer; text-align: center; }
+.cv-backs img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r-sm); box-shadow: 0 0 0 1px var(--line); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+.cv-backs button:hover img { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--spark); }
+.cv-backs button:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
+.cv-backs small { font-size: var(--fs-xs); font-weight: var(--fw-meta); }
+@media (prefers-reduced-motion: reduce) { .cv-backs img { transition: none; } }

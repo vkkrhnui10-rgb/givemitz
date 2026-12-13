@@ -28,6 +28,7 @@ import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, TYPE_LABEL } fr
 import { Banner, Btn, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, cx, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { LOOKS, applyLook } from './render'
+import { BACKDROPS, renderBackdrop } from './backgrounds'
 import { LAYOUTS, LAYOUT_LABEL, applyLayout, layoutOf, lookOrder, readLayout, suggestTemplates, writeLayout, type Template } from './layouts'
 import { compose, hasExtras, image, newId, recompose, shape, syncBase, text, type Has } from './compose'
 import { paintPro, type ProResources } from './proRender'
@@ -417,16 +418,17 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
 
   /* ---------- adding and changing layers ---------- */
   const layer = sel ? doc.scene.find((l) => l.id === sel) : undefined
+  const setBackground = (url: string) => {
+    const d = docRef.current
+    const scene = d.scene.some((l) => l.id === 'photo') ? d.scene : [image('photo', { x: 0.5, y: 0.5, w: 1, h: 1, source: 'background' }), shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', gradient: { from: '@bg', to: '@bg', angle: 90, fromOpacity: 0.5, toOpacity: 0.95 } }), ...d.scene]
+    commit({ ...d, base: { ...d.base, background: url }, scene: scene.map((l) => (l.id === 'photo' ? { ...l, visible: true } : l)) })
+  }
   const addImage = async (file: File | undefined, as: 'layer' | 'background' | 'logo' | 'replace') => {
     if (!file) return
     try {
       const url = await importImage(file, as === 'logo' ? 600 : 1400)
       const d = docRef.current
-      if (as === 'background') {
-        const scene = d.scene.some((l) => l.id === 'photo') ? d.scene : [image('photo', { x: 0.5, y: 0.5, w: 1, h: 1, source: 'background' }), shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0.86 }), ...d.scene]
-        commit({ ...d, base: { ...d.base, background: url }, scene: scene.map((l) => (l.id === 'photo' ? { ...l, visible: true } : l)) })
-        return
-      }
+      if (as === 'background') { setBackground(url); return }
       if (as === 'logo') { commit({ ...d, base: { ...d.base, logo: url, layers: d.base.layers.map((l) => (l.id === 'logo' ? { ...l, visible: true } : l)) }, scene: d.scene.map((l) => (l.id === 'logo' ? { ...l, visible: true } : l)) }); return }
       const est = sizeEstimate(d)
       if (d.assets.length >= 12 || url.length > Math.min(est.remaining, 1_200_000)) { toast('אין מקום לעוד תמונה בעיצוב הזה. אפשר להסיר תמונה אחרת או להעלות קטנה יותר.', 'err'); return }
@@ -745,6 +747,11 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         <div className="cv-p">
           <label className="cv-upload"><ImagePlus aria-hidden="true" /><span><b>העלאת תמונה לפלייר</b><small>PNG, JPEG או WebP. אפשר עד 12 תמונות בעיצוב.</small></span>
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { addImage(e.target.files?.[0], 'layer'); e.target.value = '' }} /></label>
+          <div className="cv-field">
+            <div className="cv-field__top"><span className="cv-h">רקעים מוכנים</span></div>
+            <p className="cv-hint">לחיצה מציבה את הרקע מתחת לפלייר. אפשר להחליף בכל רגע, ואת עוצמת שכבת הצבע משנים בצבעים.</p>
+            <div className="cv-backs">{BACKDROPS.map((b) => <button key={b.id} type="button" onClick={() => setBackground(renderBackdrop(b, 1400))}><img alt="" src={thumbOf(b)} width={120} height={120} loading="lazy" /><small>{b.label}</small></button>)}</div>
+          </div>
           <ImageBox wide label="תמונת רקע" hint="התמונה נכנסת מתחת לשכבת צבע, כדי שהטקסט יהיה קריא. את עוצמת השכבה משנים בצבעים." value={doc.base.background} onPick={(f) => addImage(f, 'background')}
             onClear={() => commit({ ...doc, base: { ...doc.base, background: null }, scene: doc.scene.filter((l) => l.id !== 'photo' && l.id !== 'o-veil') })} />
           <ImageBox label="לוגו" hint="PNG שקוף נראה הכי טוב." value={doc.base.logo} onPick={(f) => addImage(f, 'logo')} onClear={() => commit({ ...doc, base: { ...doc.base, logo: null }, scene: doc.scene.map((l) => (l.id === 'logo' ? { ...l, visible: false } : l)) })} />
@@ -979,6 +986,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     </div>
   )
 }
+
+const thumbCache = new Map<string, string>()
+const thumbOf = (b: (typeof BACKDROPS)[number]) => { let u = thumbCache.get(b.id); if (!u) { u = renderBackdrop(b, 160); thumbCache.set(b.id, u) } return u }
 
 /* ---------- panels ---------- */
 type ThumbArgs = { doc: ProDoc; facts: Record<string, unknown>; res: ProResources; has: Has }
