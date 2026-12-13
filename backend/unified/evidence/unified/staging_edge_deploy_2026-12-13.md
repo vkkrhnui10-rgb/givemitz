@@ -81,3 +81,30 @@ No secret, env var or flag was set or changed; no cron, database, project settin
 
 ## HANDOFF
 Staging Edge now: campaign-workspace v11, snapshot-publisher v17, grow-make-billing v6, campaign-proof v1, commerce-api v1, platform-admin v1, campaign-seo v1, studio-editor v4 (= branch). Behind the branch: campaign-api v27, givemitz-mcp v3 (approved, still to deploy), campaign-media v3 (needs approval). Next: deploy campaign-api and givemitz-mcp the same way; then one real request per function from a machine with HTTPS access to confirm boot.
+
+## campaign-api (second session, 2026-12-13 ~09:52–09:58 UTC)
+Same approval and method as above. Branch claude/integration HEAD 21aeba1. Only campaign-api was touched (givemitz-mcp was left to the parallel session).
+
+- Version: v27 → **v28** (ezbr_sha256 7956142e…). verify_jwt=false (same as v27, confirmed from list_edge_functions before deploy), no import_map, entrypoint `campaign-api/index.ts` (folder layout, same as v27).
+- Files: 13 (180,555 bytes) = `campaign-api/index.ts` + every file reachable through relative imports (transitive resolver, cross-checked with grep; `_shared/raffle-awards.mjs`/`raffle-sample.mjs` are not reachable from campaign-api).
+- Read-back: get_edge_function output saved to a file and hashed by script against the branch. Result: ALL MATCH, no extra remote files.
+
+### campaign-api
+- campaign-api/index.ts `c962e6df0bcab400a340eabd6028e47c6710c976d6bd9066afa199674dc74674` MATCH
+- _shared/final-ticket-wallet.mjs `e90866f1fa654812dd84284a674092cb1f55cdbd1d35b2b39ae4bc5576da080c` MATCH
+- _shared/reward-shop.mjs `c78735e19aecc07ca2b17c07f7736b329168f6df9348037a7a19dc33b0d365d6` MATCH
+- _shared/surprise-boxes.mjs `511ab3fe2a40c2a6f14af1bf59df2b8291b14a1d29183c5864ccc9112d48fb9f` MATCH
+- _shared/campaign-generator.mjs `320d4812d8b9988b8c7cd29fbbec2fe9ec093134836b1413d064a7d2bb47429d` MATCH
+- _shared/ops-routes.mjs `a6cac76cfd75f91edd07a8b972ddaee8a162ac3381c70398869d2ab612669773` MATCH
+- _shared/mcp-drafts.mjs `98c4d745fd2050594de6d727741d4249b67fa8fbbb08219a1621ce9e3a685840` MATCH
+- _shared/mission-rules.mjs `074ec6fbc8da17e139f2da43aa79afe7039a5278f07fb13934e85e7e663ac723` MATCH
+- _shared/abuse-guard.mjs `6ba9a81938d249857f5e73d98eb0cc98277b1847dfde0c5606e238c3d8ef4d0e` MATCH
+- _shared/public-missions.mjs `8c14d44b87958a3b61a8be31887ccf533d4b8a8b91fcca6581cc49d17dafac76` MATCH
+- _shared/schools.mjs `e01c72ab507921268bf3ce2aad6e257fecb30752b330e380440e2e09e0661f22` MATCH
+- _shared/city.mjs `f9addb81733833c6cd0b786c69291fe9874a98316f55bcd22db98897689eabf3` MATCH
+- _shared/generator-ai.mjs `a1912bbf3acad2e8f53a1b3dbc41b66b8bdbbfc5f0634756ed791fa66b3b3f7a` MATCH
+ALL MATCH
+
+Smoke / boot: HTTPS to the project is still blocked from this environment, so no request was sent. query_logs from 09:50Z returned no entries (nothing invoked v28 yet); the deploy produced an eszip bundle, so every import resolved. Not confirmed: a live boot/request.
+Capabilities stay locked: no secret, env var, flag, cron, DB or setting was changed. Flag-gated routes in this code (reward shop, raffle draws/daily claim, legacy upload/pending read, private proof, AI drafts, dynamic public reads) stay off without their flags; R56–R67 routes fail closed (MODULE_LOCKED) where their SQL is absent.
+HANDOFF update: campaign-api now v28 (= branch). Still behind: givemitz-mcp v3 (parallel session), campaign-media v3 (needs approval).
