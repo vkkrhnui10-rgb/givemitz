@@ -25,7 +25,6 @@ dist-ssr
 
 # Polin is a TRIAL font (Hafontia): sketch/evaluation only. Never commit or deploy it.
 # Buy a web licence, then remove this line.
-src/assets/fonts/polin/
 dist-staging
 
 # ws-brand: subset WOFF2 made at build time by scripts/brand-fonts.ts
