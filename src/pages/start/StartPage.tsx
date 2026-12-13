@@ -250,7 +250,7 @@ export function StartPage() {
                 <div className="ui-stack">
                   <label className="ui-field">
                     <span className="ui-field__label">שם הקמפיין</span>
-                    <input className="ui-input ui-input--xl" autoFocus value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="למשל: סיירת עם כלביא" maxLength={40} />
+                    <input className="ui-input ui-input--xl" autoFocus value={d.name} onFocus={(e) => e.currentTarget.select()} onChange={(e) => set('name', e.target.value)} placeholder="למשל: סיירת עם כלביא" maxLength={40} />
                   </label>
                   {d.cloneOf && (
                     <div className="wz__made" aria-label="מה הועתק">

@@ -29,7 +29,7 @@ export function Orgs() {
   return (
     <section className="orgs" aria-labelledby="orgs-title">
       <p id="orgs-title" className="orgs__t rv">ארגונים שעבדו איתנו</p>
-      <div className="orgs__marquee rv">
+      <div className="orgs__marquee rv" tabIndex={0} role="region" aria-label="ארגונים שעבדו איתנו">
         <div className="orgs__track">
           <Group />
           <Group hidden />

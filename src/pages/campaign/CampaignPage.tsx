@@ -113,7 +113,7 @@ function Ticker({ items, example }: { items: Snapshot['feed']; example: boolean 
   return (
     <div className="tick" role="region" aria-label="פעילות אחרונה">
       <span className="tick__lbl"><i className="ui-dot ui-dot--live" /> {example ? 'לדוגמה' : 'עכשיו בקמפיין'}</span>
-      <div className="tick__vp">
+      <div className="tick__vp" tabIndex={0} role="group" aria-label="רשימת הפעילות">
         <div className="tick__track">
           {[0, 1].map((k) => (
             <ul key={k} aria-hidden={k === 1 || undefined}>
