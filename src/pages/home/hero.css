@@ -244,3 +244,5 @@
 @media (max-width: 380px) {
   .hero__ctas .btn { white-space: normal; height: auto; min-height: 44px; padding-block: 8px; line-height: 1.2; }
 }
+
+.phone__live { position: absolute; inset: 34px 0 0 0; width: 100%; height: calc(100% - 34px); border: 0; background: var(--paper); }

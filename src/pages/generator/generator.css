@@ -68,12 +68,12 @@
 .gn-flyer b { font-size: 20px; font-weight: var(--fw-head); line-height: 1.2; }
 .gn-flyer span { font-size: 14px; opacity: .92; }
 .gn-flyer i { justify-self: start; margin-top: auto; padding: 4px 12px; border-radius: var(--r-pill); background: var(--ac); color: var(--ink-deep); font-style: normal; font-weight: var(--fw-head); font-size: 13px; }
-.gn-msgs li { display: grid; gap: 6px; }
+.gn-msgs li { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 6px; }
 .gn-msgs h3 { margin: 0; font-size: 15px; font-weight: var(--fw-head); color: var(--ink); }
-.gn-bubble { white-space: pre-wrap; padding: 10px 12px; border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-2xs); background: var(--wa-bubble); color: var(--ink-deep); font-size: 14.5px; line-height: 1.5; max-width: 520px; }
+.gn-bubble { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; padding: 10px 12px; border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-2xs); background: var(--wa-bubble); color: var(--ink-deep); font-size: 14.5px; line-height: 1.5; max-width: 520px; }
 /* a WhatsApp-like preview of the message (their chat colours, on purpose) */
 /* WhatsApp preview colours: --wa-chat / --wa-bubble in tokens.css */
-.gn-wa { padding: 12px; border-radius: var(--r-md); background: var(--wa-chat); }
+.gn-wa { min-width: 0; overflow: hidden; padding: 12px; border-radius: var(--r-md); background: var(--wa-chat); }
 .gn-copy { justify-self: start; }
 .gn-cert { display: grid; gap: 6px; padding: 18px; border: 2px solid var(--sun); border-radius: var(--r); background: var(--sun-soft); color: var(--ink); text-align: center; }
 .gn-cert pre { margin: 0; white-space: pre-wrap; font: inherit; line-height: 1.6; }

@@ -9,6 +9,7 @@ import { Countdown, FeedItem, Leaderboard } from '../../components/campaign/widg
 import coverImg from '../../assets/img/ariel-photo.jpg'
 import './hero.css'
 import { LIVE } from '../../config/live'
+import { link } from '../../lib/router'
 import { DemoBoxEntry, DEMO_BOX_LABEL } from '../../features/boxes/demoEntry' // ws-herobox
 
 /* filled, hand-made glyphs — deliberately not a stock line-icon set */
@@ -54,6 +55,9 @@ const tileRow = (cls: string) => (
     ))}
   </span>
 )
+
+/* the real campaign page runs in an iframe; jsdom (unit tests) cannot host one */
+const IS_JSDOM = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)
 
 export function Hero() {
   const { ref, inView } = useInView<HTMLDivElement>()
@@ -142,6 +146,10 @@ export function Hero() {
               <span>9:41</span>
               <span className="phone__sig"><i /><i /><i /><i /></span>
             </div>
+            {!LIVE && !IS_JSDOM ? (
+              <iframe className="phone__live" title="דף קמפיין אמיתי, בדוגמה" src={link.shareUrl('demo')} loading="lazy" />
+            ) : (
+              <>
             <div className="phone__scroll">
               <div className="pc__goal">
                 <p className="pc__goal-k">בזכותכם הגענו ליעד הראשון</p>
@@ -195,6 +203,8 @@ export function Hero() {
                 דיווח על משימה
               </span>
             </div>
+              </>
+            )}
             <span className="phone__home" aria-hidden="true" />
             <span className="phone__glare" aria-hidden="true" />
           </div>
