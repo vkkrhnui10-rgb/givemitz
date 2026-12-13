@@ -328,3 +328,15 @@
 .cv-xywh em { position: absolute; bottom: 12px; inset-inline-end: 10px; font-style: normal; font-size: var(--fs-xs); color: var(--muted); }
 .cv-qr { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; } .cv-qr select { flex: 1 1 160px; }
 @media (max-width: 420px) { .cv__ctx .ui-icon-btn { width: 36px; height: 36px; } .cv__ctx .ui-btn { padding-inline: var(--sp-2); } }
+
+/* save state: a dot before the status, and the save button turns solid while there is something to save */
+.cv__name small::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: var(--r-round); background: var(--muted); vertical-align: 1px; }
+.cv__name small.is-unsaved { color: var(--text-2); }
+.cv__name small.is-unsaved::before { background: var(--sun); }
+.cv__name small.is-saved::before { background: var(--spark); }
+@media (min-width: 960px) {
+  .cv__rail button { padding-block: var(--sp-3); transition: background var(--dur-fast), color var(--dur-fast); }
+  .cv__rail button:hover { color: var(--ink); }
+  .cv__rail button:focus-visible { outline: 2.5px solid var(--focus); outline-offset: -2px; }
+  .cv__body { grid-template-columns: 88px 380px 1fr; }
+}

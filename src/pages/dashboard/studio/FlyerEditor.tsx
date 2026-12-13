@@ -840,13 +840,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       <header className="cv__top">
         <IconBtn label="יציאה מהעורך" onClick={exit}><ArrowRight /></IconBtn>
         <button type="button" className="cv__name" onClick={() => openTool('file')} title="שם העיצוב">
-          <b>{meta.name || 'בלי שם'}</b><small>{saving ? 'שומרים…' : dirty || meta.version === 0 ? 'לא נשמר' : 'נשמר'}</small>
+          <b>{meta.name || 'בלי שם'}</b><small className={dirty || meta.version === 0 ? 'is-unsaved' : 'is-saved'}>{saving ? 'שומרים…' : dirty || meta.version === 0 ? 'לא נשמר' : 'נשמר'}</small>
         </button>
         <span className="cv__hist">
           <IconBtn label="ביטול פעולה" onClick={undo} disabled={!past.length}><Undo2 /></IconBtn>
           <IconBtn label="שחזור פעולה" onClick={redo} disabled={!future.length}><Redo2 /></IconBtn>
         </span>
-        <Btn size="sm" variant="ghost" className="cv__save" busy={saving} onClick={save} disabled={!dirty && meta.version > 0}>{dirty || meta.version === 0 ? 'שמירה' : <><Check /> נשמר</>}</Btn>
+        <Btn size="sm" variant={dirty || meta.version === 0 ? 'dark' : 'ghost'} className="cv__save" busy={saving} onClick={save} disabled={!dirty && meta.version > 0}>{dirty || meta.version === 0 ? 'שמירה' : <><Check /> נשמר</>}</Btn>
         <Btn size="sm" variant="primary" aria-label="שיתוף" onClick={() => setExportOpen(true)} disabled={!draft}><Share2 aria-hidden="true" /> <span className="cv__sharet">שיתוף</span></Btn>
       </header>
 
