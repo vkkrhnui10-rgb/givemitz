@@ -21,7 +21,7 @@ import { css, lite, mix, type RGB } from './geo'
 import { glow, rays, twinkle, type Img } from './fx'
 import { GIFT, type GiftName } from './giftManifest'
 import { HeroStage, T, R, Sc, mul, ap, hash, shadow, type M } from './hero'
-import { TIERS, isRare, cardText, emblem, BOX_MOTION as BM, type Tier } from './stage'
+import { TIERS, isRare, cardText, emblem, BOX_MOTION as BM, type Slot, type Tier } from './stage'
 import { PAL, loadCanvasFont, canvasFont } from './palette'
 import { giftLook, giftVariant, type GiftLook } from './variants'
 import { prepareGiftTint, tintedGift } from './tint'
@@ -675,6 +675,29 @@ export class GiftStage extends HeroStage {
     g.addColorStop(0, css(lite(fill, 0.85))); g.addColorStop(0.5, css(lite(fill, 0.3))); g.addColorStop(1, css(fill))
     ctx.fillStyle = g; ctx.fillText(s, x, y)
     ctx.direction = 'inherit'
+  }
+  /** v2 summary: the same game medals (illustrations) as the reward screen, in an arc over the open box, popping in one by one. */
+  protected override drawSummary(now: number, S: number, sl: Slot) {
+    const n = this.sum.length
+    if (!n) return
+    const ctx = this.ctx, Lc = mix(this.light(), this.T2, 0.35), R0 = S * (n > 4 ? 0.075 : 0.095), [mx, my] = this.mouth
+    const spread = Math.min(1.25, 0.42 * (n - 1)), calm = calmNow()
+    for (let i = 0; i < n; i++) {
+      const it = this.sum[i], e = (now - it.at) / 1000
+      if (e < 0) continue
+      const k = Math.min(1, e / 0.42), pop = calm || k >= 1 ? 1 : 1 + Math.sin(k * Math.PI) * 0.3 - (1 - k) * (1 - k)
+      const th = n === 1 ? 0 : -spread / 2 + (spread * i) / (n - 1)
+      const x = mx + Math.sin(th) * S * 0.48, y = Math.max(sl.y + R0 * 1.25, my - S * 0.42) + (1 - Math.cos(th)) * S * 0.33 + (calm ? 0 : Math.sin(now / 520 + i) * S * 0.009)
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, e * 4) * 0.5
+      const g = glow(Lc); if (g) ctx.drawImage(g, x - R0 * 2.2, y - R0 * 2.2, R0 * 4.4, R0 * 4.4)
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, e * 4)
+      ctx.save(); ctx.translate(x, y); ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop))
+      this.gameEmblem(it.r, R0, this.kindColor(it.r))
+      if (this.markRare && isRare(it.r)) { ctx.lineWidth = Math.max(2, R0 * 0.14); ctx.strokeStyle = css(PAL.sun); ctx.beginPath(); ctx.arc(0, 0, R0 * 1.08, 0, TAU); ctx.stroke() }
+      ctx.restore()
+      if (!calm && e < 0.05) this.emit(x, y, 6, 'glint', { speed: 2.4, color: '#ffffff' })
+    }
+    ctx.globalAlpha = 1
   }
   /** Each kind of reward has its own colour (the brand's): points turquoise, a prize or a badge gold, a code violet, a greeting coral, the rest the type's light. */
   private kindColor(r: RevealItem): RGB {
