@@ -11,18 +11,21 @@ import { boxErrorText } from './text'
 import './boxes.css'
 
 const Panel = lazy(() => import('./MyBoxesPanel').then((m) => ({ default: m.MyBoxesPanel })))
+const CatchCardL = lazy(() => import('./CatchCard').then((m) => ({ default: m.CatchCard })))
+const CatchSettingsL = lazy(() => import('./CatchCard').then((m) => ({ default: m.CatchSettings })))
 const Manager = lazy(() => import('./BoxesManager').then((m) => ({ default: m.BoxesManager })))
 
 /** Participant area slot: renders nothing unless this campaign has boxes for this profile. */
 export function MyBoxesSlot(props: { c: Campaign; profileId?: string; points?: number; onMission?: (taskId: string) => void }) {
   if (!boxesFor(props.c) || !props.profileId) return null
-  return <Suspense fallback={null}><Panel {...props} /></Suspense>
+  return <Suspense fallback={null}><CatchCardL c={props.c} profileId={props.profileId} /><Panel {...props} /></Suspense>
 }
 
 /** Owner card (Features tab): opens the boxes manager. Shows "not connected" honestly when the server has no boxes yet. */
 export function BoxesFeatureCard({ c }: { c: Campaign }) {
   const api = boxesFor(c)
   const [open, setOpen] = useState(false)
+  const [catchOpen, setCatchOpen] = useState(false)
   const [state, setState] = useState<'loading' | 'ok' | 'off' | 'err'>('loading')
   const [count, setCount] = useState(0)
   useEffect(() => {
@@ -40,8 +43,9 @@ export function BoxesFeatureCard({ c }: { c: Campaign }) {
         <p>מגדירים קופסאות לדרגות, לרצף ימים, למשימה מיוחדת או להענקה ידנית. בפנים: נקודות, תג, ברכה אישית, פרס, קוד מימוש או משימת בונוס. אפשר גם הגרלה של פרס אחד לפי אחוזים וכרטיסי הגרלה. בלי מכירה.</p>
         {state === 'off' ? <p className="ft__note">יופיע כאן אחרי שהשרת יעודכן (R56) ותאושר הגרסה.</p>
           : state === 'err' ? <p className="ft__note">לא הצלחנו לטעון. נסו שוב מאוחר יותר.</p>
-          : <Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setOpen(true)}>🎁 ניהול הקופסאות</Btn>}
+          : <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setOpen(true)}>🎁 ניהול הקופסאות</Btn><Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setCatchOpen(true)}>🎯 תפיסה יומית</Btn></div>}
       </article>
+      {catchOpen && api && <Suspense fallback={null}><CatchSettingsL c={c} onClose={() => setCatchOpen(false)} /></Suspense>}
       {open && api && <Suspense fallback={<div className="bx-op bx-op--loading" role="status">טוענים…</div>}><Manager c={c} api={api} onClose={() => setOpen(false)} /></Suspense>}
     </section>
   )

@@ -5,7 +5,8 @@
  * Request ids for grant/open are kept on this device until the server answers, so an explicit retry is the SAME request.
  */
 import type { BoxDef, BoxDesign, BoxEvent, BoxGrantRow, BoxInput, BoxReward, BoxesApi, BoxTrigger, MyBox, RevealItem, TriggerKind } from '../boxes'
-import { BOX_DESIGNS, boxInputError, cleanInput, grantReqKey, openReqKey } from '../boxes'
+import { BOX_DESIGNS, boxInputError, cleanInput, grantReqKey, openReqKey, catchConfigError } from '../boxes'
+import type { CatchConfig, CatchPhase, CatchState } from '../boxes'
 import { ForbiddenError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 
 type J = Record<string, any>
@@ -80,6 +81,13 @@ function participantError(res: { status: number; data: any; retryAfterMs?: numbe
   if (res.status === 429) return new RateLimitedError((res.retryAfterMs ?? 0) / 1000) // ws-infra (R62)
   if (res.status >= 500) return new UncertainError(code || 'UNAVAILABLE')
   return new RejectedError(code || 'REJECTED')
+}
+
+const PHASES: CatchPhase[] = ['off', 'before', 'waiting', 'live', 'missed', 'taken']
+const toCatch = (x: J): CatchConfig => {
+  if (!isObj(x) || typeof x.configured !== 'boolean') bad()
+  if (!x.configured) return { configured: false, enabled: false, kind: 'button', startHour: 9, endHour: 18, boxId: null, todayWinner: null }
+  return { configured: true, enabled: x.enabled === true, kind: x.kind === 'fruit' ? 'fruit' : 'button', startHour: Number(x.start_hour), endHour: Number(x.end_hour), boxId: typeof x.box_id === 'string' && UUID.test(x.box_id) ? x.box_id : null, todayWinner: typeof x.today_winner === 'string' ? x.today_winner : null }
 }
 
 export function createLiveBoxes(d: LiveBoxesDeps): BoxesApi {
@@ -159,6 +167,32 @@ export function createLiveBoxes(d: LiveBoxesDeps): BoxesApi {
         missions: x.missions.map((m: J) => ({ id: String(m.id), title: String(m.title), description: String(m.description ?? ''), points: Number(m.points_per_step) || 0 })),
         streak: { current: Number(x.streak.current) || 0, best: Number(x.streak.best) || 0 }, demo: false,
       }
+    },
+    async catchGet(cid) { need(cid); return owner('read', cid, 'admin-box-catch-get', {}, toCatch) },
+    async catchSave(cid, c) {
+      need(cid); if (c.boxId) need(c.boxId)
+      const err = catchConfigError(c)
+      if (err) throw new RejectedError('INVALID_CATCH', err)
+      return owner('write', cid, 'admin-box-catch-save', { catch: { enabled: c.enabled, kind: c.kind, start_hour: c.startHour, end_hour: c.endHour, box_id: c.boxId } }, toCatch)
+    },
+    async catchState(cid, pid): Promise<CatchState> {
+      need(cid, pid)
+      const p = cred(cid, pid)
+      let res: { status: number; data: any }
+      try { res = await d.transport({ action: 'participant-box-catch-state', campaign_id: cid, run_id: p.runId, profile_id: p.profileId, device_token: p.deviceToken }) } catch { throw new UncertainError() }
+      if (res.status !== 200) throw participantError(res)
+      const x = res.data
+      if (!isObj(x) || !PHASES.includes(x.phase)) bad()
+      return { phase: x.phase, kind: x.kind === 'fruit' ? 'fruit' : 'button', startHour: Number(x.start_hour) || 0, endHour: Number(x.end_hour) || 0, ...(typeof x.winner === 'string' ? { winner: x.winner } : {}), ...(x.phase === 'taken' ? { youWon: x.you_won === true } : {}) }
+    },
+    async catchClaim(cid, pid) {
+      need(cid, pid)
+      const p = cred(cid, pid)
+      let res: { status: number; data: any }
+      try { res = await d.transport({ action: 'participant-box-catch-claim', campaign_id: cid, run_id: p.runId, profile_id: p.profileId, device_token: p.deviceToken }) } catch { throw new UncertainError() }
+      if (res.status !== 200) throw participantError(res)
+      if (typeof res.data?.won !== 'boolean' || !PHASES.includes(res.data?.phase)) bad()
+      return { won: res.data.won, phase: res.data.phase }
     },
     async open(cid, pid, grantId) {
       need(cid, pid, grantId)

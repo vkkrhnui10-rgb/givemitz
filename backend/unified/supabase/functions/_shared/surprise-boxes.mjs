@@ -131,7 +131,24 @@ async function call(ctx,name,args){
   return {data};
 }
 
-const PARTICIPANT_ACTIONS=['participant-boxes','participant-box-open'];
+/** R71: rebuilt from an allowlist; a participant never sees ids, only the phase, the kind, the winner's alias and whether they won. */
+const PHASES=['off','before','waiting','live','missed','taken'];
+export function catchView(x,claim){
+  if(!isObj(x)||!PHASES.includes(x.phase))shape();
+  const o={phase:x.phase};
+  if(claim){if(typeof x.won!=='boolean')shape();o.won=x.won;return o;}
+  if(x.kind==='button'||x.kind==='fruit')o.kind=x.kind;
+  if(int(x.start_hour,0,23)&&int(x.end_hour,1,24)){o.start_hour=x.start_hour;o.end_hour=x.end_hour;}
+  if(x.phase==='taken'){o.winner=typeof x.winner==='string'?x.winner.slice(0,40):'';o.you_won=x.you_won===true;}
+  return o;
+}
+export function catchConfig(x){
+  if(!isObj(x)||typeof x.configured!=='boolean')shape();
+  if(!x.configured)return {configured:false};
+  return {configured:true,enabled:x.enabled===true,kind:x.kind==='fruit'?'fruit':'button',start_hour:int(x.start_hour,0,23)?x.start_hour:shape(),end_hour:int(x.end_hour,1,24)?x.end_hour:shape(),
+    box_id:id(x.box_id),today_winner:typeof x.today_winner==='string'?x.today_winner.slice(0,40):null};
+}
+const PARTICIPANT_ACTIONS=['participant-boxes','participant-box-open','participant-box-catch-state','participant-box-catch-claim'];
 /** Participant routes (device credential, no Auth user). Returns a Response, or null when the action is not a box route. */
 export async function participantBoxRoute(b,ctx){
   if(!PARTICIPANT_ACTIONS.includes(b?.action))return null;
@@ -142,13 +159,19 @@ export async function participantBoxRoute(b,ctx){
     const {data,response}=await call(ctx,'gm_r56_my_boxes',{p_campaign:c,p_run:r,p_profile:p,p_credential_hash:cred});
     return response??ctx.respond(participantBoxesView(data,c,r,p),200);
   }
+  // R71 daily catch: the server decides who was first; the answer carries no ids and no reward content
+  if(b.action==='participant-box-catch-state'||b.action==='participant-box-catch-claim'){
+    const claim=b.action==='participant-box-catch-claim';
+    const {data,response}=await call(ctx,claim?'gm_r71_catch_claim':'gm_r71_catch_state',{p_campaign:c,p_run:r,p_profile:p,p_credential_hash:cred});
+    return response??ctx.respond(catchView(data,claim),200);
+  }
   const grant=id(b.grant_id),request=id(b.request_id);
   if(!grant||!request)return ctx.respond({error:'Invalid box request'},400);
   const {data,response}=await call(ctx,'gm_r56_open_box',{p_campaign:c,p_run:r,p_profile:p,p_credential_hash:cred,p_grant:grant,p_request:request});
   return response??ctx.respond(openReceipt(data,grant),200);
 }
 
-const ADMIN_ACTIONS=['admin-boxes','admin-box-save','admin-box-codes','admin-box-grant','admin-box-grants','admin-box-redeem','admin-box-history','admin-box-hidden'];
+const ADMIN_ACTIONS=['admin-box-catch-get','admin-box-catch-save','admin-boxes','admin-box-save','admin-box-codes','admin-box-grant','admin-box-grants','admin-box-redeem','admin-box-history','admin-box-hidden'];
 /** Owner/staff routes (verified Auth user). Returns a Response, or null when the action is not a box route. */
 export async function adminBoxRoute(b,userId,ctx){
   if(!ADMIN_ACTIONS.includes(b?.action))return null;
@@ -165,6 +188,18 @@ export async function adminBoxRoute(b,userId,ctx){
           hidden_missions:(Array.isArray(data.hidden_missions)?data.hidden_missions:[]).map(id).filter(Boolean),
           levels:(Array.isArray(data.levels)?data.levels:[]).filter(v=>int(v,0,1e9)),
           locks:{random_rewards:true,raffle_tickets:true,group_points:false,sale:false}},200);
+      }
+      case 'admin-box-catch-get':{
+        const {data,response}=await call(ctx,'gm_r71_catch_get',{p_owner:userId,p_campaign:c});
+        if(response)return response;
+        return ctx.respond(catchConfig(data),200);
+      }
+      case 'admin-box-catch-save':{
+        const i=b.catch;
+        if(!isObj(i)||typeof i.enabled!=='boolean'||!['button','fruit'].includes(i.kind)||!int(i.start_hour,0,23)||!int(i.end_hour,1,24)||i.end_hour<=i.start_hour||!(i.box_id===null||id(i.box_id))||(i.enabled&&!i.box_id))return invalid();
+        const {data,response}=await call(ctx,'gm_r71_catch_save',{p_owner:userId,p_campaign:c,p_input:{enabled:i.enabled,kind:i.kind,start_hour:i.start_hour,end_hour:i.end_hour,box_id:i.box_id?id(i.box_id):null}});
+        if(response)return response;
+        return ctx.respond(catchConfig(data),200);
       }
       case 'admin-box-save':{
         const box=b.box_id==null?null:id(b.box_id);

@@ -8,7 +8,8 @@
 import { demoAdapter } from './demoAdapter'
 import { ForbiddenError, RejectedError } from './contracts'
 import type { BoxDef, BoxEvent, BoxGrantRow, BoxInput, BoxesApi, MyBoxes, RevealItem, BoxReward, OpenResult } from './boxes'
-import { boxInputError, cleanInput, pickWeighted } from './boxes'
+import { boxInputError, cleanInput, pickWeighted, catchConfigError, demoCatchOpensAt, CATCH_DEFAULT } from './boxes'
+import type { CatchConfig, CatchPhase, CatchState } from './boxes'
 import { normalizeLevels } from '../domain/app'
 
 type Grant = BoxGrantRow & { content: RevealItem[]; requestId: string; openRequest: string | null; version: number }
@@ -109,6 +110,21 @@ async function evaluate(cid: string, s: Store, pid: string) {
     if (ok) grantNow(s, b, { id: pid, name, groupId: me?.groupId }, 'auto', crypto.randomUUID())
   }
   return { own, streak: { current: run, best }, levels }
+}
+
+// R71 daily catch (demo): local, one player. The first claim of the day wins, exactly like the server rule; labelled demo in the UI.
+const catchKey = (cid: string) => `givemitz:demo:catch:v1:${cid}`
+const readCatch = (cid: string): { cfg: CatchConfig; wins: Record<string, string> } => { try { const v = localStorage.getItem(catchKey(cid)); if (v) return JSON.parse(v) } catch { /* ignore */ } return { cfg: { ...CATCH_DEFAULT }, wins: {} } }
+const writeCatch = (cid: string, v: { cfg: CatchConfig; wins: Record<string, string> }) => { try { localStorage.setItem(catchKey(cid), JSON.stringify(v)) } catch { /* ignore */ } }
+function catchPhase(cid: string, cfg: CatchConfig, wins: Record<string, string>, pid: string): CatchState {
+  const base = { kind: cfg.kind, startHour: cfg.startHour, endHour: cfg.endHour }
+  if (!cfg.enabled || !cfg.boxId) return { ...base, phase: 'off' }
+  const d = new Date(), day = d.toISOString().slice(0, 10), min = d.getHours() * 60 + d.getMinutes()
+  const w = wins[day]
+  if (w) return { ...base, phase: 'taken', winner: 'את/ה (הדגמה)', youWon: w === pid }
+  const open = demoCatchOpensAt(cid, day, cfg.startHour, cfg.endHour)
+  const phase: CatchPhase = min < cfg.startHour * 60 ? 'before' : min < open ? 'waiting' : min < cfg.endHour * 60 ? 'live' : 'missed'
+  return { ...base, phase }
 }
 
 export const demoBoxes: BoxesApi = {
@@ -221,6 +237,27 @@ export const demoBoxes: BoxesApi = {
     const content = g.content.map((r) => (r.kind === 'unlock_mission' ? { ...r, title: c.tasks.find((t) => t.id === r.missionId)?.title ?? r.title } : r))
     return { grantId: g.grantId, design: g.design, title: g.title, content, prizeState: g.prizeState, replayed }
   },
+  async catchGet(cid) { await campaign(cid); await wait(); const { cfg, wins } = readCatch(cid); const day = new Date().toISOString().slice(0, 10); return { ...cfg, todayWinner: wins[day] ? 'את/ה (הדגמה)' : null } },
+  async catchSave(cid, c) {
+    await campaign(cid); await wait()
+    const err = catchConfigError(c)
+    if (err) throw new RejectedError('INVALID_CATCH', err)
+    const v = readCatch(cid); v.cfg = { ...v.cfg, ...c, configured: true, todayWinner: null }; writeCatch(cid, v); return v.cfg
+  },
+  async catchState(cid, pid) { const { cfg, wins } = readCatch(cid); return catchPhase(cid, cfg, wins, pid) },
+  async catchClaim(cid, pid) {
+    await wait()
+    const v = readCatch(cid), st = catchPhase(cid, v.cfg, v.wins, pid)
+    if (st.phase !== 'live') return { won: false, phase: st.phase }
+    const s = load(cid), b = s.boxes.find((x) => x.id === v.cfg.boxId)
+    if (!b) return { won: false, phase: 'off' }
+    const p = (await demoAdapter.participants(cid)).find((x) => x.profileId === pid)
+    if (!p) throw new RejectedError('INVALID_ID')
+    grantNow(s, b, { id: p.profileId, name: p.name, groupId: p.groupId }, 'manual', crypto.randomUUID()); write(cid, s)
+    v.wins[new Date().toISOString().slice(0, 10)] = pid; writeCatch(cid, v)
+    return { won: true, phase: 'taken' }
+  }
+
 }
 
 // ---- ws-herobox ----

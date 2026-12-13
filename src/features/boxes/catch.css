@@ -1,0 +1,22 @@
+.cg { margin-block: var(--s-3, 12px); padding: 12px 14px; border-radius: var(--r-md); background: var(--sun-soft); color: var(--ink-deep); }
+.cg__line, .cg__hint { margin: 0; font-size: var(--fs-sm); }
+.cg__hint { text-align: center; margin-top: 6px; }
+.cg--live { background: var(--ink-deep); color: var(--white); text-align: center; }
+.cg__btn { min-height: 56px; min-width: 220px; padding: 12px 24px; border: 0; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font: inherit; font-weight: var(--fw-head); font-size: var(--fs-h3); cursor: pointer; animation: cg-pulse 1.2s var(--ease-out) infinite; }
+.cg__sky { position: relative; height: 120px; overflow: hidden; }
+.cg__fruit { position: absolute; top: 20px; inset-inline-start: 0; width: 72px; height: 72px; border: 0; border-radius: var(--r-pill); background: transparent; font-size: 52px; line-height: 1; cursor: pointer; animation: cg-fly 3.2s linear infinite alternate; }
+.cg__fruit.is-cut { animation: none; opacity: .4; transform: scale(.6) rotate(25deg); transition: transform .3s, opacity .3s; }
+.cg__sky .cg__hint { position: absolute; inset-inline: 0; bottom: 0; }
+@keyframes cg-fly { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(40vw, 22px) rotate(180deg); } to { transform: translate(calc(100vw - 140px), 0) rotate(360deg); } }
+@keyframes cg-pulse { 50% { transform: scale(1.05); } }
+[dir='rtl'] .cg__fruit { animation-name: cg-fly-rtl; }
+@keyframes cg-fly-rtl { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-40vw, 22px) rotate(-180deg); } to { transform: translate(calc(-100vw + 140px), 0) rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .cg__btn, .cg__fruit { animation: none; } .cg__fruit { inset-inline-start: calc(50% - 36px); } }
+.cg-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+.cg-modal__box { width: min(440px, 100%); max-height: 90dvh; overflow: auto; padding: 20px; border-radius: var(--r-lg); background: var(--paper); color: var(--ink); box-shadow: var(--sh-3); }
+.cg-modal__box h3 { margin: 0 0 8px; }
+.cg-modal__lead, .cg-modal__note { font-size: var(--fs-sm); color: var(--ink-2); margin: 0 0 10px; }
+.cg-modal__row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; border: 0; padding: 0; }
+.cg-modal__row select { min-height: 44px; margin-inline-start: 6px; }
+.cg-modal__err { color: var(--ink-deep); font-weight: var(--fw-head); }
+.cg-modal__actions { display: flex; gap: 8px; }

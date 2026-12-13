@@ -60,6 +60,26 @@ export interface UnlockedMission { id: string; title: string; description: strin
 export interface MyBoxes { boxes: MyBox[]; ownPoints: number; next: { design: BoxDesign; title: string; teaser: string; kind: 'level' | 'points'; at: number; level: number | null }[]; missions: UnlockedMission[]; streak: { current: number; best: number }; demo: boolean }
 export interface OpenResult { grantId: string; design: BoxDesign; title: string; content: RevealItem[]; prizeState: BoxGrantRow['prizeState']; replayed: boolean }
 
+/** R71 daily catch: one button or flying fruit a day, at a server-chosen minute inside the owner's window; the first to claim wins the chosen box. */
+export type CatchKind = 'button' | 'fruit'
+export interface CatchConfig { configured: boolean; enabled: boolean; kind: CatchKind; startHour: number; endHour: number; boxId: string | null; todayWinner: string | null }
+export type CatchPhase = 'off' | 'before' | 'waiting' | 'live' | 'missed' | 'taken'
+export interface CatchState { phase: CatchPhase; kind: CatchKind; startHour: number; endHour: number; winner?: string; youWon?: boolean }
+export const CATCH_DEFAULT: CatchConfig = { configured: false, enabled: false, kind: 'button', startHour: 9, endHour: 18, boxId: null, todayWinner: null }
+export function catchConfigError(c: Pick<CatchConfig, 'enabled' | 'startHour' | 'endHour' | 'boxId'>): string | null {
+  if (!Number.isInteger(c.startHour) || !Number.isInteger(c.endHour) || c.startHour < 0 || c.startHour > 23 || c.endHour < 1 || c.endHour > 24) return 'שעות: התחלה 0 עד 23, סיום 1 עד 24.'
+  if (c.endHour <= c.startHour) return 'שעת הסיום חייבת להיות אחרי שעת ההתחלה.'
+  if (c.enabled && !c.boxId) return 'בחרו איזו קופסה הזוכה מקבל.'
+  return null
+}
+/** Same rule as the server (demo store only): the appearance minute is stable for the day. */
+export function demoCatchOpensAt(campaignId: string, day: string, startHour: number, endHour: number): number {
+  let h = 71
+  for (const ch of campaignId + day) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0
+  const w = (endHour - startHour) * 60
+  return startHour * 60 + (h % Math.max(w - 1, 1))
+}
+
 export interface BoxesApi {
   mode: 'demo' | 'live'
   /** owner/staff: boxes of a campaign (staff see reward kinds only and cannot manage) */
@@ -78,6 +98,13 @@ export interface BoxesApi {
   mine(campaignId: string, profileId: string): Promise<MyBoxes>
   /** participant: open (idempotent; a retry after an unknown outcome reuses the same request id) */
   open(campaignId: string, profileId: string, grantId: string): Promise<OpenResult>
+  /** owner: daily catch settings (R71). */
+  catchGet(campaignId: string): Promise<CatchConfig>
+  catchSave(campaignId: string, c: Pick<CatchConfig, 'enabled' | 'kind' | 'startHour' | 'endHour' | 'boxId'>): Promise<CatchConfig>
+  /** participant: the phase of today's catch (never the exact minute before it arrives) and, after a win, the winner's alias. */
+  catchState(campaignId: string, profileId: string): Promise<CatchState>
+  /** participant: claim it. The server decides who was first; `won` is true only for that one claim. */
+  catchClaim(campaignId: string, profileId: string): Promise<{ won: boolean; phase: CatchPhase }>
 }
 
 /** Live boxes need the server (R56 + campaign-api routes) AND this build's acceptance token `surprise-boxes`. */
@@ -92,7 +119,7 @@ export function boxesFor(c: Pick<Campaign, 'demo'> | null | undefined): BoxesApi
 }
 
 const demoBoxesLazy: BoxesApi = lazyApi<BoxesApi>(() => import('./demoBoxes').then((m) => m.demoBoxes),
-  ['list', 'save', 'addCodes', 'grant', 'grants', 'redeem', 'history', 'setHidden', 'mine', 'open'], { mode: 'demo' })
+  ['list', 'save', 'addCodes', 'grant', 'grants', 'redeem', 'history', 'setHidden', 'mine', 'open', 'catchGet', 'catchSave', 'catchState', 'catchClaim'], { mode: 'demo' })
 
 /** Routed (live build) entry: waits for the lazily loaded live adapter. */
 export function routedBoxes(ready: Promise<{ boxes?: BoxesApi }>): BoxesApi {
@@ -109,6 +136,10 @@ export function routedBoxes(ready: Promise<{ boxes?: BoxesApi }>): BoxesApi {
     setHidden: async (c, m, h) => (await b()).setHidden(c, m, h),
     mine: async (c, p) => (await b()).mine(c, p),
     open: async (c, p, g) => (await b()).open(c, p, g),
+    catchGet: async (c) => (await b()).catchGet(c),
+    catchSave: async (c, x) => (await b()).catchSave(c, x),
+    catchState: async (c, p) => (await b()).catchState(c, p),
+    catchClaim: async (c, p) => (await b()).catchClaim(c, p),
   }
 }
 
