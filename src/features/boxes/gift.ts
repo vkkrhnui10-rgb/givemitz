@@ -57,7 +57,7 @@ export function rewardArtOf(r: RevealItem): RewardArt | null {
   switch (r.kind) {
     case 'points': return 'coins'
     case 'prize': return 'gift'
-    case 'code': return 'discount-coupon'
+    case 'code': case 'ticket': return 'discount-coupon'
     case 'badge': return 'shield'
     case 'unlock_mission': return 'keys'
     case 'greeting': return 'confetti'
@@ -70,6 +70,7 @@ function showText(r: RevealItem): [string, string] {
   const [big, small] = cardText(r)
   switch (r.kind) {
     case 'greeting': return ['אישית בשבילך!', 'ברכה']
+    case 'ticket': return ['כרטיס הגרלה', `מספר ${r.number}`]
     case 'unlock_mission': return ['נפתחה לך!', 'משימת בונוס']
     case 'content': return [big, 'לקריאה']
     default: return [big, small]

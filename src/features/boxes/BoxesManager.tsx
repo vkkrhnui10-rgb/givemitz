@@ -24,8 +24,11 @@ import { boxErrorText } from './text'
 import './boxes.css'
 
 type View = 'boxes' | 'grant' | 'given' | 'prizes' | 'history'
-const KINDS: RewardKind[] = ['points', 'badge', 'greeting', 'text', 'content', 'prize', 'code', 'unlock_mission']
+const KINDS: RewardKind[] = ['points', 'badge', 'greeting', 'text', 'content', 'prize', 'code', 'ticket', 'unlock_mission']
 const blank = (): BoxInput => ({ design: BOX_RENDERER === 'gift' ? 'gold' : 'gift', title: '', teaser: '', rewards: [{ kind: 'points', amount: 50 }], trigger: { kind: 'manual' }, prizeStock: null, maxGrants: null, active: true })
+const sum = (w?: number[]) => (w ?? []).reduce((a, b) => a + b, 0)
+/** whole percents that add up to 100 */
+const even = (n: number) => { if (n < 1) return []; const b = Math.floor(100 / n); return Array.from({ length: n }, (_, i) => b + (i < 100 - b * n ? 1 : 0)) }
 const newReward = (k: RewardKind): BoxReward => {
   switch (k) {
     case 'points': return { kind: 'points', amount: 50 }
@@ -36,6 +39,7 @@ const newReward = (k: RewardKind): BoxReward => {
     case 'badge': return { kind: 'badge', name: '', icon: '🏅' }
     case 'content': return { kind: 'content', title: '', body: '' }
     case 'unlock_mission': return { kind: 'unlock_mission', missionId: '' }
+    case 'ticket': return { kind: 'ticket', label: 'הגרלה' }
   }
 }
 const EVENT_LABEL: Record<string, string> = { 'box.saved': 'קופסה נשמרה', 'box.granted': 'קופסה ניתנה', 'box.opened': 'קופסה נפתחה', 'box.codes_added': 'קודים נוספו', 'box.prize_redeemed': 'פרס נמסר', 'box.prize_cancelled': 'פרס בוטל', 'box.mission_hidden': 'משימת בונוס הוסתרה/נחשפה', 'box.evaluate_failed': 'בדיקת זכאות נכשלה (הדיווח אושר כרגיל)' }
@@ -66,7 +70,7 @@ export function BoxesManager({ c, api, onClose }: { c: Campaign; api: BoxesApi; 
     <div className="bx-mg" role="dialog" aria-modal="true" aria-labelledby="bx-mg-t" ref={dialog}>
       <div className="bx-mg__box">
         <header className="bx-mg__head">
-          <div><h2 id="bx-mg-t">קופסאות הפתעה {data?.demo && <span className="bx-demo">הדגמה</span>}</h2><p>קופסה שהמשתתפים מרוויחים או מקבלים מכם, ונפתחת בחגיגה. התוכן קבוע מראש ותמיד מגיע. לא מוכרים קופסאות ואין בהן הגרלה.</p></div>
+          <div><h2 id="bx-mg-t">קופסאות הפתעה {data?.demo && <span className="bx-demo">הדגמה</span>}</h2><p>קופסה שהמשתתפים מרוויחים או מקבלים מכם, ונפתחת בחגיגה. אפשר להגדיר תוכן קבוע, או הגרלה של פרס אחד לפי אחוזים שתקבעו. כרטיסי הגרלה נרשמים וממספרים אוטומטית. לא מוכרים קופסאות.</p></div>
           <button type="button" className="bx-op__icon bx-mg__x" onClick={onClose} aria-label="סגירה">✕</button>
         </header>
         <Seg label="אזורי הקופסאות" items={views} value={view} onChange={(v) => { setView(v); setEdit(null) }} />
@@ -97,7 +101,7 @@ function BoxList({ data, c, look, levels, onNew, onEdit }: { data: OwnerBoxes; c
             <div className="bx-mg__info">
               <b>{b.title}</b> {!b.active && <Badge>כבויה</Badge>}
               <small>{boxTypeLabel(b.design)} · {triggerText(b.trigger, (i) => levels[i] ? `${levels[i].name} ${levels[i].icon}` : undefined, (id) => c.tasks.find((t) => t.id === id)?.title)}</small>
-              <small>{b.rewards.map((r) => REWARD_LABEL[r.kind]).join(' · ')}</small>
+              <small>{b.mode === 'draw' ? `הגרלה: ${b.rewards.map((r, i) => `${REWARD_LABEL[r.kind]} ${b.weights?.[i] ?? 0}%`).join(' · ')}` : b.rewards.map((r) => REWARD_LABEL[r.kind]).join(' · ')}</small>
               <small><span className="num">{num(b.grantedCount)}</span> ניתנו · <span className="num">{num(b.openedCount)}</span> נפתחו{b.prizeStock !== null && <> · מלאי <span className="num">{num(Math.max(0, b.prizeStock - b.prizeReserved))}</span> מתוך <span className="num">{num(b.prizeStock)}</span></>}{b.rewards.some((r) => r.kind === 'code') && <> · קודים פנויים <span className="num">{num(b.codesLeft)}</span></>}{b.maxGrants !== null && <> · מכסה <span className="num">{num(b.maxGrants)}</span></>}</small>
               {b.rewards.some((r) => r.kind === 'code') && b.codesLeft === 0 && <small className="bx-warn">אין קודים פנויים: הקופסה לא תינתן עד שתוסיפו קודים.</small>}
               {b.prizeStock !== null && b.prizeReserved >= b.prizeStock && <small className="bx-warn">המלאי נגמר: הקופסה לא תינתן עד שתגדילו אותו.</small>}
@@ -107,8 +111,6 @@ function BoxList({ data, c, look, levels, onNew, onEdit }: { data: OwnerBoxes; c
         ))}
       </ul>
       <div className="bx-locks" aria-label="אפשרויות נעולות">
-        <span><b>🔒 פרס אקראי מתוך רשימה</b> נעול עד אישור משפטי. כל קופסה נותנת בדיוק את מה שהגדרתם.</span>
-        <span><b>🔒 כרטיסי הגרלה</b> נעולים (הגרלות דורשות אישור משפטי).</span>
         <span><b>🔒 נקודות לקבוצה בלבד</b> עוד לא קיימות במנוע הניקוד. נקודות למשתתף נספרות גם לקבוצה שלו.</span>
       </div>
     </div>
@@ -131,7 +133,7 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
     sfx.prime(sigOf(x.design, look))
     const s = preview.current?.stage(); if (!s) return
     // the same renderer and phases as the participant's opening, with this box's rewards as a sample (display only, no code shown)
-    const sample = orderForReveal(x.rewards.map((r): RevealItem => (r.kind === 'code' ? { kind: 'code', label: r.label, code: '' } : r.kind === 'unlock_mission' ? { kind: 'unlock_mission', missionId: r.missionId, title: '' } : r)))
+    const sample = orderForReveal(x.rewards.map((r): RevealItem => (r.kind === 'code' ? { kind: 'code', label: r.label, code: '' } : r.kind === 'unlock_mission' ? { kind: 'unlock_mission', missionId: r.missionId, title: '' } : r.kind === 'ticket' ? { kind: 'ticket', label: r.label, number: 1 } : r)))
     const tr = tierOf(sample)
     if (reducedMotion()) { s.settle(); s.summary(sample, true); s.frame(performance.now(), 0); return }
     s.reset(); preview.current?.kick()
@@ -182,24 +184,32 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
         <Field label="שם הקופסה">{(id) => <input id={id} className="ui-input" value={x.title} maxLength={40} onChange={(e) => set({ title: e.target.value })} placeholder="למשל: אוצר דרגת זהב" />}</Field>
         <Field label="מה רואים לפני הפתיחה (לא חובה)" hint="בלי לגלות מה בפנים.">{(id, d) => <input id={id} aria-describedby={d} className="ui-input" value={x.teaser} maxLength={120} onChange={(e) => set({ teaser: e.target.value })} />}</Field>
 
-        <fieldset className="bx-rw"><legend>מה בקופסה (אפשר לשלב)</legend>
+        <fieldset className="bx-mode"><legend>איך הקופסה נותנת</legend>
+          <label className="bx-chip"><input type="radio" name="bx-mode" checked={x.mode !== 'draw'} onChange={() => set({ mode: 'all', weights: undefined })} /> כל מה שבפנים</label>
+          <label className="bx-chip"><input type="radio" name="bx-mode" checked={x.mode === 'draw'} onChange={() => set({ mode: 'draw', weights: even(x.rewards.length) })} /> פרס אחד בהגרלה</label>
+          {x.mode === 'draw' && <small className="ui-field__hint">ההגרלה נעשית בשרת ברגע שהקופסה ניתנת, והתוצאה נשמרת. סכום האחוזים: <b className={sum(x.weights) === 100 ? '' : 'bx-warn'}>{sum(x.weights)}%</b>. האחוזים מוצגים למשתתפים בגלוי.</small>}
+        </fieldset>
+
+        <fieldset className="bx-rw"><legend>{x.mode === 'draw' ? 'הפרסים שבהגרלה' : 'מה בקופסה (אפשר לשלב)'}</legend>
           {x.rewards.map((r, i) => (
-            <div key={r.kind} className="bx-rw__row">
+            <div key={x.mode === 'draw' ? i : r.kind} className="bx-rw__row">
               <b>{REWARD_LABEL[r.kind]}</b>
+              {x.mode === 'draw' && <label className="bx-rw__pct"><input className="ui-input num" type="number" min={1} max={99} aria-label={`אחוז לזכות: ${REWARD_LABEL[r.kind]}`} value={x.weights?.[i] ?? ''} onChange={(e) => set({ weights: (x.weights ?? x.rewards.map(() => 0)).map((v, k) => (k === i ? Math.round(Number(e.target.value) || 0) : v)) })} />%</label>}
               {r.kind === 'points' && <input className="ui-input num" type="number" min={1} max={5000} aria-label="כמה נקודות" value={r.amount} onChange={(e) => setR(i, { ...r, amount: Math.round(Number(e.target.value) || 0) })} />}
               {r.kind === 'prize' && <input className="ui-input" aria-label="שם הפרס" maxLength={60} value={r.name} onChange={(e) => setR(i, { ...r, name: e.target.value })} placeholder="למשל: כדורגל" />}
               {r.kind === 'code' && <input className="ui-input" aria-label="כותרת הקוד" maxLength={40} value={r.label} onChange={(e) => setR(i, { ...r, label: e.target.value })} />}
               {(r.kind === 'text' || r.kind === 'greeting') && <textarea className="ui-input" aria-label={REWARD_LABEL[r.kind]} maxLength={300} rows={2} value={r.text} onChange={(e) => setR(i, { ...r, text: e.target.value })} />}
               {r.kind === 'badge' && <span className="bx-rw__pair"><input className="ui-input bx-rw__ico" aria-label="סמל התג" maxLength={4} value={r.icon} onChange={(e) => setR(i, { ...r, icon: e.target.value })} /><input className="ui-input" aria-label="שם התג" maxLength={24} value={r.name} onChange={(e) => setR(i, { ...r, name: e.target.value })} /></span>}
               {r.kind === 'content' && <span className="bx-rw__col"><input className="ui-input" aria-label="כותרת התוכן" maxLength={60} value={r.title} onChange={(e) => setR(i, { ...r, title: e.target.value })} /><textarea className="ui-input" aria-label="התוכן" maxLength={600} rows={3} value={r.body} onChange={(e) => setR(i, { ...r, body: e.target.value })} /></span>}
+              {r.kind === 'ticket' && <input className="ui-input" aria-label="שם ההגרלה" maxLength={40} value={r.label} onChange={(e) => setR(i, { ...r, label: e.target.value })} placeholder="למשל: הגרלת סוף הקמפיין" />}
               {r.kind === 'unlock_mission' && <select className="ui-input ui-select" aria-label="משימת הבונוס" value={r.missionId} onChange={(e) => setR(i, { ...r, missionId: e.target.value })}><option value="">בחרו משימה</option>{missions.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>}
-              <button type="button" className="bx-mini" onClick={() => set({ rewards: x.rewards.filter((_, k) => k !== i) })} aria-label={`הסרה: ${REWARD_LABEL[r.kind]}`}>הסרה</button>
+              <button type="button" className="bx-mini" onClick={() => set({ rewards: x.rewards.filter((_, k) => k !== i), ...(x.mode === 'draw' ? { weights: (x.weights ?? []).filter((_, k) => k !== i) } : {}) })} aria-label={`הסרה: ${REWARD_LABEL[r.kind]}`}>הסרה</button>
               {r.kind === 'greeting' && <small className="ui-field__hint">{'{שם}'} יוחלף בשם המשתתף.</small>}
               {r.kind === 'unlock_mission' && <small className="ui-field__hint">המשימה תוסתר מכולם, ותיפתח רק למי שמקבל את הקופסה.</small>}
               {r.kind === 'code' && <small className="ui-field__hint">כל קוד ניתן פעם אחת בלבד. מוסיפים קודים אחרי השמירה.</small>}
             </div>
           ))}
-          <div className="bx-rw__add">{KINDS.filter((k) => !x.rewards.some((r) => r.kind === k)).map((k) => <button key={k} type="button" className="bx-chip" onClick={() => set({ rewards: [...x.rewards, newReward(k)] })} disabled={x.rewards.length >= 8}>+ {REWARD_LABEL[k]}</button>)}</div>
+          <div className="bx-rw__add">{KINDS.filter((k) => x.mode === 'draw' || !x.rewards.some((r) => r.kind === k)).map((k) => <button key={k} type="button" className="bx-chip" onClick={() => set({ rewards: [...x.rewards, newReward(k)], ...(x.mode === 'draw' ? { weights: [...(x.weights ?? []), 0] } : {}) })} disabled={x.rewards.length >= 8}>+ {REWARD_LABEL[k]}</button>)}</div>
         </fieldset>
 
         <fieldset className="bx-tr"><legend>מתי מקבלים אותה</legend>

@@ -80,7 +80,7 @@ describe('gift box (ws-giftbox)', () => {
     run(0.6); expect(c.s).toBeGreaterThan(0.5); expect(s.flash).toBeLessThanOrEqual(0.5)
     s.summary([{ kind: 'prize', name: 'חולצה' }]); run(0.5); expect(s.rareAt).toBe(0) // fades out with its card
   })
-  it('rare means a prize or a code, never points (however many); the wording never speaks of luck or odds', async () => {
+  it('rare means a prize or a code, never points (however many); the wording never speaks of luck (raffles and odds are allowed since R70)', async () => {
     const { isRare } = await import('../src/features/boxes/stage')
     const { revealLine } = await import('../src/features/boxes/reveal')
     expect(isRare({ kind: 'prize' })).toBe(true); expect(isRare({ kind: 'code' })).toBe(true)
@@ -89,7 +89,7 @@ describe('gift box (ws-giftbox)', () => {
     expect(line).toBe('פרס נדיר: חולצה. פרס נדיר: שובר: קוד AB12')
     expect(revealLine([{ kind: 'prize', name: 'חולצה' }])).toBe('פרס: חולצה')
     const { readFileSync } = await import('node:fs')
-    for (const f of ['src/features/boxes/gift.ts', 'src/features/boxes/hero.ts', 'src/features/boxes/BoxOpener.tsx', 'src/features/boxes/reveal.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/מזל|סיכוי|הגרל|אחוז|%\s*לזכות/)
+    for (const f of ['src/features/boxes/gift.ts', 'src/features/boxes/hero.ts', 'src/features/boxes/BoxOpener.tsx', 'src/features/boxes/reveal.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/מזל/)
   })
   it('a normal card after a rare one: the entrance fades out with the rare card; a skip during the hold drops the waiting card and the entrance', () => {
     const s = new GiftStage(fakeCanvas(), { full: true, design: 'silver' })

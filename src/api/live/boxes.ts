@@ -30,6 +30,7 @@ const toReward = (r: J): BoxReward => {
     case 'badge': return { kind: 'badge', name: String(r.name), icon: String(r.icon) }
     case 'content': return { kind: 'content', title: String(r.title), body: String(r.body) }
     case 'unlock_mission': return { kind: 'unlock_mission', missionId: String(r.mission_id) }
+    case 'ticket': return { kind: 'ticket', label: String(r.label) }
     // staff see the kinds only: keep the kind, never invent values
     default: return bad()
   }
@@ -39,13 +40,14 @@ const toBox = (b: J): BoxDef => {
   const trigger: BoxTrigger = { kind: b.trigger.kind as TriggerKind, ...(Number.isSafeInteger(b.trigger.value) ? { value: b.trigger.value } : {}), ...(typeof b.trigger.mission_id === 'string' ? { missionId: b.trigger.mission_id } : {}) }
   return {
     id: b.id, version: b.version, design: design(b.design), title: String(b.title), teaser: String(b.teaser ?? ''),
+    mode: b.mode === 'draw' ? 'draw' : 'all', ...(Array.isArray(b.weights) ? { weights: b.weights.map(Number) } : {}),
     rewards: b.rewards.map((r: J) => (Object.keys(r).length === 1 ? ({ kind: r.kind } as BoxReward) : toReward(r))), trigger,
     prizeStock: Number.isSafeInteger(b.prize_stock) ? b.prize_stock : null, maxGrants: Number.isSafeInteger(b.max_grants) ? b.max_grants : null, active: b.active === true,
     prizeReserved: b.prize_reserved ?? 0, grantedCount: b.granted_count ?? 0, openedCount: b.opened_count ?? 0, codesTotal: b.codes_total ?? 0, codesLeft: b.codes_left ?? 0,
   }
 }
 const toInput = (x: BoxInput): J => ({
-  design: x.design, title: x.title, teaser: x.teaser, prize_stock: x.prizeStock, max_grants: x.maxGrants, active: x.active,
+  design: x.design, mode: x.mode ?? 'all', ...(x.mode === 'draw' ? { weights: x.weights } : {}), title: x.title, teaser: x.teaser, prize_stock: x.prizeStock, max_grants: x.maxGrants, active: x.active,
   rewards: x.rewards.map((r) => (r.kind === 'unlock_mission' ? { kind: r.kind, mission_id: r.missionId } : r)),
   trigger: { kind: x.trigger.kind, ...(x.trigger.value !== undefined && x.trigger.kind !== 'manual' && x.trigger.kind !== 'personal_goal' && x.trigger.kind !== 'special_mission' ? { value: x.trigger.value } : {}), ...(x.trigger.kind === 'special_mission' ? { mission_id: x.trigger.missionId } : {}) },
 })
@@ -53,6 +55,7 @@ const toReveal = (r: J): RevealItem => {
   switch (r.kind) {
     case 'code': return { kind: 'code', label: String(r.label), code: String(r.code) }
     case 'unlock_mission': return { kind: 'unlock_mission', missionId: String(r.mission_id), title: String(r.title ?? '') }
+    case 'ticket': return { kind: 'ticket', label: String(r.label), number: Number(r.number) }
     case 'points': case 'prize': case 'text': case 'greeting': case 'badge': case 'content': return toReward(r) as RevealItem
     default: return bad()
   }

@@ -37,7 +37,7 @@ export function BoxesFeatureCard({ c }: { c: Campaign }) {
       <article className={`ui-card ft ${state === 'ok' && count ? 'is-on' : ''} ${state === 'off' ? 'is-locked' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }}>
         <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎁</span>{c.demo ? <DemoBadge /> : state === 'off' ? <Badge>עוד לא מחובר</Badge> : state === 'ok' ? <Badge tone={count ? 'spark' : 'neutral'}>{count ? `${count} פעילות` : 'אין עדיין'}</Badge> : null}</div>
         <h3>קופסה שנפתחת בחגיגה</h3>
-        <p>מגדירים קופסאות לדרגות, לרצף ימים, למשימה מיוחדת או להענקה ידנית. בפנים: נקודות, תג, ברכה אישית, פרס, קוד מימוש או משימת בונוס. הכול נקבע מראש, בלי הגרלה ובלי מכירה.</p>
+        <p>מגדירים קופסאות לדרגות, לרצף ימים, למשימה מיוחדת או להענקה ידנית. בפנים: נקודות, תג, ברכה אישית, פרס, קוד מימוש או משימת בונוס. אפשר גם הגרלה של פרס אחד לפי אחוזים וכרטיסי הגרלה. בלי מכירה.</p>
         {state === 'off' ? <p className="ft__note">יופיע כאן אחרי שהשרת יעודכן (R56) ותאושר הגרסה.</p>
           : state === 'err' ? <p className="ft__note">לא הצלחנו לטעון. נסו שוב מאוחר יותר.</p>
           : <Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setOpen(true)}>🎁 ניהול הקופסאות</Btn>}

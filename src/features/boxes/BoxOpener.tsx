@@ -342,6 +342,7 @@ function RevealCard({ r, i, onMission, hurried, spotlight, rare, hold }: { r: Re
         <span className="bx-rc__code" dir="ltr">{r.code}</span>
         <Btn variant="soft" size="sm" className="bx-rc__btn" onClick={async () => { try { await navigator.clipboard.writeText(r.code); setCopied(true) } catch { setCopied(false) } }}>{copied ? 'הועתק' : 'העתקת הקוד'}</Btn>
       </li>)
+    case 'ticket': return <li className={cls('code')} style={style}>{tag}<span className="bx-rc__ico" aria-hidden="true">🎫</span><b>כרטיס הגרלה: {r.label}</b><span className="bx-rc__code" dir="ltr">#{r.number}</span><span>הכרטיס נשמר לך. המארגנים יגרילו וישלחו הודעה לזוכים.</span></li>
     case 'badge': return <li className={cls('badge')} style={style}><span className="bx-rc__medal" aria-hidden="true">{r.icon}</span><b>{r.name}</b><span>תג חדש באוסף שלך</span></li>
     case 'greeting': return <li className={cls('greet')} style={style}><span className="bx-rc__ico" aria-hidden="true">💌</span><b className="bx-rc__quote">{r.text}</b></li>
     case 'text': return <li className={cls('text')} style={style}><span className="bx-rc__ico" aria-hidden="true">✨</span><span className="bx-rc__quote">{r.text}</span></li>

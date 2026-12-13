@@ -18,6 +18,9 @@ const CONTEXT = {
   '.bx-tier--1': ['#403459', 'tier label on the dark opener: lightest stop #2b1d4a under its rgba(255,255,255,.1) pill = #403459'],
   '.bx-tier--2': ['#403459', 'tier label on the dark opener: lightest stop #2b1d4a under its rgba(255,255,255,.1) pill = #403459'],
   '.bx-rc__big': ['#150e27', 'box reveal card on the dark opener (radial #3b2a64 to #150e27)'],
+  "[data-phase='ready'] .bx-op__title": ['#3b2a64', 'gold title on the dark opener stage (lightest radial stop)'],
+  '.bx-rc.is-spot b': ['#3b2a64', 'spotlight prize text is transparent-card text over the dark opener (lightest radial stop)'],
+  '.bx-rc.is-spot .bx-rc__big': ['#3b2a64', 'spotlight number over the dark opener (lightest radial stop)'],
   '.bx-ed__preview .ui-btn': ['#3b2a64', 'button on the dark box preview (radial #3b2a64 to #150e27), lightest stop'],
 }
 const tokens = {}

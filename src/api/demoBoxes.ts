@@ -8,7 +8,7 @@
 import { demoAdapter } from './demoAdapter'
 import { ForbiddenError, RejectedError } from './contracts'
 import type { BoxDef, BoxEvent, BoxGrantRow, BoxInput, BoxesApi, MyBoxes, RevealItem, BoxReward, OpenResult } from './boxes'
-import { boxInputError, cleanInput } from './boxes'
+import { boxInputError, cleanInput, pickWeighted } from './boxes'
 import { normalizeLevels } from '../domain/app'
 
 type Grant = BoxGrantRow & { content: RevealItem[]; requestId: string; openRequest: string | null; version: number }
@@ -52,24 +52,33 @@ function grantNow(s: Store, b: Store['boxes'][number], p: { id: string; name: st
   const fail = () => { if (source === 'auto') return null; throw new RejectedError('CONFLICT', 'אי אפשר לתת את הקופסה הזו עכשיו (מלאי, קודים או מכסה).') }
   if (source === 'auto' && s.grants.some((g) => g.boxId === b.id && g.profileId === p.id && g.source === 'auto')) return null
   const v = view(s, b)
-  if (!b.active || (b.maxGrants !== null && v.grantedCount >= b.maxGrants) || (b.prizeStock !== null && b.rewards.some((r) => r.kind === 'prize') && v.prizeReserved >= b.prizeStock)) return fail()
+  if (!b.active || (b.maxGrants !== null && v.grantedCount >= b.maxGrants)) return fail()
+  const prizeOut = b.prizeStock !== null && v.prizeReserved >= b.prizeStock
   const free = (s.codes[b.id] ?? []).find((c) => !c.grant)
-  if (b.rewards.some((r) => r.kind === 'code') && !free) return fail()
+  // 'draw': one reward by its percent; a prize that is out of stock or a code with none left is skipped and the rest keep their ratio
+  let rewards = b.rewards
+  if (b.mode === 'draw') {
+    const ok = b.rewards.map((r, i) => ({ r, w: b.weights?.[i] ?? 0 })).filter(({ r }) => !(r.kind === 'prize' && prizeOut) && !(r.kind === 'code' && !free))
+    if (!ok.length) return fail()
+    rewards = [ok[pickWeighted(ok.map((o) => o.w), crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32)].r]
+  } else if ((prizeOut && b.rewards.some((r) => r.kind === 'prize')) || (b.rewards.some((r) => r.kind === 'code') && !free)) return fail()
   const id = crypto.randomUUID()
-  const content: RevealItem[] = b.rewards.map((r) => {
+  const ticketNo = s.grants.filter((g) => g.content.some((c) => c.kind === 'ticket')).length + 1
+  const content: RevealItem[] = rewards.map((r) => {
     switch (r.kind) {
       case 'code': return { kind: 'code', label: r.label, code: free!.code }
       case 'greeting': return { kind: 'greeting', text: r.text.split('{שם}').join(p.name) }
       case 'unlock_mission': return { kind: 'unlock_mission', missionId: r.missionId, title: '' }
+      case 'ticket': return { kind: 'ticket', label: r.label, number: ticketNo }
       default: return r as RevealItem
     }
   })
-  if (free) free.grant = id
-  const prize = b.rewards.find((r) => r.kind === 'prize')
+  if (free && rewards.some((r) => r.kind === 'code')) free.grant = id
+  const prize = rewards.find((r) => r.kind === 'prize')
   const g: Grant = { grantId: id, boxId: b.id, title: b.title, design: b.design, profileId: p.id, alias: p.name, groupId: p.groupId ?? null, source, state: 'sealed', grantedAt: nowIso(), openedAt: null,
-    points: (b.rewards.find((r) => r.kind === 'points') as { amount: number } | undefined)?.amount ?? 0, prizeName: prize?.kind === 'prize' ? prize.name : null, prizeState: prize ? 'PENDING' : null, content, requestId, openRequest: null, version: 1 }
+    points: (rewards.find((r) => r.kind === 'points') as { amount: number } | undefined)?.amount ?? 0, prizeName: prize?.kind === 'prize' ? prize.name : null, prizeState: prize ? 'PENDING' : null, content, requestId, openRequest: null, version: 1 }
   s.grants.unshift(g)
-  ev(s, 'box.granted', id, source === 'auto' ? 'system' : 'owner', { box_id: b.id, source, points: g.points, prize: !!prize, code: !!free })
+  ev(s, 'box.granted', id, source === 'auto' ? 'system' : 'owner', { box_id: b.id, source, points: g.points, prize: !!prize, code: !!free, ...(b.mode === 'draw' ? { drawn: rewards[0].kind } : {}) })
   return g
 }
 

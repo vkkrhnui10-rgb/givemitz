@@ -38,6 +38,7 @@ export function itemWeight(r: { kind: string; amount?: number }): number {
     case 'code': return 3.2
     case 'points': return Math.min(4.5, 0.6 + (r.amount ?? 0) / 60)
     case 'badge': return 2.2
+    case 'ticket': return 4
     case 'unlock_mission': return 2
     case 'content': return 1
     default: return 0.6
@@ -80,6 +81,7 @@ export function cardText(r: RevealItem): [string, string] {
     case 'prize': return [r.name, 'פרס']
     case 'code': return [r.label, 'קוד מימוש']
     case 'badge': return [r.name, 'תג חדש']
+    case 'ticket': return [`מספר ${r.number}`, `כרטיס הגרלה: ${r.label}`]
     case 'unlock_mission': return ['משימת בונוס', 'נפתחה לך']
     case 'content': return [r.title, 'לקריאה']
     case 'greeting': return ['ברכה', 'אישית בשבילך']

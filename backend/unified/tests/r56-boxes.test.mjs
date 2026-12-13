@@ -63,9 +63,9 @@ test('R56 permissions: owner manages; staff review scope grants in group; partic
 // ---- module input validation ----
 test('boxInput: same limits as the database; locked rewards refused before the network',()=>{
  const ok={design:'gift',title:'קופסה',rewards:[{kind:'points',amount:50},{kind:'badge',name:'אלוף',icon:'🏆'}],trigger:{kind:'level',value:2}};
- assert.deepEqual(boxes.boxInput(ok),{design:'gift',title:'קופסה',teaser:'',rewards:ok.rewards,trigger:{kind:'level',value:2},prize_stock:null,max_grants:null,active:true,pick_mode:'all'});
+ assert.deepEqual(boxes.boxInput(ok),{design:'gift',title:'קופסה',teaser:'',rewards:ok.rewards,trigger:{kind:'level',value:2},prize_stock:null,max_grants:null,active:true,mode:'all'});
  for(const bad of [{...ok,design:'loot'},{...ok,title:'<b>'},{...ok,rewards:[]},{...ok,rewards:[{kind:'raffle_ticket'}]},{...ok,rewards:[{kind:'group_points',amount:5}]},
-   {...ok,pick_mode:'random'},{...ok,rewards:[{kind:'points',amount:5001}]},{...ok,trigger:{kind:'level',value:8}},{...ok,trigger:{kind:'streak',value:1}},
+   {...ok,mode:'random'},{...ok,rewards:[{kind:'points',amount:5001}]},{...ok,trigger:{kind:'level',value:8}},{...ok,trigger:{kind:'streak',value:1}},
    {...ok,prize_stock:3},{...ok,rewards:[{kind:'points',amount:1},{kind:'points',amount:2}]},{...ok,trigger:{kind:'special_mission'}},{...ok,active:'yes'}])
   assert.throws(()=>boxes.boxInput(bad),/INVALID_BOX_REQUEST/,JSON.stringify(bad));
 });
@@ -119,7 +119,7 @@ test('admin-box-save: validated input reaches the DB unchanged; locked rewards n
  const h=ctx({data:{box,changed:true}});
  const r=await h.run('admin-box-save',{campaign_id:campaign,box:{design:'hanukkah',title:'חנוכה',rewards:[{kind:'points',amount:5}],trigger:{kind:'manual'}}});
  assert.equal(r.status,200);const j=await r.json();assert.equal(j.box.secret,undefined);assert.equal(j.box.design,'hanukkah');
- assert.equal(h.calls[0].name,'gm_r56_box_save');assert.equal(h.calls[0].args.p_owner,owner);assert.equal(h.calls[0].args.p_input.pick_mode,'all');
+ assert.equal(h.calls[0].name,'gm_r56_box_save');assert.equal(h.calls[0].args.p_owner,owner);assert.equal(h.calls[0].args.p_input.mode,'all');
  const h2=ctx({data:{box,changed:true}});
  assert.equal((await h2.run('admin-box-save',{campaign_id:campaign,box:{design:'gift',title:'x',rewards:[{kind:'raffle_ticket'}],trigger:{kind:'manual'}}})).status,400);
  assert.equal((await h2.run('admin-box-save',{campaign_id:campaign,box_id:grant,box:{design:'gift',title:'x',rewards:[{kind:'points',amount:1}],trigger:{kind:'manual'}}})).status,400,'update needs a version');
@@ -163,4 +163,14 @@ test('review round 1 fixes in R56: unlock on open, per-box savepoint, goal total
  const fan=fn('gm_r56_goal_fanout');
  assert.match(fan,/FOR UPDATE NOWAIT/);assert.match(fan,/FOR UPDATE SKIP LOCKED/);
  assert.match(r56,/REVOKE ALL ON FUNCTION public\.gm_r56_goal_fanout\(integer,uuid\) FROM PUBLIC,anon,authenticated,service_role;/);
+});
+
+test('boxInput draw mode (R70): weights are whole percents summing to 100; tickets and repeated kinds allowed only in draw',()=>{
+  const base={design:'gift',title:'הגרלה',trigger:{kind:'manual'}};
+  const rw=[{kind:'prize',name:'כדורגל'},{kind:'prize',name:'שובר'},{kind:'ticket',label:'סוף הקמפיין'}];
+  const ok=boxes.boxInput({...base,mode:'draw',rewards:rw,weights:[10,30,60]});
+  assert.equal(ok.mode,'draw');assert.deepEqual(ok.weights,[10,30,60]);assert.deepEqual(ok.rewards[2],{kind:'ticket',label:'סוף הקמפיין'});
+  for(const bad of [{mode:'draw',rewards:rw,weights:[10,30,50]},{mode:'draw',rewards:rw,weights:[0,40,60]},{mode:'draw',rewards:rw,weights:[50,50]},{mode:'draw',rewards:[rw[0]],weights:[100]},{mode:'all',rewards:rw}])
+    assert.throws(()=>boxes.boxInput({...base,...bad}));
+  assert.equal(boxes.boxInput({...base,rewards:[{kind:'points',amount:5},{kind:'ticket',label:'x'}]}).mode,'all');
 });

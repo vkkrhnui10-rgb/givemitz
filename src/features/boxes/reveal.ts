@@ -10,6 +10,7 @@ export function revealLine(items: RevealItem[], opts: { rare?: boolean } = {}): 
       case 'prize': return `${opts.rare ? 'פרס נדיר' : 'פרס'}: ${r.name}`
       case 'code': return `${opts.rare ? 'פרס נדיר: ' : ''}${r.label}: קוד ${r.code}`
       case 'badge': return `תג חדש: ${r.name}`
+      case 'ticket': return `כרטיס הגרלה: ${r.label}, מספר ${r.number}`
       case 'unlock_mission': return `נפתחה משימת בונוס${r.title ? `: ${r.title}` : ''}`
       case 'content': return r.title
       case 'greeting': case 'text': return r.text

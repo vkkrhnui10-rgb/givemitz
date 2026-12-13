@@ -232,3 +232,10 @@
 /* the canvas art above already is the prize; the page card keeps only actions (code, mission button) */
 .bx-rc.is-spot > .bx-rc__ico, .bx-rc.is-spot > .bx-rc__medal, .bx-rc.is-spot > b:not(.bx-rc__big) { display: none; }
 .bx-rc.is-spot:not(:has(.bx-rc__code, .bx-rc__btn, .bx-rc__big)) { display: none; }
+
+/* ---- draw mode (percent per reward) ---- */
+.bx-mode { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border: 0; padding: 0; }
+.bx-mode legend { font-weight: var(--fw-head); margin-bottom: 6px; }
+.bx-mode .ui-field__hint { flex-basis: 100%; }
+.bx-rw__pct { display: inline-flex; align-items: center; gap: 4px; font-weight: var(--fw-head); }
+.bx-rw__pct .ui-input { width: 72px; }

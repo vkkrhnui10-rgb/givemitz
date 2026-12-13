@@ -25,8 +25,9 @@ export type BoxReward =
   | { kind: 'badge'; name: string; icon: string }
   | { kind: 'content'; title: string; body: string }
   | { kind: 'unlock_mission'; missionId: string }
+  | { kind: 'ticket'; label: string }
 export type RewardKind = BoxReward['kind']
-export const REWARD_LABEL: Record<RewardKind, string> = { points: 'נקודות למשתתף', prize: 'פרס פיזי', code: 'קוד מימוש', text: 'טקסט הפתעה', greeting: 'ברכה אישית', badge: 'תג מיוחד', content: 'תוכן שנפתח', unlock_mission: 'משימת בונוס' }
+export const REWARD_LABEL: Record<RewardKind, string> = { points: 'נקודות למשתתף', prize: 'פרס פיזי', code: 'קוד מימוש', text: 'טקסט הפתעה', greeting: 'ברכה אישית', badge: 'תג מיוחד', content: 'תוכן שנפתח', unlock_mission: 'משימת בונוס', ticket: 'כרטיס הגרלה' }
 
 export type TriggerKind = 'manual' | 'level' | 'points' | 'approved_reports' | 'special_mission' | 'missions_completed' | 'personal_goal' | 'group_goal' | 'streak' | 'campaign_points'
 export interface BoxTrigger { kind: TriggerKind; value?: number; missionId?: string }
@@ -37,7 +38,9 @@ export const TRIGGER_LABEL: Record<TriggerKind, string> = {
 /** Value limits per trigger (same as the server). */
 export const TRIGGER_RANGE: Partial<Record<TriggerKind, [number, number]>> = { level: [1, 7], points: [1, 1e9], approved_reports: [1, 1e5], missions_completed: [1, 1000], group_goal: [1, 1e9], streak: [2, 60], campaign_points: [1, 1e9] }
 
-export interface BoxInput { design: BoxDesign; title: string; teaser: string; rewards: BoxReward[]; trigger: BoxTrigger; prizeStock: number | null; maxGrants: number | null; active: boolean }
+/** 'all': every reward is given. 'draw': ONE reward is drawn on the server when the box is granted, by `weights` (whole percents, sum 100, same order as `rewards`). */
+export type BoxMode = 'all' | 'draw'
+export interface BoxInput { design: BoxDesign; title: string; teaser: string; rewards: BoxReward[]; mode?: BoxMode; weights?: number[]; trigger: BoxTrigger; prizeStock: number | null; maxGrants: number | null; active: boolean }
 export interface BoxDef extends BoxInput { id: string; version: number; prizeReserved: number; grantedCount: number; openedCount: number; codesTotal: number; codesLeft: number }
 export interface OwnerBoxes { role: string; canManage: boolean; editable: boolean; boxes: BoxDef[]; hiddenMissions: string[]; levels: number[]; demo: boolean }
 export interface BoxGrantRow { grantId: string; boxId: string; title: string; design: BoxDesign; profileId: string; alias: string; groupId: string | null; source: 'auto' | 'manual'; state: 'sealed' | 'opened'; grantedAt: string; openedAt: string | null; points: number; prizeName: string | null; prizeState: 'PENDING' | 'REDEEMED' | 'CANCELLED' | null }
@@ -51,6 +54,7 @@ export type RevealItem =
   | { kind: 'badge'; name: string; icon: string }
   | { kind: 'content'; title: string; body: string }
   | { kind: 'unlock_mission'; missionId: string; title: string }
+  | { kind: 'ticket'; label: string; number: number }
 export interface MyBox { grantId: string; design: BoxDesign; title: string; teaser: string; state: 'sealed' | 'opened'; grantedAt: string; openedAt: string | null; content: RevealItem[] | null; prizeState: BoxGrantRow['prizeState'] }
 export interface UnlockedMission { id: string; title: string; description: string; points: number }
 export interface MyBoxes { boxes: MyBox[]; ownPoints: number; next: { design: BoxDesign; title: string; teaser: string; kind: 'level' | 'points'; at: number; level: number | null }[]; missions: UnlockedMission[]; streak: { current: number; best: number }; demo: boolean }
@@ -116,7 +120,14 @@ export function boxInputError(x: BoxInput): string | null {
   if (x.teaser.trim().length > 120 || unsafe(x.teaser)) return 'הטקסט שלפני הפתיחה: עד 120 תווים.'
   if (!x.rewards.length) return 'הוסיפו לפחות פרס אחד לקופסה.'
   if (x.rewards.length > 8) return 'עד 8 פרסים בקופסה.'
-  if (new Set(x.rewards.map((r) => r.kind)).size !== x.rewards.length) return 'כל סוג פרס יכול להופיע פעם אחת בקופסה.'
+  const draw = x.mode === 'draw'
+  if (!draw && new Set(x.rewards.map((r) => r.kind)).size !== x.rewards.length) return 'כל סוג פרס יכול להופיע פעם אחת בקופסה.'
+  if (draw) {
+    if (x.rewards.length < 2) return 'בהגרלה צריך לפחות שני פרסים.'
+    const w = x.weights ?? []
+    if (w.length !== x.rewards.length || !w.every((v) => Number.isInteger(v) && v >= 1 && v <= 99)) return 'אחוז לכל פרס: מספר שלם בין 1 ל-99.'
+    if (w.reduce((a, b) => a + b, 0) !== 100) return `סכום האחוזים חייב להיות 100 (עכשיו ${w.reduce((a, b) => a + b, 0)}).`
+  }
   for (const r of x.rewards) {
     if (r.kind === 'points' && !(Number.isInteger(r.amount) && r.amount >= 1 && r.amount <= 5000)) return 'נקודות בקופסה: בין 1 ל-5,000.'
     if (r.kind === 'prize' && (!r.name.trim() || r.name.trim().length > 60 || unsafe(r.name))) return 'שם הפרס: 1 עד 60 תווים.'
@@ -125,6 +136,7 @@ export function boxInputError(x: BoxInput): string | null {
     if (r.kind === 'badge' && (!r.name.trim() || r.name.trim().length > 24 || !r.icon.trim() || [...r.icon.trim()].length > 8 || unsafe(r.name + r.icon))) return 'תג: שם עד 24 תווים וסמל.'
     if (r.kind === 'content' && (!r.title.trim() || r.title.trim().length > 60 || !r.body.trim() || r.body.trim().length > 600 || unsafe(r.title) || unsafe(r.body, true))) return 'תוכן: כותרת עד 60 תווים וגוף עד 600.'
     if (r.kind === 'unlock_mission' && !r.missionId) return 'בחרו איזו משימת בונוס נפתחת.'
+    if (r.kind === 'ticket' && (!r.label.trim() || r.label.trim().length > 40 || unsafe(r.label))) return 'שם ההגרלה בכרטיס: 1 עד 40 תווים.'
   }
   const range = TRIGGER_RANGE[x.trigger.kind]
   if (range && !(Number.isInteger(x.trigger.value) && x.trigger.value! >= range[0] && x.trigger.value! <= range[1])) return `ערך התנאי: בין ${range[0]} ל-${range[1].toLocaleString('he-IL')}.`
@@ -141,7 +153,7 @@ export const cleanInput = (x: BoxInput): BoxInput => ({
   rewards: x.rewards.map((r) => {
     switch (r.kind) {
       case 'prize': return { ...r, name: r.name.trim() }
-      case 'code': return { ...r, label: r.label.trim() }
+      case 'code': case 'ticket': return { ...r, label: r.label.trim() }
       case 'text': case 'greeting': return { ...r, text: r.text.trim() }
       case 'badge': return { ...r, name: r.name.trim(), icon: r.icon.trim() }
       case 'content': return { ...r, title: r.title.trim(), body: r.body.trim() }
@@ -149,6 +161,16 @@ export const cleanInput = (x: BoxInput): BoxInput => ({
     }
   }),
 })
+
+/** One draw: the index picked by `weights` (whole percents) for a uniform r in [0,1). The server does the real draw; the demo uses this. */
+export function pickWeighted(weights: number[], r: number): number {
+  const total = weights.reduce((a, b) => a + b, 0) || 1
+  let acc = 0
+  for (let i = 0; i < weights.length; i++) { acc += weights[i]; if (r * total < acc) return i }
+  return weights.length - 1
+}
+/** The rewards a grant can end with: every reward ('all') or exactly one ('draw'). */
+export const isDraw = (x: Pick<BoxInput, 'mode'>) => x.mode === 'draw'
 
 /** Device-storage keys (no secrets: pending request ids only). */
 export const openReqKey = (cid: string, pid: string, gid: string) => `gm:boxes:open:v1:${cid}:${pid}:${gid}`.toLowerCase()

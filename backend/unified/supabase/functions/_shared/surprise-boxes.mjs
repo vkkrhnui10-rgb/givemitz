@@ -5,7 +5,7 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const BOX_DESIGNS=['gift','treasure','gold','parcel','trophy','hanukkah','festive','brand'];
 export const BOX_TRIGGERS=['manual','level','points','approved_reports','special_mission','missions_completed','personal_goal','group_goal','streak','campaign_points'];
-const REWARD_KINDS=['points','prize','code','text','greeting','badge','unlock_mission','content'];
+const REWARD_KINDS=['points','prize','code','text','greeting','badge','unlock_mission','content','ticket'];
 const bad=()=>{const e=new Error('INVALID_BOX_REQUEST');e.boxInput=true;throw e;};
 const shape=()=>{throw new Error('Invalid box acknowledgment');};
 const id=x=>typeof x==='string'&&UUID.test(x)?x.toLowerCase():null;
@@ -17,12 +17,13 @@ const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 /** Validates an owner box input (same limits as gm_r56_validate). Returns the exact object sent to the database. */
 export function boxInput(x){
   if(!isObj(x))bad();
-  if('pick_mode' in x&&x.pick_mode!=='all')bad();
+  if('mode' in x&&x.mode!=='all'&&x.mode!=='draw')bad();
+  const draw=x.mode==='draw';
   if(!BOX_DESIGNS.includes(x.design)||!txt(x.title,1,40)||!(x.teaser===undefined||x.teaser===''||txt(x.teaser,1,120)))bad();
   if(!Array.isArray(x.rewards)||x.rewards.length<1||x.rewards.length>8)bad();
   const seen=new Set();
   const rewards=x.rewards.map(r=>{
-    if(!isObj(r)||typeof r.kind!=='string'||seen.has(r.kind))bad();
+    if(!isObj(r)||typeof r.kind!=='string'||(seen.has(r.kind)&&!draw))bad();
     seen.add(r.kind);
     switch(r.kind){
       case 'points':return int(r.amount,1,5000)?{kind:'points',amount:r.amount}:bad();
@@ -31,11 +32,17 @@ export function boxInput(x){
       case 'text':case 'greeting':return txt(r.text,1,300,true)?{kind:r.kind,text:r.text}:bad();
       case 'badge':return txt(r.name,1,24)&&txt(r.icon,1,8)?{kind:'badge',name:r.name,icon:r.icon}:bad();
       case 'content':return txt(r.title,1,60)&&txt(r.body,1,600,true)?{kind:'content',title:r.title,body:r.body}:bad();
+      case 'ticket':return txt(r.label,1,40)?{kind:'ticket',label:r.label}:bad();
       case 'unlock_mission':return id(r.mission_id)?{kind:'unlock_mission',mission_id:id(r.mission_id)}:bad();
-      // raffle tickets and group-only points stay locked (the database refuses them too: P2302)
+      // group-only points stay locked (the database refuses them too: P2302)
       default:return bad();
     }
   });
+  let weights=null;
+  if(draw){
+    if(rewards.length<2||!Array.isArray(x.weights)||x.weights.length!==rewards.length||!x.weights.every(w=>int(w,1,99))||x.weights.reduce((a,b)=>a+b,0)!==100)bad();
+    weights=x.weights;
+  }
   const t=x.trigger;
   if(!isObj(t)||!BOX_TRIGGERS.includes(t.kind))bad();
   const max={level:7,points:1e9,approved_reports:1e5,missions_completed:1000,group_goal:1e9,streak:60,campaign_points:1e9}[t.kind];
@@ -46,7 +53,7 @@ export function boxInput(x){
   const prize_stock=nullableInt(x.prize_stock,0,100000),max_grants=nullableInt(x.max_grants,1,100000);
   if(prize_stock!==null&&!seen.has('prize'))bad();
   if(x.active!==undefined&&typeof x.active!=='boolean')bad();
-  return {design:x.design,title:x.title,teaser:x.teaser??'',rewards,trigger,prize_stock,max_grants,active:x.active??true,pick_mode:'all'};
+  return {design:x.design,title:x.title,teaser:x.teaser??'',rewards,trigger,prize_stock,max_grants,active:x.active??true,mode:draw?'draw':'all',...(draw?{weights}:{})};
 }
 
 const ownerReward=r=>{
@@ -57,7 +64,7 @@ const ownerReward=r=>{
 const boxView=b=>{
   if(!isObj(b)||!id(b.id)||!int(b.version,1,2147483646)||!BOX_DESIGNS.includes(b.design)||typeof b.title!=='string'||typeof b.teaser!=='string'||!Array.isArray(b.rewards)||!isObj(b.trigger)||!BOX_TRIGGERS.includes(b.trigger.kind)
      ||typeof b.active!=='boolean'||!int(b.granted_count,0,1e6)||!int(b.opened_count,0,1e6)||!int(b.codes_left,0,1e6)||!int(b.codes_total,0,1e6)||!int(b.prize_reserved,0,1e6))shape();
-  return {id:id(b.id),version:b.version,design:b.design,title:b.title,teaser:b.teaser,rewards:b.rewards.map(ownerReward),
+  return {id:id(b.id),version:b.version,design:b.design,title:b.title,teaser:b.teaser,mode:b.mode==='draw'?'draw':'all',...(Array.isArray(b.weights)?{weights:b.weights.filter(w=>int(w,1,99))}:{}),rewards:b.rewards.map(ownerReward),
     trigger:{kind:b.trigger.kind,...(int(b.trigger.value,0,1e10)?{value:b.trigger.value}:{}),...(id(b.trigger.mission_id)?{mission_id:id(b.trigger.mission_id)}:{})},
     prize_stock:int(b.prize_stock,0,100000)?b.prize_stock:null,prize_reserved:b.prize_reserved,max_grants:int(b.max_grants,1,100000)?b.max_grants:null,
     granted_count:b.granted_count,opened_count:b.opened_count,codes_total:b.codes_total,codes_left:b.codes_left,active:b.active,
@@ -79,6 +86,7 @@ const contentItem=r=>{
     case 'text':case 'greeting':return {kind:r.kind,text:String(r.text)};
     case 'badge':return {kind:'badge',name:String(r.name),icon:String(r.icon)};
     case 'content':return {kind:'content',title:String(r.title),body:String(r.body)};
+    case 'ticket':return {kind:'ticket',label:String(r.label??''),number:int(r.number,1,1e9)?r.number:shape()};
     case 'unlock_mission':return {kind:'unlock_mission',mission_id:id(r.mission_id)??shape(),title:String(r.title??'')};
   }
 };
@@ -156,7 +164,7 @@ export async function adminBoxRoute(b,userId,ctx){
         return ctx.respond({campaign_id:c,role:data.role,group_id:id(data.group_id),can_manage:data.can_manage,editable:data.editable===true,boxes:data.boxes.map(boxView),
           hidden_missions:(Array.isArray(data.hidden_missions)?data.hidden_missions:[]).map(id).filter(Boolean),
           levels:(Array.isArray(data.levels)?data.levels:[]).filter(v=>int(v,0,1e9)),
-          locks:{random_rewards:false,raffle_tickets:false,group_points:false,sale:false}},200);
+          locks:{random_rewards:true,raffle_tickets:true,group_points:false,sale:false}},200);
       }
       case 'admin-box-save':{
         const box=b.box_id==null?null:id(b.box_id);
