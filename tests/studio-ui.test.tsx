@@ -37,7 +37,7 @@ describe('studio tab', () => {
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'טקסט').click() }); await tick(200)
     expect(cv.textContent).toContain('מספרים מהשרת')
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'תבניות').click() }); await tick(200)
-    expect(cv.querySelectorAll('.cv-tpl').length).toBe(22)
+    expect(cv.querySelectorAll('.cv-tpl').length).toBe(23)
     await act(async () => { cv.querySelectorAll<HTMLButtonElement>('.cv-tpl')[9].click() }); await tick(100)
     await act(async () => { btn(cv, 'לקבוע לקמפיין').click() }); await tick(900)
     expect((await api.studio.brand('demo')).version).toBe(1)

@@ -7,7 +7,7 @@ import { normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
 import type { FlyerDoc, LayerId, StudioTheme } from '../../../domain/studio'
 import { LOOKS, applyLook } from './render'
 
-export const LAYOUTS = ['classic', 'hero', 'side', 'headline', 'top', 'poster', 'split', 'photo'] as const
+export const LAYOUTS = ['classic', 'hero', 'side', 'headline', 'top', 'poster', 'split', 'photo', 'giant'] as const
 export type LayoutId = (typeof LAYOUTS)[number]
 export const LAYOUT_LABEL: Record<LayoutId, { t: string; d: string }> = {
   classic: { t: 'מאוזן', d: 'כותרת, מספר ופרטים במרכז' },
@@ -18,6 +18,7 @@ export const LAYOUT_LABEL: Record<LayoutId, { t: string; d: string }> = {
   poster: { t: 'פוסטר', d: 'כותרת ענקית, כמו מודעה' },
   split: { t: 'שני טורים', d: 'המספר בצד אחד והמסר בצד השני' },
   photo: { t: 'תמונה למעלה', d: 'מקום פנוי לתמונה, הטקסט למטה' },
+  giant: { t: 'מספר ענק', d: 'כמו מודעת סיכום: מספר שממלא את הפלייר' },
 }
 
 type Box = [x: number, y: number, w: number, h: number, size: number, align?: 'left' | 'center' | 'right']
@@ -62,6 +63,11 @@ const P: Record<LayoutId, Record<LayerId, Box>> = {
     title: [0.5, 0.075, 0.6, 0.05, 40], headline: [0.5, 0.6, 0.88, 0.12, 96], value: [0.5, 0.75, 0.86, 0.14, 180],
     unit: [0.5, 0.845, 0.8, 0.055, 50], second: [0.27, 0.905, 0.42, 0.045, 34], third: [0.73, 0.905, 0.42, 0.045, 34],
     footer: [0.5, 0.962, 0.88, 0.035, 28], badge: [0.83, 0.075, 0.24, 0.05, 30], logo: [0.14, 0.075, 0.17, 0.1, 40],
+  },
+  giant: {
+    title: [0.5, 0.165, 0.62, 0.05, 40], headline: [0.5, 0.265, 0.9, 0.13, 120], value: [0.5, 0.5, 0.94, 0.26, 360],
+    unit: [0.5, 0.69, 0.88, 0.085, 84], second: [0.5, 0.815, 0.8, 0.05, 40], third: [0.5, 0.875, 0.8, 0.045, 36],
+    footer: [0.5, 0.95, 0.8, 0.04, 34], badge: [0.83, 0.07, 0.24, 0.05, 30], logo: [0.5, 0.075, 0.2, 0.1, 40],
   },
 }
 

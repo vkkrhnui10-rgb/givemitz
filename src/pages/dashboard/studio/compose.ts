@@ -14,6 +14,9 @@ import { textColor } from 'gm/studio/brand-model.mjs'
 import type { ColorRef, FlyerDoc, LayerId, ProDoc, ProImage, ProLayer, ProShape, ProText, TextBinding } from '../../../domain/studio'
 import { LOOKS } from './render'
 
+const GOLD_LOOKS: string[] = ['premium', 'torah', 'night']
+const GOLD_HI = '#f0d878'
+const GOLD_LO = '#b8863a'
 export type Has = Partial<Record<'value' | 'unit' | 'second' | 'third', boolean>>
 const TEXT_IDS: TextBinding[] = ['title', 'headline', 'value', 'unit', 'second', 'third', 'footer', 'badge']
 const common = { rotation: 0, opacity: 1, visible: true, locked: false }
@@ -44,7 +47,8 @@ export function compose(base: FlyerDoc, has: Has = { value: true, unit: true }):
   const s: ProLayer[] = []
   if (d.background) {
     s.push(image('photo', { x: 0.5, y: 0.5, w: 1, h: 1, source: 'background' }))
-    s.push(shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0.86 }))
+    // The photo shows through at the top and fades into the colour below, where the text sits.
+    s.push(shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', gradient: { from: '@bg', to: '@bg', angle: 90, fromOpacity: 0.5, toOpacity: 0.95 } }))
   }
   const circle = (id: string, x: number, y: number, r: number, fill: ColorRef, opacity = 1) => s.push(shape(id, { x, y, w: Math.max(0.006, r * 2), h: Math.max(0.006, r * 2 * ar), shape: 'ellipse', fill, opacity }))
   switch (LOOKS[d.theme]?.mark) {
@@ -81,6 +85,8 @@ export function compose(base: FlyerDoc, has: Has = { value: true, unit: true }):
       binding: id, x: l.x, y: l.y, w: l.w, h: l.h, size: l.size, weight: id === 'value' ? 900 : l.weight, align: l.align, visible: l.visible,
       color: id === 'badge' ? '@onAccent' : token(l.color, d), font: id === 'value' ? 'number' : 'brand', direction: id === 'value' ? 'ltr' : 'rtl',
       lineHeight: id === 'headline' || id === 'footer' ? 1.12 : 1.05,
+      // Gold looks: the number is gold leaf, light at one end and deep at the other.
+      gradient: id === 'value' && GOLD_LOOKS.includes(d.theme) ? { from: GOLD_HI, to: GOLD_LO, angle: 0, fromOpacity: 1, toOpacity: 1 } : null,
     }))
   }
   const lg = L('logo')

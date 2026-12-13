@@ -45,6 +45,9 @@
 /* phone tool bar */
 .cv__bar { display: flex; align-items: stretch; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom)); background: var(--white); border-top: 1px solid var(--line); }
 .cv__bar::-webkit-scrollbar { display: none; }
+.cv__bar { scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
+.cv__bar > button { scroll-snap-align: center; }
+@media (min-width: 960px) { .cv__bar { -webkit-mask-image: none; mask-image: none; } }
 .cv__bar > button { flex: 0 0 auto; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 68px; height: 60px; padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-md); background: none; font: inherit; font-size: var(--fs-xs); font-weight: var(--fw-ui); color: var(--muted); cursor: pointer; }
 /* phone tool bar and computer rail: the dashboard's bottom-nav pattern (muted idle, ink + teal pill when on) */
 .cv__bar > button svg, .cv__rail button svg { width: 44px; height: 30px; padding: var(--sp-1) 11px; border-radius: var(--r-pill); stroke-width: 1.9; transition: background var(--dur-fast); }
@@ -60,7 +63,10 @@
 .cv__pb { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-1) var(--sp-4) var(--sp-5); }
 .cv__grip { position: absolute; top: 7px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: var(--r-2xs); background: var(--line); }
 @media (max-width: 959px) {
-  .cv__panel { position: absolute; inset: auto 0 0; z-index: 3; max-height: min(62%, 520px); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--sh-3); animation: cv-sheet var(--dur) var(--ease-out) both; }
+  /* The sheet takes its own row under the flyer (it used to float over it), so the flyer shrinks to fit above it and stays visible while a tool is used. */
+  .cv__body { grid-template-rows: minmax(0, 1fr) auto; }
+  .cv__stage { grid-row: 1; }
+  .cv__panel { grid-row: 2; position: relative; z-index: 3; height: min(44dvh, 400px); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -6px 20px rgb(var(--ink-deep-rgb) / .1); animation: cv-sheet var(--dur) var(--ease-out) both; }
   .cv__ph { position: relative; padding-top: var(--sp-5); }
   @keyframes cv-sheet { from { transform: translateY(40px); opacity: 0 } to { transform: none; opacity: 1 } }
 }
