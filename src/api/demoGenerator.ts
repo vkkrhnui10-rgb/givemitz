@@ -131,6 +131,7 @@ export function createDemoGenerator(getApi: () => GiveMitzApi): GeneratorApi {
       return { campaignId: created.id, replayed: false, copied: { tasks: tasks.length, groups: groups.length, ...patch && { levels: patch.levels?.length ?? 0 } }, skipped }
     },
     async aiDraft() { throw new RejectedError('MODULE_LOCKED') },
+    async aiAssist() { throw new RejectedError('MODULE_LOCKED') },
   }
   return api
 }

@@ -2,7 +2,7 @@
 // Called by campaign-api/index.ts AFTER the caller's Supabase Auth token was verified; every RPC is owner-checked again in
 // the database (R57 functions). Unknown actions return null so the main router continues. Database errors are rethrown
 // to the router's own failure() mapping, which never leaks SQL text.
-import { aiDraftEnabled, requestAiDraft } from './generator-ai.mjs';
+import { aiDraftEnabled, requestAiAssist, requestAiDraft } from './generator-ai.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const uuid = (x) => (typeof x === 'string' && UUID_RE.test(x) ? x.toLowerCase() : null);
@@ -15,7 +15,7 @@ export function aiDailyLimit(env) {
   const n = Number(raw);
   return Number.isSafeInteger(n) && n >= 1 && n <= 200 ? n : 20;
 }
-export const GENERATOR_ACTIONS = ['generator-capabilities','generator-ai-draft','plan-read','plan-save','template-list','template-get','template-save',
+export const GENERATOR_ACTIONS = ['generator-capabilities','generator-ai-draft','generator-ai-assist','plan-read','plan-save','template-list','template-get','template-save',
   'template-delete','template-from-campaign','duplicate-preview','duplicate-campaign'];
 
 const bad = () => ({ status: 400, body: { code: 'INVALID_INPUT' } });
@@ -63,6 +63,18 @@ export async function generatorAction(b, userId, rpc, env, fetchImpl) {
       if (!isObj(q.data) || typeof q.data.allowed !== 'boolean') throw new Error('Invalid R57 acknowledgment');
       if (!q.data.allowed) return { status: 429, body: { code: 'QUOTA_EXCEEDED', limit: q.data.limit, resets_at: q.data.resets_at } };
       try { return { status: 200, body: await requestAiDraft({ prompt: b.prompt, env, fetchImpl }) } } catch (e) {
+        const code = e?.code === 'INVALID_INPUT' ? 'INVALID_INPUT' : e?.code === 'MODULE_LOCKED' ? 'MODULE_LOCKED' : 'UNAVAILABLE';
+        return { status: code === 'INVALID_INPUT' ? 400 : code === 'MODULE_LOCKED' ? 409 : 503, body: { code } };
+      }
+    }
+    case 'generator-ai-assist': {
+      if (!aiDraftEnabled(env)) return locked();
+      if (typeof b.message !== 'string' || b.message.trim().length < 2 || b.message.length > 500) return bad();
+      const q = await call(rpc, 'gm_r57_ai_draft_take', { p_actor: owner, p_daily_limit: aiDailyLimit(env) });
+      if (q.locked) return locked();
+      if (!isObj(q.data) || typeof q.data.allowed !== 'boolean') throw new Error('Invalid R57 acknowledgment');
+      if (!q.data.allowed) return { status: 429, body: { code: 'QUOTA_EXCEEDED', limit: q.data.limit, resets_at: q.data.resets_at } };
+      try { return { status: 200, body: await requestAiAssist({ message: b.message, draft: isObj(b.draft) ? b.draft : null, env, fetchImpl }) } } catch (e) {
         const code = e?.code === 'INVALID_INPUT' ? 'INVALID_INPUT' : e?.code === 'MODULE_LOCKED' ? 'MODULE_LOCKED' : 'UNAVAILABLE';
         return { status: code === 'INVALID_INPUT' ? 400 : code === 'MODULE_LOCKED' ? 409 : 503, body: { code } };
       }

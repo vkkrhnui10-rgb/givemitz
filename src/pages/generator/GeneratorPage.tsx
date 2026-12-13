@@ -24,6 +24,7 @@ import { saveAsDraft, type ApplyResult } from '../../features/generator/apply'
 import { AutomationApply, AutomationPreview } from '../../features/glue/automationSuggestions' // ws-glue
 import { todayLocal } from '../../features/generator/calendar'
 import { BlueprintEditor, type Locked } from './BlueprintEditor'
+import { AssistPanel } from './AssistPanel'
 import './generator.css'
 
 const OWNER_EXAMPLE = 'מבצע חנוכה לסניף לשבוע, שישה שבטים, תחרות ביניהם על לימוד תורה, תפילה ומעשים טובים, משימות יומיות, דרגות, תיבות הפתעה, פרס לשבט המנצח, הפתעה בכל יום ופליירים'
@@ -46,11 +47,13 @@ export function GeneratorPage() {
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [caps, setCaps] = useState<GeneratorCaps>(NO_CAPS)
   const [provider, setProvider] = useState<CampaignDraftProvider>(rulesProvider)
+  const [aiOn, setAiOn] = useState(false)
+  const [help, setHelp] = useState(false)
   const resultRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => { api.auth.current().then((a) => setAuthed(!!a)).catch(() => setAuthed(false)) }, [])
   useEffect(() => { gen?.capabilities().then(setCaps).catch(() => setCaps(NO_CAPS)) }, [gen])
-  useEffect(() => { aiProvider(gen).available().then((on) => { if (on) setProvider(aiProvider(gen)) }) }, [gen])
+  useEffect(() => { aiProvider(gen).available().then((on) => { setAiOn(on); if (on) setProvider(aiProvider(gen)) }) }, [gen])
   // keep the working draft in this browser (never on a server until the manager saves)
   useEffect(() => { try { const r = JSON.parse(localStorage.getItem(KEY) ?? 'null'); if (r?.blueprint) { setRes({ blueprint: normalize(r.blueprint, today), intent: r.intent, questions: [], changes: [] }); setPrompt(r.intent?.prompt ?? '') } } catch { /* ignore */ } }, [today])
   useEffect(() => { if (res && !saved) try { localStorage.setItem(KEY, JSON.stringify({ blueprint: res.blueprint, intent: res.intent })) } catch { /* ignore */ } }, [res, saved])
@@ -109,7 +112,7 @@ export function GeneratorPage() {
         <header className="ui-page-head gn__head">
           <div className="ui-page-head__t">
           <span className="ui-page-head__eyebrow"><Sparkles size={14} aria-hidden="true" /> מחולל קמפיינים</span>
-          <h1>בונים קמפיין במילים שלכם</h1>
+          <h1>קמפיין באוויר תוך 2 דקות</h1>
           <p className="ui-page-head__sub">כתבו מה אתם רוצים, ונציע קמפיין כמעט מוכן: משימות, ניקוד, קבוצות, דרגות, תקנון, הודעות ופליירים. הכול נערך לפני השמירה, ושום דבר לא נשלח או מופעל בלי שתלחצו.</p>
           <div className="gn__badges"><Badge tone="sky">נבנה מתבניות · בלי עלות</Badge>{api.mode === 'demo' && <Badge tone="demo">מצב הדגמה</Badge>}</div>
           </div>
@@ -121,6 +124,8 @@ export function GeneratorPage() {
           ))}
         </div>
 
+        {help && <AssistPanel gen={gen} aiOn={aiOn} draft={res?.blueprint ?? null} onIdea={(t) => { setTab('write'); setPrompt(t) }} />}
+
         {tab === 'write' && (
           <section id="gn-panel-write" aria-label="כתיבה חופשית" className="ui-card gn-card">
             <label htmlFor="gn-prompt" className="gn__lbl">מה תרצו לעשות?</label>
@@ -128,6 +133,7 @@ export function GeneratorPage() {
             <div className="ui-chips gn__ex" role="group" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="ui-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
             <div className="gn__go">
               <Btn size="lg" busy={busy === 'gen'} onClick={() => generate()}><Sparkles aria-hidden="true" /> בנו לי קמפיין</Btn>
+              <button type="button" className="ui-link gn__help" aria-expanded={help} onClick={() => setHelp((x) => !x)}>{help ? 'סגירת העוזר' : 'רוצים רעיונות? העוזר'}</button>
             </div>
           </section>
         )}

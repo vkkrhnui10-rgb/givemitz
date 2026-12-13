@@ -103,6 +103,13 @@ export function createLiveGenerator(deps: { call: Call; accepted: boolean }): Ge
       if (!isObj(x.blueprint)) bad('ai')
       return x.blueprint
     },
+    async aiAssist(message, draft) {
+      await need('ai')
+      const x = await deps.call('write', 'generator-ai-assist', { message, draft })
+      if (typeof x.reply !== 'string') bad('ai')
+      return { reply: x.reply as string, ideas: Array.isArray(x.ideas) ? (x.ideas as unknown[]).filter((i): i is string => typeof i === 'string') : [],
+        features: Array.isArray(x.features) ? (x.features as unknown[]).filter(isObj).map((f) => ({ id: String(f.id), why: String(f.why ?? '') })) : [] }
+    },
   }
   return api
 }

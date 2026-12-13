@@ -152,3 +152,21 @@ test('AI adapter speaks the Anthropic Messages API when no gateway URL is set, a
   const bad = async () => new Response(JSON.stringify({ content: [{ type: 'text', text: 'no json here' }] }));
   await assert.rejects(requestAiDraft({ prompt: 'מבצע חנוכה לסניף', env, fetchImpl: bad }), (e) => e.code === 'INVALID_AI_OUTPUT');
 });
+
+test('AI assistant: quota first, only known feature ids and plain text survive, never reachable while off', async () => {
+  const env = { GIVEMITZ_GENERATOR_AI_ENABLED: 'true', GIVEMITZ_GENERATOR_AI_KEY: 'test-only-not-a-key' };
+  const ok = fakeRpc((fn) => (fn === 'gm_r57_ai_draft_take' ? { data: { allowed: true, used: 1, limit: 20, resets_at: 'x' } } : {}));
+  const reply = { reply: 'אפשר להוסיף קופסאות הפתעה.', ideas: ['יום חסד משפחתי', 'x https://evil.example'], features: [{ id: 'boxes', why: 'מוסיף חגיגה' }, { id: 'hack', why: 'לא קיים' }] };
+  const f = async () => new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(reply) }] }));
+  const r = await generatorAction({ action: 'generator-ai-assist', message: 'מה כדאי להוסיף?', draft: { name: 'חנוכה' } }, OWNER, ok, env, f);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.ideas, ['יום חסד משפחתי']);
+  assert.deepEqual(r.body.features, [{ id: 'boxes', why: 'מוסיף חגיגה' }]);
+  assert.equal(ok.calls[0].fn, 'gm_r57_ai_draft_take');
+  let fetched = 0;
+  const off = await generatorAction({ action: 'generator-ai-assist', message: 'מה כדאי?' }, OWNER, fakeRpc(() => ({})), {}, async () => { fetched++; return new Response('{}') });
+  assert.equal(off.status, 409); assert.equal(fetched, 0);
+  const spent = fakeRpc(() => ({ data: { allowed: false, used: 20, limit: 20, resets_at: 'x' } }));
+  assert.equal((await generatorAction({ action: 'generator-ai-assist', message: 'מה כדאי?' }, OWNER, spent, env, f)).status, 429);
+  assert.equal((await generatorAction({ action: 'generator-ai-assist', message: 'x' }, OWNER, ok, env, f)).status, 400);
+});

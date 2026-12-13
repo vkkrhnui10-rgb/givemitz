@@ -63,6 +63,8 @@ export interface GeneratorApi {
   duplicate(campaignId: string, options: DuplicateOptions, requestId: string): Promise<DuplicateResult>
   /** AI draft adapter (server flag, OFF). Never called unless capabilities().ai is true. */
   aiDraft(prompt: string): Promise<unknown>
+  /** In-product assistant (same flag, key and daily quota as aiDraft). Suggests only. */
+  aiAssist(message: string, draft: Record<string, unknown> | null): Promise<{ reply: string; ideas: string[]; features: { id: string; why: string }[] }>
 }
 
 export const NO_CAPS: GeneratorCaps = { plan: false, templates: false, duplicate: false, ai: false, templateLimit: 0 }

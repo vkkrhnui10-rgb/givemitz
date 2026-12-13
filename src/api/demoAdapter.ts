@@ -173,7 +173,7 @@ export const demoAdapter: GiveMitzApi = {
   studio: lazyApi<StudioApi>(() => import('./demoStudio').then((m) => m.createDemoStudio({ get: (id) => demoAdapter.campaigns.get(id), snap: (id) => demoAdapter.snapshot(id) })),
     ['options', 'draft', 'message', 'list', 'get', 'save', 'remove', 'brand', 'saveBrand', 'fonts', 'history', 'historyGet'], { features: () => ({ proSave: true }) }),
   generator: lazyApi<GeneratorApi>(() => import('./demoGenerator').then((m) => m.createDemoGenerator(() => demoAdapter)), // ---- ws-generator ----
-    ['capabilities', 'readPlan', 'savePlan', 'listTemplates', 'getTemplate', 'saveTemplate', 'deleteTemplate', 'templateFromCampaign', 'duplicatePreview', 'duplicate', 'aiDraft'], { mode: 'demo' }),
+    ['capabilities', 'readPlan', 'savePlan', 'listTemplates', 'getTemplate', 'saveTemplate', 'deleteTemplate', 'templateFromCampaign', 'duplicatePreview', 'duplicate', 'aiDraft', 'aiAssist'], { mode: 'demo' }),
   control: new Proxy({} as GiveMitzApi['control'], { get: () => async () => { throw new UnavailableError('CONTROL_LIVE_ONLY') } }),
   commerce: proxy<CommerceApi>(() => demoCommerceModule().then((m) => m.demoCommerce), { available: () => true }), // ws-commerce
   admin: proxy<AdminApi>(() => demoCommerceModule().then((m) => m.demoAdmin), { available: () => true, demo: true }), // ws-commerce
