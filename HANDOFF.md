@@ -16,7 +16,7 @@
 מוחלים **R3–R68** (87 מיגרציות, קטלוג זהה לענף: `332 4b0d3a97…`; `evidence/unified/staging_r56_r67_2026-12-12.md`, `staging_r68_2026-12-13.md`). כל בדיקות ה-DB של R56–R68 עוברות ב-staging בתוך ROLLBACK, כולל r35 (בלי ה-preflight). 0 משתמשים, 0 קמפיינים. Edge (13.12, `evidence/unified/staging_edge_deploy_2026-12-13.md`, sha256 MATCH לכל קובץ): campaign-api v28, givemitz-mcp v4, campaign-workspace v11, snapshot-publisher v17, grow-make-billing v6, campaign-proof v1, commerce-api v1, platform-admin v1, campaign-seo v1 (כולן verify_jwt=false, בלי שום סוד/דגל חדש: היכולות החדשות נעולות). עדיין בגרסה ישנה מול הענף: campaign-media v3 בלבד (העותק שלו של campaign-proof/core.mjs השתנה ב-R59; דורש אישור נפרד). studio-editor v4 זהה לענף. אין cron. אף טוקן `VITE_GM_ACCEPTED` לא פעיל.
 
 ## תוכנית הפעלה לבעלים (לפי הסדר, כל צעד רק אחרי "כן")
-1. ~~החלת candidates~~: הושלם, R3–R68 על staging (12–13.12.2026). **R69 (תשלום חד-פעמי לא פג, החלטת הלל 13.12) מוכן ונבדק מקומית, עדיין לא הוחל על staging: מחכה לאישור הלל.** אחרי ההחלה: לתקן ב-`AdminTabs.tsx` את רשימות "חלון ההפעלה נסגר בקרוב / עבר" (תזכורות מנהל בלבד, מבוססות על שדות R50/R51).
+1. ~~החלת candidates~~: הושלם, R3–R68 על staging (12–13.12.2026). **R69 (תשלום חד-פעמי לא פג, החלטת הלל 13.12) הוחל על staging ב-13.12 באישור הלל (88 מיגרציות; אומת: הכלל הישן הוסר, authenticated בלי EXECUTE).** אחרי ההחלה: לתקן ב-`AdminTabs.tsx` את רשימות "חלון ההפעלה נסגר בקרוב / עבר" (תזכורות מנהל בלבד, מבוססות על שדות R50/R51).
 2. **פריסת Edge:** הושלמה 13.12 לכל 9 הפונקציות שאושרו (sha256 MATCH לכל קובץ). **נשאר:** campaign-media (דורש אישור נפרד), ובדיקת עלייה בבקשה אחת לכל פונקציה ממחשב שמגיע ל-supabase.co. הרשימה המקורית: campaign-api (תיבות, מחולל, ops, חוקי משימות, בתי ספר, עיר, טיוטות MCP, מגבלות), campaign-workspace (קטגוריות חנות), campaign-proof (פריסה ראשונה), commerce-api ו-platform-admin (חדשות), grow-make-billing (חריגות תשלום), snapshot-publisher (גל עירוני), givemitz-mcp (כלי R66), campaign-seo (פריסה ראשונה).
 3. **טוקנים ב-`VITE_GM_ACCEPTED`** (כל אחד רק אחרי בדיקה ב-staging): `surprise-boxes` (תיבות), `generator` (תוכנית, תבניות, שכפול), `ops-analytics` / `ops-automations` / `ops-org` (נתונים, אוטומציות, ארגון), `mission-rules` (משימות מתקדמות), `private-proof` (תמונות, רק אחרי העלאה→דיווח→צפייה ב-staging), `schools`, `reward-shop` (+ דגל שרת), `commerce`, `admin-console`, `billing` (רק אחרי תשלום sandbox מלא), `mcp-drafts`, `city`. משלב 1: `auto-approval`, `public-media`, `results`, `studio-pro`, `studio-history`.
 4. **סודות והגדרות:** `docs/OWNER_STEPS_HE.md` §11–§15 (מתזמן ל-tick של R58, ל-retention של R59 ול-cleanup של R66; הגדרות R62; `GIVEMITZ_CITY_SNAPSHOTS_ENABLED`; R2 פרטי ו-`GIVEMITZ_PRIVATE_PROOF_ENABLED`; `GIVEMITZ_R60_COMMERCE_ENABLED`, `GIVEMITZ_R60_ADMIN_ENABLED`; MCP §10). משלב 1: Turnstile, MFA, Auth, Grow/Make sandbox, דומיין ו-Cloudflare Pages (בלעדיו `_headers` ו-CSP לא חלים).
@@ -96,3 +96,10 @@
 46. הדגמה: כיתת דוגמה מוכנה במסך המורה (מחכה לך).
 
 שאלות פתוחות משלב 1: `docs/OWNER_STEPS_HE.md` §9.
+
+## 13.12 אחה"צ: אתר בדיקה ו-Google (Claude)
+- אתר: Cloudflare Pages `givemitz-staging` ← `claude/integration`, `npm run build:staging`, `givemitz-staging.pages.dev`. פריסה אוטומטית בכל דחיפה.
+- Supabase Auth: Site URL ו-Redirect `https://givemitz-staging.pages.dev/**`. Google מופעל (Google Cloud "My Project 92657", client "GiveMitz staging", אפליקציה במצב Testing). נבדק: התחברות של הלל עובדת.
+- סוד Edge יחיד: `GIVEMITZ_ALLOWED_ORIGINS=https://givemitz-staging.pages.dev`. בלעדיו כל קריאה מהאתר נחסמה ב-CORS.
+- עוד חסר להרשמת משתתפים: `GIVEMITZ_TURNSTILE_SECRET` + `GIVEMITZ_RECOVERY_DERIVATION_SECRET` (הלל מזין) ו-`VITE_GM_TURNSTILE_SITE_KEY`.
+- קמפיין בדיקה למחיקה: `eb41d073-4915-46ad-8f0c-785cdcbd81f1`.
