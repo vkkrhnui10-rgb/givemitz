@@ -65,6 +65,17 @@ export function rewardArtOf(r: RevealItem): RewardArt | null {
   }
 }
 
+/** The reward screen's words: the title on top says what it is, the big line under the art says how much or which (v2). */
+function showText(r: RevealItem): [string, string] {
+  const [big, small] = cardText(r)
+  switch (r.kind) {
+    case 'greeting': return ['אישית בשבילך!', 'ברכה']
+    case 'unlock_mission': return ['נפתחה לך!', 'משימת בונוס']
+    case 'content': return [big, 'לקריאה']
+    default: return [big, small]
+  }
+}
+
 // ---------- timing ----------
 export const GIFT_PERIOD = 5
 /** The opener's timing for the gift: taps at 0 / 0.23 / 0.46 s, the light circle at 0.60 s, the reward screen at 1.10 s, the first reward at about 1.45 s. */
@@ -542,6 +553,13 @@ export class GiftStage extends HeroStage {
       ctx.globalAlpha = 0.32 * a; if (g) ctx.drawImage(g, x - Rr, y - Rr, Rr * 2, Rr * 2)
       const sp = rays(col, 14, 7), Rw = Math.max(w, h) * 0.8
       if (sp) { ctx.save(); ctx.translate(x, y - W * 0.05); ctx.rotate(calm ? 0 : now / 1000 * 0.18); ctx.globalAlpha = 0.14 * a; ctx.drawImage(sp, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore() }
+      if (c.rare) {
+        // a rare reward owns the room: a second wheel of violet light turning the other way, and a warm gold halo
+        const sv = rays(PAL.chestViolet, 9, 11)
+        if (sv) { ctx.save(); ctx.translate(x, y - W * 0.1); ctx.rotate(calm ? 0 : -now / 1000 * 0.26); ctx.globalAlpha = 0.16 * a; ctx.drawImage(sv, -Rw, -Rw, Rw * 2, Rw * 2); ctx.restore() }
+        const gh = glow(lite(PAL.sun, 0.2)), Rh = W * (1.1 + (calm ? 0 : 0.06 * Math.sin(now / 260)))
+        ctx.globalAlpha = 0.45 * a; if (gh) ctx.drawImage(gh, x - Rh, y - W * 0.1 - Rh, Rh * 2, Rh * 2)
+      }
       ctx.globalCompositeOperation = 'source-over'
       // the pop: thin and tall, then wide and short, then settled (a squash and stretch), with a small overshoot in size
       let sx = 1, sy = 1, sc = 1
@@ -555,20 +573,32 @@ export class GiftStage extends HeroStage {
       }
       // keep the card's own spring state in step (the opener and the tests read it: 1 = in place)
       c.s = Math.max(0.05, sc); c.y = 1
-      const [big0, small] = cardText(c.r)
+      const [big0, small] = showText(c.r)
       let big = big0
       if (c.r.kind === 'points') { const q = c.full ? 1 : cl((e - 0.3) / (BM.countUp / 1000)); big = `+${Math.round(c.r.amount * (1 - Math.pow(1 - q, 3)))}` }
       ctx.save(); ctx.globalAlpha = a
       // the title on top (what it is)
-      this.gameText(small, x, y - W * (c.rare ? 0.8 : 0.7), W * 0.16, W * 0.9, lite(col, 0.75), FONT, 'rtl')
+      this.gameText(small, x, y - W * (c.rare ? 0.82 : 0.7), W * 0.16, W * 0.9, lite(col, 0.75), FONT, 'rtl')
       // the emblem, large, in a soft light of its colour
-      const ER = W * 0.33, ey = y - W * 0.1
+      const wide = w > h * 1.2, ER = W * (c.rare ? 0.38 : wide ? 0.37 : 0.33), ey = y - W * 0.1 + (c.rare && !calm ? Math.sin(now / 520) * W * 0.012 : 0)
       ctx.globalCompositeOperation = 'lighter'; const eg = glow(lite(col, 0.2)), Re = ER * 2.1
       ctx.globalAlpha = a * 0.55; if (eg) ctx.drawImage(eg, x - Re, ey - Re, Re * 2, Re * 2)
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a
       ctx.save(); ctx.translate(x, ey + ER); ctx.scale(sx * Math.max(0.05, sc), sy * Math.max(0.05, sc)); ctx.translate(0, -ER)
       this.gameEmblem(c.r, ER, col)
+      // a rare reward: a sweep of light crosses it every 1.8 s
+      if (c.rare && !calm) {
+        const ph = ((now / 1000 - c.at / 1000) % 1.8) / 0.6
+        if (ph < 1) {
+          ctx.save(); ctx.beginPath(); ctx.arc(0, 0, ER * 1.12, 0, TAU); ctx.clip(); ctx.globalCompositeOperation = 'lighter'
+          const sx0 = -ER * 1.6 + ph * ER * 3.2, sg = ctx.createLinearGradient(sx0 - ER * 0.35, -ER, sx0 + ER * 0.35, ER)
+          sg.addColorStop(0, 'rgba(255,240,200,0)'); sg.addColorStop(0.5, 'rgba(255,240,200,0.45)'); sg.addColorStop(1, 'rgba(255,240,200,0)')
+          ctx.fillStyle = sg; ctx.fillRect(-ER * 1.3, -ER * 1.3, ER * 2.6, ER * 2.6); ctx.restore()
+        }
+      }
       ctx.restore()
+      // a rare reward: gold stars keep rising around it
+      if (c.rare && !calm && e > 0.2 && Math.random() < 0.3 && this.quality !== 'low') this.emit(x + (Math.random() - 0.5) * ER * 2.4, ey + ER * 0.6, 1, 'star', { speed: 2.2, up: 2, color: css(lite(PAL.sun, 0.3)) })
       // twinkles around it while it is new
       if (!calm && e < 1.6) {
         const tw = twinkle(lite(col, 0.6))
@@ -581,7 +611,16 @@ export class GiftStage extends HeroStage {
       // the amount or the name, big, under it
       const isPts = c.r.kind === 'points'
       this.gameText(big, x, y + W * 0.46, W * (isPts ? 0.26 : big.length > 12 ? 0.13 : 0.17), W * 1.05, isPts ? col : lite(col, 0.6), FONT, isPts ? 'ltr' : 'rtl')
-      if (c.rare) this.gameText('פרס נדיר', x, y - W * 0.64, W * 0.085, W * 0.8, PAL.sun, FONT, 'rtl')
+      if (c.rare) {
+        // the "פרס נדיר" banner: a gold pill with an ink outline and the words in ink
+        const by = y - W * 0.6, bh = W * 0.13
+        ctx.font = `900 ${bh * 0.58}px ${FONT}`; const bw = (ctx.measureText?.('פרס נדיר')?.width ?? W * 0.4) + bh * 1.1
+        ctx.fillStyle = css(PAL.inkDeep); ctx.beginPath(); ctx.roundRect?.(x - bw / 2, by - bh / 2 + bh * 0.1, bw, bh, bh / 2); ctx.fill()
+        const pg = ctx.createLinearGradient(0, by - bh / 2, 0, by + bh / 2); pg.addColorStop(0, css(lite(PAL.sun, 0.55))); pg.addColorStop(1, css(mix(PAL.sun, PAL.irisAmber, 0.4)))
+        ctx.fillStyle = pg; ctx.strokeStyle = css(PAL.inkDeep); ctx.lineWidth = Math.max(2, bh * 0.1)
+        ctx.beginPath(); ctx.roundRect?.(x - bw / 2, by - bh / 2, bw, bh, bh / 2); ctx.fill(); ctx.stroke()
+        ctx.fillStyle = css(PAL.inkDeep); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillText('פרס נדיר', x, by + bh * 0.03); ctx.direction = 'inherit'
+      }
       ctx.restore()
       if (isPts && !c.full && !calm && e > 0.3 && e < 0.3 + BM.countUp / 1000 && Math.random() < 0.35) this.emit(x + (Math.random() - 0.5) * W * 0.5, y + W * 0.3, 1, 'glint', { speed: 1.5, color: css(lite(col, 0.6)) })
     }

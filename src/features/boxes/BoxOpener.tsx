@@ -201,7 +201,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
       // a rare reward on the gift's reward screen: the light gathers first (a shimmer), the reward's sound when its card lands
       // (never late: a skip, the next card or closing cancels it)
       clearTimeout(rareSnd.current)
-      if (gift && isRare(list[i])) { sfx.upgrade(); rareSnd.current = setTimeout(() => alive.current && !skip.current && sfx.reveal(i, wt, list.length), RARE_MS) } else sfx.reveal(i, wt, list.length)
+      if (gift && isRare(list[i])) { sfx.upgrade(); rareSnd.current = setTimeout(() => alive.current && !skip.current && sfx.rare(), RARE_MS) } else sfx.reveal(i, wt, list.length)
       buzz(big ? 18 : 8)
       setAnnounce(`קיבלת: ${revealLine([list[i]], { rare: gift })}`)
       if (list.length === 1) { await wait(BOX_MOTION.countUp + 350); break }
@@ -318,7 +318,7 @@ function CountUp({ to, instant }: { to: number; instant?: boolean }) {
     let raf = 0; const t0 = performance.now(); let shown = 0
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / BOX_MOTION.countUp), n = Math.round(to * (1 - Math.pow(1 - k, 3)))
-      if (n !== shown) { shown = n; setV(n); sfx.tick() }
+      if (n !== shown) { shown = n; setV(n); sfx.tick(k) }
       if (k < 1) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
