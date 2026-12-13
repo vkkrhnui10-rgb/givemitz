@@ -5,7 +5,7 @@ import { METRIC_LABEL, MODE_LABEL, NORM_LABEL, plainOk } from '../../api/city'
 import { Btn, Field } from '../../components/ui/kit'
 import { METRIC_HINT, MODE_HINT, NORM_HINT } from './text'
 
-const MODES: CityMode[] = ['schools', 'movements', 'open', 'city_goal']
+const MODES: CityMode[] = ['schools', 'movements', 'open']
 const METRICS: CityMetric[] = ['approved', 'points', 'impact']
 const NORMS: CityNorm[] = ['per_participant', 'per_capita', 'none']
 const localInput = (iso: string) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '' }
