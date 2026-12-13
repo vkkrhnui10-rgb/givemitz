@@ -68,14 +68,7 @@ export function compose(base: FlyerDoc, has: Has = { value: true, unit: true }):
     default: break
   }
   const box = (id: LayerId) => { const l = L(id); return { x0: l.x - l.w / 2, y0: l.y - l.h / 2, x1: l.x + l.w / 2, y1: l.y + l.h / 2 } }
-  const cellIds = (['value', 'unit'] as LayerId[]).filter(on)
-  if (cellIds.length) {
-    const bs = cellIds.map(box), padX = 28 / W, padY = 28 / H
-    const x0 = Math.max(24 / W, Math.min(...bs.map((b) => b.x0)) - padX), x1 = Math.min(1 - 24 / W, Math.max(...bs.map((b) => b.x1)) + padX)
-    const y0 = Math.max(24 / H, Math.min(...bs.map((b) => b.y0)) - padY), y1 = Math.min(1 - 24 / H, Math.max(...bs.map((b) => b.y1)) + padY)
-    s.push(shape('o-cell', { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, fill: '@fg', opacity: 0.08, radius: 0.18 }))
-  }
-  for (const id of ['second', 'third'] as LayerId[]) if (on(id)) { const l = L(id); s.push(shape(`o-${id}`, { x: l.x, y: l.y, w: l.w, h: l.h, fill: '@fg', opacity: 0.08, radius: 0.5 })) }
+  // No grey boxes behind the numbers: they made every line look like a button. The type carries the design.
   if (on('title')) { const b = box('title'); s.push(shape('o-tick', { x: (b.x0 + b.x1) / 2, y: b.y1 + 14 / H, w: 72 / W, h: Math.max(0.005, 8 / H), fill: '@accent', radius: 0.5 })) }
   if (on('badge')) { const l = L('badge'); s.push(shape('o-badge', { x: l.x, y: l.y, w: l.w, h: l.h, fill: token(l.color, d), radius: 0.5 })) }
   if (on('footer')) { const b = box('footer'); s.push(shape('o-footer', { x: (b.x0 + b.x1) / 2, y: b.y0 - 13 / H, w: (b.x1 - b.x0) * 0.6, h: 0.005, shape: 'line', fill: '@fg', stroke: '@fg', strokeWidth: 2, opacity: 0.18 })) }
