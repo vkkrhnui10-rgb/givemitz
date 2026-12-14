@@ -32,8 +32,10 @@ export interface CampaignLink {
   affects: boolean
   /** points every player who answered at least one question gets */
   participation: number
-  /** campaign points per 100 quiz points (0..100) */
+  /** campaign points per 100 quiz points (0..100); faster correct answers score more, so they earn more here too */
   ratePer100: number
+  /** flat campaign points for every correct answer (0 = off); quizzes saved before this field read it as 0 */
+  perCorrect?: number
   /** extra campaign points for places 1, 2, 3 */
   winners: [number, number, number]
   /** most campaign points one player can get from one run (<= 5000, the ledger bound) */
@@ -75,7 +77,7 @@ export const THEMES: { id: Theme; label: string }[] = [
 export const DEFAULT_SETTINGS: QuizSettings = {
   scoring: 'speed', competition: 'solo', teamScore: 'average', flow: 'board_then_reveal', boardEvery: 1, autoAdvanceSec: 0,
   shuffleOptions: false, streakBonus: true, lateJoin: true, theme: 'classic',
-  campaign: { affects: true, participation: 10, ratePer100: 1, winners: [50, 30, 20], cap: 200 },
+  campaign: { affects: true, participation: 5, perCorrect: 5, ratePer100: 1, winners: [50, 30, 20], cap: 200 },
 }
 
 let seq = 0
@@ -114,7 +116,7 @@ export function quizProblems(q: Pick<Quiz, 'title' | 'questions' | 'settings' | 
   })
   const c = q.settings.campaign
   if (c.affects) {
-    if (![c.participation, c.ratePer100, c.cap, ...c.winners].every((v) => Number.isInteger(v) && v >= 0)) out.push('ניקוד לקמפיין: מספרים שלמים בלבד.')
+    if (![c.participation, c.perCorrect ?? 0, c.ratePer100, c.cap, ...c.winners].every((v) => Number.isInteger(v) && v >= 0)) out.push('ניקוד לקמפיין: מספרים שלמים בלבד.')
     if (c.ratePer100 > 100) out.push('יחס ההמרה: עד 100 נקודות קמפיין לכל 100 נקודות חידון.')
     if (c.cap < 1 || c.cap > LIMITS.ledgerMax) out.push(`תקרת הנקודות לקמפיין: בין 1 ל-${LIMITS.ledgerMax}.`)
   }
@@ -287,11 +289,12 @@ export function achievements(run: Pick<QuizRun, 'answers' | 'questions' | 'playe
 }
 
 /** Campaign points one player gets for a finished run (one ledger row, idempotent by run+player on the server). */
-export function campaignAward(link: CampaignLink, s: Pick<Standing, 'score' | 'rank' | 'answered'>, practice: boolean): number {
+export function campaignAward(link: CampaignLink, s: Pick<Standing, 'score' | 'rank' | 'answered'> & { correct?: number }, practice: boolean): number {
   if (practice || !link.affects || !s.answered) return 0
   const fromScore = Math.floor((s.score * link.ratePer100) / 100)
   const place = s.rank >= 1 && s.rank <= 3 ? link.winners[s.rank - 1] : 0
-  return Math.max(0, Math.min(link.participation + fromScore + place, link.cap, LIMITS.ledgerMax))
+  const fromCorrect = (link.perCorrect ?? 0) * (s.correct ?? 0)
+  return Math.max(0, Math.min(link.participation + fromCorrect + fromScore + place, link.cap, LIMITS.ledgerMax))
 }
 
 /** Should the leaderboard show after question qi (0-based)? Always after the last one before the podium. */
@@ -504,7 +507,7 @@ export function myView(run: QuizRun, playerId: string, now: number, m: MineAgg =
     last: last ? { correct: last.correct, points: last.points } : revealed && lastQ >= 0 ? { correct: false, points: 0 } : null,
     streak,
     achievements: done ? achievements(synth, playerId) : [],
-    award: done ? (m.award ?? (m.standing && m.rank ? campaignAward(run.settings.campaign, { score: m.standing.score, rank: m.rank, answered: m.standing.answered }, run.practice) : null)) : null,
+    award: done ? (m.award ?? (m.standing && m.rank ? campaignAward(run.settings.campaign, { score: m.standing.score, rank: m.rank, answered: m.standing.answered, correct: m.standing.correct }, run.practice) : null)) : null,
     correctCount: m.answers.filter((a) => valid(a.q) && a.correct).length,
   }
 }

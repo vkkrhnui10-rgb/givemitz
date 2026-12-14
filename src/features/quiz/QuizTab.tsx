@@ -212,11 +212,12 @@ function Editor({ qa, c, draft, onClose }: { qa: QuizApi; c: Campaign; draft: Dr
                 <label className="qe__chk"><input type="checkbox" checked={d.settings.campaign.affects} onChange={(e) => setS({ campaign: { ...d.settings.campaign, affects: e.target.checked } })} /> החידון מוסיף נקודות לקמפיין</label>
                 {d.settings.campaign.affects && <div className="qe__nums">
                   <label>על השתתפות<input type="number" min={0} value={d.settings.campaign.participation} onChange={(e) => setS({ campaign: { ...d.settings.campaign, participation: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
+                  <label>לכל תשובה נכונה<input type="number" min={0} value={d.settings.campaign.perCorrect ?? 0} onChange={(e) => setS({ campaign: { ...d.settings.campaign, perCorrect: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
                   <label>לכל 100 נק׳ בחידון<input type="number" min={0} max={100} value={d.settings.campaign.ratePer100} onChange={(e) => setS({ campaign: { ...d.settings.campaign, ratePer100: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
                   {(['מקום 1', 'מקום 2', 'מקום 3'] as const).map((l, k) => <label key={l}>{l}<input type="number" min={0} value={d.settings.campaign.winners[k]} onChange={(e) => { const w = [...d.settings.campaign.winners] as [number, number, number]; w[k] = Math.max(0, Math.round(Number(e.target.value))); setS({ campaign: { ...d.settings.campaign, winners: w } }) }} /></label>)}
                   <label>תקרה למשתתף<input type="number" min={1} max={LIMITS.ledgerMax} value={d.settings.campaign.cap} onChange={(e) => setS({ campaign: { ...d.settings.campaign, cap: Math.round(Number(e.target.value)) } })} /></label>
                 </div>}
-                <p className="qe__hint">הנקודות נכנסות פעם אחת למשתתף, כשהמנחה מסיים את החידון. חידון התנסות לא נכנס לקמפיין.</p>
+                <p className="qe__hint">מי שעונה נכון ומהר מקבל יותר נקודות בחידון, ולכן גם יותר לקמפיין. הנקודות נכנסות פעם אחת למשתתף, כשהמנחה מסיים את החידון. חידון התנסות לא נכנס לקמפיין.</p>
               </fieldset>
             </div>
           )}

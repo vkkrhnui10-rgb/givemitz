@@ -39,9 +39,11 @@ describe('scoring', () => {
     expect(pointsFor({ points: 'standard', timeSec: 20 }, s, true, 0, 9)).toBe(1500)
   })
   it('campaign award: participation + rate + place, capped; practice and non-players get nothing', () => {
-    const link = { ...DEFAULT_SETTINGS.campaign }
+    const link = { ...DEFAULT_SETTINGS.campaign, participation: 10, perCorrect: 0 }
     expect(campaignAward(link, { score: 3000, rank: 1, answered: 3 }, false)).toBe(10 + 30 + 50)
     expect(campaignAward({ ...link, cap: 40 }, { score: 3000, rank: 1, answered: 3 }, false)).toBe(40)
+    expect(campaignAward({ ...link, perCorrect: 7 }, { score: 3000, rank: 1, answered: 3, correct: 3 }, false)).toBe(10 + 21 + 30 + 50)
+    expect(campaignAward(link, { score: 3000, rank: 1, answered: 3, correct: 3 }, false)).toBe(10 + 30 + 50)
     expect(campaignAward(link, { score: 3000, rank: 1, answered: 3 }, true)).toBe(0)
     expect(campaignAward(link, { score: 0, rank: 3, answered: 0 }, false)).toBe(0)
   })

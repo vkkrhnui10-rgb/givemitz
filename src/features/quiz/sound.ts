@@ -54,6 +54,24 @@ class Sound {
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, at + dur)
     o.connect(g); g.connect(bus); o.start(at); o.stop(at + dur + 0.02)
   }
+  /** a burst of noise: hi-hats, whooshes */
+  private noise(at: number, dur: number, bus: GainNode | null, vol: number, hp = 6000, sweep = 0) {
+    if (!this.ctx || !bus) return
+    const n = Math.max(1, Math.floor(this.ctx.sampleRate * dur)), buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = buf.getChannelData(0)
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1
+    const src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain()
+    src.buffer = buf; f.type = sweep ? 'bandpass' : 'highpass'; f.frequency.setValueAtTime(hp, at)
+    if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, at + dur)
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + dur)
+    src.connect(f); f.connect(g); g.connect(bus); src.start(at)
+  }
+  private kick(at: number, bus: GainNode | null, vol = 1) {
+    if (!this.ctx || !bus) return
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain()
+    o.frequency.setValueAtTime(150, at); o.frequency.exponentialRampToValueAtTime(45, at + 0.12)
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.16)
+    o.connect(g); g.connect(bus); o.start(at); o.stop(at + 0.2)
+  }
   setLoop(l: Loop) {
     if (l === this.loop) return
     this.loop = l; this.step = 0
@@ -64,34 +82,41 @@ class Sound {
     if (!this.ctx || !this.loop) return
     const t = this.ctx.currentTime + 0.02
     if (this.loop === 'lobby') {
-      // a bright I–V–vi–IV arpeggio, original
+      // relaxed groove: kick on 1 and 3, off-beat hat, a bright I-V-vi-IV arpeggio over a bass note
       const chords = [[262, 330, 392], [196, 247, 294], [220, 262, 330], [175, 220, 262]]
-      const c = chords[Math.floor(this.step / 4) % 4], n = c[this.step % 3]
-      this.tone(n * 2, t, 0.28, 'triangle', this.music, 0.6)
-      if (this.step % 4 === 0) this.tone(c[0] / 2, t, 0.6, 'sine', this.music, 0.9)
-      this.step++; this.loopTimer = setTimeout(this.tick, 230)
+      const bar = Math.floor(this.step / 8) % 4, c = chords[bar], i = this.step % 8
+      if (i % 4 === 0) this.kick(t, this.music, 0.9)
+      if (i % 2 === 1) this.noise(t, 0.04, this.music, 0.25)
+      this.tone(c[i % 3] * 2, t, 0.22, 'triangle', this.music, 0.55)
+      if (i === 0) this.tone(c[0] / 2, t, 0.9, 'sine', this.music, 0.9)
+      this.step++; this.loopTimer = setTimeout(this.tick, 210)
     } else {
-      // tension pulse while a question is open
-      this.tone(this.step % 2 ? 660 : 440, t, 0.07, 'square', this.music, 0.25)
-      if (this.step % 8 === 0) this.tone(110, t, 0.3, 'sine', this.music, 0.9)
-      this.step++; this.loopTimer = setTimeout(this.tick, 250)
+      // question groove: driving four-on-the-floor, hat every half beat, a minor riff that climbs every second bar
+      const i = this.step % 16, riff = [220, 262, 330, 262, 220, 262, 392, 330]
+      if (i % 4 === 0) this.kick(t, this.music, 1)
+      this.noise(t, 0.03, this.music, i % 2 ? 0.3 : 0.15)
+      if (i % 2 === 0) this.tone(riff[(i / 2) % 8] * (Math.floor(this.step / 16) % 2 ? 2 : 1), t, 0.12, 'square', this.music, 0.22)
+      if (i % 8 === 0) this.tone(110, t, 0.5, 'sawtooth', this.music, 0.35)
+      this.step++; this.loopTimer = setTimeout(this.tick, 140)
     }
   }
-  play(kind: 'tap' | 'lock' | 'right' | 'wrong' | 'reveal' | 'count' | 'go' | 'join' | 'drum' | 'win') {
+  play(kind: 'tick' | 'board' | 'tap' | 'lock' | 'right' | 'wrong' | 'reveal' | 'count' | 'go' | 'join' | 'drum' | 'win') {
     if (!this.ctx) return
     const t = this.ctx.currentTime + 0.01
     const f = this.fx
     switch (kind) {
+      case 'tick': this.tone(1200, t, 0.05, 'square', f, 0.35); this.tone(600, t + 0.01, 0.08, 'sine', f, 0.5); break
+      case 'board': this.noise(t, 0.35, f, 0.5, 400, 4000); [392, 523, 659].forEach((n, i) => this.tone(n, t + 0.28 + i * 0.07, 0.2, 'triangle', f, 0.5)); break
       case 'tap': this.tone(880, t, 0.06, 'sine', f, 0.5); break
       case 'join': this.tone(660, t, 0.08, 'triangle', f, 0.4); this.tone(990, t + 0.07, 0.1, 'triangle', f, 0.4); break
       case 'lock': this.tone(520, t, 0.12, 'square', f, 0.25); this.tone(390, t + 0.1, 0.18, 'square', f, 0.25); break
       case 'count': this.tone(600, t, 0.15, 'sine', f, 0.7); break
       case 'go': [523, 659, 784, 1046].forEach((n, i) => this.tone(n, t + i * 0.06, 0.25, 'triangle', f, 0.6)); break
-      case 'right': [659, 784, 1046].forEach((n, i) => this.tone(n, t + i * 0.08, 0.25, 'triangle', f, 0.7)); break
+      case 'right': [659, 784, 1046, 1319].forEach((n, i) => this.tone(n, t + i * 0.07, 0.28, 'triangle', f, 0.7)); this.noise(t + 0.2, 0.2, f, 0.25, 7000); break
       case 'wrong': this.tone(330, t, 0.2, 'sine', f, 0.5); this.tone(294, t + 0.16, 0.3, 'sine', f, 0.5); break
       case 'reveal': this.tone(392, t, 0.12, 'triangle', f, 0.5); this.tone(784, t + 0.12, 0.35, 'triangle', f, 0.6); break
       case 'drum': for (let i = 0; i < 14; i++) this.tone(120 + (i % 2) * 20, t + i * 0.09, 0.08, 'sine', f, 0.6 + i * 0.02); break
-      case 'win': [523, 659, 784, 659, 784, 1046].forEach((n, i) => this.tone(n, t + i * 0.13, i === 5 ? 0.9 : 0.2, 'triangle', f, 0.7)); break
+      case 'win': [523, 659, 784, 659, 784, 1046].forEach((n, i) => this.tone(n, t + i * 0.13, i === 5 ? 0.9 : 0.2, 'triangle', f, 0.7)); [523, 659, 784, 1046].forEach((n) => this.tone(n, t + 0.78, 1.2, 'sawtooth', f, 0.18)); this.kick(t + 0.78, f, 1); this.noise(t + 0.78, 0.5, f, 0.4, 3000); break
     }
   }
   stopAll() { this.setLoop(null) }

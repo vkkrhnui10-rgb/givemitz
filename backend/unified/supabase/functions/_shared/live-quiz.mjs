@@ -36,8 +36,8 @@ export function quizInput(x){
   settings.boardEvery=s.boardEvery;settings.autoAdvanceSec=s.autoAdvanceSec;
   for(const k of ['shuffleOptions','streakBonus','lateJoin']){if(typeof s[k]!=='boolean')bad();settings[k]=s[k];}
   const c=s.campaign;
-  if(!isObj(c)||typeof c.affects!=='boolean'||!int(c.participation,0,5000)||!int(c.ratePer100,0,100)||!int(c.cap,1,5000)||!Array.isArray(c.winners)||c.winners.length!==3||!c.winners.every(w=>int(w,0,5000)))bad();
-  settings.campaign={affects:c.affects,participation:c.participation,ratePer100:c.ratePer100,winners:[...c.winners],cap:c.cap};
+  if(!isObj(c)||typeof c.affects!=='boolean'||!int(c.participation,0,5000)||!int(c.ratePer100,0,100)||!int(c.perCorrect??0,0,5000)||!int(c.cap,1,5000)||!Array.isArray(c.winners)||c.winners.length!==3||!c.winners.every(w=>int(w,0,5000)))bad();
+  settings.campaign={affects:c.affects,participation:c.participation,perCorrect:c.perCorrect??0,ratePer100:c.ratePer100,winners:[...c.winners],cap:c.cap};
   const questions=x.questions.map(q=>{
     if(!isObj(q)||!str(q.id,40)||!/^[A-Za-z0-9_-]{1,40}$/.test(q.id)||!KINDS.includes(q.kind)||!str(q.text,E.LIMITS.question)||!POINTS.includes(q.points)||!int(q.timeSec,E.LIMITS.minTime,E.LIMITS.maxTime))bad();
     if(!Array.isArray(q.options)||q.options.length<E.LIMITS.minOptions||q.options.length>E.LIMITS.maxOptions)bad();

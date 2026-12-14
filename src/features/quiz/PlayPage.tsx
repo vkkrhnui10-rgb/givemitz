@@ -101,6 +101,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
     else sound.setLoop(null)
     if (st === 'QUESTION_LOCKED') sound.play('lock')
     if (st === 'ANSWER_REVEAL') sound.play('reveal')
+    if (st === 'LEADERBOARD') sound.play('board')
     if (st === 'PAUSED') sound.stopAll()
     if (st === 'QUESTION_INTRO') setPending(null)
   }, [view])
@@ -177,6 +178,8 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
   useEffect(() => setMulti([]), [q?.index])
   const answered = (pending && pending.q === q?.index ? pending.choice : null) ?? mine?.answeredCurrent ?? null
   const low = view.state === 'QUESTION_OPEN' && remaining > 0 && remaining <= 5000
+  const sec = Math.ceil(remaining / 1000)
+  useEffect(() => { if (low) sound.play('tick') }, [low, sec])
   const won = view.state === 'ANSWER_REVEAL' && !!mine?.last?.correct
   useEffect(() => { if (view.state === 'ANSWER_REVEAL') navigator.vibrate?.(won ? [40, 40, 90] : 25) }, [view.state, q?.index, won])
   switch (view.state) {

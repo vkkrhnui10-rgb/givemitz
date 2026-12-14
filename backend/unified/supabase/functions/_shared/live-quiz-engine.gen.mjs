@@ -62,7 +62,8 @@ const DEFAULT_SETTINGS = {
 	theme: "classic",
 	campaign: {
 		affects: true,
-		participation: 10,
+		participation: 5,
+		perCorrect: 5,
 		ratePer100: 1,
 		winners: [
 			50,
@@ -131,6 +132,7 @@ function quizProblems(q) {
 	if (c.affects) {
 		if (![
 			c.participation,
+			c.perCorrect ?? 0,
 			c.ratePer100,
 			c.cap,
 			...c.winners
@@ -326,7 +328,8 @@ function campaignAward(link, s, practice) {
 	if (practice || !link.affects || !s.answered) return 0;
 	const fromScore = Math.floor(s.score * link.ratePer100 / 100);
 	const place = s.rank >= 1 && s.rank <= 3 ? link.winners[s.rank - 1] : 0;
-	return Math.max(0, Math.min(link.participation + fromScore + place, link.cap, LIMITS.ledgerMax));
+	const fromCorrect = (link.perCorrect ?? 0) * (s.correct ?? 0);
+	return Math.max(0, Math.min(link.participation + fromCorrect + fromScore + place, link.cap, LIMITS.ledgerMax));
 }
 /** Should the leaderboard show after question qi (0-based)? Always after the last one before the podium. */
 const boardAfter = (s, qi, total) => s.competition !== "none" && ((qi + 1) % s.boardEvery === 0 || qi === total - 1);
@@ -698,7 +701,8 @@ function myView(run, playerId, now, m = mineAgg(run, playerId)) {
 		award: done ? m.award ?? (m.standing && m.rank ? campaignAward(run.settings.campaign, {
 			score: m.standing.score,
 			rank: m.rank,
-			answered: m.standing.answered
+			answered: m.standing.answered,
+			correct: m.standing.correct
 		}, run.practice) : null) : null,
 		correctCount: m.answers.filter((a) => valid(a.q) && a.correct).length
 	};

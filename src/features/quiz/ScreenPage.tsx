@@ -35,6 +35,7 @@ export function ScreenPage({ code }: { code: string }) {
     last.current = v.state
     sound.setLoop(v.state === 'LOBBY' ? 'lobby' : v.state === 'QUESTION_OPEN' ? 'question' : null)
     if (v.state === 'ANSWER_REVEAL') sound.play('reveal')
+    if (v.state === 'LEADERBOARD') sound.play('board')
     if (v.state === 'QUESTION_LOCKED') sound.play('lock')
   }, [v, soundOn])
   const remaining = useRemaining(v?.endsAt ?? null, offset)
