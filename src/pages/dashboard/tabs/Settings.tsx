@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { cutLogoBackground } from '../../../lib/logoCutout'
 import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText } from '../../../lib/errors'
@@ -83,7 +84,7 @@ function ImagePick({ label, value, onChange, wide, campaignId, kind }: { label: 
     if (f.size > 12 * 1024 * 1024) return toast('התמונה גדולה מדי. עד 12MB, בבקשה.', 'err')
     setBusy(true)
     // The image is resized and re-encoded before upload (no location or camera data leaves the device).
-    try { onChange(await api.media.upload(campaignId, kind, f)) } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+    try { onChange(await api.media.upload(campaignId, kind, kind === 'logo' ? await cutLogoBackground(f) : f)) } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   return (
     <div className="ui-field">
