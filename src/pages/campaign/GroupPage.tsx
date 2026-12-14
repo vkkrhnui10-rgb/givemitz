@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { NameAvatar } from '../../features/quiz/avatars'
 import { ArrowRight, Flame, Link2Off, MessageCircle, RefreshCw, Share2, Sparkles, Star, Swords, Trophy, UserPlus, Users, WifiOff } from 'lucide-react'
 import { api } from '../../api'
 import { tplClass } from '../../components/app/common'
@@ -140,7 +141,7 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
               <ul className="cp__feed" aria-live="polite">
                 {feed.slice(0, 8).map((f, i) => (
                   <li key={f.id} className={f.id === stream.latest?.id ? 'is-new' : ''} style={{ ['--i' as string]: i }}>
-                    <span className="cp__av" style={{ ['--c' as string]: 'var(--gc)' }}>{f.name.slice(0, 1)}</span>
+                    <span className="cp__av" style={{ ['--c' as string]: 'var(--gc)' }}><NameAvatar name={f.name} size={34} /></span>
                     <span className="cp__ft"><b className="ui-ellipsis">{f.name}</b><small className="ui-ellipsis">{f.task}</small></span>
                     <span className="cp__fm"><b className="num">+{f.points}</b><small>{ago(f.at)}</small></span>
                   </li>

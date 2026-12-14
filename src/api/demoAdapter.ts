@@ -31,7 +31,7 @@ const now = () => Date.now()
 
 const LEGAL_LOCKED: FeatureId[] = ['raffle-tickets', 'wheel', 'draw']
 const DEFAULT_FEATURES: FeatureState[] = (
-  ['daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals', 'streak'] as FeatureId[]
+  ['avatars', 'daily-challenge', 'surprise-button', 'bonus', 'flash', 'quiz', 'achievements', 'milestones', 'prizes', 'raffle-tickets', 'wheel', 'draw', 'hall-of-fame', 'group-alerts', 'announcements', 'goals', 'streak'] as FeatureId[]
 ).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge', 'group-alerts', 'streak'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
 
 const DEMO_PRIZES = [

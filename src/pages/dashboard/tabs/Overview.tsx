@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { NameAvatar } from '../../../features/quiz/avatars'
 import { Gift } from 'lucide-react' // ws-herobox
 import { DemoBoxEntry, DEMO_BOX_LABEL } from '../../../features/boxes/demoEntry' // ws-herobox
 import { Activity, BellRing, Check, CheckCircle2, ChevronLeft, CircleDot, Clock, Flag, Inbox, ListPlus, Megaphone, Rocket, Share2, Sparkles, Star, Trophy, Users, X, Tv, UsersRound, Zap } from 'lucide-react'
@@ -132,7 +133,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
               <ul className="ui-list">
                 {s.feed.slice(0, 7).map((f) => (
                   <li key={f.id}>
-                    <span className="ov__av" style={{ ['--c' as string]: `var(--${groupName(f.groupId)?.color ?? 'spark'})` }}>{f.name.slice(0, 1)}</span>
+                    <span className="ov__av" style={{ ['--c' as string]: `var(--${groupName(f.groupId)?.color ?? 'spark'})` }}><NameAvatar name={f.name} size={34} /></span>
                     <span className="ov__rt"><b className="ui-ellipsis">{f.name}{groupName(f.groupId) && <em> · {groupName(f.groupId)!.name}</em>}</b><small className="ui-ellipsis">{f.task}</small></span>
                     <span className="ov__fm"><b className="num">+{f.points}</b><small>{ago(f.at)}</small></span>
                   </li>

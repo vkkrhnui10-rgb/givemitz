@@ -63,6 +63,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   const hurry = useRef<(() => void) | null>(null)
   const advance = useRef<(() => void) | null>(null)
   const hurriedRef = useRef(false)
+  const revealAt = useRef(0) // taps meant for the box (the knocking) must not skip a reward that just appeared
   const hold = useRef<ReturnType<typeof setInterval> | null>(null)
   const phaseRef = useRef(phase)
   phaseRef.current = phase
@@ -196,7 +197,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
       if (i === list.length - 1 && list.length > 1 && tr >= 4) await wait(MOTION.finalPause)
       if (skip.current || !alive.current) break
       const wt = itemWeight(list[i]), big = wt >= 2.2
-      hurriedRef.current = false; setHurried(false); setHintNext(false); setIdx(i)
+      hurriedRef.current = false; setHurried(false); setHintNext(false); setIdx(i); revealAt.current = performance.now()
       stage()?.reveal(list[i])
       // a rare reward on the gift's reward screen: the light gathers first (a shimmer), the reward's sound when its card lands
       // (never late: a skip, the next card or closing cancels it)
@@ -219,6 +220,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     else if (p === 'charging') knock()
     else if (p === 'opening') hurry.current?.()
     else if (p === 'reveal') {
+      if (performance.now() - revealAt.current < 1400) return
       const cur = items[idx]
       if (cur?.kind === 'points' && !hurriedRef.current) { hurriedRef.current = true; setHurried(true); stage()?.completeCard(); return }
       if (hurry.current) { hurry.current(); return }

@@ -2,7 +2,9 @@
  * Original GiveMitz Live characters, drawn as small inline SVG (no images to download, no per-player generation).
  * A character is "kind.color.accessory", e.g. "fox.2.4". The choice is cosmetic: it never changes who the participant is.
  */
-import { memo } from 'react'
+import { createContext, memo, useContext } from 'react'
+/** Characters in the campaign lists are the manager's choice (add-on 'avatars'); by default nothing is drawn. */
+export const AvatarsOn = createContext(false)
 
 export const KINDS = ['fox', 'cat', 'bear', 'owl', 'frog', 'penguin', 'bunny', 'robot', 'blob', 'monster', 'alien', 'star'] as const
 export type Kind = (typeof KINDS)[number]
@@ -75,3 +77,15 @@ export const Avatar = memo(function Avatar({ a, size = 56, label, className }: {
     </svg>
   )
 })
+
+/** A stable character for a name (no photo, no initials): the same person always gets the same one. */
+export function nameAvatar(name: string): string {
+  let h = 0
+  for (const ch of name.replace('משפחת ', '').trim()) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return avatarString(KINDS[h % KINDS.length], (h >>> 4) % PALETTE.length, 0)
+}
+export function NameAvatar({ name, size = 34 }: { name: string; size?: number }) {
+  const on = useContext(AvatarsOn)
+  if (!on) return null
+  return <Avatar a={nameAvatar(name)} size={size} />
+}

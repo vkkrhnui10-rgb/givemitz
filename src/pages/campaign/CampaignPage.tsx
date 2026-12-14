@@ -29,6 +29,7 @@ import { lockText } from '../../api/participantKit'
 import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
+import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
@@ -178,81 +179,78 @@ function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']
  * Pops up REAL approved events, each with its real time. A newly released event pops
  * right away; when nothing new arrives for a while, recent events are replayed slowly.
  */
-type PopItem = { key: number; f: Snapshot['feed'][number]; fresh: boolean; leaving?: boolean }
-// Calm rhythm: a short burst of up to 4 cards that arrive together, leave one by one, then a long quiet pause.
-const POP_MAX = 4, POP_STAGGER = 450, POP_HOLD = 6500, POP_EXIT = 700, POP_REST = 30000, POP_FIRST = 2200
+type FeedEv = Snapshot['feed'][number]
+type PopItem = { key: number; f: FeedEv; fresh: boolean; self?: boolean; leaving?: boolean }
+/** An event that belongs to the person looking at the page (joined, reported): shown to them straight away. */
+type OwnEv = { id: string; name: string; task: string; points: number; join?: boolean }
+// Natural rhythm: one card at a time, never a fixed beat. A real new event shows within a couple of seconds; when
+// it is quiet, one older event drifts in at a random gap. The person's own events go first.
+const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 
-/** Social-proof cards on the right edge: bursts of up to 4, then a long rest, so the page feels alive without nagging. */
-function LivePops({ latest, recent, example }: { latest: Snapshot['feed'][number] | null; recent: Snapshot['feed']; example: boolean }) {
-  const [items, setItems] = useState<PopItem[]>([])
+function LivePops({ latest, recent, own, example }: { latest: FeedEv | null; recent: FeedEv[]; own: OwnEv | null; example: boolean }) {
+  const [item, setItem] = useState<PopItem | null>(null)
   const [off, setOff] = useState(() => { try { return sessionStorage.getItem('givemitz:pops') === 'off' } catch { return false } })
   const seq = useRef(0)
-  const lastShown = useRef(0)
+  const busy = useRef(false)
+  const queue = useRef<{ f: FeedEv; fresh: boolean; self?: boolean }[]>([])
   const timers = useRef<Set<number>>(new Set())
-  const later = (fn: () => void, ms: number) => { const t = window.setTimeout(() => { timers.current.delete(t); fn() }, ms); timers.current.add(t) }
-  const list = recent.slice(0, 12)
+  const next = useRef<number | undefined>(undefined)
+  const recentRef = useRef(recent); recentRef.current = recent
+  const cursor = useRef(0)
+  const later = (fn: () => void, ms: number) => { const t = window.setTimeout(() => { timers.current.delete(t); fn() }, ms); timers.current.add(t); return t }
 
-  const drop = (key: number) => {
-    setItems((xs) => xs.map((x) => (x.key === key ? { ...x, leaving: true } : x)))
-    later(() => setItems((xs) => xs.filter((x) => x.key !== key)), 340)
-  }
-  const add = (f: PopItem['f'], fresh: boolean, ttl = POP_HOLD) => {
-    if (document.hidden) return
+  const showNext = () => {
+    if (busy.current) return
+    const n = queue.current.shift()
+    if (!n) return
+    if (document.hidden) { queue.current.unshift(n); later(showNext, 4000); return }
+    busy.current = true
     const key = ++seq.current
-    setItems((xs) => {
-      if (xs.some((x) => x.f.id === f.id && !x.leaving)) return xs
-      const live = xs.filter((x) => !x.leaving)
-      const over = live.length + 1 - POP_MAX
-      const out = over > 0 ? live.slice(0, over).map((x) => x.key) : []
-      out.forEach((k) => later(() => setItems((ys) => ys.filter((y) => y.key !== k)), 340))
-      return [...xs.map((x) => (out.includes(x.key) ? { ...x, leaving: true } : x)), { key, f, fresh }]
-    })
-    later(() => drop(key), ttl)
+    setItem({ key, f: n.f, fresh: n.fresh, self: n.self })
+    const hold = n.self ? rnd(6500, 8000) : rnd(4800, 7200)
+    later(() => setItem((x) => (x && x.key === key ? { ...x, leaving: true } : x)), hold)
+    later(() => { setItem((x) => (x && x.key === key ? null : x)); busy.current = false; later(showNext, rnd(1200, 3500)); scheduleQuiet() }, hold + 380)
+  }
+  const push = (f: FeedEv, fresh: boolean, self = false, delay = 0) => {
+    if (queue.current.some((q) => q.f.id === f.id)) return
+    if (self) queue.current.unshift({ f, fresh, self }); else queue.current.push({ f, fresh })
+    if (!busy.current) later(showNext, delay)
+  }
+  // when nothing is happening, an older real event drifts in after a random pause (8 to 24 s)
+  const scheduleQuiet = () => {
+    if (next.current) { window.clearTimeout(next.current); timers.current.delete(next.current) }
+    next.current = later(() => {
+      const list = recentRef.current.slice(0, 12)
+      if (list.length && !busy.current && queue.current.length === 0) push(list[cursor.current++ % list.length], false)
+      scheduleQuiet()
+    }, rnd(8000, 24000))
   }
 
+  useEffect(() => { if (!off && latest) push(latest, true, false, rnd(900, 2200)) }, [latest, off]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!off && own) push({ id: own.id, name: own.name, task: own.task, points: own.points, at: Date.now() }, true, true, 350) }, [own?.id, off]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    // A real new event shows right away, but only when nothing is on screen and nothing popped in the last 10 s.
-    if (off || !latest) return
-    if (Date.now() - lastShown.current < 10_000) return
-    lastShown.current = Date.now()
-    add(latest, true)
-  }, [latest, off]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (off || list.length === 0) return
-    let n = 0
-    const burst = () => {
-      if (document.hidden) { later(burst, 5000); return }
-      const k = Math.min(POP_MAX, list.length)
-      lastShown.current = Date.now()
-      for (let i = 0; i < k; i++) {
-        const f = list[(n + i) % list.length]
-        later(() => add(f, false, k * POP_STAGGER + POP_HOLD + i * POP_EXIT - i * POP_STAGGER), i * POP_STAGGER)
-      }
-      n += k
-      later(burst, k * POP_STAGGER + POP_HOLD + k * POP_EXIT + POP_REST)
-    }
-    later(burst, POP_FIRST)
+    if (off) return
+    const first = later(() => { const l = recentRef.current.slice(0, 12); if (l.length) push(l[cursor.current++ % l.length], false); scheduleQuiet() }, rnd(2500, 5000))
+    void first
     const all = timers.current
     return () => { all.forEach((x) => window.clearTimeout(x)); all.clear() }
-  }, [off, list.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [off]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (off || items.length === 0) return null
+  if (off || !item) return null
+  const { key, f, fresh, self, leaving } = item
   return (
     <div className="pops" role="status" aria-live="polite">
-      {items.map(({ key, f, fresh, leaving }) => (
-        <div className={`pop${leaving ? ' is-out' : ''}`} key={key}>
-          <div className="pop__in">
-            <span className="pop__av" aria-hidden="true">{f.name.slice(0, 1)}</span>
-            <span className="pop__t">
-              <b>{f.name}{example ? <i className="pop__tag">לדוגמה</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
-              <span className="pop__task">{f.task}</span>
-            </span>
-            <em className="num">+{f.points}</em>
-            <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={12} /></button>
-          </div>
+      <div className={`pop${leaving ? ' is-out' : ''}${self ? ' is-self' : ''}`} key={key}>
+        <div className="pop__in">
+          <span className="pop__av" aria-hidden="true"><NameAvatar name={f.name} size={32} /></span>
+          <span className="pop__t">
+            <b>{self ? 'את/ה' : f.name}{example ? <i className="pop__tag">לדוגמה</i> : self ? <i className="pop__tag pop__tag--new">רק לך</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
+            <span className="pop__task">{f.task}</span>
+          </span>
+          {f.points > 0 && <em className="num">+{f.points}</em>}
+          <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={12} /></button>
         </div>
-      ))}
+      </div>
     </div>
   )
 }
@@ -369,7 +367,7 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
         const i = top.indexOf(p)
         return (
           <div key={p.name + i} className={`pod__col pod__col--${i}`} style={{ ['--c' as string]: `var(--${groupOf(p.groupId)?.color ?? 'spark'})` }}>
-            <span className="pod__av">{p.name.slice(0, 1)}{i === 0 && <Crown />}</span>
+            <span className="pod__av"><NameAvatar name={p.name} size={i === 0 ? 56 : 44} />{i === 0 && <Crown />}</span>
             <b className="ui-ellipsis">{p.name}</b>
             <em className="num"><CountNum value={p.points} /></em>
             <span className="pod__step num">{i + 1}</span>
@@ -489,6 +487,20 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   }, [s, c.groups])
   // the participant's own reports that are not decided yet: shown at once, only to them
   const mineOpen = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && (r.status === 'queued' || r.status === 'sending' || r.status === 'pending') && Date.now() - r.createdAt < 6 * 3600_000).slice(0, 3) : []
+  // the person's own moments (just joined, just reported) pop up for them alone, at once
+  const mountAt = useRef(Date.now())
+  const firstActive = useRef(me.active?.id ?? null)
+  const [own, setOwn] = useState<OwnEv | null>(null)
+  useEffect(() => {
+    const id = me.active?.id
+    if (id && id !== firstActive.current) { firstActive.current = id; setOwn({ id: `join-${id}-${Date.now()}`, name: me.active!.name, task: 'ברוך/ה הבא/ה לקמפיין! עכשיו אפשר להתחיל', points: 0, join: true }) }
+  }, [me.active?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lastMine = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && r.createdAt >= mountAt.current).sort((x, y) => y.createdAt - x.createdAt)[0] : undefined
+  useEffect(() => {
+    if (!lastMine || !me.active) return
+    const t = c.tasks.find((k) => k.id === lastMine.taskId)
+    setOwn({ id: `rep-${lastMine.id}`, name: me.active.name, task: t?.title ?? 'דיווח חדש', points: t?.points ?? 0 })
+  }, [lastMine?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // A task opens at scheduledFrom. A flash task (R54) is also shown up to 24h before it opens and 12h after it closed.
   const hasFlash = c.tasks.some((t) => t.active && t.availableUntil)
   const daily = todaysChallenge(c, { demoOn: on('daily-challenge') })
@@ -514,11 +526,12 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} />
 
   return (
+    <AvatarsOn.Provider value={on('avatars')}>
     <div className={`cp ${tplClass(c.template)} ${compete ? 'is-compete' : ''}`}>
       <NetPill online={online} />
       <Confetti fire={fire} />
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
-      {s && live && <LivePops latest={stream.latest} recent={stream.shown} example={isExample} />}
+      {s && live && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <Floaters template={c.template} />
@@ -630,14 +643,14 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
               <ul className="cp__feed" aria-live="polite">
                 {mineOpen.map((r) => (
                   <li key={'me' + r.id} className="is-mine">
-                    <span className="cp__av" style={{ ['--c' as string]: `var(--${group(me.active?.groupId)?.color ?? me.active?.color ?? 'spark'})` }}>{(me.active?.name ?? '?').slice(0, 1)}</span>
+                    <span className="cp__av" style={{ ['--c' as string]: `var(--${group(me.active?.groupId)?.color ?? me.active?.color ?? 'spark'})` }}><NameAvatar name={me.active?.name ?? '?'} size={34} /></span>
                     <span className="cp__ft"><b className="ui-ellipsis">{me.active?.name} <em>· את/ה</em></b><small className="ui-ellipsis">{c.tasks.find((t) => t.id === r.taskId)?.title}</small></span>
                     <span className="cp__fm"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge><small>{ago(r.createdAt)}</small></span>
                   </li>
                 ))}
                 {stream.shown.slice(0, 8).map((f, i) => (
                   <li key={f.id} className={f.id === stream.latest?.id ? 'is-new' : ''} style={{ ['--i' as string]: i }}>
-                    <span className="cp__av" style={{ ['--c' as string]: `var(--${group(f.groupId)?.color ?? 'spark'})` }}>{f.name.slice(0, 1)}</span>
+                    <span className="cp__av" style={{ ['--c' as string]: `var(--${group(f.groupId)?.color ?? 'spark'})` }}><NameAvatar name={f.name} size={34} /></span>
                     <span className="cp__ft"><b className="ui-ellipsis">{f.name}{group(f.groupId) && <em> · {group(f.groupId)!.name}</em>}</b><small className="ui-ellipsis">{f.task}</small></span>
                     <span className="cp__fm"><b className="num">+{f.points}</b><small>{ago(f.at)}</small></span>
                   </li>
@@ -709,6 +722,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
       <Modal open={surprise} onClose={() => setSurprise(false)} title="ההפתעה של היום" sub={surpriseOfDay()} foot={<Btn onClick={() => setSurprise(false)}>אני על זה</Btn>} width={440} />
     </div>
+    </AvatarsOn.Provider>
   )
 }
 
@@ -854,7 +868,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
           </span>
           <div className="me__switch">
             <span>במכשיר הזה:</span>
-            {others.map((p) => <button key={p.id} onClick={async () => { if (!(await me.switchTo(p.id))) toast(SWITCH_BLOCKED, 'err') }} title={`מעבר ל${p.name}`}><i style={{ background: `var(--${p.color})` }}>{p.name.slice(0, 1)}</i>{p.name}</button>)}
+            {others.map((p) => <button key={p.id} onClick={async () => { if (!(await me.switchTo(p.id))) toast(SWITCH_BLOCKED, 'err') }} title={`מעבר ל${p.name}`}><i style={{ background: `var(--${p.color})` }}><NameAvatar name={p.name} size={22} /></i>{p.name}</button>)}
             <button className="me__add" onClick={onNew}>+ משתתף נוסף</button>
             {others.length > 2 && <button className="me__add" onClick={onOpen}>כולם</button>}
           </div>
@@ -911,7 +925,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
             {me.profiles.map((p) => (
               <li key={p.id}>
                 <button className="ui-opt" aria-pressed={me.active?.id === p.id} onClick={async () => { if (await me.switchTo(p.id)) onDone(); else toast(SWITCH_BLOCKED, 'err') }}>
-                  <span className="cp__av" style={{ ['--c' as string]: `var(--${p.color})` }}>{p.name.slice(0, 1)}</span>
+                  <span className="cp__av" style={{ ['--c' as string]: `var(--${p.color})` }}><NameAvatar name={p.name} size={34} /></span>
                   <span className="ui-opt__text"><b>{p.name}</b><small>{c.groups.find((g) => g.id === p.groupId)?.name ?? 'משתתף/ת'}</small></span>
                   <span className="ui-opt__tick">{me.active?.id === p.id && <Check strokeWidth={3.4} />}</span>
                 </button>

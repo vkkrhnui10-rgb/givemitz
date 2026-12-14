@@ -767,3 +767,8 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 .mg__bar { grid-column: 1 / -1; height: 10px; border-radius: var(--r-pill); background: rgba(255,255,255,.3); overflow: hidden; }
 .mg__bar i { display: block; height: 100%; background: var(--sun); border-radius: inherit; transform-origin: right; transition: transform 1s cubic-bezier(.2,.8,.2,1); }
 .mg.is-done .mg__bar i { background: var(--spark-bright); }
+
+/* characters instead of initials: the circle only frames the character */
+.cp__av:has(svg), .pop__av:has(svg), .av:has(svg), .ov__av:has(svg) { overflow: hidden; padding: 0; }
+.pod__av > svg:first-child, .cp__av > svg, .pop__av > svg, .av > svg, .ov__av > svg { position: static; width: 100%; height: 100%; }
+.cp__av:empty, .pop__av:empty, .av:empty, .ov__av:empty { display: none; }

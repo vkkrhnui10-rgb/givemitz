@@ -135,7 +135,7 @@ export interface Snapshot {
 }
 
 export type FeatureId =
-  | 'daily-challenge' | 'surprise-button' | 'bonus' | 'flash' | 'quiz' | 'achievements' | 'milestones'
+  | 'avatars' | 'daily-challenge' | 'surprise-button' | 'bonus' | 'flash' | 'quiz' | 'achievements' | 'milestones'
   | 'prizes' | 'raffle-tickets' | 'wheel' | 'draw' | 'hall-of-fame' | 'group-alerts' | 'announcements' | 'goals'
   | 'streak' // ws-participant: server module `streaks`
 

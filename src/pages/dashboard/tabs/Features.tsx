@@ -20,6 +20,7 @@ const PER_TASK: FeatureId[] = ['flash', 'quiz']
 
 type Meta = { t: string; d: string; icon: LucideIcon; c: string; pv: string }
 const META: Record<FeatureId, Meta> = {
+  avatars: { t: 'דמויות במקום אותיות', d: 'כל משתתף מקבל דמות קטנה ליד השם ברשימות ובעדכונים. כבוי = בלי תמונה ובלי אות.', icon: Sparkles, c: 'sky', pv: 'דמות ליד כל שם' },
   'daily-challenge': { t: 'אתגר יומי', d: 'משימה אחת מודגשת שמתחלפת כל יום, עם נקודות כפולות.', icon: CalendarDays, c: 'sky', pv: 'אתגר היום: 3 פרקים לפני השינה · x2' },
   'surprise-button': { t: 'כפתור הפתעה יומי', d: 'פעם ביום כל משתתף פותח הפתעה: בונוס, משימת בזק או מילה טובה.', icon: Gift, c: 'coral', pv: '🎁 הפתעה יומית' },
   bonus: { t: 'בונוס אישי', d: 'נקודות נוספות (או תיקון) למשתתף, על ידי המארגנים, עם סיבה שנשמרת ביומן.', icon: Sparkles, c: 'sun', pv: '+50 ליוסי · על הגעה לפעולה' },

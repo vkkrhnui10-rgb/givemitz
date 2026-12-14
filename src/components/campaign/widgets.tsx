@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { NameAvatar } from '../../features/quiz/avatars'
 import type { ActivityEvent, Group, Participant } from '../../domain/campaign'
 import type { SimGroupRow } from '../../features/simulation/useCampaignSimulation'
 import './campaign.css'
@@ -86,10 +87,9 @@ export function GoalBar({ value, goal, label }: { value: number; goal: number; l
 
 /* ---------------- avatar + feed ---------------- */
 export function Avatar({ name, color, size = 34 }: { name: string; color: string; size?: number }) {
-  const initials = name.replace('משפחת ', '').trim().slice(0, 1)
   return (
     <span className="av" style={{ width: size, height: size, ['--c' as string]: groupVar(color), fontSize: size * 0.42 }} aria-hidden="true">
-      {initials}
+      <NameAvatar name={name} size={size} />
     </span>
   )
 }
