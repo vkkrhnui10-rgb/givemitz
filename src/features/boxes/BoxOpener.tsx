@@ -204,7 +204,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
       if (gift && isRare(list[i])) { sfx.upgrade(); rareSnd.current = setTimeout(() => alive.current && !skip.current && sfx.rare(), RARE_MS) } else sfx.reveal(i, wt, list.length)
       buzz(big ? 18 : 8)
       setAnnounce(`קיבלת: ${revealLine([list[i]], { rare: gift })}`)
-      if (list.length === 1) { await wait(BOX_MOTION.countUp + 350); break }
+      if (list.length === 1) await wait(BOX_MOTION.countUp + 350)
       const hint = setTimeout(() => alive.current && setHintNext(true), 1000)
       setTimeout(() => nextBtn.current?.focus(), 40)
       await waitNext(); clearTimeout(hint)
@@ -289,12 +289,10 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
             <ul className="bx-op__cards bx-op__cards--one" aria-label="מה יצא מהקופסה">
               <RevealCard key={idx} r={items[idx]} i={0} hurried={hurried} onMission={onMission} spotlight rare={gift && isRare(items[idx])} hold={!calm} />
             </ul>
-            {items.length > 1 && (
-              <div className="bx-op__nav">
-                <span className="bx-op__left">{left > 0 ? <>נשארו <b className="num">{left}</b></> : 'זה האחרון'}</span>
-                <Btn {...withRef(nextBtn)} className="bx-op__next" onClick={press}>{left > 0 ? 'הבא' : 'לכל מה שבקופסה'}</Btn>
-              </div>
-            )}
+            <div className="bx-op__nav">
+              {items.length > 1 && <span className="bx-op__left">{left > 0 ? <>נשארו <b className="num">{left}</b></> : 'זה האחרון'}</span>}
+              <Btn {...withRef(nextBtn)} className="bx-op__next" onClick={press}>{items.length === 1 ? 'יופי, תודה!' : left > 0 ? 'הבא' : 'לכל מה שבקופסה'}</Btn>
+            </div>
             {hintNext && <small className="bx-op__hint" aria-hidden="true">הקישו להמשך</small>}
           </div>
         )}

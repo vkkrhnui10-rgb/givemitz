@@ -124,3 +124,17 @@ describe('state machine', () => {
     expect(rep.players).toBe(3); expect(rep.active).toBe(1); expect(rep.questions[0].correctPct).toBe(33)
   })
 })
+
+import { campaignAward as _ca, DEFAULT_SETTINGS as _DS } from '../src/features/quiz/engine'
+describe('campaign award modes', () => {
+  const base = { ..._DS.campaign, participation: 10, perCorrect: 0, ratePer100: 0, cap: 500 }
+  it('winners-only pays places and nobody else', () => {
+    const l = { ...base, mode: 'winners' as const, winners: [50, 30, 20, 10, 5] }
+    expect(_ca(l, { score: 900, rank: 4, answered: 3, correct: 3 }, false)).toBe(10)
+    expect(_ca(l, { score: 900, rank: 6, answered: 3, correct: 3 }, false)).toBe(0)
+  })
+  it('all mode supports more than three places', () => {
+    const l = { ...base, winners: [50, 30, 20, 10, 5] }
+    expect(_ca(l, { score: 0, rank: 5, answered: 1, correct: 0 }, false)).toBe(15)
+  })
+})

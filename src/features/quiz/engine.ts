@@ -37,7 +37,9 @@ export interface CampaignLink {
   /** flat campaign points for every correct answer (0 = off); quizzes saved before this field read it as 0 */
   perCorrect?: number
   /** extra campaign points for places 1, 2, 3 */
-  winners: [number, number, number]
+  winners: number[]
+  /** 'all' (default): everyone earns; 'winners': only the places below earn */
+  mode?: 'all' | 'winners'
   /** most campaign points one player can get from one run (<= 5000, the ledger bound) */
   cap: number
 }
@@ -116,6 +118,7 @@ export function quizProblems(q: Pick<Quiz, 'title' | 'questions' | 'settings' | 
   })
   const c = q.settings.campaign
   if (c.affects) {
+    if (c.winners.length < 1 || c.winners.length > 10) out.push('מספר המקומות שמקבלים פרס: בין 1 ל-10.')
     if (![c.participation, c.perCorrect ?? 0, c.ratePer100, c.cap, ...c.winners].every((v) => Number.isInteger(v) && v >= 0)) out.push('ניקוד לקמפיין: מספרים שלמים בלבד.')
     if (c.ratePer100 > 100) out.push('יחס ההמרה: עד 100 נקודות קמפיין לכל 100 נקודות חידון.')
     if (c.cap < 1 || c.cap > LIMITS.ledgerMax) out.push(`תקרת הנקודות לקמפיין: בין 1 ל-${LIMITS.ledgerMax}.`)
@@ -292,7 +295,8 @@ export function achievements(run: Pick<QuizRun, 'answers' | 'questions' | 'playe
 export function campaignAward(link: CampaignLink, s: Pick<Standing, 'score' | 'rank' | 'answered'> & { correct?: number }, practice: boolean): number {
   if (practice || !link.affects || !s.answered) return 0
   const fromScore = Math.floor((s.score * link.ratePer100) / 100)
-  const place = s.rank >= 1 && s.rank <= 3 ? link.winners[s.rank - 1] : 0
+  const place = s.rank >= 1 && s.rank <= link.winners.length ? link.winners[s.rank - 1] : 0
+  if (link.mode === 'winners') return Math.max(0, Math.min(place, link.cap, LIMITS.ledgerMax))
   const fromCorrect = (link.perCorrect ?? 0) * (s.correct ?? 0)
   return Math.max(0, Math.min(link.participation + fromCorrect + fromScore + place, link.cap, LIMITS.ledgerMax))
 }

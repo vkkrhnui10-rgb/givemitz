@@ -210,13 +210,19 @@ function Editor({ qa, c, draft, onClose }: { qa: QuizApi; c: Campaign; draft: Dr
               <label className="qe__chk"><input type="checkbox" checked={d.settings.lateJoin} onChange={(e) => setS({ lateJoin: e.target.checked })} /> מותר להצטרף באמצע</label>
               <fieldset className="qe__camp"><legend>נקודות לקמפיין</legend>
                 <label className="qe__chk"><input type="checkbox" checked={d.settings.campaign.affects} onChange={(e) => setS({ campaign: { ...d.settings.campaign, affects: e.target.checked } })} /> החידון מוסיף נקודות לקמפיין</label>
-                {d.settings.campaign.affects && <div className="qe__nums">
-                  <label>על השתתפות<input type="number" min={0} value={d.settings.campaign.participation} onChange={(e) => setS({ campaign: { ...d.settings.campaign, participation: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
-                  <label>לכל תשובה נכונה<input type="number" min={0} value={d.settings.campaign.perCorrect ?? 0} onChange={(e) => setS({ campaign: { ...d.settings.campaign, perCorrect: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
-                  <label>לכל 100 נק׳ בחידון<input type="number" min={0} max={100} value={d.settings.campaign.ratePer100} onChange={(e) => setS({ campaign: { ...d.settings.campaign, ratePer100: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
-                  {(['מקום 1', 'מקום 2', 'מקום 3'] as const).map((l, k) => <label key={l}>{l}<input type="number" min={0} value={d.settings.campaign.winners[k]} onChange={(e) => { const w = [...d.settings.campaign.winners] as [number, number, number]; w[k] = Math.max(0, Math.round(Number(e.target.value))); setS({ campaign: { ...d.settings.campaign, winners: w } }) }} /></label>)}
-                  <label>תקרה למשתתף<input type="number" min={1} max={LIMITS.ledgerMax} value={d.settings.campaign.cap} onChange={(e) => setS({ campaign: { ...d.settings.campaign, cap: Math.round(Number(e.target.value)) } })} /></label>
-                </div>}
+                {d.settings.campaign.affects && <>
+                  <label className="qe__f">מי מקבל נקודות<select value={d.settings.campaign.mode ?? 'all'} onChange={(e) => setS({ campaign: { ...d.settings.campaign, mode: e.target.value as 'all' | 'winners' } })}><option value="all">כל המשתתפים (ועוד בונוס למנצחים)</option><option value="winners">רק המנצחים</option></select></label>
+                  <div className="qe__nums">
+                    {(d.settings.campaign.mode ?? 'all') === 'all' && <>
+                      <label>על השתתפות<input type="number" min={0} value={d.settings.campaign.participation} onChange={(e) => setS({ campaign: { ...d.settings.campaign, participation: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
+                      <label>לכל תשובה נכונה<input type="number" min={0} value={d.settings.campaign.perCorrect ?? 0} onChange={(e) => setS({ campaign: { ...d.settings.campaign, perCorrect: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
+                      <label>לכל 100 נק׳ בחידון<input type="number" min={0} max={100} value={d.settings.campaign.ratePer100} onChange={(e) => setS({ campaign: { ...d.settings.campaign, ratePer100: Math.max(0, Math.round(Number(e.target.value))) } })} /></label>
+                    </>}
+                    <label>כמה מקומות מקבלים<select value={d.settings.campaign.winners.length} onChange={(e) => { const n = Number(e.target.value); const w = d.settings.campaign.winners.slice(0, n); while (w.length < n) w.push(Math.max(0, (w[w.length - 1] ?? 20) - 5)); setS({ campaign: { ...d.settings.campaign, winners: w } }) }}>{[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n === 1 ? 'מקום ראשון בלבד' : `${n} מקומות`}</option>)}</select></label>
+                    {d.settings.campaign.winners.map((v, k) => <label key={k}>מקום {k + 1}<input type="number" min={0} value={v} onChange={(e) => { const w = [...d.settings.campaign.winners]; w[k] = Math.max(0, Math.round(Number(e.target.value))); setS({ campaign: { ...d.settings.campaign, winners: w } }) }} /></label>)}
+                    <label>תקרה למשתתף<input type="number" min={1} max={LIMITS.ledgerMax} value={d.settings.campaign.cap} onChange={(e) => setS({ campaign: { ...d.settings.campaign, cap: Math.round(Number(e.target.value)) } })} /></label>
+                  </div>
+                </>}
                 <p className="qe__hint">מי שעונה נכון ומהר מקבל יותר נקודות בחידון, ולכן גם יותר לקמפיין. הנקודות נכנסות פעם אחת למשתתף, כשהמנחה מסיים את החידון. חידון התנסות לא נכנס לקמפיין.</p>
               </fieldset>
             </div>

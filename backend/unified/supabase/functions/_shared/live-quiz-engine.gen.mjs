@@ -130,6 +130,7 @@ function quizProblems(q) {
 	});
 	const c = q.settings.campaign;
 	if (c.affects) {
+		if (c.winners.length < 1 || c.winners.length > 10) out.push("מספר המקומות שמקבלים פרס: בין 1 ל-10.");
 		if (![
 			c.participation,
 			c.perCorrect ?? 0,
@@ -327,7 +328,8 @@ function achievements(run, playerId) {
 function campaignAward(link, s, practice) {
 	if (practice || !link.affects || !s.answered) return 0;
 	const fromScore = Math.floor(s.score * link.ratePer100 / 100);
-	const place = s.rank >= 1 && s.rank <= 3 ? link.winners[s.rank - 1] : 0;
+	const place = s.rank >= 1 && s.rank <= link.winners.length ? link.winners[s.rank - 1] : 0;
+	if (link.mode === "winners") return Math.max(0, Math.min(place, link.cap, LIMITS.ledgerMax));
 	const fromCorrect = (link.perCorrect ?? 0) * (s.correct ?? 0);
 	return Math.max(0, Math.min(link.participation + fromCorrect + fromScore + place, link.cap, LIMITS.ledgerMax));
 }
