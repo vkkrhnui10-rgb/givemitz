@@ -2,6 +2,10 @@
 import { ForbiddenError, NetworkError, RateLimitedError, RejectedError, UnavailableError, UncertainError } from '../api/contracts'
 
 const REJECTED: Record<string, string> = {
+  // GiveMitz Live (quizzes)
+  NOT_PARTICIPANT: 'הצטרפו קודם לקמפיין, ואז לחידון.', CLOSED: 'השאלה כבר נסגרה.', LOCKED: 'החדר נעול כרגע. בקשו מהמנחה לפתוח.', LATE: 'החידון כבר התחיל, ואין כניסה מאוחרת.',
+  REMOVED: 'המנחה הוציא/ה אותך מהחידון.', NOT_PLAYER: 'את/ה לא בחידון הזה.', ALREADY_RUNNING: 'החידון הזה כבר פתוח. סיימו את ההפעלה הקודמת.',
+  VIDEO_NOT_INCLUDED: 'מצלמה היא תוספת פרימיום שעוד לא פעילה בחשבון.', CAMPAIGN_INACTIVE: 'אפשר להפעיל חידון רק בקמפיין פעיל.', HOST_NOT_LIVE: 'המנחה עוד לא משדר/ת.',
   INVALID_ID: 'הקישור לא תקין. פתחו אותו שוב מהמקור.',
   SCOPE_CLOSED: 'החיבור לקמפיין נסגר (למשל אחרי התנתקות). רעננו את הדף ונסו שוב.',
   DISCOUNT_RANGE: 'הנחה יכולה להיות בין 0% ל-90%.',
@@ -99,6 +103,7 @@ const UNAVAILABLE: Record<string, string> = {
   STUDIO_INVALID_ANSWER: 'קיבלנו מהשרת תשובה לא צפויה, ולכן לא הצגנו אותה. נסו שוב בעוד רגע.',
   STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',
   MODULE_NOT_CONNECTED: 'האפשרות הזאת עוד לא פתוחה בשרת הזה.',
+  MEDIA_OFF: 'שידור קול עוד לא הופעל בשרת. החידון עובד גם בלי.', MEDIA_DEMO: 'בהדגמה הקול לא משודר. בקמפיין אמיתי המשתתפים ישמעו אותך.',
   // ---- ws-commerce (R60) ----
   COMMERCE_NOT_ACCEPTED: 'עמוד הרכישות עוד לא פתוח בשרת הזה. לכל שאלה על תשלום כתבו לנו בוואטסאפ.',
   ADMIN_NOT_ACCEPTED: 'ממשק הניהול המורחב עוד לא פתוח בשרת הזה.',

@@ -9,6 +9,7 @@ import { demoAdapter } from './demoAdapter'
 import type { GiveMitzApi } from './contracts'
 import { routedModules } from './routedModules'
 import { routedBoxes } from './boxes' // ws-boxes
+import { routedQuiz } from './quiz' // GiveMitz Live
 import { routedOps } from './routedOps' // ws-ops
 import { opsAcceptedFrom } from './opsAccepted' // ws-ops
 // ---- ws-participant ----
@@ -118,6 +119,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     },
     modules: routedModules(ready),
     boxes: routedBoxes(ready), // ws-boxes
+    quiz: routedQuiz(ready), // GiveMitz Live
     ops: routedOps(ready, opsAcceptedFrom()), // ws-ops
     participantKit: routedParticipantKit(ready, { privateProof: !!cfg.accepted?.privateProof }), // ws-participant
     ...routedCommerce(ready, cfg), // ws-commerce

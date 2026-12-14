@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DEFAULT_SETTINGS, answer, campaignAward, distribution, freezeQuestions, hostView, myView, newQuestion, pointsFor, publicView, quizProblems, reduce, report, standings, teamStandings,
+  type Question, type QuizRun, QuizRuleError,
+} from '../src/features/quiz/engine'
+
+const q = (text: string, correct = 'o1', timeSec = 20): Question => ({ ...newQuestion('single'), text, options: ['א', 'ב', 'ג', 'ד'].map((t, i) => ({ id: `o${i + 1}`, text: t })), correct: [correct], timeSec })
+const mkRun = (over: Partial<QuizRun> = {}): QuizRun => {
+  const qs = [q('ראשונה'), q('שנייה', 'o2'), q('שלישית', 'o3')]
+  return {
+    id: 'r1', quizId: 'z1', campaignId: 'c1', title: 'חידון', practice: false, code: '123456', settings: { ...DEFAULT_SETTINGS }, questions: freezeQuestions({ questions: qs, settings: DEFAULT_SETTINGS }, 'r1'),
+    state: 'LOBBY', version: 1, q: 0, openedAt: null, endsAt: null, pausedFrom: null, pausedRemainingMs: null, locked: false, stateAt: 0,
+    players: [{ id: 'a', name: 'אבי', avatar: 'fox.0.0', teamId: 't1', joinedAt: 0 }, { id: 'b', name: 'בתיה', avatar: 'owl.1.0', teamId: 't2', joinedAt: 0 }, { id: 'c', name: 'גיל', avatar: 'bot.2.0', teamId: 't2', joinedAt: 0 }],
+    answers: [], awardedAt: null, host: { name: 'המנחה', avatar: 'star.4.1' }, media: { mode: 'none', live: false, micOn: false }, ...over,
+  }
+}
+
+describe('quiz editor rules', () => {
+  it('a fresh question is not ready; a filled one is', () => {
+    expect(quizProblems({ title: '', description: '', questions: [newQuestion()], settings: DEFAULT_SETTINGS }).length).toBeGreaterThan(2)
+    expect(quizProblems({ title: 'ט', description: '', questions: [q('שאלה')], settings: DEFAULT_SETTINGS })).toEqual([])
+  })
+  it('multi needs a strict subset; single exactly one', () => {
+    const m: Question = { ...q('x'), kind: 'multi', correct: ['o1', 'o2', 'o3', 'o4'] }
+    expect(quizProblems({ title: 't', description: '', questions: [m], settings: DEFAULT_SETTINGS }).join()).toMatch(/כל התשובות/)
+    expect(quizProblems({ title: 't', description: '', questions: [{ ...q('x'), correct: ['o1', 'o2'] }], settings: DEFAULT_SETTINGS }).join()).toMatch(/אחת/)
+  })
+})
+
+describe('scoring', () => {
+  it('speed: 1000 at once, 500 at the buzzer, grace for the network; accuracy flat; double; none; streak capped', () => {
+    const s = { scoring: 'speed' as const, streakBonus: true }
+    expect(pointsFor({ points: 'standard', timeSec: 20 }, s, true, 300, 0)).toBe(1000)
+    expect(pointsFor({ points: 'standard', timeSec: 20 }, s, true, 20400, 0)).toBe(500)
+    expect(pointsFor({ points: 'standard', timeSec: 20 }, s, true, 99999, 0)).toBe(500)
+    expect(pointsFor({ points: 'double', timeSec: 20 }, { ...s, scoring: 'accuracy' }, true, 15000, 0)).toBe(2000)
+    expect(pointsFor({ points: 'none', timeSec: 20 }, s, true, 0, 0)).toBe(0)
+    expect(pointsFor({ points: 'standard', timeSec: 20 }, s, false, 0, 9)).toBe(0)
+    expect(pointsFor({ points: 'standard', timeSec: 20 }, s, true, 0, 9)).toBe(1500)
+  })
+  it('campaign award: participation + rate + place, capped; practice and non-players get nothing', () => {
+    const link = { ...DEFAULT_SETTINGS.campaign }
+    expect(campaignAward(link, { score: 3000, rank: 1, answered: 3 }, false)).toBe(10 + 30 + 50)
+    expect(campaignAward({ ...link, cap: 40 }, { score: 3000, rank: 1, answered: 3 }, false)).toBe(40)
+    expect(campaignAward(link, { score: 3000, rank: 1, answered: 3 }, true)).toBe(0)
+    expect(campaignAward(link, { score: 0, rank: 3, answered: 0 }, false)).toBe(0)
+  })
+})
+
+describe('state machine', () => {
+  it('full game: lobby → podium → completed, versions only grow', () => {
+    let r = mkRun(); let t = 1000
+    r = reduce(r, { t: 'start' }, t); expect(r.state).toBe('STARTING')
+    r = reduce(r, { t: 'next' }, (t += 3000)); expect(r.state).toBe('QUESTION_INTRO')
+    expect(publicView(r, t).question?.options).toBeNull() // host reads first, no options yet
+    r = reduce(r, { t: 'next' }, (t += 2000)); expect(r.state).toBe('QUESTION_OPEN')
+    expect(publicView(r, t).reveal).toBeNull()
+    expect(JSON.stringify(publicView(r, t))).not.toMatch(/"correct"/)
+    r = answer(r, 'a', ['o1'], t + 1000).run
+    r = answer(r, 'b', ['o2'], t + 2000).run
+    expect(() => reduce(r, { t: 'next' }, t + 3000)).toThrow(QuizRuleError)
+    t += 21000 // time is up: effectively locked even before anyone says so
+    expect(publicView(r, t).state).toBe('QUESTION_LOCKED')
+    expect(() => answer(r, 'c', ['o1'], t)).toThrow(/נסגרה/)
+    r = reduce(r, { t: 'next' }, t); expect(r.state).toBe('LEADERBOARD')
+    r = reduce(r, { t: 'next' }, t); expect(r.state).toBe('ANSWER_REVEAL')
+    const rv = publicView(r, t).reveal!
+    expect(rv.correct).toEqual(['o1']); expect(rv.dist).toMatchObject({ answered: 2, correct: 1, wrong: 1, noAnswer: 1, eligible: 3 })
+    for (let i = 1; i < 3; i++) {
+      r = reduce(r, { t: 'next' }, (t += 1000)); expect(r.state).toBe('QUESTION_INTRO')
+      r = reduce(r, { t: 'next' }, (t += 1000))
+      r = reduce(r, { t: 'close' }, (t += 1000))
+      r = reduce(r, { t: 'next' }, t); r = reduce(r, { t: 'next' }, t)
+    }
+    r = reduce(r, { t: 'next' }, t); expect(r.state).toBe('PODIUM')
+    r = reduce(r, { t: 'next' }, t); expect(r.state).toBe('COMPLETED')
+    expect(() => reduce(r, { t: 'next' }, t)).toThrow(/הסתיים/)
+  })
+  it('one answer per player per question; a repeat returns the stored one', () => {
+    let r = mkRun({ state: 'QUESTION_OPEN', openedAt: 0, endsAt: 20000 })
+    const one = answer(r, 'a', ['o2'], 500); r = one.run
+    const two = answer(r, 'a', ['o1'], 600)
+    expect(two.repeated).toBe(true); expect(two.ans.choice).toEqual(['o2']); expect(two.run.answers).toHaveLength(1)
+    expect(() => answer(r, 'zz', ['o1'], 700)).toThrow()
+    expect(() => answer(r, 'b', ['nope'], 700)).toThrow()
+  })
+  it('pause keeps the remaining time and blocks answers; resume continues', () => {
+    let r = mkRun({ state: 'QUESTION_OPEN', openedAt: 0, endsAt: 20000 })
+    r = reduce(r, { t: 'pause' }, 15000)
+    expect(r.pausedRemainingMs).toBe(5000)
+    expect(() => answer(r, 'a', ['o1'], 16000)).toThrow()
+    r = reduce(r, { t: 'resume' }, 100000)
+    expect(r.state).toBe('QUESTION_OPEN'); expect(r.endsAt).toBe(105000)
+  })
+  it('void a broken question: its points are zeroed and order recomputed', () => {
+    let r = mkRun({ state: 'QUESTION_OPEN', openedAt: 0, endsAt: 20000 })
+    r = answer(r, 'a', ['o1'], 100).run
+    r = reduce(r, { t: 'close' }, 200)
+    expect(standings(r)[0].score).toBeGreaterThan(0)
+    r = reduce(r, { t: 'void' }, 300)
+    expect(standings(r).every((s) => s.score === 0)).toBe(true)
+  })
+  it('true ties share a rank; teams average is fair to small teams', () => {
+    const r = mkRun({ answers: [{ playerId: 'a', q: 0, choice: ['o1'], atMs: 100, correct: true, points: 1000 }, { playerId: 'b', q: 0, choice: ['o1'], atMs: 100, correct: true, points: 1000 }] })
+    const s = standings(r)
+    expect(s[0].rank).toBe(1); expect(s[1].rank).toBe(1); expect(s[2].rank).toBe(3)
+    const t = teamStandings(s, 'average')
+    expect(t.find((x) => x.teamId === 't1')!.score).toBe(1000)
+    expect(t.find((x) => x.teamId === 't2')!.score).toBe(500)
+  })
+  it('player view never leaks the running answer before the reveal', () => {
+    let r = mkRun({ state: 'QUESTION_OPEN', openedAt: 0, endsAt: 20000 })
+    r = answer(r, 'a', ['o1'], 100).run
+    const me = myView(r, 'a', 200)
+    expect(me.score).toBe(0); expect(me.last).toBeNull(); expect(me.answeredCurrent).toEqual(['o1'])
+    expect(hostView(r, 200).answeredNow).toBe(1)
+    expect(distribution(r, 0).answered).toBe(1)
+  })
+  it('report', () => {
+    const r = mkRun({ answers: [{ playerId: 'a', q: 0, choice: ['o1'], atMs: 100, correct: true, points: 1000 }] })
+    const rep = report(r, 10)
+    expect(rep.players).toBe(3); expect(rep.active).toBe(1); expect(rep.questions[0].correctPct).toBe(33)
+  })
+})

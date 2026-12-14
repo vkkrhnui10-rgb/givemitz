@@ -38,6 +38,10 @@ const CityHubPage = lazy(() => import('./features/city/CityHubPage').then((m) =>
 const CityManagePage = lazy(() => import('./features/city/CityManagePage').then((m) => ({ default: m.CityManagePage })))
 const CityJoinPage = lazy(() => import('./features/city/CityJoinPage').then((m) => ({ default: m.CityJoinPage })))
 const CityPublicPage = lazy(() => import('./features/city/CityPublicPage').then((m) => ({ default: m.CityPublicPage })))
+// ---- GiveMitz Live ----
+const QuizPlayPage = lazy(() => import('./features/quiz/PlayPage').then((m) => ({ default: m.PlayPage })))
+const QuizHostPage = lazy(() => import('./features/quiz/HostPage').then((m) => ({ default: m.HostPage })))
+const QuizScreenPage = lazy(() => import('./features/quiz/ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const CityScreenPage = lazy(() => import('./features/city/CityScreenPage').then((m) => ({ default: m.CityScreenPage })))
 
 export default function App() {
@@ -75,6 +79,9 @@ export default function App() {
         {r.name === 'claim' && <ClaimPage key={r.slug} slug={r.slug} />}{/* ws-schools */}
         {r.name === 'claudeConnect' && <ClaudeConnectPage key={r.authorizationId ?? ''} authorizationId={r.authorizationId} />}
         {/* ---- ws-city ---- */}
+        {r.name === 'quiz' && <QuizPlayPage key={r.code} code={r.code} />}
+        {r.name === 'quizHost' && <QuizHostPage key={r.runId} campaignId={r.campaignId} runId={r.runId} />}
+        {r.name === 'quizScreen' && <QuizScreenPage key={r.code} code={r.code} />}
         {r.name === 'cityHub' && <CityHubPage />}
         {r.name === 'cityManage' && <CityManagePage key={r.id} id={r.id} />}
         {r.name === 'cityJoin' && <CityJoinPage key={r.code ?? ''} code={r.code} />}

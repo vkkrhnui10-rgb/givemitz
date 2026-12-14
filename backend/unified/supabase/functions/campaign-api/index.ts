@@ -2,6 +2,8 @@ import {finalTicketEntries} from '../_shared/final-ticket-wallet.mjs';
 import {participantView,purchaseReceipt} from '../_shared/reward-shop.mjs';
 // ws-boxes (R56): surprise boxes routes (participant-box*, admin-box*)
 import {participantBoxRoute,adminBoxRoute} from '../_shared/surprise-boxes.mjs';
+// GiveMitz Live (R72): live quizzes (admin-live-*, participant-live-*, public-live-*)
+import {adminLiveRoute,participantLiveRoute,publicLiveRoute} from '../_shared/live-quiz.mjs';
 // ---- ws-generator (R57) ----
 import {generatorAction} from '../_shared/campaign-generator.mjs';
 import {handleOpsAction} from '../_shared/ops-routes.mjs';
@@ -27,6 +29,8 @@ const SERVICE_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const allowedOrigins=(Deno.env.get('GIVEMITZ_ALLOWED_ORIGINS')||'').split(',').map(x=>x.trim()).filter(Boolean);
 const api=createClient(SUPABASE_URL||'https://localhost.invalid',SERVICE_KEY||'not-configured',{auth:{persistSession:false,autoRefreshToken:false}});
 const MAX_REQUEST_BYTES=16_384;
+// GiveMitz Live: a whole quiz (up to 60 questions) is saved in one request; only that owner action may be this big.
+const LIVE_SAVE_MAX_BYTES=131_072;
 // ---- ws-infra (R62): typeof keeps the Edge test harnesses (which strip imports) working without the guard.
 const abuseGuard=typeof createAbuseGuard==='function'?createAbuseGuard({env:(k:string)=>Deno.env.get(k)||'',rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a)}):null;
 function tooMany(limited:{retryAfter:number},origin:string){const r=respond({code:'RATE_LIMITED'},429,origin);r.headers.set('retry-after',String(limited.retryAfter));return r;}
@@ -213,12 +217,14 @@ Deno.serve(async req=>{
   if(req.method!=='POST')return respond({error:'Method not allowed'},405,origin);
   if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return respond({error:'JSON required'},415,origin);
   const size=Number(req.headers.get('content-length')||0);
-  if(size>MAX_REQUEST_BYTES)return respond({error:'Request too large'},413,origin);
+  if(size>LIVE_SAVE_MAX_BYTES)return respond({error:'Request too large'},413,origin);
   try{
     // W5 S3: bounded read. A chunked body (no content-length) is cut off at MAX_REQUEST_BYTES instead of buffered whole.
-    const raw=await readBounded(req,MAX_REQUEST_BYTES);
+    const raw=await readBounded(req,LIVE_SAVE_MAX_BYTES);
     if(raw===null)return respond({error:'Request too large'},413,origin);
     const b=JSON.parse(raw);
+    // every action except a quiz save keeps the 16 KB bound (checked on the actual bytes, not the header)
+    if(new TextEncoder().encode(raw).length>MAX_REQUEST_BYTES&&b?.action!=='admin-live-save')return respond({error:'Request too large'},413,origin);
     if(!b||typeof b!=='object'||Array.isArray(b))return respond({error:'Invalid object'},400,origin);
     // ---- ws-infra (R62): participant/public routes are limited per network and per credential before any other work.
     const rl=abuseGuard&&typeof campaignApiRoute==='function'?campaignApiRoute(b):null;
@@ -526,6 +532,7 @@ Deno.serve(async req=>{
          data.correct!==(data.status==='APPROVED')||!Number.isSafeInteger(data.points)||typeof data.replayed!=='boolean')throw new Error('Invalid quiz acknowledgment');
       return respond({submission_id:data.submission_id,correct:data.correct,status:data.status,points:data.points,replayed:data.replayed},200,origin);
     }
+    if(typeof b.action==='string'&&(b.action.startsWith('participant-live-')||b.action.startsWith('public-live-'))&&typeof participantLiveRoute==='function'){ const lctx={rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin),env:(k:string)=>Deno.env.get(k),fetch}; const lv=b.action.startsWith('public-live-')?await publicLiveRoute(b,lctx):await participantLiveRoute(b,lctx); if(lv)return lv; } // GiveMitz Live (R72)
     if(typeof b.action==='string'&&b.action.startsWith('participant-box')){ const boxes=await participantBoxRoute(b,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
     // ---- ws-participant (R59): own progress on multi-step / unlocked-by / group / shared tasks (credential only) ----
     if(b.action==='participant-missions'){
@@ -539,6 +546,7 @@ Deno.serve(async req=>{
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
     if(typeof b.action==='string'&&b.action.startsWith('admin-box')){ const boxes=await adminBoxRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
+    if(typeof b.action==='string'&&b.action.startsWith('admin-live-')&&typeof adminLiveRoute==='function'){ const lv=await adminLiveRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin),env:(k:string)=>Deno.env.get(k),fetch}); if(lv)return lv; } // GiveMitz Live (R72)
     if(typeof b.action==='string'&&b.action.startsWith('school-')&&typeof adminSchoolRoute==='function'){ const sch=await adminSchoolRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(sch)return sch; } // ws-schools (R63)
     // ---- ws-generator: R57 plan / templates / duplication / AI draft adapter (off). Returns null for other actions.
     if(/^(generator|plan|template|duplicate)-[a-z-]{3,40}$/.test(String(b.action))){const g=await generatorAction(b,user.id,(fn:string,args:unknown)=>api.rpc(fn,args as Record<string,unknown>),Deno.env,fetch);if(g)return respond(g.body,g.status,origin);}

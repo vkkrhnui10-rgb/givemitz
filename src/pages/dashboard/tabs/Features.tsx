@@ -11,6 +11,7 @@ import { modulesFor } from '../../../api/modules'
 import { moduleErrorText } from '../../../components/campaign/modules'
 import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardShop'
 import { BoxesFeatureCard } from '../../../features/boxes' // ws-boxes
+import { AddonsHead } from '../../../features/addons/AddonsHead' // add-ons center
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
 
@@ -87,6 +88,7 @@ export function FeaturesTab() {
 
   return (
     <div className="ui-stack">
+      <AddonsHead c={c} />
       <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
       {GROUPS.map((g) => (
         <section key={g.t} aria-labelledby={`ft-${g.t}`}>

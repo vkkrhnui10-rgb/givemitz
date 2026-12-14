@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, Gamepad2, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
+import { useAddons } from '../../features/addons/addons'
 import { api } from '../../api'
 import { errorText } from '../../lib/errors'
 import type { Campaign } from '../../domain/app'
@@ -23,11 +24,12 @@ const FeaturesTab = lazy(() => import('./tabs/Features').then((m) => ({ default:
 const SettingsTab = lazy(() => import('./tabs/Settings').then((m) => ({ default: m.SettingsTab })))
 const StudioTab = lazy(() => import('./studio/StudioTab').then((m) => ({ default: m.StudioTab })))
 const InsightsTab = lazy(() => import('../../features/ops/InsightsTab').then((m) => ({ default: m.InsightsTab }))) // ws-ops
+const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ default: m.QuizTab }))) // GiveMitz Live
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
 
-type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'studio' | 'settings'
-const TABS: TabId[] = ['overview', 'tasks', 'people', 'insights', 'features', 'studio', 'settings']
+type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'quiz' | 'studio' | 'settings'
+const TABS: TabId[] = ['overview', 'tasks', 'people', 'insights', 'features', 'quiz', 'studio', 'settings']
 const TOUR_KEY = 'givemitz:dash-tour'
 
 const tourSteps = [
@@ -66,6 +68,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
   const c = camp.data
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
+  const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
 
   if (camp.loading && !c) return <ShellSkeleton />
@@ -109,7 +112,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             <Badge tone={c.state === 'active' ? 'spark' : c.state === 'ready' ? 'sun' : c.state === 'cancelled' ? 'coral' : 'ink'} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge>
           </div>
           <nav className="dsh__snav" data-tour="tabs">
-            {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות ודיווחים', ListChecks], ['people', 'משתתפים וקבוצות', Users], ['insights', 'נתונים ואוטומציות', BarChart3], ['features', 'פיצ׳רים והפתעות', Sparkles], ['studio', 'סטודיו ופליירים', Brush], ['settings', 'עיצוב והגדרות', Palette]] as const).map(([id, l, I]) => (
+            {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות ודיווחים', ListChecks], ['people', 'משתתפים וקבוצות', Users], ['insights', 'נתונים ואוטומציות', BarChart3], ['features', 'תוספות', Sparkles], ...(quizOn ? [['quiz', 'חידונים חיים', Gamepad2] as const] : []), ['studio', 'סטודיו ופליירים', Brush], ['settings', 'עיצוב והגדרות', Palette]] as const).map(([id, l, I]) => (
               <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}><I />{l}{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</a>
             ))}
           </nav>
@@ -149,7 +152,8 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
               { id: 'tasks', label: 'משימות ודיווחים', icon: <ListChecks />, count: pending, href: link.dashboard(c.id, 'tasks') },
               { id: 'people', label: 'משתתפים וקבוצות', icon: <Users />, href: link.dashboard(c.id, 'people') },
               { id: 'insights', label: 'נתונים ואוטומציות', icon: <BarChart3 />, href: link.dashboard(c.id, 'insights') },
-              { id: 'features', label: 'פיצ׳רים והפתעות', icon: <Sparkles />, href: link.dashboard(c.id, 'features') },
+              { id: 'features', label: 'תוספות', icon: <Sparkles />, href: link.dashboard(c.id, 'features') },
+              ...(quizOn || tab === 'quiz' ? [{ id: 'quiz' as TabId, label: 'חידונים חיים', icon: <Gamepad2 />, href: link.dashboard(c.id, 'quiz') }] : []),
               { id: 'studio', label: 'סטודיו', icon: <Brush />, href: link.dashboard(c.id, 'studio') },
               { id: 'settings', label: 'עיצוב והגדרות', icon: <Palette />, href: link.dashboard(c.id, 'settings') },
             ]} />
@@ -174,6 +178,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {tab === 'people' && <PeopleTab />}
             {tab === 'insights' && <InsightsTab key={sub ?? ''} initial={sub} />}
             {tab === 'features' && <FeaturesTab />}
+            {tab === 'quiz' && <QuizTab c={c} />}
             {tab === 'studio' && <StudioTab />}
             {tab === 'settings' && <SettingsTab key={sub ?? ''} initial={sub} onActivate={() => setConfirmGo(true)} />}
             </Suspense>
@@ -182,7 +187,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
         </div>
 
         <nav className="dsh__bnav" aria-label="ניווט ראשי">
-          {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות', ListChecks], ['people', 'משתתפים', Users], ['insights', 'נתונים', BarChart3], ['features', 'הפתעות', Sparkles], ['studio', 'סטודיו', Brush], ['settings', 'הגדרות', Palette]] as const).map(([id, l, I]) => (
+          {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות', ListChecks], ['people', 'משתתפים', Users], ['insights', 'נתונים', BarChart3], ['features', 'תוספות', Sparkles], ['studio', 'סטודיו', Brush], ['settings', 'הגדרות', Palette]] as const).map(([id, l, I]) => (
             <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}>
               <span><I />{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</span>{l}
             </a>

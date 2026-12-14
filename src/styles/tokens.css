@@ -68,6 +68,26 @@
   --box-turq: #4ee8d4;       /* lock-crystal turquoise of the chest, glows */
   --box-violet: #a878ff;     /* lacquer violet of the chest, glows */
 
+  /* GiveMitz Live (quiz): answer tiles (each also has its own shape, never colour alone) and the stage backdrops.
+     Tile text is white on every tile (>= 4.5:1, checked by scripts/check-contrast.mjs). */
+  --qz-a1: #6d3fd6;          /* violet, triangle */
+  --qz-a2: #0a7f86;          /* teal, diamond */
+  --qz-a3: #b8460b;          /* burnt orange, circle */
+  --qz-a4: #b3264f;          /* raspberry, square */
+  --qz-a5: #2459c7;          /* blue, star */
+  --qz-a6: #2f7a2f;          /* green, hexagon */
+  --qz-stage: #17132e;       /* default stage, deep night violet */
+  --qz-stage-2: #2a1f5c;     /* stage glow */
+  --qz-ok: #1f9d55;          /* correct mark (with a check sign and text) */
+  --qz-glow: #ffd84d;        /* timer and highlight glow */
+  --qz-sport: #0d2a1d; --qz-sport-2: #155c3a;
+  --qz-space: #070b24; --qz-space-2: #1d2b6b;
+  --qz-adventure: #2b1a0e; --qz-adventure-2: #6b3d16;
+  --qz-holiday: #10213f; --qz-holiday-2: #23407a;
+  --qz-youth: #221033; --qz-youth-2: #5a1d6e;
+  --qz-school: #0f2433; --qz-school-2: #1d5070;
+  --qz-calm: #1d2a33; --qz-calm-2: #3a5363;
+
   /* ranking marks (crowns, podium, medals) */
   --medal-1: #d9a400;        /* gold */
   --medal-2: #9aa3b2;        /* silver */

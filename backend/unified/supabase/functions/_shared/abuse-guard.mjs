@@ -24,6 +24,8 @@ export const RULES={
  coupon:{ip:[60,20],cred:[15,5]},support:{ip:[30,10],cred:[10,2]},transfer:{ip:[30,10],cred:[10,2]},
  // memory-only: participant reads (progress, missions, history, shop view...) and the public join projection
  read:{ip:[1800,1200]},
+ // GiveMitz Live: many players may share one school/branch network, so the IP bucket is wide and the per-credential one decides
+ live:{ip:[20000,12000],cred:[150,90]},livea:{ip:[20000,12000],cred:[40,20]},lookup:{ip:[600,300]},
 };
 export const DB_ROUTES=new Set(['join','recover','report','quiz','box','pwrite','proof','coupon','support','transfer']);
 const MAX_KEYS=5000;
@@ -41,6 +43,10 @@ export function campaignApiRoute(b){
   case 'participant-quiz-answer':return {route:'quiz',cred:tok(b.device_token)};
   case 'participant-box-open':return {route:'box',cred:tok(b.device_token)};
   case 'participant-set-goal':case 'participant-shop-buy':case 'participant-daily-surprise-claim':return {route:'pwrite',cred:tok(b.device_token)};
+  case 'participant-live-answer':return {route:'livea',cred:tok(b.device_token)};
+  case 'participant-live-join':case 'participant-live-state':case 'participant-live-media':return {route:'live',cred:tok(b.device_token)};
+  case 'public-live-lookup':return {route:'lookup',cred:null};
+  case 'public-live-screen':case 'public-live-teasers':return {route:'read',cred:null};
   case 'public-get':case 'public-list':return {route:'read',cred:null};
   default:return a.startsWith('participant-')?{route:'read',cred:null}:null;
  }

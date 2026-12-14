@@ -19,6 +19,7 @@ import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, S
 import { WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
+import { QuizTeaserCard } from '../../features/quiz/Teaser' // GiveMitz Live
 // ---- ws-participant ----
 import { useMissionRules } from '../../features/participant/useMissionRules'
 import { RuleTag, ruleBlocks } from '../../features/participant/RuleTag'
@@ -465,7 +466,15 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
     if (withProof && (task.proof === 'required' || task.proof === 'optional')) { setProofTask(task); return }
     settle(task, await me.report(taskId, { task }))
   }
-  const afterProfile = () => { setSheet(false); if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } }
+  // GiveMitz Live: a quiz link opened on a device with no profile lands here (#/c/<slug>?quiz=<code>): the campaign's own
+  // join flow runs (every rule of the campaign applies), then the player goes back to the quiz by itself.
+  const quizCode = (/[?&]quiz=([1-9][0-9]{5})\b/.exec(location.hash) ?? [])[1]
+  useEffect(() => {
+    if (!quizCode) return
+    if (me.active) { location.hash = link.quiz(quizCode); return }
+    setSheet(me.profiles.length ? 'pick' : 'new')
+  }, [quizCode, me.active?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const afterProfile = () => { setSheet(false); if (quizCode) { setTimeout(() => { location.hash = link.quiz(quizCode) }, 60); return } if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } }
   const shareLink = async () => {
     const url = link.shareUrl(c.slug)
     try { if (navigator.share) { await navigator.share({ title: c.name, url }); return } } catch { return }
@@ -612,6 +621,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           </section>
 
           {prizes.length > 0 && <Prizes prizes={prizes} />}
+          <QuizTeaserCard c={c} />
           {shopOn && <ShopEntry c={c} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
 
           <section className="cp__card" aria-labelledby="cp-feed">
