@@ -727,7 +727,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
       {withProof && <ProofSheet task={proofTask} campaignId={c.id} profileId={me.active?.id} api={withProof} demo={c.demo} report={(id, o) => me.report(id, { ...o, task: taskById(id) })} onClose={() => setProofTask(null)} onDone={(t, r) => { setProofTask(null); settle(t, r) }} />}
       <QuizSheet c={c} task={quiz} profileId={me.active?.id} onClose={() => setQuiz(null)} onDone={(r) => { if (r.correct) { setFire((f) => f + 1); setBurst({ id: quiz!.id, t: `+${r.points}`, k: Date.now() }) } void me.refresh(); snap.reload() }} />
 
-      <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} />
+      <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} quiz={!!quizCode} />
 
       <Modal open={!!done} onClose={() => setDone(null)}
         title={done?.r.status === 'approved' ? 'כל הכבוד! 🎉' : done?.r.status === 'queued' ? (me.live ? 'לא בטוח שהדיווח נקלט' : 'נשמר, נשלח כשתחזור הרשת') : 'הדיווח נשלח'}
@@ -913,7 +913,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
   )
 }
 
-export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixedGroup }: { fixedGroup?: string; open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
+export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixedGroup, quiz }: { quiz?: boolean; fixedGroup?: string; open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
   const toast = useToast()
   const [name, setName] = useState('')
   const [pickGid, setGid] = useState<string | undefined>()
@@ -927,8 +927,8 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
   const live = me.live
   const joinable = !live || capsFor(c.id).enrollment
   useEffect(() => { if (open) { setErr(''); setMade(null) } }, [open, mode])
-  const title = mode === 'new' ? 'מי משתתף?' : mode === 'restore' ? 'שחזור פרופיל' : 'מי מדווח עכשיו?'
-  const sub = mode === 'new' ? 'בלי הרשמה ובלי סיסמה. רק שם, כדי שנדע למי לרשום את המעשה הטוב.' : mode === 'restore' ? 'הזינו את קוד השחזור שקיבלתם כשנוצר הפרופיל.' : 'במכשיר משותף? כל אחד בוחר את עצמו.'
+  const title = quiz && mode !== 'restore' ? 'נכנסים לחידון! 🎮' : mode === 'new' ? 'מי משתתף?' : mode === 'restore' ? 'שחזור פרופיל' : 'מי מדווח עכשיו?'
+  const sub = quiz && mode === 'new' ? 'עוד רגע אתם בחידון. רק שם קצר, כדי שהנקודות שתרוויחו ייכנסו לקמפיין.' : quiz && mode === 'pick' ? 'בחרו מי משחק, ונכנסים ישר לחידון.' : mode === 'new' ? 'בלי הרשמה ובלי סיסמה. רק שם, כדי שנדע למי לרשום את המעשה הטוב.' : mode === 'restore' ? 'הזינו את קוד השחזור שקיבלתם כשנוצר הפרופיל.' : 'במכשיר משותף? כל אחד בוחר את עצמו.'
   return (
     <Modal open={open} onClose={onClose} title={made ? 'הפרופיל מוכן' : title} sub={made ? undefined : sub} width={460}>
       {made ? (

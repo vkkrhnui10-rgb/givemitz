@@ -42,6 +42,8 @@ export interface QuizApi {
   join(campaignId: string, profileId: string, runId: string, avatar: string): Promise<PlayerState>
   state(campaignId: string, profileId: string, runId: string): Promise<PlayerState>
   answer(campaignId: string, profileId: string, runId: string, q: number, choice: string[], requestId: string): Promise<{ accepted: true }>
+  /** an emoji to the big screen. Optional: present only where the server supports it (demo now; live after the server update). */
+  react?(campaignId: string, profileId: string, runId: string, emoji: string): Promise<void>
   // media (host voice): the SFU is reached only through the server. Demo: not connected (said so on screen).
   hostMedia(campaignId: string, runId: string): MediaServer
   listenMedia(campaignId: string, profileId: string, runId: string): MediaServer
@@ -53,7 +55,7 @@ export const demoMediaServer: MediaServer = { publish: notHere, listen: notHere,
 
 export const liveQuizAccepted = () => liveAccepted('quizLive')
 
-const METHODS = ['list', 'save', 'archive', 'duplicate', 'startRun', 'host', 'act', 'report', 'lookup', 'screen', 'teasers', 'join', 'state', 'answer'] as const
+const METHODS = ['list', 'save', 'archive', 'duplicate', 'startRun', 'host', 'act', 'report', 'lookup', 'screen', 'teasers', 'join', 'state', 'answer', 'react'] as const
 const demoQuizLazy: QuizApi = lazyApi<QuizApi>(() => import('./demoQuiz').then((m) => m.demoQuiz), METHODS, { mode: 'demo', hostMedia: () => demoMediaServer, listenMedia: () => demoMediaServer })
 
 /** The quiz API for this campaign, or null when the live build has not accepted the quiz server yet. */

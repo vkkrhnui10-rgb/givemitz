@@ -9,7 +9,7 @@ import { ForbiddenError, RejectedError } from './contracts'
 import { demoMediaServer } from './quiz'
 import type { CampaignQuizzes, Channel, CodeLookup, PlayerState, QuizApi, QuizDraft, QuizTeaser, RunSummary } from './quiz'
 import {
-  ACTIVE, DEFAULT_SETTINGS, QuizRuleError, answer as engineAnswer, effectiveState, freezeQuestions, hostView, myView, publicView, quizProblems, reduce, report,
+  ACTIVE, DEFAULT_SETTINGS, QuizRuleError, answer as engineAnswer, react as engineReact, REACTIONS, effectiveState, freezeQuestions, hostView, myView, publicView, quizProblems, reduce, report,
   type HostAction, type Quiz, type QuizRun,
 } from '../features/quiz/engine'
 import { SAMPLE_QUIZ } from '../features/quiz/samples'
@@ -39,8 +39,16 @@ const BOTS = [['רובי (מדומה)', 'robot.1.0'], ['נועה (מדומה)', 
 function rnd(seed: string): number { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h % 10000) / 10000 }
 /** Bots' answers that are due by `now` are added, exactly as if they had arrived at the server at that moment. */
 function tick(r: QuizRun, now: number): QuizRun {
-  if (r.state !== 'QUESTION_OPEN' || r.openedAt === null) return r
   let out = r
+  // simulated players also send an emoji now and then (outside an open question), so the host sees reactions working
+  if (r.state !== 'QUESTION_OPEN' && ACTIVE.includes(r.state)) {
+    const slot = Math.floor(now / 2500)
+    for (const p of r.players.filter((x) => x.id.startsWith('bot-') && !x.removed)) {
+      const x = rnd(p.id + slot)
+      if (x < 0.22) try { out = engineReact(out, p.id, REACTIONS[Math.floor(x * 100) % REACTIONS.length], now) } catch { /* ended */ }
+    }
+  }
+  if (r.state !== 'QUESTION_OPEN' || r.openedAt === null) return out
   for (const p of r.players.filter((x) => x.id.startsWith('bot-') && !x.removed)) {
     if (out.answers.some((a) => a.playerId === p.id && a.q === r.q)) continue
     const q = r.questions[r.q], x = rnd(r.id + p.id + r.q)
@@ -175,5 +183,11 @@ export const demoQuiz: QuizApi = {
     if (r.q !== q) throw new RejectedError('CLOSED', 'השאלה כבר נסגרה.')
     try { const { run } = engineAnswer(r, pid, choice, Date.now()); write(rKey(rid), run) } catch (e) { return rule(e) }
     return { accepted: true }
+  },
+  async react(cid, pid, rid, emoji) {
+    const r = settle(rid)
+    if (r.campaignId !== cid) throw new ForbiddenError()
+    // a reaction is not game state: the version stays, so a host step is never refused because of a smiley
+    try { const n = engineReact(r, pid, emoji, Date.now()); if (n !== r) { write(rKey(rid), n); bc?.postMessage({ runId: rid }) } } catch (e) { rule(e) }
   },
 }

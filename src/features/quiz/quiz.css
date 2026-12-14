@@ -314,3 +314,6 @@ button.qz-tile:active:not(:disabled) { transform: translateY(4px); box-shadow: 0
 @keyframes qz-hue { to { filter: hue-rotate(50deg); } }
 @media (max-width: 560px) { .qz-chase { inset: 4px; } }
 @media (prefers-reduced-motion: reduce) { .qz-chase, .qz-lamps { animation: none; } .qz-tile, .qz-tile.is-big { animation-delay: 0s; } }
+.qz-pick__row:has(> .qz-swatch) { display: grid; grid-template-columns: repeat(8, minmax(0, 44px)); justify-content: center; gap: 4px; }
+.qz-swatch { width: 100%; max-width: 44px; aspect-ratio: 1; height: auto; }
+.qz-board__empty { text-align: center; font-size: clamp(18px, 2.4vw, 30px); padding: 24px 12px; }

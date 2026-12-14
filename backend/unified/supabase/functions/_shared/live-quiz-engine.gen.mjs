@@ -53,7 +53,7 @@ const DEFAULT_SETTINGS = {
 	scoring: "speed",
 	competition: "solo",
 	teamScore: "average",
-	flow: "board_then_reveal",
+	flow: "reveal_then_board",
 	boardEvery: 1,
 	autoAdvanceSec: 0,
 	shuffleOptions: false,
@@ -521,6 +521,36 @@ function answer(run, playerId, choice, now) {
 		repeated: false
 	};
 }
+/** The emoji a player may send to the screen ("we hear you", "wow"). A fixed set: nothing typed by a player is ever shown. */
+const REACTIONS = [
+	"😀",
+	"👏",
+	"❤️",
+	"🔥",
+	"😮",
+	"🎉"
+];
+const REACT_GAP_MS = 1200;
+const REACT_SHOW_MS = 8e3;
+/** A player sends one emoji. At most one every REACT_GAP_MS per player; only the last few seconds are kept. */
+function react(run, playerId, emoji, now) {
+	const p = run.players.find((x) => x.id === playerId);
+	if (!p || p.removed) fail("NOT_PLAYER", "את/ה לא בחידון הזה.");
+	if (!REACTIONS.includes(emoji)) fail("BAD_INPUT", "תגובה לא מוכרת.");
+	const st = effectiveState(run, now);
+	if (st === "COMPLETED" || st === "CANCELLED") fail("ENDED", "החידון הסתיים.");
+	const keep = (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS);
+	const mine = keep.filter((x) => x.pid === playerId);
+	if (mine.length && now - mine[mine.length - 1].at < 1200) return run;
+	return {
+		...run,
+		reactions: [...keep, {
+			pid: playerId,
+			e: emoji,
+			at: now
+		}].slice(-40)
+	};
+}
 const BOARD_ROWS = 5;
 const LOBBY_SAMPLE = 24;
 function aggregate(run, now) {
@@ -565,8 +595,7 @@ function publicView(run, now, agg = aggregate(run, now)) {
 	let board = null;
 	if (s) {
 		const before = new Map((agg.before ?? []).map((x) => [x.playerId, x.rank]));
-		const anyPts = s.some((x) => x.score > 0);
-		board = s.filter((x) => x.rank <= 5 && (!anyPts || x.score > 0)).slice(0, 5).map((x) => ({
+		board = s.filter((x) => x.rank <= 5 && x.score > 0).slice(0, 5).map((x) => ({
 			name: x.name,
 			avatar: x.avatar,
 			score: x.score,
@@ -590,6 +619,15 @@ function publicView(run, now, agg = aggregate(run, now)) {
 		locked: run.locked,
 		players: agg.players,
 		lobby: st === "LOBBY" ? agg.lobby : [],
+		reactions: (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => {
+			const pl = run.players.find((y) => y.id === x.pid);
+			return {
+				e: x.e,
+				name: pl?.name ?? "",
+				avatar: pl?.avatar ?? "",
+				at: x.at
+			};
+		}).filter((x) => x.name),
 		answered: st === "QUESTION_OPEN" ? {
 			n: agg.answeredNow,
 			recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => {
@@ -785,4 +823,4 @@ function reportFrom(run, st, dists, awards) {
 	};
 }
 
-export { ACTIVE, BOARD_ROWS, DEFAULT_SETTINGS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };
+export { ACTIVE, BOARD_ROWS, DEFAULT_SETTINGS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, REACTIONS, REACT_GAP_MS, REACT_SHOW_MS, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, react, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };

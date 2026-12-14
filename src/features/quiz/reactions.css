@@ -1,0 +1,19 @@
+.rx-rain { position: fixed; inset: auto 0 0 0; height: 70vh; pointer-events: none; overflow: hidden; z-index: 30; }
+.rx-fly { position: absolute; bottom: -60px; display: grid; justify-items: center; gap: 2px; animation: rx-up 3.1s cubic-bezier(.2, .7, .3, 1) both; }
+.rx-fly b { font-size: clamp(40px, 5vw, 72px); line-height: 1; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .35)); }
+.rx-fly small { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 4px; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .16); color: var(--white); font-size: clamp(12px, 1.2vw, 16px); white-space: nowrap; }
+@keyframes rx-up { 0% { transform: translateY(0) scale(.5); opacity: 0; } 12% { transform: translateY(-12vh) scale(1.1); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-62vh) scale(.9); opacity: 0; } }
+.rx-bar { display: flex; justify-content: center; gap: 6px; padding: 8px; margin: 10px auto 0; width: fit-content; max-width: 100%; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .12); }
+.rx-bar button { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgb(var(--white-rgb) / .14); font-size: 24px; cursor: pointer; transition: transform .15s; }
+.rx-bar button:active { transform: scale(.85); }
+.rx-bar button.is-sent { animation: rx-pop .5s both; }
+.rx-bar button:disabled { opacity: .55; cursor: default; }
+@keyframes rx-pop { 40% { transform: scale(1.35); } 100% { transform: none; } }
+.rx-meter { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--sun-soft, var(--paper)); color: var(--ink); }
+.rx-meter p { margin: 0; }
+.rx-meter__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 30px; }
+.rx-meter__row > b { font-size: 22px; }
+.rx-meter__em { display: flex; gap: 2px; font-size: 22px; }
+.rx-meter__wait { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .rx-fly { animation: none; bottom: 20px; opacity: 1; } .rx-bar button.is-sent { animation: none; } }
+@media (max-width: 380px) { .rx-bar button { width: 42px; height: 42px; font-size: 21px; } }

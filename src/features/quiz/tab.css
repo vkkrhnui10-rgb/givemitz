@@ -137,3 +137,6 @@
 .qt__sum .is-n { background: color-mix(in srgb, var(--white) 18%, transparent); animation-delay: .35s; }
 .qt__play { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .qt__play small { opacity: .85; max-width: 60ch; }
+.qt__about { border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); }
+.qt__about > summary { cursor: pointer; padding: 14px 18px; font-weight: var(--fw-head); min-height: 44px; }
+.qt__about[open] > summary { border-bottom: 1px solid var(--line); }

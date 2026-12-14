@@ -77,7 +77,7 @@ export const THEMES: { id: Theme; label: string }[] = [
   { id: 'holiday', label: 'חגים ושמחות' }, { id: 'youth', label: 'תנועת נוער' }, { id: 'school', label: 'בית ספר' }, { id: 'calm', label: 'רגוע' },
 ]
 export const DEFAULT_SETTINGS: QuizSettings = {
-  scoring: 'speed', competition: 'solo', teamScore: 'average', flow: 'board_then_reveal', boardEvery: 1, autoAdvanceSec: 0,
+  scoring: 'speed', competition: 'solo', teamScore: 'average', flow: 'reveal_then_board', boardEvery: 1, autoAdvanceSec: 0,
   shuffleOptions: false, streakBonus: true, lateJoin: true, theme: 'classic',
   campaign: { affects: true, participation: 5, perCorrect: 5, ratePer100: 1, winners: [50, 30, 20], cap: 200 },
 }
@@ -164,6 +164,8 @@ export interface QuizRun {
   players: Player[]
   answers: Answer[]
   awardedAt: number | null
+  /** short-lived emoji reactions from the players (last few seconds only; never part of the score) */
+  reactions?: { pid: string; e: string; at: number }[]
   /** how many answer options the host has revealed on the screen while the question is being read (Space reveals one at a time) */
   shown?: number
   /** the host as players see them; media is separate from the game and never blocks it */
@@ -418,6 +420,23 @@ export function answer(run: QuizRun, playerId: string, choice: string[], now: nu
   return { run: { ...run, answers: [...run.answers, ans] }, ans, repeated: false }
 }
 
+/** The emoji a player may send to the screen ("we hear you", "wow"). A fixed set: nothing typed by a player is ever shown. */
+export const REACTIONS = ['😀', '👏', '❤️', '🔥', '😮', '🎉'] as const
+export const REACT_GAP_MS = 1200
+export const REACT_SHOW_MS = 8000
+/** A player sends one emoji. At most one every REACT_GAP_MS per player; only the last few seconds are kept. */
+export function react(run: QuizRun, playerId: string, emoji: string, now: number): QuizRun {
+  const p = run.players.find((x) => x.id === playerId)
+  if (!p || p.removed) fail('NOT_PLAYER', 'את/ה לא בחידון הזה.')
+  if (!(REACTIONS as readonly string[]).includes(emoji)) fail('BAD_INPUT', 'תגובה לא מוכרת.')
+  const st = effectiveState(run, now)
+  if (st === 'COMPLETED' || st === 'CANCELLED') fail('ENDED', 'החידון הסתיים.')
+  const keep = (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS)
+  const mine = keep.filter((x) => x.pid === playerId)
+  if (mine.length && now - mine[mine.length - 1].at < REACT_GAP_MS) return run
+  return { ...run, reactions: [...keep, { pid: playerId, e: emoji, at: now }].slice(-40) }
+}
+
 // ---------------------------------------------------------------- what each screen may see
 
 export const BOARD_ROWS = 5
@@ -437,6 +456,8 @@ export interface PublicView {
   media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
   /** while a question is open: how many answered and the latest few (names only, never which answer). Optional: the server adds it later. */
   answered?: { n: number; recent: { name: string; avatar: string }[] }
+  /** emoji reactions of the last few seconds (fixed emoji set, newest last). Optional: the server adds it later. */
+  reactions?: { e: string; name: string; avatar: string; at: number }[]
 }
 
 
@@ -468,14 +489,14 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
   if (s) {
     // rank change since the previous question: positive = climbed
     const before = new Map((agg.before ?? []).map((x) => [x.playerId, x.rank]))
-    // top five (ties may share a rank); nobody is shown with zero points while someone has points
-    const anyPts = s.some((x) => x.score > 0)
-    board = s.filter((x) => x.rank <= BOARD_ROWS && (!anyPts || x.score > 0)).slice(0, BOARD_ROWS).map((x) => ({ name: x.name, avatar: x.avatar, score: x.score, rank: x.rank, up: run.q > 0 && agg.before ? (before.get(x.playerId) ?? x.rank) - x.rank : 0 }))
+    // top five (ties may share a rank); nobody is shown with zero points (if nobody has points yet, the board is empty)
+    board = s.filter((x) => x.rank <= BOARD_ROWS && x.score > 0).slice(0, BOARD_ROWS).map((x) => ({ name: x.name, avatar: x.avatar, score: x.score, rank: x.rank, up: run.q > 0 && agg.before ? (before.get(x.playerId) ?? x.rank) - x.rank : 0 }))
   }
   return {
     runId: run.id, title: run.title, code: run.code, theme: run.settings.theme, competition: run.settings.competition, practice: run.practice,
     state: st, version: run.version, serverNow: now, openedAt: run.openedAt, endsAt: st === 'QUESTION_OPEN' ? run.endsAt : null, pausedFrom: run.pausedFrom, locked: run.locked,
     players: agg.players, lobby: st === 'LOBBY' ? agg.lobby : [],
+    reactions: (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => { const pl = run.players.find((y) => y.id === x.pid); return { e: x.e, name: pl?.name ?? '', avatar: pl?.avatar ?? '', at: x.at } }).filter((x) => x.name),
     answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
     question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,
     reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided } : null,

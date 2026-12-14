@@ -67,10 +67,11 @@ describe('state machine', () => {
     t += 21000 // time is up: effectively locked even before anyone says so
     expect(publicView(r, t).state).toBe('QUESTION_LOCKED')
     expect(() => answer(r, 'c', ['o1'], t)).toThrow(/נסגרה/)
-    r = reduce(r, { t: 'next' }, t); expect(r.state).toBe('LEADERBOARD')
+    // default flow: the answer (with how many were right / wrong) first, then the leaderboard
     r = reduce(r, { t: 'next' }, t); expect(r.state).toBe('ANSWER_REVEAL')
     const rv = publicView(r, t).reveal!
     expect(rv.correct).toEqual(['o1']); expect(rv.dist).toMatchObject({ answered: 2, correct: 1, wrong: 1, noAnswer: 1, eligible: 3 })
+    r = reduce(r, { t: 'next' }, t); expect(r.state).toBe('LEADERBOARD')
     for (let i = 1; i < 3; i++) {
       r = reduce(r, { t: 'next' }, (t += 1000)); expect(r.state).toBe('QUESTION_INTRO')
       while (r.state === 'QUESTION_INTRO') r = reduce(r, { t: 'next' }, (t += 1000))
@@ -139,5 +140,21 @@ describe('campaign award modes', () => {
   it('all mode supports more than three places', () => {
     const l = { ...base, winners: [50, 30, 20, 10, 5] }
     expect(_ca(l, { score: 0, rank: 5, answered: 1, correct: 0 }, false)).toBe(15)
+  })
+})
+
+import { react as _react, REACT_GAP_MS, REACT_SHOW_MS } from '../src/features/quiz/engine'
+describe('reactions (emoji to the big screen)', () => {
+  it('fixed emoji set, one per player per gap, shown only for a few seconds, never on the score', () => {
+    let r = mkRun(); const t = 10_000
+    r = _react(r, 'a', '😀', t)
+    expect(publicView(r, t).reactions).toEqual([{ e: '😀', name: 'אבי', avatar: 'fox.0.0', at: t }])
+    expect(_react(r, 'a', '🔥', t + REACT_GAP_MS - 1)).toBe(r) // too soon: ignored
+    r = _react(r, 'a', '🔥', t + REACT_GAP_MS)
+    expect(publicView(r, t + REACT_GAP_MS).reactions).toHaveLength(2)
+    expect(publicView(r, t + REACT_GAP_MS + REACT_SHOW_MS).reactions).toHaveLength(0)
+    expect(() => _react(r, 'a', 'hi', t + 5000)).toThrow(QuizRuleError)
+    expect(() => _react(r, 'zz', '😀', t + 5000)).toThrow(QuizRuleError)
+    expect(standings(r).every((s) => s.score === 0)).toBe(true)
   })
 })

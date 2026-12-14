@@ -52,21 +52,25 @@ export function QuizTab({ c }: { c: Campaign }) {
   const live = data?.runs.filter((r) => ACTIVE.includes(r.state)) ?? []
   const past = data?.runs.filter((r) => !ACTIVE.includes(r.state)) ?? []
   if (bank) return <div className="qt"><QuizBank onUse={(q) => { setBank(false); setEdit({ ...q }) }} onClose={() => setBank(false)} /></div>
+  const hasQuizzes = !!data?.quizzes.length
+  const pitch = (
+      <section className="qt__pitch" aria-labelledby="qt-pitch">
+      <span className="qt__pitchtag">חדש ב-GiveMitz</span>
+      <h2 id="qt-pitch">חידון חי שהוא חלק מהקמפיין שלכם</h2>
+      <p className="qt__pitchlead">רגע לפני שהחידון מתחיל, כולם בחדר מחזיקים טלפון, מסך גדול מדליק את האווירה, ואתם מנחים הכול ממסך אחד. מי ששלט בחומר ומי שהיה מהיר ביותר עולה לפודיום, ומרוויח נקודות אמיתיות לקמפיין.</p>
+      <PitchScene onPlay={playDemo} busy={busy === 'demo'} />
+      <ul className="qt__pitchgrid">
+        <li><b>🔗 אותו חשבון, אותו קמפיין</b><span>המשתתפים נכנסים עם הפרופיל שכבר יש להם. הנקודות מהחידון זורמות ישר לדירוג של הקמפיין. בלי הרשמה נוספת ובלי אפליקציה.</span></li>
+        <li><b>⚡ כיף בכל שאלה</b><span>סאונד, מוזיקה וצבעים שמשתנים עם כל שאלה. מהר יותר זה יותר נקודות, ותשובה שנפתחת על המסך מחזיקה את כולם על קצה הכיסא.</span></li>
+        <li><b>🎛️ אתם שולטים בהכול</b><span>מתחילים, עוצרים, מקריינים בקול ומתקדמים ברווח. רואים בדיוק מה המשתתפים רואים, בזמן אמת.</span></li>
+        <li><b>🏆 פרס אחרי החידון</b><span>מחליטים כמה נקודות מקבלים כל המשתתפים, או רק הזוכים הגדולים. אפשר גם קופסת הפתעה לשלושת הראשונים.</span></li>
+        <li><b>🚀 מצטרפים בגללו</b><span>חידון חי הוא סיבה מצוינת להזמין חברים לקמפיין. מי שבא בשביל הכיף נשאר בשביל המעשים הטובים.</span></li>
+      </ul>
+    </section>
+  )
   return (
     <div className="qt">
-      <section className="qt__pitch" aria-labelledby="qt-pitch">
-        <span className="qt__pitchtag">חדש ב-GiveMitz</span>
-        <h2 id="qt-pitch">חידון חי שהוא חלק מהקמפיין שלכם</h2>
-        <p className="qt__pitchlead">רגע לפני שהחידון מתחיל, כולם בחדר מחזיקים טלפון, מסך גדול מדליק את האווירה, ואתם מנחים הכול ממסך אחד. מי ששלט בחומר ומי שהיה מהיר ביותר עולה לפודיום, ומרוויח נקודות אמיתיות לקמפיין.</p>
-        <PitchScene onPlay={playDemo} busy={busy === 'demo'} />
-        <ul className="qt__pitchgrid">
-          <li><b>🔗 אותו חשבון, אותו קמפיין</b><span>המשתתפים נכנסים עם הפרופיל שכבר יש להם. הנקודות מהחידון זורמות ישר לדירוג של הקמפיין. בלי הרשמה נוספת ובלי אפליקציה.</span></li>
-          <li><b>⚡ כיף בכל שאלה</b><span>סאונד, מוזיקה וצבעים שמשתנים עם כל שאלה. מהר יותר זה יותר נקודות, ותשובה שנפתחת על המסך מחזיקה את כולם על קצה הכיסא.</span></li>
-          <li><b>🎛️ אתם שולטים בהכול</b><span>מתחילים, עוצרים, מקריינים בקול ומתקדמים ברווח. רואים בדיוק מה המשתתפים רואים, בזמן אמת.</span></li>
-          <li><b>🏆 פרס אחרי החידון</b><span>מחליטים כמה נקודות מקבלים כל המשתתפים, או רק הזוכים הגדולים. אפשר גם קופסת הפתעה לשלושת הראשונים.</span></li>
-          <li><b>🚀 מצטרפים בגללו</b><span>חידון חי הוא סיבה מצוינת להזמין חברים לקמפיין. מי שבא בשביל הכיף נשאר בשביל המעשים הטובים.</span></li>
-        </ul>
-      </section>
+      {!hasQuizzes && pitch}
       <header className="qt__head">
         <div>
           <h2>🎮 חידונים חיים {qa.mode === 'demo' && <DemoBadge />}</h2>
@@ -103,7 +107,7 @@ export function QuizTab({ c }: { c: Campaign }) {
                 <div className="qt__acts">
                   <Btn size="sm" busy={busy === q.id} disabled={!!busy} onClick={() => void start(q, false)}>▶ הפעלה עכשיו</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => setEdit({ ...q })}>עריכה</Btn>
-                  <Btn size="sm" variant="ghost" disabled={!!busy} onClick={() => void start(q, true)} title="הפעלה שלא נכנסת לנקודות הקמפיין">התנסות</Btn>
+                  <Btn size="sm" variant="ghost" disabled={!!busy} onClick={() => void start(q, true)} title="הרצה עם משתתפים מדומים, בלי נקודות לקמפיין">🤖 התנסות</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => void qa.duplicate(c.id, q.id).then(load, (e) => toast(quizErr(e), 'err'))}>שכפול</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => { if (window.confirm('למחוק את החידון? תוצאות של הפעלות קודמות נשמרות.')) void qa.archive(c.id, q.id).then(load, (e) => toast(quizErr(e), 'err')) }}>מחיקה</Btn>
                 </div>
@@ -119,6 +123,7 @@ export function QuizTab({ c }: { c: Campaign }) {
         </section>
       )}
       {edit && <Editor qa={qa} c={c} draft={edit} onClose={() => { setEdit(null); load() }} />}
+      {hasQuizzes && <details className="qt__about"><summary>🎬 מה זה חידון חי, ואיך זה נראה אצל המשתתפים?</summary>{pitch}</details>}
       {rep && <ReportModal qa={qa} c={c} run={rep} onClose={() => setRep(null)} />}
     </div>
   )

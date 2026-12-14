@@ -8,6 +8,7 @@ import { api } from '../../api'
 import { avatarKey, quizForCode, type CodeLookup, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { useParticipant } from '../participant/useParticipant'
+import { ReactionBar } from './Reactions'
 import { link } from '../../lib/router'
 import type { MyView, PublicView } from './engine'
 import { ACCESSORIES, ACC_LABEL, Avatar, KINDS, KIND_LABEL, PALETTE, avatarString, parseAvatar, randomAvatar, validAvatar } from './avatars'
@@ -160,7 +161,8 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
       {mState === 'failed' && view.media.live && <p className="qz-sub" style={{ textAlign: 'center' }} role="status">השידור של המנחה מתחבר מחדש. החידון ממשיך כרגיל.</p>}
       {media.current?.video && showVideo && <VideoTile stream={media.current.video} onHide={() => { setShowVideo(false); void media.current?.hideVideo(qa.listenMedia(camp.id, pid, look.runId)) }} />}
       <main className="qz-main">
-        <Phase view={view} mine={mine} offset={offset} pending={pending} onSend={send} me={me.active?.name ?? ''} />
+        <Phase view={view} mine={mine} offset={offset} pending={pending} onSend={send} me={me.active?.name ?? ''} bar={!!qa.react} />
+        {qa.react && pid && !['QUESTION_OPEN', 'PODIUM', 'COMPLETED', 'CANCELLED'].includes(view.state) && <ReactionBar onSend={(e) => { sound.play('tap'); return qa.react!(camp.id, pid, look.runId, e) }} />}
       </main>
       <MixBar />
       {(view.state === 'PODIUM' || view.state === 'COMPLETED') && mine && <Summary view={view} mine={mine} back={link.campaign(camp.slug)} campaignName={camp.name} />}
@@ -174,7 +176,7 @@ function VideoTile({ stream, onHide }: { stream: MediaStream; onHide: () => void
   return <div className="qz-video"><video ref={ref} autoPlay playsInline muted /><button className="qz-pill" style={{ position: 'absolute', top: 6, insetInlineEnd: 6 }} onClick={onHide}>הסתרה</button></div>
 }
 
-function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; mine: MyView | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string }) {
+function Phase({ view, mine, offset, pending, onSend, me, bar }: { view: PublicView; mine: MyView | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string; bar?: boolean }) {
   const remaining = useRemaining(view.endsAt, offset)
   const [multi, setMulti] = useState<string[]>([])
   const q = view.question
@@ -186,7 +188,7 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
   const won = view.state === 'ANSWER_REVEAL' && !!mine?.last?.correct
   useEffect(() => { if (view.state === 'ANSWER_REVEAL') navigator.vibrate?.(won ? [40, 40, 90] : 25) }, [view.state, q?.index, won])
   switch (view.state) {
-    case 'LOBBY': return <Lobby view={view} />
+    case 'LOBBY': return <Lobby view={view} bar={bar} />
     case 'STARTING': return <Countdown onDone={() => sound.play('go')} />
     case 'PAUSED': return <Paused />
     case 'CANCELLED': return <div className="qz-center"><div><h1 className="qz-h1">החידון בוטל</h1><p className="qz-sub">המנחה סגר/ה את החידון.</p></div></div>
@@ -196,7 +198,8 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
         <h2 className="qz-h1" style={{ textAlign: 'center' }}>המובילים</h2>
         {view.board && <Board rows={view.board} me={me} />}
         {view.teams && <TeamsBoard teams={view.teams} name={(id) => id} />}
-        {mine?.rank && mine.rank > 5 && <p className="qz-sub" style={{ textAlign: 'center' }}>את/ה במקום <b className="num">{mine.rank}</b>, עם <b className="num">{mine.score.toLocaleString('he-IL')}</b> נקודות. ממשיכים!</p>}
+        {mine && !mine.score && <p className="qz-sub" style={{ textAlign: 'center' }}>עוד אין לך נקודות. בשאלה הבאה זה מתחיל! 💪</p>}
+        {mine?.rank && mine.score > 0 && mine.rank > 5 && <p className="qz-sub" style={{ textAlign: 'center' }}>את/ה במקום <b className="num">{mine.rank}</b>, עם <b className="num">{mine.score.toLocaleString('he-IL')}</b> נקודות. ממשיכים!</p>}
       </>
     )
   }
@@ -245,7 +248,7 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
   )
 }
 
-function Lobby({ view }: { view: PublicView }) {
+function Lobby({ view, bar }: { view: PublicView; bar?: boolean }) {
   const [floats, setFloats] = useState<{ k: number; e: string; x: number }[]>([])
   const react = (e: string) => { sound.play('tap'); const k = Date.now() + Math.random(); setFloats((f) => [...f.slice(-10), { k, e, x: 10 + Math.random() * 80 }]); setTimeout(() => setFloats((f) => f.filter((x) => x.k !== k)), 1900) }
   return (
@@ -257,8 +260,8 @@ function Lobby({ view }: { view: PublicView }) {
         <div className="qz-crowd" aria-label="מי כבר כאן">
           {view.lobby.map((p, i) => <div key={p.name + i} className="qz-crowd__p"><Avatar a={p.avatar} size={30} /><span>{p.name}</span></div>)}
         </div>
-        <p className="qz-sub">מחכים שהמנחה יתחיל. בינתיים אפשר לשלוח עידוד:</p>
-        <div className="qz-react">{['👏', '🔥', '😄', '💪', '🎉'].map((e) => <button key={e} onClick={() => react(e)} aria-label={`עידוד ${e}`}>{e}</button>)}</div>
+        {bar ? <p className="qz-sub">מחכים שהמנחה יתחיל. שלחו חיוך למסך הגדול, כדי שהמנחה יראה שאתם כאן 👇</p> : <><p className="qz-sub">מחכים שהמנחה יתחיל. בינתיים אפשר לשלוח עידוד:</p>
+        <div className="qz-react">{['👏', '🔥', '😄', '💪', '🎉'].map((e) => <button key={e} onClick={() => react(e)} aria-label={`עידוד ${e}`}>{e}</button>)}</div></>}
       </div>
       <div className="qz-floaters" aria-hidden="true">{floats.map((f) => <span key={f.k} style={{ insetInlineStart: `${f.x}%` }}>{f.e}</span>)}</div>
     </div>

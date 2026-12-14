@@ -41,7 +41,7 @@ export function startSync(ch: Channel | null, fetchNow: () => Promise<RunState |
     const on = (e: MessageEvent) => { if (e.data?.runId === rid) void run() }
     bc?.addEventListener('message', on)
     // the simulated players answer on a local clock: a cheap local read every second while a question is open
-    const iv = setInterval(() => { if (state === 'QUESTION_OPEN' || state === 'LOBBY') void run() }, 1000)
+    const iv = setInterval(() => { if (state && state !== 'COMPLETED' && state !== 'CANCELLED') void run() }, 1000)
     cleanup = () => { bc?.removeEventListener('message', on); bc?.close(); clearInterval(iv) }
   } else if (ch && ch.url && ch.token) {
     void (async () => {

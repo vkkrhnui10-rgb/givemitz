@@ -14,3 +14,8 @@
 .qz-dist__sum span:nth-child(2) { animation-delay: .3s; }
 .qz-dist__sum span:nth-child(3) { animation-delay: .6s; }
 @media (prefers-reduced-motion: reduce) { .qz-dist__sum span, .qt__sum span { animation: none; } }
+
+.qz-revsum { gap: 12px 18px; }
+.qz-revsum span { padding: 8px 22px; font-size: clamp(20px, 2.6vw, 38px); font-weight: var(--fw-head); }
+.qz-dist__sum span.is-ok { background: var(--spark); color: var(--white); }
+.qz-dist__sum span.is-no { background: var(--coral, var(--sun)); color: var(--white); }

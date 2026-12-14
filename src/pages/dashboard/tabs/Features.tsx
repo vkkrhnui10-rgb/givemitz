@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import type { FeatureId, FeatureState } from '../../../domain/app'
-import { Badge, Banner, Skel, Toggle, useToast, Btn, Empty, DemoBadge } from '../../../components/ui/kit'
+import { Badge, Skel, Toggle, useToast, Btn, Empty, DemoBadge } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { capsOf, modulesOf, withModules } from '../../../domain/modules'
 import { modulesFor } from '../../../api/modules'
@@ -45,7 +45,7 @@ const GROUPS: { t: string; ids: FeatureId[] }[] = [
   { t: 'אתגרים ומשחק', ids: ['daily-challenge', 'surprise-button', 'flash', 'quiz', 'bonus'] },
   { t: 'הישגים ויעדים', ids: ['achievements', 'streak', 'milestones', 'goals', 'hall-of-fame'] },
   { t: 'תקשורת', ids: ['announcements', 'group-alerts'] },
-  { t: 'פרסים והגרלות', ids: ['prizes', 'raffle-tickets', 'wheel', 'draw'] },
+  { t: 'פרסים', ids: ['prizes'] },
 ]
 
 export function FeaturesTab() {
@@ -100,12 +100,11 @@ export function FeaturesTab() {
       <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
       <div className="ft__find" role="search">
         <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש יכולת: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
-        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...GROUPS.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, { t: 'הגרלות וגלגל מזל', id: 'ft-raffle' }].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
+        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...GROUPS.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, { t: 'הגרלות', id: 'ft-raffle' }, { t: 'מבצע תהילים', id: 'ft-th' }].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
       </div>
       {GROUPS.map((g) => (
         <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!q.trim() && !g.ids.some(hit)}>
           <h2 id={`ft-${g.t}`} className="ft__h">{g.t}</h2>
-          {g.t === 'פרסים והגרלות' && <Banner tone="info">הגרלות וגלגל מזל דורשים בדיקה משפטית. הם נעולים עד שהאישור יגיע מאיתנו, ואי אפשר להפעיל אותם מכאן.</Banner>}
           <div className="ft__grid">
             {g.ids.filter(hit).map((id) => {
               const m = META[id]; const f0 = list?.find((x) => x.id === id); const locked = f0?.legalApproved === false
@@ -177,4 +176,5 @@ export function FeaturesTab() {
 const NEXT = [
   { t: 'שעות בונוס כפול', d: 'עד 5 חלונות זמן קבועים מראש שבהם כל דיווח מאושר שווה פי 2. יוצגו למשתתפים לפני שהקמפיין מתחיל.', icon: Timer, c: 'sun' },
   { t: 'חנות פרסים', d: 'המשתתפים "קונים" פרסים בנקודות שצברו, בלי שזה מוריד אותם בדירוג.', icon: Store, c: 'coral' },
+  { t: 'גלגל מזל', d: 'משחק נפרד: כל משתתף מסובב פעם ביום וזוכה בנקודות או בפרס קטן.', icon: Dices, c: 'sky' },
 ] as const

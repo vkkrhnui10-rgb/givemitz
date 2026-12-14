@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { ProfileMenu } from '../../components/app/ProfileMenu'
 import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, Gamepad2, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
 import { useAddons } from '../../features/addons/addons'
 import { api } from '../../api'
@@ -131,6 +132,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
           <Btn size="sm" variant="ghost" href={link.campaign(c.slug)} aria-label="צפייה בדף הקמפיין"><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
           <span data-tour="share"><Btn size="sm" variant="primary" onClick={ctx.share}><Share2 /> שיתוף</Btn></span>
+          {acc && <span className="dsh__pm-s"><ProfileMenu name={acc.name} email={acc.email} /></span>}
         </AppBar>
 
         <main className="container dsh__wrap" id="main">
@@ -140,7 +142,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
               <button className="dsh__bell" aria-label={pending ? `${pending} דיווחים ממתינים` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
               <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>
               <span data-tour="share"><Btn variant="primary" onClick={ctx.share}><Share2 /> שיתוף הקמפיין</Btn></span>
-              {acc && <span className="dsh__av" title={acc.email}>{acc.name.slice(0, 1)}</span>}
+              {acc && <ProfileMenu name={acc.name} email={acc.email} />}
             </div>
           </div>
           <header className="dsh__head">

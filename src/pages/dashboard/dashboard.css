@@ -458,3 +458,6 @@
   .rp__table tr.is-sel { border-color: var(--spark); background: var(--spark-soft); }
   .rp__table tr.is-sel td { background: transparent; }
 }
+
+/* phone and tablet: what needs the manager's hand (status, approvals, quick actions) comes before the charts */
+@media (max-width: 1000px) { .ov > .ov__charts { order: 1; } }

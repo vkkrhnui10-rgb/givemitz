@@ -62,6 +62,7 @@ export function AnswerTile({ o, i, chosen, state, onClick, disabled, big, pct }:
 }
 
 export function Board({ rows, me }: { rows: NonNullable<PublicView['board']>; me?: string }) {
+  if (!rows.length) return <p className="qz-sub qz-board__empty">עוד אף אחד לא צבר נקודות. השאלה הבאה פותחת את המרוץ! 🏁</p>
   return (
     <ol className="qz-board" aria-label="טבלת המובילים">
       {rows.map((r, i) => (
@@ -103,7 +104,7 @@ export function CountUp({ to, ms = 900 }: { to: number; ms?: number }) {
 }
 
 /** Answer distribution: every option with count and percent of ELIGIBLE players (those in the room when it closed). */
-export function DistChart({ options, dist, correct }: { options: QOption[]; dist: Distribution; correct: string[] }) {
+export function DistChart({ options, dist, correct, sum = true }: { options: QOption[]; dist: Distribution; correct: string[]; sum?: boolean }) {
   const pct = (n: number) => (dist.eligible ? Math.round((n / dist.eligible) * 100) : 0)
   const max = Math.max(...options.map((o) => dist.counts[o.id] ?? 0), 1)
   return (
@@ -120,12 +121,20 @@ export function DistChart({ options, dist, correct }: { options: QOption[]; dist
           )
         })}
       </div>
-      <p className="qz-dist__sum">
-        <span>✓ ענו נכון: <b className="num">{dist.correct}</b> ({pct(dist.correct)}%)</span>
-        <span>✗ לא נכון: <b className="num">{dist.wrong}</b></span>
-        <span>— לא ענו: <b className="num">{dist.noAnswer}</b></span>
-      </p>
+      {sum && <RevealSum dist={dist} />}
     </div>
+  )
+}
+
+/** Right after the answer is shown: how many were right, how many were wrong, how many did not answer. */
+export function RevealSum({ dist, big }: { dist: Distribution; big?: boolean }) {
+  const pct = (n: number) => (dist.eligible ? Math.round((n / dist.eligible) * 100) : 0)
+  return (
+    <p className={`qz-dist__sum${big ? ' qz-revsum' : ''}`}>
+      <span className="is-ok">✓ צדקו <b className="num">{dist.correct}</b> ({pct(dist.correct)}%)</span>
+      <span className="is-no">✗ טעו <b className="num">{dist.wrong}</b></span>
+      <span>— לא ענו <b className="num">{dist.noAnswer}</b></span>
+    </p>
   )
 }
 

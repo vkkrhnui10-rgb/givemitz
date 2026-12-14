@@ -69,7 +69,7 @@ export function KindDonut() {
   return (
     <section className="ui-card ch">
       <div className="ui-card__head"><h2 className="ui-card__title"><PieChart size={18} /> מה עושים הכי הרבה</h2>{ex && <DemoBadge>לדוגמה</DemoBadge>}</div>
-      {total === 0 ? <Empty icon={<PieChart />} title="עוד אין נתונים">אחרי הדיווחים הראשונים תראו אילו משימות הכי אהובות.</Empty> : (
+      {an.loading && !an.data ? <Skel h={150} r={12} /> : total === 0 ? <Empty icon={<PieChart />} title="עוד אין נתונים">אחרי הדיווחים הראשונים תראו אילו משימות הכי אהובות.</Empty> : (
         <div className="ch__donut">
           <div className="ch__ring">
             <svg viewBox="0 0 140 140" aria-hidden="true">

@@ -16,6 +16,7 @@ import { AnswerTile, Qr, useRemaining, SHAPES } from './ui'
 import { clockOffset, startSync } from './sync'
 import { HostMedia, listDevices, type MediaMode } from './media'
 import { quizErr } from './text'
+import { ReactionMeter } from './Reactions'
 import './host.css'
 
 export function HostPage({ campaignId, runId }: { campaignId: string; runId: string }) {
@@ -48,16 +49,30 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
     return () => { stop = true; h?.stop(); clearInterval(t) }
   }, [qa, c.id, runId, take, fetchNow])
 
+  // Spaces pressed while the previous step is still on its way are kept (up to 6), so fast presses are never lost
+  const queued = useRef(0)
   const act = async (a: HostAction, confirmText?: string) => {
     if (busy || !v) return
     if (confirmText && !window.confirm(confirmText)) return
     setBusy(true); setErr('')
     try { take(await qa.act(c.id, runId, a, v.version, crypto.randomUUID())) }
-    catch (e) { setErr(quizErr(e)); void fetchNow().catch(() => {}) }
+    catch (e) {
+      // someone joined or reacted a moment ago, so the version moved on. If the game itself is where the host saw it, do the step once more.
+      const was = v.state, intro = v.intro?.shown
+      if ((e as { code?: string }).code === 'VERSION') {
+        try {
+          const fresh = (await qa.host(c.id, runId)).view
+          take(fresh)
+          if (fresh.state === was && fresh.intro?.shown === intro) { take(await qa.act(c.id, runId, a, fresh.version, crypto.randomUUID())); return }
+        } catch (e2) { setErr(quizErr(e2)); return }
+      }
+      setErr(quizErr(e)); void fetchNow().catch(() => {})
+    }
     finally { setBusy(false) }
   }
   // Space = the big next-step button (open the answers, close, reveal, next), so the host can run the show without the mouse
   const spaceRef = useRef<() => void>(() => {})
+  useEffect(() => { if (!busy && queued.current > 0) { queued.current -= 1; spaceRef.current() } }, [busy])
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
@@ -92,7 +107,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const p = primary()
   const joinUrl = link.quizUrl(v.code)
   const ended = v.state === 'COMPLETED' || v.state === 'CANCELLED'
-  spaceRef.current = () => { if (p && !busy && !(v.state === 'LOBBY' && v.players === 0) && v.state !== 'PODIUM') void act(p) }
+  spaceRef.current = () => { if (busy) { queued.current = Math.min(queued.current + 1, 6); return } if (p && !(v.state === 'LOBBY' && v.players === 0) && v.state !== 'PODIUM') void act(p) }
   return (
     <div className="qh" dir="rtl">
       <header className="qh__head">
@@ -126,6 +141,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             <div><b className="num">{v.state === 'QUESTION_OPEN' ? Math.ceil(remaining / 1000) : '—'}</b><small>שניות</small></div>
             <div><b className="num">{q ? `${q.index + 1}/${q.total}` : '—'}</b><small>שאלה</small></div>
           </div>
+          {qa.react && !ended && <ReactionMeter list={v.reactions} players={v.players} />}
           {q ? (
             <>
               <h2 className="qh__q">{q.emoji} {q.text}</h2>

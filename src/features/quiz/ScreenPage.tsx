@@ -10,10 +10,11 @@ import { link } from '../../lib/router'
 import type { PublicView } from './engine'
 import { Avatar } from './avatars'
 import './answering.css'
-import { phaseOf, AnswerTile, Board, Countdown, DistChart, HostBadge, Paused, Podium, Progress, Qr, Stage, TeamsBoard, Timer, useRemaining } from './ui'
+import { phaseOf, AnswerTile, RevealSum, Board, Countdown, DistChart, HostBadge, Paused, Podium, Progress, Qr, Stage, TeamsBoard, Timer, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
 import { sound } from './sound'
 import { quizErr } from './text'
+import { ReactionRain } from './Reactions'
 
 const musicFor = (st: string) => (st === 'LOBBY' || st === 'STARTING' ? 'lobby' : st === 'QUESTION_INTRO' || st === 'QUESTION_OPEN' || st === 'QUESTION_LOCKED' ? 'question' : st === 'LEADERBOARD' || st === 'ANSWER_REVEAL' ? 'board' : st === 'PODIUM' || st === 'COMPLETED' ? 'podium' : 'lobby') as 'lobby' | 'question' | 'board' | 'podium'
 
@@ -81,9 +82,10 @@ export function ScreenPage({ code }: { code: string }) {
             {v.state === 'QUESTION_OPEN' && v.answered && <Answering n={v.answered.n} total={v.players} recent={v.answered.recent} />}
             {q.emoji && <span className="qz-q__emoji" aria-hidden="true">{q.emoji}</span>}
             <h1 className="qz-q" style={{ fontSize: 'clamp(28px, 4vw, 60px)' }}>{q.text}</h1>
+            {v.reveal && <RevealSum dist={v.reveal.dist} big />}
             <div className={v.reveal ? 'qz-tv__reveal' : undefined}>
               {q.options && <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} big state={v.reveal ? (v.reveal.correct.includes(o.id) ? 'right' : 'dim') : null} pct={v.reveal && v.reveal.dist.eligible ? Math.round(((v.reveal.dist.counts[o.id] ?? 0) / v.reveal.dist.eligible) * 100) : undefined} />)}</div>}
-              {v.reveal && q.options && <DistChart options={q.options} dist={v.reveal.dist} correct={v.reveal.correct} />}
+              {v.reveal && q.options && <DistChart options={q.options} dist={v.reveal.dist} correct={v.reveal.correct} sum={false} />}
             </div>
             {v.reveal?.explanation && <p className="qz-explain">💡 {v.reveal.explanation}</p>}
             {v.state === 'QUESTION_LOCKED' && <p className="qz-sub" style={{ textAlign: 'center' }}>⏱️ הזמן נגמר</p>}
@@ -91,6 +93,7 @@ export function ScreenPage({ code }: { code: string }) {
         )}
         {v.state === 'CANCELLED' && <div className="qz-center"><h1 className="qz-h1">החידון בוטל</h1></div>}
       </main>
+      <ReactionRain list={v.reactions} />
     </Stage>
   )
 }
