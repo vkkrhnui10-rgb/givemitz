@@ -15,5 +15,5 @@
 .pm__pick button[aria-pressed='true'] { border-color: var(--spark); }
 .pm__menu > a, .pm__menu > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border: 0; border-radius: var(--r-md); background: none; color: var(--ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .pm__menu > a:hover, .pm__menu > button:hover, .pm__menu > a:focus-visible, .pm__menu > button:focus-visible { background: var(--paper); }
-.pm__menu svg { width: 18px; height: 18px; color: var(--muted); }
+.pm__menu > a > svg, .pm__menu > button > svg { width: 18px; height: 18px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .pm__menu { animation: none; } .pm > summary { transition: none; } }

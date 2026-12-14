@@ -237,6 +237,9 @@ export function StartPage() {
                       </button>
                     )
                   })}
+                  <a className="wz__org wz__org--city" href="#/city" style={{ ['--c' as string]: 'var(--sky)' }}>
+                    <span className="st__tile" aria-hidden="true">🏙️</span>מבצע עירוני<small>כמה בתי ספר או סניפים יחד, עם לוח עירוני משותף</small>
+                  </a>
                 </div>
               )}
 

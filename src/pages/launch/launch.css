@@ -84,3 +84,13 @@
 .lpscreen b { font-size: 20px; font-weight: var(--fw-head); }
 .lpscreen p { font-size: 15.5px; line-height: 1.55; color: var(--muted-on-ink); }
 @media (max-width: 640px) { .lpscreen { flex-direction: column; align-items: flex-start; } }
+
+/* schools: everything inside */
+.scall__lead { margin: 0 0 18px; color: var(--text-2); font-size: 17px; }
+.scall { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+.scall__i { display: grid; gap: 6px; align-content: start; padding: 18px; border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); transition: transform .25s var(--ease-out); }
+.scall__i:hover { transform: translateY(-3px); }
+.scall__i > span { font-size: 30px; }
+.scall__i h3 { margin: 0; font-size: 18px; }
+.scall__i p { margin: 0; color: var(--text-2); font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .scall__i { transition: none; } }
