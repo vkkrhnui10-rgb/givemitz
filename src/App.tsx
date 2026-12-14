@@ -53,7 +53,7 @@ export default function App() {
       {r.name === 'help' && <HelpPage />}
       {r.name === 'notfound' && <NotFoundPage />}
       {/* ws-infra: a route that fails to load or crashes shows a Hebrew state with reload, never a blank page */}
-      <RouteBoundary key={JSON.stringify(r)}>
+      <RouteBoundary key={r.name === 'dashboard' ? `dashboard:${r.id}` : JSON.stringify(r)}>
       <Suspense fallback={<div className="route-wait" aria-busy="true" />}>
         {r.name === 'home' && <HomePage />}
         {r.name === 'campaign' && <CampaignPage key={r.slug} slug={r.slug} />}
