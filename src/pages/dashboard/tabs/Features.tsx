@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import './features-find.css'
 import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
@@ -85,18 +86,26 @@ export function FeaturesTab() {
     } finally { setBusy(null) }
   }
   const on = list?.filter((f) => f.enabled).length ?? 0
+  const [q, setQ] = useState('')
+  const hit = (id: string) => !q.trim() || `${META[id as keyof typeof META]?.t ?? ''} ${META[id as keyof typeof META]?.d ?? ''}`.includes(q.trim())
+  const extraHit = (w: string) => !q.trim() || w.includes(q.trim())
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   if (failed && !list) return <Empty icon={<WifiOff />} title="לא הצלחנו לטעון את היכולות" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>בדקו את החיבור ונסו שוב. שום הגדרה לא השתנתה.</Empty>
 
   return (
     <div className="ui-stack">
       <AddonsHead c={c} />
       <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
+      <div className="ft__find" role="search">
+        <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש יכולת: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
+        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...GROUPS.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
+      </div>
       {GROUPS.map((g) => (
-        <section key={g.t} aria-labelledby={`ft-${g.t}`}>
+        <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!q.trim() && !g.ids.some(hit)}>
           <h2 id={`ft-${g.t}`} className="ft__h">{g.t}</h2>
           {g.t === 'פרסים והגרלות' && <Banner tone="info">הגרלות וגלגל מזל דורשים בדיקה משפטית. הם נעולים עד שהאישור יגיע מאיתנו, ואי אפשר להפעיל אותם מכאן.</Banner>}
           <div className="ft__grid">
-            {g.ids.map((id) => {
+            {g.ids.filter(hit).map((id) => {
               const m = META[id]; const f0 = list?.find((x) => x.id === id); const locked = f0?.legalApproved === false
               // daily-challenge / flash / quiz: available only when the server's capabilities say so (demo: the demo set)
               const capOk = id === 'daily-challenge' ? caps?.dailyChallenge === true : id === 'flash' ? caps?.flashTasks === true : id === 'quiz' ? caps?.quiz === true : null
@@ -130,8 +139,8 @@ export function FeaturesTab() {
           </div>
         </section>
       ))}
-      <BoxesFeatureCard c={c} />{/* ws-boxes */}
-      <CatchFeatureCard c={c} />
+      <div hidden={!extraHit('קופסאות הפתעה')}><BoxesFeatureCard c={c} /></div>{/* ws-boxes */}
+      <div hidden={!extraHit('תפיסה יומית')}><CatchFeatureCard c={c} /></div>
       <section aria-labelledby="ft-next">
         <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>
         <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>

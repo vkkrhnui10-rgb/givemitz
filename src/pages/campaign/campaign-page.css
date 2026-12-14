@@ -772,3 +772,9 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 .cp__av:has(svg), .pop__av:has(svg), .av:has(svg), .ov__av:has(svg) { overflow: hidden; padding: 0; }
 .pod__av > svg:first-child, .cp__av > svg, .pop__av > svg, .av > svg, .ov__av > svg { position: static; width: 100%; height: 100%; }
 .cp__av:empty, .pop__av:empty, .av:empty, .ov__av:empty { display: none; }
+
+/* desktop hierarchy: the wide main column leads; the side column is a sticky companion (milestones + what is happening) */
+@media (min-width: 1000px) {
+  .cp__grid > aside.cp__col { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; align-self: start; }
+  .cp__grid > aside.cp__col .cp__feed li:nth-child(n+7) { display: none; }
+}

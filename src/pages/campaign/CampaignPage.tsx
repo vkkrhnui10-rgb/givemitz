@@ -52,8 +52,23 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
   failed: { label: 'לא התקבל', tone: 'coral' },
 }
 
+/** The dashboard's design preview sends the unsaved draft (same origin, from the parent frame only): the page shows it at once. */
+type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules'>>
+const withDraft = (c: Campaign, d: Draft | null): Campaign => (d ? { ...c, ...d } : c)
+function useDraft(): Draft | null {
+  const [d, setD] = useState<Draft | null>(null)
+  useEffect(() => {
+    if (window.parent === window) return
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === window.parent && e.data?.t === 'gm-draft' && typeof e.data.draft === 'object') setD(e.data.draft) }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
+  return d
+}
+
 export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry } = usePublicView(slug)
+  const draft = useDraft()
   const camp = view.status === 'ready' ? view.campaign : null
   useEffect(() => {
     if (!camp || camp.state === 'cancelled') return
@@ -65,7 +80,7 @@ export function CampaignPage({ slug }: { slug: string }) {
     return <StateScreen icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
   }
   if (view.campaign.state === 'cancelled') return <StateScreen icon={<Ban />} color="coral" title="הקמפיין בוטל" actions={<Btn variant="dark" href="#">מה זה GiveMitz?</Btn>}>המארגנים סגרו את הקמפיין "{view.campaign.name}". תודה לכל מי שלקח חלק.</StateScreen>
-  return <Live c={view.campaign} view={view} refresh={retry} />
+  return <Live c={withDraft(view.campaign, draft)} view={view} refresh={retry} />
 }
 
 function PageSkeleton() {
@@ -187,7 +202,7 @@ type OwnEv = { id: string; name: string; task: string; points: number; join?: bo
 // it is quiet, one older event drifts in at a random gap. The person's own events go first.
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 
-function LivePops({ latest, recent, own, example }: { latest: FeedEv | null; recent: FeedEv[]; own: OwnEv | null; example: boolean }) {
+function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv | null; recent: FeedEv[]; own: OwnEv | null; example: boolean }) {
   const [item, setItem] = useState<PopItem | null>(null)
   const [off, setOff] = useState(() => { try { return sessionStorage.getItem('givemitz:pops') === 'off' } catch { return false } })
   const seq = useRef(0)
@@ -244,7 +259,7 @@ function LivePops({ latest, recent, own, example }: { latest: FeedEv | null; rec
         <div className="pop__in">
           <span className="pop__av" aria-hidden="true"><NameAvatar name={f.name} size={32} /></span>
           <span className="pop__t">
-            <b>{self ? 'את/ה' : f.name}{example ? <i className="pop__tag">לדוגמה</i> : self ? <i className="pop__tag pop__tag--new">רק לך</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
+            <b>{self ? 'את/ה' : f.name}{self ? <i className="pop__tag pop__tag--new">רק לך</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
             <span className="pop__task">{f.task}</span>
           </span>
           {f.points > 0 && <em className="num">+{f.points}</em>}
@@ -637,6 +652,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           <QuizTeaserCard c={c} />
           {shopOn && <ShopEntry c={c} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
 
+        </div>
+
+        <aside className="cp__col">
           <section className="cp__card" aria-labelledby="cp-feed">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (
@@ -658,9 +676,6 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
               </ul>
             ) : <Empty icon={<Sparkles />} title="עוד שקט כאן">כל דיווח מאושר יופיע כאן, עם השעה שבה קרה.</Empty>}
           </section>
-        </div>
-
-        <aside className="cp__col">
 
           {c.goal && on('milestones') && (
             <section className="cp__card" aria-labelledby="cp-ms">

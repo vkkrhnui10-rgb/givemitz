@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cutLogoBackground } from '../../../lib/logoCutout'
 import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
 import { api, capsFor } from '../../../api'
@@ -37,6 +37,12 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
     return () => clearTimeout(t)
   }, [d.slug, c.slug, c.id])
   const liveKey = JSON.stringify(pick(c))
+  const frame = useRef<HTMLIFrameElement>(null)
+  // the design preview follows what is being typed or picked, before saving
+  useEffect(() => {
+    const id = setTimeout(() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin), 150)
+    return () => clearTimeout(id)
+  }, [d])
   const valid = d.name.trim().length > 1 && slugOk === true && (!d.goal || d.goal.target > 0)
 
   return (
@@ -53,8 +59,8 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
           <p className="st2__pvh">הדף האמיתי <a href={link.campaign(c.slug)}>לדף המלא</a></p>
           {c.state === 'active' || c.state === 'results' ? (
             <>
-              <div className="st2__phone"><iframe key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
-              <small className="st2__pvn">זה הדף כפי שהמשתתפים רואים אותו. מתעדכן אחרי שמירה.</small>
+              <div className="st2__phone"><iframe ref={frame} onLoad={() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin)} key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
+              <small className="st2__pvn">זה הדף כפי שהמשתתפים רואים אותו. מתעדכן תוך כדי העריכה.</small>
             </>
           ) : (
             <p className="st2__pvn">הדף האמיתי יוצג כאן אחרי שהקמפיין יוצא לדרך. עד אז אפשר להשתמש ב"צפייה בדף" למעלה.</p>

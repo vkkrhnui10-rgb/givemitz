@@ -88,15 +88,16 @@ function demoSnapshot(c: Campaign, db: DB): Snapshot {
   const t = now()
   const names = ['יוסף מ.', 'אריאל ש.', 'נועם ק.', 'איתי ל.', 'דוד ר.', 'אורי ב.', 'שמואל ג.', 'משפחת כהן', 'הראל ט.', 'עידו פ.']
   const feed = [
-    [0, 'g1', 0, 3], [1, 'g2', 1, 7], [7, 'g3', 3, 12], [2, 'g4', 2, 19], [4, 'g1', 0, 26], [5, 'g2', 4, 41], [3, 'g4', 1, 58], [6, 'g3', 5, 74],
-  ].map(([n, g, k, m], i) => ({ id: `ex${i}`, name: names[n as number], groupId: g as string, task: c.tasks[k as number].title, points: c.tasks[k as number].points, at: t - (m as number) * 60000 }))
+    [0, 'g1', 0, 1], [1, 'g2', 1, 3], [7, 'g3', 3, 6], [2, 'g4', 2, 9], [4, 'g1', 0, 13], [5, 'g2', 4, 18], [3, 'g4', 1, 22], [6, 'g3', 5, 31],
+    [8, 'g2', 2, 37], [9, 'g1', 1, 48], [2, 'g3', 0, 63], [5, 'g4', 3, 81],
+  ].map(([n, g, k, m], i) => ({ id: `ex${i}`, name: names[n as number], groupId: g as string, task: c.tasks[k as number].title, points: c.tasks[k as number].points, at: t - (m as number) * 60000 - ((i * 17) % 50) * 1000 }))
   const mine = db.reports.filter((r) => r.campaignId === c.id && r.status === 'approved')
   const add = (g: string) => mine.filter((r) => r.groupId === g).reduce((s, r) => s + r.points, 0)
   return {
-    campaignId: c.id, generatedAt: t - 40000, participants: 46 + new Set(mine.map((r) => r.profileId)).size,
-    approvedPoints: 4470 + mine.reduce((s, r) => s + r.points, 0), approvedReports: 1248 + mine.length,
-    groups: [{ id: 'g1', points: 1180 + add('g1') }, { id: 'g2', points: 1240 + add('g2') }, { id: 'g3', points: 1090 + add('g3') }, { id: 'g4', points: 960 + add('g4') }],
-    people: [{ name: 'יוסף מ.', groupId: 'g1', points: 310 }, { name: 'משפחת כהן', groupId: 'g3', points: 285 }, { name: 'אריאל ש.', groupId: 'g2', points: 260 }, { name: 'נועם ק.', groupId: 'g3', points: 230 }, { name: 'איתי ל.', groupId: 'g4', points: 205 }],
+    campaignId: c.id, generatedAt: t - 40000, participants: 63 + new Set(mine.map((r) => r.profileId)).size,
+    approvedPoints: 4489 + mine.reduce((s, r) => s + r.points, 0), approvedReports: 1317 + mine.length,
+    groups: [{ id: 'g1', points: 1198 + add('g1') }, { id: 'g2', points: 1263 + add('g2') }, { id: 'g3', points: 1087 + add('g3') }, { id: 'g4', points: 941 + add('g4') }],
+    people: [{ name: 'יוסף מ.', groupId: 'g1', points: 317 }, { name: 'משפחת כהן', groupId: 'g3', points: 289 }, { name: 'אריאל ש.', groupId: 'g2', points: 262 }, { name: 'נועם ק.', groupId: 'g3', points: 233 }, { name: 'איתי ל.', groupId: 'g4', points: 208 }, { name: 'הראל ט.', groupId: 'g2', points: 191 }],
     feed: [...mine.map((r) => ({ id: r.id, name: r.profileName, groupId: r.groupId, task: c.tasks.find((x) => x.id === r.taskId)?.title ?? '', points: r.points, at: r.createdAt })), ...feed].sort((a, b) => b.at - a.at).slice(0, 12),
     demo: true,
   }
