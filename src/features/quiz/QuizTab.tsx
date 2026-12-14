@@ -10,6 +10,7 @@ import { go, link } from '../../lib/router'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, useToast } from '../../components/ui/kit'
 import { ACTIVE, DEFAULT_SETTINGS, LIMITS, STATE_LABEL, THEMES, newQuestion, quizProblems, type Question, type QuestionKind, type Quiz, type QuizSettings, type RunReport } from './engine'
 import { QuizBank } from './QuizBank'
+import { SAMPLE_QUIZ } from './samples'
 import { questionsFromCsv } from './csv'
 import { AnswerTile, SHAPES, SHAPE_NAME, Stage } from './ui'
 import { Avatar } from './avatars'
@@ -40,6 +41,14 @@ export function QuizTab({ c }: { c: Campaign }) {
     setBusy(q.id)
     try { const r = await qa.startRun(c.id, q.id, practice); go(link.quizHost(c.id, r.runId)) } catch (e) { toast(quizErr(e), 'err') } finally { setBusy('') }
   }
+  const playDemo = async () => {
+    setBusy('demo')
+    try {
+      const q = await qa.save(c.id, structuredClone(SAMPLE_QUIZ))
+      const r = await qa.startRun(c.id, q.id, true)
+      go(link.quizHost(c.id, r.runId))
+    } catch (e) { toast(quizErr(e), 'err') } finally { setBusy('') }
+  }
   const live = data?.runs.filter((r) => ACTIVE.includes(r.state)) ?? []
   const past = data?.runs.filter((r) => !ACTIVE.includes(r.state)) ?? []
   if (bank) return <div className="qt"><QuizBank onUse={(q) => { setBank(false); setEdit({ ...q }) }} onClose={() => setBank(false)} /></div>
@@ -49,7 +58,7 @@ export function QuizTab({ c }: { c: Campaign }) {
         <span className="qt__pitchtag">חדש ב-GiveMitz</span>
         <h2 id="qt-pitch">חידון חי שהוא חלק מהקמפיין שלכם</h2>
         <p className="qt__pitchlead">רגע לפני שהחידון מתחיל, כולם בחדר מחזיקים טלפון, מסך גדול מדליק את האווירה, ואתם מנחים הכול ממסך אחד. מי ששלט בחומר ומי שהיה מהיר ביותר עולה לפודיום, ומרוויח נקודות אמיתיות לקמפיין.</p>
-        <PitchScene />
+        <PitchScene onPlay={playDemo} busy={busy === 'demo'} />
         <ul className="qt__pitchgrid">
           <li><b>🔗 אותו חשבון, אותו קמפיין</b><span>המשתתפים נכנסים עם הפרופיל שכבר יש להם. הנקודות מהחידון זורמות ישר לדירוג של הקמפיין. בלי הרשמה נוספת ובלי אפליקציה.</span></li>
           <li><b>⚡ כיף בכל שאלה</b><span>סאונד, מוזיקה וצבעים שמשתנים עם כל שאלה. מהר יותר זה יותר נקודות, ותשובה שנפתחת על המסך מחזיקה את כולם על קצה הכיסא.</span></li>
@@ -326,7 +335,7 @@ const DSHAPES = ['▲', '◆', '●', '■']
 const PPL: [string, string][] = [['נועה', 'cat.3.0'], ['דוד', 'fox.0.3'], ['שירה', 'bunny.5.5'], ['יוסי', 'bear.2.0'], ['מיכל', 'owl.4.4'], ['אורי', 'robot.1.0'], ['תמר', 'frog.6.0'], ['איתי', 'penguin.7.1']]
 const TICKS = 9 // 0-5 question open, 6-7 reveal, 8 standings
 
-function PitchScene() {
+function PitchScene({ onPlay, busy }: { onPlay: () => void; busy: boolean }) {
   const [t, setT] = useState(0)
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   useEffect(() => { if (still) { setT(6); return }; const id = setInterval(() => setT((x) => x + 1), 1100); return () => clearInterval(id) }, [still])
@@ -358,8 +367,9 @@ function PitchScene() {
         <div className="qt__neck" aria-hidden="true" />
         <div className="qt__foot" aria-hidden="true" />
       </div>
+      <div className="qt__play"><Btn onClick={onPlay} busy={busy}>▶ הפעלת חידון חנוכה אמיתי, אני המנחה</Btn><small>נפתח לכם חדר בקרה אמיתי: מתקדמים ברווח, משתתפים מדומים (עם שמות) מצטרפים ועונים, והכול בדיוק כמו חידון חי. אפשר לצאת בכל רגע.</small></div>
       <div className="qt__home">{PPL.map((p) => <div key={p[0]} className="qt__tile"><Avatar a={p[1]} size={40} /><span>{p[0]}</span><i aria-hidden="true">🏠</i></div>)}</div>
-      <figcaption>הדגמה. כך נראה המסך שלכם בחידון חי: כל אחד מהבית שלו, המשתתפים בהדגמה מדומים, והנקודות הולכות לקמפיין של כולם.</figcaption>
+      <figcaption>תצוגה מקדימה. כך נראה המסך שלכם בחידון חי: כל אחד מהבית שלו, המשתתפים בהדגמה מדומים, והנקודות הולכות לקמפיין של כולם.</figcaption>
     </figure>
   )
 }

@@ -135,3 +135,5 @@
 .qt__sum span { padding: 3px 14px; border-radius: var(--r-pill); font-weight: var(--fw-head); animation: qt-in .5s both; }
 .qt__sum .is-y { background: var(--sun); color: var(--sun-ink); }
 .qt__sum .is-n { background: color-mix(in srgb, var(--white) 18%, transparent); animation-delay: .35s; }
+.qt__play { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.qt__play small { opacity: .85; max-width: 60ch; }
