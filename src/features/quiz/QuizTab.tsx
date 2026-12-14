@@ -230,23 +230,34 @@ function Editor({ qa, c, draft, onClose }: { qa: QuizApi; c: Campaign; draft: Dr
           {probs.length > 0 && <div className="qe__probs" role="status"><b>לפני הפעלה צריך לתקן:</b><ul>{probs.slice(0, 6).map((p) => <li key={p}>{p}</li>)}</ul>{probs.length > 6 && <small>ועוד {probs.length - 6}</small>}</div>}
         </div>
         <aside className="qe__preview" aria-label="תצוגה מקדימה">
-          <small>תצוגה מקדימה: כך זה נראה בטלפון</small>
-          <div className="qe__phone">
+          <small>תצוגה מקדימה: כך זה נראה על מסך גדול (מקרן או מחשב)</small>
+          <ScreenFrame>
             <Stage theme={d.settings.theme}>
-              <div className="qz-main" style={{ padding: 12 }}>
+              <div className="qz-main" style={{ padding: 40 }}>
                 {pq && <>
                   <span className="qz-pill" style={{ justifySelf: 'center' }}>שאלה {Math.min(preview, d.questions.length - 1) + 1}/{d.questions.length}</span>
                   {pq.emoji && <span className="qz-q__emoji" aria-hidden="true">{pq.emoji}</span>}
-                  <p className="qz-q" style={{ fontSize: 20 }}>{pq.text || 'כאן תופיע השאלה'}</p>
-                  <div className="qz-tiles" style={{ gridTemplateColumns: '1fr' }}>{pq.options.map((o, j) => <AnswerTile key={o.id} o={{ ...o, text: o.text || `תשובה ${j + 1}` }} i={j} state={pq.correct.includes(o.id) ? 'right' : null} />)}</div>
+                  <p className="qz-q" style={{ fontSize: 44 }}>{pq.text || 'כאן תופיע השאלה'}</p>
+                  <div className="qz-tiles" style={{ gridTemplateColumns: '1fr 1fr' }}>{pq.options.map((o, j) => <AnswerTile key={o.id} o={{ ...o, text: o.text || `תשובה ${j + 1}` }} i={j} state={pq.correct.includes(o.id) ? 'right' : null} />)}</div>
                 </>}
               </div>
             </Stage>
-          </div>
+          </ScreenFrame>
         </aside>
       </div>
     </Modal>
   )
+}
+/** A 1280x720 stage scaled to the width of its box: what the projector or a laptop shows, not a phone. */
+function ScreenFrame({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [k, setK] = useState(0.3)
+  useEffect(() => {
+    const el = box.current; if (!el) return
+    const ro = new ResizeObserver(() => setK(el.clientWidth / 1280)); ro.observe(el); setK(el.clientWidth / 1280)
+    return () => ro.disconnect()
+  }, [])
+  return <div className="qe__screen" ref={box} style={{ height: 720 * k }}><div className="qe__screenin" style={{ transform: `scale(${k})` }}>{children}</div></div>
 }
 const toLocal = (iso: string) => { const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
 

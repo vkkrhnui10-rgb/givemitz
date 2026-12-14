@@ -13,6 +13,7 @@ import './boxes.css'
 const Panel = lazy(() => import('./MyBoxesPanel').then((m) => ({ default: m.MyBoxesPanel })))
 const CatchCardL = lazy(() => import('./CatchCard').then((m) => ({ default: m.CatchCard })))
 const CatchSettingsL = lazy(() => import('./CatchCard').then((m) => ({ default: m.CatchSettings })))
+const CatchSimL = lazy(() => import('./CatchSim').then((m) => ({ default: m.CatchSim })))
 const Manager = lazy(() => import('./BoxesManager').then((m) => ({ default: m.BoxesManager })))
 
 /** Participant area slot: renders nothing unless this campaign has boxes for this profile. */
@@ -25,7 +26,6 @@ export function MyBoxesSlot(props: { c: Campaign; profileId?: string; points?: n
 export function BoxesFeatureCard({ c }: { c: Campaign }) {
   const api = boxesFor(c)
   const [open, setOpen] = useState(false)
-  const [catchOpen, setCatchOpen] = useState(false)
   const [state, setState] = useState<'loading' | 'ok' | 'off' | 'err'>('loading')
   const [count, setCount] = useState(0)
   useEffect(() => {
@@ -43,9 +43,8 @@ export function BoxesFeatureCard({ c }: { c: Campaign }) {
         <p>מגדירים קופסאות לדרגות, לרצף ימים, למשימה מיוחדת או להענקה ידנית. בפנים: נקודות, תג, ברכה אישית, פרס, קוד מימוש או משימת בונוס. אפשר גם הגרלה של פרס אחד לפי אחוזים וכרטיסי הגרלה. בלי מכירה.</p>
         {state === 'off' ? <p className="ft__note">יופיע כאן אחרי שהשרת יעודכן (R56) ותאושר הגרסה.</p>
           : state === 'err' ? <p className="ft__note">לא הצלחנו לטעון. נסו שוב מאוחר יותר.</p>
-          : <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setOpen(true)}>🎁 ניהול הקופסאות</Btn><Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setCatchOpen(true)}>🎯 תפיסה יומית</Btn></div>}
+          : <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setOpen(true)}>🎁 ניהול הקופסאות</Btn></div>}
       </article>
-      {catchOpen && api && <Suspense fallback={null}><CatchSettingsL c={c} onClose={() => setCatchOpen(false)} /></Suspense>}
       {open && api && <Suspense fallback={<div className="bx-op bx-op--loading" role="status">טוענים…</div>}><Manager c={c} api={api} onClose={() => setOpen(false)} /></Suspense>}
     </section>
   )
@@ -91,5 +90,30 @@ export function LevelBoxes({ c, levels }: { c: Campaign; levels: Level[] }) {
       </ul>
       <small className="ui-field__hint">הקופסה נקשרת למספר הדרגה (הראשונה אחרי &quot;{levels[0]?.name}&quot; היא 1). יוצרים קופסאות ב&quot;פיצ׳רים והפתעות&quot;.</small>
     </div>
+  )
+}
+
+/** Owner card (Features tab): the daily catch as its own add-on, with a plain explanation and a live simulation. */
+export function CatchFeatureCard({ c }: { c: Campaign }) {
+  const api = boxesFor(c)
+  const [settings, setSettings] = useState(false)
+  const [sim, setSim] = useState(false)
+  return (
+    <section aria-labelledby="ft-catch">
+      <h2 id="ft-catch" className="ft__h">תפיסה יומית</h2>
+      <article className="ui-card ft" style={{ ['--c' as string]: 'var(--spark)' }}>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎯</span>{c.demo && <DemoBadge />}</div>
+        <h3>מי יהיה הראשון?</h3>
+        <p>פעם ביום, בשעה אקראית בטווח שתבחרו, מופיע על מסך המשתתפים כפתור גדול או פרי עף. הראשון שלוחץ (או חותך) זוכה בקופסת הפתעה. מי שלא היה בזמן מנסה שוב מחר. זה מעודד להיכנס לקמפיין כל יום.</p>
+        <p className="ft__note">איך זה עובד: בוחרים סגנון (כפתור או פרי), טווח שעות וקופסה לזוכה. אחרי שמישהו תפס, השרת סוגר את הסבב.</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <Btn size="sm" variant="ghost" onClick={() => setSim(true)}>▶ הדמיה (כפתור ופרי)</Btn>
+          <Btn size="sm" variant="ghost" disabled={!api} onClick={() => setSettings(true)}>הגדרות</Btn>
+        </div>
+        {!api && <p className="ft__note">ההגדרות יהיו זמינות אחרי שהשרת יעודכן (R71).</p>}
+      </article>
+      {settings && api && <Suspense fallback={null}><CatchSettingsL c={c} onClose={() => setSettings(false)} /></Suspense>}
+      {sim && <Suspense fallback={null}><CatchSimL onClose={() => setSim(false)} /></Suspense>}
+    </section>
   )
 }

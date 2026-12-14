@@ -68,6 +68,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
   const c = camp.data
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
+  useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
 

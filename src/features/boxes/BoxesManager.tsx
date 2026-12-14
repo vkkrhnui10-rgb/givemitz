@@ -186,8 +186,8 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
 
         <fieldset className="bx-mode"><legend>איך הקופסה נותנת</legend>
           <label className="bx-chip"><input type="radio" name="bx-mode" checked={x.mode !== 'draw'} onChange={() => set({ mode: 'all', weights: undefined })} /> כל מה שבפנים</label>
-          <label className="bx-chip"><input type="radio" name="bx-mode" checked={x.mode === 'draw'} onChange={() => set({ mode: 'draw', weights: even(x.rewards.length) })} /> פרס אחד בהגרלה</label>
-          {x.mode === 'draw' && <small className="ui-field__hint">ההגרלה נעשית בשרת ברגע שהקופסה ניתנת, והתוצאה נשמרת. סכום האחוזים: <b className={sum(x.weights) === 100 ? '' : 'bx-warn'}>{sum(x.weights)}%</b>. האחוזים מוצגים למשתתפים בגלוי.</small>}
+          <label className="bx-chip"><input type="radio" name="bx-mode" checked={x.mode === 'draw'} onChange={() => set({ mode: 'draw', weights: even(x.rewards.length) })} /> פרס אחד בהגרלה (לא יודעים מה יצא)</label>
+          {x.mode === 'draw' && <small className="ui-field__hint">ההגרלה נעשית בשרת ברגע שהקופסה ניתנת, והתוצאה נשמרת. סכום האחוזים: <b className={sum(x.weights) === 100 ? '' : 'bx-warn'}>{sum(x.weights)}%</b>. האחוזים מוצגים למשתתפים בגלוי. פרס נדיר: תנו לו אחוז נמוך (למשל 3%) והוא יופיע רק לפעמים, עם הבהוב מיוחד.</small>}
         </fieldset>
 
         <fieldset className="bx-rw"><legend>{x.mode === 'draw' ? 'הפרסים שבהגרלה' : 'מה בקופסה (אפשר לשלב)'}</legend>
