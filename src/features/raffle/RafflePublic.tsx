@@ -3,9 +3,9 @@ import type { Campaign } from '../../domain/app'
 import { useRaffleStore } from './raffleStore'
 import './raffle.css'
 
-export function RafflePublicCard({ c, feed, me }: { c: Campaign; feed: { id: string; name: string }[]; me?: string }) {
+export function RafflePublicCard({ c, feed, me, peek }: { c: Campaign; feed: { id: string; name: string }[]; me?: string; peek?: boolean }) {
   const [st] = useRaffleStore(c.id)
-  if (!c.demo || !st.on) return null
+  if (!c.demo || (!st.on && !peek)) return null
   const today = feed.filter((t) => !st.used.includes(t.id))
   const by = new Map<string, number>()
   today.forEach((t) => by.set(t.name, (by.get(t.name) ?? 0) + 1))

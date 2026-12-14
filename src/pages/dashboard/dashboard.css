@@ -461,3 +461,5 @@
 
 /* phone and tablet: what needs the manager's hand (status, approvals, quick actions) comes before the charts */
 @media (max-width: 1000px) { .ov > .ov__charts { order: 1; } }
+.ft__peek { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 4px; padding: 6px 14px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-weight: var(--fw-head); font-size: var(--fs-sm); text-decoration: none; }
+.ft__peek:hover { background: var(--spark-ink); }

@@ -783,3 +783,11 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 .pod__av svg.pod__medal { position: absolute; top: -16px; width: 22px; height: 22px; }
 .pod__av svg.pod__medal--2 { color: var(--medal-2); fill: color-mix(in srgb, var(--medal-2) 55%, var(--white)); }
 .pod__av svg.pod__medal--3 { color: var(--medal-3); fill: color-mix(in srgb, var(--medal-3) 55%, var(--white)); }
+
+/* owner's "how does it look" preview (?peek=<feature>) */
+.cp__peek { position: fixed; inset-inline: 0; bottom: 14px; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, calc(100% - 24px)); margin-inline: auto; padding: 10px 12px 10px 16px; border-radius: var(--r-lg); background: var(--ink); color: var(--white); box-shadow: var(--sh-3); animation: cp-peek-in .35s var(--ease-out) both; }
+.cp__peek > span { min-width: 0; }
+.is-peek { position: relative; border-radius: var(--r-lg); outline: 4px solid var(--sun); outline-offset: 6px; animation: cp-peek-ring 1.4s ease-in-out 3; }
+@keyframes cp-peek-ring { 50% { outline-color: color-mix(in srgb, var(--sun) 30%, transparent); outline-offset: 12px; } }
+@keyframes cp-peek-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cp__peek, .is-peek { animation: none; } }

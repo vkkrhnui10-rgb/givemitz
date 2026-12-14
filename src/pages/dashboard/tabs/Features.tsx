@@ -1,3 +1,4 @@
+import { link } from '../../../lib/router'
 import { useEffect, useState } from 'react'
 import './features-find.css'
 import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store } from 'lucide-react'
@@ -20,6 +21,8 @@ import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../fea
 
 /** R54 modules that are not module flags on the server: they open only from the owner record's capabilities. */
 const PER_TASK: FeatureId[] = ['flash', 'quiz']
+/** add-ons that have a visible part on the campaign page: one click opens the real page there (?peek=<id>) */
+const PEEKABLE: FeatureId[] = ['avatars', 'daily-challenge', 'surprise-button', 'flash', 'quiz', 'achievements', 'milestones', 'streak', 'goals', 'hall-of-fame', 'announcements', 'group-alerts', 'prizes']
 
 type Meta = { t: string; d: string; icon: LucideIcon; c: string; pv: string }
 const META: Record<FeatureId, Meta> = {
@@ -133,6 +136,7 @@ export function FeaturesTab() {
                   {isBonus && <><p className="ft__note">בונוס לקבוצה שלמה עוד לא קיים בשרת. אפשר לתת בונוס אישי לכל משתתף.</p><Btn size="sm" variant="ghost" onClick={() => go('people')}>נותנים בלשונית המשתתפים</Btn></>}
                   {surpriseLocked && <p className="ft__note">בשרת, ההפתעה היומית היא כרטיס להגרלה, ולכן היא נעולה יחד עם ההגרלות. במקומה אפשר להפעיל את האתגר היומי.</p>}
                   {m.pv && !locked && !soon && !perTask && !surpriseLocked && <div className="ft__pv" role="group" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
+                  {PEEKABLE.includes(id) && !locked && !soon && <a className="ft__peek" href={`${link.campaign(c.slug)}?peek=${id}`}>👁 איך זה נראה בדף</a>}
                 </article>
               )
             })}

@@ -4,12 +4,12 @@ import type { Campaign } from '../../domain/app'
 import { CHAPTERS, FIVE, booksDone, freeChapters, gem, inProgress, markRead, pendingSet, useTehillim } from './store'
 import './tehillim.css'
 
-export function TehillimPublicCard({ c, me }: { c: Campaign; me?: string }) {
+export function TehillimPublicCard({ c, me, peek }: { c: Campaign; me?: string; peek?: boolean }) {
   const [st, setSt] = useTehillim(c.id)
   const [msg, setMsg] = useState('')
   const [pickBook, setPickBook] = useState<number[] | null>(null)
   const [name, setName] = useState(me ?? '')
-  if (!c.demo || !st.on) return null
+  if (!c.demo || (!st.on && !peek)) return null
   const myClaim = st.claims.find((k) => k.mine)
   const d = booksDone(st.reads), prog = inProgress(st.reads), claimed = st.claims.length, free = freeChapters(st)
   const pend = pendingSet(st)

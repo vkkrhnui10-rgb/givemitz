@@ -33,7 +33,7 @@ export function TehillimFeatureCard({ c }: { c: Campaign }) {
               <Btn variant="ghost" size="sm" onClick={() => setSt({ ...st, pending: st.pending.filter((x) => x.id !== p.id) })}>דחייה</Btn></li>)}</ul></div>
         )}
         <div className="th__meta"><span>ספרים שהושלמו: <b>{booksDone(st.reads)}</b></span><span>בספר הנוכחי: <b>{inProgress(st.reads)}/150</b></span><span>סה״כ פרקים שנקראו: <b>{total}</b></span></div>
-        <div className="th__acts"><Btn variant="ghost" onClick={() => { if (window.confirm('לאפס את כל הספירה?')) saveTehillim(c.id, { ...emptyTehillim(), on: st.on, mode: st.mode }) }}>איפוס ספירה</Btn></div>
+        <div className="th__acts"><a className="ft__peek" href={`#/c/${c.slug}?peek=tehillim`}>👁 איך זה נראה בדף</a><Btn variant="ghost" onClick={() => { if (window.confirm('לאפס את כל הספירה?')) saveTehillim(c.id, { ...emptyTehillim(), on: st.on, mode: st.mode }) }}>איפוס ספירה</Btn></div>
       </article>
     </section>
   )

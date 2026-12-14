@@ -420,7 +420,10 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const titleOf = (id: string) => c.tasks.find((t) => t.id === id)?.title ?? ''
   useEffect(() => onNote((n) => { if (n.toast) toast(n.text) }), [toast])
   const ends = useEndsIn(c.entitlement.expiresAt)
-  const on = (id: FeatureId) => !!feats.data?.find((f) => f.id === id && f.enabled)
+  // "איך זה נראה": the owner opens #/c/<slug>?peek=<feature> from the add-ons page and sees that part of the real page,
+  // on, highlighted, only on their own screen (nothing is saved or switched on).
+  const peek = (/[?&]peek=([a-z-]+)/.exec(location.hash) ?? [])[1]
+  const on = (id: FeatureId) => id === peek || !!feats.data?.find((f) => f.id === id && f.enabled)
   const live = c.state === 'active'
   const isExample = c.id === 'demo'
 
@@ -576,9 +579,9 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </div>
       </header>
 
-      <section className="container cp__board" aria-label="מצב הקמפיין">
+      <section className="container cp__board" aria-label="מצב הקמפיין" data-peek="group-alerts avatars">
         {showGroups && s && <Scoreboard slug={c.slug} rows={groupRows} updated={s.generatedAt} newLead={on('group-alerts') ? newLead : null} />}
-        {showPeople && s && <Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} />}
+        {showPeople && s && <div data-peek="hall-of-fame"><Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} /></div>}
         {!compete && c.goal && (
           <section className="sb sb--goal">
             <GoalRing value={s ? s.goalValue ?? s.approvedReports : 0} max={c.goal.target} label={c.goal.label} ms={on('milestones')} />
@@ -589,7 +592,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
       </section>
 
-      {me.active && <div className="container cp__mewrap"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
+      {me.active && <div className="container cp__mewrap" data-peek="goals streak achievements"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
       {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => setArea(true)} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}
       <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
       {s && <Ticker items={stream.shown} example={isExample} />}
@@ -604,13 +607,13 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           {!live && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
           {live && <DoubleHourBanner w={c.doubleHour} />}
           {c.announcement && on('announcements') && (
-            <div className="cp__ann"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
+            <div className="cp__ann" data-peek="announcements"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
           )}
 
-          {daily && <DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} />}
+          {daily && <div data-peek="daily-challenge"><DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} /></div>}
 
-          <section aria-labelledby="cp-tasks" className="cp__sec" >
-            <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && live && <button className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
+          <section aria-labelledby="cp-tasks" className="cp__sec" data-peek="flash quiz surprise-button">
+            <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
             <div className="cp__tasks">
               {tasks.map((t, i) => {
                 const last = me.mine.find((r) => r.taskId === t.id)
@@ -650,16 +653,16 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
             </div>
           </section>
 
-          {prizes.length > 0 && <Prizes prizes={prizes} />}
+          {prizes.length > 0 && <div data-peek="prizes"><Prizes prizes={prizes} /></div>}
           <QuizTeaserCard c={c} />
           {shopOn && <ShopEntry c={c} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
 
         </div>
 
         <aside className="cp__col">
-          <TehillimPublicCard c={c} me={me.active?.name} />
-          {s && <RafflePublicCard c={c} feed={s.feed} me={me.active?.name} />}
-          <section className="cp__card" aria-labelledby="cp-feed">
+          <div data-peek="tehillim"><TehillimPublicCard c={c} me={me.active?.name} peek={peek === 'tehillim'} /></div>
+          {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={s.feed} me={me.active?.name} peek={peek === 'raffle'} /></div>}
+          <section className="cp__card" aria-labelledby="cp-feed" data-peek="avatars">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (
               <ul className="cp__feed" aria-live="polite">
@@ -682,7 +685,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           </section>
 
           {c.goal && on('milestones') && (
-            <section className="cp__card" aria-labelledby="cp-ms">
+            <section className="cp__card" aria-labelledby="cp-ms" data-peek="milestones">
               <div className="cp__cardh"><h2 id="cp-ms"><Flag size={18} /> אבני דרך</h2></div>
               <ol className="cp__road">
                 {[25, 50, 75, 100].map((m) => <li key={m} className={pct >= m ? 'on' : ''}><span className="num">{m}%</span><small><span className="num">{num(Math.round((c.goal!.target * m) / 100))}</span> {c.goal!.label}</small>{pct >= m && <Check size={16} strokeWidth={3} />}</li>)}
@@ -691,12 +694,13 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
           )}
 
           {on('hall-of-fame') && s && s.people.length > 0 && !showPeople && (
-            <section className="cp__fame"><Award /><div><small>היכל התהילה</small><b>{s.people[0].name}</b><span>מוביל/ה עם <span className="num">{num(s.people[0].points)}</span> נקודות</span></div></section>
+            <section className="cp__fame" data-peek="hall-of-fame"><Award /><div><small>היכל התהילה</small><b>{s.people[0].name}</b><span>מוביל/ה עם <span className="num">{num(s.people[0].points)}</span> נקודות</span></div></section>
           )}
         </aside>
       </main>
 
       <div className="container"><Rules c={c} tasks={tasks} /></div>
+      {peek && <PeekBar id={peek} c={c} ready={!!s && !!feats.data} />}
 
       {live && (
         <section className="container cp__final" aria-labelledby="cp-final-h">
@@ -1019,6 +1023,30 @@ function Results({ c, s, groupRows }: { c: Campaign; s?: Snapshot; groupRows: { 
         {groupRows.length > 0 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>הדירוג הסופי</h2><Leaderboard rows={groupRows} /></section>}
         <Banner tone="info">הדיווח סגור. אם תרצו להמשיך, המארגנים יכולים לפתוח תקופה נוספת, והקישור יישאר אותו קישור.</Banner>
       </main>
+    </div>
+  )
+}
+
+/** The owner's "how does it look" bar: scrolls to the add-on on the real page and marks it. Nothing is saved. */
+const PEEK_NAME: Record<string, string> = { avatars: 'דמויות ליד השמות', 'daily-challenge': 'אתגר יומי', 'surprise-button': 'כפתור הפתעה יומי', flash: 'משימות בזק', quiz: 'חידונים במשימות', achievements: 'הישגים ותגים', milestones: 'אבני דרך', streak: 'רצף יומי', goals: 'יעדים אישיים וקבוצתיים', 'hall-of-fame': 'היכל תהילה', announcements: 'הודעות מנהל', 'group-alerts': 'התראות על פעילות קבוצות', prizes: 'פרסים', tehillim: 'מבצע תהילים', raffle: 'הגרלה יומית' }
+function PeekBar({ id, c, ready }: { id: string; c: Campaign; ready: boolean }) {
+  const [found, setFound] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!ready) return
+    const t = setTimeout(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('[data-peek]')].find((x) => (x.dataset.peek ?? '').split(' ').includes(id) && x.getBoundingClientRect().height > 0)
+      setFound(!!el)
+      if (!el) return
+      el.classList.add('is-peek')
+      el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+    }, 500)
+    return () => clearTimeout(t)
+  }, [id, ready])
+  const back = `#/dashboard/${c.id}/features`
+  return (
+    <div className="cp__peek" role="status">
+      <span>👁 <b>{PEEK_NAME[id] ?? 'תוספת'}</b>: {found === false ? 'מופיע למשתתף אחרי שנכנס עם השם שלו, או אחרי הדיווחים הראשונים.' : 'כך זה נראה בדף הקמפיין. רק אתם רואים את התצוגה הזאת, שום דבר לא נשמר.'}</span>
+      <a className="ui-btn ui-btn--dark ui-btn--sm" href={back}>חזרה לתוספות</a>
     </div>
   )
 }

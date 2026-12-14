@@ -34,7 +34,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
   useEffect(() => { let live = true; api.snapshot(c.id).then((s) => { if (live) setFeed(s.feed.map((f) => ({ id: f.id, name: f.name }))) }, () => {}); return () => { live = false; clearTimeout(timer.current) } }, [c.id])
   if (!c.demo) {
     return (
-      <section aria-labelledby="ft-raffle"><h2 id="ft-raffle" className="ft__h">הגרלות וגלגל מזל</h2>
+      <section aria-labelledby="ft-raffle"><h2 id="ft-raffle" className="ft__h">הגרלות</h2>
         <article className="ui-card ft"><div className="ft__top"><span className="ft__ico" aria-hidden="true">🎡</span></div>
           <h3>הגרלה יומית והגרלה סופית</h3>
           <p>כל דיווח מאושר הוא כרטיס. בסוף היום מגרילים כרטיס אחד, ובוחרים אם לאפס את כרטיסי היום או לשמור אותם להגרלה הסופית. ההגרלה נעשית בשרת ונשמרת.</p>
@@ -74,12 +74,13 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
   }
   return (
     <section aria-labelledby="ft-raffle">
-      <h2 id="ft-raffle" className="ft__h">הגרלות וגלגל מזל</h2>
+      <h2 id="ft-raffle" className="ft__h">הגרלות</h2>
       <article className="ui-card ft rf">
         <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎡</span><DemoBadge /></div>
         <h3>הגרלה יומית והגרלה סופית</h3>
         <p>כל דיווח מאושר הוא כרטיס. לוחצים "עשיית הגרלה", הגלגל מסתובב ומוצא זוכה. אחר כך בוחרים: לאפס את כרטיסי היום, או לשמור אותם להגרלה הסופית.</p>
         <label className="rf__on"><input type="checkbox" checked={st.on} onChange={(e) => setStore({ ...st, on: e.target.checked })} /> הגרלה יומית פעילה: מופיעה בעמוד הקמפיין עם המשתתפים והכרטיסים</label>
+        <a className="ft__peek" href={`#/c/${c.slug}?peek=raffle`}>👁 איך זה נראה בדף</a>
         <label className="rf__on"><input type="checkbox" checked={wantRec} onChange={(e) => setWantRec(e.target.checked)} /> 🎥 להקליט את ההגרלה (וידאו לשליחה, לא חובה). הדפדפן ישאל איזה חלון לשתף, והקובץ יורד אליכם.</label>
         <div className="rf__nums"><span><b className="num">{today.length}</b> כרטיסים היום</span><span><b className="num">{st.banked.length}</b> שמורים לסוף</span></div>
         <div className="rf__btns">

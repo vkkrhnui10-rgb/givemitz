@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { AvatarsOn } from '../../features/quiz/avatars' // the manager always sees animals, never letters or blank circles
 import { ProfileMenu } from '../../components/app/ProfileMenu'
 import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, Gamepad2, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
 import { useAddons } from '../../features/addons/addons'
@@ -107,7 +108,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active')); toast('הקמפיין פעיל! 🎉') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false); setConfirmGo(false) } }
 
   return (
-    <Ctx.Provider value={ctx}>
+    <Ctx.Provider value={ctx}><AvatarsOn.Provider value={true}>
       <div className="dsh">
         <aside className="dsh__side" aria-label="תפריט ניהול">
           <a href="#/campaigns" className="dsh__slogo" aria-label="GiveMitz, הקמפיינים שלי"><WordMark /></a>
@@ -227,7 +228,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
         {up && <UpgradeModal open c={c} reason={up} onClose={() => setUp(null)} onDone={(x) => { setC(x); people.reload() }} />}
         {tour && <Tour steps={tourSteps} onClose={closeTour} />}
       </div>
-    </Ctx.Provider>
+    </AvatarsOn.Provider></Ctx.Provider>
   )
 }
 
