@@ -187,7 +187,7 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
     case 'PODIUM': case 'COMPLETED': return <Podium rows={view.board ?? []} onStep={(s) => { if (s === 2) sound.play('drum'); if (s === 3) sound.play('win') }} />
     case 'LEADERBOARD': return (
       <>
-        <h2 className="qz-h1" style={{ textAlign: 'center' }}>🏆 המובילים</h2>
+        <h2 className="qz-h1" style={{ textAlign: 'center' }}>המובילים</h2>
         {view.board && <Board rows={view.board} me={me} />}
         {view.teams && <TeamsBoard teams={view.teams} name={(id) => id} />}
         {mine?.rank && mine.rank > 5 && <p className="qz-sub" style={{ textAlign: 'center' }}>את/ה במקום <b className="num">{mine.rank}</b>, עם <b className="num">{mine.score.toLocaleString('he-IL')}</b> נקודות. ממשיכים!</p>}
@@ -202,7 +202,7 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
         <Progress index={q.index} total={q.total} />
         {view.state === 'QUESTION_OPEN' && <Timer remainingMs={remaining} totalSec={q.timeSec} size={72} />}
       </div>
-      {q.points === 'double' && <p style={{ textAlign: 'center', margin: 0 }}><span className="qz-pill">⭐ שאלת בונוס: ניקוד כפול</span></p>}
+      {q.points === 'double' && <p style={{ textAlign: 'center', margin: 0 }}><span className="qz-pill">שאלת בונוס: ניקוד כפול</span></p>}
       {q.emoji && <span className="qz-q__emoji" aria-hidden="true">{q.emoji}</span>}
       <h1 className="qz-q">{q.text}</h1>
       {view.state === 'QUESTION_INTRO' && <p className="qz-sub" style={{ textAlign: 'center' }} role="status">🎙️ מקשיבים לשאלה… התשובות יופיעו מיד</p>}
@@ -329,7 +329,7 @@ function Summary({ view, mine, back, campaignName }: { view: PublicView; mine: M
           <div><b className="num">{mine.rank ?? '—'}</b><small>מקום</small></div>
         </div>
         {mine.achievements.length > 0 && <ul>{mine.achievements.map((a) => <li key={a}>{a}</li>)}</ul>}
-        {view.practice ? <p className="qz-sub">חידון התנסות: הנקודות לא נכנסות לקמפיין.</p> : mine.award ? <p><b>+{mine.award}</b> נקודות נכנסות לקמפיין{view.state === 'COMPLETED' ? '' : ' כשהמנחה יסיים את החידון'} 🎉</p> : null}
+        {view.practice ? <p className="qz-sub">חידון התנסות: הנקודות לא נכנסות לקמפיין.</p> : mine.award ? <p><b>+{mine.award}</b> נקודות נכנסות לקמפיין{view.state === 'COMPLETED' ? '' : ' כשהמנחה יסיים את החידון'}</p> : null}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button className="qz-btn qz-btn--ghost" onClick={() => void downloadCard(data)}>⬇️ כרטיס הישג</button>
           <a className="qz-btn" href={back}>חזרה לקמפיין</a>
