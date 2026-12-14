@@ -33,6 +33,9 @@ export function ScreenPage({ code }: { code: string }) {
     qa.screen(code).then((r) => { if (stop) return; take(r.view); h = startSync(r.channel, fetchNow, take) }, (e) => setErr(quizErr(e)))
     return () => { stop = true; h?.stop(); sound.stopAll() }
   }, [qa, code, take])
+  // a sound effect the host fired: played once, only when the screen's sound is on
+  const lastFx = useRef(0)
+  useEffect(() => { const f = v?.fx; if (!f || f.at === lastFx.current) return; lastFx.current = f.at; if (soundOn) sound.play(f.k) }, [v?.fx, soundOn])
   const last = useRef('')
   useEffect(() => {
     if (!v || !soundOn || v.state === last.current) return

@@ -54,3 +54,10 @@
 .qh__help { width: 32px; height: 32px; border-radius: 50%; border: 2px solid currentColor; background: transparent; color: inherit; font-weight: 800; cursor: pointer; }
 .qh__helpbox { position: fixed; inset-block-start: 72px; inset-inline-start: 16px; z-index: 20; max-width: min(460px, calc(100vw - 32px)); }
 .qh__helpbox ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
+.qh__fx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-radius: var(--r-lg); background: var(--white); border: 1px dashed var(--line); }
+.qh__fx small { color: var(--muted); margin-inline-end: 4px; }
+.qh__fx button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; transition: transform .12s; }
+.qh__fx button:active { transform: scale(.94); }
+.qh__fx button:disabled { opacity: .5; cursor: default; }
+.qh__fx kbd { padding: 0 6px; border-radius: var(--r-sm, 6px); background: var(--white); border: 1px solid var(--line); font-size: 12px; font-family: inherit; }
+@media (prefers-reduced-motion: reduce) { .qh__fx button { transition: none; } }

@@ -137,6 +137,12 @@ export type HostAction =
   | { t: 'start' } | { t: 'next' } | { t: 'close' } | { t: 'extend'; sec: number } | { t: 'pause' } | { t: 'resume' }
   | { t: 'void' } | { t: 'lock'; locked: boolean } | { t: 'end' } | { t: 'cancel' } | { t: 'kick'; playerId: string }
   | { t: 'media'; mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
+  | { t: 'fx'; k: Fx }
+
+/** sound effects the host can fire on the big screen (drum roll, applause...). Never game state. */
+export const FX = ['drum', 'clap', 'win', 'wow'] as const
+export type Fx = (typeof FX)[number]
+export const FX_SHOW_MS = 4000
 
 export interface RunQuestion extends Question { voided?: boolean }
 export interface Player { id: string; name: string; avatar: string; teamId: string | null; joinedAt: number; removed?: boolean }
@@ -168,6 +174,8 @@ export interface QuizRun {
   reactions?: { pid: string; e: string; at: number }[]
   /** how many answer options the host has revealed on the screen while the question is being read (Space reveals one at a time) */
   shown?: number
+  /** the last sound effect the host fired, for the screen to play once */
+  fx?: { k: Fx; at: number }
   /** the host as players see them; media is separate from the game and never blocks it */
   host: { name: string; avatar: string }
   media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
@@ -330,6 +338,11 @@ export function reduce(run: QuizRun, a: HostAction, now: number): QuizRun {
   const total = r.questions.length
   if (st === 'COMPLETED' || st === 'CANCELLED') fail('ENDED', 'החידון כבר הסתיים.')
   switch (a.t) {
+    case 'fx': {
+      if (!(FX as readonly string[]).includes(a.k)) fail('BAD_INPUT', 'אפקט לא מוכר.')
+      r.fx = { k: a.k, at: now }; r.version = run.version + 1
+      return r
+    }
     case 'kick': {
       const i = r.players.findIndex((p) => p.id === a.playerId)
       if (i < 0) fail('NO_PLAYER', 'המשתתף לא נמצא.')
@@ -458,6 +471,8 @@ export interface PublicView {
   answered?: { n: number; recent: { name: string; avatar: string }[] }
   /** emoji reactions of the last few seconds (fixed emoji set, newest last). Optional: the server adds it later. */
   reactions?: { e: string; name: string; avatar: string; at: number }[]
+  /** a sound effect the host fired a moment ago (the screen plays it once). Optional: the server adds it later. */
+  fx?: { k: Fx; at: number }
 }
 
 
@@ -496,6 +511,7 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
     runId: run.id, title: run.title, code: run.code, theme: run.settings.theme, competition: run.settings.competition, practice: run.practice,
     state: st, version: run.version, serverNow: now, openedAt: run.openedAt, endsAt: st === 'QUESTION_OPEN' ? run.endsAt : null, pausedFrom: run.pausedFrom, locked: run.locked,
     players: agg.players, lobby: st === 'LOBBY' ? agg.lobby : [],
+    fx: run.fx && now - run.fx.at < FX_SHOW_MS ? run.fx : undefined,
     reactions: (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => { const pl = run.players.find((y) => y.id === x.pid); return { e: x.e, name: pl?.name ?? '', avatar: pl?.avatar ?? '', at: x.at } }).filter((x) => x.name),
     answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
     question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,

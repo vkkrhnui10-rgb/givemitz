@@ -117,11 +117,13 @@ class Sound {
       this.step++; this.loopTimer = setTimeout(this.tick, 197)
     }
   }
-  play(kind: 'tick' | 'board' | 'tap' | 'lock' | 'right' | 'wrong' | 'reveal' | 'count' | 'go' | 'join' | 'drum' | 'win') {
+  play(kind: 'tick' | 'board' | 'tap' | 'lock' | 'right' | 'wrong' | 'reveal' | 'count' | 'go' | 'join' | 'drum' | 'win' | 'clap' | 'wow') {
     if (!this.ctx) return
     const t = this.ctx.currentTime + 0.01
     const f = this.fx
     switch (kind) {
+      case 'clap': for (let i = 0; i < 26; i++) this.noise(t + i * 0.055 + ((i * 37) % 7) * 0.006, 0.045, f, 0.55 - i * 0.012, 1800); break
+      case 'wow': [330, 392, 494, 659, 784].forEach((n, i) => this.tone(n, t + i * 0.07, 0.25, 'triangle', f, 0.55)); this.tone(988, t + 0.38, 0.6, 'sine', f, 0.4); break
       case 'tick': this.tone(1200, t, 0.05, 'square', f, 0.35); this.tone(600, t + 0.01, 0.08, 'sine', f, 0.5); break
       case 'board': this.noise(t, 0.35, f, 0.5, 400, 4000); [392, 523, 659].forEach((n, i) => this.tone(n, t + 0.28 + i * 0.07, 0.2, 'triangle', f, 0.5)); break
       case 'tap': this.tone(880, t, 0.06, 'sine', f, 0.5); break

@@ -145,6 +145,14 @@ function quizProblems(q) {
 	if (!Number.isInteger(q.settings.autoAdvanceSec) || q.settings.autoAdvanceSec < 0 || q.settings.autoAdvanceSec > 60) out.push("מעבר אוטומטי: 0 עד 60 שניות.");
 	return out;
 }
+/** sound effects the host can fire on the big screen (drum roll, applause...). Never game state. */
+const FX = [
+	"drum",
+	"clap",
+	"win",
+	"wow"
+];
+const FX_SHOW_MS = 4e3;
 const ACTIVE = [
 	"LOBBY",
 	"STARTING",
@@ -363,6 +371,15 @@ function reduce(run, a, now) {
 	const total = r.questions.length;
 	if (st === "COMPLETED" || st === "CANCELLED") fail("ENDED", "החידון כבר הסתיים.");
 	switch (a.t) {
+		case "fx": {
+			if (!FX.includes(a.k)) fail("BAD_INPUT", "אפקט לא מוכר.");
+			r.fx = {
+				k: a.k,
+				at: now
+			};
+			r.version = run.version + 1;
+			return r;
+		}
 		case "kick": {
 			const i = r.players.findIndex((p) => p.id === a.playerId);
 			if (i < 0) fail("NO_PLAYER", "המשתתף לא נמצא.");
@@ -619,6 +636,7 @@ function publicView(run, now, agg = aggregate(run, now)) {
 		locked: run.locked,
 		players: agg.players,
 		lobby: st === "LOBBY" ? agg.lobby : [],
+		fx: run.fx && now - run.fx.at < 4e3 ? run.fx : undefined,
 		reactions: (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => {
 			const pl = run.players.find((y) => y.id === x.pid);
 			return {
@@ -823,4 +841,4 @@ function reportFrom(run, st, dists, awards) {
 	};
 }
 
-export { ACTIVE, BOARD_ROWS, DEFAULT_SETTINGS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, REACTIONS, REACT_GAP_MS, REACT_SHOW_MS, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, react, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };
+export { ACTIVE, BOARD_ROWS, DEFAULT_SETTINGS, FX, FX_SHOW_MS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, REACTIONS, REACT_GAP_MS, REACT_SHOW_MS, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, react, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };

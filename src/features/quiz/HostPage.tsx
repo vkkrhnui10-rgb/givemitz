@@ -10,7 +10,7 @@ import { quizFor, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { link } from '../../lib/router'
 import { useToast } from '../../components/ui/kit'
-import { STATE_LABEL, type HostAction, type HostView } from './engine'
+import { FX, STATE_LABEL, type Fx, type HostAction, type HostView } from './engine'
 import { Avatar } from './avatars'
 import { AnswerTile, Qr, useRemaining, SHAPES } from './ui'
 import { clockOffset, startSync } from './sync'
@@ -28,6 +28,8 @@ export function HostPage({ campaignId, runId }: { campaignId: string; runId: str
   return <Control qa={qa} c={c} runId={runId} />
 }
 
+const FX_LABEL: Record<Fx, string> = { drum: 'תיפוף', clap: 'מחיאות כפיים', win: 'חגיגה', wow: 'וואו!' }
+const FX_ICON: Record<Fx, string> = { drum: '🥁', clap: '👏', win: '🎉', wow: '😮' }
 const PRIMARY: Partial<Record<HostView['state'], string>> = {
   LOBBY: '▶ התחלת החידון', STARTING: 'לשאלה הראשונה', QUESTION_INTRO: '⏱️ פתיחת התשובות', QUESTION_OPEN: '⏹ סגירת השאלה עכשיו', QUESTION_LOCKED: 'המשך', LEADERBOARD: 'המשך', ANSWER_REVEAL: 'המשך', PODIUM: '✅ סיום ושמירת הנקודות',
 }
@@ -72,10 +74,12 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   }
   // Space = the big next-step button (open the answers, close, reveal, next), so the host can run the show without the mouse
   const spaceRef = useRef<() => void>(() => {})
+  const fxRef = useRef<(k: Fx) => void>(() => {})
   useEffect(() => { if (!busy && queued.current > 0) { queued.current -= 1; spaceRef.current() } }, [busy])
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
+      if (!e.repeat && /^Digit[1-4]$/.test(e.code) && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) { fxRef.current(FX[Number(e.code.slice(5)) - 1]); return }
       if (e.code !== 'Space' || e.repeat || (t && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return
       e.preventDefault(); spaceRef.current()
     }
@@ -107,6 +111,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const p = primary()
   const joinUrl = link.quizUrl(v.code)
   const ended = v.state === 'COMPLETED' || v.state === 'CANCELLED'
+  fxRef.current = (k) => { if (!busy && !ended && qa.mode === 'demo') void act({ t: 'fx', k }) }
   spaceRef.current = () => { if (busy) { queued.current = Math.min(queued.current + 1, 6); return } if (p && !(v.state === 'LOBBY' && v.players === 0) && v.state !== 'PODIUM') void act(p) }
   return (
     <div className="qh" dir="rtl">
@@ -132,6 +137,13 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
         {!ended && v.state !== 'PODIUM' && v.state !== 'LOBBY' && <button className="qh__sec" disabled={busy} onClick={() => void act({ t: 'end' }, 'לעבור עכשיו לפודיום ולסיים?')}>לפודיום</button>}
         {!ended && <button className="qh__sec qh__danger" disabled={busy} onClick={() => void act({ t: 'cancel' }, 'לבטל את החידון? לא יועברו נקודות לקמפיין.')}>ביטול החידון</button>}
       </section>
+
+      {!ended && qa.mode === 'demo' /* live: after the server accepts the 'fx' step (same engine, R74) */ && (
+        <section className="qh__fx" aria-label="אפקטים למסך הגדול">
+          <small>אפקטים למסך הגדול (מקשים 1–4):</small>
+          {FX.map((k, i) => <button key={k} type="button" disabled={busy} onClick={() => void act({ t: 'fx', k })}><span aria-hidden="true">{FX_ICON[k]}</span> {FX_LABEL[k]} <kbd className="num">{i + 1}</kbd></button>)}
+        </section>
+      )}
 
       <div className="qh__grid">
         <section className="qh__card qh__now" aria-label="עכשיו">
