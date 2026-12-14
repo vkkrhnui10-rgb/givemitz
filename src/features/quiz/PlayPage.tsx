@@ -98,9 +98,10 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
     const st = view.state; lastState.current = st
     if (st === 'LOBBY') sound.setLoop('lobby')
     else if (st === 'QUESTION_OPEN') { sound.setLoop('question'); sound.play('go') }
-    else if (st === 'LEADERBOARD') sound.setLoop('board')
+    else if (st === 'QUESTION_INTRO' || st === 'QUESTION_LOCKED') sound.setLoop('question')
+    else if (st === 'LEADERBOARD' || st === 'ANSWER_REVEAL') sound.setLoop('board')
     else if (st === 'PODIUM' || st === 'COMPLETED') sound.setLoop('podium')
-    else sound.setLoop(null)
+    else sound.setLoop('lobby')
     if (st === 'QUESTION_LOCKED') sound.play('lock')
     if (st === 'ANSWER_REVEAL') sound.play('reveal')
     if (st === 'LEADERBOARD') sound.play('board')

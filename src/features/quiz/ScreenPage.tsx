@@ -14,6 +14,8 @@ import { clockOffset, startSync } from './sync'
 import { sound } from './sound'
 import { quizErr } from './text'
 
+const musicFor = (st: string) => (st === 'LOBBY' || st === 'STARTING' ? 'lobby' : st === 'QUESTION_INTRO' || st === 'QUESTION_OPEN' || st === 'QUESTION_LOCKED' ? 'question' : st === 'LEADERBOARD' || st === 'ANSWER_REVEAL' ? 'board' : st === 'PODIUM' || st === 'COMPLETED' ? 'podium' : 'lobby') as 'lobby' | 'question' | 'board' | 'podium'
+
 export function ScreenPage({ code }: { code: string }) {
   const qa = quizForCode(code)
   const [v, setV] = useState<PublicView | null>(null)
@@ -33,7 +35,8 @@ export function ScreenPage({ code }: { code: string }) {
   useEffect(() => {
     if (!v || !soundOn || v.state === last.current) return
     last.current = v.state
-    sound.setLoop(v.state === 'LOBBY' ? 'lobby' : v.state === 'QUESTION_OPEN' ? 'question' : null)
+    // music never stops: every phase has its loop (the host's voice is never played here)
+    sound.setLoop(musicFor(v.state))
     if (v.state === 'ANSWER_REVEAL') sound.play('reveal')
     if (v.state === 'LEADERBOARD') sound.play('board')
     if (v.state === 'QUESTION_LOCKED') sound.play('lock')

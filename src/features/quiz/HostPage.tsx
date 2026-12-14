@@ -56,6 +56,17 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
     catch (e) { setErr(quizErr(e)); void fetchNow().catch(() => {}) }
     finally { setBusy(false) }
   }
+  // Space = the big next-step button (open the answers, close, reveal, next), so the host can run the show without the mouse
+  const spaceRef = useRef<() => void>(() => {})
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (e.code !== 'Space' || e.repeat || (t && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return
+      e.preventDefault(); spaceRef.current()
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
   const primary = (): HostAction | null => {
     if (!v) return null
     if (v.state === 'QUESTION_OPEN') return { t: 'close' }
@@ -81,6 +92,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const p = primary()
   const joinUrl = link.quizUrl(v.code)
   const ended = v.state === 'COMPLETED' || v.state === 'CANCELLED'
+  spaceRef.current = () => { if (p && !busy && !(v.state === 'LOBBY' && v.players === 0) && v.state !== 'PODIUM') void act(p) }
   return (
     <div className="qh" dir="rtl">
       <header className="qh__head">
@@ -94,7 +106,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
       </header>
       {err && <p className="qh__err" role="alert">{err}</p>}
 
-      <section className="qh__bar" aria-label="פעולות">
+      <section className="qh__bar" aria-label="פעולות" data-space-hint="רווח = השלב הבא">
         {p && <button className="qh__go" disabled={busy || (v.state === 'LOBBY' && v.players === 0)} onClick={() => void act(p, v.state === 'PODIUM' ? 'לסיים את החידון ולהעביר את הנקודות לקמפיין?' : undefined)}>{busy ? '…' : PRIMARY[v.state]}</button>}
         {v.state === 'PAUSED'
           ? <button className="qh__go" disabled={busy} onClick={() => void act({ t: 'resume' })}>▶ המשך מאותה נקודה</button>
