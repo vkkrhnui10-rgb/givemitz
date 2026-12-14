@@ -1,6 +1,7 @@
 /** Owner-only simulation of the daily catch: exactly what participants see, with nothing sent to the server. */
 import { useState } from 'react'
 import { Btn } from '../../components/ui/kit'
+import { FruitCut } from './FruitCut'
 import './catch.css'
 
 export function CatchSim({ onClose }: { onClose: () => void }) {
@@ -19,7 +20,7 @@ export function CatchSim({ onClose }: { onClose: () => void }) {
         <section className="cg cg--live" key={`${kind}-${round}`}>
           {res === 'won' ? <p className="cg__line">🏆 תפסתם! כך נראה הזוכה. בקופסה מחכה לו פרס.</p>
             : kind === 'fruit' ? (
-              <div className="cg__sky"><button type="button" className="cg__fruit" onClick={() => setRes('won')} aria-label="חתכו את הפרי!"><span aria-hidden="true">🍉</span></button><p className="cg__hint">פרי עף! חתכו אותו ראשונים</p></div>
+              <FruitCut emoji="🍉" onCut={() => setTimeout(() => setRes('won'), 1100)} />
             ) : (
               <div className="cg__live"><button type="button" className="cg__btn" onClick={() => setRes('won')}>🎯 לחצו עכשיו!</button><p className="cg__hint">הראשון שלוחץ זוכה בקופסה</p></div>
             )}

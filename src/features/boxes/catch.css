@@ -20,3 +20,21 @@
 .cg-modal__row select { min-height: 44px; margin-inline-start: 6px; }
 .cg-modal__err { color: var(--ink-deep); font-weight: var(--fw-head); }
 .cg-modal__actions { display: flex; gap: 8px; }
+
+/* the flying, cuttable fruit */
+.fc { position: relative; height: 240px; overflow: hidden; touch-action: none; user-select: none; border-radius: var(--r-md); }
+.fc .cg__hint { position: absolute; inset-inline: 0; bottom: 6px; margin: 0; text-align: center; pointer-events: none; }
+.fc__fruit { position: absolute; top: 0; left: 0; width: 72px; height: 72px; padding: 0; border: 0; background: transparent; font-size: 58px; line-height: 72px; cursor: pointer; will-change: transform; }
+.fc__trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fc__trail polyline { fill: none; stroke: var(--white); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.fc__burst { position: absolute; width: 0; height: 0; pointer-events: none; }
+.fc__half { position: absolute; left: -36px; top: -36px; width: 72px; height: 72px; font-size: 58px; line-height: 72px; text-align: center; animation-duration: .9s; animation-timing-function: cubic-bezier(.2,.7,.4,1); animation-fill-mode: forwards; }
+.fc__half--a { clip-path: inset(0 50% 0 0); animation-name: fc-a; }
+.fc__half--b { clip-path: inset(0 0 0 50%); animation-name: fc-b; }
+@keyframes fc-a { to { transform: translate(-46px, 120px) rotate(-38deg); opacity: 0; } }
+@keyframes fc-b { to { transform: translate(46px, 130px) rotate(34deg); opacity: 0; } }
+.fc__slash { position: absolute; left: -70px; top: -2px; width: 140px; height: 4px; border-radius: var(--r-pill); background: var(--white); transform: rotate(var(--ang)); animation: fc-slash .35s ease-out forwards; }
+@keyframes fc-slash { from { opacity: 1; scale: .3 1; } to { opacity: 0; scale: 1.3 1; } }
+.fc__juice { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--coral); animation: fc-juice .8s ease-out forwards; }
+@keyframes fc-juice { from { transform: rotate(var(--a)) translateX(0); opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--d)) translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fc__half, .fc__juice, .fc__slash { animation-duration: .01s; } }

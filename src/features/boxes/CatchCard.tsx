@@ -9,6 +9,7 @@ import { boxesFor, catchConfigError, type BoxDef, type CatchConfig, type CatchKi
 import { Btn, DemoBadge, useToast } from '../../components/ui/kit'
 import { notifyBoxesChanged } from '../glue/boxEvents'
 import { boxErrorText } from './text'
+import { FruitCut } from './FruitCut'
 import './catch.css'
 
 const FRUITS = ['🍉', '🍊', '🍎', '🍇', '🍓', '🍍', '🥭']
@@ -20,7 +21,6 @@ export function CatchCard({ c, profileId }: { c: Campaign; profileId: string }) 
   const toast = useToast()
   const [st, setSt] = useState<CatchState | null>(null)
   const [busy, setBusy] = useState(false)
-  const [cut, setCut] = useState(false)
   const sending = useRef(false)
 
   const load = useCallback(() => { api?.catchState(c.id, profileId).then(setSt, () => setSt(null)) }, [api, c.id, profileId])
@@ -35,13 +35,13 @@ export function CatchCard({ c, profileId }: { c: Campaign; profileId: string }) 
   if (!api || !st || st.phase === 'off') return null
   const claim = async () => {
     if (sending.current) return
-    sending.current = true; setBusy(true); setCut(st.kind === 'fruit')
+    sending.current = true; setBusy(true)
     try {
       const r = await api.catchClaim(c.id, profileId)
       if (r.won) { toast('תפסת! קופסה חדשה מחכה לך 🎁'); notifyBoxesChanged() }
       else toast('מישהו הקדים אותך הפעם. מחר יש עוד הזדמנות.')
       load()
-    } catch (e) { toast(boxErrorText(e), 'err'); setCut(false) } finally { sending.current = false; setBusy(false) }
+    } catch (e) { toast(boxErrorText(e), 'err') } finally { sending.current = false; setBusy(false) }
   }
   const win = `${hh(st.startHour)} עד ${hh(st.endHour)}`
   return (
@@ -49,12 +49,7 @@ export function CatchCard({ c, profileId }: { c: Campaign; profileId: string }) 
       {c.demo && <DemoBadge />}
       {st.phase === 'live' ? (
         st.kind === 'fruit' ? (
-          <div className="cg__sky">
-            <button type="button" className={`cg__fruit${cut ? ' is-cut' : ''}`} onClick={claim} disabled={busy} aria-label="חתכו את הפרי!">
-              <span aria-hidden="true">{fruitOfDay()}</span>
-            </button>
-            <p className="cg__hint">פרי עף! חתכו אותו ראשונים</p>
-          </div>
+          <FruitCut emoji={fruitOfDay()} onCut={claim} disabled={busy} />
         ) : (
           <div className="cg__live">
             <button type="button" className="cg__btn" onClick={claim} disabled={busy}>🎯 לחצו עכשיו!</button>
