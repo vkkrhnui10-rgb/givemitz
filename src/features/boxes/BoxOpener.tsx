@@ -220,7 +220,6 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
     else if (p === 'charging') knock()
     else if (p === 'opening') hurry.current?.()
     else if (p === 'reveal') {
-      if (performance.now() - revealAt.current < 1400) return
       const cur = items[idx]
       if (cur?.kind === 'points' && !hurriedRef.current) { hurriedRef.current = true; setHurried(true); stage()?.completeCard(); return }
       if (hurry.current) { hurry.current(); return }
@@ -229,7 +228,9 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   }
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return
-    armAudio(); act()
+    armAudio()
+    if (phaseRef.current === 'reveal' && performance.now() - revealAt.current < 1400) return // stray knocks must not skip a reward that just appeared
+    act()
     if (!calm && (phaseRef.current === 'charging' || phaseRef.current === 'ready')) { if (hold.current) clearInterval(hold.current); hold.current = setInterval(() => phaseRef.current === 'charging' && knock(), 280) }
   }
   const onUp = () => { if (hold.current) { clearInterval(hold.current); hold.current = null } }

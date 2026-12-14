@@ -7,10 +7,10 @@
 export const SEO_PLACEHOLDER_ORIGIN = 'https://givemitz.example'
 export const TITLE_MAX = 60
 export const DESC_MAX = 155
-const SUFFIX = ' - קמפיין מעשים טובים | GiveMitz'
+export const SUFFIX = ' - קמפיין מעשים טובים | GiveMitz'
 const FALLBACK_DESC = 'קמפיין מעשים טובים בקהילה. מצטרפים, עושים טוב וצוברים נקודות ביחד.'
 
-export interface SeoInput { name: string; description?: string; slug: string; state: string; searchable?: boolean; origin?: string; orgName?: string }
+export interface SeoInput { seoTitle?: string; seoDescription?: string; name: string; description?: string; slug: string; state: string; searchable?: boolean; origin?: string; orgName?: string }
 export interface Seo {
   title: string; description: string; canonical: string
   /** true only when the owner opted in and the campaign is live or has results */
@@ -35,10 +35,10 @@ export const seoOrigin = () => {
 
 export function buildSeo(i: SeoInput): Seo {
   const origin = (i.origin ?? seoOrigin()).replace(/\/+$/, '')
-  const name = clean(i.name) || 'קמפיין מעשים טובים'
+  const name = clean(i.seoTitle?.trim() ? i.seoTitle : i.name) || 'קמפיין מעשים טובים'
   const room = TITLE_MAX - SUFFIX.length
   const title = name.length <= room ? `${name}${SUFFIX}` : `${clip(name, room)}${SUFFIX}`
-  const description = clip(i.description?.trim() ? i.description : FALLBACK_DESC, DESC_MAX)
+  const description = clip(i.seoDescription?.trim() ? i.seoDescription : i.description?.trim() ? i.description : FALLBACK_DESC, DESC_MAX)
   const canonical = `${origin}/c/${i.slug}`
   const indexable = !!i.searchable && (i.state === 'active' || i.state === 'results')
   const robots = indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow'

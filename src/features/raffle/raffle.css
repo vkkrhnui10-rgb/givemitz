@@ -1,0 +1,18 @@
+@import '../boxes/catch.css';
+.rf__nums { display: flex; gap: 16px; flex-wrap: wrap; margin: 6px 0; font-size: var(--fs-sm); }
+.rf__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.rf__hist { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: var(--fs-sm); }
+.rf__box { text-align: center; }
+.rf__wheel { display: grid; gap: 6px; place-items: center; min-height: 150px; padding: 16px; border-radius: var(--r-lg); background: var(--ink-deep); color: var(--white); }
+.rf__wheel span { font-size: 48px; animation: rf-spin 1s linear infinite; }
+.rf__wheel b { font-size: var(--fs-xl, 28px); }
+.rf__wheel.is-done span { animation: none; }
+.rf__wheel.is-done b { color: var(--sun); }
+@keyframes rf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rf__wheel span { animation: none; } }
+.rf__after { display: grid; gap: 8px; margin-top: 10px; }
+.rf__on { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); margin: 6px 0; }
+.rfp { display: grid; gap: 8px; }
+.rfp__ppl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rfp__ppl li { padding: 4px 10px; border-radius: var(--r-pill); background: var(--spark-soft); color: var(--spark-ink); font-size: var(--fs-sm); }
+.rfp__win { font-weight: var(--fw-head); }

@@ -12,6 +12,7 @@ import { modulesFor } from '../../../api/modules'
 import { moduleErrorText } from '../../../components/campaign/modules'
 import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardShop'
 import { BoxesFeatureCard, CatchFeatureCard } from '../../../features/boxes' // ws-boxes
+import { RaffleFeatureCard } from '../../../features/raffle/RaffleCard'
 import { AddonsHead } from '../../../features/addons/AddonsHead' // add-ons center
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
@@ -98,7 +99,7 @@ export function FeaturesTab() {
       <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
       <div className="ft__find" role="search">
         <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש יכולת: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
-        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...GROUPS.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
+        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...GROUPS.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, { t: 'הגרלות וגלגל מזל', id: 'ft-raffle' }].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
       </div>
       {GROUPS.map((g) => (
         <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!q.trim() && !g.ids.some(hit)}>
@@ -141,6 +142,7 @@ export function FeaturesTab() {
       ))}
       <div hidden={!extraHit('קופסאות הפתעה')}><BoxesFeatureCard c={c} /></div>{/* ws-boxes */}
       <div hidden={!extraHit('תפיסה יומית')}><CatchFeatureCard c={c} /></div>
+      <div hidden={!extraHit('הגרלות גלגל מזל כרטיסים')}><RaffleFeatureCard c={c} /></div>
       <section aria-labelledby="ft-next">
         <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>
         <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>

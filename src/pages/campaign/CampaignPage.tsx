@@ -29,6 +29,7 @@ import { lockText } from '../../api/participantKit'
 import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
+import { RafflePublicCard } from '../../features/raffle/RafflePublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
@@ -382,7 +383,7 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
         const i = top.indexOf(p)
         return (
           <div key={p.name + i} className={`pod__col pod__col--${i}`} style={{ ['--c' as string]: `var(--${groupOf(p.groupId)?.color ?? 'spark'})` }}>
-            <span className="pod__av"><NameAvatar name={p.name} size={i === 0 ? 56 : 44} />{i === 0 && <Crown />}</span>
+            <span className="pod__av"><NameAvatar name={p.name} size={i === 0 ? 56 : 44} />{i === 0 ? <Crown /> : <Medal className={`pod__medal pod__medal--${i + 1}`} aria-label={i === 1 ? 'מדליית כסף' : 'מדליית ארד'} />}</span>
             <b className="ui-ellipsis">{p.name}</b>
             <em className="num"><CountNum value={p.points} /></em>
             <span className="pod__step num">{i + 1}</span>
@@ -655,6 +656,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </div>
 
         <aside className="cp__col">
+          {s && <RafflePublicCard c={c} feed={s.feed} me={me.active?.name} />}
           <section className="cp__card" aria-labelledby="cp-feed">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (

@@ -10,14 +10,14 @@ import { tplClass } from '../../../components/app/common'
 import { PlanCards } from '../../../components/app/Billing'
 import { Badge, Btn, Field, Modal, Seg, SubTabs, Toggle, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
-import { buildSeo, googlePreview } from '../../../lib/seo'
+import { buildSeo, googlePreview, TITLE_MAX, DESC_MAX, SUFFIX } from '../../../lib/seo'
 import { slugify } from '../../../lib/slug'
 import { fmtDate, useDash } from '../ctx'
 import { TeamPanel } from '../parts/TeamPanel'
 import { LevelBoxes } from '../../../features/boxes' // ws-boxes
 
-type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable' | 'levels' | 'personalGoal'>
-const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, levels: c.levels, personalGoal: c.personalGoal })
+type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'competition' | 'startsAt' | 'durationHours' | 'rules' | 'coverUrl' | 'logoUrl' | 'slug' | 'searchable' | 'seoTitle' | 'seoDescription' | 'levels' | 'personalGoal'>
+const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, seoTitle: c.seoTitle ?? '', seoDescription: c.seoDescription ?? '', levels: c.levels, personalGoal: c.personalGoal })
 const TPL: TemplateId[] = TEMPLATES
 
 export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
@@ -228,7 +228,7 @@ function GoogleCard({ d, set }: P) {
   const live = !c.demo && typeof c.searchable !== 'boolean'
   const pub = c.state === 'active' || c.state === 'results'
   const on = !!d.searchable
-  const seo = buildSeo({ name: d.name, description: d.description, slug: d.slug, state: c.state, searchable: on })
+  const seo = buildSeo({ seoTitle: d.seoTitle, seoDescription: d.seoDescription, name: d.name, description: d.description, slug: d.slug, state: c.state, searchable: on })
   const g = googlePreview(seo)
   return (
     <section className="ui-card ui-stack gg">
@@ -241,6 +241,11 @@ function GoogleCard({ d, set }: P) {
         <span className="gg__title">{g.title}</span>
         <span className="gg__desc">{g.description}</span>
       </div>
+      <label className="ui-field"><span className="ui-field__label">כותרת בגוגל ({(d.seoTitle ?? '').length}/{TITLE_MAX - SUFFIX.length})</span>
+        <input className="ui-input" maxLength={TITLE_MAX - SUFFIX.length} value={d.seoTitle ?? ''} onChange={(e) => set({ seoTitle: e.target.value })} placeholder={d.name || 'ריק = שם הקמפיין'} /></label>
+      <label className="ui-field"><span className="ui-field__label">תיאור בגוגל ({(d.seoDescription ?? '').length}/{DESC_MAX})</span>
+        <textarea className="ui-input" rows={3} maxLength={DESC_MAX} value={d.seoDescription ?? ''} onChange={(e) => set({ seoDescription: e.target.value })} placeholder="ריק = התיאור של הקמפיין" /></label>
+      {live && <p className="ui-field__hint">הכותרת והתיאור לגוגל יישמרו אחרי עדכון השרת (R44). עד אז גוגל מקבלת את שם הקמפיין והתיאור הרגילים.</p>}
       <p className="ui-field__hint">מופיעים רק שם הקמפיין, התיאור והארגון. שמות משתתפים, לוחות תוצאות ודפי קבוצות לא נשלחים לגוגל. הכותרת והתיאור נבנים אוטומטית מההגדרות. גוגל מחליטה מתי ואם להציג, ולרוב זה לוקח ימים עד שבועות.</p>
     </section>
   )

@@ -25,6 +25,8 @@ const SettingsTab = lazy(() => import('./tabs/Settings').then((m) => ({ default:
 const StudioTab = lazy(() => import('./studio/StudioTab').then((m) => ({ default: m.StudioTab })))
 const InsightsTab = lazy(() => import('../../features/ops/InsightsTab').then((m) => ({ default: m.InsightsTab }))) // ws-ops
 const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ default: m.QuizTab }))) // GiveMitz Live
+// every tab's code is fetched in the background once the dashboard is up, so a tab switch never shows a loading flash
+const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
 
@@ -68,6 +70,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
   const c = camp.data
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
+  useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])

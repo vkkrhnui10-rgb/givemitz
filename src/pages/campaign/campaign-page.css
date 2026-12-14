@@ -770,7 +770,7 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 
 /* characters instead of initials: the circle only frames the character */
 .cp__av:has(svg), .pop__av:has(svg), .av:has(svg), .ov__av:has(svg) { overflow: hidden; padding: 0; }
-.pod__av > svg:first-child, .cp__av > svg, .pop__av > svg, .av > svg, .ov__av > svg { position: static; width: 100%; height: 100%; }
+.nameav { position: static !important; width: 100% !important; height: 100% !important; }
 .cp__av:empty, .pop__av:empty, .av:empty, .ov__av:empty { display: none; }
 
 /* desktop hierarchy: the wide main column leads; the side column is a sticky companion (milestones + what is happening) */
@@ -778,3 +778,8 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
   .cp__grid > aside.cp__col { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; align-self: start; }
   .cp__grid > aside.cp__col .cp__feed li:nth-child(n+7) { display: none; }
 }
+
+/* podium medals: gold crown for 1st, silver and bronze medals for 2nd and 3rd */
+.pod__av svg.pod__medal { position: absolute; top: -16px; width: 22px; height: 22px; }
+.pod__av svg.pod__medal--2 { color: var(--medal-2); fill: color-mix(in srgb, var(--medal-2) 55%, var(--white)); }
+.pod__av svg.pod__medal--3 { color: var(--medal-3); fill: color-mix(in srgb, var(--medal-3) 55%, var(--white)); }

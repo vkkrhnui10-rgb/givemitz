@@ -87,5 +87,5 @@ export function nameAvatar(name: string): string {
 export function NameAvatar({ name, size = 34 }: { name: string; size?: number }) {
   const on = useContext(AvatarsOn)
   if (!on) return null
-  return <Avatar a={nameAvatar(name)} size={size} />
+  return <Avatar a={nameAvatar(name)} size={size} className="nameav" />
 }

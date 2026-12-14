@@ -9,7 +9,7 @@
 .dsh__tabs { position: sticky; top: 64px; z-index: 15; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(8px); }
 .dsh__banners { display: grid; gap: 10px; }
 .dsh__banners:empty { display: none; }
-.dsh__main { display: grid; gap: 16px; align-content: start; min-height: 80vh; animation: dsh-in .35s var(--ease-out) backwards; } /* backwards: no transform is kept after the entry, so fixed modals stay viewport-fixed */
+.dsh__main { display: grid; gap: 16px; align-content: start; min-height: 80vh;  } /* backwards: no transform is kept after the entry, so fixed modals stay viewport-fixed */
 .dsh__link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border: 1.5px dashed var(--muted); border-radius: var(--r-sm); }
 .dsh__link code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
 @keyframes dsh-in { from { opacity: 0; } to { opacity: 1; } }
