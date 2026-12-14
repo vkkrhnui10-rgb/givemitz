@@ -551,7 +551,8 @@ function publicView(run, now, agg = aggregate(run, now)) {
 	let board = null;
 	if (s) {
 		const before = new Map((agg.before ?? []).map((x) => [x.playerId, x.rank]));
-		board = s.filter((x) => x.rank <= 5).slice(0, 5 + 2).map((x) => ({
+		const anyPts = s.some((x) => x.score > 0);
+		board = s.filter((x) => x.rank <= 5 && (!anyPts || x.score > 0)).slice(0, 5).map((x) => ({
 			name: x.name,
 			avatar: x.avatar,
 			score: x.score,

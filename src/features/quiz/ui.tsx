@@ -167,11 +167,13 @@ export function Podium({ rows, onStep }: { rows: NonNullable<PublicView['board']
     return () => clearTimeout(t)
   }, [step])
   useEffect(() => { onStep?.(step) }, [step, onStep])
-  const at = (rank: number) => rows.filter((r) => r.rank === rank)
+  // a podium place shows up to 3 players (true ties share it) and only players who scored
+  const at = (rank: number) => rows.filter((r) => r.rank === rank && r.score > 0)
   const place = (rank: number, show: boolean, cls: string, medal: string) => (
     <div className={`qz-pod__place ${cls}${show ? ' is-on' : ''}`}>
       <div className="qz-pod__who">
-        {show && at(rank).map((r) => (<div key={r.name} className="qz-pod__p"><Avatar a={r.avatar} size={rank === 1 ? 92 : 72} /><b>{r.name}</b><span className="num">{r.score.toLocaleString('he-IL')}</span></div>))}
+        {show && at(rank).slice(0, 3).map((r, _i, all) => (<div key={r.name} className="qz-pod__p"><Avatar a={r.avatar} size={(rank === 1 ? 92 : 72) / (all.length > 1 ? 1.4 : 1)} /><b>{r.name}</b><span className="num">{r.score.toLocaleString('he-IL')}</span></div>))}
+        {show && at(rank).length > 3 && <small className="qz-pod__more">ועוד {at(rank).length - 3}</small>}
       </div>
       <div className="qz-pod__block"><span aria-hidden="true">{medal}</span><b className="num">{rank}</b></div>
     </div>

@@ -41,6 +41,7 @@ const CityPublicPage = lazy(() => import('./features/city/CityPublicPage').then(
 // ---- GiveMitz Live ----
 const QuizPlayPage = lazy(() => import('./features/quiz/PlayPage').then((m) => ({ default: m.PlayPage })))
 const QuizHostPage = lazy(() => import('./features/quiz/HostPage').then((m) => ({ default: m.HostPage })))
+const QuizJoinPage = lazy(() => import('./features/quiz/JoinPage').then((m) => ({ default: m.JoinPage })))
 const QuizScreenPage = lazy(() => import('./features/quiz/ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const CityScreenPage = lazy(() => import('./features/city/CityScreenPage').then((m) => ({ default: m.CityScreenPage })))
 
@@ -80,6 +81,7 @@ export default function App() {
         {r.name === 'claudeConnect' && <ClaudeConnectPage key={r.authorizationId ?? ''} authorizationId={r.authorizationId} />}
         {/* ---- ws-city ---- */}
         {r.name === 'quiz' && <QuizPlayPage key={r.code} code={r.code} />}
+        {r.name === 'quizJoin' && <QuizJoinPage />}
         {r.name === 'quizHost' && <QuizHostPage key={r.runId} campaignId={r.campaignId} runId={r.runId} />}
         {r.name === 'quizScreen' && <QuizScreenPage key={r.code} code={r.code} />}
         {r.name === 'cityHub' && <CityHubPage />}

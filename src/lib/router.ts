@@ -41,6 +41,7 @@ export type Route =
   | { name: 'cityScreen'; slug: string }
   // ---- GiveMitz Live (quizzes) ----
   | { name: 'quiz'; code: string }
+  | { name: 'quizJoin' }
   | { name: 'quizHost'; campaignId: string; runId: string }
   | { name: 'quizScreen'; code: string }
 
@@ -83,7 +84,7 @@ export function parse(hash: string): Route {
     case 'city-join': return b ? (/^[A-Za-z0-9-]{4,40}$/.test(b) ? { name: 'cityJoin', code: b } : { name: 'notfound' }) : { name: 'cityJoin' }
     case 'cv': return b && /^city-[a-z0-9]{10}$/.test(b) ? (c === 'tv' ? { name: 'cityScreen', slug: b } : { name: 'cityView', slug: b }) : { name: 'notfound' }
     // ---- GiveMitz Live: player link (#/q/<code>), host control room, projector screen ----
-    case 'q': return b && /^[1-9][0-9]{5}$/.test(b) ? { name: 'quiz', code: b } : { name: 'notfound' }
+    case 'q': return !b ? { name: 'quizJoin' } : /^[1-9][0-9]{5}$/.test(b) ? { name: 'quiz', code: b } : { name: 'notfound' }
     case 'host': return b && c ? { name: 'quizHost', campaignId: b, runId: c } : { name: 'notfound' }
     case 'qtv': return b && /^[1-9][0-9]{5}$/.test(b) ? { name: 'quizScreen', code: b } : { name: 'notfound' }
     default: return { name: 'notfound' }
@@ -140,7 +141,7 @@ export const link = {
   /** The same URL without the protocol, for display. */
   publicUrl: (slug: string) => `${publicBase()}#/c/${slug}`.replace(/^https?:\/\//, ''),
   quiz: (code: string) => `#/q/${code}`,
-  quizUrl: (code: string) => `${publicBase()}#/q/${code}`,
+  quizUrl: (code: string) => `${publicBase()}#/q${code ? `/${code}` : ''}`,
   quizHost: (campaignId: string, runId: string) => `#/host/${campaignId}/${runId}`,
   quizScreen: (code: string) => `#/qtv/${code}`,
 }

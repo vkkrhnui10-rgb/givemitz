@@ -65,13 +65,15 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   }
 
   // STARTING: the 3-2-1 plays on every screen; the host moves on by itself after it
-  useEffect(() => { if (v?.state === 'STARTING') { const t = setTimeout(() => void act({ t: 'next' }), 3200); return () => clearTimeout(t) } })
+  // (keyed by state+version: the 2-second poll re-renders the page and must not restart the timer)
+  const actRef = useRef(act); actRef.current = act
+  useEffect(() => { if (v?.state === 'STARTING') { const t = setTimeout(() => void actRef.current({ t: 'next' }), 3200); return () => clearTimeout(t) } }, [v?.state, v?.version])
   // optional auto-advance after a reveal/board
   useEffect(() => {
     if (!v || !v.autoAdvanceSec || !['ANSWER_REVEAL', 'LEADERBOARD', 'QUESTION_LOCKED'].includes(v.state)) return
-    const t = setTimeout(() => void act({ t: 'next' }), v.autoAdvanceSec * 1000)
+    const t = setTimeout(() => void actRef.current({ t: 'next' }), v.autoAdvanceSec * 1000)
     return () => clearTimeout(t)
-  })
+  }, [v?.state, v?.version, v?.autoAdvanceSec])
 
   const remaining = useRemaining(v?.endsAt ?? null, offset)
   if (!v) return <div className="qh"><p role="status">{err || 'מתחברים לחדר הבקרה…'}</p></div>
@@ -134,7 +136,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
           ) : <p className="qh__muted">{STATE_LABEL[v.state]}</p>}
         </section>
 
-        <MediaPanel qa={qa} c={c} runId={runId} v={v} act={act} />
+        {!ended && <MediaPanel qa={qa} c={c} runId={runId} v={v} act={act} />}
 
         <section className="qh__card" aria-label="דירוג">
           <h3>דירוג מלא <small>(רק אצלך)</small></h3>

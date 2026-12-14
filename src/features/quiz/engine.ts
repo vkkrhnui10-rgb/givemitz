@@ -450,7 +450,9 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
   if (s) {
     // rank change since the previous question: positive = climbed
     const before = new Map((agg.before ?? []).map((x) => [x.playerId, x.rank]))
-    board = s.filter((x) => x.rank <= BOARD_ROWS).slice(0, BOARD_ROWS + 2).map((x) => ({ name: x.name, avatar: x.avatar, score: x.score, rank: x.rank, up: run.q > 0 && agg.before ? (before.get(x.playerId) ?? x.rank) - x.rank : 0 }))
+    // top five (ties may share a rank); nobody is shown with zero points while someone has points
+    const anyPts = s.some((x) => x.score > 0)
+    board = s.filter((x) => x.rank <= BOARD_ROWS && (!anyPts || x.score > 0)).slice(0, BOARD_ROWS).map((x) => ({ name: x.name, avatar: x.avatar, score: x.score, rank: x.rank, up: run.q > 0 && agg.before ? (before.get(x.playerId) ?? x.rank) - x.rank : 0 }))
   }
   return {
     runId: run.id, title: run.title, code: run.code, theme: run.settings.theme, competition: run.settings.competition, practice: run.practice,

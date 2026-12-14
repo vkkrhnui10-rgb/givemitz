@@ -56,7 +56,7 @@ export function ScreenPage({ code }: { code: string }) {
               <h1 className="qz-h1">{v.title}</h1>
               <div style={{ display: 'flex', gap: 28, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
                 <Qr text={url} size={240} />
-                <div className="qz-code"><small>נכנסים בטלפון לקישור מהקמפיין, או סורקים. קוד המשחק:</small><b className="num">{v.code}</b></div>
+                <div className="qz-code"><small>סורקים, או נכנסים ל-<span dir="ltr">{link.quizUrl('').replace(/^https?:\/\//, '').replace(/\/$/, '')}</span> ומקלידים:</small><b className="num">{v.code}</b></div>
               </div>
               <div><span className="qz-count-n num">{v.players}</span><p className="qz-sub">כבר בחדר</p></div>
               <div className="qz-crowd">{v.lobby.map((p, i) => <div key={p.name + i} className="qz-crowd__p"><Avatar a={p.avatar} size={64} /><span>{p.name}</span></div>)}</div>
@@ -75,8 +75,10 @@ export function ScreenPage({ code }: { code: string }) {
             </div>
             {q.emoji && <span className="qz-q__emoji" aria-hidden="true">{q.emoji}</span>}
             <h1 className="qz-q" style={{ fontSize: 'clamp(28px, 4vw, 60px)' }}>{q.text}</h1>
-            {q.options && <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} big state={v.reveal ? (v.reveal.correct.includes(o.id) ? 'right' : 'dim') : null} />)}</div>}
-            {v.reveal && q.options && <DistChart options={q.options} dist={v.reveal.dist} correct={v.reveal.correct} />}
+            <div className={v.reveal ? 'qz-tv__reveal' : undefined}>
+              {q.options && <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} big state={v.reveal ? (v.reveal.correct.includes(o.id) ? 'right' : 'dim') : null} />)}</div>}
+              {v.reveal && q.options && <DistChart options={q.options} dist={v.reveal.dist} correct={v.reveal.correct} />}
+            </div>
             {v.reveal?.explanation && <p className="qz-explain">💡 {v.reveal.explanation}</p>}
             {v.state === 'QUESTION_LOCKED' && <p className="qz-sub" style={{ textAlign: 'center' }}>⏱️ הזמן נגמר</p>}
           </>
