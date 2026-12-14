@@ -1,0 +1,5 @@
+.qz-ans { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 48px; }
+.qz-ans__who { display: flex; gap: 8px; flex-wrap: wrap; }
+.qz-ans__p { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: var(--r-pill); background: var(--spark-soft); color: var(--spark-ink); font-weight: var(--fw-head); animation: qz-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes qz-pop { from { transform: translateY(14px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qz-ans__p { animation: none; } }

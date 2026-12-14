@@ -9,6 +9,7 @@ import { quizForCode } from '../../api/quiz'
 import { link } from '../../lib/router'
 import type { PublicView } from './engine'
 import { Avatar } from './avatars'
+import './answering.css'
 import { phaseOf, AnswerTile, Board, Countdown, DistChart, HostBadge, Paused, Podium, Progress, Qr, Stage, TeamsBoard, Timer, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
 import { sound } from './sound'
@@ -77,6 +78,7 @@ export function ScreenPage({ code }: { code: string }) {
               <Progress index={q.index} total={q.total} />
               {v.state === 'QUESTION_OPEN' && <Timer remainingMs={remaining} totalSec={q.timeSec} size={120} />}
             </div>
+            {v.state === 'QUESTION_OPEN' && v.answered && <Answering n={v.answered.n} total={v.players} recent={v.answered.recent} />}
             {q.emoji && <span className="qz-q__emoji" aria-hidden="true">{q.emoji}</span>}
             <h1 className="qz-q" style={{ fontSize: 'clamp(28px, 4vw, 60px)' }}>{q.text}</h1>
             <div className={v.reveal ? 'qz-tv__reveal' : undefined}>
@@ -90,5 +92,15 @@ export function ScreenPage({ code }: { code: string }) {
         {v.state === 'CANCELLED' && <div className="qz-center"><h1 className="qz-h1">החידון בוטל</h1></div>}
       </main>
     </Stage>
+  )
+}
+
+/** "X answered" and the latest names popping in, so the room feels the game is alive. */
+function Answering({ n, total, recent }: { n: number; total: number; recent: { name: string; avatar: string }[] }) {
+  return (
+    <div className="qz-ans" role="status" aria-live="off">
+      <span className="qz-pill">✍️ ענו <b className="num">{n}</b>/<span className="num">{total}</span></span>
+      <span className="qz-ans__who">{recent.map((p, i) => <span key={p.name + n + i} className="qz-ans__p"><Avatar a={p.avatar} size={36} />{p.name}</span>)}</span>
+    </div>
   )
 }

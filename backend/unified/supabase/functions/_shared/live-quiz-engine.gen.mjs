@@ -581,6 +581,16 @@ function publicView(run, now, agg = aggregate(run, now)) {
 		locked: run.locked,
 		players: agg.players,
 		lobby: st === "LOBBY" ? agg.lobby : [],
+		answered: st === "QUESTION_OPEN" ? {
+			n: agg.answeredNow,
+			recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => {
+				const pl = run.players.find((x) => x.id === a.playerId);
+				return {
+					name: pl?.name ?? "",
+					avatar: pl?.avatar ?? ""
+				};
+			}).filter((x) => x.name)
+		} : undefined,
 		question: showQ && q ? {
 			index: run.q,
 			total: run.questions.length,

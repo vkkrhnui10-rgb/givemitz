@@ -167,6 +167,8 @@ export interface QuizRun {
   /** the host as players see them; media is separate from the game and never blocks it */
   host: { name: string; avatar: string }
   media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
+  /** while a question is open: how many answered and the latest few (names only, never which answer). Optional: the server adds it later. */
+  answered?: { n: number; recent: { name: string; avatar: string }[] }
 }
 
 export const ACTIVE: RunState[] = ['LOBBY', 'STARTING', 'QUESTION_INTRO', 'QUESTION_OPEN', 'QUESTION_LOCKED', 'LEADERBOARD', 'ANSWER_REVEAL', 'PAUSED', 'PODIUM']
@@ -426,6 +428,8 @@ export interface PublicView {
   autoAdvanceSec: number
   host: { name: string; avatar: string }
   media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
+  /** while a question is open: how many answered and the latest few (names only, never which answer). Optional: the server adds it later. */
+  answered?: { n: number; recent: { name: string; avatar: string }[] }
 }
 
 
@@ -465,6 +469,7 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
     runId: run.id, title: run.title, code: run.code, theme: run.settings.theme, competition: run.settings.competition, practice: run.practice,
     state: st, version: run.version, serverNow: now, openedAt: run.openedAt, endsAt: st === 'QUESTION_OPEN' ? run.endsAt : null, pausedFrom: run.pausedFrom, locked: run.locked,
     players: agg.players, lobby: st === 'LOBBY' ? agg.lobby : [],
+    answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
     question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : null } : null,
     reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided } : null,
     board,
