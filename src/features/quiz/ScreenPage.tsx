@@ -59,9 +59,9 @@ export function ScreenPage({ code }: { code: string }) {
           <div className="qz-center">
             <div style={{ display: 'grid', gap: 24, justifyItems: 'center' }}>
               <h1 className="qz-h1">{v.title}</h1>
-              <div style={{ display: 'flex', gap: 28, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
-                <Qr text={url} size={240} />
-                <div className="qz-code"><small>סורקים, או נכנסים ל-<span dir="ltr">{link.quizUrl('').replace(/^https?:\/\//, '').replace(/\/$/, '')}</span> ומקלידים:</small><b className="num">{v.code}</b></div>
+              <div className="qz-joincard">
+                <div className="qz-joincard__qr"><Qr text={url} size={220} /></div>
+                <div className="qz-joincard__code"><small>הצטרפו עם קוד</small><b className="num">{v.code}</b></div>
               </div>
               <div><span className="qz-count-n num">{v.players}</span><p className="qz-sub">כבר בחדר</p></div>
               <div className="qz-crowd">{v.lobby.map((p, i) => <div key={p.name + i} className="qz-crowd__p"><Avatar a={p.avatar} size={64} /><span>{p.name}</span></div>)}</div>
