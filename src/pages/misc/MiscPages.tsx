@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ArrowLeft, BookOpen, Compass, LifeBuoy, Mail, MessageCircle } from 'lucide-react'
+import { ArrowLeft, BookOpen, Compass, Mail, MessageCircle } from 'lucide-react'
 import { api } from '../../api'
 import { AppBar } from '../../components/app/common'
 import { Banner, Btn, StateScreen } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
+import { CATS, type Cat, type Guide } from './guides'
 import './misc.css'
 
 export function NotFoundPage() {
@@ -53,14 +54,32 @@ const help = [
   { t: 'למה הגרלות לא זמינות?', d: 'הגרלות וגלגל מזל דורשים בדיקה משפטית. הן ייפתחו רק אחרי אישור, ולא ניתן להפעיל אותן מהממשק.' },
 ]
 export function HelpPage() {
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<Guide | null>(null)
+  const needle = q.trim()
+  const hit = (g: Guide, c: Cat) => !needle || (c.t + g.t + g.steps.join(' ')).includes(needle)
+  const faq = help.filter((h) => !needle || (h.t + h.d).includes(needle))
   return (
     <div className="mx">
       <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="container mx__help">
-        <header><span className="mx__ico"><LifeBuoy /></span><h1>מרכז העזרה</h1><p className="mx__sub">תשובות קצרות לשאלות שעולות הכי הרבה.</p></header>
-        <div className="mx__qs">
-          {help.map((h) => <details key={h.t} className="ui-card"><summary>{h.t}</summary><p>{h.d}</p></details>)}
-        </div>
+        <header><span className="mx__ico"><BookOpen /></span><h1>מרכז הדרכה</h1><p className="mx__sub">כל מה שאפשר לעשות במערכת, מסודר צעד אחר צעד.</p>
+          <input className="mx__search" type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(null) }} placeholder="חיפוש במרכז ההדרכה…" aria-label="חיפוש במרכז ההדרכה" /></header>
+        {open ? (
+          <article className="ui-card mx__art">
+            <button type="button" className="ui-btn ui-btn--ghost" onClick={() => setOpen(null)}><ArrowLeft aria-hidden="true" /> חזרה למרכז</button>
+            <h2>{open.t}</h2>
+            <ol>{open.steps.map((st, i) => <li key={i}>{st}</li>)}</ol>
+            {open.tip && <p className="mx__tip">💡 {open.tip}</p>}
+          </article>
+        ) : (
+          <div className="mx__cats">
+            {CATS.map((c) => { const gs = c.guides.filter((g) => hit(g, c)); if (!gs.length) return null
+              return (<section key={c.id} className="ui-card mx__cat" aria-labelledby={`h-${c.id}`}><h2 id={`h-${c.id}`}><span aria-hidden="true">{c.icon}</span> {c.t}</h2><p>{c.d}</p>
+                <ul>{gs.map((g) => <li key={g.id}><button type="button" onClick={() => { setOpen(g); window.scrollTo(0, 0) }}>{g.t}</button></li>)}</ul></section>) })}
+          </div>
+        )}
+        {!open && faq.length > 0 && <><h2 className="mx__h2">שאלות נפוצות</h2><div className="mx__qs">{faq.map((h) => <details key={h.t} className="ui-card"><summary>{h.t}</summary><p>{h.d}</p></details>)}</div></>}
         <div className="ui-grid-3">
           <a className="ui-card mx__ch" href="#/start"><BookOpen /><b>מדריך התחלה</b><span>חמש דקות מאפס לקמפיין</span></a>
           <a className="ui-card mx__ch" href="https://wa.me/972527926282" target="_blank" rel="noopener noreferrer"><MessageCircle /><b>WhatsApp</b><span>מענה בשעות הפעילות</span></a>

@@ -9,9 +9,10 @@ import type { Campaign } from '../../domain/app'
 import { go, link } from '../../lib/router'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, useToast } from '../../components/ui/kit'
 import { ACTIVE, DEFAULT_SETTINGS, LIMITS, STATE_LABEL, THEMES, newQuestion, quizProblems, type Question, type QuestionKind, type Quiz, type QuizSettings, type RunReport } from './engine'
-import { SAMPLES } from './samples'
+import { QuizBank } from './QuizBank'
 import { questionsFromCsv } from './csv'
 import { AnswerTile, SHAPES, SHAPE_NAME, Stage } from './ui'
+import { Avatar } from './avatars'
 import { quizErr } from './text'
 import { toCsv, downloadCsv } from '../../lib/csv'
 import './tab.css'
@@ -46,6 +47,7 @@ export function QuizTab({ c }: { c: Campaign }) {
         <span className="qt__pitchtag">חדש ב-GiveMitz</span>
         <h2 id="qt-pitch">חידון חי שהוא חלק מהקמפיין שלכם</h2>
         <p className="qt__pitchlead">רגע לפני שהחידון מתחיל, כולם בחדר מחזיקים טלפון, מסך גדול מדליק את האווירה, ואתם מנחים הכול ממסך אחד. מי ששלט בחומר ומי שהיה מהיר ביותר עולה לפודיום, ומרוויח נקודות אמיתיות לקמפיין.</p>
+        <PitchScene />
         <ul className="qt__pitchgrid">
           <li><b>🔗 אותו חשבון, אותו קמפיין</b><span>המשתתפים נכנסים עם הפרופיל שכבר יש להם. הנקודות מהחידון זורמות ישר לדירוג של הקמפיין. בלי הרשמה נוספת ובלי אפליקציה.</span></li>
           <li><b>⚡ כיף בכל שאלה</b><span>סאונד, מוזיקה וצבעים שמשתנים עם כל שאלה. מהר יותר זה יותר נקודות, ותשובה שנפתחת על המסך מחזיקה את כולם על קצה הכיסא.</span></li>
@@ -61,9 +63,7 @@ export function QuizTab({ c }: { c: Campaign }) {
         </div>
         <div className="qt__new">
           <Btn onClick={() => setEdit(blank())}>+ חידון חדש</Btn>
-          <details className="qt__samples"><summary>מחידון מוכן</summary>
-            <div>{SAMPLES.map((s) => <button key={s.id} onClick={() => setEdit({ ...structuredClone(s.quiz) })}>{s.label}</button>)}</div>
-          </details>
+          <QuizBank onUse={(q) => setEdit({ ...q })} />
         </div>
       </header>
       {err && <Banner tone="danger">{err}</Banner>}
@@ -310,5 +310,28 @@ function ReportModal({ qa, c, run, onClose }: { qa: QuizApi; c: Campaign; run: R
         </div>
       )}
     </Modal>
+  )
+}
+
+/** An illustration (not a real screenshot): a video-call style room where everyone plays from home, with the shared quiz screen in the middle. */
+function PitchScene() {
+  const ppl: [string, string][] = [['נועה', 'cat.3.0'], ['דוד', 'fox.0.3'], ['שירה', 'bunny.5.5'], ['יוסי', 'bear.2.0'], ['מיכל', 'owl.4.4'], ['אורי', 'robot.1.0'], ['תמר', 'frog.6.0'], ['איתי', 'penguin.7.1']]
+  const tile = (n: string, a: string, k: number) => (
+    <div className="qt__tile" key={n} style={{ animationDelay: `${k * 120}ms` }}><Avatar a={a} size={56} /><span>{n}</span><i aria-hidden="true">🏠</i></div>
+  )
+  return (
+    <figure className="qt__scene" aria-label="איור: חידון חי, כל משתתף מהבית שלו">
+      <div className="qt__room">
+        <div className="qt__side">{ppl.slice(0, 4).map((p, k) => tile(p[0], p[1], k))}</div>
+        <div className="qt__big">
+          <span className="qt__live">● שידור חי</span>
+          <b>איזה פרק בתהילים אומרים הכי הרבה?</b>
+          <div className="qt__opts"><span>▲ פרק כג</span><span>◆ פרק קכ</span><span>● פרק א</span><span>■ פרק קלו</span></div>
+          <small>🎙️ המנחה מקריין · ✍️ 6 ענו · ⏱️ 12</small>
+        </div>
+        <div className="qt__side">{ppl.slice(4).map((p, k) => tile(p[0], p[1], k + 4))}</div>
+      </div>
+      <figcaption>איור להמחשה. כל אחד מהבית שלו, כולם באותו חידון, והנקודות הולכות לקמפיין של כולם.</figcaption>
+    </figure>
   )
 }

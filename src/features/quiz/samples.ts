@@ -2,13 +2,13 @@
 import { DEFAULT_SETTINGS, type Question, type Quiz, type QuizSettings } from './engine'
 
 const opts = (...t: string[]) => t.map((text, i) => ({ id: `o${i + 1}`, text }))
-const Q = (id: string, text: string, options: string[], correct: number, extra: Partial<Question> = {}): Question =>
+export const Q = (id: string, text: string, options: string[], correct: number, extra: Partial<Question> = {}): Question =>
   ({ id, kind: 'single', text, options: opts(...options), correct: [`o${correct}`], timeSec: 20, points: 'standard', ...extra })
-const TF = (id: string, text: string, isTrue: boolean, extra: Partial<Question> = {}): Question =>
+export const TF = (id: string, text: string, isTrue: boolean, extra: Partial<Question> = {}): Question =>
   ({ id, kind: 'truefalse', text, options: opts('נכון', 'לא נכון'), correct: [isTrue ? 'o1' : 'o2'], timeSec: 15, points: 'standard', ...extra })
 
-type Sample = Omit<Quiz, 'id' | 'campaignId' | 'version' | 'updatedAt'>
-const S = (s: Partial<QuizSettings> = {}): QuizSettings => ({ ...DEFAULT_SETTINGS, ...s, campaign: { ...DEFAULT_SETTINGS.campaign, ...(s.campaign ?? {}) } })
+export type Sample = Omit<Quiz, 'id' | 'campaignId' | 'version' | 'updatedAt'>
+export const S = (s: Partial<QuizSettings> = {}): QuizSettings => ({ ...DEFAULT_SETTINGS, ...s, campaign: { ...DEFAULT_SETTINGS.campaign, ...(s.campaign ?? {}) } })
 
 export const SAMPLE_QUIZ: Sample = {
   title: 'חידון חנוכה', description: 'שבע שאלות קלילות על החג, לכל המשפחה.', coverEmoji: '🕎', scheduledAt: null, settings: S({ theme: 'holiday' }),

@@ -79,6 +79,19 @@ export const PRESETS: Preset[] = [
     tip: 'בלי תחרות, מה שמניע הוא היעד הנראה לעין והחגיגות באבני הדרך. כדאי להכריז על כל 25% בקבוצת הוואטסאפ.',
   },
   {
+    id: 'refuah', emoji: '💙', title: 'רפואה לחולה', tagline: 'כולם מתאחדים לרפואה שלמה: תהילים, מעשים טובים, חסד וצדקה, עד שמסיימים ספרי תהילים שלמים.',
+    orgs: [], nameIdea: 'רפואה שלמה: מתאחדים בתפילה ובמעשים טובים', template: 'garden', competition: 'none',
+    groups: [], goal: { label: 'פרקי תהילים ומעשים טובים', target: 1500 },
+    tasks: [
+      { kind: 'tehillim', title: 'פרק תהילים לרפואה', points: 10, repeat: 'unlimited', description: 'קוראים פרק (באתר או בספר) ומסמנים "קראתי". אפשר גם להשלים ספר תהילים שלם ביחד' },
+      { kind: 'good-deed', title: 'מעשה טוב לזכות החולה', points: 10, repeat: 'unlimited' },
+      { kind: 'volunteer', title: 'מעשה חסד: ביקור, טלפון או עזרה', points: 25, repeat: 'daily', dailyLimit: 2, approval: 'manual' },
+      { kind: 'custom', title: 'נתינת צדקה', points: 15, repeat: 'daily', dailyLimit: 3, description: 'כל סכום, לצדקה שבחרתם' },
+      { kind: 'custom', title: 'השלמת ספר תהילים שלם', points: 150, repeat: 'unlimited', approval: 'manual', special: true },
+    ],
+    tip: 'כדאי לפתוח את הקמפיין עם שם החולה (באישור המשפחה), ולהפעיל את "מבצע תהילים" בתוספות כדי לעקוב אחרי הספרים שהושלמו. בלי תחרות, רק יעד משותף.',
+  },
+  {
     id: 'torah-marathon', emoji: '📚', title: 'מרתון לימוד', tagline: 'תחרות לימוד אישית וקבוצתית, לשבוע או לחודש.',
     orgs: ['school', 'youth', 'community'], nameIdea: 'מרתון הלימוד', template: 'luxury', competition: 'both',
     groups: ['חברותא א׳', 'חברותא ב׳', 'חברותא ג׳'], goal: { label: 'שעות לימוד', target: 1500 },

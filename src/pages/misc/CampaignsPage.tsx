@@ -1,7 +1,6 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LogOut, Plus, RefreshCw, Share2, Users, CopyPlus, Layers, MessageSquareText, Wand2 } from 'lucide-react'
 import { generatorApi, NO_CAPS } from '../../api/generator' // ---- ws-generator ----
-import { cityApi } from '../../api/city' // ws-city
 import { api } from '../../api'
 import type { Campaign, CampaignState } from '../../domain/app'
 import { STATE_LABEL, TEMPLATE_LABEL } from '../../domain/app'
@@ -44,7 +43,7 @@ export function CampaignsPage() {
     <div className="mx">
       <AppBar>
         {api.commerce?.available() && <Btn size="sm" variant="ghost" href="#/purchases">רכישות</Btn>}
-        <Btn size="sm" variant="ghost" href="#/help">עזרה</Btn>
+        <InstallBtn /><Btn size="sm" variant="ghost" href="#/help">מרכז הדרכה</Btn>
         <IconBtn label="התנתקות" onClick={async () => { await api.auth.signOut(); window.location.hash = '#' }}><LogOut /></IconBtn>
       </AppBar>
       <main className="container mx__list">
@@ -53,7 +52,7 @@ export function CampaignsPage() {
             <h1>הקמפיינים שלי</h1>
             <p className="mx__sub">{acc.data ? `שלום ${acc.data.name}. ` : ''}כל קמפיין עם קישור, חבילה ונתונים משלו.</p>
           </div>
-          <div className="mx__new"><Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn><Btn variant="ghost" size="lg" href="#/new"><Wand2 /> קמפיין מטקסט חופשי</Btn>{cityApi() && <Btn variant="ghost" size="lg" href="#/city">מבצע עירוני</Btn>}{/* ws-city */}</div>
+          <div className="mx__new"><Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn><Btn variant="ghost" size="lg" href="#/new"><Wand2 /> העוזר החכם: מתארים ומקבלים קמפיין</Btn></div>
         </header>
         {acc.data && <Suspense fallback={null}><ClaudeDrafts /></Suspense>}{/* ws-mcp: new-campaign drafts from Claude */}
 
@@ -113,4 +112,11 @@ export function CampaignsPage() {
       </main>
     </div>
   )
+}
+
+/** "Install as an app": Chrome/Edge offer it through beforeinstallprompt; elsewhere the button explains the manual way. */
+function InstallBtn() {
+  const [ev, setEv] = useState<(Event & { prompt: () => Promise<void> }) | null>(null)
+  useEffect(() => { const h = (e: Event) => { e.preventDefault(); setEv(e as Event & { prompt: () => Promise<void> }) }; window.addEventListener('beforeinstallprompt', h); return () => window.removeEventListener('beforeinstallprompt', h) }, [])
+  return <Btn size="sm" variant="ghost" onClick={() => { if (ev) void ev.prompt(); else window.alert('להתקנה כאפליקציה: בכרום בתפריט ⋮ בחרו "התקנת GiveMitz", ובאייפון: שיתוף ← הוספה למסך הבית.') }}>📲 אפליקציה</Btn>
 }

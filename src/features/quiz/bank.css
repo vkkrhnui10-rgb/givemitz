@@ -1,0 +1,13 @@
+.qb { display: grid; gap: 10px; }
+.qb__f { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.qb__chip { padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); cursor: pointer; font: inherit; font-size: var(--fs-sm); }
+.qb__chip.is-on { background: var(--spark-ink); color: var(--white); border-color: var(--spark-ink); }
+.qb__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: 52vh; overflow: auto; }
+.qb__card { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); }
+.qb__card small { display: block; color: var(--muted); }
+.qb__em { font-size: 32px; }
+.qb__btns, .qb__acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.qb__meta { color: var(--muted); margin: 0; }
+.qb__view ol { display: grid; gap: 10px; padding-inline-start: 20px; max-height: 50vh; overflow: auto; }
+.qb__view ul { margin: 4px 0 0; padding-inline-start: 18px; }
+.qb__view .is-right { color: var(--spark-ink); font-weight: var(--fw-head); }

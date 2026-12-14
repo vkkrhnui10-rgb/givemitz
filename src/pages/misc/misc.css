@@ -57,3 +57,16 @@
 
 /* ---- ws-generator ---- */
 .mx__new { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.mx__search { width: min(560px, 100%); padding: 12px 18px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font: inherit; }
+.mx__cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.mx__cat { display: grid; gap: 8px; align-content: start; }
+.mx__cat h2 { margin: 0; font-size: 20px; }
+.mx__cat p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+.mx__cat ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.mx__cat li button { width: 100%; text-align: start; padding: 8px 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+.mx__cat li button:hover { color: var(--spark-ink); }
+.mx__h2 { margin: 0; font-size: 22px; }
+.mx__art { display: grid; gap: 12px; padding: 22px; }
+.mx__art ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; }
+.mx__tip { margin: 0; padding: 10px 14px; border-radius: var(--r-lg); background: var(--spark-soft); color: var(--spark-ink); }
