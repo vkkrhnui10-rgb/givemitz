@@ -8,8 +8,10 @@ export const SHAPES = ['▲', '◆', '●', '■', '★', '⬢']
 export const SHAPE_NAME = ['משולש', 'מעוין', 'עיגול', 'ריבוע', 'כוכב', 'משושה']
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-export function Stage({ theme, children, className = '' }: { theme: Theme; children: ReactNode; className?: string }) {
-  return <div className={`qz-stage ${className}`} data-theme={theme} dir="rtl">{children}</div>
+/** which neon colour the stage frame wears: calm violet in the lobby, hot pink while a question is open, blue at the reveal, gold on the podium */
+export const phaseOf = (state: string | undefined) => state === 'QUESTION_OPEN' || state === 'QUESTION_LOCKED' || state === 'QUESTION_INTRO' ? 'question' : state === 'ANSWER_REVEAL' ? 'reveal' : state === 'PODIUM' || state === 'COMPLETED' ? 'podium' : state === 'LEADERBOARD' ? 'board' : 'lobby'
+export function Stage({ theme, children, className = '', phase = 'lobby' }: { theme: Theme; children: ReactNode; className?: string; phase?: string }) {
+  return <div className={`qz-stage ${className}`} data-theme={theme} data-phase={phase} dir="rtl"><span className="qz-lamps" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>{children}</div>
 }
 
 /** Remaining ms on THIS device, from the server's endsAt and the measured clock offset. Re-renders ~10 times a second. */
@@ -46,13 +48,14 @@ export function Progress({ index, total }: { index: number; total: number }) {
   )
 }
 
-export function AnswerTile({ o, i, chosen, state, onClick, disabled, big }: { o: QOption; i: number; chosen?: boolean; state?: 'right' | 'wrong' | 'dim' | null; onClick?: () => void; disabled?: boolean; big?: boolean }) {
+export function AnswerTile({ o, i, chosen, state, onClick, disabled, big, pct }: { o: QOption; i: number; chosen?: boolean; state?: 'right' | 'wrong' | 'dim' | null; onClick?: () => void; disabled?: boolean; big?: boolean; pct?: number }) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag type={onClick ? 'button' : undefined} className={`qz-tile qz-tile--${i + 1}${chosen ? ' is-chosen' : ''}${state ? ` is-${state}` : ''}${big ? ' is-big' : ''}`} onClick={onClick} disabled={onClick ? disabled : undefined}
       aria-pressed={onClick ? !!chosen : undefined} aria-label={`${SHAPE_NAME[i]}: ${o.text}${state === 'right' ? ' (התשובה הנכונה)' : ''}`}>
       <span className="qz-tile__shape" aria-hidden="true">{SHAPES[i]}</span>
       <span className="qz-tile__text">{o.text}</span>
+      {pct !== undefined && <span className="qz-tile__pct num" aria-label={`${pct} אחוז`}>{pct}%</span>}
       {state === 'right' && <span className="qz-tile__mark" aria-hidden="true">✓</span>}
     </Tag>
   )
@@ -180,11 +183,15 @@ export function Podium({ rows, onStep }: { rows: NonNullable<PublicView['board']
   )
   return (
     <div className="qz-pod" aria-live="polite">
+      <div className="qz-pod__beams" aria-hidden="true"><i /><i /><i /><i /></div>
+      <h2 className="qz-pod__title">המנצחים</h2>
       {step === 2 && <p className="qz-pod__drum">ו... המקום הראשון</p>}
       <div className="qz-pod__row">
+        {place(4, step >= 1, 'is-4', '')}
         {place(2, step >= 2, 'is-2', '🥈')}
         {place(1, step >= 3, 'is-1', '👑')}
         {place(3, step >= 1, 'is-3', '🥉')}
+        {place(5, step >= 1, 'is-5', '')}
       </div>
       <Confetti run={step >= 3} />
     </div>

@@ -80,6 +80,8 @@
   --qz-stage-2: #2a1f5c;     /* stage glow */
   --qz-ok: #1f9d55;          /* correct mark (with a check sign and text) */
   --qz-glow: #ffd84d;        /* timer and highlight glow */
+  --qz-neon-violet: #8b5cff; --qz-neon-pink: #ff3d8b; --qz-neon-red: #ff4d4d; --qz-neon-blue: #3db4ff; --qz-neon-gold: #ffd84d; /* stage frame, one per phase */
+  --qz-lamp: #ffb84d;        /* floor spotlights */
   --qz-sport: #0d2a1d; --qz-sport-2: #155c3a;
   --qz-space: #070b24; --qz-space-2: #1d2b6b;
   --qz-adventure: #2b1a0e; --qz-adventure-2: #6b3d16;

@@ -11,7 +11,7 @@ import { useParticipant } from '../participant/useParticipant'
 import { link } from '../../lib/router'
 import type { MyView, PublicView } from './engine'
 import { ACCESSORIES, ACC_LABEL, Avatar, KINDS, KIND_LABEL, PALETTE, avatarString, parseAvatar, randomAvatar, validAvatar } from './avatars'
-import { AnswerTile, Board, Confetti, Countdown, CountUp, DistChart, HostBadge, Paused, Podium, Progress, Stage, TeamsBoard, Timer, useRemaining } from './ui'
+import { phaseOf, AnswerTile, Board, Confetti, Countdown, CountUp, DistChart, HostBadge, Paused, Podium, Progress, Stage, TeamsBoard, Timer, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
 import { sound, type Mix } from './sound'
 import { ListenerMedia } from './media'
@@ -98,6 +98,8 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
     const st = view.state; lastState.current = st
     if (st === 'LOBBY') sound.setLoop('lobby')
     else if (st === 'QUESTION_OPEN') { sound.setLoop('question'); sound.play('go') }
+    else if (st === 'LEADERBOARD') sound.setLoop('board')
+    else if (st === 'PODIUM' || st === 'COMPLETED') sound.setLoop('podium')
     else sound.setLoop(null)
     if (st === 'QUESTION_LOCKED') sound.play('lock')
     if (st === 'ANSWER_REVEAL') sound.play('reveal')
@@ -147,7 +149,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
 
   const theme = view.theme
   return (
-    <Stage theme={theme}>
+    <Stage theme={theme} phase={phaseOf(view.state)}>
       <header className="qz-top">
         <span className="qz-top__title">{view.title}</span>
         {view.media.mode !== 'none' && <HostBadge name={view.host.name} avatar={view.host.avatar} level={level} mic={view.media.live && view.media.micOn ? 'on' : 'off'} />}
@@ -232,7 +234,7 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
               {mine && mine.streak >= 2 && <p className="qz-streak"><span aria-hidden="true">🔥</span> רצף של <b className="num">{mine.streak}</b></p>}
             </div>
           )}
-          <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} chosen={!!answered?.includes(o.id)} state={view.reveal!.correct.includes(o.id) ? 'right' : 'dim'} />)}</div>
+          <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} chosen={!!answered?.includes(o.id)} state={view.reveal!.correct.includes(o.id) ? 'right' : 'dim'} pct={view.reveal!.dist.eligible ? Math.round(((view.reveal!.dist.counts[o.id] ?? 0) / view.reveal!.dist.eligible) * 100) : 0} />)}</div>
           <DistChart options={q.options} dist={view.reveal.dist} correct={view.reveal.correct} />
           {view.reveal.explanation && <p className="qz-explain">💡 {view.reveal.explanation}</p>}
           <Confetti run={!!mine?.last?.correct} />
@@ -252,7 +254,7 @@ function Lobby({ view }: { view: PublicView }) {
         <h1 className="qz-h1">{view.title}</h1>
         <div><span className="qz-count-n num">{view.players}</span><p className="qz-sub">משתתפים בחדר</p></div>
         <div className="qz-crowd" aria-label="מי כבר כאן">
-          {view.lobby.map((p, i) => <div key={p.name + i} className="qz-crowd__p"><Avatar a={p.avatar} size={52} /><span>{p.name}</span></div>)}
+          {view.lobby.map((p, i) => <div key={p.name + i} className="qz-crowd__p"><Avatar a={p.avatar} size={30} /><span>{p.name}</span></div>)}
         </div>
         <p className="qz-sub">מחכים שהמנחה יתחיל. בינתיים אפשר לשלוח עידוד:</p>
         <div className="qz-react">{['👏', '🔥', '😄', '💪', '🎉'].map((e) => <button key={e} onClick={() => react(e)} aria-label={`עידוד ${e}`}>{e}</button>)}</div>

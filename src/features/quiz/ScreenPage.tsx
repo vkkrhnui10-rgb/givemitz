@@ -9,7 +9,7 @@ import { quizForCode } from '../../api/quiz'
 import { link } from '../../lib/router'
 import type { PublicView } from './engine'
 import { Avatar } from './avatars'
-import { AnswerTile, Board, Countdown, DistChart, HostBadge, Paused, Podium, Progress, Qr, Stage, TeamsBoard, Timer, useRemaining } from './ui'
+import { phaseOf, AnswerTile, Board, Countdown, DistChart, HostBadge, Paused, Podium, Progress, Qr, Stage, TeamsBoard, Timer, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
 import { sound } from './sound'
 import { quizErr } from './text'
@@ -43,7 +43,7 @@ export function ScreenPage({ code }: { code: string }) {
   const q = v.question
   const url = link.quizUrl(v.code)
   return (
-    <Stage theme={v.theme} className="qz-tv">
+    <Stage theme={v.theme} className="qz-tv" phase={phaseOf(v.state)}>
       <header className="qz-top">
         <span className="qz-top__title">{v.title}</span>
         {v.media.mode !== 'none' && <HostBadge name={v.host.name} avatar={v.host.avatar} level={0} mic={v.media.live && v.media.micOn ? 'on' : 'off'} />}
@@ -77,7 +77,7 @@ export function ScreenPage({ code }: { code: string }) {
             {q.emoji && <span className="qz-q__emoji" aria-hidden="true">{q.emoji}</span>}
             <h1 className="qz-q" style={{ fontSize: 'clamp(28px, 4vw, 60px)' }}>{q.text}</h1>
             <div className={v.reveal ? 'qz-tv__reveal' : undefined}>
-              {q.options && <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} big state={v.reveal ? (v.reveal.correct.includes(o.id) ? 'right' : 'dim') : null} />)}</div>}
+              {q.options && <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} big state={v.reveal ? (v.reveal.correct.includes(o.id) ? 'right' : 'dim') : null} pct={v.reveal && v.reveal.dist.eligible ? Math.round(((v.reveal.dist.counts[o.id] ?? 0) / v.reveal.dist.eligible) * 100) : undefined} />)}</div>}
               {v.reveal && q.options && <DistChart options={q.options} dist={v.reveal.dist} correct={v.reveal.correct} />}
             </div>
             {v.reveal?.explanation && <p className="qz-explain">💡 {v.reveal.explanation}</p>}

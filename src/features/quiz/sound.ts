@@ -8,7 +8,7 @@ const KEY = 'givemitz:quiz:mix'
 export const readMix = (): Mix => { try { const m = JSON.parse(localStorage.getItem(KEY) || 'null'); if (m && typeof m.music === 'number') return m } catch { /* ignore */ } return { voice: 1, music: 0.5, fx: 0.8 } }
 export const writeMix = (m: Mix) => { try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* ignore */ } }
 
-type Loop = 'lobby' | 'question' | null
+type Loop = 'lobby' | 'question' | 'board' | 'podium' | null
 class Sound {
   ctx: AudioContext | null = null
   music: GainNode | null = null
@@ -81,23 +81,40 @@ class Sound {
   private tick = () => {
     if (!this.ctx || !this.loop) return
     const t = this.ctx.currentTime + 0.02
+    // tempi and keys follow the feel of a live game show: lobby ~103 bpm (C), question 144 (F), board ~89 (D), podium 152 (G). Notes are our own.
+    const i = this.step
     if (this.loop === 'lobby') {
-      // relaxed groove: kick on 1 and 3, off-beat hat, a bright I-V-vi-IV arpeggio over a bass note
       const chords = [[262, 330, 392], [196, 247, 294], [220, 262, 330], [175, 220, 262]]
-      const bar = Math.floor(this.step / 8) % 4, c = chords[bar], i = this.step % 8
-      if (i % 4 === 0) this.kick(t, this.music, 0.9)
-      if (i % 2 === 1) this.noise(t, 0.04, this.music, 0.25)
-      this.tone(c[i % 3] * 2, t, 0.22, 'triangle', this.music, 0.55)
-      if (i === 0) this.tone(c[0] / 2, t, 0.9, 'sine', this.music, 0.9)
-      this.step++; this.loopTimer = setTimeout(this.tick, 210)
+      const c = chords[Math.floor(i / 8) % 4], k = i % 8
+      if (k % 4 === 0) this.kick(t, this.music, 0.9)
+      if (k % 2 === 1) this.noise(t, 0.04, this.music, 0.25)
+      this.tone(c[k % 3] * 2, t, 0.24, 'triangle', this.music, 0.55)
+      if (k === 0) this.tone(c[0] / 2, t, 1, 'sine', this.music, 0.9)
+      this.step++; this.loopTimer = setTimeout(this.tick, 291)
+    } else if (this.loop === 'question') {
+      const k = i % 16, riff = [175, 208, 262, 208, 175, 208, 311, 262], up = Math.floor(i / 16) % 2 ? 2 : 1
+      if (k % 4 === 0) this.kick(t, this.music, 1)
+      this.noise(t, 0.03, this.music, k % 2 ? 0.3 : 0.15)
+      if (k % 2 === 0) this.tone(riff[(k / 2) % 8] * up, t, 0.1, 'square', this.music, 0.22)
+      if (k % 8 === 0) this.tone(87, t, 0.5, 'sawtooth', this.music, 0.35)
+      this.step++; this.loopTimer = setTimeout(this.tick, 104)
+    } else if (this.loop === 'board') {
+      const chords = [[294, 349, 440], [262, 330, 392], [233, 294, 349], [220, 277, 330]]
+      const c = chords[Math.floor(i / 8) % 4], k = i % 8
+      if (k % 4 === 0) this.kick(t, this.music, 0.7)
+      if (k % 4 === 2) this.noise(t, 0.08, this.music, 0.22, 2500)
+      this.tone(c[[0, 1, 2, 1][k % 4]], t, 0.3, 'triangle', this.music, 0.5)
+      if (k === 0) this.tone(c[0] / 2, t, 1.2, 'sine', this.music, 0.9)
+      this.step++; this.loopTimer = setTimeout(this.tick, 337)
     } else {
-      // question groove: driving four-on-the-floor, hat every half beat, a minor riff that climbs every second bar
-      const i = this.step % 16, riff = [220, 262, 330, 262, 220, 262, 392, 330]
-      if (i % 4 === 0) this.kick(t, this.music, 1)
-      this.noise(t, 0.03, this.music, i % 2 ? 0.3 : 0.15)
-      if (i % 2 === 0) this.tone(riff[(i / 2) % 8] * (Math.floor(this.step / 16) % 2 ? 2 : 1), t, 0.12, 'square', this.music, 0.22)
-      if (i % 8 === 0) this.tone(110, t, 0.5, 'sawtooth', this.music, 0.35)
-      this.step++; this.loopTimer = setTimeout(this.tick, 140)
+      // podium: a bright, driving celebration
+      const chords = [[392, 494, 587], [523, 659, 784], [587, 740, 880], [330, 392, 494]]
+      const c = chords[Math.floor(i / 8) % 4], k = i % 8
+      if (k % 2 === 0) this.kick(t, this.music, 1)
+      this.noise(t, 0.04, this.music, k % 2 ? 0.35 : 0.2)
+      this.tone(c[k % 3] * (k > 3 ? 2 : 1), t, 0.18, 'sawtooth', this.music, 0.22)
+      if (k === 0) { this.tone(c[0] / 2, t, 0.9, 'triangle', this.music, 0.6); c.forEach((n) => this.tone(n, t, 0.9, 'triangle', this.music, 0.25)) }
+      this.step++; this.loopTimer = setTimeout(this.tick, 197)
     }
   }
   play(kind: 'tick' | 'board' | 'tap' | 'lock' | 'right' | 'wrong' | 'reveal' | 'count' | 'go' | 'join' | 'drum' | 'win') {
