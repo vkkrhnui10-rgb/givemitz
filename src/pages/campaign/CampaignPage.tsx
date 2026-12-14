@@ -30,6 +30,7 @@ import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
 import { RafflePublicCard } from '../../features/raffle/RafflePublic'
+import { InstallBtn, useCampaignManifest } from '../../components/app/Install'
 import { WheelPublicCard } from '../../features/wheel/Wheel'
 import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
@@ -424,6 +425,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   // "איך זה נראה": the owner opens #/c/<slug>?peek=<feature> from the add-ons page and sees that part of the real page,
   // on, highlighted, only on their own screen (nothing is saved or switched on).
   const peek = (/[?&]peek=([a-z-]+)/.exec(location.hash) ?? [])[1]
+  useCampaignManifest(c.slug, c.name)
   const on = (id: FeatureId) => id === peek || !!feats.data?.find((f) => f.id === id && f.enabled)
   const live = c.state === 'active'
   const isExample = c.id === 'demo'
@@ -714,6 +716,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </section>
       )}
 
+      <div className="cp__install"><InstallBtn label="להוסיף את הקמפיין למסך הבית" /></div>
       <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
 
       {live && tasks.length > 0 && (

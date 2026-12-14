@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LifeBuoy, LogOut, MoreHorizontal, Plus, RefreshCw, Share2, ShoppingBag, Smartphone, Users, CopyPlus, Layers, MessageSquareText, Wand2 } from 'lucide-react'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LifeBuoy, LogOut, MoreHorizontal, Plus, RefreshCw, Share2, ShoppingBag, Users, CopyPlus, Layers, MessageSquareText, Wand2 } from 'lucide-react'
 import { generatorApi, NO_CAPS } from '../../api/generator' // ---- ws-generator ----
 import { api } from '../../api'
 import type { Campaign, CampaignState } from '../../domain/app'
@@ -7,6 +7,7 @@ import { STATE_LABEL, TEMPLATE_LABEL } from '../../domain/app'
 import { planById } from '../../config/plans'
 import { AppBar, tplClass } from '../../components/app/common'
 import { ProfileMenu } from '../../components/app/ProfileMenu'
+import { InstallBtn } from '../../components/app/Install'
 import { Badge, Btn, DemoBadge, Empty, IconBtn, Seg, Skel, StateScreen, copyText, useToast, waHref } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import { link } from '../../lib/router'
@@ -44,13 +45,13 @@ export function CampaignsPage() {
     <div className="mx">
       <AppBar>
         {api.commerce?.available() && <Btn size="sm" variant="ghost" href="#/purchases" aria-label="רכישות"><ShoppingBag aria-hidden="true" /><span className="mx__lbl">רכישות</span></Btn>}
-        <InstallBtn /><Btn size="sm" variant="ghost" href="#/help" aria-label="מרכז הדרכה"><LifeBuoy aria-hidden="true" /><span className="mx__lbl">מרכז הדרכה</span></Btn>
+        <InstallBtn compact /><Btn size="sm" variant="ghost" href="#/help" aria-label="מרכז הדרכה"><LifeBuoy aria-hidden="true" /><span className="mx__lbl">מרכז הדרכה</span></Btn>
         {acc.data ? <ProfileMenu name={acc.data.name} email={acc.data.email} /> : <IconBtn label="התנתקות" onClick={async () => { await api.auth.signOut(); window.location.hash = '#' }}><LogOut /></IconBtn>}
       </AppBar>
       <main className="container mx__list">
         <header className="mx__lh">
           <div>
-            <h1>הקמפיינים שלי</h1>
+            <h1>{list.data?.length === 1 ? "הקמפיין שלי" : "הקמפיינים שלי"}</h1>
             <p className="mx__sub">{acc.data ? `שלום ${acc.data.name}. ` : ''}כל קמפיין עם קישור, חבילה ונתונים משלו.</p>
           </div>
           <div className="mx__new"><Btn variant="primary" size="lg" href="#/start"><Plus /> קמפיין חדש</Btn><Btn variant="ghost" size="lg" href="#/new"><Wand2 /> העוזר החכם: מתארים ומקבלים קמפיין</Btn></div>
@@ -117,12 +118,4 @@ export function CampaignsPage() {
       </main>
     </div>
   )
-}
-
-/** "Install as an app": Chrome/Edge offer it through beforeinstallprompt; elsewhere the button explains the manual way. */
-function InstallBtn() {
-  const toast = useToast()
-  const [ev, setEv] = useState<(Event & { prompt: () => Promise<void> }) | null>(null)
-  useEffect(() => { const h = (e: Event) => { e.preventDefault(); setEv(e as Event & { prompt: () => Promise<void> }) }; window.addEventListener('beforeinstallprompt', h); return () => window.removeEventListener('beforeinstallprompt', h) }, [])
-  return <Btn size="sm" variant="ghost" aria-label="התקנה כאפליקציה" onClick={() => { if (ev) void ev.prompt(); else toast('להתקנה: בכרום בתפריט ⋮ בוחרים "התקנת GiveMitz". באייפון: שיתוף ← הוספה למסך הבית.', 'ok') }}><Smartphone aria-hidden="true" /><span className="mx__lbl">אפליקציה</span></Btn>
 }
