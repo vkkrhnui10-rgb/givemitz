@@ -30,6 +30,7 @@ import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
 import { RafflePublicCard } from '../../features/raffle/RafflePublic'
+import { WheelPublicCard } from '../../features/wheel/Wheel'
 import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
@@ -661,6 +662,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
         <aside className="cp__col">
           <div data-peek="tehillim"><TehillimPublicCard c={c} me={me.active?.name} peek={peek === 'tehillim'} /></div>
+          <div data-peek="wheel"><WheelPublicCard c={c} me={me.active?.name} peek={peek === 'wheel'} /></div>
           {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={s.feed} me={me.active?.name} peek={peek === 'raffle'} /></div>}
           <section className="cp__card" aria-labelledby="cp-feed" data-peek="avatars">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
@@ -1028,7 +1030,7 @@ function Results({ c, s, groupRows }: { c: Campaign; s?: Snapshot; groupRows: { 
 }
 
 /** The owner's "how does it look" bar: scrolls to the add-on on the real page and marks it. Nothing is saved. */
-const PEEK_NAME: Record<string, string> = { avatars: 'דמויות ליד השמות', 'daily-challenge': 'אתגר יומי', 'surprise-button': 'כפתור הפתעה יומי', flash: 'משימות בזק', quiz: 'חידונים במשימות', achievements: 'הישגים ותגים', milestones: 'אבני דרך', streak: 'רצף יומי', goals: 'יעדים אישיים וקבוצתיים', 'hall-of-fame': 'היכל תהילה', announcements: 'הודעות מנהל', 'group-alerts': 'התראות על פעילות קבוצות', prizes: 'פרסים', tehillim: 'מבצע תהילים', raffle: 'הגרלה יומית' }
+const PEEK_NAME: Record<string, string> = { avatars: 'דמויות ליד השמות', 'daily-challenge': 'אתגר יומי', 'surprise-button': 'כפתור הפתעה יומי', flash: 'משימות בזק', quiz: 'חידונים במשימות', achievements: 'הישגים ותגים', milestones: 'אבני דרך', streak: 'רצף יומי', goals: 'יעדים אישיים וקבוצתיים', 'hall-of-fame': 'היכל תהילה', announcements: 'הודעות מנהל', 'group-alerts': 'התראות על פעילות קבוצות', prizes: 'פרסים', tehillim: 'מבצע תהילים', raffle: 'הגרלה יומית', wheel: 'גלגל מזל' }
 function PeekBar({ id, c, ready }: { id: string; c: Campaign; ready: boolean }) {
   const [found, setFound] = useState<boolean | null>(null)
   useEffect(() => {
