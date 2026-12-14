@@ -13,6 +13,7 @@ import { moduleErrorText } from '../../../components/campaign/modules'
 import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardShop'
 import { BoxesFeatureCard, CatchFeatureCard } from '../../../features/boxes' // ws-boxes
 import { RaffleFeatureCard } from '../../../features/raffle/RaffleCard'
+import { TehillimFeatureCard } from '../../../features/tehillim/TehillimCard'
 import { AddonsHead } from '../../../features/addons/AddonsHead' // add-ons center
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
@@ -142,6 +143,7 @@ export function FeaturesTab() {
       ))}
       <div hidden={!extraHit('קופסאות הפתעה')}><BoxesFeatureCard c={c} /></div>{/* ws-boxes */}
       <div hidden={!extraHit('תפיסה יומית')}><CatchFeatureCard c={c} /></div>
+      <div hidden={!extraHit('תהילים קריאה פרק קראתי ספר')}><TehillimFeatureCard c={c} /></div>
       <div hidden={!extraHit('הגרלות גלגל מזל כרטיסים')}><RaffleFeatureCard c={c} /></div>
       <section aria-labelledby="ft-next">
         <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>

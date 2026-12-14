@@ -30,6 +30,7 @@ import { applySeo, buildSeo } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
 import { RafflePublicCard } from '../../features/raffle/RafflePublic'
+import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
@@ -656,6 +657,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </div>
 
         <aside className="cp__col">
+          <TehillimPublicCard c={c} />
           {s && <RafflePublicCard c={c} feed={s.feed} me={me.active?.name} />}
           <section className="cp__card" aria-labelledby="cp-feed">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
