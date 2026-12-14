@@ -657,7 +657,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         </div>
 
         <aside className="cp__col">
-          <TehillimPublicCard c={c} />
+          <TehillimPublicCard c={c} me={me.active?.name} />
           {s && <RafflePublicCard c={c} feed={s.feed} me={me.active?.name} />}
           <section className="cp__card" aria-labelledby="cp-feed">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
