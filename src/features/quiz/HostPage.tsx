@@ -88,6 +88,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
         <span className={`qh__state is-${v.state.toLowerCase()}`}>{STATE_LABEL[v.state]}</span>
         <div className="qh__links">
           <a href={link.quizScreen(v.code)} target="_blank" rel="noopener">🖥️ מסך הקרנה</a>
+          <ProjectorHelp />
           <a href={link.dashboard(c.id, 'quiz')}>חזרה לחידונים</a>
         </div>
       </header>
@@ -136,6 +137,8 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
           ) : <p className="qh__muted">{STATE_LABEL[v.state]}</p>}
         </section>
 
+        <Mirror code={v.code} />
+
         {!ended && <MediaPanel qa={qa} c={c} runId={runId} v={v} act={act} />}
 
         <section className="qh__card" aria-label="דירוג">
@@ -157,6 +160,50 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
       {ended && <p className="qh__muted" style={{ textAlign: 'center' }}><a href={link.dashboard(c.id, 'quiz') }>לדוח התוצאות</a></p>}
       <p className="qh__muted qh__legend" aria-hidden="true">{SHAPES.join(' ')}</p>
     </div>
+  )
+}
+
+/** What the players see, live: the real projector screen in a scaled frame (same public view, so it can never leak host-only data). */
+/** "?" button: the projector set-up guide, closed by default and opened only when the host needs it. */
+function ProjectorHelp() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="qh__help" aria-expanded={open} aria-label="עזרה: חיבור למקרן" onClick={() => setOpen(!open)}>?</button>
+      {open && (
+        <section className="qh__card qh__helpbox" role="dialog" aria-label="חיבור למקרן">
+          <h3>חיבור למקרן או לטלוויזיה <button className="qh__sec" onClick={() => setOpen(false)}>סגירה</button></h3>
+          <ol>
+            <li>מחברים את המקרן למחשב ובוחרים תצוגה מורחבת: Win + P ואז "הרחבה" (Extend). לא "שכפול", כדי שהקהל לא יראה את חדר הבקרה.</li>
+            <li>לוחצים "מסך הקרנה" למעלה. נפתח חלון חדש. גוררים אותו למסך המקרן (או Win + Shift + חץ), ולוחצים F11 למסך מלא.</li>
+            <li>את החלון הזה, חדר הבקרה, משאירים במסך המחשב. משם שולטים והקהל לא רואה.</li>
+            <li>במסך ההקרנה לוחצים פעם אחת "מוזיקה ואפקטים", אחרת הדפדפן לא יפעיל צליל.</li>
+            <li>המסך לא משמיע את הקול שלך, כך שאין הד באולם. הסאונד של המקרן הוא מוזיקה ואפקטים בלבד.</li>
+          </ol>
+        </section>
+      )}
+    </>
+  )
+}
+
+function Mirror({ code }: { code: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(640)
+  const [open, setOpen] = useState(true)
+  useEffect(() => {
+    const el = box.current; if (!el) return
+    const ro = new ResizeObserver(() => setW(el.clientWidth || 640)); ro.observe(el); setW(el.clientWidth || 640)
+    return () => ro.disconnect()
+  }, [open])
+  return (
+    <section className="qh__card qh__mirror" aria-label="מה המשתתפים רואים">
+      <h3>מה המשתתפים רואים <small>(בזמן אמת)</small> <button className="qh__sec" onClick={() => setOpen(!open)}>{open ? 'הסתרה' : 'הצגה'}</button></h3>
+      {open && (
+        <div ref={box} className="qh__mirrorbox" style={{ height: (w * 9) / 16 }}>
+          <iframe title="מסך המשתתפים" src={link.quizScreen(code)} width={1280} height={720} style={{ transform: `scale(${w / 1280})` }} tabIndex={-1} />
+        </div>
+      )}
+    </section>
   )
 }
 

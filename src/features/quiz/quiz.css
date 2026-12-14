@@ -298,3 +298,19 @@ button.qz-tile:active:not(:disabled) { transform: translateY(4px); box-shadow: 0
 .qz-tile { overflow: visible; }
 .qz-lamps { height: 42%; } .qz-lamps i { height: 34px; opacity: .85; filter: blur(7px); }
 .qz-pod__beams i { background: linear-gradient(to bottom, rgb(var(--white-rgb) / .55), transparent 80%); }
+
+/* answers open one after another with a gap (the TV a little slower, phones quick so nobody loses time) */
+.qz-tile { animation-delay: calc(var(--i, 0) * .22s); }
+.qz-tile.is-big { animation-delay: calc(var(--i, 0) * .5s); }
+.qz-tile.is-right, .qz-tile.is-dim, .qz-tile.is-wrong { animation-delay: 0s; }
+/* living background: a light runs around the frame, the lamp rows slowly change colour */
+@property --qa { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.qz-chase { position: absolute; inset: 8px; z-index: 3; pointer-events: none; border-radius: var(--r-lg); padding: 4px;
+  background: conic-gradient(from var(--qa), transparent 0 50%, var(--qz-neon) 68%, var(--qz-lamp) 84%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  filter: drop-shadow(0 0 10px var(--qz-neon)); animation: qz-chase 5s linear infinite; }
+@keyframes qz-chase { to { --qa: 360deg; } }
+.qz-lamps { animation: qz-hue 10s linear infinite alternate; }
+@keyframes qz-hue { to { filter: hue-rotate(50deg); } }
+@media (max-width: 560px) { .qz-chase { inset: 4px; } }
+@media (prefers-reduced-motion: reduce) { .qz-chase, .qz-lamps { animation: none; } .qz-tile, .qz-tile.is-big { animation-delay: 0s; } }

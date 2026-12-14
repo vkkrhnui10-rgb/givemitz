@@ -11,7 +11,7 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(pre
 /** which neon colour the stage frame wears: calm violet in the lobby, hot pink while a question is open, blue at the reveal, gold on the podium */
 export const phaseOf = (state: string | undefined) => state === 'QUESTION_OPEN' || state === 'QUESTION_LOCKED' || state === 'QUESTION_INTRO' ? 'question' : state === 'ANSWER_REVEAL' ? 'reveal' : state === 'PODIUM' || state === 'COMPLETED' ? 'podium' : state === 'LEADERBOARD' ? 'board' : 'lobby'
 export function Stage({ theme, children, className = '', phase = 'lobby' }: { theme: Theme; children: ReactNode; className?: string; phase?: string }) {
-  return <div className={`qz-stage ${className}`} data-theme={theme} data-phase={phase} dir="rtl"><span className="qz-lamps" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>{children}</div>
+  return <div className={`qz-stage ${className}`} data-theme={theme} data-phase={phase} dir="rtl"><span className="qz-chase" aria-hidden="true" /><span className="qz-lamps" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>{children}</div>
 }
 
 /** Remaining ms on THIS device, from the server's endsAt and the measured clock offset. Re-renders ~10 times a second. */
@@ -51,7 +51,7 @@ export function Progress({ index, total }: { index: number; total: number }) {
 export function AnswerTile({ o, i, chosen, state, onClick, disabled, big, pct }: { o: QOption; i: number; chosen?: boolean; state?: 'right' | 'wrong' | 'dim' | null; onClick?: () => void; disabled?: boolean; big?: boolean; pct?: number }) {
   const Tag = onClick ? 'button' : 'div'
   return (
-    <Tag type={onClick ? 'button' : undefined} className={`qz-tile qz-tile--${i + 1}${chosen ? ' is-chosen' : ''}${state ? ` is-${state}` : ''}${big ? ' is-big' : ''}`} onClick={onClick} disabled={onClick ? disabled : undefined}
+    <Tag type={onClick ? 'button' : undefined} className={`qz-tile qz-tile--${i + 1}${chosen ? ' is-chosen' : ''}${state ? ` is-${state}` : ''}${big ? ' is-big' : ''}`} onClick={onClick} disabled={onClick ? disabled : undefined} style={{ '--i': i } as React.CSSProperties}
       aria-pressed={onClick ? !!chosen : undefined} aria-label={`${SHAPE_NAME[i]}: ${o.text}${state === 'right' ? ' (התשובה הנכונה)' : ''}`}>
       <span className="qz-tile__shape" aria-hidden="true">{SHAPES[i]}</span>
       <span className="qz-tile__text">{o.text}</span>

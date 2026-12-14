@@ -46,3 +46,11 @@
 .qh__row .qh__live { background: var(--danger-deep); color: var(--white); border: 0; }
 .qh__preview { width: 100%; max-width: 320px; aspect-ratio: 16/9; border-radius: var(--r-md); background: var(--ink-deep); object-fit: cover; }
 .qh__legend { text-align: center; }
+
+.qh__mirror { grid-column: 1 / -1; }
+.qh__mirrorbox { position: relative; overflow: hidden; width: 100%; max-width: var(--qh-mirror-max, 900px); margin-inline: auto; border-radius: var(--r-md); background: var(--qz-lamp); pointer-events: none; }
+.qh__mirrorbox iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: top left; }
+
+.qh__help { width: 32px; height: 32px; border-radius: 50%; border: 2px solid currentColor; background: transparent; color: inherit; font-weight: 800; cursor: pointer; }
+.qh__helpbox { position: fixed; inset-block-start: 72px; inset-inline-start: 16px; z-index: 20; max-width: min(460px, calc(100vw - 32px)); }
+.qh__helpbox ol { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; }
