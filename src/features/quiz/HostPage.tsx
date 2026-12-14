@@ -107,7 +107,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
       {err && <p className="qh__err" role="alert">{err}</p>}
 
       <section className="qh__bar" aria-label="פעולות" data-space-hint="רווח = השלב הבא">
-        {p && <button className="qh__go" disabled={busy || (v.state === 'LOBBY' && v.players === 0)} onClick={() => void act(p, v.state === 'PODIUM' ? 'לסיים את החידון ולהעביר את הנקודות לקמפיין?' : undefined)}>{busy ? '…' : PRIMARY[v.state]}</button>}
+        {p && <button className="qh__go" disabled={busy || (v.state === 'LOBBY' && v.players === 0)} onClick={() => void act(p, v.state === 'PODIUM' ? 'לסיים את החידון ולהעביר את הנקודות לקמפיין?' : undefined)}>{busy ? '…' : v.intro && v.intro.shown < v.intro.total ? `👁 להציג תשובה ${v.intro.shown + 1} מתוך ${v.intro.total}` : PRIMARY[v.state]}</button>}
         {v.state === 'PAUSED'
           ? <button className="qh__go" disabled={busy} onClick={() => void act({ t: 'resume' })}>▶ המשך מאותה נקודה</button>
           : !ended && v.state !== 'LOBBY' && <button className="qh__pause" disabled={busy} onClick={() => void act({ t: 'pause' })}>⏸ השהיית חירום</button>}

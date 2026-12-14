@@ -164,6 +164,8 @@ export interface QuizRun {
   players: Player[]
   answers: Answer[]
   awardedAt: number | null
+  /** how many answer options the host has revealed on the screen while the question is being read (Space reveals one at a time) */
+  shown?: number
   /** the host as players see them; media is separate from the game and never blocks it */
   host: { name: string; avatar: string }
   media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
@@ -376,15 +378,20 @@ export function reduce(run: QuizRun, a: HostAction, now: number): QuizRun {
       return to('PODIUM')
     case 'next':
       switch (st) {
-        case 'STARTING': r.q = 0; r.openedAt = null; r.endsAt = null; return to('QUESTION_INTRO')
-        case 'QUESTION_INTRO': r.openedAt = now; r.endsAt = now + r.questions[r.q].timeSec * 1000; return to('QUESTION_OPEN')
+        case 'STARTING': r.q = 0; r.shown = 0; r.openedAt = null; r.endsAt = null; return to('QUESTION_INTRO')
+        case 'QUESTION_INTRO': {
+          const n = r.questions[r.q].options?.length ?? 0
+          if ((r.shown ?? 0) < n) { r.shown = (r.shown ?? 0) + 1; return to('QUESTION_INTRO') }
+          r.shown = 0
+          r.openedAt = now; r.endsAt = now + r.questions[r.q].timeSec * 1000; return to('QUESTION_OPEN')
+        }
         case 'QUESTION_OPEN': fail('BAD_STATE', 'השאלה עדיין פתוחה. סגרו אותה או חכו לסוף הזמן.'); break
         case 'QUESTION_LOCKED': return to(afterLock(r.settings, r.q, total)[0])
         case 'LEADERBOARD': case 'ANSWER_REVEAL': {
           const seq = afterLock(r.settings, r.q, total)
           const i = seq.indexOf(st)
           if (i >= 0 && i < seq.length - 1) return to(seq[i + 1])
-          if (r.q + 1 < total) { r.q += 1; r.openedAt = null; r.endsAt = null; return to('QUESTION_INTRO') }
+          if (r.q + 1 < total) { r.q += 1; r.shown = 0; r.openedAt = null; r.endsAt = null; return to('QUESTION_INTRO') }
           return to('PODIUM')
         }
         case 'PODIUM': r.awardedAt = now; return to('COMPLETED')
@@ -470,7 +477,7 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
     state: st, version: run.version, serverNow: now, openedAt: run.openedAt, endsAt: st === 'QUESTION_OPEN' ? run.endsAt : null, pausedFrom: run.pausedFrom, locked: run.locked,
     players: agg.players, lobby: st === 'LOBBY' ? agg.lobby : [],
     answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
-    question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : null } : null,
+    question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,
     reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided } : null,
     board,
     teams: s && run.settings.competition === 'teams' ? teamStandings(s, run.settings.teamScore) : null,
@@ -524,6 +531,8 @@ export function myView(run: QuizRun, playerId: string, now: number, m: MineAgg =
 export interface HostView extends PublicView {
   answeredNow: number
   currentCorrect: string[] | null
+  /** while the question is being read: answers revealed so far / total (Space reveals one at a time) */
+  intro: { shown: number; total: number } | null
   next: { text: string } | null
   standings: Standing[]
   questions: { text: string; voided: boolean }[]
@@ -537,6 +546,7 @@ export function hostView(run: QuizRun, now: number, agg: Agg = aggregate(run, no
     ...pv,
     answeredNow: agg.answeredNow,
     currentCorrect: q && pv.state !== 'LOBBY' && pv.state !== 'STARTING' ? q.correct : null,
+    intro: pv.state === 'QUESTION_INTRO' && q?.options?.length ? { shown: run.shown ?? 0, total: q.options.length } : null,
     next: run.questions[run.q + 1] ? { text: run.questions[run.q + 1].text } : null,
     standings: agg.standings,
     questions: run.questions.map((x) => ({ text: x.text, voided: !!x.voided })),

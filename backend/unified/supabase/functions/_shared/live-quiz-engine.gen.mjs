@@ -446,13 +446,21 @@ function reduce(run, a, now) {
 		case "next": switch (st) {
 			case "STARTING":
 				r.q = 0;
+				r.shown = 0;
 				r.openedAt = null;
 				r.endsAt = null;
 				return to("QUESTION_INTRO");
-			case "QUESTION_INTRO":
+			case "QUESTION_INTRO": {
+				const n = r.questions[r.q].options?.length ?? 0;
+				if ((r.shown ?? 0) < n) {
+					r.shown = (r.shown ?? 0) + 1;
+					return to("QUESTION_INTRO");
+				}
+				r.shown = 0;
 				r.openedAt = now;
 				r.endsAt = now + r.questions[r.q].timeSec * 1e3;
 				return to("QUESTION_OPEN");
+			}
 			case "QUESTION_OPEN":
 				fail("BAD_STATE", "השאלה עדיין פתוחה. סגרו אותה או חכו לסוף הזמן.");
 				break;
@@ -464,6 +472,7 @@ function reduce(run, a, now) {
 				if (i >= 0 && i < seq.length - 1) return to(seq[i + 1]);
 				if (r.q + 1 < total) {
 					r.q += 1;
+					r.shown = 0;
 					r.openedAt = null;
 					r.endsAt = null;
 					return to("QUESTION_INTRO");
@@ -599,7 +608,7 @@ function publicView(run, now, agg = aggregate(run, now)) {
 			emoji: q.emoji,
 			timeSec: q.timeSec,
 			points: q.points,
-			options: withOptions ? q.options : null
+			options: withOptions ? q.options : st === "QUESTION_INTRO" && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null
 		} : null,
 		reveal: st === "ANSWER_REVEAL" && q ? {
 			correct: q.correct,
@@ -727,6 +736,10 @@ function hostView(run, now, agg = aggregate(run, now)) {
 		...pv,
 		answeredNow: agg.answeredNow,
 		currentCorrect: q && pv.state !== "LOBBY" && pv.state !== "STARTING" ? q.correct : null,
+		intro: pv.state === "QUESTION_INTRO" && q?.options?.length ? {
+			shown: run.shown ?? 0,
+			total: q.options.length
+		} : null,
 		next: run.questions[run.q + 1] ? { text: run.questions[run.q + 1].text } : null,
 		standings: agg.standings,
 		questions: run.questions.map((x) => ({

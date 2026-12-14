@@ -55,6 +55,9 @@ describe('state machine', () => {
     r = reduce(r, { t: 'start' }, t); expect(r.state).toBe('STARTING')
     r = reduce(r, { t: 'next' }, (t += 3000)); expect(r.state).toBe('QUESTION_INTRO')
     expect(publicView(r, t).question?.options).toBeNull() // host reads first, no options yet
+    // Space reveals the answers one at a time on the screen; the last press opens the question
+    const n = r.questions[r.q].options!.length
+    for (let k = 0; k < n; k++) { r = reduce(r, { t: 'next' }, (t += 500)); expect(r.state).toBe('QUESTION_INTRO'); expect(publicView(r, t).question?.options).toHaveLength(k + 1) }
     r = reduce(r, { t: 'next' }, (t += 2000)); expect(r.state).toBe('QUESTION_OPEN')
     expect(publicView(r, t).reveal).toBeNull()
     expect(JSON.stringify(publicView(r, t))).not.toMatch(/"correct"/)
@@ -70,7 +73,7 @@ describe('state machine', () => {
     expect(rv.correct).toEqual(['o1']); expect(rv.dist).toMatchObject({ answered: 2, correct: 1, wrong: 1, noAnswer: 1, eligible: 3 })
     for (let i = 1; i < 3; i++) {
       r = reduce(r, { t: 'next' }, (t += 1000)); expect(r.state).toBe('QUESTION_INTRO')
-      r = reduce(r, { t: 'next' }, (t += 1000))
+      while (r.state === 'QUESTION_INTRO') r = reduce(r, { t: 'next' }, (t += 1000))
       r = reduce(r, { t: 'close' }, (t += 1000))
       r = reduce(r, { t: 'next' }, t); r = reduce(r, { t: 'next' }, t)
     }

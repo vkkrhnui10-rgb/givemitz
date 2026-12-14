@@ -30,6 +30,7 @@ export function QuizTab({ c }: { c: Campaign }) {
   const [edit, setEdit] = useState<Draft | null>(null)
   const [rep, setRep] = useState<RunSummary | null>(null)
   const [busy, setBusy] = useState('')
+  const [bank, setBank] = useState(false)
   const load = useCallback(() => { qa?.list(c.id).then(setData, (e) => setErr(quizErr(e))) }, [qa, c.id])
   useEffect(load, [load])
   if (!qa) return <Banner tone="info">חידונים חיים עוד לא מחוברים בשרת של הקמפיין הזה. אפשר לנסות אותם בקמפיין ההדגמה.</Banner>
@@ -41,6 +42,7 @@ export function QuizTab({ c }: { c: Campaign }) {
   }
   const live = data?.runs.filter((r) => ACTIVE.includes(r.state)) ?? []
   const past = data?.runs.filter((r) => !ACTIVE.includes(r.state)) ?? []
+  if (bank) return <div className="qt"><QuizBank onUse={(q) => { setBank(false); setEdit({ ...q }) }} onClose={() => setBank(false)} /></div>
   return (
     <div className="qt">
       <section className="qt__pitch" aria-labelledby="qt-pitch">
@@ -63,7 +65,7 @@ export function QuizTab({ c }: { c: Campaign }) {
         </div>
         <div className="qt__new">
           <Btn onClick={() => setEdit(blank())}>+ חידון חדש</Btn>
-          <QuizBank onUse={(q) => setEdit({ ...q })} />
+          <Btn variant="ghost" onClick={() => setBank(true)}>📚 מאגר חידונים מוכנים</Btn>
         </div>
       </header>
       {err && <Banner tone="danger">{err}</Banner>}
@@ -313,25 +315,51 @@ function ReportModal({ qa, c, run, onClose }: { qa: QuizApi; c: Campaign; run: R
   )
 }
 
-/** An illustration (not a real screenshot): a video-call style room where everyone plays from home, with the shared quiz screen in the middle. */
+/** A looping demo on a monitor frame: a real Hanukkah quiz plays by itself (simulated players, labelled as such). */
+const DEMO_Q: { q: string; o: string[]; ok: number }[] = [
+  { q: 'כמה נרות מדליקים בסך הכול בשמונת ימי חנוכה, כולל השמש בכל לילה?', o: ['36', '44', '8', '28'], ok: 1 },
+  { q: 'איזו אות כתובה על הסביבון בארץ ישראל?', o: ['ש', 'פ', 'ה', 'ג'], ok: 1 },
+  { q: 'כמה ימים דלק פך השמן?', o: ['יום אחד', 'שלושה', 'שבעה', 'שמונה'], ok: 3 },
+  { q: 'מי עמד בראש המרד נגד היוונים?', o: ['שמשון', 'דוד המלך', 'יהודה המכבי', 'שאול המלך'], ok: 2 },
+]
+const DSHAPES = ['▲', '◆', '●', '■']
+const PPL: [string, string][] = [['נועה', 'cat.3.0'], ['דוד', 'fox.0.3'], ['שירה', 'bunny.5.5'], ['יוסי', 'bear.2.0'], ['מיכל', 'owl.4.4'], ['אורי', 'robot.1.0'], ['תמר', 'frog.6.0'], ['איתי', 'penguin.7.1']]
+const TICKS = 9 // 0-5 question open, 6-7 reveal, 8 standings
+
 function PitchScene() {
-  const ppl: [string, string][] = [['נועה', 'cat.3.0'], ['דוד', 'fox.0.3'], ['שירה', 'bunny.5.5'], ['יוסי', 'bear.2.0'], ['מיכל', 'owl.4.4'], ['אורי', 'robot.1.0'], ['תמר', 'frog.6.0'], ['איתי', 'penguin.7.1']]
-  const tile = (n: string, a: string, k: number) => (
-    <div className="qt__tile" key={n} style={{ animationDelay: `${k * 120}ms` }}><Avatar a={a} size={56} /><span>{n}</span><i aria-hidden="true">🏠</i></div>
-  )
+  const [t, setT] = useState(0)
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => { if (still) { setT(6); return }; const id = setInterval(() => setT((x) => x + 1), 1100); return () => clearInterval(id) }, [still])
+  const qi = Math.floor(t / TICKS) % DEMO_Q.length
+  const ph = t % TICKS
+  const q = DEMO_Q[qi]!
+  const reveal = ph >= 6 && ph < 8
+  const board = ph === 8
+  const answered = ph >= 6 ? PPL.length : Math.min(PPL.length, Math.max(0, ph * 2 - 1))
+  const names = PPL.slice(0, answered).slice(-3)
   return (
-    <figure className="qt__scene" aria-label="איור: חידון חי, כל משתתף מהבית שלו">
-      <div className="qt__room">
-        <div className="qt__side">{ppl.slice(0, 4).map((p, k) => tile(p[0], p[1], k))}</div>
-        <div className="qt__big">
-          <span className="qt__live">● שידור חי</span>
-          <b>איזה פרק בתהילים אומרים הכי הרבה?</b>
-          <div className="qt__opts"><span>▲ פרק כג</span><span>◆ פרק קכ</span><span>● פרק א</span><span>■ פרק קלו</span></div>
-          <small>🎙️ המנחה מקריין · ✍️ 6 ענו · ⏱️ 12</small>
+    <figure className="qt__scene" aria-label="הדגמה חיה: חידון חנוכה על מסך המחשב של המנחה">
+      <div className="qt__mon">
+        <div className="qt__screen">
+          <div className="qt__bar"><span>🕎 חידון חנוכה</span><span className="qt__livetag">● שידור חי</span><span>קוד <b className="num">482913</b></span></div>
+          {board ? (
+            <div className="qt__stand"><b>🏆 המובילים אחרי שאלה {qi + 1}</b>{PPL.slice(0, 3).map((p, k) => <div key={p[0]}><span>{['🥇', '🥈', '🥉'][k]}</span><Avatar a={p[1]} size={34} /><span>{p[0]}</span><b className="num">{(3 - k) * 800 + (qi + 1) * 120}</b></div>)}</div>
+          ) : (
+            <div className="qt__qbox">
+              <small>שאלה {qi + 1} מתוך {DEMO_Q.length}</small>
+              <b>{q.q}</b>
+              <div className="qt__opts">{q.o.map((o, k) => <span key={o} className={reveal ? (k === q.ok ? 'is-ok' : 'is-no') : ''}>{DSHAPES[k]} {o}{reveal && k === q.ok ? ' ✓' : ''}</span>)}</div>
+              <div className="qt__meter"><i style={{ width: `${reveal ? 100 : (ph / 6) * 100}%` }} /></div>
+              {reveal ? <div className="qt__sum" key={qi}><span className="is-y">✓ צדקו 6</span><span className="is-n">✗ טעו 2</span></div> : <small>{`✍️ ענו ${answered} מתוך ${PPL.length}`}</small>}
+              {!reveal && <div className="qt__pops">{names.map((p) => <span key={p[0] + ph}><Avatar a={p[1]} size={22} />{p[0]}</span>)}</div>}
+            </div>
+          )}
         </div>
-        <div className="qt__side">{ppl.slice(4).map((p, k) => tile(p[0], p[1], k + 4))}</div>
+        <div className="qt__neck" aria-hidden="true" />
+        <div className="qt__foot" aria-hidden="true" />
       </div>
-      <figcaption>איור להמחשה. כל אחד מהבית שלו, כולם באותו חידון, והנקודות הולכות לקמפיין של כולם.</figcaption>
+      <div className="qt__home">{PPL.map((p) => <div key={p[0]} className="qt__tile"><Avatar a={p[1]} size={40} /><span>{p[0]}</span><i aria-hidden="true">🏠</i></div>)}</div>
+      <figcaption>הדגמה. כך נראה המסך שלכם בחידון חי: כל אחד מהבית שלו, המשתתפים בהדגמה מדומים, והנקודות הולכות לקמפיין של כולם.</figcaption>
     </figure>
   )
 }

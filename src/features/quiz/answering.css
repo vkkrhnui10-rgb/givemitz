@@ -9,3 +9,8 @@
 .qz-joincard__code { display: grid; gap: 4px; justify-items: center; }
 .qz-joincard__code small { font-size: var(--fs-md, 1.1rem); opacity: .85; }
 .qz-joincard__code b { font-size: clamp(44px, 9vw, 96px); letter-spacing: .14em; direction: ltr; font-weight: var(--fw-head); text-shadow: 0 0 24px color-mix(in srgb, var(--spark) 60%, transparent); }
+
+.qz-dist__sum span { padding: 4px 16px; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .12); font-size: clamp(16px, 2vw, 26px); animation: qz-pop .5s var(--ease-out) both; }
+.qz-dist__sum span:nth-child(2) { animation-delay: .3s; }
+.qz-dist__sum span:nth-child(3) { animation-delay: .6s; }
+@media (prefers-reduced-motion: reduce) { .qz-dist__sum span, .qt__sum span { animation: none; } }
