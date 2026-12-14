@@ -9,7 +9,7 @@ export const SHAPE_NAME = ['משולש', 'מעוין', 'עיגול', 'ריבוע
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export function Stage({ theme, children, className = '' }: { theme: Theme; children: ReactNode; className?: string }) {
-  return <div className={`qz-stage ${className}`} data-theme={theme} dir="rtl">{children}</div>
+  return <div className={`qz-stage ${className}`} data-theme={theme} dir="rtl"><span className="qz-bg" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>{children}</div>
 }
 
 /** Remaining ms on THIS device, from the server's endsAt and the measured clock offset. Re-renders ~10 times a second. */
@@ -133,7 +133,7 @@ export function Countdown({ onDone }: { onDone?: () => void }) {
     const t = setTimeout(() => setN(n - 1), 800)
     return () => clearTimeout(t)
   }, [n, onDone])
-  return <div className="qz-count" aria-live="assertive"><span key={n} className="num">{n || 'יאללה!'}</span></div>
+  return <div className="qz-count" data-n={n} aria-live="assertive"><i key={`r${n}`} className="qz-count__ring" aria-hidden="true" /><span key={n} className="num">{n || 'יאללה!'}</span></div>
 }
 
 /** Confetti on a canvas, drawn locally; stops by itself; nothing for reduced motion. */

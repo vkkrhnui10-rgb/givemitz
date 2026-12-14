@@ -11,7 +11,7 @@ import { useParticipant } from '../participant/useParticipant'
 import { link } from '../../lib/router'
 import type { MyView, PublicView } from './engine'
 import { ACCESSORIES, ACC_LABEL, Avatar, KINDS, KIND_LABEL, PALETTE, avatarString, parseAvatar, randomAvatar, validAvatar } from './avatars'
-import { AnswerTile, Board, Confetti, Countdown, DistChart, HostBadge, Paused, Podium, Progress, Stage, TeamsBoard, Timer, useRemaining } from './ui'
+import { AnswerTile, Board, Confetti, Countdown, CountUp, DistChart, HostBadge, Paused, Podium, Progress, Stage, TeamsBoard, Timer, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
 import { sound, type Mix } from './sound'
 import { ListenerMedia } from './media'
@@ -176,6 +176,9 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
   const q = view.question
   useEffect(() => setMulti([]), [q?.index])
   const answered = (pending && pending.q === q?.index ? pending.choice : null) ?? mine?.answeredCurrent ?? null
+  const low = view.state === 'QUESTION_OPEN' && remaining > 0 && remaining <= 5000
+  const won = view.state === 'ANSWER_REVEAL' && !!mine?.last?.correct
+  useEffect(() => { if (view.state === 'ANSWER_REVEAL') navigator.vibrate?.(won ? [40, 40, 90] : 25) }, [view.state, q?.index, won])
   switch (view.state) {
     case 'LOBBY': return <Lobby view={view} />
     case 'STARTING': return <Countdown onDone={() => sound.play('go')} />
@@ -194,6 +197,7 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
   if (!q) return null
   return (
     <>
+      {low && <div className="qz-alarm" aria-hidden="true" />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Progress index={q.index} total={q.total} />
         {view.state === 'QUESTION_OPEN' && <Timer remainingMs={remaining} totalSec={q.timeSec} size={72} />}
@@ -221,8 +225,8 @@ function Phase({ view, mine, offset, pending, onSend, me }: { view: PublicView; 
         <>
           {view.reveal.voided ? <p className="qz-explain">השאלה הזאת בוטלה, והיא לא נספרת לאף אחד.</p> : (
             <div style={{ textAlign: 'center' }}>
-              {mine?.last && <span className={`qz-result ${mine.last.correct ? 'is-right' : 'is-wrong'}`}>{mine.last.correct ? `✓ נכון! +${mine.last.points.toLocaleString('he-IL')}` : answered ? 'לא הפעם. הבאה שלך!' : 'לא ענית הפעם'}</span>}
-              {mine && mine.streak >= 2 && <p className="qz-sub">🔥 רצף של {mine.streak}</p>}
+              {mine?.last && <span className={`qz-result ${mine.last.correct ? 'is-right' : 'is-wrong'}`}>{mine.last.correct ? <>✓ נכון! <span className="qz-result__pts">+<CountUp to={mine.last.points} /></span></> : answered ? 'לא הפעם. הבאה שלך!' : 'לא ענית הפעם'}</span>}
+              {mine && mine.streak >= 2 && <p className="qz-streak"><span aria-hidden="true">🔥</span> רצף של <b className="num">{mine.streak}</b></p>}
             </div>
           )}
           <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} chosen={!!answered?.includes(o.id)} state={view.reveal!.correct.includes(o.id) ? 'right' : 'dim'} />)}</div>
