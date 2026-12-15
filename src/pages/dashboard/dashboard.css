@@ -119,7 +119,8 @@
   .tk li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'ico txt' 'ord end'; gap: 8px 10px; padding: 10px; align-items: start; }
   .tk li > .kind-ico, .tk li > :nth-child(2) { grid-area: ico; }
   .tk__t { grid-area: txt; }
-  .tk__ord { grid-area: ord; display: flex; gap: 4px; align-self: center; }
+  .tk__ord { grid-area: ord; display: flex; gap: 6px; align-self: center; }
+  .tk__ord .ui-icon-btn { width: 40px; height: 38px; }
   .tk__end { grid-area: end; justify-self: end; width: auto; }
 }
 

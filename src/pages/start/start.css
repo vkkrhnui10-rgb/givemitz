@@ -246,6 +246,7 @@
 /* ---- ws-generator ---- */
 .wz__alt { margin: -14px 0 18px; font-size: 15px; }
 .wz__alt a { color: var(--spark-ink); text-decoration: underline; text-underline-offset: 3px; }
-.wz__org--city { text-decoration: none; border-style: dashed; }
+.wz__org--city { text-decoration: none; border-style: dashed; grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 0; }
+.wz__org--city small { flex-basis: 100%; }
 .wz__org--city .st__tile { display: grid; place-items: center; font-size: 22px; background: var(--sky-soft); }
 .wz__org--city small { font-weight: normal; font-size: 13px; color: var(--muted); line-height: 1.35; }
