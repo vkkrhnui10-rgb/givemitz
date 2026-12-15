@@ -75,7 +75,8 @@ describe('owner: gamification truth (no "בקרוב" for what the server gives, 
     expect(surprise.querySelector('[role="switch"], input[type="checkbox"]')).toBeNull()
     expect(card('בונוס אישי')!.querySelector('[role="switch"], input[type="checkbox"]')).toBeNull()
     expect(card('רצף יומי')!.querySelector('[role="switch"], input[type="checkbox"], button[aria-pressed], button[aria-checked]')).toBeTruthy()
-    for (const t of ['כרטיסי הגרלה', 'גלגל מזל', 'הגרלות']) expect(card(t)!.textContent).toContain('ממתין לאישור')
+    for (const t of ['כרטיסי הגרלה', 'הגרלות']) expect(card(t)!.textContent).toContain('ממתין לאישור')
+    expect(card('גלגל מזל')!.textContent).toContain('בקרוב') // the wheel works in the demo; a real campaign waits for the server
     await act(async () => { (card('בונוס אישי')!.querySelector('button') as HTMLButtonElement).click() })
     expect(go).toHaveBeenCalledWith('people')
     // advanced tasks: this test build has no live R59 kit → honest "בקרוב", never a control

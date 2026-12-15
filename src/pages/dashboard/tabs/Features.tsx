@@ -54,6 +54,8 @@ const GROUPS: { t: string; ids: FeatureId[] }[] = [
 
 export function FeaturesTab() {
   const { c, setC, go } = useDash()
+  // in a real campaign the raffle cards stay visible and locked until the server supports them (the demo has the working raffle card)
+  const groups = c.demo ? GROUPS : GROUPS.map((g) => (g.t === 'פרסים' ? { ...g, ids: [...g.ids, 'raffle-tickets', 'draw'] as FeatureId[] } : g))
   const caps = capsOf(c)
   const mods = modulesFor(c)
   const [dcBusy, setDcBusy] = useState(false)
@@ -104,9 +106,9 @@ export function FeaturesTab() {
       <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
       <div className="ft__find" role="search">
         <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש יכולת: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
-        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...GROUPS.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, { t: 'הגרלות', id: 'ft-raffle' }, { t: 'גלגל מזל', id: 'ft-wheel' }, { t: 'מבצע תהילים', id: 'ft-th' }].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
+        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, ...(c.demo ? [{ t: 'הגרלות', id: 'ft-raffle' }, { t: 'גלגל מזל', id: 'ft-wheel' }, { t: 'מבצע תהילים', id: 'ft-th' }] : [])].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
       </div>
-      {GROUPS.map((g) => (
+      {groups.map((g) => (
         <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!q.trim() && !g.ids.some(hit)}>
           <h2 id={`ft-${g.t}`} className="ft__h">{g.t}</h2>
           <div className="ft__grid">
