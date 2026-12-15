@@ -20,6 +20,7 @@ Apply each on a disposable database first, then staging, one at a time. Never ed
 | `r74_daily_wheel_candidate.sql` | daily wheel: one spin per person per day, the server picks the slice, points through the one score engine | core + S34 | **local Postgres 16: second spin returns the same result and pays nothing, bad slices refused** |
 | `r75_raffle_tickets_view_candidate.sql` | "you have X tickets, Y% chance" + the owner's table of everyone's tickets (read only) | S26 | **local Postgres 16** |
 | `r76_live_quiz_extras_candidate.sql` | live quiz: Space reveals answers one at a time, host sound effects, emoji reactions topic (nothing stored) | R72 exactly (pinned by hash) | **local Postgres 16: 21 integration checks pass with and without R76; drift guard refuses a second run** |
+| `r77_realtime_initplan_fk_candidate.sql` | performance only: the 3 quiz Realtime policies evaluate auth.jwt() once per statement instead of per row; 5 indexes for profile/run foreign keys of R72-R74 | R72, R73, R74, R76 | **local Postgres 16: applies, guard refuses a second run; same access as before (player cannot listen to reactions, screen cannot send, other run sees nothing)** |
 
 After R72: deploy `campaign-api`, add `quiz-live` to `VITE_GM_ACCEPTED`. Optional secrets in docs/LIVE_QUIZ.md §7.
 R76 order: R72 first, then R76, then deploy `campaign-api` (the edge code works before R76 too: Space then opens the question at once and sound effects answer NOT_SUPPORTED).
