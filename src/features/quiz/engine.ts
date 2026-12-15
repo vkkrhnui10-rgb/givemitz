@@ -437,13 +437,15 @@ export function answer(run: QuizRun, playerId: string, choice: string[], now: nu
 export const REACTIONS = ['😀', '👏', '❤️', '🔥', '😮', '🎉'] as const
 export const REACT_GAP_MS = 1200
 export const REACT_SHOW_MS = 8000
-/** A player sends one emoji. At most one every REACT_GAP_MS per player; only the last few seconds are kept. */
+/** A player sends one emoji, only while waiting in the lobby (during the game the screen belongs to the questions).
+ *  At most one every REACT_GAP_MS per player; only the last few seconds are kept. */
 export function react(run: QuizRun, playerId: string, emoji: string, now: number): QuizRun {
   const p = run.players.find((x) => x.id === playerId)
   if (!p || p.removed) fail('NOT_PLAYER', 'את/ה לא בחידון הזה.')
   if (!(REACTIONS as readonly string[]).includes(emoji)) fail('BAD_INPUT', 'תגובה לא מוכרת.')
   const st = effectiveState(run, now)
   if (st === 'COMPLETED' || st === 'CANCELLED') fail('ENDED', 'החידון הסתיים.')
+  if (st !== 'LOBBY') fail('CLOSED', 'אפשר לשלוח חיוך רק בחדר ההמתנה.')
   const keep = (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS)
   const mine = keep.filter((x) => x.pid === playerId)
   if (mine.length && now - mine[mine.length - 1].at < REACT_GAP_MS) return run
@@ -512,7 +514,7 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
     state: st, version: run.version, serverNow: now, openedAt: run.openedAt, endsAt: st === 'QUESTION_OPEN' ? run.endsAt : null, pausedFrom: run.pausedFrom, locked: run.locked,
     players: agg.players, lobby: st === 'LOBBY' ? agg.lobby : [],
     fx: run.fx && now - run.fx.at < FX_SHOW_MS ? run.fx : undefined,
-    reactions: (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => { const pl = run.players.find((y) => y.id === x.pid); return { e: x.e, name: pl?.name ?? '', avatar: pl?.avatar ?? '', at: x.at } }).filter((x) => x.name),
+    reactions: st !== 'LOBBY' ? [] : (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => { const pl = run.players.find((y) => y.id === x.pid); return { e: x.e, name: pl?.name ?? '', avatar: pl?.avatar ?? '', at: x.at } }).filter((x) => x.name),
     answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
     question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,
     reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided } : null,

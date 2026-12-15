@@ -1,4 +1,11 @@
-# Candidates waiting for the owner's "כן" (none of these is applied anywhere real)
+# Candidates waiting for the owner's "כן"
+
+**Applied to staging (`npzqmbtnmmdonupjpvlz`) on 2026-12-15 after Hillel's "כן", in this order: R72, R76, R73, R74, R75.**
+Checked after: 46 functions, none executable by anon/authenticated; 11 tables, all with RLS; realtime policies gm_r72_quiz_listen,
+gm_r76_reactions_send, gm_r76_reactions_listen; R75 did not add an index (R29's gm_r29_claim_day covers it). Advisors: no new
+security warning. Performance: the 3 realtime policies call auth.jwt() per row (auth_rls_initplan) and a few FKs have no index:
+next candidate (R77) wraps them in (select auth.jwt()) and indexes the profile FKs. Not applied yet: production, R44, R70, R71.
+`campaign-api` NOT deployed yet (needs its own "כן").
 
 Apply each on a disposable database first, then staging, one at a time. Never edit an applied migration.
 

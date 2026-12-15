@@ -157,4 +157,11 @@ describe('reactions (emoji to the big screen)', () => {
     expect(() => _react(r, 'zz', '😀', t + 5000)).toThrow(QuizRuleError)
     expect(standings(r).every((s) => s.score === 0)).toBe(true)
   })
+  it('only in the lobby: once the game starts, no more reactions and none shown', () => {
+    let r = mkRun(); const t = 10_000
+    r = _react(r, 'a', '😀', t)
+    const started = { ...r, state: 'STARTING' as const }
+    expect(() => _react(started, 'b', '👏', t + 100)).toThrow(QuizRuleError)
+    expect(publicView(started, t + 100).reactions).toEqual([])
+  })
 })

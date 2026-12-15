@@ -97,7 +97,7 @@ export function ScreenPage({ code }: { code: string }) {
         )}
         {v.state === 'CANCELLED' && <div className="qz-center"><h1 className="qz-h1">החידון בוטל</h1></div>}
       </main>
-      <ReactionRain list={v.reactions?.length ? v.reactions : liveRx} />
+      {v.state === 'LOBBY' && <ReactionRain list={v.reactions?.length ? v.reactions : liveRx} />}
     </Stage>
   )
 }

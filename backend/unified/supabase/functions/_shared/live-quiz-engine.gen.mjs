@@ -549,13 +549,15 @@ const REACTIONS = [
 ];
 const REACT_GAP_MS = 1200;
 const REACT_SHOW_MS = 8e3;
-/** A player sends one emoji. At most one every REACT_GAP_MS per player; only the last few seconds are kept. */
+/** A player sends one emoji, only while waiting in the lobby (during the game the screen belongs to the questions).
+*  At most one every REACT_GAP_MS per player; only the last few seconds are kept. */
 function react(run, playerId, emoji, now) {
 	const p = run.players.find((x) => x.id === playerId);
 	if (!p || p.removed) fail("NOT_PLAYER", "את/ה לא בחידון הזה.");
 	if (!REACTIONS.includes(emoji)) fail("BAD_INPUT", "תגובה לא מוכרת.");
 	const st = effectiveState(run, now);
 	if (st === "COMPLETED" || st === "CANCELLED") fail("ENDED", "החידון הסתיים.");
+	if (st !== "LOBBY") fail("CLOSED", "אפשר לשלוח חיוך רק בחדר ההמתנה.");
 	const keep = (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS);
 	const mine = keep.filter((x) => x.pid === playerId);
 	if (mine.length && now - mine[mine.length - 1].at < 1200) return run;
@@ -637,7 +639,7 @@ function publicView(run, now, agg = aggregate(run, now)) {
 		players: agg.players,
 		lobby: st === "LOBBY" ? agg.lobby : [],
 		fx: run.fx && now - run.fx.at < 4e3 ? run.fx : undefined,
-		reactions: (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => {
+		reactions: st !== "LOBBY" ? [] : (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => {
 			const pl = run.players.find((y) => y.id === x.pid);
 			return {
 				e: x.e,

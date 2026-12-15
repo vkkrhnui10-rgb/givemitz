@@ -40,8 +40,8 @@ function rnd(seed: string): number { let h = 2166136261; for (const c of seed) h
 /** Bots' answers that are due by `now` are added, exactly as if they had arrived at the server at that moment. */
 function tick(r: QuizRun, now: number): QuizRun {
   let out = r
-  // simulated players also send an emoji now and then (outside an open question), so the host sees reactions working
-  if (r.state !== 'QUESTION_OPEN' && ACTIVE.includes(r.state)) {
+  // simulated players also send an emoji now and then while waiting in the lobby, so the host sees reactions working
+  if (r.state === 'LOBBY') {
     const slot = Math.floor(now / 2500)
     for (const p of r.players.filter((x) => x.id.startsWith('bot-') && !x.removed)) {
       const x = rnd(p.id + slot)

@@ -155,7 +155,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             <div><b className="num">{v.state === 'QUESTION_OPEN' ? Math.ceil(remaining / 1000) : '—'}</b><small>שניות</small></div>
             <div><b className="num">{q ? `${q.index + 1}/${q.total}` : '—'}</b><small>שאלה</small></div>
           </div>
-          {(qa.react || rxLive) && !ended && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} compact={v.state !== 'LOBBY'} />}
+          {(qa.react || rxLive) && v.state === 'LOBBY' && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} />}
           {q ? (
             <>
               <h2 className="qh__q">{q.emoji} {q.text}</h2>

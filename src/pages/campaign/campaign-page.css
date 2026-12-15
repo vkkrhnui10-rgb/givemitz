@@ -792,3 +792,25 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 @keyframes cp-peek-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cp__peek, .is-peek { animation: none; } }
 .cp__install { display: flex; justify-content: center; padding: 8px 16px 0; }
+
+/* quiz join: a phone that scanned the quiz QR and has no profile yet — the quiz's own stage, one white card */
+.qj { min-height: 100dvh; display: flex; flex-direction: column; color: var(--white); }
+.qj__main { flex: 1; width: min(460px, 100%); margin-inline: auto; padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; gap: var(--sp-4); }
+.qj__head { text-align: center; display: grid; justify-items: center; gap: 6px; }
+.qj__live { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .12); font-size: var(--fs-sm); font-weight: 700; }
+.qj__live i { width: 8px; height: 8px; border-radius: var(--r-round); background: var(--qz-glow); box-shadow: 0 0 0 4px rgb(var(--white-rgb) / .12); animation: qj-pulse 1.4s ease-in-out infinite; }
+@keyframes qj-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .qj__live i { animation: none; } }
+.qj__title { margin: 0; font-size: clamp(30px, 9vw, 44px); line-height: 1.08; font-weight: var(--fw-head); text-wrap: balance; }
+.qj__camp { margin: 0; color: rgb(var(--white-rgb) / .72); font-size: var(--fs-sm); }
+.qj__camp b { color: var(--white); letter-spacing: .06em; }
+.qj__card { background: var(--white); color: var(--ink); border-radius: var(--r-lg); padding: 20px 18px 16px; box-shadow: 0 18px 40px rgb(0 0 0 / .35); animation: qj-up .35s var(--ease-out) both; }
+.qj__card h2 { margin: 0; font-size: 22px; font-weight: var(--fw-head); }
+.qj__sub { margin: 4px 0 14px; color: var(--ink-2); font-size: var(--fs-sm); }
+.qj__card .ui-field__hint, .qj__card .wz__link { text-align: center; }
+@keyframes qj-up { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .qj__card { animation: none; } }
+.qj__card .wz__fs { border: 0; padding: 0; margin: 0; min-width: 0; }
+.qj__card .wz__fs legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: var(--fs-sm); }
+.qj__card button[type='submit'] { background: var(--qz-glow); color: var(--ink-deep); box-shadow: 0 5px 0 rgb(0 0 0 / .18); }
+.qj__card button[type='submit']:disabled { background: var(--line); color: var(--ink-3); box-shadow: none; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
@@ -20,6 +20,8 @@ import { WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
 import { QuizTeaserCard } from '../../features/quiz/Teaser' // GiveMitz Live
+import { Stage } from '../../features/quiz/ui'
+import { quizForCode } from '../../api/quiz'
 // ---- ws-participant ----
 import { useMissionRules } from '../../features/participant/useMissionRules'
 import { RuleTag, ruleBlocks } from '../../features/participant/RuleTag'
@@ -547,6 +549,12 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
   const prizes = on('prizes') ? c.prizes ?? [] : []
 
   if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} />
+  // a phone that scanned a quiz QR and has no profile yet: a clean quiz screen with only the join card (not the whole campaign page)
+  if (quizCode && !me.active) return (
+    <QuizJoin c={c} code={quizCode}>
+      <ProfileSheet inline open mode={sheet || (me.profiles.length ? 'pick' : 'new')} setMode={(m) => setSheet(m)} onClose={() => {}} c={c} me={me} onDone={afterProfile} quiz />
+    </QuizJoin>
+  )
 
   return (
     <AvatarsOn.Provider value={on('avatars')}>
@@ -922,7 +930,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
   )
 }
 
-export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixedGroup, quiz }: { quiz?: boolean; fixedGroup?: string; open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
+export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixedGroup, quiz, inline }: { inline?: boolean; quiz?: boolean; fixedGroup?: string; open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
   const toast = useToast()
   const [name, setName] = useState('')
   const [pickGid, setGid] = useState<string | undefined>()
@@ -938,9 +946,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
   useEffect(() => { if (open) { setErr(''); setMade(null) } }, [open, mode])
   const title = quiz && mode !== 'restore' ? 'נכנסים לחידון! 🎮' : mode === 'new' ? 'מי משתתף?' : mode === 'restore' ? 'שחזור פרופיל' : 'מי מדווח עכשיו?'
   const sub = quiz && mode === 'new' ? 'עוד רגע אתם בחידון. רק שם קצר, כדי שהנקודות שתרוויחו ייכנסו לקמפיין.' : quiz && mode === 'pick' ? 'בחרו מי משחק, ונכנסים ישר לחידון.' : mode === 'new' ? 'בלי הרשמה ובלי סיסמה. רק שם, כדי שנדע למי לרשום את המעשה הטוב.' : mode === 'restore' ? 'הזינו את קוד השחזור שקיבלתם כשנוצר הפרופיל.' : 'במכשיר משותף? כל אחד בוחר את עצמו.'
-  return (
-    <Modal open={open} onClose={onClose} title={made ? 'הפרופיל מוכן' : title} sub={made ? undefined : sub} width={460}>
-      {made ? (
+  const body = made ? (
         <div className="ui-stack">
           <p>שמרו את קוד השחזור. בעזרתו תוכלו להמשיך מכל מכשיר אחר{live ? ' (הוא סודי, אל תשתפו אותו)' : ''}:</p>
           <p className={`cp__code num${made.length > 12 ? ' cp__code--long' : ''}`} dir="ltr">{made}</p>
@@ -968,7 +974,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           e.preventDefault(); setBusy(true); setErr('')
           try { const p = await me.createProfile(name, gid, human ?? undefined); setName(''); setMade(p.restoreCode); toast(`ברוכים הבאים, ${p.name}!`) }
           catch (x) {
-            setErr((x as Error).message === 'limit' ? 'הקמפיין הגיע למספר המשתתפים המקסימלי. בקשו מהמארגנים להרחיב את החבילה.' : x instanceof UncertainError ? 'לא בטוח שההצטרפות נקלטה. לחצו שוב על "יצירת פרופיל": זה בטוח ולא ייצור פרופיל כפול.' : live ? errorText(x) : 'לא הצלחנו ליצור פרופיל. נסו שוב.')
+            setErr((x as Error).message === 'limit' ? 'הקמפיין הגיע למספר המשתתפים המקסימלי. בקשו מהמארגנים להרחיב את החבילה.' : x instanceof UncertainError ? `לא בטוח שההצטרפות נקלטה. לחצו שוב על "${quiz ? 'נכנסים לחידון' : 'יצירת פרופיל'}": זה בטוח ולא ייצור פרופיל כפול.` : live ? errorText(x) : 'לא הצלחנו ליצור פרופיל. נסו שוב.')
           }
           finally { setBusy(false); if (live) setNonce((n) => n + 1) }
         }}>
@@ -983,7 +989,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           {live && joinable && <Turnstile onToken={setHuman} nonce={nonce} />}
           {!joinable && <Banner tone="warn">ההצטרפות לקמפיין הזה עוד לא פתוחה. נסו שוב מאוחר יותר.</Banner>}
           {err && <Banner tone="danger">{err}</Banner>}
-          <Btn type="submit" size="lg" block busy={busy} disabled={!joinable || name.trim().length < 2 || (c.groups.length > 0 && !gid) || (live && !human)}>יצירת פרופיל</Btn>
+          <Btn type="submit" size="lg" block busy={busy} disabled={!joinable || name.trim().length < 2 || (c.groups.length > 0 && !gid) || (live && !human)}>{quiz ? 'נכנסים לחידון 🎮' : 'יצירת פרופיל'}</Btn>
           <p className="ui-field__hint">השם יופיע בדירוג ובפעילות. אין צורך בשם מלא.</p>
           {me.profiles.length > 0 && <button type="button" className="wz__link" onClick={() => setMode('pick')}>חזרה לבחירת פרופיל</button>}
           <button type="button" className="wz__link" onClick={() => setMode('restore')}>יש לי קוד שחזור</button>
@@ -1002,9 +1008,10 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           <Btn type="submit" size="lg" block busy={busy}>שחזור</Btn>
           <button type="button" className="wz__link" onClick={() => setMode(me.profiles.length ? 'pick' : 'new')}>חזרה</button>
         </form>
-      )}
-    </Modal>
-  )
+      )
+  // inline: the same join flow as a card on the quiz's own full screen (a phone that scanned the quiz QR)
+  if (inline) return <section className="qj__card" aria-labelledby="qj-t"><h2 id="qj-t">{made ? 'הפרופיל מוכן' : title}</h2>{!made && <p className="qj__sub">{sub}</p>}{body}</section>
+  return <Modal open={open} onClose={onClose} title={made ? 'הפרופיל מוכן' : title} sub={made ? undefined : sub} width={460}>{body}</Modal>
 }
 
 function Results({ c, s, groupRows }: { c: Campaign; s?: Snapshot; groupRows: { id: string; name: string; color: string; points: number; rank: number; delta: number }[] }) {
@@ -1034,6 +1041,24 @@ function Results({ c, s, groupRows }: { c: Campaign; s?: Snapshot; groupRows: { 
 
 /** The owner's "how does it look" bar: scrolls to the add-on on the real page and marks it. Nothing is saved. */
 const PEEK_NAME: Record<string, string> = { avatars: 'דמויות ליד השמות', 'daily-challenge': 'אתגר יומי', 'surprise-button': 'כפתור הפתעה יומי', flash: 'משימות בזק', quiz: 'חידונים במשימות', achievements: 'הישגים ותגים', milestones: 'אבני דרך', streak: 'רצף יומי', goals: 'יעדים אישיים וקבוצתיים', 'hall-of-fame': 'היכל תהילה', announcements: 'הודעות מנהל', 'group-alerts': 'התראות על פעילות קבוצות', prizes: 'פרסים', tehillim: 'מבצע תהילים', raffle: 'הגרלה יומית', wheel: 'גלגל מזל' }
+/** the quiz join screen: the quiz's own stage, its name and the campaign, and the join card. Nothing else to read. */
+function QuizJoin({ c, code, children }: { c: Campaign; code: string; children: ReactNode }) {
+  const [title, setTitle] = useState('')
+  useEffect(() => { let on = true; quizForCode(code)?.lookup(code).then((l) => { if (on && l) setTitle(l.title) }, () => {}); return () => { on = false } }, [code])
+  return (
+    <Stage theme="classic" className="qj">
+      <main className="qj__main">
+        <header className="qj__head">
+          <span className="qj__live"><i /> חידון חי</span>
+          <h1 className="qj__title">{title || 'חידון'}</h1>
+          <p className="qj__camp">{c.name} · קוד <b className="num" dir="ltr">{code}</b></p>
+        </header>
+        {children}
+      </main>
+    </Stage>
+  )
+}
+
 function PeekBar({ id, c, ready }: { id: string; c: Campaign; ready: boolean }) {
   const [found, setFound] = useState<boolean | null>(null)
   useEffect(() => {
