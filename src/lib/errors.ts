@@ -24,6 +24,12 @@ const REJECTED: Record<string, string> = {
   CAMPAIGN_NOT_ACTIVE: 'הקמפיין לא פעיל כרגע, אז אי אפשר לדווח.',
   CAMPAIGN_NOT_JOINABLE: 'אי אפשר להצטרף לקמפיין הזה כרגע.',
   CHALLENGE_REQUIRED: 'צריך לסמן את בדיקת האבטחה הקצרה לפני ההצטרפות.',
+  // R73 tehillim / R74 wheel (server codes from campaign-extras and checks before sending)
+  INVALID_CHAPTER: 'מספר פרק לא תקין. בחרו פרקים בין א׳ לק״נ, כל פרק פעם אחת.',
+  INVALID_WHEEL: 'בגלגל צריך 2 עד 12 משבצות, בכל אחת עד 14 תווים ו-0 עד 100 נקודות.',
+  TAKEN: 'חלק מהפרקים כבר נלקחו עכשיו על ידי מישהו אחר. בחרו פרקים אחרים.',
+  TOO_MANY_PENDING: 'כבר יש לך 3 בקשות שמחכות לאישור. חכו שהמנהל יאשר אותן.',
+  OFF: 'האפשרות הזו כבויה כרגע בקמפיין.',
   IDEMPOTENCY_CONFLICT: 'הפעולה כבר נשלחה עם פרטים אחרים. רעננו את העמוד ובדקו את המצב.',
   REPORT_UNCONFIRMED: 'יש דיווח של פרופיל אחר שעוד לא ברור אם נקלט. לחצו "נסו שוב", ואז אפשר להמשיך.',
   IMAGE_TOO_LARGE: 'התמונה גדולה מדי גם אחרי כיווץ. נסו תמונה קטנה יותר.',

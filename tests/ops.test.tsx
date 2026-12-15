@@ -213,7 +213,7 @@ describe('screens', { timeout: 30000 }, () => {
     const { InsightsTab } = await import('../src/features/ops/InsightsTab')
     await dash(() => <InsightsTab />, c)
     expect(await waitFor(() => text().includes('השתתפות'))).toBe(true)
-    expect(text()).toContain('בקמפיין לדוגמה הנתונים להמחשה בלבד')
+    expect(text()).toContain('נתוני הדגמה') // the example-campaign banner itself lives on the dashboard frame (one banner, not two)
     expect(text()).toContain('פעילות לפי יום')
     expect(document.querySelector('[role="img"][aria-label*="דיווחים לפי יום"]')).not.toBeNull()
     await act(async () => { button('הצגה כטבלה')!.click() })
