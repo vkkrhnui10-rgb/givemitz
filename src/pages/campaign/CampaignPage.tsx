@@ -388,7 +388,7 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
         const i = top.indexOf(p)
         return (
           <div key={p.name + i} className={`pod__col pod__col--${i}`} style={{ ['--c' as string]: `var(--${groupOf(p.groupId)?.color ?? 'spark'})` }}>
-            <span className="pod__av"><NameAvatar name={p.name} size={i === 0 ? 56 : 44} />{i === 0 ? <Crown /> : <Medal className={`pod__medal pod__medal--${i + 1}`} aria-label={i === 1 ? 'מדליית כסף' : 'מדליית ארד'} />}</span>
+            <span className="pod__av"><AvatarsOn.Provider value><NameAvatar name={p.name} size={i === 0 ? 56 : 44} /></AvatarsOn.Provider>{i === 0 ? <Crown /> : <Medal className={`pod__medal pod__medal--${i + 1}`} aria-label={i === 1 ? 'מדליית כסף' : 'מדליית ארד'} />}</span>
             <b className="ui-ellipsis">{p.name}</b>
             <em className="num"><CountNum value={p.points} /></em>
             <span className="pod__step num">{i + 1}</span>

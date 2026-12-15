@@ -91,7 +91,7 @@ export function KindDonut() {
                 return el
               })}
             </svg>
-            <span><b className="num">{num(total)}</b><small>דיווחים</small></span>
+            <span><b className="num">{num(total)}</b><small>דיווחים (בלי נדחים)</small></span>
           </div>
           <ul className="ch__list">
             {rows.slice(0, 5).map((r) => (

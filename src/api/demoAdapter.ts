@@ -55,7 +55,7 @@ function seed(): DB {
     id: 'demo', slug: 'demo', name: 'סיירת עם כלביא', orgKind: 'youth', template: 'branch',
     description: 'קמפיין לדוגמה של סניף. הנתונים בעמוד הזה להמחשה בלבד.',
     taskKinds: ['tehillim', 'good-deed', 'torah', 'volunteer', 'quiz', 'group'], tasks,
-    goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 },
+    goal: { label: 'מעשים טובים', target: 300, bonus: 400 },
     groups: [{ id: 'g1', name: 'ארזים', color: 'spark' }, { id: 'g2', name: 'אלונים', color: 'sky' }, { id: 'g3', name: 'תמרים', color: 'coral' }, { id: 'g4', name: 'זיתים', color: 'sun' }],
     competition: 'both', startsAt: new Date(t - 3 * 864e5).toISOString(), durationHours: 30 * 24, state: 'active',
     entitlement: { plan: 'regular', maxParticipants: 80, hours: 720, activatedAt: new Date(t - 3 * 864e5).toISOString(), expiresAt: new Date(t + 27 * 864e5).toISOString() },
@@ -70,7 +70,7 @@ function seed(): DB {
 function load(): DB {
   try {
     const r = localStorage.getItem(KEY)
-    if (r) { const d: DB = JSON.parse(r); const demo = d.campaigns.find((c) => c.id === 'demo'); if (demo && demo.goal && !demo.goal.bonus) { demo.goal.bonus = 2500; save(d) }
+    if (r) { const d: DB = JSON.parse(r); const demo = d.campaigns.find((c) => c.id === 'demo'); if (demo && demo.goal && (!demo.goal.bonus || demo.goal.target === 2000)) { demo.goal.target = 300; demo.goal.bonus = 400; save(d) } // the example data reaches ~200: a goal it can visibly approach
     if (demo && !demo.coverUrl) { demo.coverUrl = branchPhoto; save(d) }
     if (demo && !demo.prizes) { demo.prizes = DEMO_PRIZES; const f = d.features.demo?.find((x) => x.id === 'prizes'); if (f) f.enabled = true; save(d) }
     if (seedExample(d)) save(d)
