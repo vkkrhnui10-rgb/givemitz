@@ -23,6 +23,7 @@ import { createLiveStudio } from './studio'
 import { createLiveBilling } from './billing'
 import { createLiveModules } from './modules'
 import { createLiveBoxes } from './boxes' // ws-boxes
+import { createLiveExtras } from './extras' // R73/R74/R75
 import { createLiveQuiz } from './quiz' // GiveMitz Live (R72)
 import { createLiveGenerator } from './generator' // ---- ws-generator ----
 import { createLiveOps } from './ops' // ws-ops
@@ -141,6 +142,9 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   // ws-boxes (R56): same scoped runtime / transport / credentials as the modules above.
   const boxes = createLiveBoxes({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local), local })
 
+  // R73 tehillim / R74 wheel / R75 tickets: same scoped runtime / transport / credentials.
+  const extras = createLiveExtras({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local) })
+
   // GiveMitz Live (R72): same scoped runtime / transport / credentials.
   const quiz = createLiveQuiz({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local), hostName: () => '' })
 
@@ -235,6 +239,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     signUpFirst: true,
     modules,
     boxes, // ws-boxes
+    extras, // R73/R74/R75
     quiz, // GiveMitz Live (R72)
     ops, // ws-ops
     participantKit, // ws-participant

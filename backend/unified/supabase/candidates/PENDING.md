@@ -5,7 +5,8 @@ Checked after: 46 functions, none executable by anon/authenticated; 11 tables, a
 gm_r76_reactions_send, gm_r76_reactions_listen; R75 did not add an index (R29's gm_r29_claim_day covers it). Advisors: no new
 security warning. Performance: the 3 realtime policies call auth.jwt() per row (auth_rls_initplan) and a few FKs have no index:
 next candidate (R77) wraps them in (select auth.jwt()) and indexes the profile FKs. Not applied yet: production, R44, R70, R71.
-`campaign-api` NOT deployed yet (needs its own "כן").
+`campaign-api` NOT deployed yet (needs its own "כן"). It now also carries the R73/R74/R75 routes (`_shared/campaign-extras.mjs`;
+unit + real-SQL integration tests). Front end: add `extras` (and `quiz-live`) to `VITE_GM_ACCEPTED` only after that deploy.
 
 Apply each on a disposable database first, then staging, one at a time. Never edit an applied migration.
 
@@ -22,4 +23,4 @@ Apply each on a disposable database first, then staging, one at a time. Never ed
 
 After R72: deploy `campaign-api`, add `quiz-live` to `VITE_GM_ACCEPTED`. Optional secrets in docs/LIVE_QUIZ.md §7.
 R76 order: R72 first, then R76, then deploy `campaign-api` (the edge code works before R76 too: Space then opens the question at once and sound effects answer NOT_SUPPORTED).
-R73/R74/R75 still need their `campaign-api` routes and the live adapter methods (next step; the SQL is the contract).
+R73/R74/R75 routes and the live client are built (live screens for tehillim and the wheel; tickets client ready).

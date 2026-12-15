@@ -4,6 +4,8 @@ import type { Campaign } from '../../domain/app'
 import { Btn, DemoBadge } from '../../components/ui/kit'
 import { pickSlice, today, useWheel, DEFAULT_SLICES, type Slice } from './wheelStore'
 import './wheel.css'
+import { extrasFor } from '../../api/extras'
+import { WheelLiveCard, WheelLiveOwner } from './WheelLive'
 import { PeekButton } from '../peek/FeaturePeek'
 
 const COLORS = ['var(--spark)', 'var(--sun)', 'var(--sky)', 'var(--coral)']
@@ -27,7 +29,12 @@ export function WheelSvg({ slices, turn }: { slices: Slice[]; turn: number }) {
 }
 
 /** Campaign page: one spin a day per participant. */
-export function WheelPublicCard({ c, me, peek }: { c: Campaign; me?: string; peek?: boolean }) {
+export function WheelPublicCard({ c, me, peek, pid, onNeedProfile }: { c: Campaign; me?: string; peek?: boolean; pid?: string; onNeedProfile?: () => void }) {
+  const x = extrasFor(c)
+  return x ? <WheelLiveCard c={c} x={x} pid={pid} onNeedProfile={onNeedProfile} /> : <WheelDemoCard c={c} me={me} peek={peek} />
+}
+
+function WheelDemoCard({ c, me, peek }: { c: Campaign; me?: string; peek?: boolean }) {
   const [st, setSt] = useWheel(c.id)
   const [turn, setTurn] = useState(0)
   const [res, setRes] = useState<Slice | null>(null)
@@ -62,6 +69,11 @@ export function WheelPublicCard({ c, me, peek }: { c: Campaign; me?: string; pee
 
 /** Add-ons page: switch on, edit the slices, see today's spins. */
 export function WheelFeatureCard({ c }: { c: Campaign }) {
+  const x = extrasFor(c)
+  return x ? <WheelLiveOwner c={c} x={x} /> : <WheelDemoOwner c={c} />
+}
+
+function WheelDemoOwner({ c }: { c: Campaign }) {
   const [st, setSt] = useWheel(c.id)
   if (!c.demo) return null
   const set = (i: number, p: Partial<Slice>) => setSt({ ...st, slices: st.slices.map((s, k) => (k === i ? { ...s, ...p } : s)) })

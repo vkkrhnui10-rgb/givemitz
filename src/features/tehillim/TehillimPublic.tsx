@@ -3,8 +3,16 @@ import { useState } from 'react'
 import type { Campaign } from '../../domain/app'
 import { CHAPTERS, FIVE, booksDone, freeChapters, gem, inProgress, markRead, pendingSet, useTehillim } from './store'
 import './tehillim.css'
+import { extrasFor } from '../../api/extras'
+import { TehillimLiveCard } from './TehillimLive'
 
-export function TehillimPublicCard({ c, me, peek }: { c: Campaign; me?: string; peek?: boolean }) {
+/** live campaign (server accepted): the server card; demo: the local one */
+export function TehillimPublicCard({ c, me, peek, pid, onNeedProfile }: { c: Campaign; me?: string; peek?: boolean; pid?: string; onNeedProfile?: () => void }) {
+  const x = extrasFor(c)
+  return x ? <TehillimLiveCard c={c} x={x} pid={pid} onNeedProfile={onNeedProfile} /> : <TehillimDemoCard c={c} me={me} peek={peek} />
+}
+
+function TehillimDemoCard({ c, me, peek }: { c: Campaign; me?: string; peek?: boolean }) {
   const [st, setSt] = useTehillim(c.id)
   const [msg, setMsg] = useState('')
   const [pickBook, setPickBook] = useState<number[] | null>(null)

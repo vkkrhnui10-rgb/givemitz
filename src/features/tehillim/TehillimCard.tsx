@@ -4,8 +4,16 @@ import { Btn } from '../../components/ui/kit'
 import { booksDone, emptyTehillim, gem, inProgress, markRead, saveTehillim, useTehillim, type Mode } from './store'
 import './tehillim.css'
 import { PeekButton } from '../peek/FeaturePeek'
+import { extrasFor } from '../../api/extras'
+import { TehillimLiveOwner } from './TehillimLive'
 
 export function TehillimFeatureCard({ c }: { c: Campaign }) {
+  const x = extrasFor(c)
+  if (x) return <TehillimLiveOwner c={c} x={x} />
+  return <TehillimDemoOwner c={c} />
+}
+
+function TehillimDemoOwner({ c }: { c: Campaign }) {
   const [st, setSt] = useTehillim(c.id)
   if (!c.demo) {
     return (

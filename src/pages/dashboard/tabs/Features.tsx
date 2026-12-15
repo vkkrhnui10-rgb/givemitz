@@ -15,6 +15,7 @@ import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardSh
 import { BoxesFeatureCard, CatchFeatureCard } from '../../../features/boxes' // ws-boxes
 import { RaffleFeatureCard } from '../../../features/raffle/RaffleCard'
 import { WheelFeatureCard } from '../../../features/wheel/Wheel'
+import { extrasFor } from '../../../api/extras'
 import { TehillimFeatureCard } from '../../../features/tehillim/TehillimCard'
 import { AddonsHead } from '../../../features/addons/AddonsHead' // add-ons center
 // ---- ws-participant ----
@@ -54,6 +55,7 @@ const GROUPS: { t: string; ids: FeatureId[] }[] = [
 
 export function FeaturesTab() {
   const { c, setC, go } = useDash()
+  const extrasOn = !!extrasFor(c) // R73/R74 live (server applied + build accepted 'extras')
   // in a real campaign the raffle cards stay visible and locked until the server supports them (the demo has the working raffle card)
   const groups = c.demo ? GROUPS : GROUPS.map((g) => (g.t === 'פרסים' ? { ...g, ids: [...g.ids, 'raffle-tickets', 'draw'] as FeatureId[] } : g))
   const caps = capsOf(c)
@@ -106,7 +108,7 @@ export function FeaturesTab() {
       <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
       <div className="ft__find" role="search">
         <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש יכולת: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
-        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, ...(c.demo ? [{ t: 'הגרלות', id: 'ft-raffle' }, { t: 'גלגל מזל', id: 'ft-wheel' }, { t: 'מבצע תהילים', id: 'ft-th' }] : [])].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
+        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, ...(c.demo ? [{ t: 'הגרלות', id: 'ft-raffle' }] : []), ...(c.demo || extrasOn ? [{ t: 'גלגל מזל', id: 'ft-wheel' }, { t: 'מבצע תהילים', id: 'ft-th' }] : [])].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
       </div>
       {groups.map((g) => (
         <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!q.trim() && !g.ids.some(hit)}>
@@ -156,7 +158,7 @@ export function FeaturesTab() {
         <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>
         <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>
         <div className="ft__grid">
-          {NEXT.filter((n) => !(c.demo && n.t === 'גלגל מזל')).map((n) => {
+          {NEXT.filter((n) => !((c.demo || extrasOn) && n.t === 'גלגל מזל')).map((n) => {
             // Reward shop: the server reports whether this deployment has it (capabilities.reward_shop) and whether it
             // is on for this campaign; the owner screen opens only when the adapter also has the owner calls (D5).
             const isShop = n.t === 'חנות פרסים'

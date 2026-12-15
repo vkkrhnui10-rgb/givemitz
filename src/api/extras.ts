@@ -1,0 +1,50 @@
+/**
+ * Tehillim (R73), daily wheel (R74) and raffle tickets (R75) for LIVE campaigns. Demo campaigns keep their own local stores
+ * (features/tehillim/store, features/wheel/wheelStore), so this API is only for live campaigns where the build accepted 'extras'.
+ */
+import type { Campaign } from '../domain/app'
+import { liveAccepted } from '../config/accepted'
+import { UnavailableError } from './contracts'
+import { api } from './index'
+
+export type TehillimMode = 'site' | 'book' | 'both'
+export interface TehillimCounts { enabled: boolean; mode: TehillimMode; round: number; booksDone: number; read: number; reading: number; free: number }
+export interface TehillimMine extends TehillimCounts { mine: number | null; myPending: number; freeChapters: number[] }
+export interface TehillimOwner extends TehillimCounts { configured: boolean; pending: { id: string; name: string; chapters: number[]; at: string | null }[] }
+export interface WheelSlice { label: string; points: number }
+export interface WheelState { enabled: boolean; slices: WheelSlice[]; mine: { slice: number; label: string; points: number } | null; recent: { name: string; label: string }[] }
+export interface WheelOwner { enabled: boolean; slices: WheelSlice[]; spunToday: number }
+export interface MyTickets { today: number; total: number; allToday: number; chancePct: number }
+
+export interface ExtrasApi {
+  tehillimPublic(cid: string): Promise<TehillimCounts | { enabled: false }>
+  tehillimMine(cid: string, pid: string): Promise<TehillimMine | { enabled: false }>
+  tehillimClaim(cid: string, pid: string): Promise<{ state: 'off' | 'claimed' | 'all_taken'; chapter?: number }>
+  tehillimRelease(cid: string, pid: string, chapter: number): Promise<void>
+  tehillimDone(cid: string, pid: string, chapter: number): Promise<{ counted: boolean; bookCompleted: boolean }>
+  tehillimBook(cid: string, pid: string, chapters: number[]): Promise<{ pending: number }>
+  tehillimOwner(cid: string): Promise<TehillimOwner | { configured: false }>
+  tehillimSave(cid: string, v: { enabled: boolean; mode: TehillimMode }): Promise<TehillimOwner>
+  tehillimDecide(cid: string, requestId: string, approve: boolean): Promise<TehillimOwner>
+  wheelState(cid: string, pid: string): Promise<WheelState>
+  wheelSpin(cid: string, pid: string): Promise<{ slice: number; label: string; points: number; again: boolean }>
+  wheelOwner(cid: string): Promise<WheelOwner>
+  wheelSave(cid: string, v: { enabled: boolean; slices: WheelSlice[] }): Promise<WheelOwner>
+  myTickets(cid: string, pid: string): Promise<MyTickets>
+  ticketTable(cid: string, runId: string, day: string | null): Promise<{ people: number; tickets: number; rows: { name: string; tickets: number }[] }>
+}
+
+/** Live extras need the server (R73/R74/R75 + campaign-api routes) AND this build's acceptance token `extras`. */
+export const liveExtrasAccepted = () => liveAccepted('extras')
+/** The live extras API for a live campaign (null for demo campaigns, which use their local stores, and before acceptance). */
+export function extrasFor(c: Pick<Campaign, 'demo'> | null | undefined): ExtrasApi | null {
+  if (!c || c.demo || !liveExtrasAccepted()) return null
+  return (api as typeof api & { extras?: ExtrasApi }).extras ?? null
+}
+
+/** Routed (live build) entry: waits for the lazily loaded live adapter. */
+export function routedExtras(ready: Promise<{ extras?: ExtrasApi }>): ExtrasApi {
+  const x = async () => { const e = (await ready).extras; if (!e) throw new UnavailableError('MODULE_NOT_CONNECTED'); return e }
+  const keys: (keyof ExtrasApi)[] = ['tehillimPublic', 'tehillimMine', 'tehillimClaim', 'tehillimRelease', 'tehillimDone', 'tehillimBook', 'tehillimOwner', 'tehillimSave', 'tehillimDecide', 'wheelState', 'wheelSpin', 'wheelOwner', 'wheelSave', 'myTickets', 'ticketTable']
+  return Object.fromEntries(keys.map((k) => [k, async (...a: unknown[]) => ((await x())[k] as (...v: unknown[]) => unknown)(...a)])) as unknown as ExtrasApi
+}
