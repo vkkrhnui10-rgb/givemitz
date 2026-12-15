@@ -1,4 +1,3 @@
-import { link } from '../../../lib/router'
 import { useEffect, useState } from 'react'
 import './features-find.css'
 import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store } from 'lucide-react'
@@ -10,6 +9,7 @@ import { Badge, Skel, Toggle, useToast, Btn, Empty, DemoBadge } from '../../../c
 import { useDash } from '../ctx'
 import { capsOf, modulesOf, withModules } from '../../../domain/modules'
 import { modulesFor } from '../../../api/modules'
+import { PeekButton, type PeekId } from '../../../features/peek/FeaturePeek'
 import { moduleErrorText } from '../../../components/campaign/modules'
 import { ownerShopFor, RewardShopModal, SHOP_RANK_NOTE } from '../parts/RewardShop'
 import { BoxesFeatureCard, CatchFeatureCard } from '../../../features/boxes' // ws-boxes
@@ -139,7 +139,7 @@ export function FeaturesTab() {
                   {isBonus && <><p className="ft__note">בונוס לקבוצה שלמה עוד לא קיים בשרת. אפשר לתת בונוס אישי לכל משתתף.</p><Btn size="sm" variant="ghost" onClick={() => go('people')}>נותנים בלשונית המשתתפים</Btn></>}
                   {surpriseLocked && <p className="ft__note">בשרת, ההפתעה היומית היא כרטיס להגרלה, ולכן היא נעולה יחד עם ההגרלות. במקומה אפשר להפעיל את האתגר היומי.</p>}
                   {m.pv && !locked && !soon && !perTask && !surpriseLocked && <div className="ft__pv" role="group" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
-                  {PEEKABLE.includes(id) && !locked && !soon && <a className="ft__peek" href={`${link.campaign(c.slug)}?peek=${id}`}>👁 איך זה נראה בדף</a>}
+                  {PEEKABLE.includes(id) && !locked && !soon && <PeekButton id={id as PeekId} />}
                 </article>
               )
             })}

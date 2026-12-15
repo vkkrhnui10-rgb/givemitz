@@ -4,9 +4,10 @@ import type { Campaign } from '../../domain/app'
 import { Btn, DemoBadge } from '../../components/ui/kit'
 import { pickSlice, today, useWheel, DEFAULT_SLICES, type Slice } from './wheelStore'
 import './wheel.css'
+import { PeekButton } from '../peek/FeaturePeek'
 
 const COLORS = ['var(--spark)', 'var(--sun)', 'var(--sky)', 'var(--coral)']
-function WheelSvg({ slices, turn }: { slices: Slice[]; turn: number }) {
+export function WheelSvg({ slices, turn }: { slices: Slice[]; turn: number }) {
   const n = slices.length, a = 360 / n
   const pt = (deg: number, r: number) => { const t = ((deg - 90) * Math.PI) / 180; return `${100 + r * Math.cos(t)} ${100 + r * Math.sin(t)}` }
   return (
@@ -80,7 +81,7 @@ export function WheelFeatureCard({ c }: { c: Campaign }) {
           <Btn size="sm" variant="ghost" onClick={() => setSt({ ...st, slices: DEFAULT_SLICES })}>חזרה לברירת המחדל</Btn>
         </details>
         <p className="ft__note">היום סובבו <b className="num">{spunToday.length}</b> משתתפים.</p>
-        <a className="ft__peek" href={`#/c/${c.slug}?peek=wheel`}>👁 איך זה נראה בדף</a>
+        <PeekButton id="wheel" />
       </article>
     </section>
   )
