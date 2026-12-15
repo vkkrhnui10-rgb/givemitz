@@ -81,7 +81,7 @@ export function WheelFeatureCard({ c }: { c: Campaign }) {
           <Btn size="sm" variant="ghost" onClick={() => setSt({ ...st, slices: DEFAULT_SLICES })}>חזרה לברירת המחדל</Btn>
         </details>
         <p className="ft__note">היום סובבו <b className="num">{spunToday.length}</b> משתתפים.</p>
-        <PeekButton id="wheel" />
+        <PeekButton id="wheel" c={c} />
       </article>
     </section>
   )

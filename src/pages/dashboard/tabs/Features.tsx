@@ -139,7 +139,7 @@ export function FeaturesTab() {
                   {isBonus && <><p className="ft__note">בונוס לקבוצה שלמה עוד לא קיים בשרת. אפשר לתת בונוס אישי לכל משתתף.</p><Btn size="sm" variant="ghost" onClick={() => go('people')}>נותנים בלשונית המשתתפים</Btn></>}
                   {surpriseLocked && <p className="ft__note">בשרת, ההפתעה היומית היא כרטיס להגרלה, ולכן היא נעולה יחד עם ההגרלות. במקומה אפשר להפעיל את האתגר היומי.</p>}
                   {m.pv && !locked && !soon && !perTask && !surpriseLocked && <div className="ft__pv" role="group" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
-                  {PEEKABLE.includes(id) && !locked && !soon && <PeekButton id={id as PeekId} />}
+                  {PEEKABLE.includes(id) && !locked && !soon && <PeekButton id={id as PeekId} c={c} />}
                 </article>
               )
             })}

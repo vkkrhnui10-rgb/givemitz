@@ -1,12 +1,19 @@
 /**
- * "איך זה נראה בדף": opens a window on the same page with an example of what participants will see for this add-on.
- * It does not depend on the campaign's data (no tasks, no announcement, no profile needed): example names, clearly labelled.
+ * "איך זה נראה בדף": a window on the same page with a phone that shows the add-on the way participants see it:
+ * the campaign's own look (its template), the real page parts where they exist, and a few taps that work, so the owner
+ * feels it. Example names only; nothing here is saved to the campaign or counted.
  */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Award, Check, Gift, Lightbulb, Megaphone, Zap } from 'lucide-react'
+import type { Campaign, Task } from '../../domain/app'
 import { Modal } from '../../components/ui/kit'
+import { KindIcon, tplClass } from '../../components/app/common'
+import { DailyChallengeCard } from '../../components/campaign/modules'
+import { Prizes } from '../../pages/campaign/CampaignPage'
 import { AvatarsOn, NameAvatar } from '../quiz/avatars'
-import { WheelSvg } from '../wheel/Wheel'
-import { DEFAULT_SLICES } from '../wheel/wheelStore'
+import { WheelPublicCard } from '../wheel/Wheel'
+import { TehillimPublicCard } from '../tehillim/TehillimPublic'
+import { RafflePublicCard } from '../raffle/RafflePublic'
 import './peek.css'
 
 export type PeekId =
@@ -18,36 +25,26 @@ const TITLE: Record<PeekId, string> = {
   achievements: 'הישגים ותגים', milestones: 'אבני דרך', streak: 'רצף יומי', goals: 'יעדים אישיים', 'hall-of-fame': 'היכל תהילה', announcements: 'הודעות מנהל',
   'group-alerts': 'התראות על קבוצות', prizes: 'פרסים', tehillim: 'מבצע תהילים', wheel: 'גלגל מזל יומי', raffle: 'הגרלה יומית',
 }
-const NOTE: Record<PeekId, string> = {
-  avatars: 'ליד כל שם בדירוג ובפעילות מופיעה דמות חמודה במקום אות.',
-  'daily-challenge': 'כרטיס בולט בראש הדף, עם שעון עד סוף היום. מתחלף כל יום.',
-  'surprise-button': 'כפתור קטן ליד המשימות. לחיצה אחת ביום מגלה הפתעה.',
-  flash: 'משימה עם תגית בזק ושעון. כשהזמן נגמר היא נסגרת לבד.',
-  quiz: 'משימה שהיא שאלה. עונים פעם אחת, ותשובה נכונה מקבלת נקודות.',
-  achievements: 'באזור האישי של כל משתתף: תגים שנפתחים כשמגיעים להישג.',
-  milestones: 'פס התקדמות של כל הקמפיין, עם חגיגה בכל אבן דרך.',
-  streak: 'באזור האישי: כמה ימים ברצף המשתתף עשה משהו.',
-  goals: 'כל משתתף בוחר לעצמו יעד ורואה כמה נשאר.',
-  'hall-of-fame': 'פס כבוד למוביל/ה, בראש הדף.',
-  announcements: 'הודעה שלכם מופיעה בראש הדף לכולם.',
-  'group-alerts': 'הודעה קופצת כשקבוצה עוקפת קבוצה אחרת.',
-  prizes: 'רשימת הפרסים, כדי שכולם יידעו על מה מתחרים.',
-  tehillim: 'כל אחד מקבל פרק פנוי, קורא ומסמן. רואים כמה ספרים הושלמו.',
-  wheel: 'סיבוב אחד ביום לכל משתתף. השרת בוחר את התוצאה.',
-  raffle: 'כל משתתף רואה כמה כרטיסים יש לו היום ומה הסיכוי שלו.',
+const TRY: Record<PeekId, string> = {
+  avatars: 'לחצו על המתג כדי לראות את ההבדל.', 'daily-challenge': 'לחצו "עשיתי!".', 'surprise-button': 'לחצו על הכפתור.', flash: 'השעון רץ באמת. לחצו "עשיתי!".',
+  quiz: 'בחרו תשובה.', achievements: 'לחצו על הדיווח ותראו תג חדש נפתח.', milestones: 'לחצו כדי להוסיף מעשים.', streak: 'לחצו "עשיתי היום".', goals: 'בחרו יעד ולחצו על דיווח.',
+  'hall-of-fame': 'כך נראה המוביל בראש הדף.', announcements: 'כתבו הודעה ותראו אותה בדף.', 'group-alerts': 'לחצו על הדיווח לקבוצה שמאחור.', prizes: 'הפרסים שתכתבו יופיעו כך.',
+  tehillim: 'קבלו פרק, וסמנו שקראתם.', wheel: 'סובבו את הגלגל.', raffle: 'כך כל משתתף רואה את הסיכוי שלו.',
 }
 
 /** the small link in an add-on card */
-export function PeekButton({ id }: { id: PeekId }) {
+export function PeekButton({ id, c }: { id: PeekId; c: Campaign }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button type="button" className="ft__peek" onClick={() => setOpen(true)}>👁 איך זה נראה בדף</button>
       {open && (
-        <Modal open onClose={() => setOpen(false)} title={TITLE[id]} sub={NOTE[id]} width={420}>
+        <Modal open onClose={() => setOpen(false)} title={TITLE[id]} sub={<>כך המשתתפים יראו את זה בדף הקמפיין. <b>נסו:</b> {TRY[id]}</>} width={440}>
           <div className="pk__phone" aria-label="דוגמה לתצוגה בטלפון של משתתף">
-            <span className="pk__tag">דוגמה · שמות להמחשה</span>
-            <AvatarsOn.Provider value><div className="pk__screen">{EXAMPLE[id]()}</div></AvatarsOn.Provider>
+            <span className="pk__tag">דוגמה · לא נשמר</span>
+            <div className={`cp ${tplClass(c.template)} pk__cp`}>
+              <AvatarsOn.Provider value><Example id={id} c={c} /></AvatarsOn.Provider>
+            </div>
           </div>
         </Modal>
       )}
@@ -55,109 +52,203 @@ export function PeekButton({ id }: { id: PeekId }) {
   )
 }
 
-const Card = ({ title, children, tone }: { title: ReactNode; children: ReactNode; tone?: 'sun' | 'sky' | 'coral' | 'spark' }) => (
-  <section className={`pk__card${tone ? ` pk__card--${tone}` : ''}`}><h4>{title}</h4>{children}</section>
-)
-const Row = ({ name, right, sub }: { name: string; right: ReactNode; sub?: string }) => (
-  <li className="pk__row"><NameAvatar name={name} size={30} /><span><b>{name}</b>{sub && <small>{sub}</small>}</span><em className="num">{right}</em></li>
-)
-const Bar = ({ v, max }: { v: number; max: number }) => <div className="pk__bar" role="img" aria-label={`${v} מתוך ${max}`}><i style={{ width: `${Math.round((100 * v) / max)}%` }} /></div>
+/** the real demo cards keep a little state on this device: give the example its own empty copy every time it opens */
+function sample(c: Campaign): Campaign {
+  const id = 'peek-example'
+  for (const k of ['wheel', 'tehillim', 'raffle']) try { localStorage.removeItem(`givemitz:demo:${k}:${id}`) } catch { /* private mode */ }
+  return { ...c, id, demo: true }
+}
 
-const EXAMPLE: Record<PeekId, () => ReactNode> = {
-  avatars: () => (
-    <Card title="🏆 המובילים">
-      <ol className="pk__list"><Row name="נועה" right="340" sub="ארזים" /><Row name="איתי" right="295" sub="אלונים" /><Row name="שירה" right="260" sub="ארזים" /><Row name="דוד" right="210" sub="תמרים" /></ol>
-    </Card>
-  ),
-  'daily-challenge': () => (
-    <Card tone="sun" title="⚡ האתגר של היום">
-      <p className="pk__big">להתקשר לסבא וסבתא ולשאול מה שלומם</p>
-      <p className="pk__meta"><span className="pk__chip">+20 נקודות</span><span className="num">נשארו 6:12:40</span></p>
-      <span className="pk__btn">עשיתי! ✓</span>
-    </Card>
-  ),
-  'surprise-button': () => (
-    <>
-      <div className="pk__head"><b>מה עושים היום?</b><span className="pk__btn pk__btn--sm">🎁 הפתעה יומית</span></div>
-      <Card tone="spark" title="🎉 ההפתעה של היום"><p className="pk__big">קיבלת 5 נקודות בונוס!</p><p className="pk__meta">מחר יש הפתעה חדשה.</p></Card>
-    </>
-  ),
-  flash: () => (
-    <Card title="מה עושים היום?">
-      <ul className="pk__tasks">
-        <li><span><b>לעזור בהכנת ארוחת ערב</b><small><span className="pk__chip pk__chip--coral">⚡ בזק · עוד 42 דק׳</span> נקודות כפולות</small></span><em className="num">+30</em></li>
-        <li><span><b>לקרוא פרק תהילים</b><small>נספר מיד</small></span><em className="num">+10</em></li>
-      </ul>
-    </Card>
-  ),
-  quiz: () => (
-    <Card tone="sky" title="💡 שאלת חידון">
+function Example({ id, c }: { id: PeekId; c: Campaign }) {
+  switch (id) {
+    case 'daily-challenge': return <Daily />
+    case 'surprise-button': return <Surprise />
+    case 'flash': return <Flash />
+    case 'quiz': return <QuizEx />
+    case 'achievements': return <Achievements />
+    case 'milestones': return <Milestones />
+    case 'streak': return <Streak />
+    case 'goals': return <Goals />
+    case 'avatars': return <Avatars />
+    case 'hall-of-fame': return <section className="cp__fame"><Award /><div><small>היכל התהילה</small><b>נועה</b><span>מובילה עם <span className="num">340</span> נקודות</span></div></section>
+    case 'announcements': return <Announce initial={c.announcement} />
+    case 'group-alerts': return <Groups c={c} />
+    case 'prizes': return <Prizes prizes={c.prizes?.length ? c.prizes : [{ title: 'מקום ראשון', desc: 'טיול לכל הקבוצה' }, { title: 'מקום שני', desc: 'ארוחת פיצה' }, { title: 'מקום שלישי', desc: 'שובר לחנות ספרים' }]} />
+    case 'tehillim': return <Real make={() => <TehillimPublicCard c={sample(c)} me="את/ה" peek />} />
+    case 'wheel': return <Real make={() => <WheelPublicCard c={sample(c)} me="את/ה" peek />} />
+    case 'raffle': return <Real make={() => <RafflePublicCard c={sample(c)} me="את/ה" peek feed={[{ id: 'a', name: 'את/ה' }, { id: 'b', name: 'את/ה' }, { id: 'c', name: 'נועה' }, { id: 'd', name: 'איתי' }, { id: 'e', name: 'שירה' }, { id: 'f', name: 'נועה' }]} />} />
+  }
+}
+/** a real card that reads its store on mount: empty the store first, once */
+function Real({ make }: { make: () => ReactNode }) { const [n] = useState(make); return <>{n}</> }
+
+const Burst = ({ k, t }: { k: number; t: string }) => (k ? <span key={k} className="cp__burst num" aria-hidden="true">{t}</span> : null)
+const task = (over: Partial<Task>): Task => ({ id: 'x', kind: 'good-deed', title: '', points: 10, repeat: 'daily', approval: 'auto', active: true, ...over })
+
+function Daily() {
+  const [done, setDone] = useState(0)
+  const [end] = useState(() => new Date(Date.now() + 6 * 3600_000 + 12 * 60_000).toISOString())
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
+  return (
+    <div className="pk__rel">
+      <DailyChallengeCard task={task({ title: 'להתקשר לסבא וסבתא ולשאול מה שלומם', points: 10, special: true })} demo={false} endsAt={end} now={now} live={!done} kind="report" onDo={() => setDone(Date.now())} />
+      <Burst k={done} t="+20" />
+      {done > 0 && <p className="pk__ok" role="status">✓ נשלח! קיבלת נקודות כפולות על האתגר של היום.</p>}
+    </div>
+  )
+}
+
+function Surprise() {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="cp__sec">
+      <div className="cp__sech"><h2>מה עושים היום?</h2><button className="cp__surp" disabled={open} onClick={() => setOpen(true)}><Gift size={17} /> הפתעה יומית</button></div>
+      {open ? <div className="pk__gift" role="status"><span>🎁</span><b>הפתעה! קיבלת 5 נקודות בונוס</b><small>מחר מחכה הפתעה חדשה.</small></div> : <p className="pk__hint">👆 לחיצה אחת ביום מגלה מה מחכה לכם.</p>}
+    </section>
+  )
+}
+
+function TaskCard({ t, tags, quiz, onDo, done, burst }: { t: Task; tags?: ReactNode; quiz?: boolean; onDo: () => void; done: boolean; burst: number }) {
+  return (
+    <article className={`cp__task${tags ? ' is-flash' : ''}`} style={{ ['--c' as string]: 'var(--coral)', ['--i' as string]: 0 }}>
+      <div className="cp__taskhead"><KindIcon kind={t.kind} size={52} /><span className="cp__pts num">+{t.points}</span></div>
+      <h3>{t.title}</h3>
+      {tags && <div className="md-tags">{tags}</div>}
+      <p>{t.description}</p>
+      {quiz ? <button className="cp__do cp__do--quiz" disabled={done} onClick={onDo}><Lightbulb size={18} strokeWidth={2.6} /> {done ? 'ענית' : 'לענות'}</button>
+        : <button className="cp__do" disabled={done} onClick={onDo}><Check size={18} strokeWidth={3} /> {done ? 'דווח ✓' : 'עשיתי!'}</button>}
+      <Burst k={burst} t={`+${t.points}`} />
+    </article>
+  )
+}
+
+function Flash() {
+  const [end] = useState(() => Date.now() + 42 * 60_000 + 15_000)
+  const [now, setNow] = useState(Date.now())
+  const [b, setB] = useState(0)
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i) }, [])
+  const left = Math.max(0, end - now), mm = Math.floor(left / 60_000), ss = Math.floor((left % 60_000) / 1000)
+  return (
+    <div className="cp__tasks pk__one">
+      <TaskCard t={task({ title: 'לעזור בהכנת ארוחת ערב', points: 30, description: 'רק בשעה הקרובה: נקודות כפולות!' })} done={!!b} burst={b} onDo={() => setB(Date.now())}
+        tags={<span className="md-flash" role="timer"><Zap aria-hidden="true" /> משימת בזק · <span className="num">{mm}:{String(ss).padStart(2, '0')}</span></span>} />
+    </div>
+  )
+}
+
+function QuizEx() {
+  const [pick, setPick] = useState<number | null>(null)
+  const opts = ['8', '36', '44', '28'], right = 1
+  return (
+    <section className="cp__card">
+      <div className="cp__cardh"><h2><Lightbulb /> שאלת חידון</h2><span className="md-quizt">חידון · תשובה אחת</span></div>
       <p className="pk__big">כמה נרות מדליקים בסך הכול בשמונת ימי חנוכה (בלי השמש)?</p>
-      <div className="pk__opts"><span>8</span><span className="is-on">36</span><span>44</span><span>28</span></div>
-      <p className="pk__meta">תשובה אחת · נכונה = +15 נקודות</p>
-    </Card>
-  ),
-  achievements: () => (
-    <Card title="🏅 ההישגים שלי">
-      <div className="pk__badges"><span>🌱<small>מעשה ראשון</small></span><span>🔥<small>3 ימים ברצף</small></span><span>⭐<small>100 נקודות</small></span><span className="is-off">🏆<small>250 נקודות</small></span></div>
-    </Card>
-  ),
-  milestones: () => (
-    <Card title="🎯 אבני דרך של כל הקמפיין">
-      <p className="pk__big num">312 מעשים טובים</p><Bar v={312} max={500} />
-      <div className="pk__steps"><span className="is-on">✓ 100</span><span className="is-on">✓ 250</span><span>500 🎁</span></div>
-      <p className="pk__meta">עוד 188 עד ארוחת פיצה לכולם</p>
-    </Card>
-  ),
-  streak: () => (
-    <Card tone="coral" title="🔥 4 ימים ברצף">
-      <div className="pk__days">{['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((d, i) => <span key={d} className={i < 4 ? 'is-on' : ''}>{d}</span>)}</div>
-      <p className="pk__meta">עוד מעשה אחד היום, והרצף ממשיך.</p>
-    </Card>
-  ),
-  goals: () => (
-    <Card title="🎯 היעד שלי">
-      <p className="pk__big num">60 מתוך 100 נקודות</p><Bar v={60} max={100} />
-      <p className="pk__meta">עוד 40 נקודות ליעד שבחרת</p>
-    </Card>
-  ),
-  'hall-of-fame': () => (
-    <div className="pk__fame"><span>🏆</span><div><small>היכל התהילה</small><b>נועה</b><p>מובילה עם <span className="num">340</span> נקודות</p></div></div>
-  ),
-  announcements: () => (
-    <div className="pk__ann"><span>📣</span><div><small>הודעה מהמארגנים</small><p>מחר ב-18:00 חלוקת פרסים באולם. מביאים חבר!</p></div></div>
-  ),
-  'group-alerts': () => (
+      <div className="pk__opts">{opts.map((o, i) => <button key={o} type="button" disabled={pick !== null} onClick={() => setPick(i)} className={pick === null ? '' : i === right ? 'is-right' : i === pick ? 'is-wrong' : ''}>{o}</button>)}</div>
+      {pick !== null && <p className="pk__ok" role="status">{pick === right ? '✓ נכון! +15 נקודות' : 'לא נכון הפעם. התשובה הנכונה: 36'}</p>}
+    </section>
+  )
+}
+
+const BADGES = [['🌱', 'מעשה ראשון', 1], ['🔥', '3 דיווחים', 3], ['⭐', '5 דיווחים', 5], ['🏆', '10 דיווחים', 10]] as const
+function Achievements() {
+  const [n, setN] = useState(2)
+  const [fresh, setFresh] = useState('')
+  const add = () => { const next = n + 1; const b = BADGES.find((x) => x[2] === next); setN(next); setFresh(b ? b[1] : '') }
+  return (
+    <section className="cp__card">
+      <div className="cp__cardh"><h2>🏅 ההישגים שלי</h2><span className="pk__muted num">{n} דיווחים</span></div>
+      <div className="pk__badges">{BADGES.map(([e, l, need]) => <span key={l} className={n >= need ? (fresh === l ? 'is-new' : '') : 'is-off'}>{e}<small>{l}</small></span>)}</div>
+      {fresh && <p className="pk__ok" role="status">🎉 תג חדש: {fresh}!</p>}
+      <button type="button" className="cp__do" onClick={add} disabled={n >= 10}><Check size={18} /> דיווח על מעשה טוב</button>
+    </section>
+  )
+}
+
+function Milestones() {
+  const [v, setV] = useState(212)
+  const [hit, setHit] = useState(0)
+  const steps = [100, 250, 500]
+  const add = () => { const next = Math.min(500, v + 50); const h = steps.find((s) => v < s && next >= s); setV(next); if (h) setHit(h) }
+  return (
+    <section className="cp__card">
+      <div className="cp__cardh"><h2>🎯 אבני דרך של כל הקמפיין</h2></div>
+      <p className="pk__big num">{v} מעשים טובים</p>
+      <div className="pk__bar"><i style={{ width: `${Math.min(100, (v / 500) * 100)}%` }} /></div>
+      <div className="pk__steps">{steps.map((s) => <span key={s} className={v >= s ? 'is-on' : ''}>{v >= s ? '✓ ' : ''}{s}</span>)}</div>
+      {hit > 0 && <p key={hit} className="pk__ok" role="status">🎉 הגענו ל-{hit}! כל הכבוד לכולם.</p>}
+      <button type="button" className="cp__do" onClick={add} disabled={v >= 500}>+50 מעשים</button>
+    </section>
+  )
+}
+
+function Streak() {
+  const [d, setD] = useState(3)
+  const days = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש']
+  return (
+    <section className="cp__card">
+      <div className="cp__cardh"><h2>🔥 <span className="num">{d}</span> ימים ברצף</h2></div>
+      <div className="pk__days">{days.map((x, i) => <span key={x} className={i < d ? 'is-on' : ''}>{i < d ? '🔥' : x}</span>)}</div>
+      <p className="pk__hint">{d >= 7 ? 'שבוע שלם ברצף! 👑' : 'עוד מעשה אחד היום, והרצף ממשיך.'}</p>
+      <button type="button" className="cp__do" onClick={() => setD((x) => Math.min(7, x + 1))} disabled={d >= 7}><Check size={18} /> עשיתי היום</button>
+    </section>
+  )
+}
+
+function Goals() {
+  const [goal, setGoal] = useState(100)
+  const [v, setV] = useState(60)
+  return (
+    <section className="cp__card">
+      <div className="cp__cardh"><h2>🎯 היעד שלי</h2></div>
+      <div className="pk__seg" role="group" aria-label="בחירת יעד">{[50, 100, 200].map((g) => <button key={g} type="button" aria-pressed={goal === g} onClick={() => setGoal(g)}>{g}</button>)}</div>
+      <p className="pk__big num">{Math.min(v, goal)} מתוך {goal} נקודות</p>
+      <div className="pk__bar"><i style={{ width: `${Math.min(100, (v / goal) * 100)}%` }} /></div>
+      <p className="pk__hint">{v >= goal ? '🎉 הגעת ליעד! רוצה יעד חדש?' : `עוד ${goal - v} נקודות ליעד`}</p>
+      <button type="button" className="cp__do" onClick={() => setV((x) => x + 10)}><Check size={18} /> דיווח (+10)</button>
+    </section>
+  )
+}
+
+const PEOPLE = [['נועה', 340], ['איתי', 295], ['שירה', 260], ['דוד', 210], ['מיכל', 180]] as const
+function Avatars() {
+  const [on, setOn] = useState(true)
+  return (
+    <section className="cp__card">
+      <div className="cp__cardh"><h2>🏆 המובילים</h2><label className="pk__sw"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> דמויות</label></div>
+      <ol className="pk__list">{PEOPLE.map(([n, p], i) => <li key={n} className="pk__row"><span className="pk__rank num">{i + 1}</span>{on ? <NameAvatar name={n} size={32} /> : <span className="pk__letter">{n[0]}</span>}<b>{n}</b><em className="num">{p}</em></li>)}</ol>
+    </section>
+  )
+}
+
+function Announce({ initial }: { initial?: string }) {
+  const [t, setT] = useState(initial || 'מחר ב-18:00 חלוקת פרסים באולם. מביאים חבר!')
+  return (
     <>
-      <div className="pk__toast" role="status">🌲 קבוצת <b>ארזים</b> עקפה את <b>אלונים</b>!</div>
-      <Card title="מצב הקבוצות"><ol className="pk__list"><Row name="ארזים" right="1,240" /><Row name="אלונים" right="1,215" /><Row name="תמרים" right="980" /></ol></Card>
+      <div className="cp__ann"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{t || '...'}</p></div></div>
+      <label className="pk__try"><span>נסו לכתוב הודעה:</span><input value={t} maxLength={140} onChange={(e) => setT(e.target.value)} /></label>
     </>
-  ),
-  prizes: () => (
-    <Card tone="sun" title="🎁 הפרסים">
-      <ul className="pk__prizes"><li><b>🥇 מקום ראשון</b><small>טיול לכל הקבוצה</small></li><li><b>🥈 מקום שני</b><small>ארוחת פיצה</small></li><li><b>🥉 מקום שלישי</b><small>שובר לחנות ספרים</small></li></ul>
-    </Card>
-  ),
-  tehillim: () => (
-    <Card tone="sky" title="📖 מבצע תהילים">
-      <p className="pk__big num">ספר 2 · נקראו 96 מתוך 150</p><Bar v={96} max={150} />
-      <div className="pk__grid">{Array.from({ length: 30 }, (_, i) => <i key={i} className={i % 3 === 2 ? '' : i % 7 === 0 ? 'is-mid' : 'is-on'} />)}</div>
-      <span className="pk__btn">קבלו פרק לקריאה</span>
-      <p className="pk__meta">1 ספר שלם כבר הושלם</p>
-    </Card>
-  ),
-  wheel: () => (
-    <Card title="🎡 גלגל המזל היומי">
-      <div className="pk__wheel"><WheelSvg slices={DEFAULT_SLICES} turn={0} /></div>
-      <span className="pk__btn">סיבוב אחד להיום</span>
-      <ul className="pk__last"><li><b>נועה</b> · 10 נקודות</li><li><b>איתי</b> · מילה טובה</li></ul>
-    </Card>
-  ),
-  raffle: () => (
-    <Card tone="spark" title="🎟️ הגרלה יומית">
-      <p className="pk__big">יש לך היום 3 כרטיסים, סיכוי של 12%</p>
-      <p className="pk__meta">ההגרלה היום ב-20:00</p>
-      <ul className="pk__last"><li>🎉 אתמול זכתה <b>שירה</b></li><li>🎉 שלשום זכה <b>דוד</b></li></ul>
-    </Card>
-  ),
+  )
+}
+
+function Groups({ c }: { c: Campaign }) {
+  const names = c.groups.length >= 2 ? c.groups.slice(0, 3).map((g) => g.name) : ['ארזים', 'אלונים', 'תמרים']
+  const [pts, setPts] = useState(() => names.map((_, i) => 1240 - i * 30))
+  const [toast, setToast] = useState<{ k: number; t: string } | null>(null)
+  const order = names.map((n, i) => ({ n, p: pts[i] })).sort((a, b) => b.p - a.p)
+  const last = order[order.length - 1]
+  const push = () => {
+    const i = names.indexOf(last.n), next = pts.map((p, j) => (j === i ? p + 80 : p))
+    const passed = order.filter((x) => x.n !== last.n && x.p < next[i]).map((x) => x.n)
+    setPts(next)
+    if (passed.length) { setToast({ k: Date.now(), t: `🚀 קבוצת ${last.n} עקפה את ${passed[0]}!` }); setTimeout(() => setToast(null), 2600) }
+  }
+  return (
+    <section className="cp__card pk__rel">
+      {toast && <div key={toast.k} className="pk__toast" role="status">{toast.t}</div>}
+      <div className="cp__cardh"><h2>מצב הקבוצות</h2></div>
+      <ol className="pk__list">{order.map((x, i) => <li key={x.n} className="pk__row"><span className="pk__rank num">{i + 1}</span><b>{x.n}</b><em className="num">{x.p.toLocaleString('he-IL')}</em></li>)}</ol>
+      <button type="button" className="cp__do" onClick={push}>דיווח לקבוצת {last.n} (+80)</button>
+    </section>
+  )
 }

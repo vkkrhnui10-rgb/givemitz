@@ -81,7 +81,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
         <h3>הגרלה יומית והגרלה סופית</h3>
         <p>כל דיווח מאושר הוא כרטיס. לוחצים "עשיית הגרלה", הגלגל מסתובב ומוצא זוכה. אחר כך בוחרים: לאפס את כרטיסי היום, או לשמור אותם להגרלה הסופית.</p>
         <label className="rf__on"><input type="checkbox" checked={st.on} onChange={(e) => setStore({ ...st, on: e.target.checked })} /> הגרלה יומית פעילה: מופיעה בעמוד הקמפיין עם המשתתפים והכרטיסים</label>
-        <PeekButton id="raffle" />
+        <PeekButton id="raffle" c={c} />
         <label className="rf__on"><input type="checkbox" checked={wantRec} onChange={(e) => setWantRec(e.target.checked)} /> 🎥 להקליט את ההגרלה (וידאו לשליחה, לא חובה). הדפדפן ישאל איזה חלון לשתף, והקובץ יורד אליכם.</label>
         <div className="rf__nums"><span><b className="num">{today.length}</b> כרטיסים היום</span><span><b className="num">{st.banked.length}</b> שמורים לסוף</span></div>
         <div className="rf__btns">

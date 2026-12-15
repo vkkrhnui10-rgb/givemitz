@@ -324,7 +324,7 @@ function Leaders({ people, groupOf, podium }: { people: Snapshot['people']; grou
 }
 
 const PRIZE_ICONS = [Trophy, Medal, Gift, PartyPopper]
-function Prizes({ prizes }: { prizes: { title: string; desc: string }[] }) {
+export function Prizes({ prizes }: { prizes: { title: string; desc: string }[] }) {
   return (
     <section className="pz" aria-labelledby="pz-t">
       <h2 id="pz-t"><Gift /> על מה מתחרים?</h2>
