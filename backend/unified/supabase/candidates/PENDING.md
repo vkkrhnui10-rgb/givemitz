@@ -8,5 +8,11 @@ Apply each on a disposable database first, then staging, one at a time. Never ed
 | `r70_box_draw_candidate.sql` | boxes: one prize by odds + raffle tickets | R56 | unit tests only (not on a database) |
 | `r71_daily_catch_candidate.sql` | daily catch: first to tap a button / cut a fruit wins a box | R56 | not on a database |
 | `r72_live_quiz_candidate.sql` | GiveMitz Live quizzes | core migrations only (incl. `gm_score_adjustments`, `gm_campaign_staff`) | **local Postgres 16 with all 45 migrations: applies cleanly, drift guard works, 21 integration checks + load runs** (`backend/unified/tests/integration/`) |
+| `r73_tehillim_candidate.sql` | מבצע תהילים: a free chapter per person (no two people get the same one), read on the site or in a book with approval, whole books counted once | core only | **local Postgres 16: logic checks, 40 people claiming at the same moment got 40 different chapters, two people finishing a book at the same moment counted it once** (`candidates/tests/r73_r76_test.sql`) |
+| `r74_daily_wheel_candidate.sql` | daily wheel: one spin per person per day, the server picks the slice, points through the one score engine | core + S34 | **local Postgres 16: second spin returns the same result and pays nothing, bad slices refused** |
+| `r75_raffle_tickets_view_candidate.sql` | "you have X tickets, Y% chance" + the owner's table of everyone's tickets (read only) | S26 | **local Postgres 16** |
+| `r76_live_quiz_extras_candidate.sql` | live quiz: Space reveals answers one at a time, host sound effects, emoji reactions topic (nothing stored) | R72 exactly (pinned by hash) | **local Postgres 16: 21 integration checks pass with and without R76; drift guard refuses a second run** |
 
 After R72: deploy `campaign-api`, add `quiz-live` to `VITE_GM_ACCEPTED`. Optional secrets in docs/LIVE_QUIZ.md §7.
+R76 order: R72 first, then R76, then deploy `campaign-api` (the edge code works before R76 too: Space then opens the question at once and sound effects answer NOT_SUPPORTED).
+R73/R74/R75 still need their `campaign-api` routes and the live adapter methods (next step; the SQL is the contract).

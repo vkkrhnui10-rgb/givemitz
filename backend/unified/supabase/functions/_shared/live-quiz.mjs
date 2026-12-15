@@ -58,7 +58,9 @@ export function runOf(row,players){
   return {id:row.id,quizId:row.quiz_id,campaignId:row.campaign_id,title:row.title,practice:row.practice,code:row.code,settings:row.settings,questions:row.questions,
     state:row.state,version:Number(row.version),q:row.q,openedAt:ms(row.opened_at),endsAt:ms(row.ends_at),pausedFrom:row.paused_from,pausedRemainingMs:row.paused_remaining_ms,
     locked:row.locked,stateAt:ms(row.state_at),players:(players??[]).map(p=>({id:p.id,name:p.name,avatar:p.avatar,teamId:p.teamId??null,joinedAt:0,removed:!!p.removed})),
-    answers:[],awardedAt:ms(row.awarded_at),host:isObj(row.host)&&row.host.name?row.host:{name:'המנחה',avatar:'star.4.1'},media:isObj(row.media)?row.media:{mode:'none',live:false,micOn:false}};
+    answers:[],awardedAt:ms(row.awarded_at),host:isObj(row.host)&&row.host.name?row.host:{name:'המנחה',avatar:'star.4.1'},media:isObj(row.media)?row.media:{mode:'none',live:false,micOn:false},
+    // R76 columns. Before R76 is applied they do not exist: every answer counts as already shown (Space opens the question at once)
+    shown:row.shown===undefined?99:Number(row.shown),fx:isObj(row.fx)?row.fx:undefined,r76:row.shown!==undefined};
 }
 const ranked=rows=>E.rankRows((rows??[]).map(r=>({...r,streak:0})));
 function aggOf(load,run,before,dist){
@@ -94,14 +96,15 @@ async function call(ctx,name,args){
 // ---------------------------------------------------------------- realtime token (HS256, short-lived, one run)
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64uStr=s=>b64u(new TextEncoder().encode(s));
-export async function channelFor(env,runId,sub){
+export async function channelFor(env,runId,sub,role){
   const secret=env('GIVEMITZ_QUIZ_RT_SECRET'),url=env('SUPABASE_URL'),key=env('GIVEMITZ_PUBLISHABLE_KEY')||env('SUPABASE_ANON_KEY');
   if(!secret||!url||!key)return null;
   const now=Math.floor(Date.now()/1000),exp=now+4*3600;
-  const head=b64uStr(JSON.stringify({alg:'HS256',typ:'JWT'})),body=b64uStr(JSON.stringify({role:'authenticated',aud:'authenticated',sub,quiz_run:runId,iat:now,exp}));
+  const head=b64uStr(JSON.stringify({alg:'HS256',typ:'JWT'})),body=b64uStr(JSON.stringify({role:'authenticated',aud:'authenticated',sub,quiz_run:runId,quiz_role:role,iat:now,exp}));
   const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const sig=b64u(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(`${head}.${body}`)));
-  return {topic:`quiz:${runId}`,token:`${head}.${body}.${sig}`,url:url.replace(/^http/,'ws')+'/realtime/v1',key,expiresAt:exp*1000};
+  // rx: the reactions topic (R76). Players may only send there; the host and the screen may only listen.
+  return {topic:`quiz:${runId}`,rx:`quizrx:${runId}`,token:`${head}.${body}.${sig}`,url:url.replace(/^http/,'ws')+'/realtime/v1',key,expiresAt:exp*1000};
 }
 
 // ---------------------------------------------------------------- Cloudflare Realtime SFU (server side only)
@@ -175,7 +178,7 @@ export async function adminLiveRoute(b,userId,ctx){
         const run=id(b.run_id);if(!run)bad();
         const l=await call(ctx,'gm_r72_host_load',{p_user:userId,p_campaign:cid,p_run:run});if(l.response)return l.response;
         const r=runOf(l.data.run,l.data.players);
-        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,null)),channel:await channelFor(ctx.env,run,userId)},200);
+        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,null)),channel:await channelFor(ctx.env,run,userId,'host')},200);
       }
       case 'admin-live-act':return await act(b,userId,cid,ctx);
       case 'admin-live-report':{
@@ -192,9 +195,10 @@ export async function adminLiveRoute(b,userId,ctx){
     throw e;
   }
 }
-const core=r=>({state:r.state,q:r.q,opened_at:r.openedAt,ends_at:r.endsAt,paused_from:r.pausedFrom,paused_remaining_ms:r.pausedRemainingMs,locked:r.locked,media:r.media});
+const core=r=>({state:r.state,q:r.q,opened_at:r.openedAt,ends_at:r.endsAt,paused_from:r.pausedFrom,paused_remaining_ms:r.pausedRemainingMs,locked:r.locked,media:r.media,
+  ...(r.r76?{shown:Math.min(Math.max(r.shown??0,0),10),...(r.fx?{fx:r.fx}:{})}:{})});
 
-const ACTIONS=['start','next','close','extend','pause','resume','void','lock','end','cancel','kick','media'];
+const ACTIONS=['start','next','close','extend','pause','resume','void','lock','end','cancel','kick','media','fx'];
 function actionInput(a){
   if(!isObj(a)||!ACTIONS.includes(a.t))bad();
   switch(a.t){
@@ -202,6 +206,7 @@ function actionInput(a){
     case 'lock':return typeof a.locked==='boolean'?{t:'lock',locked:a.locked}:bad();
     case 'kick':return id(a.playerId)?{t:'kick',playerId:id(a.playerId)}:bad();
     case 'media':return ['mic','camera','none'].includes(a.mode)&&typeof a.live==='boolean'&&typeof a.micOn==='boolean'?{t:'media',mode:a.mode,live:a.live,micOn:a.micOn}:bad();
+    case 'fx':return E.FX.includes(a.k)?{t:'fx',k:a.k}:bad();
     default:return {t:a.t};
   }
 }
@@ -212,6 +217,7 @@ async function act(b,userId,cid,ctx){
   if(a.t==='media'&&a.mode==='camera'&&ctx.env('GIVEMITZ_QUIZ_VIDEO_ENABLED')!=='true')return ctx.respond({code:'VIDEO_NOT_INCLUDED'},403);
   const l=await call(ctx,'gm_r72_host_load',{p_user:userId,p_campaign:cid,p_run:run});if(l.response)return l.response;
   const r0=runOf(l.data.run,l.data.players),now=Number(l.data.now);
+  if(a.t==='fx'&&!r0.r76)return ctx.respond({code:'NOT_SUPPORTED'},409);   // sound effects need R76
   if(l.data.run.last_request===req)return ctx.respond(E.hostView(r0,now,aggOf(l.data,r0,null,null)),200); // the same tap again
   if(r0.version!==b.expected)return ctx.respond({code:'VERSION'},409);
   let r;
@@ -269,7 +275,7 @@ export async function participantLiveRoute(b,ctx){
       case 'participant-live-join':{
         if(typeof b.avatar!=='string'||!/^[a-z]{3,8}\.[0-7]\.[0-7]$/.test(b.avatar))bad();
         const {data,response}=await call(ctx,'gm_r72_join',{...who,p_run:run,p_avatar:b.avatar});if(response)return response;
-        return ctx.respond({...playerState(data),channel:await channelFor(ctx.env,run,p)},200);
+        return ctx.respond({...playerState(data),channel:await channelFor(ctx.env,run,p,'player')},200);
       }
       case 'participant-live-state':{
         const {data,response}=await call(ctx,'gm_r72_state',{...who,p_run:run});if(response)return response;
@@ -347,7 +353,8 @@ export async function publicLiveRoute(b,ctx){
       if(!data)return ctx.respond({code:'NOT_FOUND'},404);
       if(b.action==='public-live-lookup')return ctx.respond({campaignId:data.campaign_id,slug:data.slug,runId:data.run_id,title:data.title,state:data.state,demo:false},200);
       const view=freshPublic(data.public,{now:Number(data.now),players:Number(data.players),lobby:data.lobby});
-      return ctx.respond({view,channel:null},200);   // the projector polls (one screen); no token for an anonymous screen
+      // the projector: a listen-only token (state pushes + reactions); it can send nothing
+      return ctx.respond({view,channel:await channelFor(ctx.env,data.run_id,'00000000-0000-0000-0000-000000000000','screen')},200);
     }
     case 'public-live-teasers':{
       const c=id(b.campaign_id);if(!c)return ctx.respond({code:'BAD_INPUT'},400);

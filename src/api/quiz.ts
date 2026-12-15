@@ -17,7 +17,8 @@ export interface CampaignQuizzes { quizzes: Quiz[]; runs: RunSummary[] }
 export interface QuizTeaser { quizId: string; title: string; coverEmoji: string; scheduledAt: string | null; live: { code: string; state: RunState; players: number } | null; lastResult: { runId: string; title: string } | null }
 export interface CodeLookup { campaignId: string; slug: string; runId: string; title: string; state: RunState; demo: boolean }
 /** Realtime hint channel: a private topic the server pushes the public view to. Optional; without it the client polls. */
-export interface Channel { topic: string; token: string; url: string; key: string; expiresAt: number }
+/** rx: the reactions topic (R76): a player's token may send there, the host's and the screen's may listen */
+export interface Channel { topic: string; token: string; url: string; key: string; expiresAt: number; rx?: string }
 export interface PlayerState { view: PublicView; me: MyView; channel: Channel | null }
 
 export type QuizDraft = Omit<Quiz, 'id' | 'version' | 'updatedAt' | 'campaignId'> & { id?: string; version?: number }

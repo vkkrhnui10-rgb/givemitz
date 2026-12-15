@@ -41,6 +41,8 @@ await t('a credential of another campaign cannot read this run', async () => {
 })
 const host = async () => (await admin('admin-live-host', { run_id: run })).body.view
 const act = async (a, expected) => admin('admin-live-act', { run_id: run, a, expected: expected ?? (await host()).version, request_id: randomUUID() })
+// R76: while the host reads, each Space shows one more answer; the press after the last one opens the question
+const openQ = async () => { let r; do { r = await act({ t: 'next' }) } while (r.body.state === 'QUESTION_INTRO'); return r }
 await t('start → starting; a stale version is refused; same request id is idempotent', async () => {
   const h = await host(); const req = randomUUID()
   const r = await admin('admin-live-act', { run_id: run, a: { t: 'start' }, expected: h.version, request_id: req }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.state, 'STARTING')
@@ -51,7 +53,12 @@ await t('start → starting; a stale version is refused; same request id is idem
 await t('intro shows the question without options; open shows options; never the correct ids', async () => {
   let r = await act({ t: 'next' }); assert.equal(r.body.state, 'QUESTION_INTRO')
   let st = await player(0, 'participant-live-state', { live_run_id: run }); assert.equal(st.body.view.question.options, null)
-  r = await act({ t: 'next' }); assert.equal(r.body.state, 'QUESTION_OPEN')
+  const r76 = (await pool.query(`select 1 from information_schema.columns where table_schema='public' and table_name='gm_r72_runs' and column_name='shown'`)).rowCount > 0
+  if (r76) {   // with R76: one answer shown per Space, still reading
+    r = await act({ t: 'next' }); assert.equal(r.body.state, 'QUESTION_INTRO')
+    st = await player(0, 'participant-live-state', { live_run_id: run }); assert.equal(st.body.view.question.options.length, 1)
+  }
+  r = await openQ(); assert.equal(r.body.state, 'QUESTION_OPEN')
   st = await player(0, 'participant-live-state', { live_run_id: run }); assert.equal(st.body.view.question.options.length, 4); assert.equal(st.body.view.reveal, null)
   assert.doesNotMatch(JSON.stringify(st.body), /"correct":\[/)
 })
@@ -82,7 +89,7 @@ await t('kick a player: removed from counts and cannot answer', async () => {
 })
 await t('q2 multi: exact set only; pause keeps time and blocks answers; resume', async () => {
   let r = await act({ t: 'next' }); assert.equal(r.body.state, 'QUESTION_INTRO')
-  r = await act({ t: 'next' }); assert.equal(r.body.state, 'QUESTION_OPEN')
+  r = await openQ(); assert.equal(r.body.state, 'QUESTION_OPEN')
   const h = await host(); const right = h.currentCorrect
   assert.equal((await player(0, 'participant-live-answer', { live_run_id: run, q: 1, choice: right })).status, 200)
   assert.equal((await player(1, 'participant-live-answer', { live_run_id: run, q: 1, choice: [right[0]] })).status, 200)
@@ -101,7 +108,7 @@ await t('void the broken question: points zeroed and audited', async () => {
 await t('finish: q3, podium, complete → campaign points written once per player', async () => {
   let r = await act({ t: 'next' }); r = await act({ t: 'next' }) // board, reveal of q2
   r = await act({ t: 'next' }); assert.equal(r.body.state, 'QUESTION_INTRO')
-  r = await act({ t: 'next' })
+  r = await openQ()
   const h = await host()
   await Promise.all(s.players.slice(0, 20).map((p, i) => player(i, 'participant-live-answer', { live_run_id: run, q: 2, choice: h.currentCorrect })))
   r = await act({ t: 'close' }); r = await act({ t: 'next' }); r = await act({ t: 'next' }); r = await act({ t: 'next' }); assert.equal(r.body.state, 'PODIUM')
@@ -126,7 +133,7 @@ await t('practice run: no campaign points', async () => {
   const st = await admin('admin-live-start', { quiz_id: qz.id, practice: true }); const r2 = st.body.runId
   const a2 = async (a) => admin('admin-live-act', { run_id: r2, a, expected: (await admin('admin-live-host', { run_id: r2 })).body.view.version, request_id: randomUUID() })
   await player(0, 'participant-live-join', { live_run_id: r2, avatar: 'owl.1.1' })
-  await a2({ t: 'start' }); await a2({ t: 'next' }); await a2({ t: 'next' })
+  await a2({ t: 'start' }); await a2({ t: 'next' }); for (let i = 0; i < 6 && (await admin('admin-live-host', { run_id: r2 })).body.view.state === 'QUESTION_INTRO'; i++) await a2({ t: 'next' })
   await player(0, 'participant-live-answer', { live_run_id: r2, q: 0, choice: ['o1', 'o2', 'o3', 'o4'].slice(0, 1) })
   await a2({ t: 'end' }); const r = await a2({ t: 'next' }); assert.equal(r.body.state, 'COMPLETED')
   assert.equal((await pool.query('select count(*)::int n from gm_r72_awards where run_id=$1', [r2])).rows[0].n, 0)

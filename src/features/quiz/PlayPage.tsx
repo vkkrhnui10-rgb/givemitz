@@ -91,6 +91,9 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
     } catch (e) { setJoinErr(quizErr(e)) } finally { setBusy(false) }
   }
   const syncRef = useRef<ReturnType<typeof startSync> | null>(null)
+  // live reactions (R76): the bar appears once the reactions topic is joined (demo: always)
+  const [rxOn, setRxOn] = useState(false)
+  useEffect(() => { const iv = setInterval(() => setRxOn(!!syncRef.current?.canReact()), 1500); return () => clearInterval(iv) }, [])
   useEffect(() => () => { syncRef.current?.stop(); sound.stopAll() }, [])
 
   // sounds per phase (all local)
@@ -161,8 +164,8 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
       {mState === 'failed' && view.media.live && <p className="qz-sub" style={{ textAlign: 'center' }} role="status">השידור של המנחה מתחבר מחדש. החידון ממשיך כרגיל.</p>}
       {media.current?.video && showVideo && <VideoTile stream={media.current.video} onHide={() => { setShowVideo(false); void media.current?.hideVideo(qa.listenMedia(camp.id, pid, look.runId)) }} />}
       <main className="qz-main">
-        <Phase view={view} mine={mine} offset={offset} pending={pending} onSend={send} me={me.active?.name ?? ''} bar={!!qa.react} />
-        {qa.react && pid && !['QUESTION_OPEN', 'PODIUM', 'COMPLETED', 'CANCELLED'].includes(view.state) && <ReactionBar onSend={(e) => { sound.play('tap'); return qa.react!(camp.id, pid, look.runId, e) }} />}
+        <Phase view={view} mine={mine} offset={offset} pending={pending} onSend={send} me={me.active?.name ?? ''} bar={!!qa.react || rxOn} />
+        {(qa.react || rxOn) && pid && !['QUESTION_OPEN', 'PODIUM', 'COMPLETED', 'CANCELLED'].includes(view.state) && <ReactionBar onSend={async (e) => { sound.play('tap'); if (qa.react) return qa.react(camp.id, pid, look.runId, e); syncRef.current?.react(e, avatar) }} />}
       </main>
       <MixBar />
       {(view.state === 'PODIUM' || view.state === 'COMPLETED') && mine && <Summary view={view} mine={mine} back={link.campaign(camp.slug)} campaignName={camp.name} />}

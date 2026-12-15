@@ -21,6 +21,7 @@ const musicFor = (st: string) => (st === 'LOBBY' || st === 'STARTING' ? 'lobby' 
 export function ScreenPage({ code }: { code: string }) {
   const qa = quizForCode(code)
   const [v, setV] = useState<PublicView | null>(null)
+  const [liveRx, setLiveRx] = useState<NonNullable<PublicView['reactions']>>([])
   const [err, setErr] = useState('')
   const [offset, setOffset] = useState(0)
   const [soundOn, setSoundOn] = useState(false)
@@ -30,7 +31,7 @@ export function ScreenPage({ code }: { code: string }) {
     if (!qa) { setErr('החידון לא זמין.'); return }
     let h: ReturnType<typeof startSync> | null = null, stop = false
     const fetchNow = async () => { const r = await qa.screen(code); take(r.view); return r.view.state }
-    qa.screen(code).then((r) => { if (stop) return; take(r.view); h = startSync(r.channel, fetchNow, take) }, (e) => setErr(quizErr(e)))
+    qa.screen(code).then((r) => { if (stop) return; take(r.view); h = startSync(r.channel, fetchNow, take, { keepPolling: true, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-12)) }) }, (e) => setErr(quizErr(e)))
     return () => { stop = true; h?.stop(); sound.stopAll() }
   }, [qa, code, take])
   // a sound effect the host fired: played once, only when the screen's sound is on
@@ -96,7 +97,7 @@ export function ScreenPage({ code }: { code: string }) {
         )}
         {v.state === 'CANCELLED' && <div className="qz-center"><h1 className="qz-h1">החידון בוטל</h1></div>}
       </main>
-      <ReactionRain list={v.reactions} />
+      <ReactionRain list={v.reactions?.length ? v.reactions : liveRx} />
     </Stage>
   )
 }
