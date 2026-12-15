@@ -212,7 +212,9 @@ describe('demo store: templates and duplication (labelled demo, same rules as R5
     expect(copy.levels).toHaveLength(2)
     expect(copy.groups.map((g2) => g2.name)).toEqual(src.groups.map((g2) => g2.name))
     const moved = copy.tasks.find((t) => t.title === t0.title)!
-    expect(moved.scheduledFrom!.slice(0, 10)).toBe(new Date(Date.parse(start + 'T12:00:00Z') + 2 * 864e5).toISOString().slice(0, 10))
+    // compared in the campaign's Israel day: the UTC date of a late-evening time is a day behind (this used to flake at night)
+    const ilDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })
+    expect(ilDay(moved.scheduledFrom!)).toBe(new Date(Date.parse(start + 'T12:00:00Z') + 2 * 864e5).toISOString().slice(0, 10))
     expect((await demoAdapter.participants(r.campaignId))).toEqual([])
     expect((await demoAdapter.reports.list(r.campaignId))).toEqual([])
     expect((await demoAdapter.snapshot(r.campaignId)).approvedPoints).toBe(0)
