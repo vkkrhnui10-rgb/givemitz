@@ -13,7 +13,12 @@ DO $guard$ BEGIN
  IF to_regprocedure('public.gm_r75_my_tickets(uuid,uuid,uuid,text)') IS NOT NULL THEN RAISE EXCEPTION 'R75_VERSION_DRIFT: already applied' USING errcode='55000'; END IF;
 END $guard$;
 
-CREATE INDEX gm_daily_surprise_run_day ON public.gm_daily_surprise_claims(run_id,campaign_day);
+-- R29 already has (run_id, campaign_day, ...): only add the index where it is missing
+DO $ix$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM pg_indexes WHERE schemaname='public' AND tablename='gm_daily_surprise_claims' AND indexdef ~ '\(run_id, campaign_day') THEN
+  CREATE INDEX gm_daily_surprise_run_day ON public.gm_daily_surprise_claims(run_id,campaign_day);
+ END IF;
+END $ix$;
 
 CREATE FUNCTION public.gm_r75_my_tickets(p_campaign uuid, p_run uuid, p_profile uuid, p_credential_hash text) RETURNS jsonb
 LANGUAGE plpgsql STABLE SET search_path='' AS $f$

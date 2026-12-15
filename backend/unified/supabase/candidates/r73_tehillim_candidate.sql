@@ -60,7 +60,7 @@ ALTER TABLE public.gm_r73_book_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.gm_r73_tehillim, public.gm_r73_chapters, public.gm_r73_book_requests FROM PUBLIC,anon,authenticated;
 
 -- ---------------------------------------------------------------- access
--- owner, or an active staff member of this campaign (managers and reviewers approve "read in a book")
+-- owner, or an active staff member of this campaign (anyone may look; deciding needs owner/manager/guide, checked in decide)
 CREATE FUNCTION public.gm_r73_staff(p_user uuid, p_campaign uuid) RETURNS public.campaigns
 LANGUAGE plpgsql STABLE SET search_path='' AS $f$
 DECLARE c public.campaigns%ROWTYPE;
@@ -166,6 +166,10 @@ LANGUAGE plpgsql SET search_path='' AS $f$
 DECLARE c public.campaigns%ROWTYPE; q public.gm_r73_book_requests%ROWTYPE; v_book boolean:=false;
 BEGIN
  c:=public.gm_r73_staff(p_user,p_campaign);
+ -- approving needs the owner, a manager or a guide; a viewer may look but not decide
+ IF NOT EXISTS(SELECT 1 FROM public.organizations o WHERE o.id=c.organization_id AND o.owner_id=p_user)
+  AND NOT EXISTS(SELECT 1 FROM public.gm_campaign_staff s WHERE s.campaign_id=p_campaign AND s.user_id=p_user AND s.active AND s.role IN ('manager','guide')) THEN
+  RAISE EXCEPTION 'Forbidden' USING errcode='42501'; END IF;
  IF p_approve IS NULL THEN RAISE EXCEPTION 'Invalid request' USING errcode='22023'; END IF;
  PERFORM 1 FROM public.gm_r73_tehillim WHERE campaign_id=p_campaign FOR UPDATE;   -- serializes with completion
  SELECT * INTO q FROM public.gm_r73_book_requests WHERE id=p_request AND campaign_id=p_campaign FOR UPDATE;
