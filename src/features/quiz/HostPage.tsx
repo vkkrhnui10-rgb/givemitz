@@ -140,7 +140,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
 
       {!ended && qa.mode === 'demo' /* live: after the server accepts the 'fx' step (same engine, R74) */ && (
         <section className="qh__fx" aria-label="אפקטים למסך הגדול">
-          <small>אפקטים למסך הגדול (מקשים 1–4):</small>
+          <small>אפקטים למסך הגדול<span className="qh__keys"> (מקשים 1–4)</span>:</small>
           {FX.map((k, i) => <button key={k} type="button" disabled={busy} onClick={() => void act({ t: 'fx', k })}><span aria-hidden="true">{FX_ICON[k]}</span> {FX_LABEL[k]} <kbd className="num">{i + 1}</kbd></button>)}
         </section>
       )}
@@ -153,7 +153,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             <div><b className="num">{v.state === 'QUESTION_OPEN' ? Math.ceil(remaining / 1000) : '—'}</b><small>שניות</small></div>
             <div><b className="num">{q ? `${q.index + 1}/${q.total}` : '—'}</b><small>שאלה</small></div>
           </div>
-          {qa.react && !ended && <ReactionMeter list={v.reactions} players={v.players} />}
+          {qa.react && !ended && <ReactionMeter list={v.reactions} players={v.players} compact={v.state !== 'LOBBY'} />}
           {q ? (
             <>
               <h2 className="qh__q">{q.emoji} {q.text}</h2>

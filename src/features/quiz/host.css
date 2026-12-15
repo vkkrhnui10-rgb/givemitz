@@ -61,3 +61,5 @@
 .qh__fx button:disabled { opacity: .5; cursor: default; }
 .qh__fx kbd { padding: 0 6px; border-radius: var(--r-sm, 6px); background: var(--white); border: 1px solid var(--line); font-size: 12px; font-family: inherit; }
 @media (prefers-reduced-motion: reduce) { .qh__fx button { transition: none; } }
+@media (hover: none), (max-width: 700px) { .qh__fx kbd, .qh__keys { display: none; } .qh__fx button { min-height: 40px; padding: 4px 10px; } }
+.rx-meter:not(:has(p)) { padding: 6px 12px; }

@@ -50,12 +50,12 @@ export function ReactionBar({ onSend }: { onSend: (e: string) => Promise<void> }
 }
 
 /** Host: the tip to ask for a smiley, and a live line of who just reacted. */
-export function ReactionMeter({ list, players }: { list: PublicView['reactions']; players: number }) {
+export function ReactionMeter({ list, players, compact }: { list: PublicView['reactions']; players: number; compact?: boolean }) {
   const rs = list ?? []
   const who = [...new Map(rs.map((r) => [r.name, r])).values()]
   return (
     <div className="rx-meter">
-      <p><b>💬 טיפ:</b> אמרו לקהל "מי ששומע אותי, ישלח 😀 מהטלפון". כך תראו מי באמת איתכם, והמסך הגדול מתמלא בחיוכים.</p>
+      {!compact && <p><b>💬 טיפ:</b> אמרו לקהל "מי ששומע אותי, ישלח 😀 מהטלפון". כך תראו מי באמת איתכם, והמסך הגדול מתמלא בחיוכים.</p>}
       <div className="rx-meter__row" aria-live="polite">
         {who.length ? <><b className="num">{who.length}</b><span>מתוך <span className="num">{players}</span> הגיבו עכשיו</span><span className="rx-meter__em">{who.slice(-8).map((r) => <span key={r.name} title={r.name}>{r.e}</span>)}</span></> : <span className="rx-meter__wait">עוד אין תגובות בשניות האחרונות</span>}
       </div>
