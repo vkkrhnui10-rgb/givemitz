@@ -138,7 +138,8 @@ describe('teacher roster screen (demo)', () => {
     await until(() => !text().includes('ממתין לשליחה'), 20000)
     const r = await demoSchools.roster('demo', null)
     expect(r.students.filter((s) => s.marks.some((m) => m.taskId === 'd3')).map((s) => s.alias).sort()).toEqual(['יוסי', 'נועה'])
-    const reps = (await demoAdapter.reports.list('demo')).filter((x) => x.taskId === 'd3')
+    // the example campaign also holds example reports (profiles ex0..): look only at the class's own
+    const reps = (await demoAdapter.reports.list('demo')).filter((x) => x.taskId === 'd3' && !/^ex\d/.test(x.profileId))
     expect(reps.map((x) => x.status)).toEqual(['approved', 'approved'])
     // marking again the same day changes nothing (one per task / student / day)
     const again = await demoSchools.mark('demo', [{ taskId: 'd3', studentId: r.students.find((s) => s.alias === 'נועה')!.id }])

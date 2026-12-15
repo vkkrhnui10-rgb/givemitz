@@ -19,10 +19,11 @@ import { demoProofPolicy, demoProofs, demoRuleRefusal } from './demoParticipantK
 import { proxy } from './routedCommerce' // ws-commerce: demo commerce/admin load on demand (not in the entry bundle)
 import type { AdminApi, CommerceApi } from './commerceTypes'
 import { demoHiddenTaskIds, demoTaskUnlocked } from './demoHiddenTasks' // ws-fixes: hidden bonus tasks in the demo
+import { exampleData } from './demoExample'
 const demoCommerceModule = () => import('./demoCommerce')
 
 const KEY = 'givemitz:db:v1'
-type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]>; doubleHours?: Record<string, number> }
+type DB = { account: Account | null; campaigns: Campaign[]; reports: Report[]; profiles: Record<string, Profile[]>; features: Record<string, FeatureState[]>; doubleHours?: Record<string, number>; /** when the example campaign's example data was written */ exampleAt?: number }
 
 const wait = (ms = 250 + Math.random() * 350) => new Promise((r) => setTimeout(r, ms))
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine)
@@ -71,9 +72,24 @@ function load(): DB {
     const r = localStorage.getItem(KEY)
     if (r) { const d: DB = JSON.parse(r); const demo = d.campaigns.find((c) => c.id === 'demo'); if (demo && demo.goal && !demo.goal.bonus) { demo.goal.bonus = 2500; save(d) }
     if (demo && !demo.coverUrl) { demo.coverUrl = branchPhoto; save(d) }
-    if (demo && !demo.prizes) { demo.prizes = DEMO_PRIZES; const f = d.features.demo?.find((x) => x.id === 'prizes'); if (f) f.enabled = true; save(d) } return d }
+    if (demo && !demo.prizes) { demo.prizes = DEMO_PRIZES; const f = d.features.demo?.find((x) => x.id === 'prizes'); if (f) f.enabled = true; save(d) }
+    if (seedExample(d)) save(d)
+    return d }
   } catch { /* ignore */ }
-  const d = seed(); save(d); return d
+  const d = seed(); seedExample(d); save(d); return d
+}
+const EXAMPLE_TTL = 24 * 36e5
+const isEx = (id: string) => /^ex\d/.test(id)
+/** The example campaign gets its example people and reports in the store itself (refreshed daily, so "last activity" stays recent).
+ *  Anything the visitor added (their own profiles and reports) is kept. Returns true when it wrote something. */
+function seedExample(d: DB): boolean {
+  const c = d.campaigns.find((x) => x.id === 'demo')
+  if (!c || (d.exampleAt && Date.now() - d.exampleAt < EXAMPLE_TTL)) return false
+  const ex = exampleData(c)
+  d.profiles.demo = [...ex.people.map((p, i) => ({ id: p.profileId, name: p.alias, groupId: p.groupId ?? undefined, color: c.groups.find((g) => g.id === p.groupId)?.color ?? 'sky', restoreCode: `EX${String(i).padStart(4, '0')}` })), ...(d.profiles.demo ?? []).filter((p) => !isEx(p.id))]
+  d.reports = [...d.reports.filter((r) => r.campaignId !== 'demo' || !isEx(r.id)), ...ex.reports]
+  d.exampleAt = Date.now()
+  return true
 }
 function save(d: DB) { try { localStorage.setItem(KEY, JSON.stringify(d)) } catch { /* ignore */ } }
 
@@ -81,26 +97,6 @@ function save(d: DB) { try { localStorage.setItem(KEY, JSON.stringify(d)) } catc
 function settle(c: Campaign): Campaign {
   if (c.state === 'active' && c.entitlement.expiresAt && Date.parse(c.entitlement.expiresAt) < now()) return { ...c, state: 'results' }
   return c
-}
-
-/** Example-only snapshot for the demo campaign. Labeled demo in the UI. */
-function demoSnapshot(c: Campaign, db: DB): Snapshot {
-  const t = now()
-  const names = ['יוסף מ.', 'אריאל ש.', 'נועם ק.', 'איתי ל.', 'דוד ר.', 'אורי ב.', 'שמואל ג.', 'משפחת כהן', 'הראל ט.', 'עידו פ.']
-  const feed = [
-    [0, 'g1', 0, 1], [1, 'g2', 1, 3], [7, 'g3', 3, 6], [2, 'g4', 2, 9], [4, 'g1', 0, 13], [5, 'g2', 4, 18], [3, 'g4', 1, 22], [6, 'g3', 5, 31],
-    [8, 'g2', 2, 37], [9, 'g1', 1, 48], [2, 'g3', 0, 63], [5, 'g4', 3, 81],
-  ].map(([n, g, k, m], i) => ({ id: `ex${i}`, name: names[n as number], groupId: g as string, task: c.tasks[k as number].title, points: c.tasks[k as number].points, at: t - (m as number) * 60000 - ((i * 17) % 50) * 1000 }))
-  const mine = db.reports.filter((r) => r.campaignId === c.id && r.status === 'approved')
-  const add = (g: string) => mine.filter((r) => r.groupId === g).reduce((s, r) => s + r.points, 0)
-  return {
-    campaignId: c.id, generatedAt: t - 40000, participants: 63 + new Set(mine.map((r) => r.profileId)).size,
-    approvedPoints: 4489 + mine.reduce((s, r) => s + r.points, 0), approvedReports: 1317 + mine.length,
-    groups: [{ id: 'g1', points: 1198 + add('g1') }, { id: 'g2', points: 1263 + add('g2') }, { id: 'g3', points: 1087 + add('g3') }, { id: 'g4', points: 941 + add('g4') }],
-    people: [{ name: 'יוסף מ.', groupId: 'g1', points: 317 }, { name: 'משפחת כהן', groupId: 'g3', points: 289 }, { name: 'אריאל ש.', groupId: 'g2', points: 262 }, { name: 'נועם ק.', groupId: 'g3', points: 233 }, { name: 'איתי ל.', groupId: 'g4', points: 208 }, { name: 'הראל ט.', groupId: 'g2', points: 191 }],
-    feed: [...mine.map((r) => ({ id: r.id, name: r.profileName, groupId: r.groupId, task: c.tasks.find((x) => x.id === r.taskId)?.title ?? '', points: r.points, at: r.createdAt })), ...feed].sort((a, b) => b.at - a.at).slice(0, 12),
-    demo: true,
-  }
 }
 
 function realSnapshot(c: Campaign, db: DB): Snapshot {
@@ -238,7 +234,7 @@ export const demoAdapter: GiveMitzApi = {
   },
   async snapshot(campaignId) {
     await wait(300); const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!
-    return c.id === 'demo' ? demoSnapshot(c, d) : realSnapshot(c, d)
+    return realSnapshot(c, d)
   },
   reports: {
     async submit(r) {

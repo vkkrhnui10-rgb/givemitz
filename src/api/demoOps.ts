@@ -24,7 +24,7 @@ export function local(ts: number): { date: string; hour: number; dow: number } {
 }
 const addDays = (date: string, n: number) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
 
-interface Person { profileId: string; alias: string; groupId: string | null; joinedAt: number }
+import type { Person } from './demoExample'
 
 /** One pass over every report of the campaign. Pure: the demo store and the tests call it. */
 export function computeAnalytics(c: Campaign, reports: Report[], people: Person[], o: { now?: number; days?: number; groupId?: string | null; demo?: boolean } = {}): Analytics {
@@ -94,32 +94,13 @@ export function pageOf(reports: Report[], people: Person[], q: ParticipantQuery,
   return { rows: kept.slice(off, off + lim).map((r, i) => ({ ...r, rank: off + i + 1 })), total: kept.length, nextOffset: off + lim < kept.length ? off + lim : null }
 }
 
-// ---------------------------------------------------------------- example dataset for the example campaign only
-function rng(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
-const NAMES = ['נועה', 'איתי', 'תמר', 'יונתן', 'מיכל', 'אורי', 'שירה', 'דניאל', 'הדס', 'אביב', 'רוני', 'עידו', 'יעל', 'נדב', 'ליה', 'עמית']
-export function exampleData(c: Campaign, now = Date.now()): { reports: Report[]; people: Person[] } {
-  const r = rng(58), people: Person[] = [], reports: Report[] = []
-  const start = Date.parse(c.entitlement.activatedAt ?? c.startsAt)
-  for (let i = 0; i < 46; i++) {
-    const g = c.groups[i % Math.max(c.groups.length, 1)]
-    const p: Person = { profileId: `ex${i}`, alias: `${NAMES[i % NAMES.length]} ${String.fromCharCode(1488 + (i % 22))}׳`, groupId: g?.id ?? null, joinedAt: start + r() * Math.max(now - start, 1) * 0.6 }
-    people.push(p)
-    const n = i % 9 === 8 ? 0 : 1 + Math.floor(r() * 9)
-    for (let k = 0; k < n; k++) {
-      const t = c.tasks[Math.floor(r() * c.tasks.length)], at = p.joinedAt + r() * Math.max(now - p.joinedAt, 1)
-      const st = r() < 0.86 ? 'approved' : r() < 0.6 ? 'pending' : 'rejected'
-      reports.push({ id: `ex${i}-${k}`, campaignId: c.id, taskId: t.id, taskTitle: t.title, profileId: p.profileId, profileName: p.alias, groupId: p.groupId ?? undefined, createdAt: at, status: st, points: t.points })
-    }
-  }
-  return { reports, people }
-}
+// the example dataset now lives in ./demoExample and is stored in the demo database itself (one source for every screen)
 
 async function dataOf(cid: string) {
   const c = await demoAdapter.campaigns.get(cid)
   if (!c) throw new RejectedError('OPS_NOT_FOUND')
   const [reports, rows] = await Promise.all([demoAdapter.reports.list(cid), demoAdapter.participants(cid)])
   const people: Person[] = rows.map((x: ParticipantRow) => ({ profileId: x.profileId, alias: x.name, groupId: x.groupId ?? null, joinedAt: x.lastAt ?? Date.parse(c.createdAt) }))
-  if (cid === 'demo') { const ex = exampleData(c); return { c, reports: [...ex.reports, ...reports], people: [...ex.people, ...people] } }
   return { c, reports, people }
 }
 

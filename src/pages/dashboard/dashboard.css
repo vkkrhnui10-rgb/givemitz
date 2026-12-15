@@ -113,7 +113,15 @@
 .hs time { grid-column: 2; font-size: 12.5px; color: var(--muted); }
 .hs__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .hs__dot--approved { background: var(--spark); } .hs__dot--pending { background: var(--sun); } .hs__dot--rejected { background: var(--coral); }
-@media (max-width: 560px) { .tk__kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tk__ord { display: none; } .tk li { padding: 10px; } }
+@media (max-width: 560px) {
+  .tk__kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* phone: icon + text on top, then one compact row: move up/down (start) and switch + actions (end) */
+  .tk li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'ico txt' 'ord end'; gap: 8px 10px; padding: 10px; align-items: start; }
+  .tk li > .kind-ico, .tk li > :nth-child(2) { grid-area: ico; }
+  .tk__t { grid-area: txt; }
+  .tk__ord { grid-area: ord; display: flex; gap: 4px; align-self: center; }
+  .tk__end { grid-area: end; justify-self: end; width: auto; }
+}
 
 /* ===== People ===== */
 .pp__gsel { width: auto; min-width: 160px; }
@@ -432,9 +440,6 @@
 .tk__mods .ui-badge { max-width: 100%; white-space: normal; }
 /* narrow phones: the task's switches drop under its text so the title and module badges keep their width */
 @media (max-width: 420px) {
-  .tk li { flex-wrap: wrap; }
-  .tk__t { flex: 1 1 calc(100% - 56px); }
-  .tk__end { width: 100%; justify-content: flex-end; }
   .tm__acts .ui-btn { flex: 1 1 auto; }
 }
 
@@ -463,3 +468,20 @@
 @media (max-width: 1000px) { .ov > .ov__charts { order: 1; } }
 .ft__peek { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 4px; padding: 6px 14px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-weight: var(--fw-head); font-size: var(--fs-sm); text-decoration: none; }
 .ft__peek:hover { background: var(--spark-ink); }
+/* participants on a phone: one card per row instead of a cramped table */
+@media (max-width: 640px) {
+  .pp__table thead { display: none; }
+  .pp__table, .pp__table tbody { display: block; min-width: 0; }
+  .pp__table tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-areas: 'rk nm pt' 'rk grp grp' 'rk meta bon'; align-items: center; gap: 4px 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  .pp__table td { padding: 0; border: 0; }
+  .pp__table .pp__rank { grid-area: rk; align-self: start; padding-top: 2px; }
+  .pp__table .pp__nm { grid-area: nm; font-size: 16px; }
+  .pp__table .pp__pts { grid-area: pt; font-size: 17px; }
+  .pp__table .pp__pts::after { content: ' נק׳'; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .pp__table .pp__grp { grid-area: grp; }
+  .pp__table .pp__grp select { width: 100%; }
+  .pp__table .pp__reps { grid-area: meta; display: inline; font-size: 13px; color: var(--muted); }
+  .pp__table .pp__reps::before { content: 'דיווחים: '; }
+  .pp__table .pp__last { grid-area: meta; justify-self: end; font-size: 13px; }
+  .pp__table .pp__bon { grid-area: bon; }
+}

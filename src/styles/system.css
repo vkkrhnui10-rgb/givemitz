@@ -67,7 +67,8 @@
 /* ---------- cards & layout ---------- */
 .ui-card { background: var(--white); border-radius: var(--r-lg); padding: var(--card-pad); box-shadow: var(--sh-1); min-width: 0; }
 .ui-card--line { box-shadow: none; border: 1px solid var(--line); }
-.ui-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ui-card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.ui-card__head > div:first-child { flex: 1 1 200px; min-width: 0; }
 .ui-card__title { font-size: 18px; font-weight: var(--fw-head); color: var(--ink); line-height: 1.25; }
 .ui-card__sub { font-size: 14.5px; color: var(--text-2); margin-top: 2px; }
 .ui-stack { display: grid; gap: 16px; }

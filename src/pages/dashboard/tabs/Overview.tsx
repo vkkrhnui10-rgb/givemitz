@@ -11,6 +11,7 @@ import { Badge, Btn, DemoBadge, Empty, Modal, Progress, Skel, ago, num, useToast
 import { link } from '../../../lib/router'
 import { creditState, fmtDate, hoursLeft, isExample, useDash } from '../ctx'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
+import { useAnalytics } from '../../../features/ops/useAnalytics'
 import { ResultsCertify } from '../parts/ResultsCertify'
 import { clock, left, useNow, windowState } from '../../../components/campaign/DoubleHour'
 import { RejectedError, UnavailableError, type DoubleHour } from '../../../api/contracts'
@@ -26,11 +27,14 @@ export function Overview({ participants, onActivate }: { participants: number; o
   const groupName = (g?: string) => c.groups.find((x) => x.id === g)
   const groupsRanked = useMemo(() => (s?.groups ?? []).map((g) => ({ ...g, ...groupName(g.id)! })).filter((g) => g.name).sort((a, b) => b.points - a.points), [s, c.groups])
   const topGroup = groupsRanked[0]?.points || 1
+  // popular tasks: from the same server aggregate as the charts (every report, not only the pending list)
+  const an = useAnalytics(c)
   const popular = useMemo(() => {
     const m = new Map<string, number>()
-    rs.forEach((r) => m.set(r.taskId, (m.get(r.taskId) ?? 0) + 1))
+    if (an.data?.tasks.length) an.data.tasks.forEach((t) => t.reports > 0 && m.set(t.id, t.reports))
+    else rs.forEach((r) => m.set(r.taskId, (m.get(r.taskId) ?? 0) + 1))
     return [...m.entries()].map(([id, n]) => ({ t: c.tasks.find((x) => x.id === id), n })).filter((x) => x.t).sort((a, b) => b.n - a.n).slice(0, 4)
-  }, [rs, c.tasks])
+  }, [an.data, rs, c.tasks])
   const decide = async (ids: string[], d: 'approved' | 'rejected') => {
     setBusyIds(ids)
     try {

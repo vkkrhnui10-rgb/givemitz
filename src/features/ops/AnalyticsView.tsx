@@ -28,7 +28,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
   const name = (s: string) => `${c.name} - ${s}`
   return (
     <div className="ui-stack op">
-      {a.demo && <Banner tone="demo">{c.id === 'demo' ? 'בקמפיין לדוגמה הנתונים להמחשה בלבד.' : 'הדגמה: הנתונים מחושבים מהדיווחים שנשמרו בדפדפן הזה.'}</Banner>}
+      {a.demo && c.id !== 'demo' && <Banner tone="demo">הדגמה: הנתונים מחושבים מהדיווחים שנשמרו בדפדפן הזה.</Banner>}
       {a.partial && <Banner tone="info">השרת עוד לא מחזיק את הנתונים המורחבים. מוצגים סיכומי השרת הקיימים: אישורים לפי יום, משימות וקבוצות. שעות, חזרה לדיווח ודירוג יופיעו אחרי העדכון.</Banner>}
       {a.scope.groupId && <Banner tone="info">אתם רואים רק את הקבוצה שלכם.</Banner>}
       <div className="op__head">

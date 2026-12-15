@@ -167,7 +167,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           </div>
 
           <div className="dsh__banners">
-            {isExample(c) && <Banner tone="demo">זה קמפיין לדוגמה. חלק מהמספרים והפעילות בדף הציבורי הם להמחשה בלבד, ומסומנים ככאלה.</Banner>}
+            {isExample(c) && <Banner tone="demo">זה קמפיין לדוגמה: המשתתפים והדיווחים בו לדוגמה. אפשר לנסות הכול, לאשר, לתת בונוס ולשנות, בלי שזה משפיע על משהו אמיתי.</Banner>}
             {credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלה</Btn>}><b>חבילת {planById(credit.plan).name} שולמה.</b> אפשר להפעיל מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות מתחילים רק מההפעלה.</Banner>}
             {(c.state === 'ready' || c.state === 'draft') && !credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלת הקמפיין</Btn>}><b>הקמפיין מוכן.</b> הזכאות ({planById(c.entitlement.plan).name}) מתחילה לרוץ רק מרגע ההפעלה.</Banner>}
             {c.state === 'active' && hl !== null && hl < 48 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b className="num">{Math.max(1, Math.round(hl))}</b> שעות. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}

@@ -10,3 +10,4 @@
 .ad__gain { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--fs-sm); }
 .ad__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ad__note { color: var(--ink-3); }
+@media (max-width: 560px) { .ad__card { flex-direction: column; gap: 10px; padding: 16px; } .ad__ico { width: 44px; height: 44px; } }

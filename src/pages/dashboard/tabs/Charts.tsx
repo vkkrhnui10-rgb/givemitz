@@ -20,7 +20,17 @@ export function WeekChart() {
   const { c } = useDash()
   const an = useAnalytics(c)
   const ex = isExample(c)
-  const days = useMemo(() => (an.data?.byDay ?? []).slice(-7).map((d) => ({ date: d.date, ok: d.approved, wait: d.pending })), [an.data])
+  // always the last 7 days ending today (in the campaign's time zone), so a young campaign still shows a full week
+  const days = useMemo(() => {
+    const by = new Map((an.data?.byDay ?? []).map((d) => [d.date, d]))
+    const tz = an.data?.timezone || 'Asia/Jerusalem'
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: tz })
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(Date.parse(`${today}T12:00:00Z`) - (6 - i) * 86_400_000).toISOString().slice(0, 10)
+      const d = by.get(date)
+      return { date, ok: d?.approved ?? 0, wait: d?.pending ?? 0 }
+    })
+  }, [an.data])
   const max = Math.max(1, ...days.map((x) => x.ok + x.wait))
   const total = days.reduce((s, x) => s + x.ok, 0)
   return (

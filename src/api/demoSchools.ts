@@ -31,7 +31,8 @@ async function markId(taskId: string, studentId: string, day: string) {
 }
 const rowKey = (r: RosterRow) => r.key ?? `cn:${r.className.trim().toLowerCase()}:${r.name.trim().toLowerCase()}`
 async function camp(cid: string): Promise<Campaign> { const c = await demoAdapter.campaigns.get(cid); if (!c) throw new RejectedError('NOT_FOUND'); return c }
-const students = async (cid: string) => (await demoAdapter.participants(cid))
+// the example campaign's example participants (ids ex0..) are not students of a class roster
+const students = async (cid: string) => (await demoAdapter.participants(cid)).filter((p) => !/^ex\d/.test(p.profileId))
 
 export const demoSchools: SchoolsApi = {
   mode: 'demo',

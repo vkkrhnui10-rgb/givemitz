@@ -9,6 +9,7 @@ import { downloadCsv, toCsv } from '../../../lib/csv'
 import { opsFor } from '../../../api/ops' // ws-ops
 import { allParticipants, csvParticipants } from '../../../features/ops/exports' // ws-ops
 import { isExample, useDash } from '../ctx'
+import { link } from '../../../lib/router'
 import { errorText } from '../../../lib/errors'
 import { RejectedError, type ParticipantRow } from '../../../api/contracts'
 import { schoolsFor } from '../../../api/schools' // ws-schools
@@ -65,24 +66,44 @@ function People() {
           {c.groups.length > 0 && <select className="ui-input ui-select pp__gsel" value={g} onChange={(e) => setG(e.target.value)} aria-label="סינון לפי קבוצה"><option value="all">כל הקבוצות</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="none">בלי קבוצה</option></select>}
         </div>
       )}
-      {people.loading && !people.data ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : total === 0 ? (
+      {people.loading && !people.data ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : total === 0 && isExample(c) && (snap.data?.people.length ?? 0) > 0 ? (
+        // the example campaign: show the same example participants the public page and the overview show, clearly labelled
+        <>
+          <Banner tone="info">אלה משתתפים לדוגמה, כמו בדף הציבורי. משתתפים שתיצרו בעצמכם בדף יופיעו כאן עם כל הפעולות: שיוך לקבוצה, בונוס וייצוא.</Banner>
+          <div className="ui-scroll-x">
+            <table className="ui-table">
+              <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th></tr></thead>
+              <tbody>
+                {snap.data!.people.slice(0, 30).map((p, i) => (
+                  <tr key={p.name + i}>
+                    <td className="num pp__rank">{i < 3 ? <Crown className={`pp__crown pp__crown--${i}`} aria-label={`מקום ${i + 1}`} /> : i + 1}</td>
+                    <td><b>{p.name}</b> <DemoBadge>לדוגמה</DemoBadge></td>
+                    {c.groups.length > 0 && <td>{gname(p.groupId)}</td>}
+                    <td className="num"><b>{num(p.points)}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : total === 0 ? (
         <Empty icon={<Users />} title="עוד אין משתתפים" action={<Btn variant="dark" onClick={share}><Share2 /> שיתוף הקישור</Btn>}>
           {isExample(c) ? 'בקמפיין לדוגמה הדירוג בדף הציבורי הוא להמחשה. משתתפים שתיצרו בעצמכם בדף יופיעו כאן.' : 'מי שנכנס לקישור ויוצר פרופיל יופיע כאן, עם הנקודות והדיווחים שלו.'}
         </Empty>
       ) : rows.length === 0 ? <Empty icon={<Search />} title="לא נמצאו משתתפים">נסו חיפוש אחר.</Empty> : (
         <div className="ui-scroll-x">
-          <table className="ui-table">
+          <table className="ui-table pp__table">
             <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th><th>דיווחים</th><th>פעילות אחרונה</th>{canBonus && <th><span className="sr-only">בונוס</span></th>}</tr></thead>
             <tbody>
               {rows.map((p, i) => (
                 <tr key={p.profileId}>
                   <td className="num pp__rank">{i < 3 && !q && g === 'all' ? <Crown className={`pp__crown pp__crown--${i}`} aria-label={`מקום ${i + 1}`} /> : i + 1}</td>
-                  <td><b>{p.name}</b></td>
-                  {c.groups.length > 0 && <td><select className="ui-input ui-select pp__assign" value={p.groupId ?? ''} onChange={(e) => assign(p.profileId, e.target.value)} aria-label={`הקבוצה של ${p.name}`}><option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></td>}
-                  <td className="num"><b>{num(p.approvedPoints)}</b></td>
-                  <td className="num">{p.reports}</td>
-                  <td className="ui-muted">{p.lastAt ? ago(p.lastAt) : '–'}</td>
-                  {canBonus && <td><Btn size="sm" variant="ghost" onClick={() => setBonusFor(p)} aria-label={`בונוס או תיקון נקודות ל${p.name}`}><Gift /> בונוס</Btn></td>}
+                  <td className="pp__nm"><b>{p.name}</b></td>
+                  {c.groups.length > 0 && <td className="pp__grp"><select className="ui-input ui-select pp__assign" value={p.groupId ?? ''} onChange={(e) => assign(p.profileId, e.target.value)} aria-label={`הקבוצה של ${p.name}`}><option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></td>}
+                  <td className="num pp__pts"><b>{num(p.approvedPoints)}</b></td>
+                  <td className="num pp__reps">{p.reports}</td>
+                  <td className="ui-muted pp__last">{p.lastAt ? ago(p.lastAt) : '–'}</td>
+                  {canBonus && <td className="pp__bon"><Btn size="sm" variant="ghost" onClick={() => setBonusFor(p)} aria-label={`בונוס או תיקון נקודות ל${p.name}`}><Gift /> בונוס</Btn></td>}
                 </tr>
               ))}
             </tbody>
@@ -179,7 +200,7 @@ function Access() {
         <div><h2 className="ui-card__title">צוות הניהול</h2><p className="ui-card__sub">מי יכול לראות פרטי משתתפים ולאשר דיווחים.</p></div>
         <ul className="ui-list">
           <li><ShieldCheck className="pp__ico" /><span style={{ flex: 1 }}><b>אתם</b><br /><small className="ui-muted">בעלים · כל ההרשאות, כולל תשלום וביטול</small></span><Badge tone="ink">בעלים</Badge></li>
-          <li className="pp__soon"><UserPlus className="pp__ico" /><span style={{ flex: 1 }}><b>הוספת מדריך או רכז</b><br /><small className="ui-muted">יוכל לאשר דיווחים ולראות משתתפים, בלי גישה לתשלום</small></span><Badge>בקרוב</Badge></li>
+          <li><UserPlus className="pp__ico" /><span style={{ flex: 1 }}><b>הוספת מדריך או רכז</b><br /><small className="ui-muted">יוכל לאשר דיווחים ולראות משתתפים, בלי גישה לתשלום</small></span><Btn size="sm" variant="ghost" href={`${link.dashboard(c.id, 'settings')}/team`}>הזמנה</Btn></li>
         </ul>
       </section>
     </div>
