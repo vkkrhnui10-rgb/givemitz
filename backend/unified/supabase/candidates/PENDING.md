@@ -25,3 +25,9 @@ Apply each on a disposable database first, then staging, one at a time. Never ed
 After R72: deploy `campaign-api`, add `quiz-live` to `VITE_GM_ACCEPTED`. Optional secrets in docs/LIVE_QUIZ.md §7.
 R76 order: R72 first, then R76, then deploy `campaign-api` (the edge code works before R76 too: Space then opens the question at once and sound effects answer NOT_SUPPORTED).
 R73/R74/R75 routes and the live client are built (live screens for tehillim and the wheel; tickets client ready).
+
+## Snapshot scheduler on staging (2026-12-15)
+No pg_cron: the R17 installer refuses because `net` (owned by supabase_admin) is granted to anon/authenticated and postgres cannot revoke it.
+Instead a free Cloudflare Worker `givemitz-snapshot-clock` (Cron `* * * * *`, secret `JOB_SECRET`) POSTs to `snapshot-publisher` with header `x-givemitz-job-secret`.
+The same secret lives in Supabase Edge secret `GIVEMITZ_SNAPSHOT_JOB_SECRET` (and Vault `givemitz_snapshot_job_secret`, unused by the Worker route). Verified: publisher answered 200, `snapshots-v2/mlchmt-hshbtym.json` exists, the public campaign page loads.
+Not done: production. Nothing weakened; the R17 guard is untouched.
