@@ -4,6 +4,8 @@ import {participantView,purchaseReceipt} from '../_shared/reward-shop.mjs';
 import {participantBoxRoute,adminBoxRoute} from '../_shared/surprise-boxes.mjs';
 // GiveMitz Live (R72): live quizzes (admin-live-*, participant-live-*, public-live-*)
 import {adminLiveRoute,participantLiveRoute,publicLiveRoute} from '../_shared/live-quiz.mjs';
+// R73 tehillim, R74 daily wheel, R75 raffle tickets (participant-tehillim-*, participant-wheel-*, participant-tickets, public-tehillim, admin-tehillim-*, admin-wheel-*, admin-tickets)
+import {participantExtrasRoute,publicExtrasRoute,adminExtrasRoute} from '../_shared/campaign-extras.mjs';
 // ---- ws-generator (R57) ----
 import {generatorAction} from '../_shared/campaign-generator.mjs';
 import {handleOpsAction} from '../_shared/ops-routes.mjs';
@@ -533,6 +535,7 @@ Deno.serve(async req=>{
       return respond({submission_id:data.submission_id,correct:data.correct,status:data.status,points:data.points,replayed:data.replayed},200,origin);
     }
     if(typeof b.action==='string'&&(b.action.startsWith('participant-live-')||b.action.startsWith('public-live-'))&&typeof participantLiveRoute==='function'){ const lctx={rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin),env:(k:string)=>Deno.env.get(k),fetch}; const lv=b.action.startsWith('public-live-')?await publicLiveRoute(b,lctx):await participantLiveRoute(b,lctx); if(lv)return lv; } // GiveMitz Live (R72)
+    if(typeof b.action==='string'&&(b.action.startsWith('participant-tehillim-')||b.action.startsWith('participant-wheel-')||b.action==='participant-tickets'||b.action==='public-tehillim')&&typeof participantExtrasRoute==='function'){ const ectx={rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}; const ex=b.action==='public-tehillim'?await publicExtrasRoute(b,ectx):await participantExtrasRoute(b,ectx); if(ex)return ex; } // R73/R74/R75
     if(typeof b.action==='string'&&b.action.startsWith('participant-box')){ const boxes=await participantBoxRoute(b,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
     // ---- ws-participant (R59): own progress on multi-step / unlocked-by / group / shared tasks (credential only) ----
     if(b.action==='participant-missions'){
@@ -546,6 +549,7 @@ Deno.serve(async req=>{
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
     if(typeof b.action==='string'&&b.action.startsWith('admin-box')){ const boxes=await adminBoxRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
+    if(typeof b.action==='string'&&(b.action.startsWith('admin-tehillim-')||b.action.startsWith('admin-wheel-')||b.action==='admin-tickets')&&typeof adminExtrasRoute==='function'){ const ex=await adminExtrasRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(ex)return ex; } // R73/R74/R75
     if(typeof b.action==='string'&&b.action.startsWith('admin-live-')&&typeof adminLiveRoute==='function'){ const lv=await adminLiveRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin),env:(k:string)=>Deno.env.get(k),fetch}); if(lv)return lv; } // GiveMitz Live (R72)
     if(typeof b.action==='string'&&b.action.startsWith('school-')&&typeof adminSchoolRoute==='function'){ const sch=await adminSchoolRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(sch)return sch; } // ws-schools (R63)
     // ---- ws-generator: R57 plan / templates / duplication / AI draft adapter (off). Returns null for other actions.

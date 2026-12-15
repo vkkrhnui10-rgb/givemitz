@@ -43,6 +43,8 @@ export function campaignApiRoute(b){
   case 'participant-quiz-answer':return {route:'quiz',cred:tok(b.device_token)};
   case 'participant-box-open':return {route:'box',cred:tok(b.device_token)};
   case 'participant-set-goal':case 'participant-shop-buy':case 'participant-daily-surprise-claim':return {route:'pwrite',cred:tok(b.device_token)};
+  case 'participant-tehillim-claim':case 'participant-tehillim-release':case 'participant-tehillim-done':case 'participant-tehillim-book':case 'participant-wheel-spin':return {route:'pwrite',cred:tok(b.device_token)};
+  case 'public-tehillim':return {route:'read',cred:null};
   case 'participant-live-answer':return {route:'livea',cred:tok(b.device_token)};
   case 'participant-live-join':case 'participant-live-state':case 'participant-live-media':return {route:'live',cred:tok(b.device_token)};
   case 'public-live-lookup':return {route:'lookup',cred:null};
