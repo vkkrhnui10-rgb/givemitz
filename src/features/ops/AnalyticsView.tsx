@@ -29,7 +29,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
   return (
     <div className="ui-stack op">
       {a.demo && c.id !== 'demo' && <Banner tone="demo">הדגמה: הנתונים מחושבים מהדיווחים שנשמרו בדפדפן הזה.</Banner>}
-      {a.partial && <Banner tone="info">השרת עוד לא מחזיק את הנתונים המורחבים. מוצגים סיכומי השרת הקיימים: אישורים לפי יום, משימות וקבוצות. שעות, חזרה לדיווח ודירוג יופיעו אחרי העדכון.</Banner>}
+      {a.partial && <Banner tone="info">מוצגים אישורים לפי יום, משימות וקבוצות. פילוח לפי שעות, חזרה לדיווח ומגמת הדירוג יתווספו בקרוב.</Banner>}
       {a.scope.groupId && <Banner tone="info">אתם רואים רק את הקבוצה שלכם.</Banner>}
       <div className="op__head">
         <p className="ui-muted">מעודכן ל-{new Date(a.generatedAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })} · שעון ישראל</p>
@@ -71,6 +71,9 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
         </section>
       )}
 
+      {t.reports === 0 ? (
+        <Empty icon={<BarChart3 />} title="עוד אין דיווחים">אחרי הדיווחים הראשונים יופיעו כאן גרפים לפי יום ושעה, משימות פופולריות, קבוצות וייצוא לאקסל.</Empty>
+      ) : <>
       <div className="op__grid">
         <DayBars a={a} />
         {a.byHour && <HourBars a={a} />}
@@ -94,6 +97,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
           {a.groups.length > 0 && <Btn size="sm" variant="ghost" onClick={() => downloadCsv(name('קבוצות'), csvGroups(a))}>קבוצות</Btn>}
         </div>
       </section>
+      </>}
     </div>
   )
 }

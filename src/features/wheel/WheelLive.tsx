@@ -1,7 +1,8 @@
 /** Daily wheel on a LIVE campaign (server R74). The SERVER picks the slice and pays the points once; the page only turns to it. */
 import { useEffect, useRef, useState } from 'react'
 import type { Campaign } from '../../domain/app'
-import { Btn, useToast } from '../../components/ui/kit'
+import { Dices } from 'lucide-react'
+import { Btn, Toggle, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import type { ExtrasApi, WheelOwner, WheelSlice, WheelState } from '../../api/extras'
 import { WheelSvg } from './Wheel'
@@ -49,17 +50,18 @@ export function WheelLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => { x.wheelOwner(c.id).then((w) => { setSt(w); setDraft(w.slices.length ? w.slices : DEFAULT_SLICES) }, (e) => setErr(errorText(e))) }, [c.id, x])
   const save = async (enabled: boolean, slices: WheelSlice[]) => { setBusy(true); try { const w = await x.wheelSave(c.id, { enabled, slices }); setSt(w); setDraft(w.slices); toast('נשמר') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
+  // the switch saves only on/off with the slices the server already has; unsaved slice edits stay in the editor
+  const toggle = async (enabled: boolean) => { if (!st) return; setBusy(true); try { const w = await x.wheelSave(c.id, { enabled, slices: st.slices.length ? st.slices : DEFAULT_SLICES }); setSt(w); if (!dirty) setDraft(w.slices); toast(enabled ? 'גלגל המזל פעיל' : 'גלגל המזל כבוי') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
   const set = (i: number, p: Partial<WheelSlice>) => setDraft((d) => (d ?? []).map((s, k) => (k === i ? { ...s, ...p } : s)))
   const dirty = !!st && !!draft && JSON.stringify(draft) !== JSON.stringify(st.slices)
   return (
     <section aria-labelledby="ft-wheel"><h2 id="ft-wheel" className="ft__h">גלגל מזל</h2>
-      <article className="ui-card ft wh-own">
-        <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎡</span></div>
+      <article className={`ui-card ft wh-own${st?.enabled ? ' is-on' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }}>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true"><Dices /></span>{st && draft && !err && <Toggle checked={st.enabled} disabled={busy} label="גלגל המזל פעיל בדף הקמפיין" onChange={toggle} />}</div>
         <h3>סיבוב יומי לכל משתתף</h3>
         <p>כל משתתף מסובב פעם ביום ויכול לזכות בנקודות קטנות או במילה טובה. השרת בוחר את התוצאה, לכל משבצת אותו סיכוי, והנקודות נכנסות פעם אחת.</p>
         {err ? <p className="ft__note">{err}</p> : !st || !draft ? <p className="ft__note">טוען…</p> : (
           <>
-            <label className="rf__on"><input type="checkbox" checked={st.enabled} disabled={busy} onChange={(e) => save(e.target.checked, draft)} /> גלגל המזל פעיל בדף הקמפיין</label>
             <details><summary>עריכת המשבצות ({draft.length})</summary>
               <ul className="wh__edit">{draft.map((s, i) => (
                 <li key={i}><input className="ui-input" aria-label={`משבצת ${i + 1}: מה כתוב`} value={s.label} maxLength={14} onChange={(e) => set(i, { label: e.target.value })} />

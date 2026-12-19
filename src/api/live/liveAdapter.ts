@@ -537,13 +537,15 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       }),
     },
 
-    participants: (campaignId) => run('read', async (): Promise<ParticipantRow[]> => {
+    participants: (campaignId, q) => run('read', async (): Promise<ParticipantRow[]> => {
       // Cursor pages of 100, bounded (10 pages): one explicit dashboard read, never a background loop.
       const sc = await scopeFor(campaignId)
       const list: Record<string, unknown>[] = []
       let cursor: string | null = null
-      for (let page = 0; page < 10; page++) {
-        const res: any = await sc.api.campaign('admin-list-participants', { limit: 100, ...(cursor ? { cursor } : {}) })
+      const term = (q ?? '').trim().slice(0, 80)
+      // a search is one page of 100 matches from the server; the full list is at most 10 pages
+      for (let page = 0; page < (term ? 1 : 10); page++) {
+        const res: any = await sc.api.campaign('admin-list-participants', { limit: 100, ...(cursor ? { cursor } : {}), ...(term ? { q: term } : {}) })
         list.push(...(res?.participants ?? res?.result?.participants ?? []))
         cursor = typeof res?.next_cursor === 'string' && res.next_cursor ? res.next_cursor : null
         if (!cursor) break

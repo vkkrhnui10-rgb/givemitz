@@ -6,6 +6,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Campaign, Level } from '../../domain/app'
 import { boxesFor, type BoxDef } from '../../api/boxes'
 import { UnavailableError } from '../../api/contracts'
+import { Clock3, Gift, Play, Target } from 'lucide-react'
 import { Badge, Btn, DemoBadge, useToast } from '../../components/ui/kit'
 import { boxErrorText } from './text'
 import './boxes.css'
@@ -38,12 +39,12 @@ export function BoxesFeatureCard({ c }: { c: Campaign }) {
     <section aria-labelledby="ft-boxes">
       <h2 id="ft-boxes" className="ft__h">קופסאות הפתעה</h2>
       <article className={`ui-card ft ${state === 'ok' && count ? 'is-on' : ''} ${state === 'off' ? 'is-locked' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }}>
-        <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎁</span>{c.demo ? <DemoBadge /> : state === 'off' ? <Badge>עוד לא מחובר</Badge> : state === 'ok' ? <Badge tone={count ? 'spark' : 'neutral'}>{count ? `${count} פעילות` : 'אין עדיין'}</Badge> : null}</div>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true"><Gift /></span>{c.demo ? <DemoBadge /> : state === 'off' ? <Badge><Clock3 size={12} /> בקרוב</Badge> : state === 'ok' ? <Badge tone={count ? 'spark' : 'neutral'}>{count ? `${count} פעילות` : 'אין עדיין'}</Badge> : null}</div>
         <h3>קופסה שנפתחת בחגיגה</h3>
         <p>מגדירים קופסאות לדרגות, לרצף ימים, למשימה מיוחדת או להענקה ידנית. בפנים: נקודות, תג, ברכה אישית, פרס, קוד מימוש או משימת בונוס. אפשר גם הגרלה של פרס אחד לפי אחוזים וכרטיסי הגרלה. בלי מכירה.</p>
-        {state === 'off' ? <p className="ft__note">יופיע כאן אחרי שהשרת יעודכן (R56) ותאושר הגרסה.</p>
+        {state === 'off' ? null
           : state === 'err' ? <p className="ft__note">לא הצלחנו לטעון. נסו שוב מאוחר יותר.</p>
-          : <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setOpen(true)}>🎁 ניהול הקופסאות</Btn></div>}
+          : <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><Btn size="sm" variant="ghost" disabled={state !== 'ok'} onClick={() => setOpen(true)}><Gift /> ניהול הקופסאות</Btn></div>}
       </article>
       {open && api && <Suspense fallback={<div className="bx-op bx-op--loading" role="status">טוענים…</div>}><Manager c={c} api={api} onClose={() => setOpen(false)} /></Suspense>}
     </section>
@@ -102,15 +103,14 @@ export function CatchFeatureCard({ c }: { c: Campaign }) {
     <section aria-labelledby="ft-catch">
       <h2 id="ft-catch" className="ft__h">תפיסה יומית</h2>
       <article className="ui-card ft" style={{ ['--c' as string]: 'var(--spark)' }}>
-        <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎯</span>{c.demo && <DemoBadge />}</div>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true"><Target /></span>{c.demo ? <DemoBadge /> : !api && <Badge><Clock3 size={12} /> בקרוב</Badge>}</div>
         <h3>מי יהיה הראשון?</h3>
         <p>פעם ביום, בשעה אקראית בטווח שתבחרו, מופיע על מסך המשתתפים כפתור גדול או פרי עף. הראשון שלוחץ (או חותך) זוכה בקופסת הפתעה. מי שלא היה בזמן מנסה שוב מחר. זה מעודד להיכנס לקמפיין כל יום.</p>
         <p className="ft__note">איך זה עובד: בוחרים סגנון (כפתור או פרי), טווח שעות וקופסה לזוכה. אחרי שמישהו תפס, השרת סוגר את הסבב.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <Btn size="sm" variant="ghost" onClick={() => setSim(true)}>▶ הדמיה (כפתור ופרי)</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => setSim(true)}><Play /> הדמיה (כפתור ופרי)</Btn>
           <Btn size="sm" variant="ghost" disabled={!api} onClick={() => setSettings(true)}>הגדרות</Btn>
         </div>
-        {!api && <p className="ft__note">ההגדרות יהיו זמינות אחרי שהשרת יעודכן (R71).</p>}
       </article>
       {settings && api && <Suspense fallback={null}><CatchSettingsL c={c} onClose={() => setSettings(false)} /></Suspense>}
       {sim && <Suspense fallback={null}><CatchSimL onClose={() => setSim(false)} /></Suspense>}

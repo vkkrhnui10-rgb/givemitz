@@ -64,7 +64,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       list: async (cid) => (await pick(cid)).reports.list(cid),
       decide: async (cid, ids, d, reason) => (await pick(cid)).reports.decide(cid, ids, d, reason),
     },
-    participants: async (cid) => (await pick(cid)).participants(cid),
+    participants: async (cid, q) => (await pick(cid)).participants(cid, q),
     profiles: {
       register: async (cid, p, o) => (await pick(cid)).profiles.register(cid, p, o),
       restore: async (cid, code) => (await pick(cid)).profiles.restore(cid, code),

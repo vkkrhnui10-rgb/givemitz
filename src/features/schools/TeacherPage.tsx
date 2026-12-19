@@ -125,7 +125,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
 
         {r && r.classes.length > 1 && (
           <label className="ui-field sch__class"><span className="ui-field__label">כיתה</span>
-            <select className="ui-input" value={groupId ?? ''} onChange={(e) => setGroupId(e.target.value || null)}>
+            <select className="ui-input ui-select" value={groupId ?? ''} onChange={(e) => setGroupId(e.target.value || null)}>
               {r.scope.groupId === null && <option value="">כל הכיתות</option>}
               {r.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>

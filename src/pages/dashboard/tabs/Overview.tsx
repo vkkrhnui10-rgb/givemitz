@@ -222,7 +222,7 @@ function Welcome({ participants, pending, onActivate }: { participants: number; 
   let line: string, cta: { label: string; icon: React.ReactNode; on: () => void }
   const prelaunch = c.state === 'ready' || c.state === 'draft'
   if (prelaunch && c.tasks.length === 0) { line = 'הקמפיין כמעט מוכן. חסרות רק משימות שהמשתתפים יוכלו לדווח עליהן.'; cta = { label: 'הוספת משימה ראשונה', icon: <ListPlus />, on: () => go('tasks') } }
-  else if (prelaunch) { line = 'הכול מוכן! ברגע שתפעילו, המשתתפים יוכלו להתחיל לדווח.'; cta = { label: 'הפעלת הקמפיין', icon: <Rocket />, on: onActivate } }
+  else if (prelaunch) { line = 'הכול מוכן! ברגע שתפעילו, המשתתפים יוכלו להתחיל לדווח. זמן החבילה מתחיל לרוץ רק מרגע ההפעלה.'; cta = { label: 'הפעלת הקמפיין', icon: <Rocket />, on: onActivate } }
   else if (c.state === 'active' && pending > 0) { line = `יש ${pending === 1 ? 'דיווח אחד שמחכה' : `${pending} דיווחים שמחכים`} לאישור שלכם. זה לוקח שניות.`; cta = { label: 'לאישור הדיווחים', icon: <Check />, on: () => go('tasks?v=reports') } }
   else if (c.state === 'active' && participants === 0) { line = 'הקמפיין פעיל, ועכשיו צריך משתתפים. שלחו את הקישור לקבוצה.'; cta = { label: 'שיתוף הקישור', icon: <Share2 />, on: share } }
   else if (c.state === 'active') { line = `${participants} משתתפים כבר בפנים${hl !== null && hl > 0 ? `, ונשארו ${hl < 48 ? `${Math.round(hl)} שעות` : `${Math.round(hl / 24)} ימים`}` : ''}. הכול זורם.`; cta = { label: 'הזמנת עוד משתתפים', icon: <Share2 />, on: share } }

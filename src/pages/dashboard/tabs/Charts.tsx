@@ -80,6 +80,7 @@ export function KindDonut() {
     <section className="ui-card ch">
       <div className="ui-card__head"><h2 className="ui-card__title"><PieChart size={18} /> מה עושים הכי הרבה</h2>{ex && <DemoBadge>לדוגמה</DemoBadge>}</div>
       {an.loading && !an.data ? <Skel h={150} r={12} /> : total === 0 ? <Empty icon={<PieChart />} title="עוד אין נתונים">אחרי הדיווחים הראשונים תראו אילו משימות הכי אהובות.</Empty> : (
+        <>
         <div className="ch__donut">
           <div className="ch__ring">
             <svg viewBox="0 0 140 140" aria-hidden="true">
@@ -91,7 +92,7 @@ export function KindDonut() {
                 return el
               })}
             </svg>
-            <span><b className="num">{num(total)}</b><small>דיווחים (בלי נדחים)</small></span>
+            <span><b className="num">{num(total)}</b><small>דיווחים</small></span>
           </div>
           <ul className="ch__list">
             {rows.slice(0, 5).map((r) => (
@@ -99,6 +100,8 @@ export function KindDonut() {
             ))}
           </ul>
         </div>
+        <p className="ch__note">לא כולל דיווחים שנדחו</p>
+        </>
       )}
     </section>
   )

@@ -1,7 +1,8 @@
 /** The wheel itself (SVG), the participant's card on the campaign page, and the owner's card in the add-ons page. */
 import { useRef, useState } from 'react'
 import type { Campaign } from '../../domain/app'
-import { Btn, DemoBadge } from '../../components/ui/kit'
+import { Dices } from 'lucide-react'
+import { Btn, DemoBadge, Toggle } from '../../components/ui/kit'
 import { pickSlice, today, useWheel, DEFAULT_SLICES, type Slice } from './wheelStore'
 import './wheel.css'
 import { extrasFor } from '../../api/extras'
@@ -80,11 +81,10 @@ function WheelDemoOwner({ c }: { c: Campaign }) {
   const spunToday = st.spins.filter((x) => x.day === today())
   return (
     <section aria-labelledby="ft-wheel"><h2 id="ft-wheel" className="ft__h">גלגל מזל</h2>
-      <article className="ui-card ft wh-own">
-        <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎡</span><DemoBadge /></div>
+      <article className={`ui-card ft wh-own${st.on ? ' is-on' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }}>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true"><Dices /></span><span className="ft__topr"><DemoBadge /><Toggle checked={st.on} label="גלגל המזל פעיל בדף הקמפיין" onChange={(v) => setSt({ ...st, on: v })} /></span></div>
         <h3>סיבוב יומי לכל משתתף</h3>
         <p>כל משתתף מסובב פעם ביום ויכול לזכות בנקודות קטנות או במילה טובה. כל משבצת בגלגל עם אותו סיכוי.</p>
-        <label className="rf__on"><input type="checkbox" checked={st.on} onChange={(e) => setSt({ ...st, on: e.target.checked })} /> גלגל המזל פעיל בדף הקמפיין</label>
         <details><summary>עריכת המשבצות ({st.slices.length})</summary>
           <ul className="wh__edit">{st.slices.map((s, i) => (
             <li key={i}><input className="ui-input" aria-label={`משבצת ${i + 1}: מה כתוב`} value={s.label} maxLength={14} onChange={(e) => set(i, { label: e.target.value })} />

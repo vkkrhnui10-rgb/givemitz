@@ -31,3 +31,4 @@
 .rf__give { min-inline-size: 0; min-width: 0; }
 .rf__scroll { min-width: 0; }
 .rf > * { min-width: 0; max-width: 100%; }
+.rf__tbl td:first-child { white-space: nowrap; }

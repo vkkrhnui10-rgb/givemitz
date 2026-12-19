@@ -345,7 +345,7 @@ function ItemForm({ value, categories, shop, campaignId, current, busy, onSave, 
       <Field label="תיאור קצר (לא חובה)">{(id) => <input id={id} className="ui-input" value={v.description} maxLength={300} onChange={(e) => setV({ ...v, description: e.target.value })} />}</Field>
       {categories && (
         <Field label="קטגוריה">{(id) => (
-          <select id={id} className="ui-input" value={category} onChange={(e) => setCategory(e.target.value as ShopCategory | '')}>
+          <select id={id} className="ui-input ui-select" value={category} onChange={(e) => setCategory(e.target.value as ShopCategory | '')}>
             <option value="">בלי קטגוריה</option>
             {cats.map((x) => <option key={x.k} value={x.k}>{x.t}</option>)}
           </select>

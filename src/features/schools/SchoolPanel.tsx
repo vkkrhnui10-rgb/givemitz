@@ -137,7 +137,7 @@ function Teachers({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: Sc
         <b>הזמנת מורה לכיתה</b>
         <p className="sch__hint">המורה נכנסת עם האימייל שלה (בלי סיסמה משותפת), רואה רק את הכיתה שלה, מסמנת נוכחות והגשות, ונותנת צ'ופרים עד התקרה היומית.</p>
         <label className="ui-field"><span className="ui-field__label">אימייל של המורה</span><input className="ui-input ui-input--ltr" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></label>
-        <label className="ui-field"><span className="ui-field__label">כיתה</span><select className="ui-input" value={gid} onChange={(e) => setGid(e.target.value)} required>{s.classes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label className="ui-field"><span className="ui-field__label">כיתה</span><select className="ui-input ui-select" value={gid} onChange={(e) => setGid(e.target.value)} required>{s.classes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
         <label className="sch__check"><input type="checkbox" checked={bonus} onChange={(e) => setBonus(e.target.checked)} /> מותר לה לתת צ'ופרים (נקודות בונוס)</label>
         <Btn type="submit" busy={busy} disabled={!s.classes.length}><UserPlus /> יצירת הזמנה</Btn>
         {made && <Banner tone="ok">ההזמנה מוכנה. שלחו למורה את הקישור (הוא מוצג פעם אחת): <a href={made} className="ui-input--ltr">{made}</a></Banner>}
@@ -185,7 +185,7 @@ function Entry({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: Schoo
   }
   return (
     <div className="ui-stack">
-      <label className="ui-field"><span className="ui-field__label">כיתה</span><select className="ui-input" value={gid} onChange={(e) => { setGid(e.target.value); setCode(null) }}>{s.classes.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.claimed}/{x.students} נכנסו)</option>)}</select></label>
+      <label className="ui-field"><span className="ui-field__label">כיתה</span><select className="ui-input ui-select" value={gid} onChange={(e) => { setGid(e.target.value); setCode(null) }}>{s.classes.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.claimed}/{x.students} נכנסו)</option>)}</select></label>
       <div className="ui-card ui-stack">
         <b>כרטיס אישי לכל תלמיד (מומלץ)</b>
         <p className="sch__hint">לכל תלמיד קוד QR אישי. סורקים בטלפון ונכנסים ישר לפרופיל שלו, בלי לבחור שם. הכרטיסים מוצגים פעם אחת: הדפסה חוזרת יוצרת כרטיסים חדשים, והישנים מפסיקים לעבוד (מי שכבר נכנס נשאר מחובר).</p>

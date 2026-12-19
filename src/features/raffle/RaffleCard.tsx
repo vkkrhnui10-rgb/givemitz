@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
 import type { Campaign } from '../../domain/app'
-import { Btn, DemoBadge } from '../../components/ui/kit'
+import { Clock3, Dices, Ticket as TicketIcon, Trophy, Video } from 'lucide-react'
+import { Badge, Btn, DemoBadge, Toggle } from '../../components/ui/kit'
 import './raffle.css'
 import { expandFeed, grantTickets, pickIdx, useRaffleStore, type Store, type Ticket } from './raffleStore'
 import { extrasFor } from '../../api/extras'
@@ -33,7 +34,7 @@ function DemoGrant({ names, onGive }: { names: string[]; onGive: (g: { name: str
   if (!names.length) return null
   return (
     <fieldset className="rf__give"><legend>לתת כרטיסים</legend>
-      <label className="ui-field"><span className="ui-field__label">למי</span><select className="ui-input" value={who} onChange={(e) => setWho(e.target.value)}><option value="">בחרו משתתף</option>{names.map((x) => <option key={x}>{x}</option>)}</select></label>
+      <label className="ui-field"><span className="ui-field__label">למי</span><select className="ui-input ui-select" value={who} onChange={(e) => setWho(e.target.value)}><option value="">בחרו משתתף</option>{names.map((x) => <option key={x}>{x}</option>)}</select></label>
       <label className="ui-field"><span className="ui-field__label">כמה כרטיסים (1 עד 100)</span><input className="ui-input num" type="number" min={1} max={100} value={n} onChange={(e) => setN(Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 1))))} /></label>
       <label className="ui-field"><span className="ui-field__label">על מה</span><input className="ui-input" maxLength={120} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="למשל: עזרה בארגון האירוע" /></label>
       <Btn size="sm" disabled={!who || !why.trim()} onClick={() => { onGive({ name: who, n, reason: why.trim() }); setWhy('') }}>מתן כרטיסים</Btn>
@@ -54,10 +55,10 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
   if (!c.demo) {
     return (
       <section aria-labelledby="ft-raffle"><h2 id="ft-raffle" className="ft__h">הגרלות</h2>
-        <article className="ui-card ft"><div className="ft__top"><span className="ft__ico" aria-hidden="true">🎡</span></div>
+        <article className="ui-card ft is-locked" style={{ ['--c' as string]: 'var(--sun)' }}><div className="ft__top"><span className="ft__ico" aria-hidden="true"><TicketIcon /></span><Badge><Clock3 size={12} /> בקרוב</Badge></div>
           <h3>הגרלה יומית והגרלה סופית</h3>
           <p>כל דיווח מאושר הוא כרטיס. בסוף היום מגרילים כרטיס אחד, ובוחרים אם לאפס את כרטיסי היום או לשמור אותם להגרלה הסופית. ההגרלה נעשית בשרת ונשמרת.</p>
-          <p className="ft__note">יופיע כאן אחרי שהשרת יעודכן (R73) ואישרתם את ההפעלה.</p></article>
+</article>
       </section>
     )
   }
@@ -95,17 +96,17 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
   return (
     <section aria-labelledby="ft-raffle">
       <h2 id="ft-raffle" className="ft__h">הגרלות</h2>
-      <article className="ui-card ft rf">
-        <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎡</span><DemoBadge /></div>
+      <article className={`ui-card ft rf${st.on ? ' is-on' : ''}`} style={{ ['--c' as string]: 'var(--sun)' }}>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true"><TicketIcon /></span><span className="ft__topr"><DemoBadge /><Toggle checked={st.on} label="הגרלה יומית פעילה בעמוד הקמפיין" onChange={(v) => setStore({ ...st, on: v })} /></span></div>
         <h3>הגרלה יומית והגרלה סופית</h3>
         <p>כל דיווח מאושר הוא כרטיס. לוחצים "עשיית הגרלה", הגלגל מסתובב ומוצא זוכה. אחר כך בוחרים: לאפס את כרטיסי היום, או לשמור אותם להגרלה הסופית.</p>
-        <label className="rf__on"><input type="checkbox" checked={st.on} onChange={(e) => setStore({ ...st, on: e.target.checked })} /> הגרלה יומית פעילה: מופיעה בעמוד הקמפיין עם המשתתפים והכרטיסים</label>
+        <p className="ft__note">כשההגרלה פעילה, היא מופיעה בעמוד הקמפיין עם המשתתפים והכרטיסים.</p>
         <PeekButton id="raffle" c={c} />
-        <label className="rf__on"><input type="checkbox" checked={wantRec} onChange={(e) => setWantRec(e.target.checked)} /> 🎥 להקליט את ההגרלה (וידאו לשליחה, לא חובה). הדפדפן ישאל איזה חלון לשתף, והקובץ יורד אליכם.</label>
+        <div className="ft__row"><Toggle checked={wantRec} label="להקליט את ההגרלה" onChange={setWantRec} /><span><Video size={15} aria-hidden="true" /> להקליט את ההגרלה (וידאו לשליחה, לא חובה). הדפדפן ישאל איזה חלון לשתף, והקובץ יורד אליכם.</span></div>
         <div className="rf__nums"><span><b className="num">{today.length}</b> כרטיסים היום</span><span><b className="num">{st.banked.length}</b> שמורים לסוף</span></div>
         <div className="rf__btns">
-          <Btn size="sm" onClick={() => run('daily')} disabled={!today.length || !!spin}>🎡 עשיית הגרלה</Btn>
-          <Btn size="sm" variant="ghost" onClick={() => run('final')} disabled={(!st.banked.length && !today.length && !st.grants.length) || !!spin}>🏆 הגרלה סופית</Btn>
+          <Btn size="sm" onClick={() => run('daily')} disabled={!today.length || !!spin}><Dices /> עשיית הגרלה</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => run('final')} disabled={(!st.banked.length && !today.length && !st.grants.length) || !!spin}><Trophy /> הגרלה סופית</Btn>
         </div>
         <details className="rf__tix" open><summary>כל הכרטיסים ({today.length + st.banked.length + grantTickets(st.grants).length})</summary>
           {(() => {
@@ -119,7 +120,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
         </details>
         <DemoGrant names={[...new Set(feed.map((f) => f.name))]} onGive={(g) => setStore({ ...st, grants: [{ ...g, id: Math.random().toString(36).slice(2, 10) }, ...st.grants].slice(0, 50) })} />
         <p className="ft__note">בהדגמה הכרטיסים מגיעים מהפעילות לדוגמה. אף אחד לא מקבל פרס ושום דבר לא נשלח לשרת.</p>
-        {st.hist.length > 0 && <ul className="rf__hist">{st.hist.slice(0, 5).map((h) => <li key={h.at}>{h.kind === 'final' ? '🏆 סופית' : '🎡 יומית'}: <b>{h.winner}</b> <small>מתוך {h.pool} כרטיסים</small></li>)}</ul>}
+        {st.hist.length > 0 && <ul className="rf__hist">{st.hist.slice(0, 5).map((h) => <li key={h.at}>{h.kind === 'final' ? 'סופית' : 'יומית'}: <b>{h.winner}</b> <small>מתוך {h.pool} כרטיסים</small></li>)}</ul>}
       </article>
       {spin && (
         <div className="cg-modal" role="dialog" aria-modal="true" aria-label="הגרלה">

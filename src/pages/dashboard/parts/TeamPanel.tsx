@@ -56,7 +56,7 @@ export function TeamPanel() {
             <span className="ui-field__hint">{ROLE_LABEL[role].d}</span>
           </div>
           {role === 'guide' && (c.groups.length
-            ? <label className="ui-field"><span className="ui-field__label">הקבוצה של המדריך</span><select className="ui-input" value={gid} onChange={(e) => setGid(e.target.value)} required><option value="">בחרו קבוצה</option>{c.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+            ? <label className="ui-field"><span className="ui-field__label">הקבוצה של המדריך</span><select className="ui-input ui-select" value={gid} onChange={(e) => setGid(e.target.value)} required><option value="">בחרו קבוצה</option>{c.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
             : <Banner tone="warn">כדי להזמין מדריך צריך קודם קבוצות בקמפיין.</Banner>)}
           <Btn type="submit" variant="dark" busy={busy} disabled={!okEmail || (role === 'guide' && !gid)}><MailPlus /> יצירת קישור הזמנה</Btn>
         </form>

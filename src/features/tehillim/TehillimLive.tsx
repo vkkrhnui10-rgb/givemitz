@@ -4,7 +4,8 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import type { Campaign } from '../../domain/app'
-import { Btn, useToast } from '../../components/ui/kit'
+import { BookOpen } from 'lucide-react'
+import { Btn, Toggle, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import type { ExtrasApi, TehillimMine, TehillimMode, TehillimOwner } from '../../api/extras'
 import { CHAPTERS, gem } from './store'
@@ -91,14 +92,13 @@ export function TehillimLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
   const decide = async (id: string, approve: boolean) => { setBusy(true); try { setSt(await x.tehillimDecide(c.id, id, approve)); toast(approve ? 'אושר ונספר' : 'נדחה. הפרקים חזרו להיות פנויים') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
   return (
     <section aria-labelledby="ft-th"><h2 id="ft-th" className="ft__h">מבצע תהילים</h2>
-      <article className="ui-card ft th">
-        <div className="ft__top"><span className="ft__ico" aria-hidden="true">📖</span></div>
+      <article className={`ui-card ft th${on ? ' is-on' : ''}`} style={{ ['--c' as string]: 'var(--sky)' }}>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true"><BookOpen /></span>{st && !err && <Toggle checked={on} disabled={busy} label="מבצע תהילים פעיל" onChange={(v) => save({ enabled: v, mode })} />}</div>
         <h3>פרק תהילים עם כפתור "קראתי"</h3>
         <p>כל משתתף מקבל פרק פנוי, קורא אותו באתר ולוחץ "קראתי". המערכת סופרת ספר שלם, ומתחילה ספר חדש לבד.</p>
         {err ? <p className="ft__note">{err}</p> : !st ? <p className="ft__note">טוען…</p> : (
           <>
-            <label className="rf__on"><input type="checkbox" checked={on} disabled={busy} onChange={(e) => save({ enabled: e.target.checked, mode })} /> מבצע תהילים פעיל</label>
-            <label className="rf__on">איך קוראים: <select value={mode} disabled={busy} onChange={(e) => save({ enabled: on, mode: e.target.value as TehillimMode })}><option value="both">באתר או בספר (מומלץ)</option><option value="site">רק באתר</option><option value="book">רק בספר, עם אישור שלי</option></select></label>
+            <label className="ui-field"><span className="ui-field__label">איך קוראים</span><select className="ui-input ui-select" value={mode} disabled={busy} onChange={(e) => save({ enabled: on, mode: e.target.value as TehillimMode })}><option value="both">באתר או בספר (מומלץ)</option><option value="site">רק באתר</option><option value="book">רק בספר, עם אישור שלי</option></select></label>
             {st.configured && (
               <>
                 {st.pending.length > 0 && (

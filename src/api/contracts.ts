@@ -72,7 +72,8 @@ export interface GiveMitzApi {
     /** Per-item outcome: done (incl. already done), retry (transient: same ids may be sent again), skipped (no longer pending / not allowed). */
     decide(campaignId: string, ids: string[], decision: 'approved' | 'rejected', reason?: string): Promise<DecideResult>
   }
-  participants(campaignId: string): Promise<ParticipantRow[]>
+  /** q (2-80 chars): a server-side name search (one bounded page), for campaigns larger than the loaded list */
+  participants(campaignId: string, q?: string): Promise<ParticipantRow[]>
   profiles: {
     restore(campaignId: string, code: string): Promise<Profile | null>
     register(campaignId: string, p: Profile, opts?: EnrollOptions): Promise<Profile>

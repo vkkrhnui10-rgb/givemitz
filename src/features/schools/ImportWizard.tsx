@@ -68,7 +68,7 @@ export function ImportWizard({ campaignId, sch, onDone }: { campaignId: string; 
           <fieldset className="sch__map"><legend>מה יש בכל עמודה</legend>
             {map.roles.map((role, i) => (
               <label key={i} className="ui-field"><span className="ui-field__label">{map.header ? String(table[0][i] ?? '') || `עמודה ${i + 1}` : `עמודה ${i + 1}`}</span>
-                <select className="ui-input" value={role} onChange={(e) => { setServer(null); setMap({ ...map, roles: map.roles.map((x, k) => (k === i ? (e.target.value as Role) : x)) }) }}>
+                <select className="ui-input ui-select" value={role} onChange={(e) => { setServer(null); setMap({ ...map, roles: map.roles.map((x, k) => (k === i ? (e.target.value as Role) : x)) }) }}>
                   {(Object.keys(ROLE_LABEL) as Role[]).map((k) => <option key={k} value={k}>{ROLE_LABEL[k]}</option>)}
                 </select>
               </label>

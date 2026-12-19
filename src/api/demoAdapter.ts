@@ -263,9 +263,10 @@ export const demoAdapter: GiveMitzApi = {
       if (decision === 'rejected' && demoProofPolicy(_campaignId).deleteOnReject) ids.forEach((id) => demoProofs.drop(_campaignId, id))
       return { done: ids, retry: [], skipped: [] } },
   },
-  async participants(campaignId) {
+  async participants(campaignId, q) {
     await wait(350); const d = load()
-    return (d.profiles[campaignId] ?? []).map((p) => {
+    const term = q?.trim() ?? ''
+    return (d.profiles[campaignId] ?? []).filter((p) => !term || p.name.includes(term)).map((p) => {
       const rs = d.reports.filter((r) => r.campaignId === campaignId && r.profileId === p.id)
       return { profileId: p.id, name: p.name, groupId: p.groupId, reports: rs.length, approvedPoints: rs.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0), lastAt: rs.length ? Math.max(...rs.map((r) => r.createdAt)) : undefined }
     }) satisfies ParticipantRow[]

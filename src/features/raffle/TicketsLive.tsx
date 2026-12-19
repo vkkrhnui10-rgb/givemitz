@@ -1,3 +1,4 @@
+import { Ticket as TicketIcon } from 'lucide-react'
 /**
  * Raffle tickets on a LIVE campaign (server R78). A ticket comes from the daily surprise, from an approved task (the manager sets how many
  * tickets each task gives) or straight from the manager as a reward. The numbers and the odds are the server's: the page only shows them.
@@ -58,8 +59,8 @@ export function TicketsLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
   }
   return (
     <section aria-labelledby="ft-tix"><h2 id="ft-tix" className="ft__h">כרטיסי הגרלה</h2>
-      <article className="ui-card ft rf">
-        <div className="ft__top"><span className="ft__ico" aria-hidden="true">🎟️</span></div>
+      <article className="ui-card ft rf is-on" style={{ ['--c' as string]: 'var(--sun)' }}>
+        <div className="ft__top"><span className="ft__ico" aria-hidden="true"><TicketIcon /></span></div>
         <h3>מי קיבל כמה כרטיסים</h3>
         <p>כרטיס אפשר לקבל מכל משימה (קובעים כמה כרטיסים נותנת כל משימה בעריכת המשימה, והם נרשמים כשהדיווח מאושר), מההפתעה היומית, או ישירות ממכם כתגמול על כל דבר שתרצו.</p>
         {err ? <p className="ft__note" role="alert">{err}</p> : !run ? <p className="ft__note">הטבלה תופיע כשיש ריצה פעילה של הקמפיין.</p> : !tb ? <p className="ft__note">טוען…</p> : (
@@ -74,7 +75,7 @@ export function TicketsLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
             ) : <p className="ft__note">עוד אין כרטיסים. הם יופיעו כשדיווחים יאושרו או כשתתנו כרטיסים.</p>}
             <fieldset className="rf__give" disabled={busy}><legend>לתת כרטיסים</legend>
               <label className="ui-field"><span className="ui-field__label">למי</span>
-                <select className="ui-input" value={who} onChange={(e) => setWho(e.target.value)}><option value="">{tb.rows.length ? 'בחרו משתתף' : 'אין משתתפים להצגה'}</option>{tb.rows.map((r) => <option key={r.profileId} value={r.profileId}>{r.name}</option>)}</select></label>
+                <select className="ui-input ui-select" value={who} onChange={(e) => setWho(e.target.value)}><option value="">{tb.rows.length ? 'בחרו משתתף' : 'אין משתתפים להצגה'}</option>{tb.rows.map((r) => <option key={r.profileId} value={r.profileId}>{r.name}</option>)}</select></label>
               <label className="ui-field"><span className="ui-field__label">כמה כרטיסים (1 עד 100)</span>
                 <input className="ui-input num" type="number" min={1} max={100} value={n} onChange={(e) => setN(Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 1))))} /></label>
               <label className="ui-field"><span className="ui-field__label">על מה (יוצג למשתתף)</span>

@@ -217,7 +217,7 @@ function PersonalGoalSwitch({ d, set }: P) {
   const on = d.personalGoal !== false
   return (
     <div className="st2__row">
-      <div><b>יעד אישי למשתתפים</b><small>{locked ? 'מחכה לעדכון שרת, בינתיים היעד נשמר רק במכשיר של המשתתף' : on ? 'כל משתתף יכול לקבוע לעצמו יעד. רק הוא רואה אותו' : 'כבוי: המשתתפים לא יראו את היעד האישי'}</small></div>
+      <div><b>יעד אישי למשתתפים</b><small>{locked ? 'בקרוב. בינתיים היעד נשמר רק במכשיר של המשתתף' : on ? 'כל משתתף יכול לקבוע לעצמו יעד. רק הוא רואה אותו' : 'כבוי: המשתתפים לא יראו את היעד האישי'}</small></div>
       <Toggle checked={on} disabled={locked} onChange={(v) => set({ personalGoal: v })} label="יעד אישי למשתתפים" />
     </div>
   )
@@ -233,7 +233,7 @@ function GoogleCard({ d, set }: P) {
   return (
     <section className="ui-card ui-stack gg">
       <div className="st2__row">
-        <div><b>הופעה בגוגל</b><small>{live ? 'מחכה לעדכון שרת, עוד לא אפשר להפעיל' : !pub ? 'אפשר להפעיל אחרי שהקמפיין יוצא לדרך' : on ? 'הקמפיין יכול להופיע בחיפוש בגוגל' : 'כבוי: הקמפיין לא יופיע בחיפוש'}</small></div>
+        <div><b>הופעה בגוגל</b><small>{live ? 'בקרוב' : !pub ? 'אפשר להפעיל אחרי שהקמפיין יוצא לדרך' : on ? 'הקמפיין יכול להופיע בחיפוש בגוגל' : 'כבוי: הקמפיין לא יופיע בחיפוש'}</small></div>
         <Toggle checked={on} disabled={live || !pub} onChange={(v) => set({ searchable: v })} label="הופעה בגוגל" />
       </div>
       <div className="gg__box" role="group" aria-label="כך זה עשוי להיראות בגוגל" dir="rtl">
@@ -241,11 +241,12 @@ function GoogleCard({ d, set }: P) {
         <span className="gg__title">{g.title}</span>
         <span className="gg__desc">{g.description}</span>
       </div>
+      {!live && <>
       <label className="ui-field"><span className="ui-field__label">כותרת בגוגל ({(d.seoTitle ?? '').length}/{TITLE_MAX - SUFFIX.length})</span>
         <input className="ui-input" maxLength={TITLE_MAX - SUFFIX.length} value={d.seoTitle ?? ''} onChange={(e) => set({ seoTitle: e.target.value })} placeholder={d.name || 'ריק = שם הקמפיין'} /></label>
       <label className="ui-field"><span className="ui-field__label">תיאור בגוגל ({(d.seoDescription ?? '').length}/{DESC_MAX})</span>
         <textarea className="ui-input" rows={3} maxLength={DESC_MAX} value={d.seoDescription ?? ''} onChange={(e) => set({ seoDescription: e.target.value })} placeholder="ריק = התיאור של הקמפיין" /></label>
-      {live && <p className="ui-field__hint">הכותרת והתיאור לגוגל יישמרו אחרי עדכון השרת (R44). עד אז גוגל מקבלת את שם הקמפיין והתיאור הרגילים.</p>}
+      </>}
       <p className="ui-field__hint">מופיעים רק שם הקמפיין, התיאור והארגון. שמות משתתפים, לוחות תוצאות ודפי קבוצות לא נשלחים לגוגל. הכותרת והתיאור נבנים אוטומטית מההגדרות. גוגל מחליטה מתי ואם להציג, ולרוב זה לוקח ימים עד שבועות.</p>
     </section>
   )
@@ -260,7 +261,7 @@ function LevelsEditor({ d, set }: P) {
   return (
     <div className="ui-stack lv">
       <div className="st2__row">
-        <div><b>דרגות אישיות</b><small>{live ? 'מחכה לעדכון שרת, עוד לא אפשר לשנות' : custom ? 'הדרגות שלכם מופיעות לכל משתתף, ליד הנקודות שלו' : 'ברירת המחדל: מתחיל, ארד, כסף, זהב, יהלום'}</small></div>
+        <div><b>דרגות אישיות</b><small>{live ? 'בקרוב' : custom ? 'הדרגות שלכם מופיעות לכל משתתף, ליד הנקודות שלו' : 'ברירת המחדל: מתחיל, ארד, כסף, זהב, יהלום'}</small></div>
         <Toggle checked={custom} disabled={live} label="דרגות מותאמות אישית" onChange={(v) => set({ levels: v ? DEFAULT_LEVELS.map((l) => ({ ...l })) : [] })} />
       </div>
       {custom && (

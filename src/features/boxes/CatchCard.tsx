@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Campaign } from '../../domain/app'
 import { boxesFor, catchConfigError, type BoxDef, type CatchConfig, type CatchKind, type CatchState } from '../../api/boxes'
-import { Btn, DemoBadge, useToast } from '../../components/ui/kit'
+import { Btn, DemoBadge, Modal, Seg, Skel, Toggle, useToast } from '../../components/ui/kit'
 import { notifyBoxesChanged } from '../glue/boxEvents'
 import { boxErrorText } from './text'
 import { FruitCut } from './FruitCut'
@@ -89,38 +89,27 @@ export function CatchSettings({ c, onClose }: { c: Campaign; onClose: () => void
   }
   const hours = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
   return (
-    <div className="cg-modal" role="dialog" aria-modal="true" aria-label="תפיסה יומית">
-      <div className="cg-modal__box">
-        <h3>🎯 תפיסה יומית</h3>
-        {!cfg ? <p role="status">טוענים…</p> : (
-          <>
-            <p className="cg-modal__lead">פעם ביום מופיע כפתור (או פרי עף) בשעה אקראית בטווח שתבחרו. הראשון שתופס זוכה בקופסה שתבחרו.</p>
-            <label className="cg-modal__row"><input type="checkbox" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> פעיל</label>
-            <fieldset className="cg-modal__row"><legend>סגנון</legend>
-              {(['button', 'fruit'] as CatchKind[]).map((k) => (
-                <label key={k}><input type="radio" name="cg-kind" checked={cfg.kind === k} onChange={() => set({ kind: k })} /> {k === 'button' ? 'כפתור' : 'פרי עף שחותכים'}</label>
-              ))}
-            </fieldset>
-            <div className="cg-modal__row">
-              <label>מהשעה <select value={cfg.startHour} onChange={(e) => set({ startHour: Number(e.target.value) })}>{hours(0, 23).map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select></label>
-              <label>עד השעה <select value={cfg.endHour} onChange={(e) => set({ endHour: Number(e.target.value) })}>{hours(1, 24).map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select></label>
-            </div>
-            <label className="cg-modal__row">הזוכה מקבל
-              <select value={cfg.boxId ?? ''} onChange={(e) => set({ boxId: e.target.value || null })}>
-                <option value="">בחרו קופסה…</option>
-                {boxes.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-              </select>
-            </label>
-            {!boxes.length && <p className="cg-modal__note">אין עדיין קופסה פעילה. צרו אחת ב"ניהול הקופסאות" (אפשר להגדיר בה נקודות, כרטיס הגרלה או פרס).</p>}
-            {cfg.todayWinner && <p className="cg-modal__note">הזוכה היום: {cfg.todayWinner}</p>}
-            {err && <p className="cg-modal__err" role="alert">{err}</p>}
-            <div className="cg-modal__actions">
-              <Btn onClick={save} busy={busy} disabled={!!err}>שמירה</Btn>
-              <Btn variant="ghost" onClick={onClose}>סגירה</Btn>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+    <Modal open onClose={onClose} title="תפיסה יומית" sub="פעם ביום מופיע כפתור (או פרי עף) בשעה אקראית בטווח שתבחרו. הראשון שתופס זוכה בקופסה שתבחרו." width={480}
+      foot={cfg ? <><Btn variant="ghost" onClick={onClose}>סגירה</Btn><Btn variant="dark" onClick={save} busy={busy} disabled={!!err}>שמירה</Btn></> : undefined}>
+      {!cfg ? <Skel h={160} /> : (
+        <div className="ui-stack">
+          <div className="ft__row"><Toggle checked={cfg.enabled} label="תפיסה יומית פעילה" onChange={(v) => set({ enabled: v })} /><span>{cfg.enabled ? 'פעילה בקמפיין' : 'כבויה'}</span></div>
+          <Seg<CatchKind> label="סגנון" value={cfg.kind} onChange={(k) => set({ kind: k })} items={[{ id: 'button', label: 'כפתור' }, { id: 'fruit', label: 'פרי עף שחותכים' }]} />
+          <div className="ui-grid-2">
+            <label className="ui-field"><span className="ui-field__label">מהשעה</span><select className="ui-input ui-select" value={cfg.startHour} onChange={(e) => set({ startHour: Number(e.target.value) })}>{hours(0, 23).map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select></label>
+            <label className="ui-field"><span className="ui-field__label">עד השעה</span><select className="ui-input ui-select" value={cfg.endHour} onChange={(e) => set({ endHour: Number(e.target.value) })}>{hours(1, 24).map((h) => <option key={h} value={h}>{hh(h)}</option>)}</select></label>
+          </div>
+          <label className="ui-field"><span className="ui-field__label">הזוכה מקבל</span>
+            <select className="ui-input ui-select" value={cfg.boxId ?? ''} onChange={(e) => set({ boxId: e.target.value || null })}>
+              <option value="">בחרו קופסה…</option>
+              {boxes.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
+            </select>
+          </label>
+          {!boxes.length && <p className="ui-field__hint">אין עדיין קופסה פעילה. צרו אחת ב"ניהול הקופסאות" (אפשר להגדיר בה נקודות, כרטיס הגרלה או פרס).</p>}
+          {cfg.todayWinner && <p className="ui-field__hint">הזוכה היום: {cfg.todayWinner}</p>}
+          {err && <p className="ui-field__err" role="alert">{err}</p>}
+        </div>
+      )}
+    </Modal>
   )
 }

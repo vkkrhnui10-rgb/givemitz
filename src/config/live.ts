@@ -28,12 +28,20 @@ function validOrigin(u: string | undefined) {
   try { const x = new URL(u); return x.protocol === 'https:' && x.pathname === '/' && !x.search && !x.hash ? x.origin : null } catch { return null }
 }
 
+/**
+ * Build facts: VITE_GM_ACCEPTED (set in the host's build settings) plus VITE_GM_ACCEPTED_EXTRA (versioned in the
+ * repo's .env.<mode>, so a test deployment can open modules without a dashboard step). Union of both, trimmed.
+ */
+export function acceptedSet(e: Record<string, string | undefined>): Set<string> {
+  return new Set(`${e.VITE_GM_ACCEPTED ?? ''},${e.VITE_GM_ACCEPTED_EXTRA ?? ''}`.split(',').map((x) => x.trim()).filter(Boolean))
+}
+
 export function readLiveConfig(e: Record<string, string | undefined> = env): LiveConfig | null {
   const projectUrl = validUrl(e.VITE_GM_SUPABASE_URL)
   const publishableKey = e.VITE_GM_PUBLISHABLE_KEY?.startsWith('sb_publishable_') ? e.VITE_GM_PUBLISHABLE_KEY : null
   if (!projectUrl || !publishableKey) return null
   const site = e.VITE_GM_TURNSTILE_SITE_KEY?.trim()
-  const accepted = new Set((e.VITE_GM_ACCEPTED ?? '').split(',').map((x) => x.trim()))
+  const accepted = acceptedSet(e)
   return { projectUrl, publishableKey, turnstileSiteKey: site && /^[0-9A-Za-z_-]{10,100}$/.test(site) ? site : null, publicOrigin: validOrigin(e.VITE_GM_PUBLIC_ORIGIN), accepted: { studioPro: accepted.has('studio-pro'), autoApproval: accepted.has('auto-approval'), publicMedia: accepted.has('public-media'), results: accepted.has('results'), billing: accepted.has('billing'), privateProof: accepted.has('private-proof'), studioHistory: accepted.has('studio-history'), rewardShop: accepted.has('reward-shop'), surpriseBoxes: accepted.has('surprise-boxes'), generator: accepted.has('generator'), missionRules: accepted.has('mission-rules'), commerce: accepted.has('commerce'), adminConsole: accepted.has('admin-console'), schools: accepted.has('schools'), city: accepted.has('city'), quizLive: accepted.has('quiz-live'), extras: accepted.has('extras') } }
 }
 

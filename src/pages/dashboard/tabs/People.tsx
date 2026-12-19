@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Crown, Download, Gift, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Crown, Download, Gift, Settings2, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
 import type { Color, Group } from '../../../domain/app'
 import { COLORS } from '../../../domain/app'
@@ -30,16 +30,36 @@ export function PeopleTab() {
   )
 }
 
+const PAGE = 100, LIST_CAP = 1000
+
 function People() {
   const { c, people, snap, share, reports } = useDash()
   const toast = useToast()
   const [q, setQ] = useState('')
   const [g, setG] = useState('all')
-  const rows = useMemo(() => (people.data ?? []).filter((p) => (!q || p.name.includes(q)) && (g === 'all' || (g === 'none' ? !p.groupId : p.groupId === g))).sort((a, b) => b.approvedPoints - a.approvedPoints), [people.data, q, g])
-  const assign = async (pid: string, gid: string) => { await api.profiles.assign(c.id, pid, gid); toast('השיוך עודכן'); people.reload(); snap.reload(); reports.reload() }
+  // the list holds at most LIST_CAP rows (bounded server pages); past that, a name search asks the server
+  const capped = (people.data?.length ?? 0) >= LIST_CAP
+  const term = q.trim()
+  const [found, setFound] = useState<{ q: string; rows: ParticipantRow[] } | null>(null)
+  const [searching, setSearching] = useState(false)
+  useEffect(() => {
+    if (!capped || term.length < 2) { setFound(null); return }
+    let live = true
+    const t = setTimeout(() => { setSearching(true); api.participants(c.id, term).then((r) => { if (live) setFound({ q: term, rows: r }) }, () => { if (live) setFound({ q: term, rows: [] }) }).finally(() => live && setSearching(false)) }, 300)
+    return () => { live = false; clearTimeout(t) }
+  }, [capped, term, c.id])
+  const source = capped && term.length >= 2 ? (found?.q === term ? found.rows : []) : (people.data ?? [])
+  const rows = useMemo(() => source.filter((p) => (!term || p.name.includes(term)) && (g === 'all' || (g === 'none' ? !p.groupId : p.groupId === g))).sort((a, b) => b.approvedPoints - a.approvedPoints), [source, term, g])
+  const [shown, setShown] = useState(PAGE)
+  useEffect(() => setShown(PAGE), [term, g])
+  const assign = async (pid: string, gid: string) => {
+    try { await api.profiles.assign(c.id, pid, gid); toast('השיוך עודכן', 'ok'); people.reload(); snap.reload(); reports.reload() }
+    catch (e) { toast(errorText(e), e instanceof RejectedError ? 'info' : 'err'); people.reload() }
+  }
   const total = people.data?.length ?? 0
   const [bonusFor, setBonusFor] = useState<ParticipantRow | null>(null)
   const canBonus = c.state === 'active' || c.state === 'results'
+  const canManage = canBonus || c.groups.length > 0
   const gname = (id?: string) => c.groups.find((x) => x.id === id)?.name ?? ''
   const exportCsv = async () => {
     // ws-ops: every participant from the server, page by page (the list on this screen is bounded); older servers: the list below.
@@ -66,6 +86,7 @@ function People() {
           {c.groups.length > 0 && <select className="ui-input ui-select pp__gsel" value={g} onChange={(e) => setG(e.target.value)} aria-label="סינון לפי קבוצה"><option value="all">כל הקבוצות</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}<option value="none">בלי קבוצה</option></select>}
         </div>
       )}
+      {capped && <Banner tone="info">בקמפיין הזה יותר מ-<span className="num">{num(LIST_CAP)}</span> משתתפים. ברשימה מוצגים <span className="num">{num(LIST_CAP)}</span> המובילים. כדי למצוא כל משתתף, מחפשים לפי שם (לפחות 2 אותיות).</Banner>}
       {people.loading && !people.data ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : total === 0 && isExample(c) && (snap.data?.people.length ?? 0) > 0 ? (
         // the example campaign: show the same example participants the public page and the overview show, clearly labelled
         <>
@@ -90,27 +111,30 @@ function People() {
         <Empty icon={<Users />} title="עוד אין משתתפים" action={<Btn variant="dark" onClick={share}><Share2 /> שיתוף הקישור</Btn>}>
           {isExample(c) ? 'בקמפיין לדוגמה הדירוג בדף הציבורי הוא להמחשה. משתתפים שתיצרו בעצמכם בדף יופיעו כאן.' : 'מי שנכנס לקישור ויוצר פרופיל יופיע כאן, עם הנקודות והדיווחים שלו.'}
         </Empty>
-      ) : rows.length === 0 ? <Empty icon={<Search />} title="לא נמצאו משתתפים">נסו חיפוש אחר.</Empty> : (
+      ) : searching && !rows.length ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : rows.length === 0 ? <Empty icon={<Search />} title="לא נמצאו משתתפים">נסו חיפוש אחר.</Empty> : (
+        <>
         <div className="ui-scroll-x">
           <table className="ui-table pp__table">
-            <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th><th>דיווחים</th><th>פעילות אחרונה</th>{canBonus && <th><span className="sr-only">בונוס</span></th>}</tr></thead>
+            <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th><th>דיווחים</th><th>פעילות אחרונה</th>{canManage && <th><span className="sr-only">פעולות</span></th>}</tr></thead>
             <tbody>
-              {rows.map((p, i) => (
+              {rows.slice(0, shown).map((p, i) => (
                 <tr key={p.profileId}>
                   <td className="num pp__rank">{i < 3 && !q && g === 'all' ? <Crown className={`pp__crown pp__crown--${i}`} aria-label={`מקום ${i + 1}`} /> : i + 1}</td>
                   <td className="pp__nm"><b>{p.name}</b></td>
-                  {c.groups.length > 0 && <td className="pp__grp"><select className="ui-input ui-select pp__assign" value={p.groupId ?? ''} onChange={(e) => assign(p.profileId, e.target.value)} aria-label={`הקבוצה של ${p.name}`}><option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></td>}
+                  {c.groups.length > 0 && <td className="pp__grp"><span className="pp__gname">{gname(p.groupId) || 'בלי קבוצה'}</span><select className="ui-input ui-select pp__assign" value={p.groupId ?? ''} onChange={(e) => assign(p.profileId, e.target.value)} aria-label={`הקבוצה של ${p.name}`}><option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></td>}
                   <td className="num pp__pts"><b>{num(p.approvedPoints)}</b></td>
                   <td className="num pp__reps">{p.reports}</td>
                   <td className="ui-muted pp__last">{p.lastAt ? ago(p.lastAt) : '–'}</td>
-                  {canBonus && <td className="pp__bon"><Btn size="sm" variant="ghost" onClick={() => setBonusFor(p)} aria-label={`בונוס או תיקון נקודות ל${p.name}`}><Gift /> בונוס</Btn></td>}
+                  {canManage && <td className="pp__bon"><Btn size="sm" variant="ghost" onClick={() => setBonusFor(p)} aria-label={`ניהול ${p.name}: קבוצה, בונוס או תיקון נקודות`}>{canBonus ? <><Gift /> בונוס</> : <><Settings2 /> ניהול</>}</Btn></td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {rows.length > shown && <div className="pp__more"><Btn variant="ghost" onClick={() => setShown((n) => n + PAGE)}>הצגת עוד (<span className="num">{num(Math.min(PAGE, rows.length - shown))}</span>)</Btn><small className="ui-muted">מוצגים <span className="num">{num(shown)}</span> מתוך <span className="num">{num(rows.length)}</span></small></div>}
+        </>
       )}
-      <BonusModal row={bonusFor} onClose={() => setBonusFor(null)} onDone={() => { people.reload(); snap.reload(); reports.reload() }} />
+      <BonusModal row={bonusFor} canBonus={canBonus} onAssign={assign} onClose={() => setBonusFor(null)} onDone={() => { people.reload(); snap.reload(); reports.reload() }} />
     </section>
   )
 }
@@ -208,7 +232,7 @@ function Access() {
 }
 
 /** Organizer bonus or correction for one participant. Same server path as score corrections: one ledger, audited reason. */
-function BonusModal({ row, onClose, onDone }: { row: ParticipantRow | null; onClose: () => void; onDone: () => void }) {
+function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: ParticipantRow | null; canBonus: boolean; onAssign: (pid: string, gid: string) => Promise<void>; onClose: () => void; onDone: () => void }) {
   const { c } = useDash()
   const toast = useToast()
   const [sign, setSign] = useState<1 | -1>(1)
@@ -216,8 +240,10 @@ function BonusModal({ row, onClose, onDone }: { row: ParticipantRow | null; onCl
   const [why, setWhy] = useState('')
   const [busy, setBusy] = useState(false)
   const pts = Number(n)
-  const ok = Number.isSafeInteger(pts) && pts >= 1 && pts <= 5000 && why.trim().length >= 5 && (sign === 1 || pts <= (row?.approvedPoints ?? 0))
-  const close = () => { setN(''); setWhy(''); setSign(1); onClose() }
+  const ok = canBonus && Number.isSafeInteger(pts) && pts >= 1 && pts <= 5000 && why.trim().length >= 5 && (sign === 1 || pts <= (row?.approvedPoints ?? 0))
+  const [gid, setGid] = useState<string | null>(null)
+  const groupNow = gid ?? row?.groupId ?? ''
+  const close = () => { setN(''); setWhy(''); setSign(1); setGid(null); onClose() }
   const send = async () => {
     if (!row || !ok) return
     setBusy(true)
@@ -228,13 +254,23 @@ function BonusModal({ row, onClose, onDone }: { row: ParticipantRow | null; onCl
     } catch (e) { toast(errorText(e), e instanceof RejectedError ? 'info' : 'err') } finally { setBusy(false) }
   }
   return (
-    <Modal open={!!row} onClose={close} title={row ? `נקודות ל${row.name}` : ''} sub="הסיבה נשמרת ביומן הקמפיין. לשליחה חוזרת אחרי תקלה אין חשש, היא לא תיספר פעמיים." width={440}
-      foot={<><Btn variant="ghost" onClick={close}>ביטול</Btn><Btn variant="dark" busy={busy} disabled={!ok} onClick={send}>{sign === 1 ? 'הוספת בונוס' : 'הורדת נקודות'}</Btn></>}>
+    <Modal open={!!row} onClose={close} title={row ? row.name : ''} sub={canBonus ? 'סיבת הבונוס נשמרת ביומן הקמפיין. לשליחה חוזרת אחרי תקלה אין חשש, היא לא תיספר פעמיים.' : undefined} width={440}
+      foot={<><Btn variant="ghost" onClick={close}>סגירה</Btn>{canBonus && <Btn variant="dark" busy={busy} disabled={!ok} onClick={send}>{sign === 1 ? 'הוספת בונוס' : 'הורדת נקודות'}</Btn>}</>}>
       <div className="ui-stack">
+        {c.groups.length > 0 && row && (
+          <label className="ui-field"><span className="ui-field__label">קבוצה</span>
+            <select className="ui-input ui-select" value={groupNow} onChange={async (e) => { const v = e.target.value; setGid(v); await onAssign(row.profileId, v) }}>
+              <option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+        )}
+        {canBonus && <>
         <Seg<'add' | 'sub'> label="סוג" value={sign === 1 ? 'add' : 'sub'} onChange={(v) => setSign(v === 'add' ? 1 : -1)} items={[{ id: 'add', label: 'בונוס' }, { id: 'sub', label: 'תיקון (הורדה)' }]} />
         <label className="ui-field"><span className="ui-field__label">כמה נקודות</span><input className="ui-input num" inputMode="numeric" value={n} onChange={(e) => setN(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="50" /></label>
         <label className="ui-field"><span className="ui-field__label">על מה</span><input className="ui-input" maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="למשל: הגיע/ה ראשון/ה לפעולה" /></label>
         {sign === -1 && row && pts > row.approvedPoints && <p className="ui-field__hint">אי אפשר להוריד יותר מהנקודות שיש ({num(row.approvedPoints)}).</p>}
+        {why.length > 0 && why.trim().length < 5 && <p className="ui-field__hint">כתבו סיבה של 5 תווים לפחות.</p>}
+        </>}
       </div>
     </Modal>
   )

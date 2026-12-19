@@ -4,6 +4,7 @@
  * A quiz is a template; every start makes a run with its own frozen questions and its own results.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Bot, Library, Play, Plus } from 'lucide-react'
 import { quizFor, type QuizApi, type RunSummary } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { go, link } from '../../lib/router'
@@ -73,12 +74,12 @@ export function QuizTab({ c }: { c: Campaign }) {
       {!hasQuizzes && pitch}
       <header className="qt__head">
         <div>
-          <h2>🎮 חידונים חיים {qa.mode === 'demo' && <DemoBadge />}</h2>
+          <h2>חידונים חיים {qa.mode === 'demo' && <DemoBadge />}</h2>
           <p>משתתפי הקמפיין עונים מהטלפון, שומעים אתכם, ורואים טבלת מובילים ופודיום. בלי זום ובלי הרשמה נוספת.</p>
         </div>
         <div className="qt__new">
-          <Btn onClick={() => setEdit(blank())}>+ חידון חדש</Btn>
-          <Btn variant="ghost" onClick={() => setBank(true)}>📚 מאגר חידונים מוכנים</Btn>
+          <Btn onClick={() => setEdit(blank())}><Plus /> חידון חדש</Btn>
+          <Btn variant="ghost" onClick={() => setBank(true)}><Library /> מאגר חידונים מוכנים</Btn>
         </div>
       </header>
       {err && <Banner tone="danger">{err}</Banner>}
@@ -105,9 +106,9 @@ export function QuizTab({ c }: { c: Campaign }) {
                 <p className="qt__meta"><span className="num">{q.questions.length}</span> שאלות · {THEMES.find((t) => t.id === q.settings.theme)?.label}{q.scheduledAt ? ` · ${new Date(q.scheduledAt).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}</p>
                 {probs.length > 0 && <p className="qt__warn">⚠️ {probs.length} דברים לתקן לפני הפעלה</p>}
                 <div className="qt__acts">
-                  <Btn size="sm" busy={busy === q.id} disabled={!!busy} onClick={() => void start(q, false)}>▶ הפעלה עכשיו</Btn>
+                  <Btn size="sm" busy={busy === q.id} disabled={!!busy} onClick={() => void start(q, false)}><Play /> הפעלה עכשיו</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => setEdit({ ...q })}>עריכה</Btn>
-                  <Btn size="sm" variant="ghost" disabled={!!busy} onClick={() => void start(q, true)} title="הרצה עם משתתפים מדומים, בלי נקודות לקמפיין">🤖 התנסות</Btn>
+                  <Btn size="sm" variant="ghost" disabled={!!busy} onClick={() => void start(q, true)} title="הרצה עם משתתפים מדומים, בלי נקודות לקמפיין"><Bot /> התנסות</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => void qa.duplicate(c.id, q.id).then(load, (e) => toast(quizErr(e), 'err'))}>שכפול</Btn>
                   <Btn size="sm" variant="ghost" onClick={() => { if (window.confirm('למחוק את החידון? תוצאות של הפעלות קודמות נשמרות.')) void qa.archive(c.id, q.id).then(load, (e) => toast(quizErr(e), 'err')) }}>מחיקה</Btn>
                 </div>
@@ -372,7 +373,7 @@ function PitchScene({ onPlay, busy }: { onPlay: () => void; busy: boolean }) {
         <div className="qt__neck" aria-hidden="true" />
         <div className="qt__foot" aria-hidden="true" />
       </div>
-      <div className="qt__play"><Btn onClick={onPlay} busy={busy}>▶ הפעלת חידון חנוכה אמיתי, אני המנחה</Btn><small>נפתח לכם חדר בקרה אמיתי: מתקדמים ברווח, משתתפים מדומים (עם שמות) מצטרפים ועונים, והכול בדיוק כמו חידון חי. אפשר לצאת בכל רגע.</small></div>
+      <div className="qt__play"><Btn onClick={onPlay} busy={busy}><Play /> הפעלת חידון חנוכה אמיתי, אני המנחה</Btn><small>נפתח לכם חדר בקרה אמיתי: מתקדמים ברווח, משתתפים מדומים (עם שמות) מצטרפים ועונים, והכול בדיוק כמו חידון חי. אפשר לצאת בכל רגע.</small></div>
       <div className="qt__home">{PPL.map((p) => <div key={p[0]} className="qt__tile"><Avatar a={p[1]} size={40} /><span>{p[0]}</span><i aria-hidden="true">🏠</i></div>)}</div>
       <figcaption>תצוגה מקדימה. כך נראה המסך שלכם בחידון חי: כל אחד מהבית שלו, המשתתפים בהדגמה מדומים, והנקודות הולכות לקמפיין של כולם.</figcaption>
     </figure>
