@@ -31,6 +31,8 @@ export interface Task {
   scheduledFrom?: string
   active: boolean
   special?: boolean
+  /** Raffle tickets an approved report of this task gives (0 to 20). Set by the campaign manager. Absent = the server does not report it. */
+  tickets?: number
   /** R52: only the proof TYPE the task requires (never any proof detail). Absent = server does not report it. */
   proof?: 'none' | 'optional' | 'required'
   /** R54 flash task: reports close at this time (scheduledFrom is the start). */
@@ -131,7 +133,7 @@ export interface Snapshot {
   approvedReports: number
   groups: { id: string; points: number }[]
   people: { name: string; groupId?: string; points: number }[]
-  feed: { id: string; name: string; groupId?: string; task: string; points: number; at: number }[]
+  feed: { id: string; name: string; groupId?: string; task: string; points: number; at: number; /** raffle tickets this report gives (demo: the task's setting, default 1) */ tickets?: number }[]
   /** progress toward the goal in the goal's own unit (server-computed). Falls back to approvedReports. */
   goalValue?: number
   demo: boolean

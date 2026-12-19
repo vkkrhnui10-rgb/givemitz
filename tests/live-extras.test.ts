@@ -42,3 +42,33 @@ describe('live extras client (R73/R74/R75)', () => {
     expect('pending' in t && t.pending[0]).toEqual({ id: Q, name: 'נועה', chapters: [5], at: null })
   })
 })
+
+describe('live tickets client (R78)', () => {
+  const mine = { daily: 1, tasks: 3, manager: 5, total: 9, counts_in_final: true, final_tickets: 9, final_pool: 20, chance_pct: 45, grants: [{ tickets: 5, reason: 'עזרה', at: '2026-12-19T10:00:00Z' }] }
+  it('maps my tickets by source and rejects a malformed answer', async () => {
+    const { x, sent } = mk(() => ({ status: 200, data: mine }))
+    expect(await x.myTickets(C, P)).toEqual({ daily: 1, tasks: 3, manager: 5, total: 9, countsInFinal: true, finalTickets: 9, finalPool: 20, chancePct: 45, grants: [{ tickets: 5, reason: 'עזרה', at: '2026-12-19T10:00:00Z' }] })
+    expect(sent[0]).toMatchObject({ action: 'participant-tickets', profile_id: P })
+    await expect(mk(() => ({ status: 200, data: { ...mine, total: -1 } })).x.myTickets(C, P)).rejects.toBeInstanceOf(UncertainError)
+    await expect(mk(() => ({ status: 200, data: { ...mine, counts_in_final: 'yes' } })).x.myTickets(C, P)).rejects.toBeInstanceOf(UncertainError)
+  })
+  it('manager table: search is trimmed and capped, rows are mapped', async () => {
+    const seen: unknown[] = []
+    const row = { profile_id: P, name: 'נועה', daily: 1, tasks: 2, manager: 3, total: 6 }
+    const { x } = mk(() => ({ status: 200, data: {} }), (a, b) => { seen.push([a, b]); return { people: 1, tickets: 6, counts_in_final: false, rows: [row] } })
+    expect(await x.ticketTable(C, R, '  ' + 'א'.repeat(50))).toEqual({ people: 1, tickets: 6, countsInFinal: false, rows: [{ profileId: P, name: 'נועה', daily: 1, tasks: 2, manager: 3, total: 6 }] })
+    expect(seen[0]).toEqual(['admin-tickets', { run_id: R, q: 'א'.repeat(40) }])
+    await x.ticketTable(C, R)
+    expect(seen[1]).toEqual(['admin-tickets', { run_id: R }])
+  })
+  it('grant: checks input before sending, sends once, and maps the answer', async () => {
+    const seen: unknown[] = []
+    const { x } = mk(() => ({ status: 200, data: {} }), (a, b) => { seen.push([a, b]); return { tickets: 5, manual_total: 5, already_granted: false } })
+    const ok = { runId: R, profileId: P, tickets: 5, reason: ' עזרה ', requestId: Q }
+    for (const bad of [{ tickets: 0 }, { tickets: 101 }, { tickets: 1.5 }, { reason: '   ' }, { reason: 'א'.repeat(121) }, { profileId: 'x' }, { requestId: 'x' }])
+      await expect(x.grantTickets(C, { ...ok, ...bad })).rejects.toBeInstanceOf(RejectedError)
+    expect(seen).toHaveLength(0)
+    expect(await x.grantTickets(C, ok)).toEqual({ tickets: 5, manualTotal: 5, alreadyGranted: false })
+    expect(seen).toEqual([['admin-tickets-grant', { run_id: R, profile_id: P, request_id: Q, tickets: 5, reason: 'עזרה' }]])
+  })
+})

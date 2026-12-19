@@ -9,7 +9,9 @@ import { api } from '../../api'
 import type { Campaign } from '../../domain/app'
 import { Btn, DemoBadge } from '../../components/ui/kit'
 import './raffle.css'
-import { pickIdx, useRaffleStore, type Store, type Ticket } from './raffleStore'
+import { expandFeed, grantTickets, pickIdx, useRaffleStore, type Store, type Ticket } from './raffleStore'
+import { extrasFor } from '../../api/extras'
+import { TicketsLiveOwner } from './TicketsLive'
 import { PeekButton } from '../peek/FeaturePeek'
 
 /** Optional proof video: the owner shares this tab, we record the draw and offer the file when it ends. Nothing is uploaded. */
@@ -25,6 +27,20 @@ async function startRecording(): Promise<(() => void) | null> {
   } catch { return null }
 }
 
+/** Demo: the manager gives tickets by hand (on a real campaign this is the server's R78 form). Counts in the final draw only. */
+function DemoGrant({ names, onGive }: { names: string[]; onGive: (g: { name: string; n: number; reason: string }) => void }) {
+  const [who, setWho] = useState(''); const [n, setN] = useState(5); const [why, setWhy] = useState('')
+  if (!names.length) return null
+  return (
+    <fieldset className="rf__give"><legend>לתת כרטיסים</legend>
+      <label className="ui-field"><span className="ui-field__label">למי</span><select className="ui-input" value={who} onChange={(e) => setWho(e.target.value)}><option value="">בחרו משתתף</option>{names.map((x) => <option key={x}>{x}</option>)}</select></label>
+      <label className="ui-field"><span className="ui-field__label">כמה כרטיסים (1 עד 100)</span><input className="ui-input num" type="number" min={1} max={100} value={n} onChange={(e) => setN(Math.max(1, Math.min(100, Math.round(Number(e.target.value) || 1))))} /></label>
+      <label className="ui-field"><span className="ui-field__label">על מה</span><input className="ui-input" maxLength={120} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="למשל: עזרה בארגון האירוע" /></label>
+      <Btn size="sm" disabled={!who || !why.trim()} onClick={() => { onGive({ name: who, n, reason: why.trim() }); setWhy('') }}>מתן כרטיסים</Btn>
+    </fieldset>
+  )
+}
+
 export function RaffleFeatureCard({ c }: { c: Campaign }) {
   const [feed, setFeed] = useState<Ticket[]>([])
   const [st, setStore] = useRaffleStore(c.id)
@@ -32,7 +48,9 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [wantRec, setWantRec] = useState(false)
   const stopRec = useRef<(() => void) | null>(null)
-  useEffect(() => { let live = true; api.snapshot(c.id).then((s) => { if (live) setFeed(s.feed.map((f) => ({ id: f.id, name: f.name }))) }, () => {}); return () => { live = false; clearTimeout(timer.current) } }, [c.id])
+  useEffect(() => { let live = true; api.snapshot(c.id).then((s) => { if (live) setFeed(expandFeed(s.feed)) }, () => {}); return () => { live = false; clearTimeout(timer.current) } }, [c.id])
+  const x = extrasFor(c)
+  if (x) return <TicketsLiveOwner c={c} x={x} />
   if (!c.demo) {
     return (
       <section aria-labelledby="ft-raffle"><h2 id="ft-raffle" className="ft__h">הגרלות</h2>
@@ -46,7 +64,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
   const today = feed.filter((t) => !st.used.includes(t.id))
   const run = async (kind: 'daily' | 'final') => {
     if (wantRec) stopRec.current = await startRecording()
-    const pool = kind === 'final' ? [...st.banked, ...today] : today
+    const pool = kind === 'final' ? [...st.banked, ...today, ...grantTickets(st.grants)] : today
     if (!pool.length) return
     const w = pool[pickIdx(pool.length)]
     const names = pool.map((p) => p.name)
@@ -64,9 +82,10 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
     if (!spin?.winner) return
     const kind = spin.kind
     let next: Store
-    if (kind === 'final') next = { on: st.on, used: [...st.used, ...today.map((t) => t.id)], banked: [], hist: [{ at: Date.now(), kind, winner: spin.winner.name, pool: st.banked.length + today.length }, ...st.hist] }
+    if (kind === 'final') next = { on: st.on, used: [...st.used, ...today.map((t) => t.id)], banked: [], grants: [], hist: [{ at: Date.now(), kind, winner: spin.winner.name, pool: st.banked.length + today.length + grantTickets(st.grants).length }, ...st.hist] }
     else next = {
       on: st.on,
+      grants: st.grants,
       used: [...st.used, ...today.map((t) => t.id)],
       banked: mode === 'keep' ? [...st.banked, ...today] : st.banked,
       hist: [{ at: Date.now(), kind, winner: spin.winner.name, pool: today.length }, ...st.hist],
@@ -86,13 +105,19 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
         <div className="rf__nums"><span><b className="num">{today.length}</b> כרטיסים היום</span><span><b className="num">{st.banked.length}</b> שמורים לסוף</span></div>
         <div className="rf__btns">
           <Btn size="sm" onClick={() => run('daily')} disabled={!today.length || !!spin}>🎡 עשיית הגרלה</Btn>
-          <Btn size="sm" variant="ghost" onClick={() => run('final')} disabled={(!st.banked.length && !today.length) || !!spin}>🏆 הגרלה סופית</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => run('final')} disabled={(!st.banked.length && !today.length && !st.grants.length) || !!spin}>🏆 הגרלה סופית</Btn>
         </div>
-        <details className="rf__tix" open><summary>כל הכרטיסים ({today.length + st.banked.length})</summary>
-          {(() => { const m = new Map<string, { t: number; b: number }>(); today.forEach((x) => m.set(x.name, { t: (m.get(x.name)?.t ?? 0) + 1, b: m.get(x.name)?.b ?? 0 })); st.banked.forEach((x) => m.set(x.name, { t: m.get(x.name)?.t ?? 0, b: (m.get(x.name)?.b ?? 0) + 1 }))
-            const rows = [...m].sort((a, b) => (b[1].t + b[1].b) - (a[1].t + a[1].b)); const tot = today.length + st.banked.length || 1
-            return rows.length ? <table className="rf__tbl"><thead><tr><th>שם</th><th>היום</th><th>שמורים</th><th>סיכוי</th></tr></thead><tbody>{rows.map(([n, v]) => <tr key={n}><td>{n}</td><td className="num">{v.t}</td><td className="num">{v.b}</td><td className="num">{Math.round(((v.t + v.b) / tot) * 100)}%</td></tr>)}</tbody></table> : <p>עוד אין כרטיסים.</p> })()}
+        <details className="rf__tix" open><summary>כל הכרטיסים ({today.length + st.banked.length + grantTickets(st.grants).length})</summary>
+          {(() => {
+            const m = new Map<string, { t: number; b: number; g: number }>()
+            const add = (name: string, k: 't' | 'b' | 'g', n = 1) => m.set(name, { ...(m.get(name) ?? { t: 0, b: 0, g: 0 }), [k]: (m.get(name)?.[k] ?? 0) + n })
+            today.forEach((x) => add(x.name, 't')); st.banked.forEach((x) => add(x.name, 'b')); st.grants.forEach((g) => add(g.name, 'g', g.n))
+            const sum = (v: { t: number; b: number; g: number }) => v.t + v.b + v.g
+            const rows = [...m].sort((a, b) => sum(b[1]) - sum(a[1])); const tot = rows.reduce((q, r) => q + sum(r[1]), 0) || 1
+            return rows.length ? <div className="rf__scroll"><table className="rf__tbl"><thead><tr><th>שם</th><th>היום</th><th>שמורים</th><th>מהמנהל</th><th>סיכוי בסופית</th></tr></thead><tbody>{rows.map(([n, v]) => <tr key={n}><td>{n}</td><td className="num">{v.t}</td><td className="num">{v.b}</td><td className="num">{v.g}</td><td className="num">{Math.round((sum(v) / tot) * 100)}%</td></tr>)}</tbody></table></div> : <p>עוד אין כרטיסים.</p>
+          })()}
         </details>
+        <DemoGrant names={[...new Set(feed.map((f) => f.name))]} onGive={(g) => setStore({ ...st, grants: [{ ...g, id: Math.random().toString(36).slice(2, 10) }, ...st.grants].slice(0, 50) })} />
         <p className="ft__note">בהדגמה הכרטיסים מגיעים מהפעילות לדוגמה. אף אחד לא מקבל פרס ושום דבר לא נשלח לשרת.</p>
         {st.hist.length > 0 && <ul className="rf__hist">{st.hist.slice(0, 5).map((h) => <li key={h.at}>{h.kind === 'final' ? '🏆 סופית' : '🎡 יומית'}: <b>{h.winner}</b> <small>מתוך {h.pool} כרטיסים</small></li>)}</ul>}
       </article>

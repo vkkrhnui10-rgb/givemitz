@@ -673,7 +673,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
         <aside className="cp__col">
           <div data-peek="tehillim"><TehillimPublicCard c={c} me={me.active?.name} pid={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} peek={peek === 'tehillim'} /></div>
           <div data-peek="wheel"><WheelPublicCard c={c} me={me.active?.name} pid={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} peek={peek === 'wheel'} /></div>
-          {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={s.feed} me={me.active?.name} peek={peek === 'raffle'} /></div>}
+          {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={s.feed} me={me.active?.name} pid={me.active?.id} peek={peek === 'raffle'} /></div>}
           <section className="cp__card" aria-labelledby="cp-feed" data-peek="avatars">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (

@@ -1,12 +1,20 @@
 /** Public campaign page: the daily raffle, who is in it today, and the last winner. Demo only until the server draw exists. */
 import type { Campaign } from '../../domain/app'
-import { useRaffleStore } from './raffleStore'
+import { extrasFor } from '../../api/extras'
+import { expandFeed, useRaffleStore } from './raffleStore'
+import { TicketsLiveCard } from './TicketsLive'
 import './raffle.css'
 
-export function RafflePublicCard({ c, feed, me, peek }: { c: Campaign; feed: { id: string; name: string }[]; me?: string; peek?: boolean }) {
+/** Live campaign: your tickets from the server (R78). Demo campaign: the local demo raffle. */
+export function RafflePublicCard({ c, feed, me, peek, pid }: { c: Campaign; feed: { id: string; name: string; tickets?: number }[]; me?: string; peek?: boolean; pid?: string }) {
+  const x = extrasFor(c)
+  return x ? <TicketsLiveCard c={c} x={x} pid={pid} /> : <RafflePublicDemo c={c} feed={feed} me={me} peek={peek} />
+}
+
+function RafflePublicDemo({ c, feed, me, peek }: { c: Campaign; feed: { id: string; name: string; tickets?: number }[]; me?: string; peek?: boolean }) {
   const [st] = useRaffleStore(c.id)
   if (!c.demo || (!st.on && !peek)) return null
-  const today = feed.filter((t) => !st.used.includes(t.id))
+  const today = expandFeed(feed).filter((t) => !st.used.includes(t.id))
   const by = new Map<string, number>()
   today.forEach((t) => by.set(t.name, (by.get(t.name) ?? 0) + 1))
   const last = st.hist.find((h) => h.kind === 'daily')

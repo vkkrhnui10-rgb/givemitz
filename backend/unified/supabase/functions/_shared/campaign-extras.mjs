@@ -22,6 +22,9 @@ async function call(ctx,name,args){
   if(code==='23514')return {response:ctx.respond({code:'OFF'},409)};
   if(code==='40001')return {response:ctx.respond({code:'TAKEN'},409)};
   if(code==='P2601')return {response:ctx.respond({code:'TOO_MANY_PENDING'},409)};
+  if(code==='P2602')return {response:ctx.respond({code:'GRANT_LIMIT'},409)};
+  if(code==='23505')return {response:ctx.respond({code:'REQUEST_REUSED'},409)};
+  if(code==='55000')return {response:ctx.respond({code:'RUN_CLOSED'},409)};
   throw error;
 }
 
@@ -69,13 +72,21 @@ export function wheelOwner(x){
   return {enabled:x.enabled,slices:slicesView(x.slices),spun_today:x.spun_today};
 }
 export function ticketsMine(x){
-  if(!isObj(x)||!int(x.today,0,1e6)||!int(x.total,0,1e7)||!int(x.all_today,0,1e9))shape();
-  const pct=Number(x.chance_today_pct);
-  return {day:typeof x.day==='string'?x.day.slice(0,10):null,today:x.today,total:x.total,all_today:x.all_today,chance_today_pct:Number.isFinite(pct)?Math.max(0,Math.min(100,Math.round(pct))):0};
+  if(!isObj(x)||!int(x.daily,0,1e7)||!int(x.tasks,0,1e9)||!int(x.manager,0,1e6)||!int(x.total,0,1e10)||typeof x.counts_in_final!=='boolean'
+    ||!int(x.final_tickets,0,1e10)||!int(x.final_pool,0,1e10))shape();
+  const pct=Number(x.chance_pct);
+  const grants=(Array.isArray(x.grants)?x.grants:[]).slice(0,20).filter(g=>isObj(g)&&int(g.tickets,1,100)&&txt(g.reason,120)).map(g=>({tickets:g.tickets,reason:g.reason,at:typeof g.at==='string'?g.at.slice(0,25):null}));
+  return {daily:x.daily,tasks:x.tasks,manager:x.manager,total:x.total,counts_in_final:x.counts_in_final,final_tickets:x.final_tickets,final_pool:x.final_pool,
+    chance_pct:Number.isFinite(pct)?Math.max(0,Math.min(100,Math.round(pct*10)/10)):0,grants};
 }
 export function ticketTable(x){
-  if(!isObj(x)||!int(x.people,0,1e9)||!int(x.tickets,0,1e9)||!Array.isArray(x.rows))shape();
-  return {day:typeof x.day==='string'?x.day.slice(0,10):null,people:x.people,tickets:x.tickets,rows:x.rows.slice(0,200).filter(r=>isObj(r)&&txt(r.name,80)&&int(r.tickets,0,1e6)).map(r=>({name:r.name,tickets:r.tickets}))};
+  if(!isObj(x)||!int(x.people,0,1e9)||!int(x.tickets,0,1e10)||typeof x.counts_in_final!=='boolean'||!Array.isArray(x.rows))shape();
+  return {people:x.people,tickets:x.tickets,counts_in_final:x.counts_in_final,rows:x.rows.slice(0,200).filter(r=>isObj(r)&&id(r.profile_id)&&txt(r.name,80)&&int(r.daily,0,1e9)&&int(r.tasks,0,1e10)&&int(r.manager,0,1e6)&&int(r.total,0,1e10))
+    .map(r=>({profile_id:r.profile_id,name:r.name,daily:r.daily,tasks:r.tasks,manager:r.manager,total:r.total}))};
+}
+export function grantView(x){
+  if(!isObj(x)||!int(x.tickets,1,100)||!int(x.manual_total,0,1000)||typeof x.already_granted!=='boolean')shape();
+  return {tickets:x.tickets,manual_total:x.manual_total,already_granted:x.already_granted};
 }
 
 // ---------------------------------------------------------------- input checks
@@ -117,7 +128,7 @@ export async function participantExtrasRoute(b,ctx){
     }
     case 'participant-wheel-state':return run('gm_r74_state',base,wheelState);
     case 'participant-wheel-spin':return run('gm_r74_spin',base,spinView);
-    case 'participant-tickets':return run('gm_r75_my_tickets',base,ticketsMine);
+    case 'participant-tickets':return run('gm_r78_my_tickets',base,ticketsMine);
   }
   return null;
 }
@@ -131,7 +142,7 @@ export async function publicExtrasRoute(b,ctx){
   return response??ctx.respond(tehillimCounts(data),200);
 }
 
-export const ADMIN_EXTRAS=['admin-tehillim-get','admin-tehillim-save','admin-tehillim-decide','admin-wheel-get','admin-wheel-save','admin-tickets'];
+export const ADMIN_EXTRAS=['admin-tehillim-get','admin-tehillim-save','admin-tehillim-decide','admin-wheel-get','admin-wheel-save','admin-tickets','admin-tickets-grant'];
 /** Owner/staff routes (verified Auth user). The database decides the role (owner, manager, guide, viewer). */
 export async function adminExtrasRoute(b,userId,ctx){
   if(!ADMIN_EXTRAS.includes(b?.action))return null;
@@ -156,9 +167,14 @@ export async function adminExtrasRoute(b,userId,ctx){
       return run('gm_r74_save',{p_user:userId,p_campaign:c,p_input:w},wheelOwner);
     }
     case 'admin-tickets':{
-      const r=id(b.run_id),day=b.day===undefined||b.day===null?null:(typeof b.day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(b.day)?b.day:undefined);
-      if(!r||day===undefined)return bad();
-      return run('gm_r75_ticket_table',{p_user:userId,p_campaign:c,p_run:r,p_day:day},ticketTable);
+      const r=id(b.run_id),q=b.q===undefined||b.q===null?null:(typeof b.q==='string'&&b.q.trim().length<=40&&!/[\u0000-\u001f\u007f]/.test(b.q)?b.q.trim()||null:undefined);
+      if(!r||q===undefined)return bad();
+      return run('gm_r78_ticket_table',{p_user:userId,p_campaign:c,p_run:r,p_query:q},ticketTable);
+    }
+    case 'admin-tickets-grant':{
+      const r=id(b.run_id),p=id(b.profile_id),q=id(b.request_id),reason=typeof b.reason==='string'?b.reason.trim():'';
+      if(!r||!p||!q||!int(b.tickets,1,100)||reason.length<1||!txt(reason,120))return bad();
+      return run('gm_r78_grant',{p_actor:userId,p_campaign:c,p_run:r,p_profile:p,p_tickets:b.tickets,p_reason:reason,p_request:q},grantView);
     }
   }
   return null;

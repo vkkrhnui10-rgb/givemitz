@@ -22,3 +22,12 @@
 .rf__tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin-top: 6px; }
 .rf__tbl th, .rf__tbl td { padding: 6px 8px; text-align: start; border-bottom: 1px solid var(--line); }
 .rfp__mine { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--sun-soft); color: var(--ink); }
+.rf__scroll { overflow-x: auto; max-width: 100%; }
+.rf__tbl { min-width: 340px; }
+.rf__give { display: grid; gap: 8px; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.rf__give legend { padding: 0 6px; font-weight: var(--fw-head); }
+.rf__give select, .rf__give input { min-width: 0; max-width: 100%; }
+.rf { min-width: 0; }
+.rf__give { min-inline-size: 0; min-width: 0; }
+.rf__scroll { min-width: 0; }
+.rf > * { min-width: 0; max-width: 100%; }

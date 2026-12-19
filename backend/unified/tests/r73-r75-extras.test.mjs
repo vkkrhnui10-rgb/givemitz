@@ -62,11 +62,35 @@ test('wheel: spin result and state; slices validated like the database',async()=
   assert.deepEqual(ex.wheelState({enabled:false,slices:[]}),{enabled:false});
 });
 
-test('tickets: chance is clamped and the owner table keeps names and counts only',async()=>{
-  assert.equal(ex.ticketsMine({day:'2026-12-15',today:3,total:9,all_today:20,chance_today_pct:15}).chance_today_pct,15);
-  assert.equal(ex.ticketsMine({day:'2026-12-15',today:3,total:9,all_today:2,chance_today_pct:150}).chance_today_pct,100);
-  const t=ex.ticketTable({day:null,people:2,tickets:5,rows:[{name:'נועה',tickets:3,profile_id:P},{name:'איתי',tickets:2}]});
-  assert.deepEqual(t.rows,[{name:'נועה',tickets:3},{name:'איתי',tickets:2}]);
+test('tickets (R78): three sources, chance clamped, owner table keeps names and counts only',async()=>{
+  const mine={daily:1,tasks:3,manager:5,total:9,counts_in_final:true,final_tickets:9,final_pool:20,chance_pct:45,grants:[{tickets:5,reason:'עזרה',at:'2026-12-19T10:00:00Z',extra:1}]};
+  const v=ex.ticketsMine(mine);
+  assert.deepEqual(v.grants,[{tickets:5,reason:'עזרה',at:'2026-12-19T10:00:00Z'}]);
+  assert.equal(v.chance_pct,45);
+  assert.equal(ex.ticketsMine({...mine,chance_pct:150}).chance_pct,100);
+  assert.throws(()=>ex.ticketsMine({...mine,total:-1}));
+  assert.throws(()=>ex.ticketsMine({...mine,counts_in_final:'yes'}));
+  const row={profile_id:P,name:'נועה',daily:1,tasks:2,manager:3,total:6};
+  const t=ex.ticketTable({people:2,tickets:8,counts_in_final:false,rows:[row,{...row,name:'<b>x</b>'},{name:'איתי',total:2}]});
+  assert.deepEqual(t.rows,[row]);
+  assert.equal(t.counts_in_final,false);
+});
+
+test('manager grant (R78): inputs checked first, database errors mapped, answer rebuilt',async()=>{
+  const ok={action:'admin-tickets-grant',campaign_id:C,run_id:R,profile_id:P,request_id:Q,tickets:5,reason:'  עזרה באירוע  '};
+  const {ctx,calls}=mk({data:{tickets:5,manual_total:5,already_granted:false,secret:'x'}});
+  const g=await ex.adminExtrasRoute(ok,U,ctx);
+  assert.equal(g.s,200);
+  assert.deepEqual(g.d,{tickets:5,manual_total:5,already_granted:false});
+  assert.deepEqual(calls[0],['gm_r78_grant',{p_actor:U,p_campaign:C,p_run:R,p_profile:P,p_tickets:5,p_reason:'עזרה באירוע',p_request:Q}]);
+  for(const bad of [{tickets:0},{tickets:101},{tickets:1.5},{tickets:'5'},{reason:'   '},{reason:'<b>'},{reason:'א'.repeat(121)},{profile_id:'nope'},{request_id:undefined},{run_id:undefined}])
+    assert.equal((await ex.adminExtrasRoute({...ok,...bad},U,ctx)).s,400,JSON.stringify(bad));
+  assert.equal(calls.length,1,'bad input never reaches the database');
+  for(const [code,status,body] of [['42501',403,'FORBIDDEN'],['P2602',409,'GRANT_LIMIT'],['23505',409,'REQUEST_REUSED'],['55000',409,'RUN_CLOSED'],['PGRST202',409,'MODULE_LOCKED']]){
+    const {ctx:c2}=mk({error:{code}});
+    const r=await ex.adminExtrasRoute(ok,U,c2);
+    assert.equal(r.s,status,code);assert.equal(r.d.code,body,code);
+  }
 });
 
 test('owner routes: the role is the database\'s decision; inputs checked first',async()=>{
@@ -77,7 +101,7 @@ test('owner routes: the role is the database\'s decision; inputs checked first',
   assert.deepEqual(calls[0],['gm_r73_get',{p_user:U,p_campaign:C}]);
   assert.equal((await ex.adminExtrasRoute({action:'admin-tehillim-save',campaign_id:C,tehillim:{enabled:true,mode:'all'}},U,ctx)).s,400);
   assert.equal((await ex.adminExtrasRoute({action:'admin-tehillim-decide',campaign_id:C,request_id:Q,approve:'yes'},U,ctx)).s,400);
-  assert.equal((await ex.adminExtrasRoute({action:'admin-tickets',campaign_id:C,run_id:R,day:'15.12'},U,ctx)).s,400);
+  assert.equal((await ex.adminExtrasRoute({action:'admin-tickets',campaign_id:C},U,ctx)).s,400);
   assert.equal((await ex.adminExtrasRoute({action:'admin-wheel-get',campaign_id:C},'not-a-user',ctx)).s,400);
   const {ctx:c2}=mk({error:{code:'42501'}});
   assert.equal((await ex.adminExtrasRoute({action:'admin-tehillim-decide',campaign_id:C,request_id:Q,approve:true},U,c2)).s,403);
@@ -88,6 +112,16 @@ test('public counter: no names, no chapters',async()=>{
   const r=await ex.publicExtrasRoute({action:'public-tehillim',campaign_id:C},ctx);
   assert.deepEqual(r.d,COUNTS);
   assert.deepEqual(calls[0],['gm_r73_public',{p_campaign:C}]);
+});
+
+test('table route calls the R78 function without a day',async()=>{
+  const {ctx,calls}=mk({data:{people:0,tickets:0,counts_in_final:false,rows:[]}});
+  assert.equal((await ex.adminExtrasRoute({action:'admin-tickets',campaign_id:C,run_id:R},U,ctx)).s,200);
+  assert.deepEqual(calls[0],['gm_r78_ticket_table',{p_user:U,p_campaign:C,p_run:R,p_query:null}]);
+  await ex.adminExtrasRoute({action:'admin-tickets',campaign_id:C,run_id:R,q:' דו '},U,ctx);
+  assert.equal(calls[1][1].p_query,'דו');
+  assert.equal((await ex.adminExtrasRoute({action:'admin-tickets',campaign_id:C,run_id:R,q:'א'.repeat(41)},U,ctx)).s,400);
+  assert.equal((await ex.adminExtrasRoute({action:'admin-tickets',campaign_id:C,run_id:R,q:7},U,ctx)).s,400);
 });
 
 test('rate limits: writes are participant writes, reads are reads',()=>{

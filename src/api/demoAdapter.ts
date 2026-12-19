@@ -108,7 +108,7 @@ function realSnapshot(c: Campaign, db: DB): Snapshot {
     approvedPoints: ok.reduce((s, r) => s + r.points, 0), approvedReports: ok.length,
     groups: c.groups.map((g) => ({ id: g.id, points: ok.filter((r) => r.groupId === g.id).reduce((s, r) => s + r.points, 0) })),
     people: [...byPerson.values()].sort((a, b) => b.points - a.points).slice(0, 10),
-    feed: ok.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 12).map((r) => ({ id: r.id, name: r.profileName, groupId: r.groupId, task: c.tasks.find((x) => x.id === r.taskId)?.title ?? '', points: r.points, at: r.createdAt })),
+    feed: ok.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 12).map((r) => ({ id: r.id, name: r.profileName, groupId: r.groupId, task: c.tasks.find((x) => x.id === r.taskId)?.title ?? '', points: r.points, at: r.createdAt, tickets: c.tasks.find((x) => x.id === r.taskId)?.tickets ?? 1 })),
     demo: true,
   }
 }

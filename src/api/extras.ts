@@ -14,7 +14,15 @@ export interface TehillimOwner extends TehillimCounts { configured: boolean; pen
 export interface WheelSlice { label: string; points: number }
 export interface WheelState { enabled: boolean; slices: WheelSlice[]; mine: { slice: number; label: string; points: number } | null; recent: { name: string; label: string }[] }
 export interface WheelOwner { enabled: boolean; slices: WheelSlice[]; spunToday: number }
-export interface MyTickets { today: number; total: number; allToday: number; chancePct: number }
+/** R78: a ticket comes from the daily surprise, from approved tasks (the manager sets tickets per task) or from the manager as a reward. */
+export interface MyTickets {
+  daily: number; tasks: number; manager: number; total: number
+  /** true when the approved raffle rules count task + manager tickets in the final draw (daily tickets always count) */
+  countsInFinal: boolean; finalTickets: number; finalPool: number; chancePct: number
+  grants: { tickets: number; reason: string; at: string | null }[]
+}
+export interface TicketRow { profileId: string; name: string; daily: number; tasks: number; manager: number; total: number }
+export interface TicketTable { people: number; tickets: number; countsInFinal: boolean; rows: TicketRow[] }
 
 export interface ExtrasApi {
   tehillimPublic(cid: string): Promise<TehillimCounts | { enabled: false }>
@@ -31,7 +39,10 @@ export interface ExtrasApi {
   wheelOwner(cid: string): Promise<WheelOwner>
   wheelSave(cid: string, v: { enabled: boolean; slices: WheelSlice[] }): Promise<WheelOwner>
   myTickets(cid: string, pid: string): Promise<MyTickets>
-  ticketTable(cid: string, runId: string, day: string | null): Promise<{ people: number; tickets: number; rows: { name: string; tickets: number }[] }>
+  /** Everyone in the run (top 200 by tickets). `q` = name starts with (max 40 characters). */
+  ticketTable(cid: string, runId: string, q?: string): Promise<TicketTable>
+  /** The manager gives 1..100 tickets to one participant with a short reason. `requestId` makes a retry safe (same id = same grant). */
+  grantTickets(cid: string, v: { runId: string; profileId: string; tickets: number; reason: string; requestId: string }): Promise<{ tickets: number; manualTotal: number; alreadyGranted: boolean }>
 }
 
 /** Live extras need the server (R73/R74/R75 + campaign-api routes) AND this build's acceptance token `extras`. */
@@ -45,6 +56,6 @@ export function extrasFor(c: Pick<Campaign, 'demo'> | null | undefined): ExtrasA
 /** Routed (live build) entry: waits for the lazily loaded live adapter. */
 export function routedExtras(ready: Promise<{ extras?: ExtrasApi }>): ExtrasApi {
   const x = async () => { const e = (await ready).extras; if (!e) throw new UnavailableError('MODULE_NOT_CONNECTED'); return e }
-  const keys: (keyof ExtrasApi)[] = ['tehillimPublic', 'tehillimMine', 'tehillimClaim', 'tehillimRelease', 'tehillimDone', 'tehillimBook', 'tehillimOwner', 'tehillimSave', 'tehillimDecide', 'wheelState', 'wheelSpin', 'wheelOwner', 'wheelSave', 'myTickets', 'ticketTable']
+  const keys: (keyof ExtrasApi)[] = ['tehillimPublic', 'tehillimMine', 'tehillimClaim', 'tehillimRelease', 'tehillimDone', 'tehillimBook', 'tehillimOwner', 'tehillimSave', 'tehillimDecide', 'wheelState', 'wheelSpin', 'wheelOwner', 'wheelSave', 'myTickets', 'grantTickets', 'ticketTable']
   return Object.fromEntries(keys.map((k) => [k, async (...a: unknown[]) => ((await x())[k] as (...v: unknown[]) => unknown)(...a)])) as unknown as ExtrasApi
 }

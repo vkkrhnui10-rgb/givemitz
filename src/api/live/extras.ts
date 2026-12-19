@@ -96,10 +96,30 @@ export function createLiveExtras(d: LiveExtrasDeps): ExtrasApi {
       if (v.slices.length < 2 || v.slices.length > 12 || v.slices.some((s) => !s.label.trim() || s.label.trim().length > 14 || !Number.isSafeInteger(s.points) || s.points < 0 || s.points > 100)) throw new RejectedError('INVALID_WHEEL')
       return own('write', cid, 'admin-wheel-save', { wheel: { enabled: v.enabled, slices: v.slices.map((s) => ({ label: s.label.trim(), points: s.points })) } }, wheelOwner)
     },
-    myTickets: (cid, pid) => part(cid, pid, 'participant-tickets', {}, (x) => ({ today: n(x?.today), total: n(x?.total), allToday: n(x?.all_today), chancePct: Math.max(0, Math.min(100, Number(x?.chance_today_pct) || 0)) })),
-    async ticketTable(cid, runId, day) {
+    myTickets: (cid, pid) => part(cid, pid, 'participant-tickets', {}, (x) => {
+      if (!isObj(x) || typeof x.counts_in_final !== 'boolean') return bad()
+      return {
+        daily: n(x.daily, 0, 1e7), tasks: n(x.tasks, 0, 1e10), manager: n(x.manager, 0, 1e6), total: n(x.total, 0, 1e10), countsInFinal: x.counts_in_final,
+        finalTickets: n(x.final_tickets, 0, 1e10), finalPool: n(x.final_pool, 0, 1e10), chancePct: Math.max(0, Math.min(100, Number(x.chance_pct) || 0)),
+        grants: Array.isArray(x.grants) ? x.grants.slice(0, 20).map((g: J) => ({ tickets: n(g.tickets, 1, 100), reason: String(g.reason).slice(0, 120), at: typeof g.at === 'string' ? g.at : null })) : [],
+      }
+    }),
+    async ticketTable(cid, runId, q) {
       need(runId)
-      return own('read', cid, 'admin-tickets', { run_id: runId, day }, (x) => ({ people: n(x?.people), tickets: n(x?.tickets), rows: Array.isArray(x?.rows) ? x.rows.map((r: J) => ({ name: String(r.name), tickets: n(r.tickets) })) : bad() }))
+      const query = (q ?? '').trim().slice(0, 40)
+      return own('read', cid, 'admin-tickets', { run_id: runId, ...(query ? { q: query } : {}) }, (x) => {
+        if (!isObj(x) || !Array.isArray(x.rows) || typeof x.counts_in_final !== 'boolean') return bad()
+        return {
+          people: n(x.people), tickets: n(x.tickets, 0, 1e10), countsInFinal: x.counts_in_final,
+          rows: x.rows.map((r: J) => ({ profileId: String(r.profile_id), name: String(r.name), daily: n(r.daily), tasks: n(r.tasks, 0, 1e10), manager: n(r.manager, 0, 1e6), total: n(r.total, 0, 1e10) })),
+        }
+      })
+    },
+    async grantTickets(cid, v) {
+      need(v.runId); need(v.profileId); need(v.requestId)
+      const reason = v.reason.trim()
+      if (!Number.isSafeInteger(v.tickets) || v.tickets < 1 || v.tickets > 100 || reason.length < 1 || reason.length > 120) throw new RejectedError('INVALID_GRANT')
+      return own('write', cid, 'admin-tickets-grant', { run_id: v.runId, profile_id: v.profileId, request_id: v.requestId, tickets: v.tickets, reason }, (x) => ({ tickets: n(x?.tickets, 1, 100), manualTotal: n(x?.manual_total, 0, 1000), alreadyGranted: x?.already_granted === true }))
     },
   }
 }

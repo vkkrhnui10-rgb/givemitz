@@ -54,6 +54,7 @@ export function taskFromMission(m: J): Task {
     scheduledFrom: str(m.scheduled_from) || undefined,
     active: m.is_active !== false,
     special: m.is_special === true,
+    ...(typeof m.entries_per_step === 'number' && Number.isSafeInteger(m.entries_per_step) ? { tickets: Math.max(0, m.entries_per_step) } : {}),
     ...(['NONE', 'OPTIONAL', 'REQUIRED'].includes(str(m.proof_mode)) ? { proof: str(m.proof_mode).toLowerCase() as Task['proof'] } : {}),
     ...(str(m.available_until) ? { availableUntil: str(m.available_until) } : {}),
     ...(m.quiz === true ? { quiz: true, quizOptions: quizOptions(m.field_schema) } : {}),
