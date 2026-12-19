@@ -14,6 +14,8 @@ import './control.css'
 import { ADMIN_TABS, AdminTab, type AdminTabId } from './admin/AdminTabs' // ws-commerce
 import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
 import { addDay, localDay } from '../../lib/localDay'
+import { operatorRaffle } from '../../api/raffleDraws'
+import { RaffleReviewSection } from './RaffleReview'
 
 const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
 const PLAN_HE: Record<string, string> = { free: 'חינם', regular: 'רגילה', extended: 'מורחבת' }
@@ -238,6 +240,7 @@ function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
           {canExtend && !ext && <Btn variant="ghost" onClick={() => setExt(true)}>הארכה בתוך הזכאות</Btn>}
           {!canExtend && <p className="ui-field__hint">הארכה אפשרית רק לקמפיין פעיל בתשלום, ועד סוף הזכאות שנרכשה.</p>}
           <Discounts id={id} />
+          {operatorRaffle() && <RaffleReviewSection id={id} r={operatorRaffle()!} />}
           {canGrant && !gr.open && <Btn variant="ghost" onClick={() => setGr((g) => ({ ...g, open: true }))}>הענקת חבילה ללא תשלום</Btn>}
           {gr.open && (
             <div className="ui-stack ctl__grant">

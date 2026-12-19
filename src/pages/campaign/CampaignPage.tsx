@@ -1,3 +1,4 @@
+import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
@@ -357,7 +358,7 @@ function Rules({ c, tasks }: { c: Campaign; tasks: Task[] }) {
         </div>
         <div className="rl__card" style={{ ['--c' as string]: 'var(--sky)' }}>
           <h3><HeartHandshake /> הכי חשוב</h3>
-          <p>{c.rules || 'מדווחים רק על מה שעשיתם באמת. התחרות היא בשביל הכיף והאחדות. בהצלחה לכולם!'}</p>
+          <p className="rl__rules">{c.rules ? displayRules(c.rules) : 'מדווחים רק על מה שעשיתם באמת. התחרות היא בשביל הכיף והאחדות. בהצלחה לכולם!'}</p>
         </div>
       </div>
     </section>

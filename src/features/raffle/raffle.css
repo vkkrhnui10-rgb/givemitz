@@ -32,3 +32,21 @@
 .rf__scroll { min-width: 0; }
 .rf > * { min-width: 0; max-width: 100%; }
 .rf__tbl td:first-child { white-space: nowrap; }
+/* real raffle draws (owner) */
+.rd__edit fieldset { border: 1.5px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; display: grid; gap: 10px; min-width: 0; }
+.rd__edit legend { display: inline-flex; align-items: center; gap: 6px; padding-inline: 6px; font-weight: var(--fw-head); color: var(--ink); }
+.rd__fill { display: flex; gap: 8px; flex-wrap: wrap; } .rd__fill .ui-input { flex: 1 1 220px; min-width: 0; }
+.rd__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 360px; overflow-y: auto; }
+.rd__list li { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px; }
+.rd__list span { font-size: var(--fs-sm); color: var(--text-2); }
+.rd__probs { margin: 0; padding-inline-start: 18px; color: var(--danger-ink); font-size: var(--fs-sm); display: grid; gap: 4px; }
+.rd__preview pre { white-space: pre-wrap; word-break: break-word; margin: 8px 0 0; padding: 12px; border-radius: var(--r-sm); background: var(--paper); font: inherit; font-size: 13.5px; line-height: 1.6; }
+.rd__preview summary { cursor: pointer; font-weight: var(--fw-ui); }
+.rd__ok { display: flex; align-items: center; gap: 8px; color: var(--spark-ink); font-weight: var(--fw-ui); } .rd__ok svg { width: 20px; height: 20px; }
+.rd__block { display: grid; gap: 8px; } .rd__block h4 { display: flex; align-items: center; gap: 6px; margin: 0; }
+.rd__dlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rd__dlist > li { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rd__dlist > li > .ui-btn { justify-self: start; }
+.rd__d { font-size: var(--fs-sm); color: var(--text-2); padding-top: 4px; }
+.rd__win { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rd__win li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: var(--fs-sm); } .rd__win li > span::after { content: ':'; }

@@ -11,7 +11,7 @@ export function resolveCapabilities(input={}){
  return Object.freeze(c);
 }
 const workspaceRules=new Map([
- ['control-raffle-final-approve','finalRaffles'],['raffle-final-status','finalRaffles'],['raffle-final-draw','finalRaffles'],
+ ['raffle-review','raffleDraws'],['control-raffle-review','raffleDraws'],['control-raffle-final-approve','finalRaffles'],['raffle-final-status','finalRaffles'],['raffle-final-draw','finalRaffles'],
  ['control-raffle-approve','raffleDraws'],['raffle-daily-status','dailyRaffles'],['raffle-daily-draw','dailyRaffles'],['control-raffle-daily-approve','dailyRaffles'],
  ['studio-style-library','styleLibrary'],['control-style-library-list','styleLibrary'],['control-style-library-save','styleLibrary'],
  ['studio-milestones',null],['results-preview',null],['results-approve',null],['control-resource-health',null],['control-campaigns-page',null]

@@ -17,6 +17,8 @@ import { RaffleFeatureCard } from '../../../features/raffle/RaffleCard'
 import { WheelFeatureCard } from '../../../features/wheel/Wheel'
 import { extrasFor } from '../../../api/extras'
 import { TehillimFeatureCard } from '../../../features/tehillim/TehillimCard'
+import { raffleDrawsFor } from '../../../api/raffleDraws'
+import { RaffleDrawsOwner } from '../../../features/raffle/RaffleDrawsOwner'
 import { AddonsHead } from '../../../features/addons/AddonsHead' // add-ons center
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
@@ -54,7 +56,8 @@ const GROUPS: { t: string; ids: FeatureId[] }[] = [
 ]
 
 export function FeaturesTab() {
-  const { c, setC, go } = useDash()
+  const { c, setC, go, save } = useDash()
+  const draws = raffleDrawsFor(c) // real daily/final draws (live, accepted)
   const extrasOn = !!extrasFor(c) // R73/R74 live (server applied + build accepted 'extras')
   // in a real campaign the raffle cards stay visible and locked until the server supports them (the demo has the working raffle card)
   const groups = c.demo ? GROUPS : GROUPS.map((g) => (g.t === 'פרסים' ? { ...g, ids: [...g.ids, 'raffle-tickets', 'draw'] as FeatureId[] } : g))
@@ -108,7 +111,7 @@ export function FeaturesTab() {
       <p className="ft__lead">{list ? <><b className="num">{on}</b> יכולות פעילות. מפעילים רק את מה שמתאים, ואפשר לשנות גם באמצע הקמפיין.</> : <Skel w={280} />}</p>
       <div className="ft__find" role="search">
         <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש יכולת: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
-        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, ...(c.demo ? [{ t: 'הגרלות', id: 'ft-raffle' }] : []), ...(c.demo || extrasOn ? [{ t: 'גלגל מזל', id: 'ft-wheel' }, { t: 'מבצע תהילים', id: 'ft-th' }] : [])].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
+        {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), { t: 'קופסאות הפתעה', id: 'ft-boxes' }, { t: 'תפיסה יומית', id: 'ft-catch' }, ...(c.demo ? [{ t: 'הגרלות', id: 'ft-raffle' }] : draws ? [{ t: 'הגרלות', id: 'ft-draws' }] : []), ...(c.demo || extrasOn ? [{ t: 'גלגל מזל', id: 'ft-wheel' }, { t: 'מבצע תהילים', id: 'ft-th' }] : [])].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
       </div>
       {groups.map((g) => (
         <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!q.trim() && !g.ids.some(hit)}>
@@ -153,6 +156,7 @@ export function FeaturesTab() {
       <div hidden={!extraHit('תפיסה יומית')}><CatchFeatureCard c={c} /></div>
       <div hidden={!extraHit('תהילים קריאה פרק קראתי ספר')}><TehillimFeatureCard c={c} /></div>
       <div hidden={!extraHit('הגרלות גלגל מזל כרטיסים')}><RaffleFeatureCard c={c} /></div>
+      {draws && <div hidden={!extraHit('הגרלות הגרלה יומית סופית תקנון')}><RaffleDrawsOwner c={c} r={draws} save={save} /></div>}
       <div hidden={!extraHit('גלגל מזל סיבוב יומי')}><WheelFeatureCard c={c} /></div>
       <section aria-labelledby="ft-next">
         <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>

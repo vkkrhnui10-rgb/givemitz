@@ -264,3 +264,4 @@ export interface GiveMitzApi { city?: import('./city').CityApi }
 // ---- R73/R74/R75 extras ----
 /** Live tehillim, daily wheel and raffle tickets (campaign-api). Absent = not connected: the demo screens stay. */
 export interface GiveMitzApi { extras?: import('./extras').ExtrasApi }
+export interface GiveMitzApi { raffleDraws?: import('./raffleDraws').RaffleDrawsApi } // R29/R36/R79

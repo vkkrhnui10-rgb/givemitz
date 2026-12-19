@@ -24,6 +24,7 @@ import { createLiveBilling } from './billing'
 import { createLiveModules } from './modules'
 import { createLiveBoxes } from './boxes' // ws-boxes
 import { createLiveExtras } from './extras' // R73/R74/R75
+import { createLiveRaffleDraws } from './raffleDraws' // R29/R36/R79
 import { createLiveQuiz } from './quiz' // GiveMitz Live (R72)
 import { createLiveGenerator } from './generator' // ---- ws-generator ----
 import { createLiveOps } from './ops' // ws-ops
@@ -90,7 +91,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
     confirmExport: async () => false,
     // Only features accepted for THIS deployment open a runtime gate; everything else stays closed.
-    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop, /* ws-participant F1 */ proofMode: !!cfg.accepted?.privateProof },
+    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop, /* ws-participant F1 */ proofMode: !!cfg.accepted?.privateProof, /* real raffle draws */ raffleDraws: !!cfg.accepted?.raffleDraws, dailyRaffles: !!cfg.accepted?.raffleDraws, finalRaffles: !!cfg.accepted?.raffleDraws },
   })
   const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
 
@@ -240,6 +241,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     modules,
     boxes, // ws-boxes
     extras, // R73/R74/R75
+    raffleDraws: cfg.accepted?.raffleDraws ? createLiveRaffleDraws({ workspace: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.workspace(action, body)), control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)) }) : undefined,
     quiz, // GiveMitz Live (R72)
     ops, // ws-ops
     participantKit, // ws-participant

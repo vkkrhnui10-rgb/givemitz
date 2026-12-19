@@ -10,6 +10,7 @@ import type { GiveMitzApi } from './contracts'
 import { routedModules } from './routedModules'
 import { routedBoxes } from './boxes' // ws-boxes
 import { routedExtras } from './extras' // R73/R74/R75
+import { routedRaffleDraws } from './raffleDraws' // R29/R36/R79
 import { routedQuiz } from './quiz' // GiveMitz Live
 import { routedOps } from './routedOps' // ws-ops
 import { opsAcceptedFrom } from './opsAccepted' // ws-ops
@@ -121,6 +122,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     modules: routedModules(ready),
     boxes: routedBoxes(ready), // ws-boxes
     extras: routedExtras(ready), // R73/R74/R75
+    raffleDraws: routedRaffleDraws(ready), // R29/R36/R79
     quiz: routedQuiz(ready), // GiveMitz Live
     ops: routedOps(ready, opsAcceptedFrom()), // ws-ops
     participantKit: routedParticipantKit(ready, { privateProof: !!cfg.accepted?.privateProof }), // ws-participant

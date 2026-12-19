@@ -2,6 +2,7 @@ import {finalInput,finalApproval,finalReceipt,finalStatus} from './final-raffle.
 import {bonusConfig,bonusWrite} from '../_shared/bonus-windows.mjs';
 import {itemInput,ownerCatalog,ownerItems,ownerOrders,ownerResolution} from '../_shared/reward-shop.mjs';
 import {dailySchedule,dailyDay,dailyApproval,dailyReceipt,dailyStatus} from './daily-raffle.mjs';
+import {raffleReview} from './raffle-review.mjs';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 import {TYPES} from './core.mjs';
 import {publicationTypes,publicationDraft} from './publication.mjs';
@@ -56,6 +57,12 @@ Deno.serve(async req=>{
   if(b.action.startsWith('control-')){
    if(claims.aal!=='aal2'||claims.sub!==actor)return fail('MFA_REQUIRED',403);
    const action=b.action.slice(8);
+   if(action==='raffle-review'){
+    // R79: an operator reads the saved rules and the approvals before approving (reads only)
+    if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true')return fail('DISABLED',409);
+    if(!uuid(c))return fail('INVALID_INPUT',400);
+    const campaign=c.toLowerCase();return reply(raffleReview(await rpc('gm_r79_raffle_review',{p_actor:actor,p_campaign:campaign}),campaign));
+   }
    if(action==='raffle-final-approve'){
     if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true'||Deno.env.get('GIVEMITZ_R36_FINAL_RAFFLES_ENABLED')!=='true')return fail('DISABLED',409);
     if(!uuid(c)||b.confirmed!==true)return fail('INVALID_INPUT',400);
@@ -118,6 +125,11 @@ Deno.serve(async req=>{
    }catch{return fail('INVALID_INPUT',400);}
    const data=await rpc('gm_r30_owner',{p_actor:actor,p_campaign:campaign,p_action:action,p_args:fields});
    return reply(action==='save-item'?ownerItems(data,campaign):action==='orders'?ownerOrders(data,campaign):action==='resolve'?ownerResolution(data,campaign,b.order_id.toLowerCase(),b.state):ownerCatalog(data,campaign));
+  }
+  if(b.action==='raffle-review'){
+   // R79: the owner sees whether the raffle plan in the rules was approved (before launch there is no run yet)
+   if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true')return fail('DISABLED',409);
+   const campaign=c.toLowerCase();return reply(raffleReview(await rpc('gm_r79_raffle_review',{p_actor:actor,p_campaign:campaign}),campaign));
   }
   if(b.action==='raffle-final-status'||b.action==='raffle-final-draw'){
    if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true'||Deno.env.get('GIVEMITZ_R36_FINAL_RAFFLES_ENABLED')!=='true')return fail('DISABLED',409);

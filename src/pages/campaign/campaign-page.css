@@ -814,3 +814,4 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 .qj__card .wz__fs legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: var(--fs-sm); }
 .qj__card button[type='submit'] { background: var(--qz-glow); color: var(--ink-deep); box-shadow: 0 5px 0 rgb(0 0 0 / .18); }
 .qj__card button[type='submit']:disabled { background: var(--line); color: var(--ink-3); box-shadow: none; }
+.rl__rules { white-space: pre-line; }
