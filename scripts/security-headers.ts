@@ -13,7 +13,8 @@
 // - img-src 'self' data: blob: https: — campaign logos/covers live on the owner's R2 public origin (server config, not in
 //   the client build), QR codes are data: SVG, proof previews and exports are blob:. Images cannot run code.
 // - connect-src 'self' + the Supabase project origin of THIS build (Edge functions, Auth, Storage snapshots) + Turnstile.
-//   No wss: (no realtime by design).
+//   The live quiz connects to wss://<project>.supabase.co/realtime/v1: a https: source does not cover wss:, so the same
+//   project origin is listed with wss: too (same host, nothing else).
 // - frame-src 'self' (the live page preview in Settings) + Turnstile. frame-ancestors 'self': the app frames itself in
 //   that preview, so 'none' would break it; no other site may frame it (clickjacking). X-Frame-Options SAMEORIGIN matches.
 // - worker-src 'self' (the PWA service worker sw.js), manifest-src 'self', object-src 'none', base-uri 'self',
@@ -53,7 +54,7 @@ export function contentSecurityPolicy(o: { supabase: string | null; scriptHashes
     `style-src-attr 'unsafe-inline'`,
     `img-src 'self' data: blob: https:`,
     `font-src 'self'`,
-    `connect-src ${["'self'", ...api, TURNSTILE].join(' ')}`,
+    `connect-src ${["'self'", ...api, ...api.map((a) => a.replace(/^https:/, 'wss:')), TURNSTILE].join(' ')}`,
     `frame-src 'self' ${TURNSTILE}`,
     `worker-src 'self'`,
     `manifest-src 'self'`,

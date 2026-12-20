@@ -92,7 +92,7 @@ export function CampaignPage({ slug }: { slug: string }) {
 
 function PageSkeleton() {
   return (
-    <div className="cp tpl tpl-blank" aria-busy="true" aria-label="טוען את הקמפיין">
+    <div className="cp tpl tpl-blank" role="status" aria-busy="true" aria-label="טוען את הקמפיין">
       <div className="cp__hero"><div className="container cp__heroin"><Skel w={120} h={14} /><Skel w="60%" h={44} /><Skel w={280} h={56} r={14} /></div></div>
       <div className="container cp__grid"><div className="ui-stack"><Skel h={160} r={20} /><Skel h={240} r={20} /></div><div className="ui-stack"><Skel h={220} r={20} /><Skel h={260} r={20} /></div></div>
     </div>
@@ -671,7 +671,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
         </div>
 
-        <aside className="cp__col">
+        <aside className="cp__col" tabIndex={0} aria-label="פעילות ותוצאות הקמפיין">
           <div data-peek="tehillim"><TehillimPublicCard c={c} me={me.active?.name} pid={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} peek={peek === 'tehillim'} /></div>
           <div data-peek="wheel"><WheelPublicCard c={c} me={me.active?.name} pid={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} peek={peek === 'wheel'} /></div>
           {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={s.feed} me={me.active?.name} pid={me.active?.id} peek={peek === 'raffle'} /></div>}

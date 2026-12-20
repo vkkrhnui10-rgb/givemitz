@@ -49,3 +49,12 @@ test('Edge: real 404, noindex for opted-out, no secrets in output, GET/HEAD only
  assert.match(api,/admin-set-search[\s\S]*gm_set_campaign_search/);
 });
 test('clip cuts on a word boundary',()=>{assert.ok(clip('אחת שתיים שלוש ארבע חמש',14).endsWith('…'));});
+test('injectHead keeps a campaign name with $-patterns literal (no copied HTML, no lost text)',()=>{
+ const shell='<html><head><title>g</title></head><body><p>BODY</p></body></html>';
+ for(const name of ['a $& b','a $` b',"a $' b",'a $1 b','$$']){
+  const html=injectHead(shell,buildSeo({name,description:'d',slug:'abcdef',indexable:true,origin:O}),O);
+  assert.equal(html.split('<body>').length,2,name);
+  assert.equal(html.split('</head>').length,2,name);
+  assert.ok(html.includes(name.replace(/\$\$/,'$$')),name);
+ }
+});

@@ -128,8 +128,25 @@ function demoTeam(): GiveMitzApi['team'] {
     async cancelInvite(cid, id) { write(cid, read(cid).filter((i) => i.id !== id)) },
     async accept() { throw new UnavailableError('DEMO_TEAM') },
     async mine() { return [] },
-    async overview() { throw new UnavailableError('DEMO_TEAM') },
-    async queue() { throw new UnavailableError('DEMO_TEAM') },
+    // The demo shows the guide screen with the sample campaign's first group: its pending reports, nothing is stored for real.
+    async overview(cid) {
+      const c = await demoAdapter.campaigns.get(cid)
+      if (!c || !c.groups.length) throw new UnavailableError('DEMO_TEAM')
+      const g = c.groups[0], [s, rs] = await Promise.all([demoAdapter.snapshot(cid), demoAdapter.reports.list(cid)])
+      const mine = rs.filter((r) => r.groupId === g.id)
+      return {
+        id: c.id, name: c.name, slug: c.slug, role: 'guide' as const, groupId: g.id, permissions: ['read', 'review'],
+        status: 'ACTIVE', participants: new Set(mine.map((r) => r.profileId)).size, pending: mine.filter((r) => r.status === 'pending').length,
+        points: s.groups.find((x) => x.id === g.id)?.points ?? 0, impact: {},
+      }
+    },
+    async queue(cid) {
+      const c = await demoAdapter.campaigns.get(cid)
+      if (!c || !c.groups.length) throw new UnavailableError('DEMO_TEAM')
+      const g = c.groups[0]
+      return (await demoAdapter.reports.list(cid)).filter((r) => r.groupId === g.id && r.status === 'pending')
+        .map((r) => ({ id: r.id, task: r.taskTitle ?? c.tasks.find((x) => x.id === r.taskId)?.title ?? '', alias: r.profileName, groupId: r.groupId, quantity: 1, at: new Date(r.createdAt).toISOString() }))
+    },
   }
 }
 

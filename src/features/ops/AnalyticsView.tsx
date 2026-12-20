@@ -113,7 +113,7 @@ function TasksTable({ a, onCsv }: { a: Analytics; onCsv: () => void }) {
     <section className="ui-card">
       <div className="ui-card__head"><h3 className="ui-card__title">משימות פופולריות</h3><Btn size="sm" variant="ghost" onClick={onCsv}><Download /> CSV</Btn></div>
       {!a.tasks.length ? <p className="ui-muted">אין משימות.</p> : (
-        <div className="op__scroll"><table className="ui-table op__table">
+        <div className="op__scroll" role="region" tabIndex={0} aria-label="טבלת משימות פופולריות"><table className="ui-table op__table">
           <thead><tr><th scope="col">משימה</th><th scope="col">דיווחים</th><th scope="col">אושרו</th>{!a.partial && <><th scope="col">נדחו</th><th scope="col">משתתפים</th></>}</tr></thead>
           <tbody>{a.tasks.map((t) => (
             <tr key={t.id}><td><span className="op__barcell"><i style={{ width: `${(t.reports / max) * 100}%` }} /></span>{t.title}{!t.active && <small className="ui-muted"> · כבויה</small>}{t.reports === 0 && <small className="op__zero"> · אין דיווחים</small>}</td>
@@ -129,7 +129,7 @@ function GroupsTable({ a, onCsv }: { a: Analytics; onCsv: () => void }) {
   return (
     <section className="ui-card">
       <div className="ui-card__head"><h3 className="ui-card__title"><Users size={18} /> לפי קבוצה</h3><Btn size="sm" variant="ghost" onClick={onCsv}><Download /> CSV</Btn></div>
-      <div className="op__scroll"><table className="ui-table op__table">
+      <div className="op__scroll" role="region" tabIndex={0} aria-label="טבלת התוצאות לפי קבוצה"><table className="ui-table op__table">
         <thead><tr><th scope="col">קבוצה</th><th scope="col">משתתפים</th>{!a.partial && <><th scope="col">השתתפות</th><th scope="col">דיווחים</th></>}<th scope="col">נקודות</th></tr></thead>
         <tbody>{a.groups.map((g, i) => (
           <tr key={g.id}><td><i className="op__dot" style={{ background: groupColor(g.color, i) }} />{g.name}</td><td className="num">{num(g.participants)}</td>
@@ -195,7 +195,7 @@ function PeopleTable({ a }: { a: Analytics }) {
       </div>
       {page.loading && !d ? <Skel h={160} /> : page.error ? <p className="ui-muted" role="alert">{errorText(page.error)}</p> : !d?.rows.length ? <p className="ui-muted">אין משתתפים בתצוגה הזו.</p> : (
         <>
-          <div className="op__scroll"><table className="ui-table op__table">
+          <div className="op__scroll" role="region" tabIndex={0} aria-label="טבלת משתתפים"><table className="ui-table op__table">
             <thead><tr><th scope="col">#</th><th scope="col">שם</th>{c.groups.length > 0 && <th scope="col">קבוצה</th>}<th scope="col">נקודות</th><th scope="col">דיווחים</th><th scope="col">אחרון</th></tr></thead>
             <tbody aria-busy={page.loading}>{d.rows.map((r) => (
               <tr key={r.profileId}><td className="num">{r.rank}</td><td>{r.alias}</td>{c.groups.length > 0 && <td>{gname(r.groupId)}</td>}<td className="num">{num(r.points)}</td><td className="num">{num(r.reports)}{r.pending > 0 && <small className="ui-muted"> ({r.pending} ממתינים)</small>}</td>
