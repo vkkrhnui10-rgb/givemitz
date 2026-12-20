@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import { scanA11y } from './a11y'
+import { MOCK_HOST } from './mock/live'
 
 /**
  * בכל בדיקה:
@@ -8,8 +9,11 @@ import { scanA11y } from './a11y'
  * בנוסף, checkPage() בודקת בכל עמוד שאין גלילה לצדדים, שאין שגיאות עד אותו רגע, ושאין בעיות נגישות חמורות (e2e/a11y.ts).
  */
 type Health = { errors: string[]; external: string[] }
+/** overflowOnly: ברוחבים 320 ו-768 בודקים רק גלישה לצדדים (בלי axe), כדי לא להכפיל את דוח הנגישות. */
+export type Opts = { overflowOnly: boolean }
 
-export const test = base.extend<{ health: Health }>({
+export const test = base.extend<{ health: Health } & Opts>({
+  overflowOnly: [false, { option: true }],
   health: [async ({ page, context }, use) => {
     const h: Health = { errors: [], external: [] }
     await context.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol !== 'data:' && url.protocol !== 'blob:', (route) => {
@@ -19,6 +23,9 @@ export const test = base.extend<{ health: Health }>({
     page.on('console', (m) => {
       if (m.type() !== 'error') return
       const loc = m.location()
+      // הדפדפן עצמו רושם "Failed to load resource" על כל תשובת שגיאה מהשרת המדומה (403 מכוון, 500 בבדיקות התקלות).
+      // זו לא שגיאה של האפליקציה. שגיאה אמיתית (console.error של הקוד או חריגה) עדיין מכשילה.
+      if (loc.url?.startsWith(`https://${MOCK_HOST}/`) && m.text().startsWith('Failed to load resource')) return
       h.errors.push(`${m.text()}${loc.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
     })
     page.on('pageerror', (e) => h.errors.push(`uncaught: ${e.message}`))
@@ -70,5 +77,5 @@ export async function checkPage(page: Page, health: Health, where: string) {
   await expect(page.locator('.route-wait')).toHaveCount(0)
   await expectNoHorizontalScroll(page, where)
   expect(health.errors, `שגיאות בקונסול ב${where}`).toEqual([])
-  await scanA11y(page, where)
+  if (!(test.info().project.use as Partial<Opts>).overflowOnly) await scanA11y(page, where)
 }
