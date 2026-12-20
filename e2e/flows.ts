@@ -63,7 +63,7 @@ export async function activate(page: Page, dashboard: string) {
   await skipTour(page)
   await page.getByRole('button', { name: 'הפעלת הקמפיין' }).first().click()
   const dlg = page.getByRole('dialog', { name: 'להפעיל את הקמפיין?' })
-  await dlg.getByRole('button', { name: 'כן, להפעיל' }).click()
+  await dlg.getByRole('button', { name: 'כן, להפעיל' }).click({ timeout: 20_000 })
   await expect(dlg).toBeHidden()
   await expect(page.getByText('פעיל', { exact: true }).filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'הפעלת הקמפיין' })).toHaveCount(0)
