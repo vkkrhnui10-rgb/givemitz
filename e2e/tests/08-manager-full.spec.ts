@@ -13,10 +13,10 @@ const activeCount = async (page: Page) => Number((await page.getByRole('tab', { 
 
 test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוספות', async ({ page, health }) => {
   test.setTimeout(240_000)
-  // באג ידוע (docs/reports/finish-abc.md): ברוחב 320 סרגל העליון של הדשבורד רחב ב-36 פיקסלים מהמסך
-  // (src/pages/dashboard/DashboardPage.tsx שורות 133-136), והחלון "להפעיל את הקמפיין?" נדחק הצידה כך שאי אפשר ללחוץ "כן, להפעיל".
-  // test.fail: הבדיקה צפויה להיכשל כאן עד התיקון, ותהפוך לאדומה כשהבאג יתוקן, כדי להסיר את השורה הזו.
-  test.fail(test.info().project.name === 'w320', 'הדשבורד גולש לצדדים ברוחב 320')
+  // באג ידוע (docs/reports/finish-abc-b.md): ברוחב 320 לשונית "משימות" רחבה ב-16 פיקסלים מהמסך, כי שם משימה ארוך
+  // לא מתקצר (src/pages/dashboard/tabs/Tasks.tsx שורה 84: ui-ellipsis על <b> שהוא flex לפי dashboard.css שורה 87).
+  // test.fail: הבדיקה צפויה להיכשל עד התיקון, ותהפוך לאדומה כשהבאג יתוקן, כדי להסיר את השורה הזו.
+  test.fail(test.info().project.name === 'w320', 'לשונית המשימות גולשת לצדדים ברוחב 320')
   const { dashboard, campaign } = await createCampaign(page, health, { check: true })
   await activate(page, dashboard)
   await checkPage(page, health, 'דשבורד אחרי הפעלה')

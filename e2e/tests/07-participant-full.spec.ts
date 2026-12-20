@@ -52,10 +52,11 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
   await restore.getByRole('button', { name: 'שחזור', exact: true }).click()
   await expect(restore.getByText('לא מצאנו פרופיל עם הקוד הזה בקמפיין.')).toBeVisible()
   expect(await saved(), 'הפרופיל נמחק מנתוני הקמפיין לפני השחזור').toBe(true)
-  // באותיות קטנות: השדה הופך לגדולות. בגלל באג הפוקוס (הבדיקה הנפרדת למטה) ההקלדה לפעמים מאבדת אותיות,
-  // ולכן כאן ממלאים שוב עד שהערך שלם. הבדיקה הנפרדת היא זו שתופסת את הבאג עצמו.
+  // באותיות קטנות: השדה הופך לגדולות. מקלידים תו אחרי תו, כמו משתמש.
   const field = restore.getByRole('textbox', { name: 'קוד שחזור' })
-  await expect(async () => { await field.fill(code.toLowerCase()); await expect(field).toHaveValue(code, { timeout: 1000 }) }).toPass({ timeout: 15_000 })
+  await field.clear()
+  await field.pressSequentially(code.toLowerCase(), { delay: 30 })
+  await expect(field).toHaveValue(code)
   await restore.getByRole('button', { name: 'שחזור', exact: true }).click()
   await expect(restore, 'חלון השחזור נשאר פתוח').toBeHidden({ timeout: 15_000 }).catch(async (e) => {
     throw new Error(`${(e as Error).message}\nבחלון: ${await restore.innerText().catch(() => '')}\nהפרופיל בנתוני הקמפיין: ${await saved()}`)
@@ -78,15 +79,12 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
 })
 
 /**
- * באג ידוע (docs/reports/finish-abc-b.md): Modal ב-src/components/ui/kit.tsx (שורה 161) מריץ את האפקט שלו מחדש בכל פעם ש-onClose
- * מתחלף, ובדף הקמפיין onClose הוא פונקציה חדשה בכל רינדור (השעון רץ כל שנייה). כל ריצה מחזירה את הפוקוס לאלמנט הקודם
- * ומפקסת את החלון מחדש, כך שהשדה מאבד את הפוקוס בערך פעם בשנייה: בטלפון המקלדת נסגרת, ואותיות הולכות לאיבוד.
- * test.fail: צפויה להיכשל עד התיקון, ותהפוך לאדומה כשיתוקן.
+ * בדיקת רגרסיה: בעבר Modal (src/components/ui/kit.tsx) הריץ את האפקט שלו מחדש בכל רינדור של דף הקמפיין, והשדה איבד את הפוקוס
+ * בערך פעם בשנייה (בטלפון המקלדת נסגרה). תוקן בבקשה 11. הבדיקה שומרת שזה לא יחזור.
+ * במחשב הבאג הופיע רק לפעמים, ולכן הבדיקה רצה במסך מגע, שם הוא הופיע בכל פעם.
  */
 test('שדה בחלון בדף הקמפיין שומר על הפוקוס בזמן הקלדה', async ({ page }) => {
-  // בטלפון ובטאבלט (מסך מגע) זה קורה כל פעם. במחשב הפוקוס בורח לפעמים בלבד, ולכן כאן בודקים רק במסך מגע.
   test.skip(!test.info().project.use.hasTouch, 'נבדק במסך מגע')
-  test.fail(true, 'הפוקוס בורח מהשדה בחלון בכל רינדור של דף הקמפיין (Modal, kit.tsx שורה 161)')
   await page.goto('/#/c/demo')
   await page.getByRole('banner').getByRole('button', { name: 'כניסה למשתתפים' }).click()
   await page.getByRole('dialog').last().getByRole('button', { name: 'יש לי קוד שחזור' }).click()
