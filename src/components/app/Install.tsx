@@ -13,7 +13,7 @@ export function InstallBtn({ label = 'אפליקציה', compact }: { label?: st
   useEffect(() => { const h = (e: Event) => { e.preventDefault(); saved = e as Prompt; setEv(saved) }; window.addEventListener('beforeinstallprompt', h); return () => window.removeEventListener('beforeinstallprompt', h) }, [])
   if (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) return null // already installed
   return (
-    <Btn size="sm" variant="ghost" aria-label="התקנה כאפליקציה" onClick={() => {
+    <Btn size="sm" variant="ghost" aria-label={label} onClick={() => {
       if (ev) { void ev.prompt(); saved = null; setEv(null); return }
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
       toast(ios ? 'באייפון: לוחצים על כפתור השיתוף ⬆️ ובוחרים "הוספה למסך הבית".' : 'בכרום: תפריט ⋮ ← "התקנת האפליקציה" או "הוספה למסך הבית".', 'ok')
