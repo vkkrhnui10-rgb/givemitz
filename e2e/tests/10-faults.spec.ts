@@ -37,10 +37,8 @@ async function notBlank(page: Page, where: string, { loading = false } = {}) {
 /**
  * באגים ידועים (docs/reports/finish-abc-c.md). test.fail: הבדיקה צפויה להיכשל עד התיקון, ותהפוך לאדומה כשיתוקן.
  */
-const KNOWN: Record<string, string> = {
-  'דשבורד:shape': 'תשובה במבנה לא צפוי מוצגת כקמפיין ריק ("טיוטה", "Invalid Date") בלי הודעת שגיאה: campaignFromAdmin לא בודק את המבנה (src/api/live/liveAdapter.ts שורה 190)',
-  'הקמפיינים שלי:shape': 'תשובה במבנה לא צפוי מוצגת כ"עוד אין קמפיינים" בלי הודעת שגיאה (src/api/live/liveAdapter.ts שורה 289)',
-}
+// באגים ידועים: אין כרגע (C1 ו-C2 תוקנו ב-src/api/live/liveAdapter.ts). מוסיפים כאן שורה רק לבאג שעוד לא תוקן.
+const KNOWN: Record<string, string> = {}
 
 for (const sc of SCREENS) {
   for (const fault of FAULTS) {

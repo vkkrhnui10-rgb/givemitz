@@ -75,7 +75,7 @@ export function StaffPage({ id }: { id: string }) {
                     <div><b>{r.alias}</b><small>{r.task}{r.quantity > 1 ? ` × ${r.quantity}` : ''} · {ago(Date.parse(r.at))}</small></div>
                     <span className="sf__acts">
                       {r.hasProof && <Btn size="sm" variant="ghost" onClick={() => setPhoto(r)} aria-label={`התמונה בדיווח של ${r.alias}`}><Camera /> תמונה</Btn>}
-                      <Btn size="sm" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, 'rejected')} aria-label={`דחיית הדיווח של ${r.alias}`}><X /> דחייה</Btn>
+                      <Btn size="sm" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, 'rejected')} aria-label={`דחייה של הדיווח של ${r.alias}`}><X /> דחייה</Btn>
                       <Btn size="sm" variant="dark" busy={busy === r.id} onClick={() => decide(r, 'approved')} aria-label={`אישור הדיווח של ${r.alias}`}><Check /> אישור</Btn>
                     </span>
                   </li>
