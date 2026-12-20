@@ -1,15 +1,22 @@
 import { defineConfig } from '@playwright/test'
+import { LIVE_PORT, MOCK_KEY, MOCK_PROJECT } from './mock/live'
+import type { Opts } from './fixtures'
 
 /**
  * בדיקות מקצה לקצה על גרסת ההדגמה של GiveMitz.
  * השרת: `npm run dev` מהתיקייה הראשית, בכוח במצב הדגמה (כתובת Supabase ומפתח ריקים), כך שהנתונים נשמרים רק בדפדפן.
  * כל בדיקה רצה פעמיים: טלפון 390x844 ומחשב 1440x900.
+ * המסלולים המלאים (07 עד 09) רצים גם ברוחב 320 וברוחב 768, ושם נבדקת רק גלישה לצדדים (overflowOnly).
+ * שרת שני (פורט 5198) הוא אותה אפליקציה במצב "חי" מול שרת Supabase מדומה שכולו בתוך הבדיקה (e2e/mock/live.ts),
+ * בשביל מסכים שאין להם הדגמה (מסך הצוות) ובשביל בדיקות התקלות (חלק ג). כתובת הפרויקט מומצאת והמפתח הוא מחרוזת דמה.
  * אין כאן שום כתובת של שרת אמיתי. כל בקשה שיוצאת מחוץ ל-localhost נחסמת ומכשילה את הבדיקה (e2e/fixtures.ts).
  */
 const PORT = Number(process.env.E2E_PORT ?? 5199)
 const BASE = `http://localhost:${PORT}`
 
-export default defineConfig({
+const FULL = /0[789]-.*\.spec\.ts$/
+
+export default defineConfig<Opts>({
   testDir: './tests',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -33,8 +40,11 @@ export default defineConfig({
   projects: [
     { name: 'phone', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } },
+    // גלישה לצדדים בלבד, במסלולים המלאים
+    { name: 'w320', testMatch: FULL, use: { viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, overflowOnly: true } },
+    { name: 'w768', testMatch: FULL, use: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, overflowOnly: true } },
   ],
-  webServer: {
+  webServer: [{
     command: `npm run dev -- --port ${PORT} --strictPort`,
     cwd: '..',
     url: BASE,
@@ -42,5 +52,13 @@ export default defineConfig({
     // שרת שכבר רץ על הפורט עלול להיות מחובר לשרת אמיתי, ולכן ברירת המחדל היא להפעיל שרת חדש במצב הדגמה.
     reuseExistingServer: process.env.E2E_REUSE_SERVER === '1',
     env: { VITE_GM_SUPABASE_URL: '', VITE_GM_PUBLISHABLE_KEY: '', VITE_GM_TURNSTILE_SITE_KEY: '', VITE_GM_ACCEPTED: '', VITE_GM_ACCEPTED_EXTRA: '' },
-  },
+  }, {
+    // מצב "חי" מול שרת מדומה בלבד: כל בקשה לכתובת הפרויקט נענית בתוך הבדיקה, וכל כתובת אחרת נחסמת (fixtures.ts).
+    command: `npm run dev -- --port ${LIVE_PORT} --strictPort`,
+    cwd: '..',
+    url: `http://localhost:${LIVE_PORT}`,
+    timeout: 120_000,
+    reuseExistingServer: false,
+    env: { VITE_GM_SUPABASE_URL: MOCK_PROJECT, VITE_GM_PUBLISHABLE_KEY: MOCK_KEY, VITE_GM_TURNSTILE_SITE_KEY: '', VITE_GM_ACCEPTED: 'extras,schools', VITE_GM_ACCEPTED_EXTRA: '', VITE_GM_PUBLIC_ORIGIN: '' },
+  }],
 })
