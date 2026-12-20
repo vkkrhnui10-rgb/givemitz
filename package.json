@@ -15,7 +15,8 @@
     "test:tz": "vitest run --project tz-jerusalem --project tz-utc",
     "e2e:install": "npm --prefix e2e ci && cd e2e && npx playwright install chromium",
     "e2e": "cd e2e && npx playwright test",
-    "e2e:typecheck": "tsc -p e2e/tsconfig.json"
+    "e2e:typecheck": "tsc -p e2e/tsconfig.json",
+    "e2e:shots": "cd e2e && npx playwright test --config playwright.shots.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/heebo": "^5.3.0",

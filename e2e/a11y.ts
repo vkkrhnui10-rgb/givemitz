@@ -1,0 +1,78 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { AxeBuilder } from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * בדיקת נגישות (axe-core) לפי WCAG 2.0/2.1/2.2 ברמות A ו-AA.
+ * - בעיה ברמת חומרה critical או serious מכשילה את הבדיקה, אלא אם היא רשומה ב-e2e/a11y-known.json.
+ * - כל הבעיות (כולל moderate ו-minor) נשמרות ב-test-results/a11y/ כדי לבנות מהן את הדוח.
+ * רשומה ב-a11y-known.json תופסת רק את הכלל, העמוד והאלמנט (סלקטור או HTML) שהיא מתארת, לא "הכול".
+ */
+export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
+const BLOCKING = new Set(['critical', 'serious'])
+
+export type KnownIssue = {
+  /** מזהה הכלל של axe, למשל color-contrast */
+  rule: string
+  /** ביטוי רגולרי שמתאים לשם העמוד בבדיקה (הפרמטר where של checkPage) */
+  page: string
+  /** חלק מהסלקטור של האלמנט (כפי ש-axe מדווח) */
+  target?: string
+  /** חלק מה-HTML של האלמנט, למשל aria-label="..." או class="...". צריך לפחות אחד מ-target או html */
+  html?: string
+  /** למה זה עוד לא תוקן, ומה צריך לתקן. בעברית. */
+  why: string
+}
+
+export type A11yNode = { target: string; html: string; summary: string; known: boolean }
+export type A11yViolation = { rule: string; impact: string; help: string; helpUrl: string; tags: string[]; nodes: A11yNode[] }
+export type A11yRecord = { where: string; url: string; project: string; test: string; violations: A11yViolation[] }
+
+const KNOWN_FILE = join(import.meta.dirname, 'a11y-known.json')
+let knownCache: KnownIssue[] | null = null
+export function knownIssues(): KnownIssue[] {
+  if (!knownCache) knownCache = (JSON.parse(readFileSync(KNOWN_FILE, 'utf8')) as { issues: KnownIssue[] }).issues
+  return knownCache
+}
+
+export function isKnown(rule: string, where: string, target: string, html: string, list = knownIssues()) {
+  return list.some((k) => k.rule === rule && new RegExp(k.page).test(where) && (!!k.target || !!k.html)
+    && (!k.target || target.includes(k.target)) && (!k.html || html.includes(k.html)))
+}
+
+/** מחכים שאנימציות כניסה (סופיות) יסתיימו, כדי שבדיקת הניגודיות לא תמדוד טקסט באמצע הופעה הדרגתית. */
+async function settle(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).length === 0, null, { timeout: 5000 }).catch(() => {})
+}
+
+const slug = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80)
+
+/** מריץ axe על מה שמוצג עכשיו, שומר את התוצאה, ומחזיר את כל הבעיות ואת החמורות שלא רשומות כידועות. */
+export async function scanA11y(page: Page, where: string, opts: { enforce?: boolean } = {}) {
+  const info = test.info()
+  await settle(page)
+  const res = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+  const violations: A11yViolation[] = res.violations.map((v) => ({
+    rule: v.id,
+    impact: v.impact ?? 'unknown',
+    help: v.help,
+    helpUrl: v.helpUrl,
+    tags: v.tags,
+    nodes: v.nodes.map((n) => {
+      const target = n.target.map((t) => (Array.isArray(t) ? t.join(' >> ') : String(t))).join(' | ')
+      return { target, html: n.html.slice(0, 300), summary: (n.failureSummary ?? '').slice(0, 400), known: isKnown(v.id, where, target, n.html) }
+    }),
+  }))
+  const rec: A11yRecord = { where, url: page.url().replace(/^https?:\/\/[^/]+/, ''), project: info.project.name, test: info.title, violations }
+  const dir = join(info.project.outputDir, 'a11y')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, `${info.project.name}-${slug(info.title)}-${slug(where)}-${info.testId}-${Date.now()}.json`), JSON.stringify(rec, null, 1))
+
+  const blocking = violations.filter((v) => BLOCKING.has(v.impact)).flatMap((v) => v.nodes.filter((n) => !n.known).map((n) => `${v.impact} ${v.rule} (${v.help}) ב-${n.target}`))
+  if (opts.enforce !== false) {
+    // soft: הבדיקה ממשיכה לעמודים הבאים כדי לאסוף את כל הבעיות, ונכשלת בסוף.
+    expect.soft(blocking, `בעיות נגישות חמורות ב${where} שלא רשומות ב-e2e/a11y-known.json`).toEqual([])
+  }
+  return { blocking, violations }
+}

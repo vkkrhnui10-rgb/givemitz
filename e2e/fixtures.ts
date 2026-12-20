@@ -1,10 +1,11 @@
 import { test as base, expect, type Page } from '@playwright/test'
+import { scanA11y } from './a11y'
 
 /**
  * בכל בדיקה:
  * - כל שגיאה בקונסול (console.error) וכל חריגה שלא נתפסה בדף נאספות, והבדיקה נכשלת אם יש כאלה.
  * - כל בקשה לכתובת שאינה localhost נחסמת ונרשמת כשגיאה. כך הבדיקות לעולם לא נוגעות בשרת אמיתי.
- * בנוסף, checkPage() בודקת בכל עמוד שאין גלילה לצדדים ושאין שגיאות עד אותו רגע.
+ * בנוסף, checkPage() בודקת בכל עמוד שאין גלילה לצדדים, שאין שגיאות עד אותו רגע, ושאין בעיות נגישות חמורות (e2e/a11y.ts).
  */
 type Health = { errors: string[]; external: string[] }
 
@@ -63,10 +64,11 @@ export async function expectNoHorizontalScroll(page: Page, where: string) {
   expect(ok, `גלילה לצדדים ב${where}: רוחב ${m.scrollWidth} מול מסך ${m.clientWidth}. בולטים: ${ok ? '' : (await overflowers(page)).join(', ')}`).toBe(true)
 }
 
-/** בדיקת עמוד: אין גלילה לצדדים, ועד עכשיו אין שגיאות קונסול. */
+/** בדיקת עמוד: אין גלילה לצדדים, עד עכשיו אין שגיאות קונסול, ואין בעיות נגישות חמורות (WCAG A/AA) שלא רשומות כידועות. */
 export async function checkPage(page: Page, health: Health, where: string) {
   await page.waitForLoadState('domcontentloaded')
   await expect(page.locator('.route-wait')).toHaveCount(0)
   await expectNoHorizontalScroll(page, where)
   expect(health.errors, `שגיאות בקונסול ב${where}`).toEqual([])
+  await scanA11y(page, where)
 }

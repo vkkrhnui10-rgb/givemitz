@@ -4,6 +4,7 @@
   "description": "בדיקות Playwright על גרסת ההדגמה של GiveMitz (npm run e2e מהתיקייה הראשית)",
   "type": "module",
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.63.0"
   }
 }
