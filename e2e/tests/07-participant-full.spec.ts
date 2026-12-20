@@ -30,6 +30,10 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
   await expect(page.getByRole('banner').getByRole('button', { name: PARTICIPANT })).toBeVisible()
   await checkPage(page, health, 'דף הקמפיין אחרי דיווח')
 
+  // הפרופיל נשמר בנתוני הקמפיין (בהדגמה: givemitz:db:v1 בדפדפן), אחרת אין ממה לשחזר
+  const saved = () => page.evaluate((c) => (localStorage.getItem('givemitz:db:v1') ?? '').includes(`"restoreCode":"${c}"`), code)
+  await expect.poll(saved, { message: 'הפרופיל לא נשמר בנתוני הקמפיין' }).toBe(true)
+
   // "מכשיר אחר": הפרופיל נמחק מהמכשיר הזה. נתוני הקמפיין (מצב הדגמה) נשארים, כמו בשרת.
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('givemitz:device:') || k.startsWith('givemitz:outbox:')) localStorage.removeItem(k) })
   await page.reload()
@@ -47,9 +51,15 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
   await restore.getByRole('textbox', { name: 'קוד שחזור' }).fill('ZZZZZZ')
   await restore.getByRole('button', { name: 'שחזור', exact: true }).click()
   await expect(restore.getByText('לא מצאנו פרופיל עם הקוד הזה בקמפיין.')).toBeVisible()
-  await restore.getByRole('textbox', { name: 'קוד שחזור' }).fill(code.toLowerCase())
+  expect(await saved(), 'הפרופיל נמחק מנתוני הקמפיין לפני השחזור').toBe(true)
+  // באותיות קטנות: השדה הופך לגדולות. בגלל באג הפוקוס (הבדיקה הנפרדת למטה) ההקלדה לפעמים מאבדת אותיות,
+  // ולכן כאן ממלאים שוב עד שהערך שלם. הבדיקה הנפרדת היא זו שתופסת את הבאג עצמו.
+  const field = restore.getByRole('textbox', { name: 'קוד שחזור' })
+  await expect(async () => { await field.fill(code.toLowerCase()); await expect(field).toHaveValue(code, { timeout: 1000 }) }).toPass({ timeout: 15_000 })
   await restore.getByRole('button', { name: 'שחזור', exact: true }).click()
-  await expect(restore).toBeHidden()
+  await expect(restore, 'חלון השחזור נשאר פתוח').toBeHidden({ timeout: 15_000 }).catch(async (e) => {
+    throw new Error(`${(e as Error).message}\nבחלון: ${await restore.innerText().catch(() => '')}\nהפרופיל בנתוני הקמפיין: ${await saved()}`)
+  })
   await expect(page.getByRole('banner').getByRole('button', { name: PARTICIPANT })).toBeVisible()
   // הדיווח הקודם עדיין ממתין לאישור
   await expect(visit).toContainText('ממתין לאישור')
@@ -65,4 +75,25 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
   // רענון: עדיין מחובר
   await page.reload()
   await expect(page.getByRole('banner').getByRole('button', { name: PARTICIPANT })).toBeVisible()
+})
+
+/**
+ * באג ידוע (docs/reports/finish-abc-b.md): Modal ב-src/components/ui/kit.tsx (שורה 161) מריץ את האפקט שלו מחדש בכל פעם ש-onClose
+ * מתחלף, ובדף הקמפיין onClose הוא פונקציה חדשה בכל רינדור (השעון רץ כל שנייה). כל ריצה מחזירה את הפוקוס לאלמנט הקודם
+ * ומפקסת את החלון מחדש, כך שהשדה מאבד את הפוקוס בערך פעם בשנייה: בטלפון המקלדת נסגרת, ואותיות הולכות לאיבוד.
+ * test.fail: צפויה להיכשל עד התיקון, ותהפוך לאדומה כשיתוקן.
+ */
+test('שדה בחלון בדף הקמפיין שומר על הפוקוס בזמן הקלדה', async ({ page }) => {
+  // בטלפון ובטאבלט (מסך מגע) זה קורה כל פעם. במחשב הפוקוס בורח לפעמים בלבד, ולכן כאן בודקים רק במסך מגע.
+  test.skip(!test.info().project.use.hasTouch, 'נבדק במסך מגע')
+  test.fail(true, 'הפוקוס בורח מהשדה בחלון בכל רינדור של דף הקמפיין (Modal, kit.tsx שורה 161)')
+  await page.goto('/#/c/demo')
+  await page.getByRole('banner').getByRole('button', { name: 'כניסה למשתתפים' }).click()
+  await page.getByRole('dialog').last().getByRole('button', { name: 'יש לי קוד שחזור' }).click()
+  const field = page.getByRole('dialog', { name: 'שחזור פרופיל' }).getByRole('textbox', { name: 'קוד שחזור' })
+  await field.focus()
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(200)
+    await expect(field, `השדה איבד את הפוקוס אחרי ${((i + 1) * 0.2).toFixed(1)} שניות`).toBeFocused({ timeout: 50 })
+  }
 })
