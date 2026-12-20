@@ -242,7 +242,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     modules,
     boxes, // ws-boxes
     extras, // R73/R74/R75
-    operatorView: cfg.accepted?.operatorView ? createLiveOperatorView({ control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)) }) : undefined, // R82
+    operatorView: cfg.accepted?.operatorView ? createLiveOperatorView({ control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)), workspace: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.workspace(action, body)) }) : undefined, // R82
     raffleDraws: cfg.accepted?.raffleDraws ? createLiveRaffleDraws({ workspace: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.workspace(action, body)), control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)) }) : undefined,
     quiz, // GiveMitz Live (R72)
     ops, // ws-ops

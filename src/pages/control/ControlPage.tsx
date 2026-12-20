@@ -14,6 +14,7 @@ import './control.css'
 import { ADMIN_TABS, AdminTab, CustomerModal, type AdminTabId } from './admin/AdminTabs' // ws-commerce
 import { ControlHome, CAMPAIGN_STATUS_HE, type Top } from './ControlHome'
 import { CampaignView } from './CampaignView'
+import { KindDefaults } from './KindDefaults'
 import { operatorView } from '../../api/operatorView'
 import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
 import { addDay, localDay } from '../../lib/localDay'
@@ -82,14 +83,14 @@ function MfaGate({ state, onDone }: { state: Exclude<MfaState, { status: 'ok' }>
   )
 }
 
-type Tab = 'overview' | 'accounts' | 'campaigns' | 'prices' | AdminTabId
+type Tab = 'overview' | 'accounts' | 'campaigns' | 'prices' | 'kinds' | AdminTabId
 const TOPS: { id: Top; label: string }[] = [{ id: 'home', label: 'בית' }, { id: 'customers', label: 'לקוחות' }, { id: 'money', label: 'כסף' }, { id: 'service', label: 'שירות' }, { id: 'system', label: 'מערכת' }]
 /** Second level of each area. 'campaigns' and 'accounts' are the live control routes (no demo for them). */
 const SUBS: Record<Exclude<Top, 'home'>, { id: Tab; label: string; live?: true }[]> = {
   customers: [{ id: 'customers', label: 'לקוחות' }, { id: 'campaigns', label: 'קמפיינים', live: true }, { id: 'accounts', label: 'השעיית חשבון', live: true }],
   money: [{ id: 'purchases', label: 'רכישות ותשלומים' }, { id: 'offers', label: 'הטבות ומחירים' }],
   service: [{ id: 'support', label: 'פניות' }, { id: 'status', label: 'מצב השירות' }],
-  system: [{ id: 'system', label: 'מערכת' }, { id: 'anomalies', label: 'חריגות שימוש' }, { id: 'audit', label: 'יומן פעולות' }],
+  system: [{ id: 'system', label: 'מערכת' }, { id: 'anomalies', label: 'חריגות שימוש' }, { id: 'audit', label: 'יומן פעולות' }, { id: 'kinds', label: 'ברירות מחדל', live: true }],
 }
 function Console() {
   const live = api.mode === 'live'
@@ -103,7 +104,7 @@ function Console() {
   const [camp, setCamp] = useState<string | null>(null)
   const [viewing, setViewing] = useState<{ id: string; name?: string } | null>(null)
   const ov = operatorView()
-  const subs = top === 'home' ? [] : SUBS[top].filter((x) => live || !x.live)
+  const subs = top === 'home' ? [] : SUBS[top].filter((x) => (live || !x.live) && (x.id !== 'kinds' || !!ov))
   const cur: Tab | null = top === 'home' ? null : (sub[top] && subs.some((x) => x.id === sub[top]) ? sub[top] : subs[0].id)
   const go = (t: Top, s?: string) => { setTop(t); if (s && t !== 'home') setSub((m) => ({ ...m, [t]: s as Tab })); document.querySelector('.ctl__main')?.scrollIntoView?.({ block: 'start' }) }
   return (
@@ -118,6 +119,7 @@ function Console() {
             {subs.length > 1 && <SubTabs label={TOPS.find((t) => t.id === top)!.label} value={cur!} onChange={(v) => setSub((m) => ({ ...m, [top]: v }))} items={subs} />}
             {top === 'home' && <ControlHome go={go} openCustomer={setCust} openCampaign={setCamp} />}
             {cur === 'accounts' && <Accounts />}
+            {cur === 'kinds' && ov && <KindDefaults x={ov} />}
             {cur === 'campaigns' && <Campaigns onView={ov ? (id, name) => setViewing({ id, name }) : undefined} />}
             {cur && ADMIN_TABS.some((t) => t.id === cur) && <AdminTab tab={cur as AdminTabId} />}
             {cust && <CustomerModal id={cust} onClose={() => setCust(null)} onCampaign={live ? (id) => { setCust(null); setCamp(id) } : undefined} />}

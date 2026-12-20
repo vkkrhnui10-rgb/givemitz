@@ -19,7 +19,15 @@ export interface OperatorCampaignView {
   raffle: { rulesSaved: boolean; approved: boolean; dailyPlan: boolean; finalPlan: boolean }
   week: { day: string; reports: number }[]
 }
+/** R84: the add-ons recommended for each kind of organization. Set by the operator; read by the campaign owner. */
+export interface KindDefault { kind: string; addons: string[]; updatedAt: string | null }
 export interface OperatorViewApi {
+  /** Every kind with its recommended add-ons (operator, MFA). */
+  kindDefaults(): Promise<KindDefault[]>
+  /** Replaces one kind's list (at most 6 known ids). Audited; only campaigns created afterwards start with it. */
+  setKindDefaults(kind: string, addons: string[], reason?: string): Promise<{ kind: string; addons: string[]; changed: boolean }>
+  /** The list for one campaign's kind (its owner). */
+  kindFor(campaignId: string): Promise<{ kind: string; addons: string[] }>
   raffleWaiting(): Promise<RaffleWaiting>
   /** Writes one operator audit row with the reason (5..300 characters). */
   view(campaignId: string, reason: string): Promise<OperatorCampaignView>
@@ -32,5 +40,5 @@ export function operatorView(): OperatorViewApi | null {
 
 export function routedOperatorView(ready: Promise<{ operatorView?: OperatorViewApi }>): OperatorViewApi {
   const x = async () => { const r = (await ready).operatorView; if (!r) throw new UnavailableError('MODULE_NOT_CONNECTED'); return r }
-  return { raffleWaiting: async () => (await x()).raffleWaiting(), view: async (...a) => (await x()).view(...a) }
+  return { raffleWaiting: async () => (await x()).raffleWaiting(), view: async (...a) => (await x()).view(...a), kindDefaults: async () => (await x()).kindDefaults(), setKindDefaults: async (...a) => (await x()).setKindDefaults(...a), kindFor: async (...a) => (await x()).kindFor(...a) }
 }

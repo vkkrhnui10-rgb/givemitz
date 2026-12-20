@@ -1,5 +1,5 @@
 /** R82 live client: control routes raffle-waiting and campaign-view (aal2 on the server). Every answer is checked. */
-import type { OperatorCampaignView, OperatorViewApi, RaffleWaiting } from '../operatorView'
+import type { KindDefault, OperatorCampaignView, OperatorViewApi, RaffleWaiting } from '../operatorView'
 import { RejectedError, UncertainError } from '../contracts'
 
 type J = Record<string, any>
@@ -31,8 +31,28 @@ export function mapWaiting(x: unknown): RaffleWaiting {
   return { total: int(v.total), rows: arr(v.rows, 50).map((r) => { const m = obj(r); return { campaignId: UUID.test(m.campaign_id) ? m.campaign_id : bad(), name: str(m.name, 200), organization: str(m.organization, 200), savedAt: str(m.saved_at, 64) } }) }
 }
 
-export function createLiveOperatorView(d: { control(kind: 'read' | 'write', action: string, body: J): Promise<unknown> }): OperatorViewApi {
+const ADDON = /^[a-z-]{2,20}$/
+const KIND = /^[a-z]{3,12}$/
+function addons(v: unknown): string[] { return arr(v, 6).map((x) => (typeof x === 'string' && ADDON.test(x) ? x : bad())) }
+export function mapKindDefaults(x: unknown): KindDefault[] {
+  return arr(obj(x).rows, 12).map((r) => { const m = obj(r); return { kind: typeof m.kind === 'string' && KIND.test(m.kind) ? m.kind : bad(), addons: addons(m.addons), updatedAt: opt(m.updated_at, 64) } })
+}
+
+export function createLiveOperatorView(d: { control(kind: 'read' | 'write', action: string, body: J): Promise<unknown>; workspace(kind: 'read' | 'write', id: string, action: string, body: J): Promise<unknown> }): OperatorViewApi {
   return {
+    async kindDefaults() { const x = await d.control('read', 'kind-defaults', {}); try { return mapKindDefaults(x) } catch { throw new UncertainError('INVALID_ACK') } },
+    async setKindDefaults(kind, list, reason) {
+      if (!KIND.test(kind) || list.length > 6 || list.some((a) => !ADDON.test(a))) throw new RejectedError('INVALID_INPUT')
+      const why = (reason ?? '').trim()
+      if (why.length > 300 || /[\u0000-\u001f\u007f]/.test(why)) throw new RejectedError('VIEW_REASON')
+      const x = await d.control('write', 'kind-defaults-set', { kind, addons: list, ...(why ? { reason: why } : {}) })
+      try { const m = obj(x); return { kind: m.kind === kind ? kind : bad(), addons: addons(m.addons), changed: bool(m.changed) } } catch { throw new UncertainError('INVALID_ACK') }
+    },
+    async kindFor(campaignId) {
+      if (!UUID.test(campaignId)) throw new RejectedError('INVALID_ID')
+      const x = await d.workspace('read', campaignId, 'kind-defaults', {})
+      try { const m = obj(x); return { kind: typeof m.kind === 'string' && KIND.test(m.kind) ? m.kind : bad(), addons: addons(m.addons) } } catch { throw new UncertainError('INVALID_ACK') }
+    },
     async raffleWaiting() { const x = await d.control('read', 'raffle-waiting', {}); try { return mapWaiting(x) } catch { throw new UncertainError('INVALID_ACK') } },
     async view(campaignId, reason) {
       const why = reason.trim()

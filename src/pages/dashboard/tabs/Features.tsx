@@ -25,6 +25,7 @@ import { AddonReports, type AddonKey, type AddonReport } from '../../../features
 import { Gamepad2, BookOpen } from 'lucide-react'
 import { SubTabs } from '../../../components/ui/kit'
 import { quizFor } from '../../../api/quiz'
+import { operatorView } from '../../../api/operatorView'
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
 
@@ -105,6 +106,15 @@ export function FeaturesTab() {
   const [failed, setFailed] = useState(false)
   const [tick, setTick] = useState(0)
   const [shopOpen, setShopOpen] = useState(false)
+  // R84: the operator's recommendation for this kind of organization; until it arrives (or where it is not connected) the built-in list is used
+  const [serverRec, setServerRec] = useState<string[] | null>(null)
+  useEffect(() => {
+    const ov = c.demo ? null : operatorView()
+    if (!ov) return
+    let live = true
+    ov.kindFor(c.id).then((r) => live && setServerRec(r.addons), () => {})
+    return () => { live = false }
+  }, [c.id, c.demo])
   const shopMgr = ownerShopFor(c)
   useEffect(() => { let live = true; setFailed(false); api.features.list(c.id).then((l) => live && setList(l), () => live && setFailed(true)); return () => { live = false } }, [c.id, tick])
   const set = async (id: FeatureId, v: boolean) => {
@@ -140,8 +150,9 @@ export function FeaturesTab() {
     if (id === 'surprise-button') return c.demo
     return !PER_TASK.includes(id) && id !== 'bonus'
   }
-  const recAll = (REC[c.orgKind] ?? REC.other).filter((k) => !(c.competition === 'none' && (k === 'group-alerts' || k === 'hall-of-fame')))
-    .filter((k) => (isBig(k) ? usableBig(k) : usableFlag(k as FeatureId))).slice(0, 3)
+  const recList = (serverRec ?? REC[c.orgKind] ?? REC.other) as (FeatureId | BigKey)[]
+  const recAll = recList.filter((k) => !(c.competition === 'none' && (k === 'group-alerts' || k === 'hall-of-fame')))
+    .filter((k) => (isBig(k) ? usableBig(k) : usableFlag(k as FeatureId))).slice(0, serverRec ? 6 : 3)
   const recIds = recAll.filter((k): k is FeatureId => !isBig(k))
   const recBig = recAll.filter(isBig)
   // ---- one feature card (used in the recommended row and on the shelf) ----
@@ -228,7 +239,7 @@ export function FeaturesTab() {
         </section>
       )}
       <div className={`ui-stack${view !== 'add' ? ' ft__off' : ''}`}>
-      <div className="ft__rec" role="group" aria-labelledby="ft-rec">
+      <div className="ft__rec" role="group" aria-labelledby="ft-rec" style={recAll.length === 0 ? { display: 'none' } : undefined}>
         <div className="ft__rech"><h2 id="ft-rec" className="ft__h">מומלץ לקמפיין שלך</h2><p className="ft__lead">{REC_LEAD[c.orgKind] ?? REC_LEAD.other} אפשר להפעיל ולכבות בכל רגע.</p></div>
         {recIds.length > 0 && <div className="ft__grid">{recIds.map(card)}</div>}
         {recBig.map((k) => <div key={k}>{BIG[k].el}</div>)}

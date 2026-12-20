@@ -72,6 +72,12 @@ Deno.serve(async req=>{
     if(!uuid(c)||typeof b.reason!=='string'||b.reason.trim().length<5||b.reason.length>300||/[\u0000-\u001f\u007f]/.test(b.reason))return fail('INVALID_INPUT',400);
     return reply(await rpc('gm_r82_operator_view',{p_actor:actor,p_campaign:c.toLowerCase(),p_reason:b.reason.trim()}));
    }
+   // R84: the recommended add-ons per kind of organization, set by the operator
+   if(action==='kind-defaults')return reply(await rpc('gm_r84_kind_defaults_get',{p_actor:actor}));
+   if(action==='kind-defaults-set'){
+    if(typeof b.kind!=='string'||!/^[a-z]{3,12}$/.test(b.kind)||!Array.isArray(b.addons)||b.addons.length>6||b.addons.some((x:unknown)=>typeof x!=='string'||!/^[a-z-]{2,20}$/.test(x))||(b.reason!==undefined&&(typeof b.reason!=='string'||b.reason.length>300||/[\u0000-\u001f\u007f]/.test(b.reason))))return fail('INVALID_INPUT',400);
+    return reply(await rpc('gm_r84_kind_defaults_set',{p_actor:actor,p_kind:b.kind,p_addons:b.addons,p_reason:b.reason??null}));
+   }
    if(action==='raffle-final-approve'){
     if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true'||Deno.env.get('GIVEMITZ_R36_FINAL_RAFFLES_ENABLED')!=='true')return fail('DISABLED',409);
     if(!uuid(c)||b.confirmed!==true)return fail('INVALID_INPUT',400);
@@ -183,6 +189,7 @@ Deno.serve(async req=>{
   }
   if(['team-list','team-revoke','team-cancel-invite','team-scope','my-campaigns'].includes(b.action))return reply(await rpc('gm_s42_team',{p_actor:actor,p_campaign:c||null,p_action:b.action==='my-campaigns'?b.action:b.action.slice(5),p_args:{user_id:b.user_id,invite_id:b.invite_id}}));
   if(b.action==='team-dashboard')return reply(await rpc('gm_s45_team_dashboard',args));
+  if(b.action==='kind-defaults')return reply(await rpc('gm_r84_kind_defaults_for',args));
   if(b.action==='team-missions')return reply(await rpc('gm_s45_team_missions',args));
   if(b.action==='team-participants')return reply(await rpc('gm_s45_team_participants',{...args,p_before:b.before_at??null,p_before_id:b.before_id??null}));
   if(b.action==='team-queue')return reply(await rpc('gm_s42_queue',{...args,p_before:b.before_at||null,p_before_id:b.before_id||null}));

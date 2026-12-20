@@ -93,3 +93,16 @@
   .cv__tbl td.cv__tt { grid-column: 1 / -1; font-weight: 700; align-items: center; }
   .cv__tbl td[data-l]::before { content: attr(data-l) ':'; color: var(--text-2); font-family: var(--font-sans); font-weight: 400; }
 }
+
+/* R84: recommended add-ons per kind of organization (chips are the shared .ui-chip) */
+.kd__wrap { display: grid; gap: 12px; }
+.kd__lead { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
+.kd__lead i, .kd__chip i { font-style: normal; margin-inline-start: 2px; font-size: .7em; }
+.kd__grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .kd__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kd { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+.kd__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.kd__head h3 { margin: 0; }
+.kd__n { color: var(--text-2); font-size: var(--fs-sm); }
+.kd__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.kd__foot { display: flex; gap: 8px; }
