@@ -126,6 +126,8 @@ export const demoSchools: SchoolsApi = {
   },
   async roster(cid, groupId) {
     const c = await camp(cid), s = load(cid), people = await students(cid), d = today()
+    // the sample campaign opens with one task the teacher marks (and the students may report too), so the screen shows something to try
+    if (cid === 'demo' && !localStorage.getItem(key(cid))) { const t = c.tasks.find((x) => x.active !== false); if (t) { s.modes = [{ taskId: t.id, mode: 'both', windowStart: null, windowEnd: null }]; save(cid, s) } }
     const gid = groupId ?? null
     return {
       day: d, scope: OWNER, settings: s.settings, classes: c.groups.map((g) => ({ id: g.id, name: g.name })), groupId: gid, demo: true,
