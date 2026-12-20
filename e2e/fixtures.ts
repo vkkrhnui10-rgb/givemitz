@@ -1,0 +1,72 @@
+import { test as base, expect, type Page } from '@playwright/test'
+
+/**
+ * בכל בדיקה:
+ * - כל שגיאה בקונסול (console.error) וכל חריגה שלא נתפסה בדף נאספות, והבדיקה נכשלת אם יש כאלה.
+ * - כל בקשה לכתובת שאינה localhost נחסמת ונרשמת כשגיאה. כך הבדיקות לעולם לא נוגעות בשרת אמיתי.
+ * בנוסף, checkPage() בודקת בכל עמוד שאין גלילה לצדדים ושאין שגיאות עד אותו רגע.
+ */
+type Health = { errors: string[]; external: string[] }
+
+export const test = base.extend<{ health: Health }>({
+  health: [async ({ page, context }, use) => {
+    const h: Health = { errors: [], external: [] }
+    await context.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname) && url.protocol !== 'data:' && url.protocol !== 'blob:', (route) => {
+      h.external.push(route.request().url())
+      return route.abort('blockedbyclient')
+    })
+    page.on('console', (m) => {
+      if (m.type() !== 'error') return
+      const loc = m.location()
+      h.errors.push(`${m.text()}${loc.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
+    })
+    page.on('pageerror', (e) => h.errors.push(`uncaught: ${e.message}`))
+    await use(h)
+    expect(h.external, 'בקשות לכתובות מחוץ ל-localhost (נחסמו)').toEqual([])
+    expect(h.errors, 'שגיאות בקונסול').toEqual([])
+  }, { auto: true }],
+})
+
+export { expect }
+
+/** מה שגורם לגלילה לצדדים: אלמנטים שבולטים מעבר לרוחב המסך (לאבחון בלבד). */
+async function overflowers(page: Page) {
+  return page.evaluate(() => {
+    const w = document.documentElement.clientWidth
+    const out: string[] = []
+    for (const el of Array.from(document.querySelectorAll('body *'))) {
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0) continue
+      if (r.right > w + 1 || r.left < -1) {
+        const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
+        out.push(`${el.tagName.toLowerCase()}${cls} [${Math.round(r.left)}..${Math.round(r.right)}]`)
+        if (out.length >= 8) break
+      }
+    }
+    return out
+  })
+}
+
+/** אין גלילה לצדדים: רוחב הגלילה של הדף לא עולה על רוחב המסך, וניסיון לגלול הצידה לא זז. */
+export async function expectNoHorizontalScroll(page: Page, where: string) {
+  const m = await page.evaluate(() => {
+    const se = document.scrollingElement ?? document.documentElement
+    const y = window.scrollY
+    window.scrollTo({ left: -100000, top: y, behavior: 'instant' as ScrollBehavior })
+    const a = window.scrollX
+    window.scrollTo({ left: 100000, top: y, behavior: 'instant' as ScrollBehavior })
+    const b = window.scrollX
+    window.scrollTo({ left: 0, top: y, behavior: 'instant' as ScrollBehavior })
+    return { scrollWidth: se.scrollWidth, clientWidth: se.clientWidth, a, b }
+  })
+  const ok = m.scrollWidth <= m.clientWidth + 1 && Math.abs(m.a) < 1 && Math.abs(m.b) < 1
+  expect(ok, `גלילה לצדדים ב${where}: רוחב ${m.scrollWidth} מול מסך ${m.clientWidth}. בולטים: ${ok ? '' : (await overflowers(page)).join(', ')}`).toBe(true)
+}
+
+/** בדיקת עמוד: אין גלילה לצדדים, ועד עכשיו אין שגיאות קונסול. */
+export async function checkPage(page: Page, health: Health, where: string) {
+  await page.waitForLoadState('domcontentloaded')
+  await expect(page.locator('.route-wait')).toHaveCount(0)
+  await expectNoHorizontalScroll(page, where)
+  expect(health.errors, `שגיאות בקונסול ב${where}`).toEqual([])
+}
