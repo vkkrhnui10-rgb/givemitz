@@ -63,6 +63,15 @@ Deno.serve(async req=>{
     if(!uuid(c))return fail('INVALID_INPUT',400);
     const campaign=c.toLowerCase();return reply(raffleReview(await rpc('gm_r79_raffle_review',{p_actor:actor,p_campaign:campaign}),campaign));
    }
+   // R82: the raffles waiting for the operator's approval, and a read-only, audited view of one customer campaign
+   if(action==='raffle-waiting'){
+    if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true')return fail('DISABLED',409);
+    return reply(await rpc('gm_r82_raffle_waiting',{p_actor:actor}));
+   }
+   if(action==='campaign-view'){
+    if(!uuid(c)||typeof b.reason!=='string'||b.reason.trim().length<5||b.reason.length>300||/[\u0000-\u001f\u007f]/.test(b.reason))return fail('INVALID_INPUT',400);
+    return reply(await rpc('gm_r82_operator_view',{p_actor:actor,p_campaign:c.toLowerCase(),p_reason:b.reason.trim()}));
+   }
    if(action==='raffle-final-approve'){
     if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true'||Deno.env.get('GIVEMITZ_R36_FINAL_RAFFLES_ENABLED')!=='true')return fail('DISABLED',409);
     if(!uuid(c)||b.confirmed!==true)return fail('INVALID_INPUT',400);

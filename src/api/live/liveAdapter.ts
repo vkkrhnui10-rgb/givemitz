@@ -25,6 +25,7 @@ import { createLiveModules } from './modules'
 import { createLiveBoxes } from './boxes' // ws-boxes
 import { createLiveExtras } from './extras' // R73/R74/R75
 import { createLiveRaffleDraws } from './raffleDraws' // R29/R36/R79
+import { createLiveOperatorView } from './operatorView' // R82
 import { createLiveQuiz } from './quiz' // GiveMitz Live (R72)
 import { createLiveGenerator } from './generator' // ---- ws-generator ----
 import { createLiveOps } from './ops' // ws-ops
@@ -241,6 +242,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     modules,
     boxes, // ws-boxes
     extras, // R73/R74/R75
+    operatorView: cfg.accepted?.operatorView ? createLiveOperatorView({ control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)) }) : undefined, // R82
     raffleDraws: cfg.accepted?.raffleDraws ? createLiveRaffleDraws({ workspace: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.workspace(action, body)), control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)) }) : undefined,
     quiz, // GiveMitz Live (R72)
     ops, // ws-ops

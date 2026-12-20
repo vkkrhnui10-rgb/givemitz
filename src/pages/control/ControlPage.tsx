@@ -4,7 +4,7 @@
  * Every write asks for a reason, which the server stores in the operator audit log.
  */
 import { useEffect, useState } from 'react'
-import { Activity, Building2, Coins, KeyRound, LayoutGrid, Megaphone, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { Activity, Building2, Coins, Eye, KeyRound, LayoutGrid, Megaphone, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { api, type ControlAccount, type ControlCampaignDetail, type MfaState } from '../../api'
 import { errorText } from '../../lib/errors'
 import { useAsync } from '../../lib/useAsync'
@@ -13,6 +13,8 @@ import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, Tabs, num
 import './control.css'
 import { ADMIN_TABS, AdminTab, CustomerModal, type AdminTabId } from './admin/AdminTabs' // ws-commerce
 import { ControlHome, CAMPAIGN_STATUS_HE, type Top } from './ControlHome'
+import { CampaignView } from './CampaignView'
+import { operatorView } from '../../api/operatorView'
 import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
 import { addDay, localDay } from '../../lib/localDay'
 import { operatorRaffle } from '../../api/raffleDraws'
@@ -99,6 +101,8 @@ function Console() {
   const [sub, setSub] = useState<Record<string, Tab>>({})
   const [cust, setCust] = useState<string | null>(null)
   const [camp, setCamp] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<{ id: string; name?: string } | null>(null)
+  const ov = operatorView()
   const subs = top === 'home' ? [] : SUBS[top].filter((x) => live || !x.live)
   const cur: Tab | null = top === 'home' ? null : (sub[top] && subs.some((x) => x.id === sub[top]) ? sub[top] : subs[0].id)
   const go = (t: Top, s?: string) => { setTop(t); if (s && t !== 'home') setSub((m) => ({ ...m, [t]: s as Tab })); document.querySelector('.ctl__main')?.scrollIntoView?.({ block: 'start' }) }
@@ -108,16 +112,16 @@ function Console() {
       <AppBar center={<Badge tone={live ? 'coral' : 'demo'}>{live ? 'מפעיל' : 'מפעיל · הדגמה'}</Badge>}><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
       <main className="ui-page ctl__main">
         <header className="ui-page-head"><div className="ui-page-head__t"><h1>ניהול GiveMitz</h1><p className="ui-page-head__sub">{live ? 'כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.' : 'הדגמה: הנתונים הם של הדפדפן הזה בלבד.'}{admin && live ? ' פעולות רגישות דורשות אימות מחדש מהאפליקציה.' : ''}</p></div></header>
-        {admin ? (
+        {viewing && ov ? <CampaignView id={viewing.id} name={viewing.name} x={ov} onBack={() => setViewing(null)} /> : admin ? (
           <>
             <Tabs label="אזורי הניהול" value={top} onChange={setTop} items={TOPS} />
             {subs.length > 1 && <SubTabs label={TOPS.find((t) => t.id === top)!.label} value={cur!} onChange={(v) => setSub((m) => ({ ...m, [top]: v }))} items={subs} />}
             {top === 'home' && <ControlHome go={go} openCustomer={setCust} openCampaign={setCamp} />}
             {cur === 'accounts' && <Accounts />}
-            {cur === 'campaigns' && <Campaigns />}
+            {cur === 'campaigns' && <Campaigns onView={ov ? (id, name) => setViewing({ id, name }) : undefined} />}
             {cur && ADMIN_TABS.some((t) => t.id === cur) && <AdminTab tab={cur as AdminTabId} />}
             {cust && <CustomerModal id={cust} onClose={() => setCust(null)} onCampaign={live ? (id) => { setCust(null); setCamp(id) } : undefined} />}
-            {camp && <CampaignModal id={camp} onClose={() => setCamp(null)} />}
+            {camp && <CampaignModal id={camp} onClose={() => setCamp(null)} onView={ov ? (id, name) => { setCamp(null); setViewing({ id, name }) } : undefined} />}
           </>
         ) : (
           <>
@@ -212,7 +216,7 @@ function Accounts() {
   )
 }
 
-function Campaigns() {
+function Campaigns({ onView }: { onView?: (id: string, name?: string) => void } = {}) {
   const list = useAsync(() => api.control.campaigns(), [])
   const [open, setOpen] = useState<string | null>(null)
   if (list.error) return <Load err={list.error} reload={list.reload} />
@@ -226,12 +230,12 @@ function Campaigns() {
           ))}
         </ul>
       )}
-      {open && <CampaignModal id={open} onClose={() => setOpen(null)} />}
+      {open && <CampaignModal id={open} onClose={() => setOpen(null)} onView={onView ? (id, name) => { setOpen(null); onView(id, name) } : undefined} />}
     </section>
   )
 }
 
-function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
+function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => void; onView?: (id: string, name?: string) => void }) {
   const toast = useToast()
   const d = useAsync(() => api.control.campaign(id), [id])
   const [ext, setExt] = useState(false)
@@ -266,6 +270,7 @@ function CampaignModal({ id, onClose }: { id: string; onClose: () => void }) {
             <div><dt>שולם</dt><dd className="num">{shekel(c.paidAgorot)}</dd></div>
           </dl>
           {c.slug && <a href={`#/c/${c.slug}`} target="_blank" rel="noopener">לדף הציבורי</a>}
+          {onView && <Btn variant="dark" onClick={() => onView(id, c.name)}><Eye /> צפייה בדשבורד הלקוח</Btn>}
           {canExtend && !ext && <Btn variant="ghost" onClick={() => setExt(true)}>הארכה בתוך הזכאות</Btn>}
           {!canExtend && <p className="ui-field__hint">הארכה אפשרית רק לקמפיין פעיל בתשלום, ועד סוף הזכאות שנרכשה.</p>}
           <Discounts id={id} />

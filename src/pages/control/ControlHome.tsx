@@ -4,7 +4,8 @@
  * overview); nothing is estimated here. A zero hides its row; with nothing open the inbox says so plainly.
  */
 import { useEffect, useState } from 'react'
-import { Activity, AlertTriangle, ArrowLeft, Building2, CheckCircle2, Coins, CreditCard, LayoutGrid, LifeBuoy, Megaphone, RefreshCw, Search, Server } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowLeft, Building2, CheckCircle2, Coins, CreditCard, LayoutGrid, LifeBuoy, Megaphone, RefreshCw, Search, Server, Ticket } from 'lucide-react'
+import { operatorView } from '../../api/operatorView'
 import { api, type ControlCampaign } from '../../api'
 import type { AdminCustomer } from '../../api/commerceTypes'
 import { useAsync } from '../../lib/useAsync'
@@ -25,7 +26,9 @@ export function ControlHome({ go, openCustomer, openCampaign }: { go: Go; openCu
   const st = useAsync(() => A.status(), [])
   const ov = useAsync(() => (live ? api.control.overview() : Promise.resolve(null)), [live])
   const cap = useAsync(() => A.capabilities(), [])
-  const reload = () => { st.reload(); ov.reload(); cap.reload() }
+  const opv = operatorView()
+  const rw = useAsync(() => (opv ? opv.raffleWaiting() : Promise.resolve(null)), [opv])
+  const reload = () => { st.reload(); ov.reload(); cap.reload(); rw.reload() }
 
   const s = st.data
   const open = s ? s.incidents.filter((i) => i.status !== 'resolved') : []
@@ -44,9 +47,16 @@ export function ControlHome({ go, openCustomer, openCampaign }: { go: Go; openCu
         <div className="ch__head"><h2 id="ch-inbox" className="ui-card__title">מה מחכה לי</h2><Btn size="sm" variant="ghost" onClick={reload} aria-label="רענון"><RefreshCw /></Btn></div>
         {st.error ? <Banner tone="danger" action={<Btn size="sm" variant="ghost" onClick={st.reload}>לנסות שוב</Btn>}>{errorText(st.error)}</Banner>
         : !s ? <><Skel h={56} /><Skel h={56} /></>
-        : !items.length ? <div className="ch__calm"><CheckCircle2 aria-hidden="true" /><div><b>אין שום דבר שמחכה לך.</b><small>אין תשלומים תקועים, פניות פתוחות או תקלות.</small></div></div>
+        : !items.length && !rw.data?.total ? <div className="ch__calm"><CheckCircle2 aria-hidden="true" /><div><b>אין שום דבר שמחכה לך.</b><small>אין תשלומים תקועים, פניות פתוחות, תקלות או הגרלות לאישור.</small></div></div>
         : (
           <ul className="ch__inbox">
+            {!!rw.data?.total && (
+              <li className="ch__item ch__item--sky ch__item--list">
+                <span className="ch__ico" aria-hidden="true"><Ticket /></span>
+                <b>{rw.data.total === 1 ? 'הגרלה אחת מחכה לאישור שלך' : `${num(rw.data.total)} הגרלות מחכות לאישור שלך`}</b>
+                <ul className="ch__sublist">{rw.data.rows.slice(0, 5).map((r) => <li key={r.campaignId}><span><b>{r.name}</b><small>{r.organization} · נשמר {new Date(r.savedAt).toLocaleDateString('he-IL')}</small></span><Btn size="sm" variant="ghost" onClick={() => openCampaign(r.campaignId)}>לבדיקה <ArrowLeft /></Btn></li>)}</ul>
+              </li>
+            )}
             {items.map((i) => (
               <li key={i.key} className={`ch__item ch__item--${i.tone}`}>
                 <span className="ch__ico" aria-hidden="true"><i.icon /></span>
