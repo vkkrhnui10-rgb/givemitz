@@ -501,3 +501,11 @@
   .pp__table .pp__gname { display: inline; font-size: 13px; color: var(--muted); }
   .pp__table .pp__bon { align-self: center; }
 }
+/* one idea at a time (stage 3) */
+.ov__idea { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; border: 1px solid color-mix(in srgb, var(--sun) 45%, var(--line)); background: color-mix(in srgb, var(--sun-soft) 55%, var(--white)); }
+.ov__ideaico { display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-md); background: var(--sun-soft); color: var(--sun-ink); }
+.ov__ideaico svg { width: 22px; height: 22px; }
+.ov__idea .ui-card__title { margin: 0; }
+.ov__idea .ui-card__sub { margin: 2px 0 0; }
+.ov__ideaacts { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 720px) { .ov__idea { grid-template-columns: auto 1fr; } .ov__ideaacts { grid-column: 1 / -1; } }

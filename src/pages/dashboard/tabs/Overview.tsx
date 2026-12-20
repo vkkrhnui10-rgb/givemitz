@@ -64,6 +64,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
       <ResultsCertify />
 
       <Welcome participants={participants} pending={pend.length} onActivate={onActivate} />
+      <Idea participants={participants} pending={pend.length} reports={rs} />
 
       {c.demo && (
         <section className="ui-card ov__sum" aria-labelledby="ov-boxdemo">
@@ -175,7 +176,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
             </div>
           </section>
 
-          <section className="ui-card">
+          <section className="ui-card" id="ov-ann">
             <div className="ui-card__head"><h2 className="ui-card__title"><Megaphone size={18} /> הודעה למשתתפים</h2></div>
             <textarea className="ui-textarea" rows={3} maxLength={180} value={ann} onChange={(e) => setAnn(e.target.value)} placeholder="למשל: מחר בשמונה פעולה מיוחדת, מי שמגיע מקבל בונוס!" aria-label="הודעה שתופיע בראש דף הקמפיין" />
             <div className="ov__annf"><small className="num">{ann.length}/180</small><Btn size="sm" variant="dark" disabled={ann === (c.announcement ?? '')} onClick={() => save({ announcement: ann.trim() || undefined }, ann.trim() ? 'ההודעה פורסמה' : 'ההודעה הוסרה')}>{ann.trim() ? 'פרסום' : 'הסרה'}</Btn></div>
@@ -235,6 +236,37 @@ function Welcome({ participants, pending, onActivate }: { participants: number; 
         <p className="ov__line">{line}</p>
       </div>
       <button className="ov__next" onClick={cta.on}>{cta.icon}{cta.label}</button>
+    </section>
+  )
+}
+
+/**
+ * One idea at a time, only when the campaign's own numbers say it fits, and never twice once closed.
+ * Most add-ons run for the whole campaign, so the ideas are about timing: what must be set up before launch,
+ * and what helps when the numbers show a quiet day or a long approval queue.
+ */
+const IDEA_KEY = (id: string) => `givemitz:ideas-closed:${id}`
+function Idea({ participants, pending, reports }: { participants: number; pending: number; reports: { createdAt: number }[] }) {
+  const { c, go } = useDash()
+  const [closed, setClosed] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(IDEA_KEY(c.id)) ?? '[]') } catch { return [] } })
+  const prelaunch = c.state === 'ready' || c.state === 'draft'
+  const now = new Date(), startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const today = reports.filter((r) => r.createdAt >= startOfDay).length
+  const ideas: { id: string; t: string; d: string; cta: string; act: () => void }[] = []
+  if (prelaunch && c.tasks.length > 0 && (c.orgKind === 'school' || c.orgKind === 'youth' || c.orgKind === 'other'))
+    ideas.push({ id: 'raffle-before', t: 'רוצים הגרלה בקמפיין?', d: 'את ההגרלה ואת התקנון שלה מגדירים לפני ההפעלה. אחרי שהתקנון מאושר הוא ננעל, כדי שהמשתתפים ידעו בדיוק על מה הם משחקים.', cta: 'להגדרת הגרלה', act: () => go('features') })
+  if (c.state === 'active' && pending >= 15)
+    ideas.push({ id: 'auto-approve', t: 'הרבה דיווחים מחכים לכם', d: 'משימות פשוטות, כמו קריאה או הדלקת נרות, אפשר להגדיר לאישור אוטומטי. כך תאשרו ידנית רק את מה שבאמת צריך בדיקה.', cta: 'לעריכת המשימות', act: () => go('tasks') })
+  if (c.state === 'active' && participants >= 5 && today === 0 && now.getHours() >= 15)
+    ideas.push({ id: `quiet-${startOfDay}`, t: 'היום עוד שקט', d: 'עוד אין דיווחים היום. הודעה קצרה בראש דף הקמפיין או שעת כפל נקודות מחזירות את כולם לפעילות.', cta: 'לכתיבת הודעה', act: () => document.getElementById('ov-ann')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) })
+  const idea = ideas.find((x) => !closed.includes(x.id))
+  if (!idea || c.id === 'demo') return null
+  const close = () => { const n = [...closed, idea.id].slice(-30); setClosed(n); try { localStorage.setItem(IDEA_KEY(c.id), JSON.stringify(n)) } catch { /* ignore */ } }
+  return (
+    <section className="ui-card ov__idea" aria-labelledby="ov-idea">
+      <span className="ov__ideaico" aria-hidden="true"><Sparkles /></span>
+      <div><h2 id="ov-idea" className="ui-card__title">{idea.t}</h2><p className="ui-card__sub">{idea.d}</p></div>
+      <div className="ov__ideaacts"><Btn size="sm" variant="dark" onClick={idea.act}>{idea.cta}</Btn><Btn size="sm" variant="ghost" onClick={close}>לא עכשיו</Btn></div>
     </section>
   )
 }
