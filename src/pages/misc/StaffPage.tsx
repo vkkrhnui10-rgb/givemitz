@@ -19,6 +19,8 @@ import { ProofViewer } from '../../features/participant/OwnerCards'
 import { StaffBoxes } from '../../features/glue/StaffBoxes'
 // ---- ws-schools: a teacher (guide with 'review') opens the roster screen ----
 import { liveSchoolsAccepted } from '../../api/schools'
+// ---- R80: a guide/teacher gives a few raffle tickets to their own group (when the manager switched it on) ----
+import { StaffTickets, staffExtras } from '../../features/raffle/StaffTickets'
 
 export function StaffPage({ id }: { id: string }) {
   const toast = useToast()
@@ -82,6 +84,7 @@ export function StaffPage({ id }: { id: string }) {
             )}
         </section>
         {o && canReview && <StaffBoxes campaignId={id} demo={api.mode === 'demo'} />}{/* ws-glue */}
+        {o?.groupId && o.runId && staffExtras() && <StaffTickets campaignId={id} runId={o.runId} x={staffExtras()!} />}{/* R80 */}
       </main>
       <ProofViewer c={{ id, demo: false }} reportId={photo?.id ?? null} who={photo?.alias} onClose={() => setPhoto(null)} />
     </div>

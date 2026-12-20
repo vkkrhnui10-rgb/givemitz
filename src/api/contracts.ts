@@ -212,7 +212,7 @@ export type StaffRole = 'manager' | 'guide' | 'viewer'
 export interface StaffRow { userId: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
 export interface DecideResult { done: string[]; retry: string[]; skipped: string[] }
 export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
-export interface StaffOverview extends StaffCampaign { status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
+export interface StaffOverview extends StaffCampaign { /** R81: the run the counts use (absent before R81 on the server) */ runId?: string; status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
 export interface StaffQueueRow { id: string; task: string; alias: string; groupId?: string; quantity: number; at: string; /** ws-participant: R3 queue flag (metadata only) */ hasProof?: boolean }
 export interface ControlOverview { campaigns: number; active: number; organizations: number; verifiedAgorot: number; pendingReports: number }
 export interface ControlHealth { snapshotDue: number; snapshotFailures: number; paymentPending: number; verifiedUnapplied: number; suspendedAccounts: number; grants: number }

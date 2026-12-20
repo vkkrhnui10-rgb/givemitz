@@ -32,6 +32,7 @@ const ownerView = (x: J): TehillimOwner => {
   return { ...c, configured: true, pending: (Array.isArray(x.pending) ? x.pending : []).map((q: J) => ({ id: UUID.test(q?.id) ? q.id : bad(), name: String(q.name ?? ''), chapters: Array.isArray(q.chapters) ? q.chapters.filter((v: unknown) => Number.isSafeInteger(v)) : [], at: typeof q.at === 'string' ? q.at : null })) }
 }
 const slices = (s: unknown): WheelSlice[] => (Array.isArray(s) ? s.map((v: J) => ({ label: typeof v?.label === 'string' ? v.label : bad(), points: n(v?.points, 0, 100) })) : bad())
+const onOff = (x: J): boolean => (isObj(x) && typeof x.enabled === 'boolean' ? x.enabled : bad())
 const wheelOwner = (x: J): WheelOwner => (isObj(x) && typeof x.enabled === 'boolean' ? { enabled: x.enabled, slices: slices(x.slices), spunToday: n(x.spun_today) } : bad())
 
 function participantError(res: { status: number; data: any; retryAfterMs?: number }): Error {
@@ -120,6 +121,25 @@ export function createLiveExtras(d: LiveExtrasDeps): ExtrasApi {
       const reason = v.reason.trim()
       if (!Number.isSafeInteger(v.tickets) || v.tickets < 1 || v.tickets > 100 || reason.length < 1 || reason.length > 120) throw new RejectedError('INVALID_GRANT')
       return own('write', cid, 'admin-tickets-grant', { run_id: v.runId, profile_id: v.profileId, request_id: v.requestId, tickets: v.tickets, reason }, (x) => ({ tickets: n(x?.tickets, 1, 100), manualTotal: n(x?.manual_total, 0, 1000), alreadyGranted: x?.already_granted === true }))
+    },
+    // R80: owner switch + the guide/teacher screen (the database checks the role and the group)
+    staffTicketsOn: (cid) => own('read', cid, 'admin-tickets-staff-state', {}, onOff),
+    setStaffTickets: (cid, enabled) => own('write', cid, 'admin-tickets-staff-set', { enabled: enabled === true }, onOff),
+    async staffTickets(cid, runId) {
+      need(runId)
+      return own('read', cid, 'staff-tickets', { run_id: runId }, (x) => {
+        if (!isObj(x) || typeof x.enabled !== 'boolean' || !UUID.test(x.group_id) || !Array.isArray(x.rows) || x.rows.length > 500) return bad()
+        return {
+          enabled: x.enabled, groupId: x.group_id, givenToday: n(x.given_today, 0, 1000), leftToday: n(x.left_today, 0, 30), perStudentDay: n(x.per_student_day, 1, 5), perGrant: n(x.per_grant, 1, 5),
+          rows: x.rows.map((r: J) => ({ profileId: UUID.test(r?.profile_id) ? r.profile_id : bad(), name: typeof r.name === 'string' ? r.name.slice(0, 80) : bad(), manual: n(r.manual, 0, 1000), mineToday: n(r.mine_today, 0, 5) })),
+        }
+      })
+    },
+    async staffGrant(cid, v) {
+      need(v.runId); need(v.profileId); need(v.requestId)
+      const reason = v.reason.trim()
+      if (!Number.isSafeInteger(v.tickets) || v.tickets < 1 || v.tickets > 5 || reason.length < 1 || reason.length > 120) throw new RejectedError('INVALID_STAFF_GRANT')
+      return own('write', cid, 'staff-tickets-grant', { run_id: v.runId, profile_id: v.profileId, request_id: v.requestId, tickets: v.tickets, reason }, (x) => ({ tickets: n(x?.tickets, 1, 5), leftToday: n(x?.left_today, 0, 30), alreadyGranted: typeof x?.already_granted === 'boolean' ? x.already_granted : bad() }))
     },
   }
 }

@@ -15,6 +15,7 @@ import { Banner, Btn, DemoBadge, Empty, Modal, Skel, StateScreen, num, useOnline
 import { due, effectiveMarked, enqueue, readQueue, SEND_DELAY_MS, writeQueue, type QueuedOp } from './markQueue'
 import { MARK_TEXT, hhmm, schoolErrorText } from './text'
 import './schools.css'
+import { StaffTicketsAuto } from '../raffle/StaffTickets' // R80
 
 const REASONS = ['השתתפות פעילה', 'עזרה לחבר', 'הגשה מצוינת', 'הגיע בזמן', 'שאלה טובה']
 
@@ -172,6 +173,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
             )}
           </>
         )}
+        {!demo && <StaffTicketsAuto campaignId={id} />}
       </main>
       {bonusFor && r && <BonusSheet r={r} s={bonusFor} onClose={() => setBonusFor(null)} onDone={(pts) => { toast(`${bonusFor.alias} קיבל/ה ${pts} נקודות`, 'ok'); setBonusFor(null); ros.reload() }} send={(pts, why, req) => sch.bonus(id, bonusFor.id, pts, why, req)} />}
     </div>

@@ -66,7 +66,51 @@ describe('console screens', () => {
     await mount(<ToastProvider><ControlPage /></ToastProvider>)
     expect(host.textContent).toContain('מפעיל · הדגמה')
     expect(host.textContent).toContain('ממשק הדגמה')
-    for (const t of ['מצב השירות', 'לקוחות', 'רכישות', 'פניות', 'חריגות', 'הטבות ומחירים', 'מערכת', 'יומן']) expect(host.textContent).toContain(t)
+    // stage 3: five areas, the home inbox first; every R60 tab is one click away under its area
+    for (const t of ['בית', 'לקוחות', 'כסף', 'שירות', 'מערכת']) expect([...host.querySelectorAll('[role="tab"]')].some((b) => b.textContent === t)).toBe(true)
+    expect(host.textContent).toContain('מה מחכה לי')
+    const seen = new Set<string>()
+    for (const t of ['לקוחות', 'כסף', 'שירות', 'מערכת']) {
+      await act(async () => { ([...host.querySelectorAll('.ui-tabs [role="tab"]')].find((b) => b.textContent === t) as HTMLElement).click() })
+      await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+      host.querySelectorAll('.ui-subtabs [role="tab"]').forEach((b) => seen.add(b.textContent ?? ''))
+    }
+    for (const t of ['רכישות ותשלומים', 'הטבות ומחירים', 'פניות', 'מצב השירות', 'מערכת', 'חריגות שימוש', 'יומן פעולות']) expect(seen.has(t)).toBe(true)
+    expect(seen.has('השעיית חשבון')).toBe(false) // live-only control routes are not offered in the demo
+  })
+
+  it('the home inbox lists only what is open, and jumps to the right place', async () => {
+    vi.doMock('../src/api', async (orig) => {
+      const real: any = await orig()
+      const admin = { ...real.api.admin, demo: false, available: () => true, capabilities: async () => ({ environment: 'staging', flags: {}, configured: {} }),
+        status: async () => ({ at: '2026-12-20T10:00:00Z', incidents: [], snapshotFailures: 0, snapshotDue: 0, verifiedUnapplied: 0, paymentExceptions: 2, supportOpen: 1, catalogFunctions: 1 }),
+        support: async () => [], incidents: async () => [] }
+      return { ...real, api: { ...real.api, admin } }
+    })
+    const { ControlPage } = await import('../src/pages/control/ControlPage')
+    const { ToastProvider } = await import('../src/components/ui/kit')
+    await mount(<ToastProvider><ControlPage /></ToastProvider>)
+    expect(host.textContent).toContain('2 חריגות תשלום פתוחות')
+    expect(host.textContent).toContain('פנייה אחת מחכה לתשובה')
+    expect(host.textContent).not.toContain('עוד לא הופעל')
+    await act(async () => { ([...host.querySelectorAll('.ch__item button')].find((b) => b.textContent?.includes('לפניות')) as HTMLElement).click() })
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)) })
+    expect(host.querySelector('.ui-tabs [aria-selected="true"]')?.textContent).toBe('שירות')
+    expect(host.querySelector('.ui-subtabs [aria-selected="true"]')?.textContent).toBe('פניות')
+  })
+
+  it('with nothing open the inbox says so', async () => {
+    vi.doMock('../src/api', async (orig) => {
+      const real: any = await orig()
+      const admin = { ...real.api.admin, demo: false, available: () => true, capabilities: async () => ({ environment: 'staging', flags: {}, configured: {} }),
+        status: async () => ({ at: '2026-12-20T10:00:00Z', incidents: [{ id: 'i', title: 'x', severity: 'minor', status: 'resolved', updatedAt: '2026-12-20T09:00:00Z' }], snapshotFailures: 0, snapshotDue: 0, verifiedUnapplied: 0, paymentExceptions: 0, supportOpen: 0, catalogFunctions: 1 }) }
+      return { ...real, api: { ...real.api, admin } }
+    })
+    const { ControlPage } = await import('../src/pages/control/ControlPage')
+    const { ToastProvider } = await import('../src/components/ui/kit')
+    await mount(<ToastProvider><ControlPage /></ToastProvider>)
+    expect(host.textContent).toContain('אין שום דבר שמחכה לך')
+    expect(host.textContent).toContain('השירות תקין')
   })
 
   it('a sensitive action refused for a stale second factor asks for a fresh code, then retries the same action once', async () => {

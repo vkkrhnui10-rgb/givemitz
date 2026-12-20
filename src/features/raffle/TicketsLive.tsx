@@ -5,7 +5,7 @@ import { Ticket as TicketIcon } from 'lucide-react'
  */
 import { useCallback, useEffect, useState } from 'react'
 import type { Campaign } from '../../domain/app'
-import { Btn, useToast } from '../../components/ui/kit'
+import { Btn, Toggle, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import type { ExtrasApi, MyTickets, TicketTable } from '../../api/extras'
 import './raffle.css'
@@ -85,7 +85,26 @@ export function TicketsLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
             </fieldset>
           </>
         )}
+        <StaffSwitch c={c} x={x} />
       </article>
     </section>
+  )
+}
+
+/** R80: the owner (or a co-manager) lets guides and teachers give a few tickets to their own group. Off by default. */
+function StaffSwitch({ c, x }: { c: Campaign; x: ExtrasApi }) {
+  const toast = useToast()
+  const [on, setOn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { Promise.resolve().then(() => x.staffTicketsOn(c.id)).then(setOn, () => setOn(null)) }, [c.id, x])
+  if (on === null) return null
+  const set = async (v: boolean) => {
+    setBusy(true)
+    try { setOn(await x.setStaffTickets(c.id, v)); toast(v ? 'מורים ומדריכים יכולים לתת כרטיסים לקבוצה שלהם' : 'מורים ומדריכים כבר לא יכולים לתת כרטיסים') }
+    catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
+  }
+  return (
+    <div className="ft__row rf__staff"><Toggle checked={on} disabled={busy} label="מורים ומדריכים נותנים כרטיסים לקבוצה שלהם" onChange={set} />
+      <span><b>מורים ומדריכים נותנים כרטיסים.</b> כל אחד רק לקבוצה שלו: 1 עד 5 כרטיסים בכל פעם, עד 5 ביום לאותו משתתף ועד 30 ביום בסך הכול. כל מתן נרשם ביומן עם השם של מי שנתן.</span></div>
   )
 }

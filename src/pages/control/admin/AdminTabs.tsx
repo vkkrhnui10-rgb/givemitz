@@ -21,6 +21,7 @@ export const ADMIN_TABS: { id: AdminTabId; label: string }[] = [
   { id: 'anomalies', label: 'חריגות' }, { id: 'offers', label: 'הטבות ומחירים' }, { id: 'system', label: 'מערכת' }, { id: 'audit', label: 'יומן' },
 ]
 const A = () => api.admin!
+const CAMPAIGN_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (בתשלום)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
 const ORDER_HE: Record<string, string> = { PENDING: 'ממתין לתשלום', VERIFIED: 'שולם', REFUNDED: 'הוחזר', CANCELLED: 'בוטל' }
 const REASON_HE: Record<ExceptionReason, string> = { ORDER_NOT_PAYABLE: 'שולם על הזמנה שבוטלה', DUPLICATE_PAYMENT: 'תשלום כפול', AMOUNT_MISMATCH: 'סכום שונה מההזמנה', LINK_MISMATCH: 'קישור תשלום לא תואם', ORDER_UNKNOWN: 'הזמנה לא מוכרת' }
 const SEV_HE: Record<Severity, string> = { minor: 'קלה', major: 'משמעותית', critical: 'קריטית' }
@@ -122,7 +123,7 @@ function CustomersTab() {
     </section>
   )
 }
-function CustomerModal({ id, onClose }: { id: string; onClose: () => void }) {
+export function CustomerModal({ id, onClose, onCampaign }: { id: string; onClose: () => void; onCampaign?: (id: string) => void }) {
   const toast = useToast(); const sensitive = useSensitive()
   const d = useAsync(() => A().customer(id), [id])
   const [ag, setAg] = useState<{ percent: number; quota: number; expiresAt: string; reason: string } | null>(null)
@@ -145,7 +146,7 @@ function CustomerModal({ id, onClose }: { id: string; onClose: () => void }) {
             <div><dt>מצב</dt><dd>{c.suspended ? 'מושעה' : 'פעיל'}</dd></div>
           </dl>
           <b>קמפיינים</b>
-          {!c.campaignsList.length ? <small className="ui-muted">אין קמפיינים.</small> : <ul className="ctl__list">{c.campaignsList.map((x) => <li key={x.id}><div><b>{x.name}</b><small>{x.status} · {PLAN_HE[x.plan] ?? x.plan} · {num(x.participants)} משתתפים</small></div></li>)}</ul>}
+          {!c.campaignsList.length ? <small className="ui-muted">אין קמפיינים.</small> : <ul className="ctl__list">{c.campaignsList.map((x) => <li key={x.id}><div><b>{x.name}</b><small>{CAMPAIGN_HE[x.status] ?? x.status} · {PLAN_HE[x.plan] ?? x.plan} · {num(x.participants)} משתתפים</small></div>{onCampaign && <Btn size="sm" variant="ghost" onClick={() => onCampaign(x.id)}>פרטים</Btn>}</li>)}</ul>}
           <b>רכישות</b>
           {!c.orders.length ? <small className="ui-muted">אין רכישות.</small> : <ul className="ctl__list">{c.orders.map((o) => <li key={o.orderId}><div><b>{PLAN_HE[o.plan] ?? o.plan}{o.kind === 'UPGRADE' ? ' (שדרוג)' : ''} · <span className="num">{ils(o.amountAgorot)}</span></b><small>{ORDER_HE[o.state]}{o.state === 'VERIFIED' ? (o.redeemed ? ' והופעל' : ', לא הופעל') : ''} · {day(o.createdAt)}</small></div></li>)}</ul>}
           {c.requests.length > 0 && <><b>פניות</b><ul className="ctl__list">{c.requests.map((r) => <li key={r.id}><div><b>{KIND_HE[r.kind]}</b><small>{STATUS_HE[r.status]} · {day(r.createdAt)}</small></div></li>)}</ul></>}

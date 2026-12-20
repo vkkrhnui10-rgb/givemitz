@@ -9,9 +9,10 @@ import { api, type ControlAccount, type ControlCampaignDetail, type MfaState } f
 import { errorText } from '../../lib/errors'
 import { useAsync } from '../../lib/useAsync'
 import { AppBar } from '../../components/app/common'
-import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, num, useToast, BackLink } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Empty, Modal, Skel, StateScreen, SubTabs, Tabs, num, useToast, BackLink } from '../../components/ui/kit'
 import './control.css'
-import { ADMIN_TABS, AdminTab, type AdminTabId } from './admin/AdminTabs' // ws-commerce
+import { ADMIN_TABS, AdminTab, CustomerModal, type AdminTabId } from './admin/AdminTabs' // ws-commerce
+import { ControlHome, CAMPAIGN_STATUS_HE, type Top } from './ControlHome'
 import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
 import { addDay, localDay } from '../../lib/localDay'
 import { operatorRaffle } from '../../api/raffleDraws'
@@ -19,7 +20,7 @@ import { RaffleReviewSection } from './RaffleReview'
 
 const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
 const PLAN_HE: Record<string, string> = { free: 'חינם', regular: 'רגילה', extended: 'מורחבת' }
-const STATUS_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (בתשלום)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
+const STATUS_HE = CAMPAIGN_STATUS_HE
 
 export function ControlPage() {
   const acc = useAsync(() => api.auth.current(), [])
@@ -80,25 +81,53 @@ function MfaGate({ state, onDone }: { state: Exclude<MfaState, { status: 'ok' }>
 }
 
 type Tab = 'overview' | 'accounts' | 'campaigns' | 'prices' | AdminTabId
+const TOPS: { id: Top; label: string }[] = [{ id: 'home', label: 'בית' }, { id: 'customers', label: 'לקוחות' }, { id: 'money', label: 'כסף' }, { id: 'service', label: 'שירות' }, { id: 'system', label: 'מערכת' }]
+/** Second level of each area. 'campaigns' and 'accounts' are the live control routes (no demo for them). */
+const SUBS: Record<Exclude<Top, 'home'>, { id: Tab; label: string; live?: true }[]> = {
+  customers: [{ id: 'customers', label: 'לקוחות' }, { id: 'campaigns', label: 'קמפיינים', live: true }, { id: 'accounts', label: 'השעיית חשבון', live: true }],
+  money: [{ id: 'purchases', label: 'רכישות ותשלומים' }, { id: 'offers', label: 'הטבות ומחירים' }],
+  service: [{ id: 'support', label: 'פניות' }, { id: 'status', label: 'מצב השירות' }],
+  system: [{ id: 'system', label: 'מערכת' }, { id: 'anomalies', label: 'חריגות שימוש' }, { id: 'audit', label: 'יומן פעולות' }],
+}
 function Console() {
   const live = api.mode === 'live'
   // ws-commerce (R60): the extended console appears only where this build accepted it (live) or as the marked demo.
   const admin = !!api.admin?.available()
-  const base: { id: Tab; label: string }[] = live ? [{ id: 'overview', label: 'סקירה' }, { id: 'accounts', label: 'חשבונות' }, { id: 'campaigns', label: 'קמפיינים' }, ...(admin ? [] : [{ id: 'prices' as Tab, label: 'מחירים' }])] : []
-  const items = [...base, ...(admin ? ADMIN_TABS : [])]
-  const [tab, setTab] = useState<Tab>(items[0]?.id ?? 'overview')
+  const base: { id: Tab; label: string }[] = live ? [{ id: 'overview', label: 'סקירה' }, { id: 'accounts', label: 'חשבונות' }, { id: 'campaigns', label: 'קמפיינים' }, { id: 'prices', label: 'מחירים' }] : []
+  const [tab, setTab] = useState<Tab>(base[0]?.id ?? 'overview')
+  const [top, setTop] = useState<Top>('home')
+  const [sub, setSub] = useState<Record<string, Tab>>({})
+  const [cust, setCust] = useState<string | null>(null)
+  const [camp, setCamp] = useState<string | null>(null)
+  const subs = top === 'home' ? [] : SUBS[top].filter((x) => live || !x.live)
+  const cur: Tab | null = top === 'home' ? null : (sub[top] && subs.some((x) => x.id === sub[top]) ? sub[top] : subs[0].id)
+  const go = (t: Top, s?: string) => { setTop(t); if (s && t !== 'home') setSub((m) => ({ ...m, [t]: s as Tab })); document.querySelector('.ctl__main')?.scrollIntoView?.({ block: 'start' }) }
   return (
     <SensitiveProvider>
     <div className="ctl">
       <AppBar center={<Badge tone={live ? 'coral' : 'demo'}>{live ? 'מפעיל' : 'מפעיל · הדגמה'}</Badge>}><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
       <main className="ui-page ctl__main">
-        <header className="ui-page-head"><div className="ui-page-head__t"><h1>לוח בקרה</h1><p className="ui-page-head__sub">{live ? 'כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.' : 'הדגמה: הנתונים הם של הדפדפן הזה בלבד.'}{admin && live ? ' פעולות רגישות דורשות אימות מחדש מהאפליקציה.' : ''}</p></div></header>
-        <SubTabs label="ממשק המפעיל" value={tab} onChange={setTab} items={items} />
-        {tab === 'overview' && <Overview />}
-        {tab === 'accounts' && <Accounts />}
-        {tab === 'campaigns' && <Campaigns />}
-        {tab === 'prices' && <Prices />}
-        {ADMIN_TABS.some((t) => t.id === tab) && <AdminTab tab={tab as AdminTabId} />}
+        <header className="ui-page-head"><div className="ui-page-head__t"><h1>ניהול GiveMitz</h1><p className="ui-page-head__sub">{live ? 'כל פעולה נבדקת בשרת ונרשמת ביומן הביקורת. אין כאן נתוני הדגמה.' : 'הדגמה: הנתונים הם של הדפדפן הזה בלבד.'}{admin && live ? ' פעולות רגישות דורשות אימות מחדש מהאפליקציה.' : ''}</p></div></header>
+        {admin ? (
+          <>
+            <Tabs label="אזורי הניהול" value={top} onChange={setTop} items={TOPS} />
+            {subs.length > 1 && <SubTabs label={TOPS.find((t) => t.id === top)!.label} value={cur!} onChange={(v) => setSub((m) => ({ ...m, [top]: v }))} items={subs} />}
+            {top === 'home' && <ControlHome go={go} openCustomer={setCust} openCampaign={setCamp} />}
+            {cur === 'accounts' && <Accounts />}
+            {cur === 'campaigns' && <Campaigns />}
+            {cur && ADMIN_TABS.some((t) => t.id === cur) && <AdminTab tab={cur as AdminTabId} />}
+            {cust && <CustomerModal id={cust} onClose={() => setCust(null)} onCampaign={live ? (id) => { setCust(null); setCamp(id) } : undefined} />}
+            {camp && <CampaignModal id={camp} onClose={() => setCamp(null)} />}
+          </>
+        ) : (
+          <>
+            <SubTabs label="ממשק המפעיל" value={tab} onChange={setTab} items={base} />
+            {tab === 'overview' && <Overview />}
+            {tab === 'accounts' && <Accounts />}
+            {tab === 'campaigns' && <Campaigns />}
+            {tab === 'prices' && <Prices />}
+          </>
+        )}
       </main>
     </div>
     </SensitiveProvider>

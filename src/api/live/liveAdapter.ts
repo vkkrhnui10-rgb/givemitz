@@ -677,7 +677,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const r = await (await scopeFor(campaignId)).api.workspace('team-dashboard')
         if (r?.id !== campaignId) throw new UncertainError('INVALID_ACK')
         const n = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : 0)
-        return { ...staffCampaign(r), status: String(r.status ?? ''), startsAt: r.starts_at ?? undefined, endsAt: r.ends_at ?? undefined, participants: n(r.participants), pending: n(r.pending), points: n(r.points), impact: Object.fromEntries(Object.entries(r.impact ?? {}).map(([k, v]) => [k, n(v)])) }
+        return { ...staffCampaign(r), ...(typeof r.run_id === 'string' && UUID.test(r.run_id) ? { runId: r.run_id } : {}), status: String(r.status ?? ''), startsAt: r.starts_at ?? undefined, endsAt: r.ends_at ?? undefined, participants: n(r.participants), pending: n(r.pending), points: n(r.points), impact: Object.fromEntries(Object.entries(r.impact ?? {}).map(([k, v]) => [k, n(v)])) }
       }),
       queue: (campaignId) => run('read', async () => {
         const r = await (await scopeFor(campaignId)).api.workspace('team-queue')

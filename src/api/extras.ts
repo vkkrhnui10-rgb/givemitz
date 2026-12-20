@@ -23,6 +23,8 @@ export interface MyTickets {
 }
 export interface TicketRow { profileId: string; name: string; daily: number; tasks: number; manager: number; total: number }
 export interface TicketTable { people: number; tickets: number; countsInFinal: boolean; rows: TicketRow[] }
+/** R80: a guide's or teacher's own group, their manual tickets in the run, and what the giver has left today. */
+export interface StaffTicketView { enabled: boolean; groupId: string; givenToday: number; leftToday: number; perStudentDay: number; perGrant: number; rows: { profileId: string; name: string; manual: number; mineToday: number }[] }
 
 export interface ExtrasApi {
   tehillimPublic(cid: string): Promise<TehillimCounts | { enabled: false }>
@@ -43,6 +45,13 @@ export interface ExtrasApi {
   ticketTable(cid: string, runId: string, q?: string): Promise<TicketTable>
   /** The manager gives 1..100 tickets to one participant with a short reason. `requestId` makes a retry safe (same id = same grant). */
   grantTickets(cid: string, v: { runId: string; profileId: string; tickets: number; reason: string; requestId: string }): Promise<{ tickets: number; manualTotal: number; alreadyGranted: boolean }>
+  /** R80 owner/co-manager switch: guides and teachers may give a few tickets to their own group (off by default). */
+  staffTicketsOn(cid: string): Promise<boolean>
+  setStaffTickets(cid: string, enabled: boolean): Promise<boolean>
+  /** R80 guide/teacher screen: their group only (the server decides the group). */
+  staffTickets(cid: string, runId: string): Promise<StaffTicketView>
+  /** R80: 1..5 tickets to one person of the giver's group; 5 a day per person per giver, 30 a day per giver. */
+  staffGrant(cid: string, v: { runId: string; profileId: string; tickets: number; reason: string; requestId: string }): Promise<{ tickets: number; leftToday: number; alreadyGranted: boolean }>
 }
 
 /** Live extras need the server (R73/R74/R75 + campaign-api routes) AND this build's acceptance token `extras`. */
@@ -56,6 +65,6 @@ export function extrasFor(c: Pick<Campaign, 'demo'> | null | undefined): ExtrasA
 /** Routed (live build) entry: waits for the lazily loaded live adapter. */
 export function routedExtras(ready: Promise<{ extras?: ExtrasApi }>): ExtrasApi {
   const x = async () => { const e = (await ready).extras; if (!e) throw new UnavailableError('MODULE_NOT_CONNECTED'); return e }
-  const keys: (keyof ExtrasApi)[] = ['tehillimPublic', 'tehillimMine', 'tehillimClaim', 'tehillimRelease', 'tehillimDone', 'tehillimBook', 'tehillimOwner', 'tehillimSave', 'tehillimDecide', 'wheelState', 'wheelSpin', 'wheelOwner', 'wheelSave', 'myTickets', 'grantTickets', 'ticketTable']
+  const keys: (keyof ExtrasApi)[] = ['tehillimPublic', 'tehillimMine', 'tehillimClaim', 'tehillimRelease', 'tehillimDone', 'tehillimBook', 'tehillimOwner', 'tehillimSave', 'tehillimDecide', 'wheelState', 'wheelSpin', 'wheelOwner', 'wheelSave', 'myTickets', 'grantTickets', 'ticketTable', 'staffTicketsOn', 'setStaffTickets', 'staffTickets', 'staffGrant']
   return Object.fromEntries(keys.map((k) => [k, async (...a: unknown[]) => ((await x())[k] as (...v: unknown[]) => unknown)(...a)])) as unknown as ExtrasApi
 }
