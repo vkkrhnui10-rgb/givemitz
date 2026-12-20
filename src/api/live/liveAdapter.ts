@@ -186,6 +186,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       // The story is secondary: if it cannot be read, the campaign still opens (fields stay empty, never invented).
       sc.api.campaign('admin-get-story').catch(() => null),
     ])
+    const raw = rec?.campaign as Record<string, unknown> | undefined
+    if (!raw || typeof raw.id !== 'string' || typeof raw.name !== 'string') throw new UncertainError('INVALID_ACK')
     const missions: Record<string, unknown>[] = cat?.catalog?.missions ?? []
     const c = { ...campaignFromAdmin(rec.campaign, missions), ...(story?.story ? storyFields(story.story) : {}) }
     ownerCache.set(c.id, { campaign: c, missionVersions: new Map(missions.map((m) => [String(m.id), Number(m.version)])) })
@@ -286,7 +288,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     campaigns: {
       list: () => run('read', async () => {
         const res = await (await acct()).api.ownedCampaigns()
-        return (res.campaigns ?? []).map((r: Record<string, unknown>) => { const c = campaignFromAdmin(r); if (c.slug) slugOf.set(c.id, c.slug); return c })
+        if (!Array.isArray(res?.campaigns)) throw new UncertainError('INVALID_ACK')
+        return res.campaigns.map((r: Record<string, unknown>) => { const c = campaignFromAdmin(r); if (c.slug) slugOf.set(c.id, c.slug); return c })
       }),
       get: (id) => run('read', async () => { try { return await loadOwner(id) } catch (e) { const m = mapError(e, 'read'); if (m instanceof ForbiddenError || m instanceof RejectedError) return null; throw m } }),
       bySlug: async (slug) => {

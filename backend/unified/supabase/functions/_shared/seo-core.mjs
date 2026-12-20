@@ -42,7 +42,8 @@ export function injectHead(shell,seo,origin){
    .replace(/<meta\s+name="description"[\s\S]*?>/i,'')
    .replace(/<meta\s+name="robots"[\s\S]*?>/i,'')
    .replace(/(\s(?:href|src)=")\.\//g,`$1${o}/`);
-  return html.replace(/<\/head>/i,`    ${headTags(seo)}\n  </head>`);
+  const tags=headTags(seo);
+  return html.replace(/<\/head>/i,()=>`    ${tags}\n  </head>`);
 }
 export function sitemapXml(origin,rows){
   const o=String(origin).replace(/\/+$/,'');
