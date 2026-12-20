@@ -152,7 +152,11 @@ test('R62 candidate: transactional, guarded, service-role only, UNLOGGED buckets
  assert.doesNotMatch(sql,/CREATE OR REPLACE FUNCTION/,'no existing function is redefined');
  const rows=[...sql.matchAll(/\('([a-z_]+)','(ip|cred)',(\d+),(\d+),'/g)].map(m=>[m[1],m[2],+m[3],+m[4]]);
  assert.equal(rows.length,19);
- for(const [route,kind,cap,per] of rows)assert.deepEqual(RULES[route]?.[kind],[cap,per],`${route}.${kind}`);
+ // R83 later widened join/ip (data UPDATE on the same table): the Edge table carries the newest value
+ const r83=read('supabase/candidates/r83_join_network_limit_candidate.sql');
+ assert.match(r83,/SET capacity=1000, refill_per_min=500[\s\S]*WHERE route='join' AND kind='ip'/);
+ const after=rows.map(([route,kind,cap,per])=>route==='join'&&kind==='ip'?[route,kind,1000,500]:[route,kind,cap,per]);
+ for(const [route,kind,cap,per] of after)assert.deepEqual(RULES[route]?.[kind],[cap,per],`${route}.${kind}`);
  // memory-only routes (participant reads, GiveMitz Live play) have no DB bucket; every DB route must be in the SQL
  for(const [route,r] of Object.entries(RULES))if(DB_ROUTES.has(route))for(const kind of Object.keys(r))assert.ok(rows.some(x=>x[0]===route&&x[1]===kind),`${route}.${kind} in SQL`);
 });

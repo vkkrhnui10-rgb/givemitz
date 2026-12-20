@@ -19,7 +19,8 @@
 
 /** Same numbers as gm_r62_rate_rules (the DB is authoritative for writes; memory never refuses earlier than the DB would). */
 export const RULES={
- join:{ip:[120,60]},recover:{ip:[30,10],cred:[10,1]},report:{ip:[1200,600],cred:[60,30]},quiz:{ip:[600,300],cred:[20,10]},
+ join:{ip:[1000,500]}, // R83: a whole school / branch / event hall joins from one network (Turnstile + the campaign limit guard floods)
+ recover:{ip:[30,10],cred:[10,1]},report:{ip:[1200,600],cred:[60,30]},quiz:{ip:[600,300],cred:[20,10]},
  box:{ip:[600,300],cred:[20,10]},pwrite:{ip:[600,300],cred:[30,15]},proof:{ip:[120,60],cred:[10,5]},
  coupon:{ip:[60,20],cred:[15,5]},support:{ip:[30,10],cred:[10,2]},transfer:{ip:[30,10],cred:[10,2]},
  // memory-only: participant reads (progress, missions, history, shop view...) and the public join projection
