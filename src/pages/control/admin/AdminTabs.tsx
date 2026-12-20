@@ -27,9 +27,9 @@ const REASON_HE: Record<ExceptionReason, string> = { ORDER_NOT_PAYABLE: 'שול�
 const SEV_HE: Record<Severity, string> = { minor: 'קלה', major: 'משמעותית', critical: 'קריטית' }
 const INC_HE: Record<IncidentStatus, string> = { investigating: 'בבדיקה', monitoring: 'במעקב', resolved: 'נפתרה' }
 const FLAG_HE: Record<string, string> = {
-  billing_sandbox: 'תשלומים (Grow sandbox)', commerce: 'רכישות ושירות (R60)', admin_console: 'ממשק ניהול (R60)', control_health: 'בריאות קמפיינים (R22)', style_library: 'ספריית סגנונות (R13)', results: 'אישור תוצאות (R21)',
-  studio_history: 'היסטוריית סטודיו (R28)', studio_v2_save: 'שמירת סטודיו מתקדם', reward_shop: 'חנות פרסים (R30)', bonus_windows: 'חלונות בונוס (R33)', milestones: 'אבני דרך (R5)', private_proof: 'הוכחה בתמונה',
-  public_media_r2: 'תמונות ציבוריות (R2)', mcp: 'MCP', ai_live: 'בינה מלאכותית חיה', raffle_draws: 'הגרלות (נעולות)', daily_raffles: 'הגרלה יומית (נעולה)', final_raffles: 'הגרלת סיום (נעולה)',
+  billing_sandbox: 'תשלומים (סביבת ניסוי)', commerce: 'רכישות ושירות', admin_console: 'ממשק ניהול', control_health: 'בריאות קמפיינים', style_library: 'ספריית סגנונות', results: 'אישור תוצאות',
+  studio_history: 'היסטוריית סטודיו', studio_v2_save: 'שמירת סטודיו מתקדם', reward_shop: 'חנות פרסים', bonus_windows: 'חלונות בונוס', milestones: 'אבני דרך', private_proof: 'הוכחה בתמונה',
+  public_media_r2: 'תמונות ציבוריות', mcp: 'MCP', ai_live: 'בינה מלאכותית חיה', raffle_draws: 'הגרלות (נעולות)', daily_raffles: 'הגרלה יומית (נעולה)', final_raffles: 'הגרלת סיום (נעולה)',
   turnstile: 'Turnstile (סוד)', grow_make_signing: 'חתימת Make (סוד)', make_checkout_webhook: 'Webhook של Make', snapshot_job_secret: 'סוד עדכון דפים',
 }
 const ENV_HE: Record<string, string> = { local: 'מקומי', staging: 'staging', production: 'ייצור', unknown: 'לא מוגדר' }
@@ -375,8 +375,8 @@ function SystemTab() {
         {j.error ? <Banner tone="danger">{commerceErrorText(j.error)}</Banner> : !j.data ? <Skel h={44} /> : (
           <>
             {!j.data.snapshot.length ? <Banner tone="ok">אין עדכוני דף ציבורי שנכשלו.</Banner> : <ul className="ctl__list">{j.data.snapshot.map((s) => <li key={s.campaignId}><div><b>{s.campaignName}</b><small>{num(s.failures)} כשלונות · ניסיון הבא {dayTime(s.nextDueAt)} · פורסם לאחרונה {dayTime(s.publishedAt) || '–'}</small></div></li>)}</ul>}
-            {j.data.cronState === 'absent' ? <small className="ui-muted">pg_cron לא מותקן בסביבה הזו, ולכן אין משימות cron לבדוק.</small>
-              : j.data.cronState === 'unreadable' ? <Banner tone="warn">אין לשרת הרשאת קריאה ליומן של pg_cron. בדקו ישירות בדשבורד של Supabase.</Banner>
+            {j.data.cronState === 'absent' ? <small className="ui-muted">המשימות המתוזמנות לא מותקנות בסביבה הזו, ולכן אין מה לבדוק.</small>
+              : j.data.cronState === 'unreadable' ? <Banner tone="warn">אין לשרת הרשאת קריאה ליומן המשימות המתוזמנות. בדקו ישירות בדשבורד של Supabase.</Banner>
                 : !j.data.cron.length ? <Banner tone="ok">אין ריצות cron שנכשלו ב-7 הימים האחרונים.</Banner>
                   : <ul className="ctl__list">{j.data.cron.map((x, i) => <li key={i}><div><b dir="ltr" className="adm__ltr">{x.job}</b><small>{x.status} · {dayTime(x.startTime)}</small><small dir="ltr" className="adm__ltr adm__clip">{x.message}</small></div></li>)}</ul>}
           </>
@@ -395,7 +395,7 @@ function SystemTab() {
             </table>
           </div>
         )}
-        <p className="ui-field__hint">רק האם כל מתג פתוח והאם סוד הוגדר. ערכי הסודות לא נקראים לכאן אף פעם. הבילד של האתר עצמו נפתח בנפרד (VITE_GM_ACCEPTED).</p>
+        <p className="ui-field__hint">רק האם כל מתג פתוח והאם סוד הוגדר. ערכי הסודות לא נקראים לכאן אף פעם. פתיחת התכונות באתר עצמו נעשית בנפרד, בהגדרות הבנייה שלו.</p>
       </section>
     </>
   )
