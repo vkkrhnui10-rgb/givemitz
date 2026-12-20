@@ -1,0 +1,66 @@
+# Lighthouse במובייל על גרסת ההדגמה (חלק ד של משימת הסיום). רץ רק ידנית או בדחיפה לענף של חלק ד, לא על כל בקשת מיזוג.
+# בלי שום סוד ובלי שרת אמיתי: בונה את ההדגמה, מגיש אותה מה-CDN המדומה המקומי (gzip ומטמון כמו ב-Cloudflare)
+# ובודק שלושה מסכים: מסך הבית, דף קמפיין ההדגמה והדשבורד שלו. הדוחות המלאים נשמרים כ-artifact בשם lighthouse.
+name: Lighthouse (הדגמה, מובייל)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [duet/finish-1-perf]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    name: Lighthouse מובייל על ההדגמה
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: התקנת תלויות
+        run: npm ci
+
+      - name: בניית ההדגמה ודוח משקל
+        run: node scripts/perf/build-weight.mjs --json /tmp/gm-weight.json --keep /tmp/gm-demo-dist | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: הפעלת ה-CDN המדומה המקומי
+        run: |
+          nohup node loadtest/mock-cdn.mjs --dist /tmp/gm-demo-dist --weight /tmp/gm-weight.json --port 8787 > /tmp/mock-cdn.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8787/ > /dev/null && exit 0; sleep 1; done
+          cat /tmp/mock-cdn.log; exit 1
+
+      - name: הרצת Lighthouse (מובייל, 3 מסכים)
+        run: |
+          mkdir -p lh
+          CHROME=$(command -v google-chrome || command -v chromium-browser)
+          echo "Chrome: $CHROME ($($CHROME --version))"
+          run() { npx --yes lighthouse@13.0.1 "$2" --output=json --output=html --output-path="lh/$1" \
+            --chrome-path="$CHROME" --chrome-flags="--headless=new --no-sandbox" --quiet \
+            --only-categories=performance,accessibility,best-practices,seo; }
+          run home "http://127.0.0.1:8787/"
+          run campaign "http://127.0.0.1:8787/#/c/demo"
+          run dashboard "http://127.0.0.1:8787/#/dashboard/demo"
+          ls -la lh
+
+      - name: סיכום בעברית
+        run: node scripts/perf/lighthouse-summary.mjs --notices lh/home.report.json lh/campaign.report.json lh/dashboard.report.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: שמירת הדוחות
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: lh/
+          if-no-files-found: ignore
+          retention-days: 14
