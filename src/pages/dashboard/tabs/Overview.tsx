@@ -15,6 +15,8 @@ import { useAnalytics } from '../../../features/ops/useAnalytics'
 import { ResultsCertify } from '../parts/ResultsCertify'
 import { clock, left, useNow, windowState } from '../../../components/campaign/DoubleHour'
 import { RejectedError, UnavailableError, type DoubleHour } from '../../../api/contracts'
+import { extrasFor } from '../../../api/extras'
+import { boxesFor } from '../../../api/boxes'
 
 export function Overview({ participants, onActivate }: { participants: number; onActivate: () => void }) {
   const { c, snap, reports, people, upgrade, share, go, save } = useDash()
@@ -64,6 +66,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
       <ResultsCertify />
 
       <Welcome participants={participants} pending={pend.length} onActivate={onActivate} />
+      <AddonTodo />
       <Idea participants={participants} pending={pend.length} reports={rs} />
 
       {c.demo && (
@@ -245,6 +248,35 @@ function Welcome({ participants, pending, onActivate }: { participants: number; 
  * Most add-ons run for the whole campaign, so the ideas are about timing: what must be set up before launch,
  * and what helps when the numbers show a quiet day or a long approval queue.
  */
+/** What the switched-on add-ons are waiting for (tehillim book requests, prizes to hand over). Nothing waiting = nothing shown. */
+function AddonTodo() {
+  const { c, go } = useDash()
+  const [items, setItems] = useState<{ t: string; n: number }[]>([])
+  useEffect(() => {
+    let live = true
+    const x = extrasFor(c), bx = boxesFor(c)
+    Promise.allSettled([
+      x ? x.tehillimOwner(c.id).then((t) => ('pending' in t && t.configured ? t.pending.length : 0)) : Promise.resolve(0),
+      bx ? bx.grants(c.id, 'pending').then((g) => g.grants.filter((r) => r.prizeState === 'PENDING').length) : Promise.resolve(0),
+    ]).then(([th, pz]) => {
+      if (!live) return
+      const v = (r: PromiseSettledResult<number>) => (r.status === 'fulfilled' ? r.value : 0)
+      setItems([
+        { t: v(th) === 1 ? 'בקשת תהילים אחת מחכה לאישור' : `${v(th)} בקשות תהילים מחכות לאישור`, n: v(th) },
+        { t: v(pz) === 1 ? 'פרס אחד מקופסאות ההפתעה מחכה למסירה' : `${v(pz)} פרסים מקופסאות ההפתעה מחכים למסירה`, n: v(pz) },
+      ].filter((i) => i.n > 0))
+    })
+    return () => { live = false }
+  }, [c])
+  if (!items.length) return null
+  return (
+    <section className="ui-card ov__todo" aria-labelledby="ov-todo">
+      <h2 id="ov-todo" className="ui-card__title">מחכה לך בתוספות</h2>
+      <ul>{items.map((i) => <li key={i.t}><span>{i.t}</span><Btn size="sm" variant="ghost" onClick={() => go('features')}>לטיפול <ChevronLeft size={16} /></Btn></li>)}</ul>
+    </section>
+  )
+}
+
 const IDEA_KEY = (id: string) => `givemitz:ideas-closed:${id}`
 function Idea({ participants, pending, reports }: { participants: number; pending: number; reports: { createdAt: number }[] }) {
   const { c, go } = useDash()

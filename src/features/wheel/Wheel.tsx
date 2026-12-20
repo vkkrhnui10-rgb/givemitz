@@ -1,5 +1,6 @@
 /** The wheel itself (SVG), the participant's card on the campaign page, and the owner's card in the add-ons page. */
 import { useRef, useState } from 'react'
+import { useReportAddon } from '../addons/report'
 import type { Campaign } from '../../domain/app'
 import { Dices } from 'lucide-react'
 import { Btn, DemoBadge, Toggle } from '../../components/ui/kit'
@@ -76,6 +77,7 @@ export function WheelFeatureCard({ c }: { c: Campaign }) {
 
 function WheelDemoOwner({ c }: { c: Campaign }) {
   const [st, setSt] = useWheel(c.id)
+  useReportAddon(c.demo ? { key: 'wheel', on: st.on, status: `${st.spins.filter((x) => x.day === today()).length} סיבובים היום` } : null)
   if (!c.demo) return null
   const set = (i: number, p: Partial<Slice>) => setSt({ ...st, slices: st.slices.map((s, k) => (k === i ? { ...s, ...p } : s)) })
   const spunToday = st.spins.filter((x) => x.day === today())

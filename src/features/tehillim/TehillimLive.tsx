@@ -3,6 +3,7 @@
  * chapter (never the same one to two people), counts each read once and closes a whole book exactly once.
  */
 import { useCallback, useEffect, useState } from 'react'
+import { useReportAddon } from '../addons/report'
 import type { Campaign } from '../../domain/app'
 import { BookOpen } from 'lucide-react'
 import { Btn, Toggle, useToast } from '../../components/ui/kit'
@@ -88,6 +89,8 @@ export function TehillimLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => { x.tehillimOwner(c.id).then(setSt, (e) => setErr(errorText(e))) }, [c.id, x])
   const on = !!st && st.configured && st.enabled, mode: TehillimMode = st && st.configured ? st.mode : 'both'
+  const waiting = st && st.configured ? st.pending.length : 0
+  useReportAddon(st ? { key: 'tehillim', on, status: waiting ? (waiting === 1 ? 'בקשה אחת מחכה לאישור' : `${waiting} בקשות מחכות לאישור`) : st.configured ? `${st.read} פרקים נקראו בסבב הזה` : undefined, todo: waiting } : null)
   const save = async (v: { enabled: boolean; mode: TehillimMode }) => { setBusy(true); try { setSt(await x.tehillimSave(c.id, v)); toast(v.enabled ? 'מבצע התהילים פעיל' : 'מבצע התהילים כבוי') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
   const decide = async (id: string, approve: boolean) => { setBusy(true); try { setSt(await x.tehillimDecide(c.id, id, approve)); toast(approve ? 'אושר ונספר' : 'נדחה. הפרקים חזרו להיות פנויים') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
   return (

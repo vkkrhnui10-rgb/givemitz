@@ -5,6 +5,7 @@
  * draw is the candidate in backend/unified/supabase/candidates/r73_raffle_tickets_candidate.sql and needs an explicit "כן".
  */
 import { useEffect, useRef, useState } from 'react'
+import { useReportAddon } from '../addons/report'
 import { api } from '../../api'
 import type { Campaign } from '../../domain/app'
 import { Clock3, Dices, Ticket as TicketIcon, Trophy, Video } from 'lucide-react'
@@ -45,6 +46,7 @@ function DemoGrant({ names, onGive }: { names: string[]; onGive: (g: { name: str
 export function RaffleFeatureCard({ c }: { c: Campaign }) {
   const [feed, setFeed] = useState<Ticket[]>([])
   const [st, setStore] = useRaffleStore(c.id)
+  useReportAddon(c.demo ? { key: 'raffle', on: st.on, status: st.on ? 'הגרלה יומית פעילה בדף הקמפיין' : undefined } : null)
   const [spin, setSpin] = useState<{ shown: string; done: boolean; winner?: Ticket; kind: 'daily' | 'final' } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [wantRec, setWantRec] = useState(false)

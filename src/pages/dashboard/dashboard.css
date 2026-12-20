@@ -509,3 +509,7 @@
 .ov__idea .ui-card__sub { margin: 2px 0 0; }
 .ov__ideaacts { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 720px) { .ov__idea { grid-template-columns: auto 1fr; } .ov__ideaacts { grid-column: 1 / -1; } }
+.ov__todo { display: grid; gap: 8px; border-inline-start: 4px solid var(--coral); }
+.ov__todo .ui-card__title { margin: 0; }
+.ov__todo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ov__todo li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--paper); }

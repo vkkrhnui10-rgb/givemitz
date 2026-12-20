@@ -4,6 +4,7 @@
  * The server picks the winners; this screen only asks, once, with a request id that is reused after an uncertain answer.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useReportAddon } from '../addons/report'
 import { CalendarDays, CheckCircle2, Clock3, Lock, ShieldCheck, Trophy } from 'lucide-react'
 import type { Campaign } from '../../domain/app'
 import type { RaffleAward, RaffleDrawState, RaffleDrawsApi, RaffleReview } from '../../api/raffleDraws'
@@ -28,6 +29,7 @@ export function RaffleDrawsOwner({ c, r, save }: { c: Campaign; r: RaffleDrawsAp
   const load = useCallback(() => { setErr(null); r.review(c.id).then(setRev, setErr) }, [c.id, r])
   useEffect(load, [load, c.rules])
   const prelaunch = c.state === 'draft' || c.state === 'ready'
+  useReportAddon(rev ? { key: 'raffle', on: !!rev.approval, status: rev.approval ? 'התקנון אושר, ההגרלות פעילות' : hasPlan(parseRules(rev.rules)) ? 'התקנון מחכה לאישור' : undefined } : null)
   return (
     <section aria-labelledby="ft-draws">
       <h2 id="ft-draws" className="ft__h">הגרלה בקמפיין</h2>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './features-find.css'
 import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Timer, Store } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -21,6 +21,9 @@ import { raffleDrawsFor } from '../../../api/raffleDraws'
 import { RaffleDrawsOwner } from '../../../features/raffle/RaffleDrawsOwner'
 import { AddonsHead } from '../../../features/addons/AddonsHead' // add-ons center
 import { liveBoxesAccepted } from '../../../api/boxes'
+import { AddonReports, type AddonKey, type AddonReport } from '../../../features/addons/report'
+import { Gamepad2, BookOpen } from 'lucide-react'
+import { SubTabs } from '../../../components/ui/kit'
 import { quizFor } from '../../../api/quiz'
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
@@ -119,13 +122,15 @@ export function FeaturesTab() {
       api.features.list(c.id).then((l) => setList(l), () => { /* keep the restored state */ })
     } finally { setBusy(null) }
   }
-  const on = list?.filter((f) => f.enabled).length ?? 0
   const [q, setQ] = useState('')
   const hit = (id: string) => !q.trim() || `${META[id as keyof typeof META]?.t ?? ''} ${META[id as keyof typeof META]?.d ?? ''}`.includes(q.trim())
   const extraHit = (w: string) => !q.trim() || w.includes(q.trim())
   const [shelf, setShelf] = useState(false)
+  const [reports, setReports] = useState<Partial<Record<AddonKey, AddonReport>>>({})
+  const onReport = useCallback((r: AddonReport) => setReports((m) => (m[r.key] && JSON.stringify(m[r.key]) === JSON.stringify(r) ? m : { ...m, [r.key]: r })), [])
+  const [mode, setMode] = useState<'active' | 'add' | null>(null)
   // open the shelf first when the target lives there, then scroll (one frame later, once it is rendered open)
-  const jump = (id: string) => { setShelf(true); window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
+  const jump = (id: string) => { setMode('add'); setShelf(true); window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
   // ---- recommended for this kind of campaign: the first three that can really be used here ----
   const usableBig = (k: BigKey) => k === 'raffle' ? c.demo || !!draws || extrasOn : k === 'wheel' || k === 'tehillim' ? c.demo || extrasOn : k === 'boxes' || k === 'catch' ? c.demo || liveBoxesAccepted() : !!quizFor(c)
   const usableFlag = (id: FeatureId) => {
@@ -183,10 +188,46 @@ export function FeaturesTab() {
     wheel: { words: 'גלגל מזל סיבוב יומי', el: <WheelFeatureCard c={c} /> },
   }
   const shelfBig = (Object.keys(BIG) as BigKey[]).filter((k) => !recBig.includes(k))
-  const activeChips = (list ?? []).filter((f) => f.enabled && META[f.id] && !recIds.includes(f.id))
+
+  // ---- "פועלות אצלי": every add-on that is on, one short row each (flags from the server list, big add-ons from their reports) ----
+  const activeFlags = (list ?? []).filter((f) => META[f.id] && (f.id === 'daily-challenge' && liveDaily ? modulesOf(c)?.dailyChallengeOn === true : f.enabled))
+  const activeBig = (Object.values(reports) as AddonReport[]).filter((r) => r.on)
+  const activeCount = activeFlags.length + activeBig.length
+  const view = mode ?? (list && activeCount > 0 ? 'active' : 'add')
+  const BIG_ICON: Record<AddonKey, LucideIcon> = { 'live-quiz': Gamepad2, boxes: Gift, tehillim: BookOpen, raffle: Ticket, wheel: Dices }
+  const BIG_C: Record<AddonKey, string> = { 'live-quiz': 'spark', boxes: 'coral', tehillim: 'sky', raffle: 'sun', wheel: 'coral' }
 
   return (
+    <AddonReports onReport={onReport}>
     <div className="ui-stack">
+      <SubTabs label="תוספות" value={view} onChange={(v) => setMode(v)} items={[{ id: 'active', label: `פועלות אצלי${list ? ` (${activeCount})` : ''}` }, { id: 'add', label: 'להוסיף' }]} />
+      {view === 'active' && (
+        <section className="ft__mine" aria-label="תוספות שפועלות בקמפיין">
+          {!list ? <><Skel h={60} /><Skel h={60} /></> : activeCount === 0 ? (
+            <Empty icon={<Sparkles />} title="עוד לא הפעלתם תוספות" action={<Btn variant="dark" onClick={() => setMode('add')}>לתוספות המומלצות</Btn>}>הקמפיין עובד מצוין גם בלי תוספות. כשתרצו לגוון, יש כאן כמה מומלצות לסוג הקמפיין שלכם.</Empty>
+          ) : (
+            <>
+              {activeCount > 8 && <p className="ft__many">פועלות {activeCount} תוספות. משתתפים מתמקדים יותר כשיש פחות, אז כדאי לכבות את מה שלא באמת בשימוש.</p>}
+              <ul className="ft__rows">
+                {activeBig.map((r) => { const I = BIG_ICON[r.key]; return (
+                  <li key={r.key} className="ft__row2" style={{ ['--c' as string]: `var(--${BIG_C[r.key]})` }}>
+                    <span className="ft__ico" aria-hidden="true"><I /></span>
+                    <span className="ft__rowt"><b>{BIG_LABEL[r.key]}</b>{r.status && <small className={r.todo ? 'is-todo' : ''}>{r.status}</small>}</span>
+                    <Btn size="sm" variant={r.todo ? 'dark' : 'ghost'} onClick={() => jump(BIG_ANCHOR[r.key](c, !!draws))}>ניהול</Btn>
+                  </li>) })}
+                {activeFlags.map((f) => { const m = META[f.id]; const I = m.icon; const fixed = f.id === 'daily-challenge' && liveDaily; return (
+                  <li key={f.id} className="ft__row2" style={{ ['--c' as string]: `var(--${m.c})` }}>
+                    <span className="ft__ico" aria-hidden="true"><I /></span>
+                    <span className="ft__rowt"><b>{m.t}</b><small className="ft__clamp">{m.d}</small></span>
+                    {fixed ? <Toggle checked label={m.t} disabled={dcBusy} onChange={setDaily} /> : <Toggle checked label={`${m.t} פעיל`} disabled={busy === f.id} onChange={(v) => set(f.id, v)} />}
+                  </li>) })}
+              </ul>
+              <p className="ft__note">כיבוי מסתיר את התוספת מדף הקמפיין. נקודות ונתונים שכבר נצברו נשמרים.</p>
+            </>
+          )}
+        </section>
+      )}
+      <div className={`ui-stack${view !== 'add' ? ' ft__off' : ''}`}>
       <div className="ft__rec" role="group" aria-labelledby="ft-rec">
         <div className="ft__rech"><h2 id="ft-rec" className="ft__h">מומלץ לקמפיין שלך</h2><p className="ft__lead">{REC_LEAD[c.orgKind] ?? REC_LEAD.other} אפשר להפעיל ולכבות בכל רגע.</p></div>
         {recIds.length > 0 && <div className="ft__grid">{recIds.map(card)}</div>}
@@ -195,8 +236,6 @@ export function FeaturesTab() {
 
       <div className="ft__find" role="search">
         <input className="ui-input" type="search" value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value.trim()) setShelf(true) }} placeholder="חיפוש יכולת: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
-        {list && (activeChips.length > 0 ? <p className="ft__active"><span>פעילים עכשיו{on > activeChips.length ? ' (חוץ מהמומלצים)' : ''}:</span>{activeChips.map((f) => <button key={f.id} type="button" onClick={() => jump(`ftc-${f.id}`)}>{META[f.id].t}</button>)}</p>
-          : <p className="ft__active"><span><b className="num">{on}</b> יכולות פעילות בקמפיין.</span></p>)}
       </div>
 
       <details className="ft__shelf" open={shelf} onToggle={(e) => setShelf((e.currentTarget as HTMLDetailsElement).open)}>
@@ -239,8 +278,10 @@ export function FeaturesTab() {
           </section>
         </div>
       </details>
+      </div>
       {shopOpen && <RewardShopModal onClose={() => setShopOpen(false)} />}
     </div>
+    </AddonReports>
   )
 }
 

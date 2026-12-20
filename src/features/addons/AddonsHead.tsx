@@ -6,10 +6,12 @@ import { link } from '../../lib/router'
 import { quizFor } from '../../api/quiz'
 import { setAddon, useAddons } from './addons'
 import './addons.css'
+import { useReportAddon } from './report'
 
 export function AddonsHead({ c }: { c: Campaign }) {
   const on = useAddons(c.id).includes('live-quiz')
   const available = !!quizFor(c)
+  useReportAddon(available ? { key: 'live-quiz', on, status: on ? 'מופיע בתפריט הניהול' : undefined } : null)
   return (
     <section className="ad" aria-labelledby="ad-h">
       <h2 id="ad-h" className="ft__h">פעילויות נוספות</h2>

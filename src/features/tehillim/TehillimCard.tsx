@@ -1,6 +1,7 @@
 /** Owner card: turn the Tehillim campaign on, see how many chapters/books were read. DEMO ONLY until the server supports it. */
 import type { Campaign } from '../../domain/app'
 import { useState } from 'react'
+import { useReportAddon } from '../addons/report'
 import { BookOpen } from 'lucide-react'
 import { Clock3 } from 'lucide-react'
 import { Badge, Btn, DemoBadge, Toggle } from '../../components/ui/kit'
@@ -19,6 +20,7 @@ export function TehillimFeatureCard({ c }: { c: Campaign }) {
 function TehillimDemoOwner({ c }: { c: Campaign }) {
   const [st, setSt] = useTehillim(c.id)
   const [sure, setSure] = useState(false)
+  useReportAddon(c.demo ? { key: 'tehillim', on: st.on, status: `${st.reads.reduce((a, b) => a + b, 0)} פרקים נקראו` } : null)
   if (!c.demo) {
     return (
       <section aria-labelledby="ft-th"><h2 id="ft-th" className="ft__h">מבצע תהילים</h2>

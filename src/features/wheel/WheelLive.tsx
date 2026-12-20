@@ -1,5 +1,6 @@
 /** Daily wheel on a LIVE campaign (server R74). The SERVER picks the slice and pays the points once; the page only turns to it. */
 import { useEffect, useRef, useState } from 'react'
+import { useReportAddon } from '../addons/report'
 import type { Campaign } from '../../domain/app'
 import { Dices } from 'lucide-react'
 import { Btn, Toggle, useToast } from '../../components/ui/kit'
@@ -52,6 +53,7 @@ export function WheelLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
   const save = async (enabled: boolean, slices: WheelSlice[]) => { setBusy(true); try { const w = await x.wheelSave(c.id, { enabled, slices }); setSt(w); setDraft(w.slices); toast('נשמר') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
   // the switch saves only on/off with the slices the server already has; unsaved slice edits stay in the editor
   const toggle = async (enabled: boolean) => { if (!st) return; setBusy(true); try { const w = await x.wheelSave(c.id, { enabled, slices: st.slices.length ? st.slices : DEFAULT_SLICES }); setSt(w); if (!dirty) setDraft(w.slices); toast(enabled ? 'גלגל המזל פעיל' : 'גלגל המזל כבוי') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
+  useReportAddon(st ? { key: 'wheel', on: st.enabled, status: `${st.spunToday} סיבובים היום` } : null)
   const set = (i: number, p: Partial<WheelSlice>) => setDraft((d) => (d ?? []).map((s, k) => (k === i ? { ...s, ...p } : s)))
   const dirty = !!st && !!draft && JSON.stringify(draft) !== JSON.stringify(st.slices)
   return (

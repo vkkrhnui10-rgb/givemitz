@@ -2,6 +2,7 @@
  * Small entry points that screens import (ws-boxes). The heavy parts (3D stage, opener, owner manager) load lazily,
  * only when a campaign has the feature (demo, or live with R56 + the `surprise-boxes` build acceptance).
  */
+import { useReportAddon } from '../addons/report'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Campaign, Level } from '../../domain/app'
 import { boxesFor, type BoxDef } from '../../api/boxes'
@@ -35,6 +36,7 @@ export function BoxesFeatureCard({ c }: { c: Campaign }) {
     api.list(c.id).then((d) => { if (live) { setCount(d.boxes.filter((b) => b.active).length); setState('ok') } }, (e) => live && setState(e instanceof UnavailableError ? 'off' : 'err'))
     return () => { live = false }
   }, [api, c.id, open])
+  useReportAddon(state === 'ok' ? { key: 'boxes', on: count > 0, status: count === 1 ? 'קופסה אחת פעילה' : `${count} קופסאות פעילות` } : null)
   return (
     <section aria-labelledby="ft-boxes">
       <h2 id="ft-boxes" className="ft__h">קופסאות הפתעה</h2>
