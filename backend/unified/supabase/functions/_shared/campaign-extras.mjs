@@ -23,6 +23,9 @@ async function call(ctx,name,args){
   if(code==='40001')return {response:ctx.respond({code:'TAKEN'},409)};
   if(code==='P2601')return {response:ctx.respond({code:'TOO_MANY_PENDING'},409)};
   if(code==='P2602')return {response:ctx.respond({code:'GRANT_LIMIT'},409)};
+  if(code==='P2603')return {response:ctx.respond({code:'STAFF_TICKETS_OFF'},409)};
+  if(code==='P2604')return {response:ctx.respond({code:'DAILY_GIVE_LIMIT'},409)};
+  if(code==='P2605')return {response:ctx.respond({code:'STUDENT_DAY_LIMIT'},409)};
   if(code==='23505')return {response:ctx.respond({code:'REQUEST_REUSED'},409)};
   if(code==='55000')return {response:ctx.respond({code:'RUN_CLOSED'},409)};
   throw error;
@@ -142,7 +145,19 @@ export async function publicExtrasRoute(b,ctx){
   return response??ctx.respond(tehillimCounts(data),200);
 }
 
-export const ADMIN_EXTRAS=['admin-tehillim-get','admin-tehillim-save','admin-tehillim-decide','admin-wheel-get','admin-wheel-save','admin-tickets','admin-tickets-grant'];
+// R80: guides and teachers give a few tickets to their own group (when the owner switched it on)
+export function staffTicketView(x){
+  if(!isObj(x)||typeof x.enabled!=='boolean'||!id(x.group_id)||!int(x.given_today,0,1000)||!int(x.left_today,0,30)||x.per_student_day!==5||x.per_grant!==5||!Array.isArray(x.rows)||x.rows.length>500)shape();
+  return {enabled:x.enabled,group_id:id(x.group_id),given_today:x.given_today,left_today:x.left_today,per_student_day:5,per_grant:5,
+   rows:x.rows.map(r=>{if(!isObj(r)||!id(r.profile_id)||!txt(r.name,80)||!int(r.manual,0,1000)||!int(r.mine_today,0,5))shape();return {profile_id:id(r.profile_id),name:r.name,manual:r.manual,mine_today:r.mine_today};})};
+}
+export function staffGrantView(x){
+  if(!isObj(x)||!id(x.grant_id)||!int(x.tickets,1,5)||!int(x.manual_total,1,1000)||!int(x.given_today,1,30)||!int(x.left_today,0,30)||typeof x.already_granted!=='boolean')shape();
+  return {grant_id:id(x.grant_id),tickets:x.tickets,manual_total:x.manual_total,given_today:x.given_today,left_today:x.left_today,already_granted:x.already_granted};
+}
+const onOff=x=>{if(!isObj(x)||typeof x.enabled!=='boolean')shape();return {enabled:x.enabled};};
+
+export const ADMIN_EXTRAS=['admin-tehillim-get','admin-tehillim-save','admin-tehillim-decide','admin-wheel-get','admin-wheel-save','admin-tickets','admin-tickets-grant','admin-tickets-staff-state','admin-tickets-staff-set','staff-tickets','staff-tickets-grant'];
 /** Owner/staff routes (verified Auth user). The database decides the role (owner, manager, guide, viewer). */
 export async function adminExtrasRoute(b,userId,ctx){
   if(!ADMIN_EXTRAS.includes(b?.action))return null;
@@ -175,6 +190,21 @@ export async function adminExtrasRoute(b,userId,ctx){
       const r=id(b.run_id),p=id(b.profile_id),q=id(b.request_id),reason=typeof b.reason==='string'?b.reason.trim():'';
       if(!r||!p||!q||!int(b.tickets,1,100)||reason.length<1||!txt(reason,120))return bad();
       return run('gm_r78_grant',{p_actor:userId,p_campaign:c,p_run:r,p_profile:p,p_tickets:b.tickets,p_reason:reason,p_request:q},grantView);
+    }
+    // R80: the owner/co-manager switch, and the guide/teacher screen (the database checks the role and the group)
+    case 'admin-tickets-staff-state':return run('gm_r80_staff_tickets_state',{p_actor:userId,p_campaign:c},onOff);
+    case 'admin-tickets-staff-set':{
+      if(typeof b.enabled!=='boolean')return bad();
+      return run('gm_r80_set_staff_tickets',{p_actor:userId,p_campaign:c,p_enabled:b.enabled},onOff);
+    }
+    case 'staff-tickets':{
+      const r=id(b.run_id);if(!r)return bad();
+      return run('gm_r80_staff_ticket_view',{p_actor:userId,p_campaign:c,p_run:r},staffTicketView);
+    }
+    case 'staff-tickets-grant':{
+      const r=id(b.run_id),p=id(b.profile_id),q=id(b.request_id),reason=typeof b.reason==='string'?b.reason.trim():'';
+      if(!r||!p||!q||!int(b.tickets,1,5)||reason.length<1||!txt(reason,120))return bad();
+      return run('gm_r80_staff_grant',{p_actor:userId,p_campaign:c,p_run:r,p_profile:p,p_tickets:b.tickets,p_reason:reason,p_request:q},staffGrantView);
     }
   }
   return null;
