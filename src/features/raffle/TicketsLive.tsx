@@ -70,7 +70,7 @@ export function TicketsLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
             <label className="ui-field"><span className="ui-field__label">חיפוש לפי שם</span><input className="ui-input" type="search" maxLength={40} value={q} onChange={(e) => setQ(e.target.value)} placeholder="האותיות הראשונות של השם" /></label>
             {tb.people > tb.rows.length && <p className="ft__note">מוצגים {tb.rows.length} הראשונים מתוך {tb.people.toLocaleString('he-IL')}. אפשר לחפש לפי שם.</p>}
             {tb.rows.length > 0 ? (
-              <div className="rf__scroll"><table className="rf__tbl"><thead><tr><th>שם</th><th>הפתעה</th><th>משימות</th><th>מהמנהל</th><th>סך הכול</th></tr></thead>
+              <div className="rf__scroll" role="region" tabIndex={0} aria-label="טבלת הכרטיסים"><table className="rf__tbl"><thead><tr><th>שם</th><th>הפתעה</th><th>משימות</th><th>מהמנהל</th><th>סך הכול</th></tr></thead>
                 <tbody>{tb.rows.map((r) => <tr key={r.profileId}><td>{r.name}</td><td className="num">{r.daily}</td><td className="num">{r.tasks.toLocaleString('he-IL')}</td><td className="num">{r.manager.toLocaleString('he-IL')}</td><td className="num"><b>{r.total.toLocaleString('he-IL')}</b></td></tr>)}</tbody></table></div>
             ) : <p className="ft__note">עוד אין כרטיסים. הם יופיעו כשדיווחים יאושרו או כשתתנו כרטיסים.</p>}
             <fieldset className="rf__give" disabled={busy}><legend>לתת כרטיסים</legend>

@@ -117,7 +117,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
             today.forEach((x) => add(x.name, 't')); st.banked.forEach((x) => add(x.name, 'b')); st.grants.forEach((g) => add(g.name, 'g', g.n))
             const sum = (v: { t: number; b: number; g: number }) => v.t + v.b + v.g
             const rows = [...m].sort((a, b) => sum(b[1]) - sum(a[1])); const tot = rows.reduce((q, r) => q + sum(r[1]), 0) || 1
-            return rows.length ? <div className="rf__scroll"><table className="rf__tbl"><thead><tr><th>שם</th><th>היום</th><th>שמורים</th><th>מהמנהל</th><th>סיכוי בסופית</th></tr></thead><tbody>{rows.map(([n, v]) => <tr key={n}><td>{n}</td><td className="num">{v.t}</td><td className="num">{v.b}</td><td className="num">{v.g}</td><td className="num">{Math.round((sum(v) / tot) * 100)}%</td></tr>)}</tbody></table></div> : <p>עוד אין כרטיסים.</p>
+            return rows.length ? <div className="rf__scroll" role="region" tabIndex={0} aria-label="טבלת הכרטיסים"><table className="rf__tbl"><thead><tr><th>שם</th><th>היום</th><th>שמורים</th><th>מהמנהל</th><th>סיכוי בסופית</th></tr></thead><tbody>{rows.map(([n, v]) => <tr key={n}><td>{n}</td><td className="num">{v.t}</td><td className="num">{v.b}</td><td className="num">{v.g}</td><td className="num">{Math.round((sum(v) / tot) * 100)}%</td></tr>)}</tbody></table></div> : <p>עוד אין כרטיסים.</p>
           })()}
         </details>
         <DemoGrant names={[...new Set(feed.map((f) => f.name))]} onGive={(g) => setStore({ ...st, grants: [{ ...g, id: Math.random().toString(36).slice(2, 10) }, ...st.grants].slice(0, 50) })} />

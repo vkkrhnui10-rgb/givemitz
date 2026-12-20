@@ -85,7 +85,7 @@ function TaskList() {
                 <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
                 <TaskModuleTags t={t} />
                 <RuleSummary r={ruleOf(t.id)} c={c} />
-                {canAuto && !t.quiz && !hasProof(t) && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.title}: ${t.approval === 'auto' ? 'נספרת מיד' : 'באישור שלכם'}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
+                {canAuto && !t.quiz && !hasProof(t) && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.approval === 'auto' ? 'נספר מיד' : 'באישור שלכם'}: ${t.title}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
               </span>
               <span className="tk__end">
                 <Toggle checked={t.active} label={`${t.title} ${t.active ? 'פעילה' : 'כבויה'}`} onChange={(v) => put(tasks.map((x) => (x.id === t.id ? { ...x, active: v } : x)), v ? 'המשימה הופעלה' : 'המשימה הוסתרה')} />

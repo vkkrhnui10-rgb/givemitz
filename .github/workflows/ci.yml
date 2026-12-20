@@ -1,6 +1,7 @@
 # בדיקות אוטומטיות על כל בקשת מיזוג ועל כל דחיפה ל-claude/integration.
 # בלי שום סוד ובלי גישה לשרת אמיתי: הבנייה משתמשת רק בערכים הציבוריים שבמאגר, ובדיקות ה-e2e רצות על גרסת ההדגמה
 # (npm run dev עם כתובת Supabase ריקה), וכל בקשה מחוץ ל-localhost נחסמת ומכשילה את הבדיקה (e2e/fixtures.ts).
+# הג'וב sql-chain מרים Postgres 16 זמני (שירות של הג'וב, נמחק איתו), מחיל את כל המיגרציות ואת כל המועמדים ומריץ את candidates/tests.
 # כשבדיקת e2e נכשלת, הדוח, הצילומים וה-trace נשמרים כ-artifact בשם e2e-results.
 name: CI
 
@@ -68,3 +69,38 @@ jobs:
             e2e/test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  sql-chain:
+    name: שרשרת SQL (מיגרציות, מועמדים ובדיקות על Postgres 16 זמני)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # מסד זמני של הג'וב בלבד, בלי סיסמה ובלי שום נתון אמיתי
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: לקוח psql
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      - name: מיגרציות, מועמדים ובדיקות SQL
+        env:
+          SQL_CHAIN_HOST: localhost
+          SQL_CHAIN_PORT: '5432'
+          SQL_CHAIN_EXTRA: '1'
+          SQL_CHAIN_REPORT: sql-chain-report.md
+        run: bash scripts/sql-chain.sh
+
+      - name: דוח השרשרת בסיכום הג'וב
+        if: always()
+        run: '[ -f sql-chain-report.md ] && cat sql-chain-report.md >> "$GITHUB_STEP_SUMMARY" || true'

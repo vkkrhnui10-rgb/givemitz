@@ -313,7 +313,7 @@ function Prices() {
       {!p.data ? <Skel h={100} /> : (
         <ul className="ctl__list">{p.data.map((x) => <li key={x.code}><div><b>{label[x.code] ?? x.code}</b><small>גרסה {x.version}</small></div><b className="num">{shekel(x.amountAgorot)}</b></li>)}</ul>
       )}
-      <p className="ui-field__hint">שינוי מחירים והנחות ייפתח כאן אחרי קבלת המסחר (Grow sandbox). עד אז המחירון לקריאה בלבד.</p>
+      <p className="ui-field__hint">שינוי מחירים והנחות ייפתח כאן אחרי קבלת המסחר (סביבת ניסוי). עד אז המחירון לקריאה בלבד.</p>
     </section>
   )
 }

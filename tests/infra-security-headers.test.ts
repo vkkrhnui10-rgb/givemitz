@@ -32,7 +32,7 @@ describe('CSP helpers', () => {
     const p = parseCsp(contentSecurityPolicy({ supabase: supabaseOrigin('https://abcdefghijklmnop.supabase.co/x'), scriptHashes: [sha256('a()')] }))
     expect(JSON.stringify(p)).not.toContain('unsafe-eval')
     expect(p['script-src']).not.toContain("'unsafe-inline'")
-    expect(p['connect-src']).toEqual(["'self'", 'https://abcdefghijklmnop.supabase.co', 'https://challenges.cloudflare.com'])
+    expect(p['connect-src']).toEqual(["'self'", 'https://abcdefghijklmnop.supabase.co', 'wss://abcdefghijklmnop.supabase.co', 'https://challenges.cloudflare.com'])
     expect(p['frame-ancestors']).toEqual(["'self'"])
     expect(p['object-src']).toEqual(["'none'"])
     expect(supabaseOrigin('http://x.supabase.co')).toBeNull()

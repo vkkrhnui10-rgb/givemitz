@@ -133,11 +133,15 @@ export function Progress({ value, max, label }: { value: number; max: number; la
 export function Modal({ open, onClose, title, sub, children, foot, width }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; children?: ReactNode; foot?: ReactNode; width?: number }) {
   const box = useRef<HTMLDivElement>(null)
   const tid = useId()
+  // The latest onClose lives in a ref so a parent that passes a new function on every render (a ticking clock, say) does not
+  // re-run the effect below: that re-run moved focus back to the first field about once a second and closed the phone keyboard.
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') closeRef.current()
       if (e.key === 'Tab' && box.current) {
         const f = box.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')
         if (!f.length) return
@@ -158,7 +162,7 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
       ;(touch || !first ? b : first).focus({ preventScroll: true })
     }, 30)
     return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return (
     <div className="ui-modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
