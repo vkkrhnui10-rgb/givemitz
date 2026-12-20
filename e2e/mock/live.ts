@@ -35,7 +35,7 @@ export async function signedIn(context: BrowserContext) {
   return user
 }
 
-export type Fault = 'offline' | 'slow' | 'server500' | 'garbage'
+export type Fault = 'offline' | 'slow' | 'server500' | 'shape' | 'garbage'
 export interface MockState {
   calls: string[]
   /** פעולות שאין להן תשובה מדומה. בדיקה תקינה משאירה את הרשימה ריקה. */
@@ -50,13 +50,15 @@ export interface MockState {
   givenToday: number
   marks: Set<string>
   bonus: number
+  /** true: המשתמש המחובר הוא בעל הקמפיין (דשבורד, "הקמפיינים שלי"). false: מדריכה. */
+  owner: boolean
 }
 
 export function newState(): MockState {
   return {
     calls: [], unmocked: [], fault: null, faultMatch: null, slowMs: 8000,
     queue: [{ id: '5a1e2c3d-4b5a-4c6d-8e7f-0000000002f1', mission_title: STAFF.task, participant_alias: STUDENTS[0], group_id: G1, quantity: 1, created_at: new Date(Date.now() - 5 * 60_000).toISOString() }],
-    approved: [], tickets: new Map(), givenToday: 0, marks: new Set(), bonus: 0,
+    approved: [], tickets: new Map(), givenToday: 0, marks: new Set(), bonus: 0, owner: false,
   }
 }
 
@@ -66,8 +68,29 @@ function teamDashboard(s: MockState) {
   return { id: C, name: STAFF.campaign, slug: STAFF.slug, role: 'guide', group_id: G1, permissions: ['view', 'review'], run_id: RUN, status: 'RUNNING', starts_at: new Date(Date.now() - 864e5).toISOString(), ends_at: new Date(Date.now() + 5 * 864e5).toISOString(), participants: STUDENTS.length, pending: s.queue.length, points: 40 * s.approved.length, impact: {} }
 }
 
+const G2 = '5a1e2c3d-4b5a-4c6d-8e7f-0000000000b2'
+/** רשומת הקמפיין כפי שהשרת מחזיר לבעלים (get-admin-campaign / list-my-campaigns). */
+const record = () => ({ id: C, slug: STAFF.slug, name: STAFF.campaign, status: 'LIVE', org_kind: 'youth', plan_code: 'free', goal_unit: 'מעשים טובים', goal_amount: 1000, competition: 'group', theme_key: 'branch', description: '', name_privacy: 'hidden', version: 3, created_at: '2026-12-01T10:00:00Z', duration_hours: 72,
+  groups: [{ id: G1, name: STAFF.group, color: 'spark' }, { id: G2, name: 'ארזים', color: 'sky' }],
+  entitlement: { plan_code: 'free', participant_limit: 10, starts_at: new Date(Date.now() - 864e5).toISOString(), ends_at: new Date(Date.now() + 5 * 864e5).toISOString(), run_id: RUN, run_status: 'ACTIVE' } })
+/** תמונת המצב הציבורית (CDN) בגרסה 2. */
+export const snapshot = () => ({ version: 2, slug: STAFF.slug, generated_at: new Date(Date.now() - 30_000).toISOString(),
+  campaign: { id: C, name: STAFF.campaign, status: 'RUNNING', theme_key: 'goodday', starts_at: new Date(Date.now() - 3600_000).toISOString(), end_at: new Date(Date.now() + 20 * 3600_000).toISOString(), goal: 1000, goal_unit: 'מעשים טובים', name_privacy: 'hidden' },
+  totals: { participants: 3, points: 120, approved_reports: 6, goal_impact: 6 },
+  groups: [{ id: G1, name: STAFF.group, color: 'spark', points: 80 }, { id: G2, name: 'ארזים', color: 'sky', points: 40 }],
+  missions: [{ id: MISSION, title: STAFF.task, task_kind: 'volunteer', repeat_mode: 'unlimited', daily_limit: null, verify_mode: 'MANUAL' }],
+  feed: [{ mission: STAFF.task, points: 40, group_id: G1, minute: new Date(Date.now() - 300_000).toISOString() }], people: [],
+  modules: { goal_progress: true, group_leaderboard: true, raffle_tickets: false } })
+
 function campaignApi(s: MockState, a: string, body: J): [number, unknown] {
+  if (s.owner) switch (a) {
+    case 'get-admin-campaign': return [200, { campaign: record() }]
+    case 'admin-mission-catalog': return [200, { catalog: { campaign_id: C, editable: true, missions: [{ id: MISSION, title: STAFF.task, points_per_step: 40, verify_mode: 'MANUAL', is_active: true, version: 2, task_kind: 'volunteer', repeat_mode: 'UNLIMITED', daily_limit: null, is_special: false, description: '' }] } }]
+    case 'admin-get-story': return [200, { story: null }]
+    case 'list-my-campaigns': return [200, { campaigns: [record()] }]
+  }
   switch (a) {
+    case 'list-my-campaigns': return [200, { campaigns: [] }]
     case 'approve-submissions-batch': {
       const ids: string[] = body.submission_ids ?? []
       s.queue = s.queue.filter((q) => !ids.includes(q.id)); s.approved.push(...ids)
@@ -113,7 +136,7 @@ function workspaceApi(s: MockState, a: string): [number, unknown] {
   switch (a) {
     case 'team-dashboard': return [200, teamDashboard(s)]
     case 'team-queue': return [200, s.queue]
-    case 'my-campaigns': return [200, [{ id: C, name: STAFF.campaign, slug: STAFF.slug, role: 'guide', group_id: G1, permissions: ['view', 'review'] }]]
+    case 'my-campaigns': return [200, s.owner ? [] : [{ id: C, name: STAFF.campaign, slug: STAFF.slug, role: 'guide', group_id: G1, permissions: ['view', 'review'] }]]
   }
   return [-1, null]
 }
@@ -131,6 +154,8 @@ export async function mockLive(page: Page, s: MockState = newState()) {
     if (s.fault && (!s.faultMatch || s.faultMatch.test(name))) {
       if (s.fault === 'offline') return route.abort('internetdisconnected')
       if (s.fault === 'server500') return json(route, 500, { code: 'INTERNAL', error: 'שגיאת שרת מדומה' })
+      // shape: JSON תקין במבנה שהלקוח לא מצפה לו. garbage: JSON שבור.
+      if (s.fault === 'shape') return json(route, 200, { unexpected: true, items: 'לא רשימה', campaign: 7 })
       if (s.fault === 'garbage') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"unexpected":[1,2,', headers: { 'access-control-allow-origin': '*' } })
       if (s.fault === 'slow') await new Promise((r) => setTimeout(r, s.slowMs))
     }
@@ -139,6 +164,9 @@ export async function mockLive(page: Page, s: MockState = newState()) {
       if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204 })
       if (url.pathname.startsWith('/auth/v1/factors')) return json(route, 200, { all: [], totp: [], phone: [] })
       s.unmocked.push(name); return json(route, 404, { code: 'NOT_MOCKED' })
+    }
+    if (url.pathname.startsWith('/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/')) {
+      return url.pathname.endsWith(`/${STAFF.slug}.json`) ? json(route, 200, snapshot()) : json(route, 404, { error: 'not found' })
     }
     const action = String(body.action ?? '')
     const [st, out] = url.pathname === '/functions/v1/campaign-api' ? campaignApi(s, action, body)
