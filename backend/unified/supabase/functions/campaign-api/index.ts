@@ -112,7 +112,9 @@ const ERROR_MESSAGES:Record<string,string>={
   RATE_LIMITED:'בוצעו יותר מדי בקשות. יש להמתין ולנסות שוב.',PAYMENT_REQUIRED:'נדרשת זכאות בתשלום.',
   UNAVAILABLE:'השירות אינו זמין זמנית. יש לנסות שוב.',IDEMPOTENCY_CONFLICT:'מזהה הבקשה כבר שויך לפעולה אחרת.',
   METHOD_NOT_ALLOWED:'שיטת הבקשה אינה נתמכת.',REQUEST_TOO_LARGE:'הבקשה גדולה מדי.',
-  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.'
+  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.',
+  // R87 (M6): the run's end time passed; R85 (M4): a staff member's daily limit of manual boxes
+  RUN_OVER:'הקמפיין הסתיים. אי אפשר לקבל או לתת עוד נקודות, כרטיסים או תיבות.',BOX_DAILY_LIMIT:'חילקת היום את כל 20 התיבות שלך. מחר אפשר שוב.'
 };
 const STATUS_CODES:Record<number,string>={400:'INVALID_INPUT',401:'UNAUTHENTICATED',402:'PAYMENT_REQUIRED',403:'FORBIDDEN',404:'NOT_FOUND',405:'METHOD_NOT_ALLOWED',409:'CONFLICT',413:'REQUEST_TOO_LARGE',415:'INVALID_INPUT',429:'RATE_LIMITED',503:'UNAVAILABLE'};
 function respond(data:unknown,status:number,origin:string){
@@ -148,6 +150,8 @@ function failure(e:unknown):{status:number;code:string}{
   if(sqlstate==='P2201'||(sqlstate==='40001'&&message==='Mission changed by another editor'))return {status:409,code:'VERSION_CONFLICT'};
   if(sqlstate==='P2301')return {status:409,code:'CAMPAIGN_LOCKED'};
   if(sqlstate==='P2302')return {status:409,code:'MODULE_LOCKED'};
+  if(sqlstate==='P2606')return {status:409,code:'RUN_OVER'};
+  if(sqlstate==='P2607')return {status:409,code:'BOX_DAILY_LIMIT'};
   if(sqlstate==='23514'&&['Participant capacity full','Mission capacity reached'].includes(message))return {status:409,code:'CAPACITY_FULL'};
   if(['23514','22023'].includes(sqlstate)&&['Campaign does not accept participants','Campaign run not active','Campaign no longer accepts reports','Campaign not active','Mission unavailable','Campaign is not free active'].includes(message))return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
   if(sqlstate==='23514'&&['Submission not pending','Report already decided','Rejection reason already recorded'].includes(message))return {status:409,code:'ALREADY_DECIDED'};
