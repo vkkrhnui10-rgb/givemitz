@@ -52,6 +52,8 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
     if (res.status !== 200) throw pErr(res)
     return res.data
   }
+  // M1: the server binds each listening session to this player with a signed handle; answer/close send it back
+  const mediaHandles = new Map<string, string>()
   const state = (x: J): PlayerState => ({ view: view(x.view), me: x.me as MyView, channel: channel(x.channel) })
   const toDraft = (q: QuizDraft): J => ({ ...(q.id ? { id: q.id, version: q.version } : {}), title: q.title, description: q.description, cover_emoji: q.coverEmoji, scheduled_at: q.scheduledAt, settings: q.settings, questions: q.questions })
   return {
@@ -74,6 +76,7 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
     async teasers(cid): Promise<QuizTeaser[]> { need(cid); const x = await pub({ action: 'public-live-teasers', campaign_id: cid }); return Array.isArray(x) ? x : [] },
     async join(cid, pid, rid, avatar) { return state(await part(cid, pid, rid, 'participant-live-join', { avatar })) },
     async state(cid, pid, rid) { const x = await part(cid, pid, rid, 'participant-live-state'); return state({ ...x, channel: null }) },
+    async renew(cid, pid, rid) { const x = await part(cid, pid, rid, 'participant-live-state', { renew: true }); return channel(x?.channel) },
     async answer(cid, pid, rid, q, choice) { const x = await part(cid, pid, rid, 'participant-live-answer', { q, choice }); if (x?.accepted !== true) bad(); return { accepted: true } },
     hostMedia(cid, rid): MediaServer {
       return {
@@ -87,9 +90,9 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
     listenMedia(cid, pid, rid): MediaServer {
       return {
         async publish() { throw new ForbiddenError() },
-        async listen(withVideo) { const x = await part(cid, pid, rid, 'participant-live-media', { op: 'listen', video: withVideo }); return { sessionId: String(x.sessionId), offerSdp: typeof x.offer === 'string' ? x.offer : null, mids: isObj(x.mids) ? x.mids : {} } },
-        async answer(session, sdp) { await part(cid, pid, rid, 'participant-live-media', { op: 'answer', session, answer: sdp }) },
-        async closeTracks(session, mids) { await part(cid, pid, rid, 'participant-live-media', { op: 'close', session, mids }) },
+        async listen(withVideo) { const x = await part(cid, pid, rid, 'participant-live-media', { op: 'listen', video: withVideo }); if (typeof x?.handle === 'string') mediaHandles.set(String(x.sessionId), x.handle); return { sessionId: String(x.sessionId), offerSdp: typeof x.offer === 'string' ? x.offer : null, mids: isObj(x.mids) ? x.mids : {} } },
+        async answer(session, sdp) { await part(cid, pid, rid, 'participant-live-media', { op: 'answer', session, handle: mediaHandles.get(session), answer: sdp }) },
+        async closeTracks(session, mids) { await part(cid, pid, rid, 'participant-live-media', { op: 'close', session, handle: mediaHandles.get(session), mids }) },
         async stop() { /* listener: closing the peer connection is enough */ },
       }
     },

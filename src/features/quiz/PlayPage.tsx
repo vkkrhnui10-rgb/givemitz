@@ -87,7 +87,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
         take(v)
         // personal numbers only when they change (after a reveal/board), spread over ~1.5 s so 500 phones do not read at once
         if (['ANSWER_REVEAL', 'LEADERBOARD', 'PODIUM', 'QUESTION_INTRO', 'COMPLETED'].includes(v.state)) setTimeout(() => { void fetchNow() }, Math.random() * 1500)
-      })
+      }, { renew: qa.renew ? () => qa.renew!(camp.id, pid, look.runId) : undefined })
     } catch (e) { setJoinErr(quizErr(e)) } finally { setBusy(false) }
   }
   const syncRef = useRef<ReturnType<typeof startSync> | null>(null)

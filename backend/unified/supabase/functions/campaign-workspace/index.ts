@@ -47,6 +47,8 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(req.method!=='POST')return fail('METHOD_NOT_ALLOWED',405);
  try{
   const token=req.headers.get('authorization')?.match(/^Bearer ([^ ]+)$/i)?.[1];if(!token||token.length>16384||token.split('.').length!==3||!token.split('.').every(Boolean))return fail('UNAUTHENTICATED',401);
+  // M2 (finish 2): a live quiz Realtime token is never an account token; refused before any user lookup
+  {let q;try{q=claimsOf(token)}catch{q=null};if(q&&typeof q==='object'&&(q.quiz_run!==undefined||q.quiz_role!==undefined||q.role==='gm_quiz_rt'||q.aud==='gm-quiz'||(Array.isArray(q.aud)&&q.aud.includes('gm-quiz'))))return fail('UNAUTHENTICATED',401);}
   const {data,error}=await api.auth.getUser(token);if(error||!data.user||!data.user.email_confirmed_at)return fail('UNAUTHENTICATED',401);const actor=data.user.id;
   let claims;try{claims=claimsOf(token)}catch{return fail('UNAUTHENTICATED',401)};if(!claims||claims.sub!==actor||claims.client_id!=null||claims.role!=='authenticated'||claims.aud!=='authenticated'||!Number.isFinite(claims.exp)||claims.exp<=Date.now()/1000)return fail('FORBIDDEN',403);
   if(await rpc('gm_s46_actor_allowed',{p_actor:actor})!==true)return fail('FORBIDDEN',403);
