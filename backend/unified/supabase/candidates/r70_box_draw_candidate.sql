@@ -23,6 +23,8 @@ DECLARE v_draw boolean:=false; w jsonb; v_sum integer:=0; r jsonb; k text; out_ 
 BEGIN
  IF jsonb_typeof(p_input) IS DISTINCT FROM 'object' OR octet_length(p_input::text)>6000 THEN RAISE EXCEPTION 'Invalid box' USING errcode='22023'; END IF;
  IF p_input ? 'mode' AND p_input->>'mode' NOT IN ('all','draw') THEN RAISE EXCEPTION 'Invalid box' USING errcode='22023'; END IF;
+ -- A1: R56's own key stays locked as before (a draw is asked for only with the R70 key `mode`='draw' and its weights)
+ IF p_input ? 'pick_mode' AND p_input->>'pick_mode' IS DISTINCT FROM 'all' THEN RAISE EXCEPTION 'Random rewards are locked' USING errcode='P2302'; END IF;
  v_draw:=coalesce(p_input->>'mode','all')='draw';
  IF NOT coalesce(p_input->>'design' IN ('gift','treasure','gold','parcel','trophy','hanukkah','festive','brand'),false)
   OR NOT public.gm_r56_safe_text(p_input->>'title',1,40,false)
@@ -56,6 +58,8 @@ BEGIN
   ELSIF k='unlock_mission' AND (r->>'mission_id') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
    AND EXISTS(SELECT 1 FROM public.missions m WHERE m.id=(r->>'mission_id')::uuid AND m.campaign_id=p_campaign AND m.is_active) THEN
    out_:=out_||jsonb_build_array(jsonb_build_object('kind',k,'mission_id',lower(r->>'mission_id')));
+  -- A1 (FINISH_REPORT): R56's raffle_ticket kind stays a legal lock ("locked", P2302), not "invalid": the R70 kind is 'ticket'
+  ELSIF k='raffle_ticket' THEN RAISE EXCEPTION 'Random rewards are locked' USING errcode='P2302';
   ELSE RAISE EXCEPTION 'Invalid box' USING errcode='22023'; END IF;
  END LOOP;
  IF v_draw THEN
