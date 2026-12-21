@@ -103,6 +103,8 @@ async function recoveryDerivedSecret(purpose:'session'|'next-recovery',campaign:
 const safe=(s:unknown,max=150)=>typeof s==='string'?s.trim().slice(0,max):'';
 const ERROR_MESSAGES:Record<string,string>={
   UNAUTHENTICATED:'יש להתחבר מחדש.',FORBIDDEN:'אין הרשאה לפעולה זו.',
+  // R87 (M6): the run's end time passed; R85 (M4): a staff member's daily limit of manual boxes
+  RUN_OVER:'הקמפיין הסתיים. אי אפשר לקבל או לתת עוד נקודות, כרטיסים או תיבות.',BOX_DAILY_LIMIT:'חילקת היום את כל 20 התיבות שלך. מחר אפשר שוב.',
   EMAIL_NOT_VERIFIED:'יש לאמת את כתובת הדוא״ל לפני ההפעלה.',INVALID_INPUT:'פרטי הבקשה אינם תקינים.',
   INVALID_SLUG:'כתובת הקמפיין אינה תקינה.',SLUG_TAKEN:'כתובת הקמפיין תפוסה.',SLUG_LOCKED:'כתובת הקמפיין נעולה.',
   NOT_FOUND:'המשאב המבוקש אינו זמין.',CAMPAIGN_NOT_ACTIVE:'הקמפיין או המשימה אינם פעילים כעת.',
@@ -112,9 +114,7 @@ const ERROR_MESSAGES:Record<string,string>={
   RATE_LIMITED:'בוצעו יותר מדי בקשות. יש להמתין ולנסות שוב.',PAYMENT_REQUIRED:'נדרשת זכאות בתשלום.',
   UNAVAILABLE:'השירות אינו זמין זמנית. יש לנסות שוב.',IDEMPOTENCY_CONFLICT:'מזהה הבקשה כבר שויך לפעולה אחרת.',
   METHOD_NOT_ALLOWED:'שיטת הבקשה אינה נתמכת.',REQUEST_TOO_LARGE:'הבקשה גדולה מדי.',
-  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.',
-  // R87 (M6): the run's end time passed; R85 (M4): a staff member's daily limit of manual boxes
-  RUN_OVER:'הקמפיין הסתיים. אי אפשר לקבל או לתת עוד נקודות, כרטיסים או תיבות.',BOX_DAILY_LIMIT:'חילקת היום את כל 20 התיבות שלך. מחר אפשר שוב.'
+  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.'
 };
 const STATUS_CODES:Record<number,string>={400:'INVALID_INPUT',401:'UNAUTHENTICATED',402:'PAYMENT_REQUIRED',403:'FORBIDDEN',404:'NOT_FOUND',405:'METHOD_NOT_ALLOWED',409:'CONFLICT',413:'REQUEST_TOO_LARGE',415:'INVALID_INPUT',429:'RATE_LIMITED',503:'UNAVAILABLE'};
 function respond(data:unknown,status:number,origin:string){
