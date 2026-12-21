@@ -28,5 +28,4 @@ export const hoursLeft = (c: Campaign) => (c.entitlement.expiresAt ? (Date.parse
 export function creditState(c: Campaign, _now: number): 'open' | 'late' | 'closed' | null {
   return c.entitlement.paidPending ? 'open' : null
 }
-export const lateEndOf = (activateBy: string) => new Date(Date.parse(activateBy) + 30 * 864e5).toISOString()
 export const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–')

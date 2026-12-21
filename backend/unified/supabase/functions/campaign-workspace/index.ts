@@ -207,7 +207,7 @@ Deno.serve(async req=>{
    const opts={tone:b.tone,length:b.length,emoji:b.emoji};let selection=null,ai_status=b.ai===true?(d.ai_enabled===true?'not_configured':'disabled'):'not_requested';
    if(b.ai===true&&d.ai_enabled===true&&configuredProvider(d.provider)){
     let reserved=false;
-    try{d=await rpc('gm_s43_studio',{...args,p_request:b.request_id});reserved=true;}catch(e){const code=(e as any)?.code;if(code!=='23514'&&code!=='23505'&&code!=='P2301')throw e;ai_status=code==='P2301'?'disabled':'limit_or_replay';}
+    try{d=await rpc('gm_s43_studio',{...args,p_request:b.request_id});reserved=true;}catch(e){const code=String((e as {code?:unknown}|null)?.code??'');if(code!=='23514'&&code!=='23505'&&code!=='P2301')throw e;ai_status=code==='P2301'?'disabled':'limit_or_replay';}
     if(reserved){
      if(!availableTypes(d,Date.now()).includes(b.type))return fail('MESSAGE_UNAVAILABLE',409);
      try{selection=parseSelection(await providerText(d.provider,selectionPrompt(messageOptions(d,b.type,opts),b.type)));}catch{selection=null;}
@@ -227,7 +227,7 @@ Deno.serve(async req=>{
    if(!publicationTypes(d).includes(b.type))return fail('MESSAGE_UNAVAILABLE',409);
    if(b.ai===true&&d.ai_enabled===true&&configuredProvider(d.provider)){
     let reserved=false;
-    try{d=await rpc('gm_s43_studio',{...args,p_request:b.request_id});reserved=true;}catch(e){const code=(e as any)?.code;if(code!=='23514'&&code!=='23505'&&code!=='P2301')throw e;}
+    try{d=await rpc('gm_s43_studio',{...args,p_request:b.request_id});reserved=true;}catch(e){const code=String((e as {code?:unknown}|null)?.code??'');if(code!=='23514'&&code!=='23505'&&code!=='P2301')throw e;}
     if(reserved){if(!publicationTypes(d).includes(b.type))return fail('MESSAGE_UNAVAILABLE',409);
      try{headline=await generate(d.provider,d.org_kind,b.type)}catch{headline=null}}
 
@@ -240,5 +240,5 @@ Deno.serve(async req=>{
    return reply(publicationDraft(d,b.type,Date.now(),headline));
   }
   return fail('INVALID_INPUT',400);
- }catch(e){const code=(e as any)?.code;return fail(code==='42501'?'FORBIDDEN':['23514','23505'].includes(code)?'LIMIT_OR_CONFLICT':code==='P2301'?'DISABLED':code==='22023'||code==='22P02'?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:['23514','23505','P2301'].includes(code)?409:code==='22023'||code==='22P02'?400:503)}
+ }catch(e){const code=String((e as {code?:unknown}|null)?.code??'');return fail(code==='42501'?'FORBIDDEN':['23514','23505'].includes(code)?'LIMIT_OR_CONFLICT':code==='P2301'?'DISABLED':code==='22023'||code==='22P02'?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:['23514','23505','P2301'].includes(code)?409:code==='22023'||code==='22P02'?400:503)}
 });

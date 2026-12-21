@@ -9,7 +9,7 @@
  * hold (the nine template parts, their places, sizes, colours) and the editor says plainly what waits.
  */
 import { formats, normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
-import { resolveColor, validatePro } from 'gm/studio/pro-model.mjs'
+import { resolveColor } from 'gm/studio/pro-model.mjs'
 import { textColor } from 'gm/studio/brand-model.mjs'
 import type { ColorRef, FlyerDoc, LayerId, ProDoc, ProImage, ProLayer, ProShape, ProText, TextBinding } from '../../../domain/studio'
 import { LOOKS } from './render'
@@ -121,6 +121,4 @@ export function hasExtras(pro: ProDoc, has: Has): boolean {
   return JSON.stringify(round(plain.scene)) !== JSON.stringify(round(pro.scene))
 }
 
-export const isPro = (d: { schema: number }): d is ProDoc => d.schema === 2
-export function checkPro(d: ProDoc): ProDoc { return validatePro(d) }
 export const newId = () => `u-${Math.random().toString(36).slice(2, 9)}`

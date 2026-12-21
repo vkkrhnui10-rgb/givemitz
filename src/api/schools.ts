@@ -77,8 +77,6 @@ export function schoolsFor(c: Pick<Campaign, 'demo'> | null | undefined): School
   if (!liveSchoolsAccepted()) return null
   return (api as typeof api & { schools?: SchoolsApi }).schools ?? null
 }
-/** Public pages (claim) know the campaign only by its live/demo source. */
-export const schoolsForPublic = (demo: boolean) => schoolsFor({ demo })
 
 const METHODS = ['state', 'saveSettings', 'setTaskMode', 'setTeacher', 'teacherInvite', 'previewImport', 'importRoster', 'issueCards', 'setClassCode', 'removeStudent', 'stats', 'roster', 'mark', 'unmark', 'bonus', 'classList', 'claim'] as const
 const demoSchoolsLazy: SchoolsApi = lazyApi<SchoolsApi>(() => import('./demoSchools').then((m) => m.demoSchools), METHODS, { mode: 'demo' })

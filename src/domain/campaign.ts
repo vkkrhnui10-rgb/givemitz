@@ -54,18 +54,3 @@ export interface ActivityEvent {
   /** true for anything produced by the simulation — never mixed with real data */
   simulated: boolean
 }
-
-export const ORG_TYPE_LABEL: Record<OrgType, string> = {
-  branch: 'סניף',
-  school: 'בית ספר',
-  nonprofit: 'עמותה',
-  community: 'קהילה',
-  organization: 'ארגון',
-}
-
-export const ACTIVITY_LABEL: Record<ActivityType, string> = {
-  'good-deeds': 'מעשים טובים',
-  competition: 'תחרות קבוצות',
-  tasks: 'משימות ואתגרים',
-  learning: 'לימוד והתמדה',
-}
