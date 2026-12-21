@@ -80,7 +80,6 @@ export function loadCanvasFont(): Promise<void> {
   const fam = canvasFont()
   return Promise.all([f.load(`500 20px ${fam}`, 'אב'), f.load(`700 20px ${fam}`, 'אב')]).then(() => undefined, () => undefined)
 }
-export const CONFETTI = ['#4fd8bf', '#16b89d', '#ffffff', '#ffc933', '#a878ff', '#e2f6f1']
 
 /**
  * The room behind each classic code-drawn design (ws-boxes2; used when renderer.ts switches to 'classic'): the colours the

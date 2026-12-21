@@ -53,7 +53,7 @@ Deno.serve(async(req:Request)=>{
     // R60: a signed, provider-verified payment the order ledger refuses (a cancelled order paid late, a second transaction
     // on a paid order, a wrong amount or link, an unknown order) is money taken: record it once for an operator to refund.
     // It never activates anything. If R60 is not applied, the original refusal stands.
-    const code=typeof e==='object'&&e&&'code' in e?String((e as any).code):'';
+    const code=typeof e==='object'&&e&&'code' in e?String((e as {code:unknown}).code):'';
     if(!['23514','23505','42501'].includes(code))throw e;
     let x:any=null;try{x=await rpc('gm_r60_record_payment_exception',{p_order:b.order_id,p_link:b.link_id,p_transaction:b.transaction_id,p_amount:b.amount_agorot,p_currency:b.currency});}catch{throw e;}
     if(!x||!uuid(x.exception_id)||typeof x.reason!=='string')throw e;

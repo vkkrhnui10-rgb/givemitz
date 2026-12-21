@@ -28,20 +28,6 @@ export function BackLink({ href, children = 'חזרה' }: { href: string; childr
   return <Btn size="sm" variant="ghost" href={href} className="ui-back"><ArrowRight aria-hidden="true" />{children}</Btn>
 }
 
-/** Screen title block (eyebrow, h1, one line under it, actions): the dashboard title as one component. */
-export function PageHead({ title, eyebrow, sub, icon, actions, className }: { title: ReactNode; eyebrow?: ReactNode; sub?: ReactNode; icon?: ReactNode; actions?: ReactNode; className?: string }) {
-  return (
-    <header className={cx('ui-page-head', className)}>
-      <div className="ui-page-head__t">
-        {eyebrow && <span className="ui-page-head__eyebrow">{eyebrow}</span>}
-        <h1>{icon}{title}</h1>
-        {sub && <p className="ui-page-head__sub">{sub}</p>}
-      </div>
-      {actions && <div className="ui-page-head__acts">{actions}</div>}
-    </header>
-  )
-}
-
 /* ---------- field ---------- */
 export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string; children: (id: string, describedBy?: string) => ReactNode }) {
   const id = useId()

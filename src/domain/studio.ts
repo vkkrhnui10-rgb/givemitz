@@ -61,7 +61,6 @@ export const TYPE_HINT: Record<FlyerType, string> = {
   goal: 'כמה אחוזים מהיעד',
   thanks: 'תודה בסוף הקמפיין',
 }
-export const THEME_LABEL: Record<StudioTheme, string> = { youth: 'נוער', torah: 'תורני', community: 'קהילה', school: 'בית ספר', premium: 'חגיגי', bright: 'חם', minimal: 'נקי', night: 'לילה' }
 export const FORMAT_LABEL: Record<StudioFormat, { t: string; d: string }> = {
   square: { t: 'ריבוע', d: '1080×1080' },
   portrait: { t: 'פוסט', d: '1080×1350' },

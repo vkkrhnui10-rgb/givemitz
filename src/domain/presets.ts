@@ -1,4 +1,4 @@
-import type { Color, Competition, OrgKind, TaskKind, TemplateId, Task } from './app'
+import type { Competition, OrgKind, TaskKind, TemplateId, Task } from './app'
 
 /**
  * Ready-made campaign models. A preset only pre-fills the wizard (tasks, points, goal,
@@ -23,8 +23,6 @@ export interface Preset {
   /** one practical recommendation shown with the model */
   tip: string
 }
-
-export const GROUP_COLORS: Color[] = ['spark', 'sky', 'coral', 'sun']
 
 export const PRESETS: Preset[] = [
   {
@@ -164,10 +162,3 @@ export const PRESETS: Preset[] = [
     tip: 'אפשר להוסיף תחרות בין קבוצות, פרסים ומשימות מיוחדות בכל רגע מהדשבורד.',
   },
 ]
-
-/** Presets recommended for an org kind first, then the rest. */
-export function presetsFor(org?: OrgKind) {
-  if (!org) return { recommended: PRESETS, others: [] as Preset[] }
-  const rec = PRESETS.filter((p) => p.orgs.length === 0 || p.orgs.includes(org)).sort((x, y) => Number(y.orgs.includes(org)) - Number(x.orgs.includes(org)))
-  return { recommended: rec, others: PRESETS.filter((p) => !rec.includes(p)) }
-}

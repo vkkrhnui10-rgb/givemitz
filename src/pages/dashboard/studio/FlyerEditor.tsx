@@ -18,6 +18,7 @@ import {
   Undo2, Unlock, WandSparkles, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { hebrewOr } from '../../../lib/errors'
 import { formats, factsFor, validateDocument } from 'gm/studio/editor-model.mjs'
 import { decodeImage, importImage } from 'gm/studio/editor-render.mjs'
 import { resolveColor, sizeEstimate, snapPosition, validatePro } from 'gm/studio/pro-model.mjs'
@@ -443,7 +444,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       const id = newId()
       commit({ ...d, assets: [...d.assets, { id: aid, data: url }], scene: [...d.scene, image(id, { x: 0.5, y: 0.5, w, h, source: aid, fit: 'cover', radius: 0.04 })] })
       select(id)
-    } catch (e) { toast((e as Error).message || 'לא הצלחנו לקרוא את התמונה', 'err') }
+    } catch (e) { toast(hebrewOr(e, 'לא הצלחנו לקרוא את התמונה'), 'err') }
   }
   const dup = () => {
     const l = layer

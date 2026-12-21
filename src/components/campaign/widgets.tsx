@@ -68,22 +68,6 @@ export function Countdown({ startSeconds = 12 * 86400 + 8 * 3600 + 41 * 60, tone
 }
 
 /* ---------------- goal progress ---------------- */
-export function GoalBar({ value, goal, label }: { value: number; goal: number; label: string }) {
-  const pct = Math.min(100, Math.round((value / goal) * 100))
-  return (
-    <div className="goal">
-      <div className="goal__top">
-        <span className="goal__v">
-          <span className="num">{n(value)}</span> <span className="goal__of">/ {n(goal)} {label}</span>
-        </span>
-        <span className="goal__pct num">{pct}%</span>
-      </div>
-      <div className="goal__track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`התקדמות ליעד ${label}`}>
-        <span className="goal__bar" style={{ transform: `scaleX(${pct / 100})` }} />
-      </div>
-    </div>
-  )
-}
 
 /* ---------------- avatar + feed ---------------- */
 export function Avatar({ name, color, size = 34 }: { name: string; color: string; size?: number }) {

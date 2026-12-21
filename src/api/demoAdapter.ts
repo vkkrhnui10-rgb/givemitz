@@ -365,21 +365,3 @@ export const demoAdapter: GiveMitzApi = {
     },
   },
 }
-
-/** Demo-only helpers for showing edge states. Never present in a live adapter. */
-export const demoTools = {
-  reset() { localStorage.removeItem(KEY) },
-  expireIn(campaignId: string, hours: number) {
-    const d = load(); const c = d.campaigns.find((x) => x.id === campaignId); if (!c) return
-    const a = c.entitlement.activatedAt ? new Date(c.entitlement.activatedAt) : new Date()
-    c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(now() + hours * 36e5).toISOString() }
-    if (c.state !== 'cancelled') c.state = 'active'
-    save(d)
-  },
-  fillParticipants(campaignId: string) {
-    const d = load(); const c = d.campaigns.find((x) => x.id === campaignId); if (!c) return
-    const list = d.profiles[campaignId] ?? (d.profiles[campaignId] = [])
-    while (list.length < c.entitlement.maxParticipants) list.push({ id: uid(), name: `משתתף הדגמה ${list.length + 1}`, color: 'sky', restoreCode: uid().toUpperCase(), groupId: c.groups[list.length % Math.max(1, c.groups.length)]?.id })
-    save(d)
-  },
-}

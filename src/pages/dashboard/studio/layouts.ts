@@ -128,12 +128,6 @@ export function suggestTemplates(prompt: string, campaignLook: StudioTheme): Tem
   return L.map((look, i) => ({ look, layout: Y[i % (layouts.length ? Math.max(1, layouts.length) : Y.length)] }))
 }
 
-/** One layer's place in a layout (for "back to the template's place"). */
-export function layoutBox(id: LayoutId, layer: LayerId) {
-  const [x, y, w, h, size, align = 'center'] = P[id][layer]
-  return { x, y, w, h, size, align }
-}
-
 /** The campaign's chosen layout. The brand kit has no field for layout, so it is kept on this device. */
 const LAYOUT_KEY = (cid: string) => `givemitz:studio-layout:${cid}`
 export const readLayout = (cid: string): LayoutId => { try { const v = localStorage.getItem(LAYOUT_KEY(cid)); return (LAYOUTS as readonly string[]).includes(v ?? '') ? (v as LayoutId) : 'classic' } catch { return 'classic' } }

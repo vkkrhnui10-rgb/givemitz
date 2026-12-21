@@ -257,11 +257,14 @@ Deno.serve(async req=>{
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...(origin?{'access-control-allow-origin':origin}:{}),'vary':'Origin','access-control-allow-headers':'authorization, x-client-info, apikey, content-type','access-control-allow-methods':'POST, OPTIONS'}});
   if(req.method!=='POST')return respond({error:'Method not allowed'},405,origin);
   if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return respond({error:'JSON required'},415,origin);
+  // L7 (finish 3): only a signed-in owner may send the big quiz save, so a request without a bearer is bounded at 16 KB
+  // before its body is read or parsed. Public and participant calls never send authorization.
+  const readMax=/^Bearer /i.test(req.headers.get('authorization')||'')?LIVE_SAVE_MAX_BYTES:MAX_REQUEST_BYTES;
   const size=Number(req.headers.get('content-length')||0);
-  if(size>LIVE_SAVE_MAX_BYTES)return respond({error:'Request too large'},413,origin);
+  if(size>readMax)return respond({error:'Request too large'},413,origin);
   try{
-    // W5 S3: bounded read. A chunked body (no content-length) is cut off at MAX_REQUEST_BYTES instead of buffered whole.
-    const raw=await readBounded(req,LIVE_SAVE_MAX_BYTES);
+    // W5 S3: bounded read. A chunked body (no content-length) is cut off at the bound instead of buffered whole.
+    const raw=await readBounded(req,readMax);
     if(raw===null)return respond({error:'Request too large'},413,origin);
     const b=JSON.parse(raw);
     // every action except a quiz save keeps the 16 KB bound (checked on the actual bytes, not the header)
