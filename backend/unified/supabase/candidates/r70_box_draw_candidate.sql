@@ -2,7 +2,7 @@
 -- 2026-12-13, Claude. Needs R56. Owner's decision: raffles for participants are allowed (the R56 lock is lifted by him).
 -- Rules: pick_mode 'all' (unchanged) | 'draw' (weights = whole percents, 1..99, sum 100, same order as rewards, >=2 rewards).
 -- The draw runs only inside gm_r56_grant_core, on the server, once, and is stored in the grant content (open never re-draws).
--- A reward kind 'ticket' {label} gets the next number of its box (gm_r56_boxes.tickets_issued). random() is the PG generator.
+-- A reward kind 'ticket' {label} gets the next number of its box (gm_r56_boxes.tickets_issued). The draw uses extensions.gen_random_bytes with rejection sampling, like gm_raffle_pick_entry (finish 3, L14).
 -- Client JSON key is `mode` (maps to pick_mode). Also needs surprise-boxes.mjs to pass `mode`/`weights` through (see HANDOFF).
 BEGIN;
 DO $guard$ BEGIN
@@ -150,7 +150,7 @@ END $f$;
 CREATE OR REPLACE FUNCTION public.gm_r56_grant_core(p_box uuid, p_run uuid, p_profile uuid, p_source text, p_actor uuid, p_request uuid) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $f$
 DECLARE b public.gm_r56_boxes%ROWTYPE; c public.campaigns%ROWTYPE; v_owner uuid; v_alias text; v_id uuid:=gen_random_uuid(); v_code public.gm_r56_box_codes%ROWTYPE;
- r jsonb; rw_ jsonb; v_ticket integer; v_x numeric; v_acc numeric:=0; v_tot numeric:=0; v_pick integer:=-1; v_i integer:=0; v_drawn text; content_ jsonb:='[]'; v_points integer:=0; v_prize text; v_mission uuid; v_title text;
+ r jsonb; rw_ jsonb; v_ticket integer; v_x numeric; v_acc numeric:=0; v_tot numeric:=0; v_pick integer:=-1; v_i integer:=0; v_e bytea; v_lim numeric; v_k integer; v_drawn text; content_ jsonb:='[]'; v_points integer:=0; v_prize text; v_mission uuid; v_title text;
 BEGIN
  IF p_source NOT IN ('auto','manual') THEN RAISE EXCEPTION 'Invalid grant' USING errcode='22023'; END IF;
  SELECT pp.alias INTO v_alias FROM public.participant_profiles pp JOIN public.participations pa ON pa.profile_id=pp.id AND pa.run_id=p_run
@@ -177,7 +177,10 @@ BEGIN
    v_i:=v_i+1;
   END LOOP;
   IF v_tot=0 THEN IF p_source='auto' THEN RETURN NULL; END IF; RAISE EXCEPTION 'Box not available now' USING errcode='P2601'; END IF;
-  v_x:=random()*v_tot; v_i:=0;
+  -- L14 (finish 3): a whole number in [0, v_tot) from the CSPRNG, unbiased (rejection sampling), like gm_raffle_pick_entry
+  v_lim:=floor(18446744073709551616::numeric/v_tot)*v_tot;
+  LOOP v_e:=extensions.gen_random_bytes(8); v_x:=0; FOR v_k IN 0..7 LOOP v_x:=v_x*256+get_byte(v_e,v_k); END LOOP; EXIT WHEN v_x<v_lim; END LOOP;
+  v_x:=mod(v_x,v_tot); v_i:=0;
   FOR r IN SELECT value FROM jsonb_array_elements(b.rewards) LOOP
    IF NOT ((r->>'kind'='prize' AND b.prize_stock IS NOT NULL AND b.prize_reserved>=b.prize_stock)
     OR (r->>'kind'='code' AND NOT EXISTS(SELECT 1 FROM public.gm_r56_box_codes WHERE box_id=b.id AND grant_id IS NULL))) THEN
