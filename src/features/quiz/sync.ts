@@ -25,6 +25,13 @@ export interface SyncOptions {
   keepPolling?: boolean
   /** host and screen: called for each reaction that arrives */
   onReact?: (r: LiveReaction) => void
+  /** live channel tokens last 15 minutes (M2): a new one is asked for a minute before the end, and handed to the open connection */
+  renew?: () => Promise<Channel | null>
+}
+
+/** When to ask for a new token: one minute before it ends, never sooner than 30 seconds from now. */
+export function renewDelay(expiresAt: number, now = Date.now()): number {
+  return Math.max(30_000, expiresAt - now - 60_000)
 }
 
 const jitter = (ms: number) => ms + Math.floor(Math.random() * Math.min(ms * 0.4, 1500))
@@ -87,7 +94,21 @@ export function startSync(ch: Channel | null, fetchNow: () => Promise<RunState |
             rxSend = status === 'SUBSCRIBED' && !opts.onReact ? (e, avatar) => { void joined.send({ type: 'broadcast', event: 'react', payload: { e, a: avatar } }) } : null
           })
         }
-        cleanup = () => { void c.unsubscribe(); if (rxc) void rxc.unsubscribe(); client.disconnect() }
+        // M2: renew the short-lived token on the same connection; if renewing fails, fall back to polling (never stay silent)
+        let renewTimer: ReturnType<typeof setTimeout> | null = null
+        const planRenew = (exp: number) => {
+          if (!opts.renew || !Number.isFinite(exp)) return
+          renewTimer = setTimeout(async () => {
+            if (stopped) return
+            try {
+              const n = await opts.renew!()
+              if (stopped) return
+              if (n?.token) { await client.setAuth(n.token); planRenew(n.expiresAt) } else { pushed = false; schedule(pollDelay(state, false)) }
+            } catch { if (!stopped) renewTimer = setTimeout(() => planRenew(Date.now() + 90_000), 0) }
+          }, renewDelay(exp))
+        }
+        planRenew(ch.expiresAt)
+        cleanup = () => { if (renewTimer) clearTimeout(renewTimer); void c.unsubscribe(); if (rxc) void rxc.unsubscribe(); client.disconnect() }
       } catch { pushed = false }
     })()
   }

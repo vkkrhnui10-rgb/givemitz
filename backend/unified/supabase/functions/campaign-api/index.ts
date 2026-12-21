@@ -198,10 +198,17 @@ function failure(e:unknown):{status:number;code:string}{
 function firstPartyClaims(token:string,actor:string):boolean {
  try {const p=token.split('.');if(p.length!==3||!p.every(Boolean))return false;const c=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')));return c.sub===actor&&c.role==='authenticated'&&c.client_id==null&&c.aud==='authenticated'&&Number.isFinite(c.exp)&&c.exp>Date.now()/1000;}catch{return false;}
 }
+// M2 (finish 2): a live quiz Realtime token (role gm_quiz_rt, aud gm-quiz, quiz_run/quiz_role claims) is never an account token.
+// Checked here, before any user lookup, and kept inline so this file has no extra import (same rule as _shared/live-quiz.mjs isQuizToken).
+function quizToken(token:string):boolean {
+ try {const p=token.split('.');if(p.length!==3)return false;const c=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')));
+  return c!==null&&typeof c==='object'&&(c.quiz_run!==undefined||c.quiz_role!==undefined||c.role==='gm_quiz_rt'||c.aud==='gm-quiz'||(Array.isArray(c.aud)&&c.aud.includes('gm-quiz')));}catch{return false;}
+}
 async function callerUser(req:Request){
   const header=req.headers.get('authorization')||'';
   const m=/^Bearer (.+)$/i.exec(header);
   if(!m)throw new Error('Unauthorized');
+  if(quizToken(m[1]))throw new Error('Unauthorized');
   const {data,error}=await api.auth.getUser(m[1]);
   if(error||!data.user)throw new Error('Unauthorized');
   if(!firstPartyClaims(m[1],data.user.id))throw {code:'42501',message:'Forbidden token type'};
