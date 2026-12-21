@@ -184,6 +184,8 @@ export const demoQuiz: QuizApi = {
     try { const { run } = engineAnswer(r, pid, choice, Date.now()); write(rKey(rid), run) } catch (e) { return rule(e) }
     return { accepted: true }
   },
+  // demo channels never expire (a local BroadcastChannel), so there is nothing to renew
+  async renew() { return null },
   async react(cid, pid, rid, emoji) {
     const r = settle(rid)
     if (r.campaignId !== cid) throw new ForbiddenError()

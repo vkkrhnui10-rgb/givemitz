@@ -1,6 +1,6 @@
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
+import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
@@ -9,6 +9,7 @@ import { normalizeLevels } from '../../domain/app'
 import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
+import { Prizes } from '../../components/campaign/Prizes' // P6: own file, so the dashboard's add-on previews do not pull this page
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
 import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, useNow } from '../../components/campaign/modules'
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
@@ -128,6 +129,7 @@ function PageSkeleton({ cover }: { cover?: boolean } = {}) {
     <div className={`cp tpl tpl-blank${cover ? ' cp-wait' : ''}`} role="status" aria-busy="true" aria-label="טוען את הקמפיין">
       <div className="cp__hero"><div className="container cp__heroin"><Skel w={120} h={14} /><Skel w="60%" h={44} /><Skel w={280} h={56} r={14} /></div></div>
       <div className="container cp__grid"><div className="ui-stack"><Skel h={160} r={20} /><Skel h={240} r={20} /></div><div className="ui-stack"><Skel h={220} r={20} /><Skel h={260} r={20} /></div></div>
+      <p className="sr-only">טוען את הקמפיין…</p>{/* C4: the status region above has words to say */}
     </div>
   )
 }
@@ -353,21 +355,6 @@ function Leaders({ people, groupOf, podium }: { people: Snapshot['people']; grou
           </ol>
         </>
       )}
-    </section>
-  )
-}
-
-const PRIZE_ICONS = [Trophy, Medal, Gift, PartyPopper]
-export function Prizes({ prizes }: { prizes: { title: string; desc: string }[] }) {
-  return (
-    <section className="pz" aria-labelledby="pz-t">
-      <h2 id="pz-t"><Gift /> על מה מתחרים?</h2>
-      <div className="pz__grid">
-        {prizes.map((p, i) => {
-          const I = PRIZE_ICONS[i % PRIZE_ICONS.length]
-          return <div key={i} className="pz__card" style={{ ['--i' as string]: i }}><span className="pz__ico"><I /></span><b>{p.title}</b><p>{p.desc}</p></div>
-        })}
-      </div>
     </section>
   )
 }

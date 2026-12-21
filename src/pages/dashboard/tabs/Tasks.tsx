@@ -81,14 +81,14 @@ function TaskList() {
               </span>
               <KindIcon kind={t.kind} size={40} />
               <span className="tk__t">
-                <b className="ui-ellipsis">{t.title}{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>
+                <b><span className="ui-ellipsis">{t.title}</span>{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>{/* B7: the title shrinks, the star stays */}
                 <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
                 <TaskModuleTags t={t} />
                 <RuleSummary r={ruleOf(t.id)} c={c} />
                 {canAuto && !t.quiz && !hasProof(t) && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.approval === 'auto' ? 'נספר מיד' : 'באישור שלכם'}: ${t.title}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
               </span>
               <span className="tk__end">
-                <Toggle checked={t.active} label={`${t.title} ${t.active ? 'פעילה' : 'כבויה'}`} onChange={(v) => put(tasks.map((x) => (x.id === t.id ? { ...x, active: v } : x)), v ? 'המשימה הופעלה' : 'המשימה הוסתרה')} />
+                <Toggle checked={t.active} label={`המשימה ${t.title}`} onChange={(v) => put(tasks.map((x) => (x.id === t.id ? { ...x, active: v } : x)), v ? 'המשימה הופעלה' : 'המשימה הוסתרה')} />
                 {withMods && <IconBtn label={`בזק וחידון: ${t.title}`} onClick={() => setMods(t.id)}><Sparkles /></IconBtn>}
                 <IconBtn label={`עריכת ${t.title}`} onClick={() => setEdit(t)}><Pencil /></IconBtn>
               </span>
