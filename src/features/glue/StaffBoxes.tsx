@@ -44,7 +44,7 @@ export function StaffBoxes({ campaignId, demo }: { campaignId: string; demo: boo
 
   if (!api || state === 'off') return null
   if (state === 'loading') return <section className="ui-card ui-stack" aria-busy="true"><Skel h={28} w={180} /><Skel h={52} /></section>
-  if (state === 'err') return <section className="ui-card"><Empty icon={<RefreshCw />} title="לא הצלחנו לטעון את הקופסאות" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>אפשר לנסות שוב בעוד רגע.</Empty></section>
+  if (state === 'err') return <section className="ui-card"><Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את הקופסאות" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>אפשר לנסות שוב בעוד רגע.</Empty></section>
   if (!boxes?.length && !pending.length) return null
 
   const grant = async () => {

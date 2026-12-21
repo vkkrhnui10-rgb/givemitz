@@ -31,7 +31,7 @@ export function StaffPage({ id }: { id: string }) {
   const [busy, setBusy] = useState<string | null>(null)
 
   const failed = ov.error ? loadFailTitle(ov.error) : null // C3: a network or server error is not "no access"
-  if (ov.error) return <StateScreen icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={failed ?? 'אין גישה לקמפיין הזה'} actions={<><Btn variant="dark" onClick={ov.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{errorText(ov.error)}</StateScreen>
+  if (ov.error) return <StateScreen alert icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={failed ?? 'אין גישה לקמפיין הזה'} actions={<><Btn variant="dark" onClick={ov.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{errorText(ov.error)}</StateScreen>
   const o = ov.data
   const decide = async (row: StaffQueueRow, d: 'approved' | 'rejected') => {
     setBusy(row.id)
@@ -67,7 +67,7 @@ export function StaffPage({ id }: { id: string }) {
           <h2 className="ui-card__title">דיווחים שממתינים לאישור</h2>
           {!o || (canReview && q.loading) ? <><Skel h={52} /><Skel h={52} /></>
             : !canReview ? <Empty icon={<Users />} title="צפייה בלבד">התפקיד שלכם לא כולל אישור דיווחים. אפשר לבקש מהמארגנים להרחיב אותו.</Empty>
-            : q.error ? <Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={q.reload}>לנסות שוב</Btn>}>{errorText(q.error)}</Empty>
+            : q.error ? <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={q.reload}>לנסות שוב</Btn>}>{errorText(q.error)}</Empty>
             : !q.data?.length ? <Empty icon={<Inbox />} title="אין דיווחים שממתינים">כשמשתתף ידווח על משימה שדורשת אישור, היא תופיע כאן.</Empty>
             : (
               <ul className="sf__q">

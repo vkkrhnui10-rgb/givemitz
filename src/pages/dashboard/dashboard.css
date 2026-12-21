@@ -237,6 +237,8 @@
 @media (max-width: 760px) {
   .dsh__tabs { display: none; }
   .dsh { padding-bottom: 110px; }
+  /* the bottom bar covers the page's last 70px or so: focus that moves with the keyboard stops above it */
+  html:has(.dsh__bnav) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
   .dsh__bnav a { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 0; white-space: nowrap; border-radius: var(--r-sm); font-size: 11.5px; font-weight: var(--fw-ui); color: var(--muted); text-decoration: none; }
   .dsh__bnav a span { position: relative; display: grid; place-items: center; width: 44px; height: 30px; border-radius: var(--r-pill); transition: background .2s; }
@@ -411,6 +413,10 @@
 .st2__phone { position: relative; width: 300px; max-width: 100%; aspect-ratio: 300 / 600; border-radius: var(--r-xl); padding: 8px; background: var(--ink-deep); box-shadow: 0 10px 30px rgba(15,20,35,.25); overflow: hidden; }
 /* the page is rendered at a real phone width (390) and scaled down to fit the frame */
 .st2__phone iframe { position: absolute; left: 8px; top: 8px; width: 390px; height: 802px; border: 0; border-radius: var(--r-lg); background: var(--white); transform: scale(.728); transform-origin: 0 0; }
+/* focus inside the preview: the frame shows a ring. The focus is in the frame's own document, so :focus never matches the
+   iframe and Settings.tsx sets .is-focus. The phone frame clips anything outside it, so the ring sits inside (the frame is
+   scaled by .728: 3.5px draws as about 2.5px) */
+.st2__phone iframe.is-focus { outline: 3.5px solid var(--focus); outline-offset: -5px; }
 .st2__pvn { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 /* R49 double hour */
 .ov__dhrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; }

@@ -64,7 +64,7 @@ export function CampaignsPage() {
         ]} />}
 
         {list.error ? (
-          <div className="ui-card"><Empty icon={<RefreshCw />} title="לא הצלחנו לטעון את הקמפיינים" action={<Btn variant="dark" onClick={list.reload}>לנסות שוב</Btn>}>בדקו את החיבור לאינטרנט ונסו שוב.</Empty></div>
+          <div className="ui-card"><Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את הקמפיינים" action={<Btn variant="dark" onClick={list.reload}>לנסות שוב</Btn>}>בדקו את החיבור לאינטרנט ונסו שוב.</Empty></div>
         ) : list.loading ? (
           <div className="mx__grid" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="ui-card mx__cc"><Skel h={96} r={14} /><Skel w="70%" h={20} /><Skel w="40%" /></div>)}</div>
         ) : rows.length === 0 ? (

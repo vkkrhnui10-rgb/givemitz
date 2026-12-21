@@ -81,7 +81,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   if (camp.error || !c) {
     // A team member opening the owner dashboard link is sent to the team view, which the server scopes for them.
     if (staffOf) return <StateScreen icon={<SearchX />} color="sky" title="אתם בצוות של הקמפיין הזה" actions={<Btn variant="dark" href={`#/staff/${id}`}>לתצוגת הצוות</Btn>}>הדשבורד המלא פתוח רק לבעלים. בתצוגת הצוות רואים את הנתונים ומאשרים דיווחים לפי ההרשאות שקיבלתם.</StateScreen>
-    if (camp.error) return <StateScreen icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
+    if (camp.error) return <StateScreen alert icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
     return <StateScreen icon={<SearchX />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>ייתכן שהקישור שגוי, או שהקמפיין שייך לחשבון אחר.</StateScreen>
   }
 

@@ -39,7 +39,7 @@ export function WeekChart() {
         <div><h2 className="ui-card__title"><BarChart3 size={18} /> פעילות בשבוע האחרון</h2><p className="ui-card__sub">{an.loading && !an.data ? '…' : <><b className="num">{num(total)}</b> משימות אושרו</>}</p></div>
         {ex && <DemoBadge>לדוגמה</DemoBadge>}
       </div>
-      {an.loading && !an.data ? <Skel h={150} r={12} /> : an.error ? <Empty icon={<BarChart3 />} title="הגרף לא נטען">{errorText(an.error)}</Empty> : total === 0 && days.every((x) => !x.wait) ? <Empty icon={<BarChart3 />} title="הגרף יתמלא עם הדיווחים">כל יום יקבל עמודה, ותראו מתי המשתתפים הכי פעילים.</Empty> : (
+      {an.loading && !an.data ? <Skel h={150} r={12} /> : an.error ? <Empty alert icon={<BarChart3 />} title="הגרף לא נטען">{errorText(an.error)}</Empty> : total === 0 && days.every((x) => !x.wait) ? <Empty icon={<BarChart3 />} title="הגרף יתמלא עם הדיווחים">כל יום יקבל עמודה, ותראו מתי המשתתפים הכי פעילים.</Empty> : (
         <>
           <div className="ch__bars" role="img" aria-label={`פעילות שבועית: ${days.map((x) => `${dowName(x.date)} ${x.ok}`).join(', ')}`}>
             {days.map((x, i) => (

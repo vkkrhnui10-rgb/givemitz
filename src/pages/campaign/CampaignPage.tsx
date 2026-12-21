@@ -87,7 +87,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   if (view.status === 'loading') return <PageSkeleton />
   if (view.status === 'unavailable') {
     if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="הקישור לא תקין" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת. אולי הכתובת שונתה, או שהקמפיין עוד לא יצא לדרך? בקשו ממי ששלח לכם קישור עדכני.</StateScreen>
-    return <StateScreen icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
+    return <StateScreen alert icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
   }
   if (view.campaign.state === 'cancelled') return <StateScreen icon={<Ban />} color="coral" title="הקמפיין בוטל" actions={<Btn variant="dark" href="#">מה זה GiveMitz?</Btn>}>המארגנים סגרו את הקמפיין "{view.campaign.name}". תודה לכל מי שלקח חלק.</StateScreen>
   return (

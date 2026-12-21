@@ -36,7 +36,7 @@ export function DuplicatePage({ id }: { id: string }) {
   const [tplName, setTplName] = useState('')
 
   if (data.loading) return <div className="gn"><AppBar /><main className="ui-page gn__main" aria-busy="true"><p className="gn-meta">טוענים…</p></main></div>
-  if (data.error) return <StateScreen icon={<CopyPlus />} title="לא הצלחנו לטעון" actions={<Btn variant="dark" onClick={data.reload}>לנסות שוב</Btn>}>{errorText(data.error)}</StateScreen>
+  if (data.error) return <StateScreen alert icon={<CopyPlus />} title="לא הצלחנו לטעון" actions={<Btn variant="dark" onClick={data.reload}>לנסות שוב</Btn>}>{errorText(data.error)}</StateScreen>
   if (!data.data?.preview) return <StateScreen icon={<CopyPlus />} title="שכפול מתקדם לא זמין כאן" actions={<Btn variant="dark" href="#/campaigns">הקמפיינים שלי</Btn>}>השרת הזה עוד לא מציע שכפול מתקדם. אפשר להשתמש בשכפול הרגיל מרשימת הקמפיינים.</StateScreen>
   const { preview: p, caps } = data.data
   const offered = COMPONENTS.filter((c) => p.components[c.id]?.available)

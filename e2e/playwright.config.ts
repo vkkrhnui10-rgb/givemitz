@@ -14,7 +14,7 @@ import type { Opts } from './fixtures'
 const PORT = Number(process.env.E2E_PORT ?? 5199)
 const BASE = `http://localhost:${PORT}`
 
-const FULL = /0[789]-.*\.spec\.ts$/
+const FULL = /(0[789]|12)-.*\.spec\.ts$/
 
 export default defineConfig<Opts>({
   testDir: './tests',
@@ -26,6 +26,8 @@ export default defineConfig<Opts>({
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   outputDir: 'test-results',
+  // צילומי הבסיס (tests/13-visual-baseline.spec.ts) נשמרים ב-e2e/shots/baseline/<project>/
+  snapshotPathTemplate: '{testDir}/../shots/baseline/{projectName}/{arg}{ext}',
   use: {
     baseURL: BASE,
     locale: 'he-IL',

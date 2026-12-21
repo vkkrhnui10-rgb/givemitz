@@ -139,7 +139,7 @@ function FlyerHome() {
   const onSaved = useCallback((m: StudioDocMeta) => setList((l) => [m, ...(l ?? []).filter((x) => x.id !== m.id)]), [])
 
   if (editing) return <FlyerEditor key={editing.meta.id} initial={editing} brand={brand} onBrand={setBrand} onClose={() => { setEditing(null); setRecover(readAutosave(c.id)); setTick((t) => t + 1) }} onSaved={onSaved} />
-  if (err && !list) return <Empty icon={<WifiOff />} title="לא הצלחנו לטעון את הסטודיו" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>{err}</Empty>
+  if (err && !list) return <Empty alert icon={<WifiOff />} title="לא הצלחנו לטעון את הסטודיו" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>{err}</Empty>
 
   return (
     <div className="ui-stack">

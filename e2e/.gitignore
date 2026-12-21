@@ -2,5 +2,6 @@ node_modules/
 test-results/
 playwright-report/
 blob-report/
-shots/
+shots/*
+!shots/baseline/
 test-results-shots/

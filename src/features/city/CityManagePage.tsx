@@ -35,7 +35,7 @@ export function CityManagePage({ id }: { id: string }) {
   useEffect(() => { if (st.data) document.title = `${st.data.city.name} · מבצע עירוני` }, [st.data])
   if (!city) return <StateScreen icon={<Landmark />} color="sky" title="מבצע עירוני עוד לא מחובר בשרת הזה" actions={<Btn variant="ghost" href={cityLink.hub}>חזרה</Btn>}>כשהעדכון יופעל, הניהול יופיע כאן.</StateScreen>
   if (st.loading && !st.data) return <div className="cty"><main className="ui-page cty__main" aria-busy="true" aria-label="טוען"><Skel h={40} w="50%" /><Skel h={160} /><Skel h={260} /></main></div>
-  if (st.error || !st.data) return <StateScreen icon={<RefreshCw />} title="לא הצלחנו לטעון את המבצע" actions={<><Btn variant="dark" onClick={load}>לנסות שוב</Btn><Btn variant="ghost" href={cityLink.hub}>לכל המבצעים</Btn></>}>{cityErrorText(st.error)}</StateScreen>
+  if (st.error || !st.data) return <StateScreen alert icon={<RefreshCw />} title="לא הצלחנו לטעון את המבצע" actions={<><Btn variant="dark" onClick={load}>לנסות שוב</Btn><Btn variant="ghost" href={cityLink.hub}>לכל המבצעים</Btn></>}>{cityErrorText(st.error)}</StateScreen>
   const s = st.data, c = s.city
   const act = async (k: string, f: () => Promise<unknown>, ok: string) => { setBusy(k); try { await f(); toast(ok); load() } catch (e) { toast(cityErrorText(e), 'err') } finally { setBusy(null) } }
   const requests = s.members.filter((m) => m.status === 'requested').length

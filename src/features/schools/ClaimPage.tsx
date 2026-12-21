@@ -54,7 +54,7 @@ export function ClaimPage({ slug }: { slug: string }) {
     }, (e) => setErr(e instanceof UncertainError ? 'לא בטוח שהכניסה הושלמה. סרקו את הכרטיס שוב.' : schoolErrorText(e))).finally(() => setBusy(false))
   }, [camp])
 
-  if (c.error || (c.data === null && !c.loading)) return <StateScreen icon={<GraduationCap />} color="coral" title="לא מצאנו את הקמפיין" actions={<Btn variant="ghost" href="#/">לדף הבית</Btn>}>בדקו את הקישור או בקשו מהמורה קישור חדש.</StateScreen>
+  if (c.error || (c.data === null && !c.loading)) return <StateScreen alert icon={<GraduationCap />} color="coral" title="לא מצאנו את הקמפיין" actions={<Btn variant="ghost" href="#/">לדף הבית</Btn>}>בדקו את הקישור או בקשו מהמורה קישור חדש.</StateScreen>
   if (!camp) return <div className="sch"><AppBar /><main className="ui-page ui-page--narrow sch__main"><Skel h={40} /><Skel h={120} /></main></div>
   if (done) return <StateScreen icon={<LogIn />} color="spark" title={`ברוכים הבאים, ${done}!`} actions={<Btn size="lg" href={link.campaign(camp.slug)}>לקמפיין</Btn>}>המכשיר הזה מחובר עכשיו לפרופיל שלכם. מכאן מדווחים על שיעורים ומטלות.</StateScreen>
 

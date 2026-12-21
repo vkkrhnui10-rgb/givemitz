@@ -583,6 +583,9 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 @media (hover: none) { .pop__x { opacity: .9; } }
 @keyframes pop-in { 0% { opacity: 0; transform: translateX(115%); grid-template-rows: 0fr; } 30% { grid-template-rows: 1fr; } 100% { opacity: 1; transform: none; grid-template-rows: 1fr; } }
 
+/* the floating report bar covers the bottom of the page: focus that moves with the keyboard stops above it */
+html:has(.cp__dock) { scroll-padding-bottom: 100px; }
+
 /* ===== floating report button on desktop too ===== */
 @media (min-width: 641px) {
   .cp__dock { position: fixed; bottom: 22px; inset-inline-end: 20px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 7px; border-radius: var(--r-lg); background: var(--sf); border: 1px solid var(--card-bd); box-shadow: 0 14px 40px rgba(0,0,0,.22); animation: cp-rise .5s var(--ease-out) .8s backwards; }
