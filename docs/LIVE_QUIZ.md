@@ -124,6 +124,9 @@ Not measured yet: Supabase Edge cold starts and network, Supabase Free CPU, real
 3. Build flag `VITE_GM_ACCEPTED` += `quiz-live`.
 4. Optional push: Supabase function secret `GIVEMITZ_QUIZ_RT_SECRET` = the project's JWT secret (the owner pastes it),
    and `GIVEMITZ_PUBLISHABLE_KEY`. Without it everything works by polling.
+   Since finish 2 (M2): apply `r90_quiz_realtime_role_candidate.sql` first. The tokens carry role `gm_quiz_rt` (no API access),
+   `aud` `gm-quiz`, a random `sub` and last 15 minutes; host and player pages renew them on the open connection.
+   The same secret signs the listener media handle (M1), so voice for listeners needs it too.
 5. Optional voice: a Cloudflare Realtime app; secrets `GIVEMITZ_CF_RT_APP_ID`, `GIVEMITZ_CF_RT_APP_SECRET`,
    `GIVEMITZ_QUIZ_MEDIA_ENABLED=true`. Camera: `GIVEMITZ_QUIZ_VIDEO_ENABLED=true` (premium decision).
 6. Supabase Pro before any quiz above ~200 connected phones.

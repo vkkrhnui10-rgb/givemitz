@@ -171,8 +171,14 @@ export function createLiveAdmin(d: R60Deps & { mfa: MfaDeps }): AdminApi {
       const x = await call('read', 'customer', { organization_id: id })
       if (x?.organization_id !== id.toLowerCase()) throw new UncertainError('INVALID_ACK')
       const a = x.agreement
+      // The single-customer answer has the lists but not the list row's totals (paid_agorot, live, open_requests):
+      // count them from the lists with the same rules gm_r60_admin 'customers' uses, so the card never shows ₪0 paid.
+      const sumOrNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+      const paid = sumOrNull(x.paid_agorot) ?? list(x.orders).filter((o: any) => o?.state === 'VERIFIED').reduce((t: number, o: any) => t + n(o.amount_agorot), 0)
+      const live = sumOrNull(x.live) ?? list(x.campaigns).filter((c: any) => ['LIVE', 'FREE_ACTIVE'].includes(c?.status)).length
+      const open = sumOrNull(x.open_requests) ?? list(x.requests).filter((q: any) => ['OPEN', 'IN_PROGRESS'].includes(q?.status)).length
       return {
-        ...customerFrom(x), email: str(x.email),
+        ...customerFrom(x), paidAgorot: paid, live, openRequests: open, email: str(x.email),
         campaignsList: list(x.campaigns).map((c: any) => ({ id: String(c.id), name: String(c.name ?? ''), status: String(c.status ?? ''), plan: String(c.plan_code ?? ''), createdAt: String(c.created_at ?? ''), participants: n(c.participants) })),
         orders: list(x.orders).filter((o: any) => STATES.includes(o?.state)).map((o: any) => ({ orderId: String(o.order_id), campaignId: String(o.campaign_id), plan: String(o.plan_code), kind: String(o.kind), amountAgorot: n(o.amount_agorot), state: o.state, createdAt: String(o.created_at ?? ''), verifiedAt: str(o.verified_at), redeemed: o.redeemed === true })),
         requests: list(x.requests).filter((q: any) => KINDS.includes(q?.kind) && SSTATES.includes(q?.status)).map((q: any) => ({ id: String(q.id), kind: q.kind, status: q.status, createdAt: String(q.created_at ?? '') })),
