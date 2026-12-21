@@ -4,6 +4,9 @@
    Modals stay light on purpose: they are system UI, not the campaign.
    ===================================================================== */
 .cp { min-height: 100dvh; background: var(--pg); color: var(--tx); padding-bottom: 40px; }
+/* P4: the page is laid out but hidden until its fonts and the city badge are in (SETTLE_CAP_MS at most); the skeleton covers it meanwhile, so nothing visible moves */
+.cp-settle.is-settling { visibility: hidden; }
+.cp-wait { position: fixed; inset: 0; z-index: 60; overflow: hidden; }
 .cp .container { position: relative; }
 
 /* ---------- hero ---------- */
