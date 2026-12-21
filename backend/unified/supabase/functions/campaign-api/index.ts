@@ -112,7 +112,34 @@ const ERROR_MESSAGES:Record<string,string>={
   RATE_LIMITED:'בוצעו יותר מדי בקשות. יש להמתין ולנסות שוב.',PAYMENT_REQUIRED:'נדרשת זכאות בתשלום.',
   UNAVAILABLE:'השירות אינו זמין זמנית. יש לנסות שוב.',IDEMPOTENCY_CONFLICT:'מזהה הבקשה כבר שויך לפעולה אחרת.',
   METHOD_NOT_ALLOWED:'שיטת הבקשה אינה נתמכת.',REQUEST_TOO_LARGE:'הבקשה גדולה מדי.',
-  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.'
+  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.',
+  // Codes the route modules send (_shared/*.mjs). Each one reaches the app as is: the app reacts to some (the quiz host
+  // retries on VERSION, a removed player sees it) and shows the text of all. A code missing here became CONFLICT/FORBIDDEN.
+  // Live quiz (live-quiz.mjs)
+  VERSION:'המשחק התקדם בינתיים. יש לנסות שוב.',REMOVED:'המנחה הוציא אותך מהמשחק.',NOT_PLAYER:'צריך להצטרף למשחק לפני שעונים.',
+  ALREADY_RUNNING:'כבר יש משחק פתוח. יש לסיים אותו לפני שמתחילים חדש.',CLOSED:'השאלה כבר נסגרה.',LOCKED:'הפעולה נעולה כרגע.',
+  LATE:'הזמן לשאלה הזאת נגמר.',ENDED:'המשחק הסתיים.',QUOTA:'הגעתם למכסה של המשחק.',CAMPAIGN_INACTIVE:'הקמפיין אינו פעיל כעת.',
+  BAD_STATE:'אי אפשר לעשות את זה בשלב הזה של המשחק.',BAD_INPUT:'פרטי הבקשה אינם תקינים.',INVALID_QUIZ:'יש בחידון שאלה שאינה תקינה.',
+  MEDIA_OFF:'שידור הקול והווידאו אינו פעיל.',VIDEO_NOT_INCLUDED:'וידאו אינו כלול בחבילה הזאת.',HOST_NOT_LIVE:'המנחה עוד לא משדר.',
+  NOT_SUPPORTED:'האפשרות הזאת עוד לא זמינה.',
+  // Campaign generator (campaign-generator.mjs)
+  QUOTA_EXCEEDED:'נגמרה המכסה היומית של הכתיבה האוטומטית. אפשר לנסות שוב מחר.',
+  // Tehillim, wheel, raffle tickets (campaign-extras.mjs)
+  OFF:'האפשרות כבויה בקמפיין הזה.',TAKEN:'מישהו אחר לקח את זה הרגע. יש לבחור שוב.',TOO_MANY_PENDING:'יש כבר יותר מדי בקשות שמחכות לאישור.',
+  GRANT_LIMIT:'הגעתם למכסת הכרטיסים למשתתף.',STAFF_TICKETS_OFF:'מתן כרטיסים על ידי הצוות כבוי בקמפיין הזה.',
+  DAILY_GIVE_LIMIT:'הגעתם למכסת הכרטיסים שאפשר לתת היום.',STUDENT_DAY_LIMIT:'המשתתף כבר קיבל היום את מכסת הכרטיסים.',
+  REQUEST_REUSED:'הבקשה הזאת כבר נשלחה.',RUN_CLOSED:'הקמפיין כבר הסתיים.',
+  // City campaigns (city.mjs)
+  CITY_LIMIT:'הגעתם למספר המבצעים העירוניים המרבי.',INVITE_LIMIT:'הגעתם למספר ההזמנות המרבי.',UNIT_LIMIT:'הגעתם למספר היחידות המרבי במבצע.',
+  MESSAGE_LIMIT:'הגעתם למספר ההודעות המרבי.',CITY_ENDED:'המבצע העירוני הסתיים.',MODE_LOCKED:'אי אפשר לשנות את סוג המבצע אחרי שהתחיל.',
+  START_LOCKED:'אי אפשר לשנות את מועד ההתחלה אחרי שהמבצע התחיל.',NOT_PENDING:'הבקשה כבר טופלה.',ALREADY_IN_CITY:'הקמפיין כבר משתתף במבצע עירוני.',
+  POPULATION_REQUIRED:'יש למלא את מספר החברים ביחידה.',CONSENT_REQUIRED:'יש לאשר את תנאי ההשתתפות.',INVITE_UNAVAILABLE:'ההזמנה אינה זמינה. ייתכן שפג תוקפה.',
+  // Schools (schools.mjs)
+  INVALID:'פרטי הבקשה אינם תקינים.',UNDO_CLOSED:'עבר הזמן שבו אפשר לבטל.',BONUS_STUDENT_CAP:'התלמיד כבר קיבל היום את מכסת הבונוס.',
+  BONUS_TEACHER_CAP:'נגמרה מכסת הבונוס היומית שלך.',ROSTER_CAPACITY:'הרשימה עוברת את מספר המשתתפים בחבילה.',CLASSES_OFF:'כיתות אינן פעילות בקמפיין הזה.',
+  TOO_MANY_CLASSES:'יש יותר מדי כיתות.',ROSTER_DUPLICATE:'יש ברשימה שמות כפולים.',ROSTER_ROW:'יש ברשימה שורה שאינה תקינה.',ROSTER_FIELDS:'יש ברשימה עמודות שאינן מוכרות.',
+  TEACHER_NEEDS_CLASS_REVIEW:'מורה צריך כיתה כדי לאשר דיווחים.',PROOF_NEEDS_SELF:'משימה עם תמונה צריכה דיווח עצמי של המשתתף.',
+  ALREADY_CLAIMED:'התלמיד הזה כבר התחבר ממכשיר אחר.',CLAIM_NOT_STARTED:'הקמפיין עוד לא התחיל.'
 };
 const STATUS_CODES:Record<number,string>={400:'INVALID_INPUT',401:'UNAUTHENTICATED',402:'PAYMENT_REQUIRED',403:'FORBIDDEN',404:'NOT_FOUND',405:'METHOD_NOT_ALLOWED',409:'CONFLICT',413:'REQUEST_TOO_LARGE',415:'INVALID_INPUT',429:'RATE_LIMITED',503:'UNAVAILABLE'};
 function respond(data:unknown,status:number,origin:string){
