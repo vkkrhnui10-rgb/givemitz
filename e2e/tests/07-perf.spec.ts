@@ -10,17 +10,22 @@ async function cls(page: Page, ms: number) {
   return page.evaluate((wait) => new Promise<{ total: number; worst: string[] }>((done) => {
     let total = 0
     const worst: string[] = []
+    const name = (el: Element) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`
     new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: { node?: Node }[] })[]) {
+      type Src = { node?: Node; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }
+      for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: Src[] })[]) {
         if (e.hadRecentInput) continue
         total += e.value
-        for (const s of e.sources ?? []) {
-          const el = s.node as Element | undefined
-          if (el && el.nodeType === 1) worst.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${e.value.toFixed(3)}`)
-        }
+        // where each moved element was and is (y and height), and when, so a report can tell a font swap from late content
+        const moved = (e.sources ?? []).filter((x) => x.node && x.node.nodeType === 1).map((x) => `${name(x.node as Element)} y${Math.round(x.previousRect.y)}→${Math.round(x.currentRect.y)} h${Math.round(x.previousRect.height)}→${Math.round(x.currentRect.height)}`)
+        worst.push(`[${Math.round(e.startTime)}ms ${e.value.toFixed(3)}] ${moved.join(', ')}`)
       }
     }).observe({ type: 'layout-shift', buffered: true })
-    setTimeout(() => done({ total, worst }), wait)
+    setTimeout(() => {
+      const fonts = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((r) => /\.woff2/.test(r.name)).map((r) => Math.round(r.responseEnd))
+      worst.push(`fonts loaded at ${fonts.join(', ') || 'none'} ms`)
+      done({ total, worst })
+    }, wait)
   }), ms)
 }
 
@@ -28,7 +33,7 @@ test('דף הקמפיין לא קופץ בזמן הטעינה (CLS מתחת ל-0
   await page.goto('/#/c/demo')
   await expect(page.locator('.clk').first()).toBeVisible()
   const r = await cls(page, 4000)
-  console.log(`CLS ${test.info().project.name}: ${r.total.toFixed(4)} ${r.worst.slice(0, 6).join(' | ')}`)
+  console.log(`CLS ${test.info().project.name}: ${r.total.toFixed(4)}\n  ${r.worst.join('\n  ')}`)
   expect(r.total, r.worst.join(' | ')).toBeLessThan(0.05)
 })
 
