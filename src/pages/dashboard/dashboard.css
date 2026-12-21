@@ -342,10 +342,14 @@
 .tk__ap:hover { border-color: var(--ink); }
 .tk__ap:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .tk__t { display: grid; justify-items: start; }
+/* B7: items start-aligned get their content width; a long task name must not push the row (and the page) past the screen */
+.tk__t > * { max-width: 100%; }
 @media (max-width: 640px) {
   .tk__appr .ui-seg { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tk__appr .ui-seg button { padding-inline: 6px; white-space: nowrap; }
 }
+/* B7: at 320 "הכל אוטומטי" is wider than a third of the bar: let the label wrap instead of spilling out of its button */
+@media (max-width: 380px) { .tk__appr .ui-seg button { white-space: normal; line-height: 1.2; } }
 .img__soon { position: absolute; inset-inline: 10px; bottom: 10px; padding: 6px 10px; border-radius: var(--r-sm); background: rgba(255,255,255,.92); color: var(--text-2); font-size: 12.5px; font-weight: 600; text-align: center; }
 
 /* Results certification */
