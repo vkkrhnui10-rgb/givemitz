@@ -42,8 +42,17 @@ export function isKnown(rule: string, where: string, target: string, html: strin
 }
 
 /** מחכים שאנימציות כניסה (סופיות) יסתיימו, כדי שבדיקת הניגודיות לא תמדוד טקסט באמצע הופעה הדרגתית. */
+// מחכים שכל אנימציה סופית (כניסה של הודעה קופצת, fade-in של חלון קופץ) תסתיים, ושהמצב יישאר שקט גם 200 מ"ש אחר כך:
+// חלון או הודעה שנפתחים רגע אחרי בדיקה ראשונה מתחילים אנימציה חדשה, ו-axe שמודד באמצע ה-fade רואה ניגודיות נמוכה (B8).
 async function settle(page: Page) {
-  await page.waitForFunction(() => document.getAnimations().filter((a) => a.playState === 'running' && Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).length === 0, null, { timeout: 5000 }).catch(() => {})
+  await page.waitForFunction(() => {
+    const w = window as unknown as { __gmQuietSince?: number }
+    const busy = document.getAnimations().some((a) => (a.playState === 'running' || a.pending) && Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+    if (busy) { w.__gmQuietSince = undefined; return false }
+    w.__gmQuietSince ??= performance.now()
+    return performance.now() - w.__gmQuietSince >= 200
+  }, null, { timeout: 5000, polling: 50 }).catch(() => {})
+  await page.evaluate(() => { (window as unknown as { __gmQuietSince?: number }).__gmQuietSince = undefined })
 }
 
 const slug = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80)
