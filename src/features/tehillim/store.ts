@@ -1,8 +1,24 @@
 /** Demo Tehillim store (localStorage, per campaign). reads[i] = how many times chapter i+1 was read. A "book" is complete when every chapter was read. */
 import { useEffect, useState } from 'react'
-import psalms from './psalms.json'
 
-export const CHAPTERS = psalms as string[][]
+// The text of the book (176 KB) is a chunk of its own, loaded the first time a chapter is shown: a campaign without
+// tehillim never downloads it (FINISH_REPORT P3).
+let book: Promise<string[][]> | null = null
+export const loadChapters = (): Promise<string[][]> => {
+  book ??= import('./psalms.json').then((m) => m.default as string[][]).catch((e) => { book = null; throw e })
+  return book
+}
+/** The verses of chapter n (1..150), or null while they load or when they could not load. */
+export function useChapter(n: number): string[] | null {
+  const [verses, setVerses] = useState<string[] | null>(null)
+  useEffect(() => {
+    let on = true
+    setVerses(null)
+    if (n >= 1 && n <= 150) loadChapters().then((a) => { if (on) setVerses(a[n - 1] ?? null) }, () => {})
+    return () => { on = false }
+  }, [n])
+  return verses
+}
 export type Claim = { c: number; name: string; mine: boolean }
 export type Pending = { id: string; name: string; chapters: number[]; at: number }
 export type Mode = 'site' | 'book' | 'both'

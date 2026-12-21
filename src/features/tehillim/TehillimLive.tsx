@@ -9,7 +9,8 @@ import { BookOpen } from 'lucide-react'
 import { Btn, Toggle, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import type { ExtrasApi, TehillimMine, TehillimMode, TehillimOwner } from '../../api/extras'
-import { CHAPTERS, gem } from './store'
+import { gem } from './store'
+import { ChapterText } from './ChapterText'
 import { PeekButton } from '../peek/FeaturePeek'
 import './tehillim.css'
 
@@ -57,7 +58,7 @@ export function TehillimLiveCard({ c, x, pid, onNeedProfile }: { c: Campaign; x:
           {canSite && st?.mine && (
             <>
               <h3>תהילים פרק {gem(st.mine)}</h3>
-              <p className="th__text" dir="rtl" lang="he">{CHAPTERS[st.mine - 1].map((v, i) => <span key={i}><span className="th__v">{gem(i + 1)}</span>{v} </span>)}</p>
+              <ChapterText n={st.mine} />
               <div className="th__acts">
                 <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => act(async () => { const r = await x.tehillimDone(c.id, pid, st.mine!); setMsg(r.bookCompleted ? 'מזל טוב! סיימנו עוד ספר תהילים שלם!' : r.counted ? `תודה! פרק ${gem(st.mine!)} נקרא.` : 'הפרק כבר נספר.') })}>קראתי ✓</button>
                 <button type="button" className="ui-btn ui-btn--ghost" disabled={busy} onClick={() => act(() => x.tehillimRelease(c.id, pid, st.mine!))}>פרק אחר</button>

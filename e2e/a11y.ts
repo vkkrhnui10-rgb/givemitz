@@ -57,12 +57,33 @@ async function settle(page: Page) {
 
 const slug = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80)
 
+/** מסמנים כל אנימציה או מעבר שמתחילים מעכשיו. הודעה קופצת שמתחילה להופיע באמצע ריצת axe (למשל .pop בדף הקמפיין,
+ *  שמופיעה בטיימר אקראי) נמדדת באמצע ה-fade עם ניגודיות שלא קיימת באמת. אז מחכים לשקט ומודדים שוב. */
+async function watchMotion(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __gmMoved?: boolean; __gmMotionHook?: boolean }
+    w.__gmMoved = false
+    if (w.__gmMotionHook) return
+    w.__gmMotionHook = true
+    const on = () => { w.__gmMoved = true }
+    for (const ev of ['animationstart', 'transitionrun', 'transitionstart']) document.addEventListener(ev, on, true)
+  })
+}
+const movedDuringScan = (page: Page) => page.evaluate(() => !!(window as unknown as { __gmMoved?: boolean }).__gmMoved)
+const blockingCount = (r: { violations: { impact?: string | null; nodes: unknown[] }[] }) => r.violations.filter((v) => BLOCKING.has(v.impact ?? '')).reduce((n, v) => n + v.nodes.length, 0)
+
 /** מריץ axe על מה שמוצג עכשיו, שומר את התוצאה, ומחזיר את כל הבעיות ואת החמורות שלא רשומות כידועות. */
 export async function scanA11y(page: Page, where: string, opts: { enforce?: boolean } = {}) {
   const info = test.info()
-  await settle(page)
-  const res = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
-  const violations: A11yViolation[] = res.violations.map((v) => ({
+  // עד 3 מדידות: מדידה חוזרת רק כשנמצאה בעיה חמורה וגם משהו זז בזמן הסריקה. בעיה אמיתית נשארת גם במדידה השקטה.
+  let res = null as Awaited<ReturnType<AxeBuilder['analyze']>> | null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await settle(page)
+    await watchMotion(page)
+    res = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+    if (blockingCount(res) === 0 || !(await movedDuringScan(page))) break
+  }
+  const violations: A11yViolation[] = res!.violations.map((v) => ({
     rule: v.id,
     impact: v.impact ?? 'unknown',
     help: v.help,

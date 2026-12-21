@@ -211,3 +211,9 @@ const CITY: Record<string, string> = {
   CONSENT_REQUIRED: 'צריך לסמן את ההסכמה כדי להצטרף.',
 }
 for (const [k, v] of Object.entries(CITY)) if (!(k in REJECTED)) REJECTED[k] = v
+
+/** A thrown message only when it is one of our Hebrew texts; anything else (a browser's or a library's English error) gets the fallback. */
+export function hebrewOr(e: unknown, fallback: string): string {
+  const m = e instanceof Error || e instanceof DOMException ? e.message : ''
+  return m && /[\u0590-\u05FF]/.test(m) ? m : fallback
+}

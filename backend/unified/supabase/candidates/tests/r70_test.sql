@@ -1,5 +1,6 @@
 -- Disposable-PG acceptance for R70 (boxes that draw one reward by percent, and ticket rewards). Run after the full chain. Prints PASS.
 -- A1: R56's raffle_ticket kind and the R56 pick_mode key stay "locked" (P2302), not "invalid" (22023), so the old R56 test passes again.
+-- L14 (finish 3): the draw uses gen_random_bytes, not random().
 -- Also: a valid draw box saves and grants exactly one stored reward; a guide cannot save boxes; bad weights are refused.
 \set ON_ERROR_STOP 1
 BEGIN;
@@ -43,6 +44,9 @@ BEGIN
   IF (j->>'points')::int NOT IN (5,50) THEN RAISE EXCEPTION 'draw gave %',j; END IF;
   IF jsonb_array_length((SELECT content FROM public.gm_r56_box_grants WHERE id=(j->>'grant_id')::uuid))<>1 THEN RAISE EXCEPTION 'draw stored more than one reward'; END IF;
  END LOOP;
+ -- L14 (finish 3): the draw takes its randomness from the CSPRNG (gen_random_bytes), never from random()
+ SELECT prosrc INTO k FROM pg_proc WHERE oid='public.gm_r56_grant_core(uuid,uuid,uuid,text,uuid,uuid)'::regprocedure;
+ IF k LIKE '%random()%' OR k NOT LIKE '%extensions.gen_random_bytes(8)%' THEN RAISE EXCEPTION 'L14: box draw still uses random()'; END IF;
  -- tickets get the next number of their box
  g1:=(public.gm_r56_box_grant(O,c,tbox,pa,gen_random_uuid())->>'grant_id')::uuid;
  g2:=(public.gm_r56_box_grant(O,c,tbox,pa,gen_random_uuid())->>'grant_id')::uuid;

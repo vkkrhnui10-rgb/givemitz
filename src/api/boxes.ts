@@ -200,8 +200,6 @@ export function pickWeighted(weights: number[], r: number): number {
   for (let i = 0; i < weights.length; i++) { acc += weights[i]; if (r * total < acc) return i }
   return weights.length - 1
 }
-/** The rewards a grant can end with: every reward ('all') or exactly one ('draw'). */
-export const isDraw = (x: Pick<BoxInput, 'mode'>) => x.mode === 'draw'
 
 /** Device-storage keys (no secrets: pending request ids only). */
 export const openReqKey = (cid: string, pid: string, gid: string) => `gm:boxes:open:v1:${cid}:${pid}:${gid}`.toLowerCase()

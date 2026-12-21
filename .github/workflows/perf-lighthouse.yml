@@ -6,7 +6,7 @@ name: Lighthouse (הדגמה, מובייל)
 on:
   workflow_dispatch:
   push:
-    branches: [duet/finish-1-perf]
+    branches: [duet/finish-1-perf, duet/finish-2-perf]
 
 permissions:
   contents: read

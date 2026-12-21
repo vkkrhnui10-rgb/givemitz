@@ -20,7 +20,7 @@ Deno.serve(async req=>{
  const token=req.headers.get('authorization')?.match(/^Bearer ([^ ]+)$/i)?.[1];if(!token||token.length>16384)return challenge();
  let claims;try{const {data,error}=await api.auth.getUser(token);if(error||!data.user?.email_confirmed_at)return challenge();claims=parseClaims(token);if(!oauthClaimsAllowed(claims,{issuer,resource,clients,actor:data.user.id}))return challenge()}catch{return reply({error:'Unavailable'},503)}
  const rpc=async(action:string,campaign:string|null)=>{const {data,error}=await api.rpc('gm_s50_mcp_read',{p_actor:claims.sub,p_client:claims.client_id,p_session:claims.session_id,p_action:action,p_campaign:campaign});if(error)throw error;return data};
- try{if((await rpc('authorize',null))?.ok!==true)return challenge()}catch(e){return (e as any)?.code==='42501'?challenge():reply({error:'Unavailable'},503)}
+ try{if((await rpc('authorize',null))?.ok!==true)return challenge()}catch(e){return String((e as {code?:unknown}|null)?.code??'')==='42501'?challenge():reply({error:'Unavailable'},503)}
  if(req.method!=='POST')return reply({error:'Method not allowed'},405,{'allow':'POST'});
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return reply({error:'Content type required'},415);
  const version=req.headers.get('mcp-protocol-version');if(version&&!versions.includes(version))return reply({error:'Unsupported protocol version'},400);

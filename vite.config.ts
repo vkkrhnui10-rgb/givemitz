@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
+import { preloadMap, type PreloadBundle } from './scripts/route-preload.ts'
 import { brandFonts } from './scripts/brand-fonts.ts' // ws-brand
 import { pwa } from './scripts/pwa-plugin.ts' // ws-participant
 import { marketingPages } from './scripts/marketing-pages.ts' // ws-commerce: /for/<slug> landing pages
@@ -72,34 +73,16 @@ const preferWebp = (): Plugin => {
  * URLs are taken relative to the entry script, so /c/<slug> pages served by campaign-seo (which makes the
  * entry src absolute) preload the same files instead of /c/assets/... 404s.
  */
-type Chunk = { type: 'chunk'; fileName: string; facadeModuleId: string | null; imports: string[]; isEntry: boolean; viteMetadata?: { importedCss: Set<string> } }
 const routePreload = (): Plugin => ({
   name: 'route-preload',
   apply: 'build',
   transformIndexHtml: {
     order: 'post',
     handler(html, ctx) {
-      const bundle = (ctx.bundle ?? {}) as Record<string, Chunk | { type: 'asset'; fileName: string }>
-      const chunks = Object.values(bundle).filter((c): c is Chunk => c.type === 'chunk')
-      const entry = chunks.find((c) => c.isEntry)
-      if (!entry) return html
-      const closure = (start: string[], seen = new Set<string>()) => {
-        for (const f of start) if (!seen.has(f)) { seen.add(f); const c = bundle[f] as Chunk | undefined; if (c?.type === 'chunk') closure(c.imports, seen) }
-        return seen
-      }
-      const loaded = closure([entry.fileName])
-      const deps = (re: RegExp) => {
-        const page = chunks.find((c) => c.facadeModuleId && re.test(c.facadeModuleId.replace(/\\/g, '/')))
-        if (!page) return null
-        const js = [...closure([page.fileName])].filter((f) => !loaded.has(f))
-        const css = [...new Set(js.flatMap((f) => [...((bundle[f] as Chunk).viteMetadata?.importedCss ?? [])]))]
-        return { js, css }
-      }
-      const map: Record<string, { js: string[]; css: string[] } | null> = {
-        home: deps(/\/src\/pages\/home\/HomePage\.tsx$/),
-        campaign: deps(/\/src\/pages\/campaign\/CampaignPage\.tsx$/),
-        group: deps(/\/src\/pages\/campaign\/GroupPage\.tsx$/),
-      }
+      const bundle = (ctx.bundle ?? {}) as unknown as PreloadBundle
+      if (!Object.values(bundle).some((c) => c.type === 'chunk' && c.isEntry)) return html
+      // scripts/route-preload.ts: a page is found by the chunk that holds it, also when it shares that chunk (P1)
+      const map = preloadMap(bundle)
       const cover = Object.keys(bundle).find((f) => /(^|\/)ariel-photo-[\w-]+\.(webp|jpe?g)$/.test(f))
       const script = `(function(){var r=(${ROUTE_KEY_JS})(location.hash,location.pathname),k=r[0];`
         + `var M=${JSON.stringify(map)}[k];if(!M)return;var S=document.querySelector('script[type="module"][src]'),D=S?S.src.replace(/[^/]*$/,''):'./assets/';function L(x,f,a){var l=document.createElement('link');l.rel=x;l.href=D+f.replace(/^assets\\//,'');if(a)l.as=a;if(x==='modulepreload')l.crossOrigin='';document.head.appendChild(l);return l}`

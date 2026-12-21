@@ -145,8 +145,6 @@ export function prepareTint(v: HeroVariant, size: HeroSize, src: HeroLayers): Pr
   }
   return p
 }
-/** Drop the cache (tests). */
-export function resetTint() { done.clear(); busy.clear(); gdone.clear(); gbusy.clear() }
 
 // ---------- the gift box (ws-giftbox): box layers and ribbon layers recolour separately; the heart never ----------
 

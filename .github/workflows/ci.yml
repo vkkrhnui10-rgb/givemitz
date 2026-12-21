@@ -33,6 +33,9 @@ jobs:
             package-lock.json
             e2e/package-lock.json
 
+      - name: סריקת סודות (מפתחות, טוקנים, סיסמאות) בכל קובץ שב-git
+        run: node scripts/check-secrets.mjs
+
       - name: התקנת תלויות
         run: npm ci
 
@@ -47,6 +50,9 @@ jobs:
 
       - name: בדיקת טוקני עיצוב
         run: node scripts/check-design-tokens.mjs
+
+      - name: קוד מת (קבצים וייצואים שלא בשימוש ב-src)
+        run: node scripts/check-dead-code.mjs
 
       - name: בנייה ל-staging
         run: npm run build:staging
