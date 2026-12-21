@@ -84,7 +84,7 @@
 .tk__ord svg { width: 15px; height: 15px; }
 .tk__ord .ui-icon-btn:disabled { opacity: .25; }
 .tk__t { flex: 1; display: grid; min-width: 0; }
-.tk__t b { display: flex; align-items: center; gap: 6px; font-weight: var(--fw-ui); color: var(--ink); font-size: 16px; }
+.tk__t b { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: var(--fw-ui); color: var(--ink); font-size: 16px; }
 .tk__t small { font-size: 13.5px; color: var(--muted); }
 .tk__star { flex: none; width: 15px; height: 15px; color: var(--sun); fill: var(--sun); }
 .tk__end { display: flex; align-items: center; gap: 8px; }

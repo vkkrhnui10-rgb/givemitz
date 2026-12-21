@@ -9,7 +9,7 @@ import type { Campaign, Task } from '../../domain/app'
 import { Modal } from '../../components/ui/kit'
 import { KindIcon, tplClass } from '../../components/app/common'
 import { DailyChallengeCard } from '../../components/campaign/modules'
-import { Prizes } from '../../pages/campaign/CampaignPage'
+import { Prizes } from '../../components/campaign/Prizes' // P6: not the campaign page itself
 import { AvatarsOn, NameAvatar } from '../quiz/avatars'
 import { WheelPublicCard } from '../wheel/Wheel'
 import { TehillimPublicCard } from '../tehillim/TehillimPublic'

@@ -15,6 +15,9 @@ BEGIN
  IF r->>'status'<>'DRAFT' OR (r->>'has_run')::boolean OR r->'approval'<>'null'::jsonb OR r->'daily'<>'null'::jsonb OR r->'final'<>'null'::jsonb OR r->'rules_text'<>'null'::jsonb THEN RAISE EXCEPTION 'empty review wrong: %',r; END IF;
  IF NOT (r->>'private_progress')::boolean THEN RAISE EXCEPTION 'private progress default should be on'; END IF;
  r:=public.gm_r79_raffle_review(op,c);
+ -- I5: the operator's read is audited once; the owner's own reads are not
+ IF (SELECT count(*) FROM public.gm_operator_audit WHERE actor_id=op AND action='raffle.reviewed' AND metadata->>'campaign_id'=c::text)<>1 THEN RAISE EXCEPTION 'operator read not audited'; END IF;
+ IF EXISTS(SELECT 1 FROM public.gm_operator_audit WHERE actor_id=own) THEN RAISE EXCEPTION 'owner read audited'; END IF;
  ok:=false; BEGIN PERFORM public.gm_r79_raffle_review(str,c); EXCEPTION WHEN SQLSTATE '42501' THEN ok:=true; END; IF NOT ok THEN RAISE EXCEPTION 'stranger read'; END IF;
  ok:=false; BEGIN PERFORM public.gm_r79_raffle_review(own,NULL); EXCEPTION WHEN SQLSTATE '22023' THEN ok:=true; END; IF NOT ok THEN RAISE EXCEPTION 'null campaign'; END IF;
  -- the rules as the dashboard writes them, then the three operator approvals in order (the real functions)
