@@ -77,12 +77,5 @@ export async function checkPage(page: Page, health: Health, where: string) {
   await expect(page.locator('.route-wait')).toHaveCount(0)
   await expectNoHorizontalScroll(page, where)
   expect(health.errors, `שגיאות בקונסול ב${where}`).toEqual([])
-  if ((test.info().project.use as Partial<Opts>).overflowOnly) return
-  // הודעה קופצת (.ui-toast) נכנסת באנימציה של 0.45 שניות. axe שמודד אותה באמצע הכניסה רואה ניגודיות נמוכה, וזו בדיקה לא יציבה.
-  // מחכים שהאנימציות של ההודעות יסתיימו (עד 2 שניות), ורק אז סורקים.
-  await page.evaluate(() => Promise.race([
-    Promise.all(Array.from(document.querySelectorAll('.ui-toast')).flatMap((e) => e.getAnimations().map((a) => a.finished.catch(() => undefined)))),
-    new Promise((r) => setTimeout(r, 2000)),
-  ]))
-  await scanA11y(page, where)
+  if (!(test.info().project.use as Partial<Opts>).overflowOnly) await scanA11y(page, where)
 }
