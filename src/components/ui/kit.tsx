@@ -178,6 +178,8 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
 }
 
 /* ---------- skeleton / empty / state ---------- */
+/** C4: the words a screen reader hears while a skeleton (aria-hidden) is shown. */
+export const LoadingNote = ({ children = 'טוען…' }: { children?: string }) => <p className="sr-only" role="status">{children}</p>
 export const Skel = ({ w = '100%', h = 16, r }: { w?: number | string; h?: number; r?: number }) => <span className="ui-skel" style={{ width: w, height: h, borderRadius: r }} aria-hidden="true" />
 
 export function Empty({ icon, title, children, action }: { icon: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {

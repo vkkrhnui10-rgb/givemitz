@@ -206,8 +206,9 @@ function quizToken(token:string):boolean {
 }
 async function callerUser(req:Request){
   const header=req.headers.get('authorization')||'';
-  const m=/^Bearer (.+)$/i.exec(header);
-  if(!m)throw new Error('Unauthorized');
+  // L6: the same token shape check as the other functions (one value, at most 16384 characters, three JWT parts)
+  const m=/^Bearer ([^ ]+)$/i.exec(header);
+  if(!m||m[1].length>16384||m[1].split('.').length!==3||!m[1].split('.').every(Boolean))throw new Error('Unauthorized');
   if(quizToken(m[1]))throw new Error('Unauthorized');
   const {data,error}=await api.auth.getUser(m[1]);
   if(error||!data.user)throw new Error('Unauthorized');
@@ -268,7 +269,8 @@ Deno.serve(async req=>{
     if(!b||typeof b!=='object'||Array.isArray(b))return respond({error:'Invalid object'},400,origin);
     // ---- ws-infra (R62): participant/public routes are limited per network and per credential before any other work.
     const rl=abuseGuard&&typeof campaignApiRoute==='function'?campaignApiRoute(b):null;
-    if(rl){const limited=await abuseGuard!.check(req,rl.route,rl.cred);if(limited)return tooMany(limited,origin);}
+    if(rl){const limited=await abuseGuard!.check(req,rl.route,rl.cred);if(limited)return tooMany(limited,origin);
+      for(const c of (rl as {extra?:string[]}).extra??[]){const more=await abuseGuard!.check(req,rl.route,c,{ip:false});if(more)return tooMany(more,origin);}}  // L3
     // Direct public SQL reads are operationally unsafe as a viewer fallback:
     // a missing CDN object during a 5,000-viewer spike can stampede the DB.
     // Opt in explicitly for controlled staging/support only; no public production

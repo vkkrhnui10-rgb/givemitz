@@ -40,7 +40,8 @@ export function campaignApiRoute(b){
   case 'enroll-participant':return {route:'join',cred:null};
   case 'recover-profile':{const p=typeof b.recovery_key==='string'?b.recovery_key.split('.')[0]:'';return {route:'recover',cred:UUID.test(p)?'profile:'+p.toLowerCase():null};}
   case 'submit-report':return {route:'report',cred:tok(b.device_token)};
-  case 'submit-report-batch':return {route:'report',cred:Array.isArray(b.reports)&&b.reports[0]?tok(b.reports[0].device_token):null};
+  // L3: every distinct participant credential in a batch counts (not only the first one); `extra` is checked per credential only
+  case 'submit-report-batch':{const ts=Array.isArray(b.reports)?[...new Set(b.reports.slice(0,100).map(r=>tok(r?.device_token)).filter(Boolean))]:[];return ts.length>1?{route:'report',cred:ts[0],extra:ts.slice(1)}:{route:'report',cred:ts[0]??null};}
   case 'participant-quiz-answer':return {route:'quiz',cred:tok(b.device_token)};
   case 'participant-box-open':return {route:'box',cred:tok(b.device_token)};
   case 'participant-set-goal':case 'participant-shop-buy':case 'participant-daily-surprise-claim':return {route:'pwrite',cred:tok(b.device_token)};
@@ -97,11 +98,12 @@ export function createAbuseGuard({env,rpc,now=()=>Date.now(),cryptoImpl=globalTh
    const rule=RULES[route];if(!rule)return null;
    const ip=clientIp(req.headers,ipHeader);
    // memory layer: network first, then credential
-   if(ip&&rule.ip){const w=take(`${route}:ip:${await memKey('ip',ip)}`,rule.ip);if(w)return {retryAfter:w,scope:'ip',layer:'memory'};}
+   const useIp=opts.ip!==false;  // ip:false = count this credential only (the network was already counted for the same request)
+   if(useIp&&ip&&rule.ip){const w=take(`${route}:ip:${await memKey('ip',ip)}`,rule.ip);if(w)return {retryAfter:w,scope:'ip',layer:'memory'};}
    if(cred&&rule.cred){const w=take(`${route}:cred:${await memKey('cred',cred)}`,rule.cred);if(w)return {retryAfter:w,scope:'cred',layer:'memory'};}
    if(mode==='memory'||opts.db===false||!DB_ROUTES.has(route)||!secret||secret.length<32||now()<dbOffUntil)return null;
    const day=new Date(now()).toISOString().slice(0,10);
-   const ipKey=ip&&rule.ip?await hmac(`givemitz:rl:v1:ip:${day}:${ip}`):null;
+   const ipKey=useIp&&ip&&rule.ip?await hmac(`givemitz:rl:v1:ip:${day}:${ip}`):null;
    const credKey=cred&&rule.cred?await hmac(`givemitz:rl:v1:cred:${day}:${cred}`):null;
    if(!ipKey&&!credKey)return null;
    try{

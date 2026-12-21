@@ -1,0 +1,56 @@
+# צילומי מסך של כל המסכים (npm run e2e:shots) בטלפון 390 ובמחשב 1440, על גרסת ההדגמה. רץ ידנית, או בדחיפה לענפים של משימת
+# הסיום שמשנים ממשק, כדי שאפשר יהיה לראות לפני ואחרי בלי דפדפן מקומי. בלי סודות ובלי שרת אמיתי (אותו שרת הדגמה של ה-e2e).
+# הצילומים ודוח הבדיקה (e2e/REPORT.md) נשמרים כ-artifact בשם shots.
+name: צילומי מסך (הדגמה)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [duet/finish-2-perf, duet/finish-2-low]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    name: צילומי מסך בטלפון ובמחשב
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: התקנת תלויות
+        run: npm ci
+
+      - name: התקנת Playwright ו-Chromium
+        run: |
+          npm --prefix e2e ci
+          cd e2e && npx playwright install --with-deps chromium
+
+      - name: צילומי מסך
+        run: npm run e2e:shots
+
+      - name: סיכום
+        if: always()
+        run: '[ -f e2e/REPORT.md ] && cat e2e/REPORT.md >> "$GITHUB_STEP_SUMMARY" || true'
+
+      - name: שמירת הצילומים
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: |
+            e2e/report-shots/
+            e2e/REPORT.md
+            e2e/test-results-shots/
+          if-no-files-found: ignore
+          retention-days: 14

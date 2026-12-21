@@ -35,7 +35,9 @@ Deno.serve(async req=>{
   if(error)throw error;
   const base=await shell();
   // Unknown or unpublished campaign: a REAL 404 (not a soft 404), still serving the app so a person sees the normal screen.
-  if(!data)return text(injectHead(base,buildSeo({name:'',description:'',slug:m[1],indexable:false,origin:ORIGIN}),ORIGIN),'text/html; charset=utf-8',404,{'x-robots-tag':'noindex','cache-control':'no-store'});
+  // L2: the server repeats the rule too, so an older database function cannot turn an unpublished campaign into a 200
+  const published=!!data&&['FREE_ACTIVE','LIVE','ENDED'].includes(String(data.status));
+  if(!published)return text(injectHead(base,buildSeo({name:'',description:'',slug:m[1],indexable:false,origin:ORIGIN}),ORIGIN),'text/html; charset=utf-8',404,{'x-robots-tag':'noindex','cache-control':'no-store'});
   const seo=buildSeo({name:data.name,description:data.description,slug:data.slug,indexable:!!data.indexable,origin:ORIGIN});
   return text(injectHead(base,seo,ORIGIN),'text/html; charset=utf-8',200,{...(seo.indexable?{}:{'x-robots-tag':'noindex, nofollow'}),'cache-control':'public, max-age=300'});
  }catch(_e){return text('Service unavailable','text/plain; charset=utf-8',503,{'cache-control':'no-store'});}
