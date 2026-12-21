@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Gift, PlayCircle, Plus } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -56,10 +56,9 @@ const tileRow = (cls: string) => (
   </span>
 )
 
-/* the real campaign page runs in an iframe; jsdom (unit tests) cannot host one */
-const IS_JSDOM = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)
 
 export function Hero() {
+  const [livePage, setLivePage] = useState(false)
   const { ref, inView } = useInView<HTMLDivElement>()
   const sim = useCampaignSimulation({
     campaign: demoCampaign,
@@ -146,8 +145,10 @@ export function Hero() {
               <span>9:41</span>
               <span className="phone__sig"><i /><i /><i /><i /></span>
             </div>
-            {!LIVE && !IS_JSDOM ? (
-              <iframe className="phone__live" title="דף קמפיין אמיתי, בדוגמה" src={link.shareUrl('demo')} loading="lazy" />
+            {/* The real campaign page (demo) opens in the phone only on request: loading it on first paint made the home
+                screen download and run the whole campaign page a second time (FINISH_REPORT P2). Until then: its picture. */}
+            {!LIVE && livePage ? (
+              <iframe className="phone__live" title="דף קמפיין אמיתי, בדוגמה" src={link.shareUrl('demo')} />
             ) : (
               <>
             <div className="phone__scroll">
@@ -198,10 +199,17 @@ export function Hero() {
               ) : null}
             </ul>
             <div className="pc__tab">
-              <span className="pc__report">
-                <Plus aria-hidden="true" />
-                דיווח על משימה
-              </span>
+              {!LIVE ? (
+                <button type="button" className="pc__report pc__try" onClick={() => setLivePage(true)}>
+                  <PlayCircle aria-hidden="true" />
+                  לנסות את דף הקמפיין
+                </button>
+              ) : (
+                <span className="pc__report">
+                  <Plus aria-hidden="true" />
+                  דיווח על משימה
+                </span>
+              )}
             </div>
               </>
             )}
