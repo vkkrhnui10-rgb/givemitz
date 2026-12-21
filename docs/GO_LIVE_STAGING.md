@@ -31,15 +31,28 @@
 | 8 | `r84_kind_defaults_candidate.sql` | S43, S46, R82 (בשורה 6 כאן), והגוף הנוכחי של `gm_default_campaign_modules` (נבדק ב-md5) | קמפיין חדש מקבל את התוספות המומלצות לסוג הארגון |
 
 אחרי כל קובץ, ב-SQL Editor של staging (קריאה בלבד):
-- `scripts/security/catalog-audit.sql`: אין פונקציה שפתוחה ל-anon או ל-authenticated, ולכל טבלה יש RLS (FAIL ידוע אחד: שני sequences, L18 בדוח הסיום).
+- `scripts/security/catalog-audit.sql`: אין פונקציה שפתוחה ל-anon או ל-authenticated, ולכל טבלה יש RLS (FAIL ידוע אחד עד R91: שני sequences, L18 בדוח הסיום).
 - Advisors › Security: אין אזהרה חדשה.
 - שורה ב-`PENDING.md`: מה הוחל ומתי.
 
 **לא מחילים עכשיו** (כל אחד מחכה להחלטה שלך):
 - `r44_campaign_search_candidate.sql` (הופעה בגוגל): מחכה לדומיין אמיתי ולניתוב `/c/*` ב-Cloudflare. ראו `backend/unified/docs/R44_SEO_HE.md`.
 - `r70_box_draw_candidate.sql` ו-`r71_daily_catch_candidate.sql`: עוד לא נבדקו על מסד אמיתי מלא, רק בשרשרת המקומית.
-- מועמדים חדשים מחלקים 0 ו-א של משימת הסיום (אבטחת SQL והחידון החי): הם יופיעו ב-PENDING.md עם הסטטוס NOT applied אחרי שבקשות המיזוג שלהם ימוזגו.
-  מחילים אותם אחרי R84, בסדר המספרים, ובאותו נוהל.
+- המועמדים החדשים של סיום 2. כל אחד נכנס ל-PENDING.md עם הסטטוס NOT applied רק כשהבקשה שלו ממוזגת. מחילים אותם אחרי R84, בסדר הזה, ובאותו נוהל:
+
+  | # | קובץ | בקשה | תלוי ב | מה בודקים אחרי |
+  |---|---|---|---|---|
+  | 1 | `r70_box_draw_candidate.sql` (מתוקן, A1) | 18 | R56 | `candidates/tests/r70_test.sql` |
+  | 2 | `r85_box_grant_staff_scope_candidate.sql` (M4) | 18 | R56, S43 | `r85_test.sql` |
+  | 3 | `r86_ticket_table_scope_candidate.sql` (M5) | 18 | R75, R78, S43 | `r86_test.sql` |
+  | 4 | `r87_run_window_candidate.sql` (M6) | 18 | R71, R74, R78, R80, R85 | `r87_test.sql`. **צריך את R71**, שעדיין ברשימת "לא עכשיו": בלי החלטה על R71 אי אפשר להחיל את R87 |
+  | 5 | `r88_raffle_ticket_caps_candidate.sql` (M7) | 18 | R37, R78 | `r88_test.sql` |
+  | 6 | `r89_erase_quiz_names_candidate.sql` (M8) | 18 | R63, R72 | `r89_test.sql` |
+  | 7 | `r90_quiz_realtime_role_candidate.sql` (M2) | 19 | R72, R76, R77 | `r90_test.sql`. **מיד אחריו** פורסים את campaign-api, campaign-workspace ו-participant-live-state |
+  | 8 | `r91_sequence_grants_candidate.sql` (L18) | 22 | R66, R67 | `r91_test.sql`, ובדיקה 5 בקטלוג (sequence-grants) עוברת ל-PASS |
+
+  התלויות בטבלה הועתקו מעמודת Needs ב-PENDING.md של כל בקשה. לפני ההחלה בודקים שוב מול PENDING.md אחרי המיזוג, כי הוא הקובע.
+  R44 ו-R79 תוקנו במקום בבקשה 22 (L2, I5), ונשארים באותו מקום בסדר.
 
 ## 2. סודות של פונקציות השרת (שמות בלבד)
 
