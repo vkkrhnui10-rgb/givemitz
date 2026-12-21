@@ -103,6 +103,8 @@ async function recoveryDerivedSecret(purpose:'session'|'next-recovery',campaign:
 const safe=(s:unknown,max=150)=>typeof s==='string'?s.trim().slice(0,max):'';
 const ERROR_MESSAGES:Record<string,string>={
   UNAUTHENTICATED:'יש להתחבר מחדש.',FORBIDDEN:'אין הרשאה לפעולה זו.',
+  // R87 (M6): the run's end time passed; R85 (M4): a staff member's daily limit of manual boxes
+  RUN_OVER:'הקמפיין הסתיים. אי אפשר לקבל או לתת עוד נקודות, כרטיסים או תיבות.',BOX_DAILY_LIMIT:'חילקת היום את כל 20 התיבות שלך. מחר אפשר שוב.',
   EMAIL_NOT_VERIFIED:'יש לאמת את כתובת הדוא״ל לפני ההפעלה.',INVALID_INPUT:'פרטי הבקשה אינם תקינים.',
   INVALID_SLUG:'כתובת הקמפיין אינה תקינה.',SLUG_TAKEN:'כתובת הקמפיין תפוסה.',SLUG_LOCKED:'כתובת הקמפיין נעולה.',
   NOT_FOUND:'המשאב המבוקש אינו זמין.',CAMPAIGN_NOT_ACTIVE:'הקמפיין או המשימה אינם פעילים כעת.',
@@ -175,6 +177,8 @@ function failure(e:unknown):{status:number;code:string}{
   if(sqlstate==='P2201'||(sqlstate==='40001'&&message==='Mission changed by another editor'))return {status:409,code:'VERSION_CONFLICT'};
   if(sqlstate==='P2301')return {status:409,code:'CAMPAIGN_LOCKED'};
   if(sqlstate==='P2302')return {status:409,code:'MODULE_LOCKED'};
+  if(sqlstate==='P2606')return {status:409,code:'RUN_OVER'};
+  if(sqlstate==='P2607')return {status:409,code:'BOX_DAILY_LIMIT'};
   if(sqlstate==='23514'&&['Participant capacity full','Mission capacity reached'].includes(message))return {status:409,code:'CAPACITY_FULL'};
   if(['23514','22023'].includes(sqlstate)&&['Campaign does not accept participants','Campaign run not active','Campaign no longer accepts reports','Campaign not active','Mission unavailable','Campaign is not free active'].includes(message))return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
   if(sqlstate==='23514'&&['Submission not pending','Report already decided','Rejection reason already recorded'].includes(message))return {status:409,code:'ALREADY_DECIDED'};

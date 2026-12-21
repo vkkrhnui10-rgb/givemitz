@@ -31,3 +31,10 @@ describe('report reasons', () => {
     expect(reasonText(undefined)).toBeUndefined()
   })
 })
+
+describe('finish 2 (M4, M6): new server codes have Hebrew text', () => {
+  it('RUN_OVER and BOX_DAILY_LIMIT', () => {
+    expect(errorText(new RejectedError('RUN_OVER'))).toContain('הקמפיין הסתיים')
+    expect(errorText(new RejectedError('BOX_DAILY_LIMIT'))).toContain('20')
+  })
+})
