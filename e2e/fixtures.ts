@@ -41,17 +41,18 @@ export { expect }
 async function overflowers(page: Page) {
   return page.evaluate(() => {
     const w = document.documentElement.clientWidth
-    const out: string[] = []
-    for (const el of Array.from(document.querySelectorAll('body *'))) {
+    const name = (el: Element) => {
       const r = el.getBoundingClientRect()
-      if (r.width === 0 || r.height === 0) continue
-      if (r.right > w + 1 || r.left < -1) {
-        const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
-        out.push(`${el.tagName.toLowerCase()}${cls} [${Math.round(r.left)}..${Math.round(r.right)}]`)
-        if (out.length >= 8) break
-      }
+      const cls = typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
+      return `${el.tagName.toLowerCase()}${cls} [${Math.round(r.left)}..${Math.round(r.right)}]`
     }
-    return out
+    const wide = Array.from(document.querySelectorAll('body *')).filter((el) => {
+      const r = el.getBoundingClientRect()
+      return r.width > 0 && r.height > 0 && (r.right > w + 1 || r.left < -1)
+    })
+    // the deepest ones first: an element sticking out with no child that sticks out is where the width comes from
+    const leaves = wide.filter((el) => !wide.some((x) => x !== el && el.contains(x)))
+    return [...leaves.slice(0, 6).map((el) => 'עלה: ' + name(el)), ...wide.slice(0, 8).map(name)]
   })
 }
 
