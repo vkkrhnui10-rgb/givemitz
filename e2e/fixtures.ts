@@ -52,7 +52,13 @@ async function overflowers(page: Page) {
     })
     // the deepest ones first: an element sticking out with no child that sticks out is where the width comes from
     const leaves = wide.filter((el) => !wide.some((x) => x !== el && el.contains(x)))
-    return [...leaves.slice(0, 6).map((el) => 'עלה: ' + name(el)), ...wide.slice(0, 8).map(name)]
+    const path = (el: Element) => { const out: string[] = []; for (let x: Element | null = el; x && out.length < 5; x = x.parentElement) out.push(name(x).replace(/ \[.*\]$/, '')); return out.join(' < ') }
+    // elements in the normal flow (not fixed) whose own content is wider than their box: where the extra width starts
+    const inner = Array.from(document.querySelectorAll('body *')).filter((el) => {
+      const cs = getComputedStyle(el)
+      return cs.position !== 'fixed' && (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 1 && cs.overflowX === 'visible' && (el as HTMLElement).clientWidth > 0
+    }).filter((el, _i, all) => !all.some((x) => x !== el && el.contains(x)))
+    return [...leaves.slice(0, 6).map((el) => 'עלה: ' + name(el) + ' (' + path(el) + ')'), ...inner.slice(0, 6).map((el) => `תוכן רחב: ${name(el)} ${(el as HTMLElement).scrollWidth}/${(el as HTMLElement).clientWidth} (${path(el)})`), ...wide.slice(0, 8).map(name)]
   })
 }
 

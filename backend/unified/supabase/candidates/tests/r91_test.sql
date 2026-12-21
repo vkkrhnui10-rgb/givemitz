@@ -1,4 +1,4 @@
--- Disposable-PG acceptance for R90 (sequence grants, L18). Run after the full chain through R90. Prints PASS.
+-- Disposable-PG acceptance for R91 (sequence grants, L18). Run after the full chain through R91. Prints PASS.
 \set ON_ERROR_STOP 1
 BEGIN;
 DO $t$ DECLARE s text; n int; BEGIN
@@ -12,13 +12,13 @@ DO $t$ DECLARE s text; n int; BEGIN
   WHERE ns.nspname='public' AND c.relkind='S'
    AND (has_sequence_privilege('anon', c.oid, 'USAGE,SELECT,UPDATE') OR has_sequence_privilege('authenticated', c.oid, 'USAGE,SELECT,UPDATE'));
  IF n<>0 THEN RAISE EXCEPTION 'sequence-grants: % still open', n; END IF;
- RAISE NOTICE 'R90 PASS';
+ RAISE NOTICE 'R91 PASS';
 END $t$;
 -- an authenticated caller can no longer move the id forward
 SET LOCAL ROLE authenticated;
 DO $t$ BEGIN
  PERFORM setval('public.gm_r67_deltas_id_seq', 1000000);
  RAISE EXCEPTION 'setval as authenticated was allowed';
-EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'R90 setval refused: PASS';
+EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'R91 setval refused: PASS';
 END $t$;
 ROLLBACK;
