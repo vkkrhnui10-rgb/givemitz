@@ -42,13 +42,13 @@ test('public: a code that is not a live code is NOT_FOUND without touching the d
   let called=0;const r=await publicLiveRoute({action:'public-live-screen',code:'9abcde'},ctx(async()=>{called++;return {data:null};}));
   assert.equal(r.status,404);assert.equal(called,0);
 });
-test('realtime token: only with the secret; HS256, one run, short-lived',async()=>{
-  assert.equal(await channelFor(()=>undefined,CID,U),null);
+test('realtime token: only with the secret; HS256, one run, short-lived, quiz role (M2: never role authenticated or the user id)',async()=>{
+  assert.equal(await channelFor(()=>undefined,CID,'host'),null);
   const env=k=>({GIVEMITZ_QUIZ_RT_SECRET:'s'.repeat(40),SUPABASE_URL:'https://x.supabase.co',GIVEMITZ_PUBLISHABLE_KEY:'sb_publishable_x'})[k];
-  const ch=await channelFor(env,CID,U);
+  const ch=await channelFor(env,CID,'host');
   assert.equal(ch.topic,'quiz:'+CID);assert.equal(ch.url,'wss://x.supabase.co/realtime/v1');
   const body=JSON.parse(Buffer.from(ch.token.split('.')[1],'base64url').toString());
-  assert.equal(body.quiz_run,CID);assert.equal(body.role,'authenticated');assert.ok(body.exp-body.iat<=4*3600);
+  assert.equal(body.quiz_run,CID);assert.equal(body.role,'gm_quiz_rt');assert.notEqual(body.sub,U);assert.ok(body.exp-body.iat<=15*60);
 });
 test('camera is refused by the server unless the account has it',async()=>{
   const r=await adminLiveRoute({action:'admin-live-act',campaign_id:CID,run_id:CID,request_id:CID,expected:1,a:{t:'media',mode:'camera',live:true,micOn:true}},U,ctx(async()=>({data:null})));

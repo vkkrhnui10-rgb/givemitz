@@ -1,6 +1,6 @@
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, PartyPopper, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
+import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
@@ -9,6 +9,7 @@ import { normalizeLevels } from '../../domain/app'
 import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
+import { Prizes } from '../../components/campaign/Prizes' // P6: own file, so the dashboard's add-on previews do not pull this page
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
 import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, useNow } from '../../components/campaign/modules'
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
@@ -43,6 +44,7 @@ import './campaign-page.css'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
 import { demoHiddenTaskIds } from '../../api/demoHiddenTasks' // ws-fixes: demo bonus tasks stay hidden
 import { CityBadge } from '../../features/city/CityBadge' // ws-city: "part of the city campaign" (public CDN badge)
+import { cityForCampaign, type CityBadge as CityBadgeData } from '../../api/city'
 import '../../features/city/badge.css' // ws-city
 import { dayNumber, localDay } from '../../lib/localDay'
 
@@ -77,6 +79,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry } = usePublicView(slug)
   const draft = useDraft()
   const camp = view.status === 'ready' ? view.campaign : null
+  const settle = useSettle(camp && camp.state !== 'cancelled' ? camp.id : null, camp?.demo)
   useEffect(() => {
     if (!camp || camp.state === 'cancelled') return
     return applySeo(buildSeo({ name: camp.name, description: camp.description, slug: camp.slug, state: camp.state, searchable: camp.searchable }))
@@ -87,14 +90,46 @@ export function CampaignPage({ slug }: { slug: string }) {
     return <StateScreen icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
   }
   if (view.campaign.state === 'cancelled') return <StateScreen icon={<Ban />} color="coral" title="הקמפיין בוטל" actions={<Btn variant="dark" href="#">מה זה GiveMitz?</Btn>}>המארגנים סגרו את הקמפיין "{view.campaign.name}". תודה לכל מי שלקח חלק.</StateScreen>
-  return <Live c={withDraft(view.campaign, draft)} view={view} refresh={retry} />
+  return (
+    <>
+      {!settle.settled && <PageSkeleton cover />}
+      <Live c={withDraft(view.campaign, draft)} view={view} refresh={retry} settling={!settle.settled} cityBadge={settle.badge} />
+    </>
+  )
 }
 
-function PageSkeleton() {
+/**
+ * P4 (CLS): how long the campaign page may stay hidden under its skeleton. The page is laid out at once (so its fonts
+ * start loading) but shown only when those fonts have loaded and the city badge is known, so neither the font swap
+ * nor the late badge moves the clock and the buttons. A slow font or badge never holds the page longer than this.
+ */
+export const SETTLE_CAP_MS = 700
+function useSettle(id: string | null, demo: boolean | undefined) {
+  // without a FontFaceSet (old browsers, jsdom) there is nothing to wait for: the page shows at once, as before
+  const gate = typeof document !== 'undefined' && !!(document as Document & { fonts?: FontFaceSet }).fonts
+  const [settled, setSettled] = useState(!gate)
+  const [badge, setBadge] = useState<CityBadgeData | null | undefined>(undefined)
+  useEffect(() => {
+    if (!gate || !id) return
+    let on = true
+    const city = cityForCampaign({ demo })
+    const b: Promise<void> = city ? city.badge(id).then((x) => { if (on) setBadge(x) }, () => { if (on) setBadge(null) }) : Promise.resolve().then(() => { if (on) setBadge(null) })
+    const raf = (f: () => void) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => f()) : setTimeout(f, 16))
+    // after the page is laid out (forced here), the fonts it needs are loading and fonts.ready waits for them
+    const f = new Promise<void>((r) => raf(() => { void document.body.offsetHeight; const fs = document.fonts; if (fs.status === 'loaded') r(); else fs.ready.then(() => r(), () => r()) }))
+    const cap = new Promise<void>((r) => setTimeout(r, SETTLE_CAP_MS))
+    void Promise.race([Promise.all([b, f]), cap]).then(() => { if (on) setSettled(true) })
+    return () => { on = false }
+  }, [gate, id, demo])
+  return { settled, badge }
+}
+
+function PageSkeleton({ cover }: { cover?: boolean } = {}) {
   return (
-    <div className="cp tpl tpl-blank" role="status" aria-busy="true" aria-label="טוען את הקמפיין">
+    <div className={`cp tpl tpl-blank${cover ? ' cp-wait' : ''}`} role="status" aria-busy="true" aria-label="טוען את הקמפיין">
       <div className="cp__hero"><div className="container cp__heroin"><Skel w={120} h={14} /><Skel w="60%" h={44} /><Skel w={280} h={56} r={14} /></div></div>
       <div className="container cp__grid"><div className="ui-stack"><Skel h={160} r={20} /><Skel h={240} r={20} /></div><div className="ui-stack"><Skel h={220} r={20} /><Skel h={260} r={20} /></div></div>
+      <p className="sr-only">טוען את הקמפיין…</p>{/* C4: the status region above has words to say */}
     </div>
   )
 }
@@ -324,21 +359,6 @@ function Leaders({ people, groupOf, podium }: { people: Snapshot['people']; grou
   )
 }
 
-const PRIZE_ICONS = [Trophy, Medal, Gift, PartyPopper]
-export function Prizes({ prizes }: { prizes: { title: string; desc: string }[] }) {
-  return (
-    <section className="pz" aria-labelledby="pz-t">
-      <h2 id="pz-t"><Gift /> על מה מתחרים?</h2>
-      <div className="pz__grid">
-        {prizes.map((p, i) => {
-          const I = PRIZE_ICONS[i % PRIZE_ICONS.length]
-          return <div key={i} className="pz__card" style={{ ['--i' as string]: i }}><span className="pz__ico"><I /></span><b>{p.title}</b><p>{p.desc}</p></div>
-        })}
-      </div>
-    </section>
-  )
-}
-
 function Rules({ c, tasks }: { c: Campaign; tasks: Task[] }) {
   const win = c.competition === 'group' ? 'הקבוצה עם הכי הרבה נקודות מאושרות בסוף הקמפיין מנצחת.'
     : c.competition === 'personal' ? 'המשתתף/ת עם הכי הרבה נקודות מאושרות בסוף הקמפיין מנצח/ת.'
@@ -400,7 +420,7 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
   )
 }
 
-function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void }) {
+function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null }) {
   const toast = useToast()
   const online = useOnline()
   // Live: the CDN snapshot republishes on its own schedule; a report never changes it instantly. Demo: re-read now.
@@ -559,7 +579,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
 
   return (
     <AvatarsOn.Provider value={on('avatars')}>
-    <div className={`cp ${tplClass(c.template)} ${compete ? 'is-compete' : ''}`}>
+    <div className={`cp cp-settle ${tplClass(c.template)} ${compete ? 'is-compete' : ''}${settling ? ' is-settling' : ''}`}>
       <NetPill online={online} />
       <Confetti fire={fire} />
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
@@ -581,7 +601,7 @@ function Live({ c, view, refresh }: { c: Campaign; view: Extract<PublicView, { s
             <p className="cp__welcome">ברוכים הבאים</p>
             <h1>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
-            <CityBadge campaignId={c.id} demo={c.demo} />{/* ws-city */}
+            <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />{/* ws-city */}
             {ends ? <Clock ends={ends} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
             <div className="cp__ctas">
               <button className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>

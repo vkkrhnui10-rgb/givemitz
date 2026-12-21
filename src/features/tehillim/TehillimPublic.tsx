@@ -1,7 +1,8 @@
 /** Public campaign page: read a psalm chapter on the site (a different free chapter each time, so the whole book gets completed), or read from a printed book and report which chapters, for the owner to approve. Demo only until the server exists. */
 import { useState } from 'react'
 import type { Campaign } from '../../domain/app'
-import { CHAPTERS, FIVE, booksDone, freeChapters, gem, inProgress, markRead, pendingSet, useTehillim } from './store'
+import { FIVE, booksDone, freeChapters, gem, inProgress, markRead, pendingSet, useTehillim } from './store'
+import { ChapterText } from './ChapterText'
 import './tehillim.css'
 import { extrasFor } from '../../api/extras'
 import { TehillimLiveCard } from './TehillimLive'
@@ -54,7 +55,7 @@ function TehillimDemoCard({ c, me, peek }: { c: Campaign; me?: string; peek?: bo
       {canSite && myClaim && (
         <>
           <h3>תהילים פרק {gem(myClaim.c)}</h3>
-          <p className="th__text" dir="rtl" lang="he">{CHAPTERS[myClaim.c - 1].map((v, i) => <span key={i}><span className="th__v">{gem(i + 1)}</span>{v} </span>)}</p>
+          <ChapterText n={myClaim.c} />
           <div className="th__acts"><button type="button" className="ui-btn ui-btn--primary" onClick={done}>קראתי ✓</button><button type="button" className="ui-btn ui-btn--ghost" onClick={release}>פרק אחר</button></div>
         </>
       )}

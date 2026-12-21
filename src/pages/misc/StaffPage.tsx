@@ -3,9 +3,9 @@
  * a guide sees only their group; approving needs the 'review' permission and goes through the same approval path as the owner.
  */
 import { useState } from 'react'
-import { Check, ExternalLink, Inbox, RefreshCw, ShieldAlert, Users, X } from 'lucide-react'
+import { Check, ExternalLink, Inbox, RefreshCw, ShieldAlert, Users, WifiOff, X } from 'lucide-react'
 import { api, type StaffQueueRow } from '../../api'
-import { decideText, errorText } from '../../lib/errors'
+import { decideText, errorText, loadFailTitle } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { ROLE_LABEL } from '../../domain/team'
@@ -30,7 +30,8 @@ export function StaffPage({ id }: { id: string }) {
   const q = useAsync(() => (canReview ? api.team.queue(id) : Promise.resolve([] as StaffQueueRow[])), [id, canReview])
   const [busy, setBusy] = useState<string | null>(null)
 
-  if (ov.error) return <StateScreen icon={<ShieldAlert />} color="coral" title="אין גישה לקמפיין הזה" actions={<><Btn variant="dark" onClick={ov.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{errorText(ov.error)}</StateScreen>
+  const failed = ov.error ? loadFailTitle(ov.error) : null // C3: a network or server error is not "no access"
+  if (ov.error) return <StateScreen icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={failed ?? 'אין גישה לקמפיין הזה'} actions={<><Btn variant="dark" onClick={ov.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{errorText(ov.error)}</StateScreen>
   const o = ov.data
   const decide = async (row: StaffQueueRow, d: 'approved' | 'rejected') => {
     setBusy(row.id)

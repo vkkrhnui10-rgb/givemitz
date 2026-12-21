@@ -41,7 +41,9 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $f$
  SELECT jsonb_build_object('slug',c.slug,'name',c.name,'description',coalesce(c.description,''),'status',c.status,
         'indexable',(c.search_indexable AND c.status IN ('FREE_ACTIVE','LIVE','ENDED')))
  FROM public.campaigns c
- WHERE c.slug=p_slug AND c.status NOT IN ('DRAFT','CANCELLED')
+ -- L2 (finish 2, part ה; R44 not applied, fixed in place): only published campaigns answer; TRIAL, TRIAL_ENDED, PAID_READY
+ -- and any other status get no row, so /c/<slug> is a real 404 with noindex (as the function's header promises)
+ WHERE c.slug=p_slug AND c.status IN ('FREE_ACTIVE','LIVE','ENDED')
 $f$;
 
 CREATE FUNCTION public.gm_public_search_listing(p_limit integer DEFAULT 5000) RETURNS TABLE(slug text, lastmod timestamptz)

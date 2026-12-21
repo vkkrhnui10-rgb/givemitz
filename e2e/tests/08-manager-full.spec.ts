@@ -7,16 +7,13 @@ import { activate, createCampaign, joinAndReport, PARTICIPANT, skipTour } from '
  * ותוספות: כיבוי ב"פועלות אצלי", החזרה מ"להוסיף".
  */
 const TASK = 'משימת בדיקה חדשה'
-// השם של המתג משתנה עם המצב: "<משימה> פעילה" / "<משימה> כבויה"
-const TASK_SWITCH = new RegExp(`^${TASK} (פעילה|כבויה)$`)
+// B6: למתג יש שם אחד, "המשימה <שם>", והמצב נשמע רק מ-aria-checked
+const TASK_SWITCH = `המשימה ${TASK}`
 const activeCount = async (page: Page) => Number((await page.getByRole('tab', { name: /^פועלות אצלי/ }).innerText()).match(/\d+/)?.[0] ?? NaN)
 
 test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוספות', async ({ page, health }) => {
   test.setTimeout(240_000)
-  // באג ידוע (B7 ב-docs/FINISH_REPORT.md): ברוחב 320 לשונית "משימות" רחבה ב-16 פיקסלים מהמסך, כי שם משימה ארוך
-  // לא מתקצר (src/pages/dashboard/tabs/Tasks.tsx שורה 84: ui-ellipsis על <b> שהוא flex לפי dashboard.css שורה 87).
-  // test.fail: הבדיקה צפויה להיכשל עד התיקון, ותהפוך לאדומה כשהבאג יתוקן, כדי להסיר את השורה הזו.
-  test.fail(test.info().project.name === 'w320', 'לשונית המשימות גולשת לצדדים ברוחב 320')
+  // B2 ו-B7 תוקנו: גם ברוחב 320 המסלול עובר בלי גלישה לצדדים (ההגדרה test.fail הוסרה)
   const { dashboard, campaign } = await createCampaign(page, health, { check: true })
   await activate(page, dashboard)
   await checkPage(page, health, 'דשבורד אחרי הפעלה')
@@ -40,12 +37,12 @@ test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוס
   await expect(dlg).toBeHidden()
   const row = page.getByRole('listitem').filter({ hasText: TASK })
   await expect(row).toContainText('+25')
-  const sw = row.getByRole('switch', { name: TASK_SWITCH })
+  const sw = row.getByRole('switch', { name: TASK_SWITCH, exact: true })
   await expect(sw).toBeChecked()
   // כיבוי והדלקה של המשימה
   await sw.click()
   await expect(sw).not.toBeChecked()
-  await expect(sw).toHaveAccessibleName(`${TASK} כבויה`)
+  await expect(sw).toHaveAccessibleName(TASK_SWITCH)
   await page.goto(campaign)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: `עשיתי! דיווח על ${TASK}` })).toHaveCount(0)
@@ -53,7 +50,7 @@ test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוס
   await skipTour(page)
   await sw.click()
   await expect(sw).toBeChecked()
-  await expect(sw).toHaveAccessibleName(`${TASK} פעילה`)
+  await expect(sw).toHaveAccessibleName(TASK_SWITCH)
   await checkPage(page, health, 'דשבורד: משימות אחרי עריכה')
 
   // משתתף מדווח על המשימה החדשה, והיא ממתינה לאישור

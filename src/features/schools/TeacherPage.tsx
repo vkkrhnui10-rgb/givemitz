@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, CheckCheck, Gift, RefreshCw, ShieldAlert, Undo2, WifiOff, Users } from 'lucide-react'
 import { api, isLiveBuild, UnavailableError } from '../../api'
+import { loadFailTitle } from '../../lib/errors'
 import { schoolsFor, type MarkResult, type RosterStudent, type SchoolsApi, type TeacherRoster } from '../../api/schools'
 import { useAsync } from '../../lib/useAsync'
 import { link } from '../../lib/router'
@@ -31,8 +32,10 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
   const online = useOnline()
   const [groupId, setGroupId] = useState<string | null>(null)
   const info = useAsync(async () => {
-    try { const c = await api.campaigns.get(id); if (c) return { name: c.name, slug: c.slug } } catch { /* staff: no owner record */ }
-    try { const o = await api.team.overview(id); return { name: o.name, slug: o.slug } } catch { return null }
+    // B5: the staff view first: it answers owners and staff alike (one read), the owner read only if it fails
+    try { const o = await api.team.overview(id); return { name: o.name, slug: o.slug } } catch { /* fall back to the owner record */ }
+    try { const c = await api.campaigns.get(id); if (c) return { name: c.name, slug: c.slug } } catch { /* neither */ }
+    return null
   }, [id])
   const ros = useAsync(() => sch.roster(id, groupId), [id, groupId])
   const r = ros.data, reload = ros.reload
@@ -82,7 +85,8 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
 
   if (ros.error) {
     const locked = ros.error instanceof UnavailableError
-    return <StateScreen icon={<ShieldAlert />} color="coral" title={locked ? 'מסך המורה עוד לא מחובר' : 'אין גישה לכיתה'} actions={<><Btn variant="dark" onClick={ros.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{schoolErrorText(ros.error)}</StateScreen>
+    const failed = locked ? null : loadFailTitle(ros.error) // C3: a network or server error is not "no access"
+    return <StateScreen icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={locked ? 'מסך המורה עוד לא מחובר' : failed ?? 'אין גישה לכיתה'} actions={<><Btn variant="dark" onClick={ros.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{schoolErrorText(ros.error)}</StateScreen>
   }
   const task = r?.tasks.find((t) => t.id === taskId) ?? null
   const students = r?.students ?? []

@@ -22,6 +22,8 @@ const REJECTED: Record<string, string> = {
   CAPACITY_FULL: 'הקמפיין מלא. אפשר לבקש מהמארגנים להרחיב את המסלול.',
   DAILY_LIMIT_REACHED: 'הגעתם למכסה היומית של המשימה הזאת. מחר אפשר שוב!',
   CAMPAIGN_NOT_ACTIVE: 'הקמפיין לא פעיל כרגע, אז אי אפשר לדווח.',
+  RUN_OVER: 'הקמפיין הסתיים. אי אפשר לקבל או לתת עוד נקודות, כרטיסים או תיבות.',
+  BOX_DAILY_LIMIT: 'חילקת היום את כל 20 התיבות שלך. מחר אפשר שוב.',
   CAMPAIGN_NOT_JOINABLE: 'אי אפשר להצטרף לקמפיין הזה כרגע.',
   CHALLENGE_REQUIRED: 'צריך לסמן את בדיקת האבטחה הקצרה לפני ההצטרפות.',
   // R73 tehillim / R74 wheel (server codes from campaign-extras and checks before sending)
@@ -133,6 +135,13 @@ Object.assign(REJECTED, {
   INVALID_ACK: 'התשובה מהשרת לא הייתה תקינה. רעננו את הדף ובדקו אם הפעולה נשמרה.',
   INVALID_REDIRECT: 'כתובת החזרה של החיבור לא בטוחה, ולכן לא המשכנו. בטלו וחברו מחדש מתוך Claude.', // ws-mcp
 })
+
+/** C3: the title of a screen that could not load. A connection or server problem is not "no access". null: an access refusal. */
+export function loadFailTitle(e: unknown): string | null {
+  if (e instanceof NetworkError) return 'אין חיבור לשרת'
+  if (e instanceof UncertainError) return 'לא הצלחנו לטעון את המסך'
+  return null
+}
 
 export function errorText(e: unknown): string {
   if (e instanceof UncertainError) return 'לא בטוח שהפעולה נקלטה. בדקו את החיבור ונסו שוב. זה בטוח: היא לא תיספר פעמיים.'

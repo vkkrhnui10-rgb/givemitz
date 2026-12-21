@@ -12,7 +12,7 @@ import { AppBar } from '../../components/app/common'
 import { WordMark } from '../../components/ui/Logo'
 import { Tour } from '../../components/app/Tour'
 import { UpgradeModal } from '../../components/app/Billing'
-import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScreen, Tabs, copyText, num, useOnline, useToast, waHref } from '../../components/ui/kit'
+import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScreen, Tabs, copyText, num, useOnline, useToast, waHref, LoadingNote } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
@@ -232,7 +232,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   )
 }
 
-function ShellSkeleton() {
+export function ShellSkeleton() {
   return (
     <div className="dsh" aria-busy="true" aria-label="טוען">
       <AppBar />
@@ -241,6 +241,7 @@ function ShellSkeleton() {
         <Skel h={46} />
         <div className="ui-grid-4" style={{ marginTop: 8 }}>{[0, 1, 2, 3].map((i) => <div key={i} className="ui-card"><Skel w={60} h={28} /><div style={{ height: 8 }} /><Skel w={90} h={14} /></div>)}</div>
         <div className="ui-card"><Skel h={140} r={12} /></div>
+        <LoadingNote>טוען את הדשבורד…</LoadingNote>{/* C4 */}
       </div>
     </div>
   )

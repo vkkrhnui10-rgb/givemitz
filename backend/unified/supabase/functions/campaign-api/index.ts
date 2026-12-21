@@ -103,6 +103,8 @@ async function recoveryDerivedSecret(purpose:'session'|'next-recovery',campaign:
 const safe=(s:unknown,max=150)=>typeof s==='string'?s.trim().slice(0,max):'';
 const ERROR_MESSAGES:Record<string,string>={
   UNAUTHENTICATED:'יש להתחבר מחדש.',FORBIDDEN:'אין הרשאה לפעולה זו.',
+  // R87 (M6): the run's end time passed; R85 (M4): a staff member's daily limit of manual boxes
+  RUN_OVER:'הקמפיין הסתיים. אי אפשר לקבל או לתת עוד נקודות, כרטיסים או תיבות.',BOX_DAILY_LIMIT:'חילקת היום את כל 20 התיבות שלך. מחר אפשר שוב.',
   EMAIL_NOT_VERIFIED:'יש לאמת את כתובת הדוא״ל לפני ההפעלה.',INVALID_INPUT:'פרטי הבקשה אינם תקינים.',
   INVALID_SLUG:'כתובת הקמפיין אינה תקינה.',SLUG_TAKEN:'כתובת הקמפיין תפוסה.',SLUG_LOCKED:'כתובת הקמפיין נעולה.',
   NOT_FOUND:'המשאב המבוקש אינו זמין.',CAMPAIGN_NOT_ACTIVE:'הקמפיין או המשימה אינם פעילים כעת.',
@@ -112,7 +114,34 @@ const ERROR_MESSAGES:Record<string,string>={
   RATE_LIMITED:'בוצעו יותר מדי בקשות. יש להמתין ולנסות שוב.',PAYMENT_REQUIRED:'נדרשת זכאות בתשלום.',
   UNAVAILABLE:'השירות אינו זמין זמנית. יש לנסות שוב.',IDEMPOTENCY_CONFLICT:'מזהה הבקשה כבר שויך לפעולה אחרת.',
   METHOD_NOT_ALLOWED:'שיטת הבקשה אינה נתמכת.',REQUEST_TOO_LARGE:'הבקשה גדולה מדי.',
-  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.'
+  MODULE_LOCKED:'מודול זה אינו זמין להפעלה.',CONFLICT:'לא ניתן לבצע את הפעולה במצב הנוכחי.',
+  // Codes the route modules send (_shared/*.mjs). Each one reaches the app as is: the app reacts to some (the quiz host
+  // retries on VERSION, a removed player sees it) and shows the text of all. A code missing here became CONFLICT/FORBIDDEN.
+  // Live quiz (live-quiz.mjs)
+  VERSION:'המשחק התקדם בינתיים. יש לנסות שוב.',REMOVED:'המנחה הוציא אותך מהמשחק.',NOT_PLAYER:'צריך להצטרף למשחק לפני שעונים.',
+  ALREADY_RUNNING:'כבר יש משחק פתוח. יש לסיים אותו לפני שמתחילים חדש.',CLOSED:'השאלה כבר נסגרה.',LOCKED:'הפעולה נעולה כרגע.',
+  LATE:'הזמן לשאלה הזאת נגמר.',ENDED:'המשחק הסתיים.',QUOTA:'הגעתם למכסה של המשחק.',CAMPAIGN_INACTIVE:'הקמפיין אינו פעיל כעת.',
+  BAD_STATE:'אי אפשר לעשות את זה בשלב הזה של המשחק.',BAD_INPUT:'פרטי הבקשה אינם תקינים.',INVALID_QUIZ:'יש בחידון שאלה שאינה תקינה.',
+  MEDIA_OFF:'שידור הקול והווידאו אינו פעיל.',VIDEO_NOT_INCLUDED:'וידאו אינו כלול בחבילה הזאת.',HOST_NOT_LIVE:'המנחה עוד לא משדר.',
+  NOT_SUPPORTED:'האפשרות הזאת עוד לא זמינה.',
+  // Campaign generator (campaign-generator.mjs)
+  QUOTA_EXCEEDED:'נגמרה המכסה היומית של הכתיבה האוטומטית. אפשר לנסות שוב מחר.',
+  // Tehillim, wheel, raffle tickets (campaign-extras.mjs)
+  OFF:'האפשרות כבויה בקמפיין הזה.',TAKEN:'מישהו אחר לקח את זה הרגע. יש לבחור שוב.',TOO_MANY_PENDING:'יש כבר יותר מדי בקשות שמחכות לאישור.',
+  GRANT_LIMIT:'הגעתם למכסת הכרטיסים למשתתף.',STAFF_TICKETS_OFF:'מתן כרטיסים על ידי הצוות כבוי בקמפיין הזה.',
+  DAILY_GIVE_LIMIT:'הגעתם למכסת הכרטיסים שאפשר לתת היום.',STUDENT_DAY_LIMIT:'המשתתף כבר קיבל היום את מכסת הכרטיסים.',
+  REQUEST_REUSED:'הבקשה הזאת כבר נשלחה.',RUN_CLOSED:'הקמפיין כבר הסתיים.',
+  // City campaigns (city.mjs)
+  CITY_LIMIT:'הגעתם למספר המבצעים העירוניים המרבי.',INVITE_LIMIT:'הגעתם למספר ההזמנות המרבי.',UNIT_LIMIT:'הגעתם למספר היחידות המרבי במבצע.',
+  MESSAGE_LIMIT:'הגעתם למספר ההודעות המרבי.',CITY_ENDED:'המבצע העירוני הסתיים.',MODE_LOCKED:'אי אפשר לשנות את סוג המבצע אחרי שהתחיל.',
+  START_LOCKED:'אי אפשר לשנות את מועד ההתחלה אחרי שהמבצע התחיל.',NOT_PENDING:'הבקשה כבר טופלה.',ALREADY_IN_CITY:'הקמפיין כבר משתתף במבצע עירוני.',
+  POPULATION_REQUIRED:'יש למלא את מספר החברים ביחידה.',CONSENT_REQUIRED:'יש לאשר את תנאי ההשתתפות.',INVITE_UNAVAILABLE:'ההזמנה אינה זמינה. ייתכן שפג תוקפה.',
+  // Schools (schools.mjs)
+  INVALID:'פרטי הבקשה אינם תקינים.',UNDO_CLOSED:'עבר הזמן שבו אפשר לבטל.',BONUS_STUDENT_CAP:'התלמיד כבר קיבל היום את מכסת הבונוס.',
+  BONUS_TEACHER_CAP:'נגמרה מכסת הבונוס היומית שלך.',ROSTER_CAPACITY:'הרשימה עוברת את מספר המשתתפים בחבילה.',CLASSES_OFF:'כיתות אינן פעילות בקמפיין הזה.',
+  TOO_MANY_CLASSES:'יש יותר מדי כיתות.',ROSTER_DUPLICATE:'יש ברשימה שמות כפולים.',ROSTER_ROW:'יש ברשימה שורה שאינה תקינה.',ROSTER_FIELDS:'יש ברשימה עמודות שאינן מוכרות.',
+  TEACHER_NEEDS_CLASS_REVIEW:'מורה צריך כיתה כדי לאשר דיווחים.',PROOF_NEEDS_SELF:'משימה עם תמונה צריכה דיווח עצמי של המשתתף.',
+  ALREADY_CLAIMED:'התלמיד הזה כבר התחבר ממכשיר אחר.',CLAIM_NOT_STARTED:'הקמפיין עוד לא התחיל.'
 };
 const STATUS_CODES:Record<number,string>={400:'INVALID_INPUT',401:'UNAUTHENTICATED',402:'PAYMENT_REQUIRED',403:'FORBIDDEN',404:'NOT_FOUND',405:'METHOD_NOT_ALLOWED',409:'CONFLICT',413:'REQUEST_TOO_LARGE',415:'INVALID_INPUT',429:'RATE_LIMITED',503:'UNAVAILABLE'};
 function respond(data:unknown,status:number,origin:string){
@@ -148,6 +177,8 @@ function failure(e:unknown):{status:number;code:string}{
   if(sqlstate==='P2201'||(sqlstate==='40001'&&message==='Mission changed by another editor'))return {status:409,code:'VERSION_CONFLICT'};
   if(sqlstate==='P2301')return {status:409,code:'CAMPAIGN_LOCKED'};
   if(sqlstate==='P2302')return {status:409,code:'MODULE_LOCKED'};
+  if(sqlstate==='P2606')return {status:409,code:'RUN_OVER'};
+  if(sqlstate==='P2607')return {status:409,code:'BOX_DAILY_LIMIT'};
   if(sqlstate==='23514'&&['Participant capacity full','Mission capacity reached'].includes(message))return {status:409,code:'CAPACITY_FULL'};
   if(['23514','22023'].includes(sqlstate)&&['Campaign does not accept participants','Campaign run not active','Campaign no longer accepts reports','Campaign not active','Mission unavailable','Campaign is not free active'].includes(message))return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
   if(sqlstate==='23514'&&['Submission not pending','Report already decided','Rejection reason already recorded'].includes(message))return {status:409,code:'ALREADY_DECIDED'};
@@ -167,10 +198,18 @@ function failure(e:unknown):{status:number;code:string}{
 function firstPartyClaims(token:string,actor:string):boolean {
  try {const p=token.split('.');if(p.length!==3||!p.every(Boolean))return false;const c=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')));return c.sub===actor&&c.role==='authenticated'&&c.client_id==null&&c.aud==='authenticated'&&Number.isFinite(c.exp)&&c.exp>Date.now()/1000;}catch{return false;}
 }
+// M2 (finish 2): a live quiz Realtime token (role gm_quiz_rt, aud gm-quiz, quiz_run/quiz_role claims) is never an account token.
+// Checked here, before any user lookup, and kept inline so this file has no extra import (same rule as _shared/live-quiz.mjs isQuizToken).
+function quizToken(token:string):boolean {
+ try {const p=token.split('.');if(p.length!==3)return false;const c=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')));
+  return c!==null&&typeof c==='object'&&(c.quiz_run!==undefined||c.quiz_role!==undefined||c.role==='gm_quiz_rt'||c.aud==='gm-quiz'||(Array.isArray(c.aud)&&c.aud.includes('gm-quiz')));}catch{return false;}
+}
 async function callerUser(req:Request){
   const header=req.headers.get('authorization')||'';
-  const m=/^Bearer (.+)$/i.exec(header);
-  if(!m)throw new Error('Unauthorized');
+  // L6: the same token shape check as the other functions (one value, at most 16384 characters, three JWT parts)
+  const m=/^Bearer ([^ ]+)$/i.exec(header);
+  if(!m||m[1].length>16384||m[1].split('.').length!==3||!m[1].split('.').every(Boolean))throw new Error('Unauthorized');
+  if(quizToken(m[1]))throw new Error('Unauthorized');
   const {data,error}=await api.auth.getUser(m[1]);
   if(error||!data.user)throw new Error('Unauthorized');
   if(!firstPartyClaims(m[1],data.user.id))throw {code:'42501',message:'Forbidden token type'};
@@ -230,7 +269,8 @@ Deno.serve(async req=>{
     if(!b||typeof b!=='object'||Array.isArray(b))return respond({error:'Invalid object'},400,origin);
     // ---- ws-infra (R62): participant/public routes are limited per network and per credential before any other work.
     const rl=abuseGuard&&typeof campaignApiRoute==='function'?campaignApiRoute(b):null;
-    if(rl){const limited=await abuseGuard!.check(req,rl.route,rl.cred);if(limited)return tooMany(limited,origin);}
+    if(rl){const limited=await abuseGuard!.check(req,rl.route,rl.cred);if(limited)return tooMany(limited,origin);
+      for(const c of (rl as {extra?:string[]}).extra??[]){const more=await abuseGuard!.check(req,rl.route,c,{ip:false});if(more)return tooMany(more,origin);}}  // L3
     // Direct public SQL reads are operationally unsafe as a viewer fallback:
     // a missing CDN object during a 5,000-viewer spike can stampede the DB.
     // Opt in explicitly for controlled staging/support only; no public production

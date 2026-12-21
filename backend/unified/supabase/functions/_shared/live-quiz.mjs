@@ -93,19 +93,40 @@ async function call(ctx,name,args){
   throw error;
 }
 
-// ---------------------------------------------------------------- realtime token (HS256, short-lived, one run)
+// ---------------------------------------------------------------- realtime token (HS256, 15 minutes, one run, no account)
+// M2 (finish 2): the token is NOT an account token. Its role is the database role gm_quiz_rt (no privileges except the quiz
+// Realtime policies, candidate R90), its audience is gm-quiz, and its subject is a random id made for this token only, never
+// the user's or the participant's id. It lives 15 minutes; the page asks for a new one before that (startSync renew).
+// campaign-api and campaign-workspace refuse any token with these claims before they look up a user.
+export const QUIZ_RT_ROLE='gm_quiz_rt',QUIZ_RT_AUD='gm-quiz',QUIZ_RT_TTL=15*60;
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64uStr=s=>b64u(new TextEncoder().encode(s));
-export async function channelFor(env,runId,sub,role){
-  const secret=env('GIVEMITZ_QUIZ_RT_SECRET'),url=env('SUPABASE_URL'),key=env('GIVEMITZ_PUBLISHABLE_KEY')||env('SUPABASE_ANON_KEY');
-  if(!secret||!url||!key)return null;
-  const now=Math.floor(Date.now()/1000),exp=now+4*3600;
-  const head=b64uStr(JSON.stringify({alg:'HS256',typ:'JWT'})),body=b64uStr(JSON.stringify({role:'authenticated',aud:'authenticated',sub,quiz_run:runId,quiz_role:role,iat:now,exp}));
+const hmac=async(secret,text)=>{
   const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const sig=b64u(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(`${head}.${body}`)));
+  return b64u(await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(text)));
+};
+export async function channelFor(env,runId,role){
+  const secret=env('GIVEMITZ_QUIZ_RT_SECRET'),url=env('SUPABASE_URL'),key=env('GIVEMITZ_PUBLISHABLE_KEY')||env('SUPABASE_ANON_KEY');
+  if(!secret||!url||!key||!['host','player','screen'].includes(role))return null;
+  const now=Math.floor(Date.now()/1000),exp=now+QUIZ_RT_TTL;
+  const head=b64uStr(JSON.stringify({alg:'HS256',typ:'JWT'})),body=b64uStr(JSON.stringify({role:QUIZ_RT_ROLE,aud:QUIZ_RT_AUD,sub:crypto.randomUUID(),quiz_run:runId,quiz_role:role,iat:now,exp}));
+  const sig=await hmac(secret,`${head}.${body}`);
   // rx: the reactions topic (R76). Players may only send there; the host and the screen may only listen.
   return {topic:`quiz:${runId}`,rx:`quizrx:${runId}`,token:`${head}.${body}.${sig}`,url:url.replace(/^http/,'ws')+'/realtime/v1',key,expiresAt:exp*1000};
 }
+/** True for a quiz Realtime token (any of its marks). Server auth helpers refuse these before looking up a user. */
+export function isQuizToken(token){
+  try{const p=String(token).split('.');if(p.length!==3)return false;const c=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')));
+    return c!==null&&typeof c==='object'&&(c.quiz_run!==undefined||c.quiz_role!==undefined||c.role===QUIZ_RT_ROLE||c.aud===QUIZ_RT_AUD||(Array.isArray(c.aud)&&c.aud.includes(QUIZ_RT_AUD)));}
+  catch{return false;}
+}
+// M1 (finish 2): a listener's SFU session is bound to (live run, participant). listen returns a signed handle; answer and close
+// need it, after the database says this participant still plays this run. Without the secret there is no handle: media is off.
+export async function mediaHandle(env,run,profile,session){
+  const secret=env('GIVEMITZ_QUIZ_RT_SECRET');if(!secret)return null;
+  return hmac(secret,`quiz-media|${run}|${profile}|${session}`);
+}
+const sameText=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 
 // ---------------------------------------------------------------- Cloudflare Realtime SFU (server side only)
 const CF='https://rtc.live.cloudflare.com/v1/apps/';
@@ -178,7 +199,7 @@ export async function adminLiveRoute(b,userId,ctx){
         const run=id(b.run_id);if(!run)bad();
         const l=await call(ctx,'gm_r72_host_load',{p_user:userId,p_campaign:cid,p_run:run});if(l.response)return l.response;
         const r=runOf(l.data.run,l.data.players);
-        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,null)),channel:await channelFor(ctx.env,run,userId,'host')},200);
+        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,null)),channel:await channelFor(ctx.env,run,'host')},200);
       }
       case 'admin-live-act':return await act(b,userId,cid,ctx);
       case 'admin-live-report':{
@@ -275,10 +296,15 @@ export async function participantLiveRoute(b,ctx){
       case 'participant-live-join':{
         if(typeof b.avatar!=='string'||!/^[a-z]{3,8}\.[0-7]\.[0-7]$/.test(b.avatar))bad();
         const {data,response}=await call(ctx,'gm_r72_join',{...who,p_run:run,p_avatar:b.avatar});if(response)return response;
-        return ctx.respond({...playerState(data),channel:await channelFor(ctx.env,run,p,'player')},200);
+        return ctx.respond({...playerState(data),channel:await channelFor(ctx.env,run,'player')},200);
       }
       case 'participant-live-state':{
         const {data,response}=await call(ctx,'gm_r72_state',{...who,p_run:run});if(response)return response;
+        // renew: a joined player asks for a fresh 15-minute channel token before the old one ends
+        if(b.renew===true){
+          if(!data?.me?.player||data.me.player.removed)return ctx.respond({code:'NOT_PLAYER'},403);
+          return ctx.respond({...playerState(data),channel:await channelFor(ctx.env,run,'player')},200);
+        }
         return ctx.respond(playerState(data),200);
       }
       case 'participant-live-answer':{
@@ -295,10 +321,21 @@ export async function participantLiveRoute(b,ctx){
           const s=await cf.newSession();
           const t=await cf.tracks(s.sessionId,{tracks:want.map(x=>({location:'remote',sessionId:data.host_session,trackName:x.trackName}))});
           const mids={};for(const [i,x] of (t.tracks??[]).entries())if(want[i])mids[want[i].kind]=x.mid;
-          return ctx.respond({sessionId:s.sessionId,offer:t.requiresImmediateRenegotiation?t.sessionDescription?.sdp:null,mids},200);
+          const handle=await mediaHandle(ctx.env,run,p,s.sessionId);if(!handle)return ctx.respond({code:'MEDIA_OFF'},409);
+          return ctx.respond({sessionId:s.sessionId,handle,offer:t.requiresImmediateRenegotiation?t.sessionDescription?.sdp:null,mids},200);
         }
-        if(b.op==='answer'){if(!str(b.session,200)||!sdpOk(b.answer))bad();await cf.renegotiate(b.session,b.answer);return ctx.respond({ok:true},200);}
-        if(b.op==='close'){if(!str(b.session,200)||!Array.isArray(b.mids)||!b.mids.every(m=>str(m,10)))bad();await cf.close(b.session,b.mids);return ctx.respond({ok:true},200);}
+        if(b.op==='answer'||b.op==='close'){
+          if(!str(b.session,200)||!str(b.handle,100))bad();
+          if(b.op==='answer'&&!sdpOk(b.answer))bad();
+          if(b.op==='close'&&(!Array.isArray(b.mids)||b.mids.length<1||b.mids.length>4||!b.mids.every(m=>str(m,10))))bad();
+          // M1: the caller still plays this run (credential checked in the database) and the session is the one made for them
+          const {data,response}=await call(ctx,'gm_r72_media_get',{...who,p_run:run});if(response)return response;
+          if(!data)return ctx.respond({code:'HOST_NOT_LIVE'},409);
+          const want=await mediaHandle(ctx.env,run,p,b.session);
+          if(!want||!sameText(want,b.handle))return ctx.respond({code:'FORBIDDEN'},403);
+          if(b.op==='answer')await cf.renegotiate(b.session,b.answer);else await cf.close(b.session,b.mids);
+          return ctx.respond({ok:true},200);
+        }
         bad();
       }
       default:return null;
@@ -354,7 +391,7 @@ export async function publicLiveRoute(b,ctx){
       if(b.action==='public-live-lookup')return ctx.respond({campaignId:data.campaign_id,slug:data.slug,runId:data.run_id,title:data.title,state:data.state,demo:false},200);
       const view=freshPublic(data.public,{now:Number(data.now),players:Number(data.players),lobby:data.lobby});
       // the projector: a listen-only token (state pushes + reactions); it can send nothing
-      return ctx.respond({view,channel:await channelFor(ctx.env,data.run_id,'00000000-0000-0000-0000-000000000000','screen')},200);
+      return ctx.respond({view,channel:await channelFor(ctx.env,data.run_id,'screen')},200);
     }
     case 'public-live-teasers':{
       const c=id(b.campaign_id);if(!c)return ctx.respond({code:'BAD_INPUT'},400);

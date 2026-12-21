@@ -7,14 +7,16 @@ import { useEffect, useState } from 'react'
 import { Landmark } from 'lucide-react'
 import { cityForCampaign, cityLink, type CityBadge as Badge } from '../../api/city'
 
-export function CityBadge({ campaignId, demo }: { campaignId: string; demo?: boolean }) {
-  const [b, setB] = useState<Badge | null>(null)
+/** `initial`: the badge the page already read before it showed (P4, no late shift); undefined means read it here. */
+export function CityBadge({ campaignId, demo, initial }: { campaignId: string; demo?: boolean; initial?: Badge | null }) {
+  const [b, setB] = useState<Badge | null>(initial ?? null)
   useEffect(() => {
+    if (initial !== undefined) { setB(initial); return }
     let live = true
     const c = cityForCampaign({ demo })
     c?.badge(campaignId).then((x) => { if (live) setB(x) }, () => {})
     return () => { live = false }
-  }, [campaignId, demo])
+  }, [campaignId, demo, initial])
   if (!b) return null
   return (
     <a className="cty-badge" href={cityLink.view(b.slug)}>
