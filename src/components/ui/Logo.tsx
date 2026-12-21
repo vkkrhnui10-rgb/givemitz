@@ -1,17 +1,6 @@
 import { brand } from '../../config/brand'
 import './ui.css'
 
-export function SparkMark({ size = 36, tone = 'ink' }: { size?: number; tone?: 'ink' | 'light' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="spark-mark">
-      <rect width="64" height="64" rx="18" fill={tone === 'ink' ? 'var(--ink)' : 'var(--white)'} />
-      <circle cx="29" cy="35" r="13" fill="var(--spark)" />
-      <path d="M38.5 19.5a14 14 0 0 1 7 7" fill="none" stroke={tone === 'ink' ? 'var(--white)' : 'var(--ink)'} strokeWidth="4.2" strokeLinecap="round" />
-      <circle cx="47.5" cy="16.5" r="3.6" fill="var(--sun)" />
-    </svg>
-  )
-}
-
 /** The wordmark's "g" carries a small heart inside its bowl. */
 export function WordMark() {
   return (

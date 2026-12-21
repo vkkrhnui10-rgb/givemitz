@@ -30,5 +30,5 @@ Deno.serve(async req=>{
   const done=await api.rpc('gm_r2_media_commit',{...args,p_key:m.key,p_hash:hash});if(done.error)throw done.error;
   if(done.data?.public_url!==m.public_url||done.data?.path!==m.key||done.data?.provider!=='r2')return fail('UNAVAILABLE',503);
   return reply(done.data);
- }catch(e){const code=(e as any)?.code;return code==='42501'?fail('FORBIDDEN',403):code==='22023'?fail('INVALID_INPUT',400):['23505','23514'].includes(code)?fail('LIMIT_OR_CONFLICT',409):fail('UNAVAILABLE',503)}
+ }catch(e){const code=String((e as {code?:unknown}|null)?.code??'');return code==='42501'?fail('FORBIDDEN',403):code==='22023'?fail('INVALID_INPUT',400):['23505','23514'].includes(code)?fail('LIMIT_OR_CONFLICT',409):fail('UNAVAILABLE',503)}
 });

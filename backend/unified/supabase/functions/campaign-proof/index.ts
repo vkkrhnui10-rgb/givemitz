@@ -35,7 +35,7 @@ Deno.serve(async req=>{
     }
     more=rows.length===RETENTION_BATCH;if(!more)break;
    }
-  }catch(e){return (e as any)?.code==='PGRST202'?fail('MODULE_LOCKED',409):fail('UNAVAILABLE',503)}
+  }catch(e){return String((e as {code?:unknown}|null)?.code??'')==='PGRST202'?fail('MODULE_LOCKED',409):fail('UNAVAILABLE',503)}
   // A failed row stays DELETING (never readable) and is claimed again on the next run.
   return reply({deleted,failed,more});
  }
@@ -96,5 +96,5 @@ Deno.serve(async req=>{
   const removed=await requestObject('DELETE',proof.key);if(!removed.ok&&removed.status!==404)throw Error('Unavailable');
   const check=await requestObject('GET',proof.key);if(check.status!==404)throw Error('Deletion not confirmed');
   const done=await call('gm_proof_delete',{...args,p_finish:true});if(done.deleted!==true)throw Error('Invalid DB acknowledgment');return reply({deleted:true});
- }catch(e){const code=(e as any)?.code;return code==='42501'?fail('FORBIDDEN',403):code==='22023'?fail('INVALID_INPUT',400):['23505','23514'].includes(code)?fail('LIMIT_OR_CONFLICT',409):fail('UNAVAILABLE',503)}
+ }catch(e){const code=String((e as {code?:unknown}|null)?.code??'');return code==='42501'?fail('FORBIDDEN',403):code==='22023'?fail('INVALID_INPUT',400):['23505','23514'].includes(code)?fail('LIMIT_OR_CONFLICT',409):fail('UNAVAILABLE',503)}
 });
