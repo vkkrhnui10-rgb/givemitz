@@ -14,7 +14,8 @@ describe('ws-unity', () => {
   })
   it('the phone bottom nav of the dashboard has a column for each of its seven destinations', () => {
     const tsx = readFileSync('src/pages/dashboard/DashboardPage.tsx', 'utf8')
-    const nav = /dsh__bnav[\s\S]*?\]\s*as const/.exec(tsx)?.[0] ?? ''
+    // the nav element itself (the class also appears earlier, in useFocusAboveBar)
+    const nav = /className="dsh__bnav"[\s\S]*?\]\s*as const/.exec(tsx)?.[0] ?? ''
     const n = (nav.match(/\['\w+', '/g) ?? []).length
     expect(n).toBe(7)
     expect(css('src/pages/dashboard/dashboard.css')).toMatch(new RegExp(`\\.dsh__bnav \\{[^}]*grid-template-columns: repeat\\(${n}, minmax\\(0, 1fr\\)\\)`))

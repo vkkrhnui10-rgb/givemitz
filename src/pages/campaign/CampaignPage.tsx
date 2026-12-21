@@ -47,6 +47,7 @@ import { CityBadge } from '../../features/city/CityBadge' // ws-city: "part of t
 import { cityForCampaign, type CityBadge as CityBadgeData } from '../../api/city'
 import '../../features/city/badge.css' // ws-city
 import { dayNumber, localDay } from '../../lib/localDay'
+import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
 const SWITCH_BLOCKED = 'יש דיווח של הפרופיל הנוכחי שעוד לא ברור אם נקלט. נסו שוב כשיש חיבור, ואז אפשר להחליף פרופיל.'
@@ -80,6 +81,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   const draft = useDraft()
   const camp = view.status === 'ready' ? view.campaign : null
   const settle = useSettle(camp && camp.state !== 'cancelled' ? camp.id : null, camp?.demo)
+  useFocusAboveBar('.cp__dock')
   useEffect(() => {
     if (!camp || camp.state === 'cancelled') return
     return applySeo(buildSeo({ name: camp.name, description: camp.description, slug: camp.slug, state: camp.state, searchable: camp.searchable }))

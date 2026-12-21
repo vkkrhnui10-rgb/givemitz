@@ -175,3 +175,31 @@ for (const sc of LIVE_SCREENS) {
     })
   }
 }
+
+// פוקוס שנחת מאחורי סרגל קבוע (כי התוכן זז אחרי הפוקוס, או שהדפדפן לא גלל) מוזז מעליו. focus({ preventScroll }) מדמה את המקרה בלי לחכות למזל.
+test('פוקוס לא נשאר מאחורי הסרגל התחתון בדשבורד', async ({ page, health }, info) => {
+  test.skip(info.project.name !== 'phone', 'הסרגל התחתון קיים רק בטלפון')
+  await createCampaign(page, health)
+  await page.goto('/#/dashboard/demo/features')
+  await skipTour(page)
+  const bar = page.locator('.dsh__bnav')
+  await expect(bar).toBeVisible()
+  const hidden = await page.evaluate(async () => {
+    window.scrollTo(0, 0)
+    await new Promise((r) => setTimeout(r, 300))
+    const bar = document.querySelector('.dsh__bnav')!.getBoundingClientRect()
+    const max = document.documentElement.scrollHeight - innerHeight
+    // כפתור נראה שאפשר לגלול אותו עד לסרגל (לא מוסתר ולא קרוב מדי לסוף הדף)
+    const el = [...document.querySelectorAll<HTMLElement>('main button')].find((b) => {
+      const r = b.getBoundingClientRect()
+      return r.width > 0 && r.top > bar.bottom && scrollY + r.top - bar.top - 6 <= max
+    })!
+    // הזזה כך שהכפתור יושב בדיוק מתחת לסרגל, ואז פוקוס בלי גלילה
+    window.scrollBy(0, el.getBoundingClientRect().top - bar.top - 6)
+    el.focus({ preventScroll: true })
+    await new Promise((r) => setTimeout(r, 1300))
+    const r = el.getBoundingClientRect(), b = document.querySelector('.dsh__bnav')!.getBoundingClientRect()
+    return { label: el.getAttribute('aria-label'), under: r.bottom > b.top }
+  })
+  expect(hidden.under, `${hidden.label} נשאר מאחורי הסרגל התחתון`).toBe(false)
+})

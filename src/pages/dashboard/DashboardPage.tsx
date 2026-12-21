@@ -31,6 +31,7 @@ const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ 
 const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
+import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'quiz' | 'studio' | 'settings'
 const TABS: TabId[] = ['overview', 'tasks', 'people', 'insights', 'features', 'quiz', 'studio', 'settings']
@@ -73,6 +74,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const c = camp.data
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
+  useFocusAboveBar('.dsh__bnav')
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
