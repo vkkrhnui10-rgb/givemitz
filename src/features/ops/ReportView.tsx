@@ -20,7 +20,7 @@ export function ReportView() {
   const ref = useRef<HTMLDivElement>(null)
   const a = an.data
   if (an.loading && !a) return <Skel h={400} />
-  if (an.error || !a) return <Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={an.reload}>לנסות שוב</Btn>}>{errorText(an.error)}</Empty>
+  if (an.error || !a) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={an.reload}>לנסות שוב</Btn>}>{errorText(an.error)}</Empty>
   const t = a.totals
   const best = a.byDay.reduce((m, d) => (d.reports > (m?.reports ?? -1) ? d : m), a.byDay[0])
   const download = () => {

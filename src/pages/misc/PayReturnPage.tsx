@@ -64,7 +64,7 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
   let screen
   if (v.k === 'none') screen = <StateScreen icon={<Compass />} title="לא מצאנו תשלום לבדוק" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>אם שילמתם ממכשיר אחר, היכנסו לקמפיין. המצב שלו מתעדכן לבד אחרי שהתשלום מאושר.</StateScreen>
   else if (v.k === 'login') screen = <StateScreen icon={<KeyRound />} color="sky" title="צריך להתחבר" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', `#/pay/${id}`) } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>התחברו עם החשבון שממנו שילמתם, ונראה לכם את מצב התשלום.</StateScreen>
-  else if (v.k === 'error') screen = <StateScreen icon={<CircleAlert />} color="coral" title="לא הצלחנו לבדוק את התשלום" actions={<>{again}{talk}</>}>{v.msg} אם שילמתם, התשלום לא הולך לאיבוד ולא תחויבו פעמיים.</StateScreen>
+  else if (v.k === 'error') screen = <StateScreen alert icon={<CircleAlert />} color="coral" title="לא הצלחנו לבדוק את התשלום" actions={<>{again}{talk}</>}>{v.msg} אם שילמתם, התשלום לא הולך לאיבוד ולא תחויבו פעמיים.</StateScreen>
   else if (v.k === 'wait' || (v.k === 'order' && !v.done)) {
     const paid = v.k === 'order' && v.o.state === 'VERIFIED'
     screen = <StateScreen icon={<Loader2 className="bill__spin" />} color="spark" title={paid ? 'התשלום אושר. מעדכנים את הקמפיין…' : 'בודקים את התשלום…'}>{paid ? 'עוד כמה שניות והחבילה מוכנה.' : 'מחכים לאישור מחברת הסליקה. זה לוקח בדרך כלל פחות מדקה. אפשר להשאיר את הדף פתוח.'}</StateScreen>

@@ -70,7 +70,7 @@ export function CityHubPage() {
 
         <section aria-labelledby="cty-mine-h" className="ui-stack">
           <h2 id="cty-mine-h" className="cty__h2">המבצעים העירוניים שלי</h2>
-          {list.error ? <div className="ui-card"><Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={list.reload}>לנסות שוב</Btn>}>{cityErrorText(list.error)}</Empty></div>
+          {list.error ? <div className="ui-card"><Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={list.reload}>לנסות שוב</Btn>}>{cityErrorText(list.error)}</Empty></div>
             : list.loading ? <div className="cty__grid" aria-busy="true" aria-label="טוען">{[0, 1].map((i) => <div key={i} className="ui-card"><Skel h={22} w="60%" /><Skel h={16} w="40%" /></div>)}</div>
             : !list.data?.length ? <div className="ui-card"><Empty icon={<Building2 />} title="עוד אין מבצע עירוני">פותחים מבצע, שולחים קוד הצטרפות לכל בית ספר או סניף, ורואים את כל העיר בלוח אחד.</Empty></div>
             : (

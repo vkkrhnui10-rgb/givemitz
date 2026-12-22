@@ -21,7 +21,7 @@ export function CityUnitPanel() {
   const [busy, setBusy] = useState(false)
   if (!city) return <Empty icon={<Landmark />} title="מבצע עירוני עוד לא מחובר בשרת הזה">כשהעדכון יופעל, הקמפיין יוכל להצטרף למבצע של העיר, באישור שלכם.</Empty>
   if (st.loading && st.data === undefined) return <div className="ui-stack" aria-busy="true" aria-label="טוען"><Skel h={120} /></div>
-  if (st.error) return <Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={st.reload}>לנסות שוב</Btn>}>{cityErrorText(st.error)}</Empty>
+  if (st.error) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={st.reload}>לנסות שוב</Btn>}>{cityErrorText(st.error)}</Empty>
   const m = st.data
   const leave = async () => {
     if (!confirm('לעזוב את המבצע העירוני? מהרגע הזה הקמפיין לא נספר יותר, והסיכומים שלו יימחקו מהלוח העירוני.')) return

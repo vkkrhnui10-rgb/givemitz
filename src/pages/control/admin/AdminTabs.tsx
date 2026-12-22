@@ -35,7 +35,7 @@ const FLAG_HE: Record<string, string> = {
 const ENV_HE: Record<string, string> = { local: 'מקומי', staging: 'staging', production: 'ייצור', unknown: 'לא מוגדר' }
 
 function Load({ err, reload }: { err: unknown; reload: () => void }) {
-  return <div className="ui-card"><Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={reload}>לנסות שוב</Btn>}>{commerceErrorText(err)}</Empty></div>
+  return <div className="ui-card"><Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={reload}>לנסות שוב</Btn>}>{commerceErrorText(err)}</Empty></div>
 }
 const short = (id?: string) => (id ? id.slice(0, 8) : '–')
 

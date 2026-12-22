@@ -116,6 +116,14 @@ export function Progress({ value, max, label }: { value: number; max: number; la
 }
 
 /* ---------- modal ---------- */
+// first control that is not the close button (the old selector matched the close button itself, so every sheet
+// opened with a ring round its X). On touch screens the dialog itself takes focus: no keyboard pops up over the sheet.
+function focusInto(b: HTMLElement | null) {
+  if (!b) return
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  const first = [...b.querySelectorAll<HTMLElement>('input,select,textarea,button,a[href]')].find((e) => !e.closest('.ui-modal__x') && !(e as HTMLButtonElement).disabled)
+  ;(touch || !first ? b : first).focus({ preventScroll: true })
+}
 export function Modal({ open, onClose, title, sub, children, foot, width }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; children?: ReactNode; foot?: ReactNode; width?: number }) {
   const box = useRef<HTMLDivElement>(null)
   const tid = useId()
@@ -138,17 +146,16 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
     }
     document.addEventListener('keydown', k)
     document.body.style.overflow = 'hidden'
-    // first control that is not the close button (the old selector matched the close button itself, so every sheet
-    // opened with a ring round its X). On touch screens the dialog itself takes focus: no keyboard pops up over the sheet.
-    setTimeout(() => {
-      const b = box.current
-      if (!b) return
-      const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-      const first = [...b.querySelectorAll<HTMLElement>('input,select,textarea,button,a[href]')].find((e) => !e.closest('.ui-modal__x') && !(e as HTMLButtonElement).disabled)
-      ;(touch || !first ? b : first).focus({ preventScroll: true })
-    }, 30)
-    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
+    const t = setTimeout(() => focusInto(box.current), 30)
+    return () => { clearTimeout(t); document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
   }, [open])
+  // One dialog can move to its next step (the join sheet turns into "הפרופיל מוכן"). The button that had focus is gone then,
+  // and focus fell to the page behind the dialog, so a keyboard user was outside the sheet. Bring it back to the new step.
+  useEffect(() => {
+    if (!open) return
+    const t = setTimeout(() => { const b = box.current; if (b && !b.contains(document.activeElement)) focusInto(b) }, 30)
+    return () => clearTimeout(t)
+  }, [open, title])
   if (!open) return null
   return (
     <div className="ui-modal" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -168,9 +175,10 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
 export const LoadingNote = ({ children = 'טוען…' }: { children?: string }) => <p className="sr-only" role="status">{children}</p>
 export const Skel = ({ w = '100%', h = 16, r }: { w?: number | string; h?: number; r?: number }) => <span className="ui-skel" style={{ width: w, height: h, borderRadius: r }} aria-hidden="true" />
 
-export function Empty({ icon, title, children, action }: { icon: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+/** alert: the empty box reports a failure (a load that broke), so a screen reader announces it when it appears. */
+export function Empty({ icon, title, children, action, alert }: { icon: ReactNode; title: string; children?: ReactNode; action?: ReactNode; alert?: boolean }) {
   return (
-    <div className="ui-empty">
+    <div className="ui-empty" role={alert ? 'alert' : undefined}>
       <span className="ui-empty__ico" aria-hidden="true">{icon}</span>
       <p className="ui-empty__t">{title}</p>
       {children && <p className="ui-empty__d">{children}</p>}
@@ -179,13 +187,17 @@ export function Empty({ icon, title, children, action }: { icon: ReactNode; titl
   )
 }
 
-export function StateScreen({ icon, color = 'sun', title, children, actions }: { icon: ReactNode; color?: string; title: string; children?: ReactNode; actions?: ReactNode }) {
+/** alert: the screen reports a failure (no connection, a load that broke). The title and text sit in a role=alert box so a
+ *  screen reader announces them when the screen replaces the loading state; the buttons stay outside it. */
+export function StateScreen({ icon, color = 'sun', title, children, actions, alert }: { icon: ReactNode; color?: string; title: string; children?: ReactNode; actions?: ReactNode; alert?: boolean }) {
   return (
     <main className="ui-state">
       <div className="ui-state__box">
         <span className="ui-state__ico" style={{ ['--c' as string]: `var(--${color})` }} aria-hidden="true">{icon}</span>
-        <h1>{title}</h1>
-        {children && <p>{children}</p>}
+        <div className="ui-state__msg" role={alert ? 'alert' : undefined}>
+          <h1>{title}</h1>
+          {children && <p>{children}</p>}
+        </div>
         {actions && <div className="ui-row" style={{ justifyContent: 'center', marginTop: 8 }}>{actions}</div>}
       </div>
     </main>

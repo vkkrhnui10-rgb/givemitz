@@ -45,7 +45,7 @@ export function PackPage({ id }: { id: string }) {
   const [mode, setMode] = useState<'people' | 'groups'>('people')
 
   if (data.loading) return <div className="gn"><AppBar /><main className="ui-page gn__main" aria-busy="true"><p className="gn-meta">טוענים…</p></main></div>
-  if (data.error) return <StateScreen icon={<Share2 />} title="לא הצלחנו לטעון" actions={<Btn variant="dark" onClick={data.reload}>לנסות שוב</Btn>}>{errorText(data.error)}</StateScreen>
+  if (data.error) return <StateScreen alert icon={<Share2 />} title="לא הצלחנו לטעון" actions={<Btn variant="dark" onClick={data.reload}>לנסות שוב</Btn>}>{errorText(data.error)}</StateScreen>
   if (!data.data) return <StateScreen icon={<Share2 />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">הקמפיינים שלי</Btn>}>אולי אין לכם הרשאה לקמפיין הזה.</StateScreen>
   const { campaign: c, messages, certificate, derived } = data.data
   const url = link.shareUrl(c.slug)

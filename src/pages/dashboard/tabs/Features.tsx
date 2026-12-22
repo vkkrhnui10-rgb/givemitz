@@ -187,7 +187,7 @@ export function FeaturesTab() {
                 </article>
               )
   }
-  if (failed && !list) return <Empty icon={<WifiOff />} title="לא הצלחנו לטעון את היכולות" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>בדקו את החיבור ונסו שוב. שום הגדרה לא השתנתה.</Empty>
+  if (failed && !list) return <Empty alert icon={<WifiOff />} title="לא הצלחנו לטעון את היכולות" action={<Btn variant="dark" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>בדקו את החיבור ונסו שוב. שום הגדרה לא השתנתה.</Empty>
 
   // ---- the big cards (their own sections), by key; rendered once: in the recommended row or on the shelf ----
   const BIG: Record<BigKey, { words: string; el: React.ReactNode }> = {

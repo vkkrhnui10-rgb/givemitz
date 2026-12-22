@@ -167,6 +167,7 @@
 .ui-empty__d { max-width: 40ch; font-size: 15px; color: var(--text-2); line-height: 1.55; }
 .ui-state { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--paper); }
 .ui-state__box { width: min(480px, 100%); text-align: center; display: grid; justify-items: center; gap: 12px; }
+.ui-state__msg { display: grid; justify-items: center; gap: 12px; }
 .ui-state__ico { display: grid; place-items: center; width: 76px; height: 76px; border-radius: var(--r-lg); transform: rotate(-6deg); background: var(--c, var(--sun)); color: var(--on-color); margin-bottom: 6px; }
 .ui-state__ico svg { width: 34px; height: 34px; }
 .ui-state h1 { font-size: clamp(26px, 4vw, 34px); line-height: 1.2; color: var(--ink); }

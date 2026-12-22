@@ -31,6 +31,7 @@ const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ 
 const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
+import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'quiz' | 'studio' | 'settings'
 const TABS: TabId[] = ['overview', 'tasks', 'people', 'insights', 'features', 'quiz', 'studio', 'settings']
@@ -73,6 +74,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const c = camp.data
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
+  useFocusAboveBar('.dsh__bnav')
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
@@ -81,7 +83,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   if (camp.error || !c) {
     // A team member opening the owner dashboard link is sent to the team view, which the server scopes for them.
     if (staffOf) return <StateScreen icon={<SearchX />} color="sky" title="אתם בצוות של הקמפיין הזה" actions={<Btn variant="dark" href={`#/staff/${id}`}>לתצוגת הצוות</Btn>}>הדשבורד המלא פתוח רק לבעלים. בתצוגת הצוות רואים את הנתונים ומאשרים דיווחים לפי ההרשאות שקיבלתם.</StateScreen>
-    if (camp.error) return <StateScreen icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
+    if (camp.error) return <StateScreen alert icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
     return <StateScreen icon={<SearchX />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>ייתכן שהקישור שגוי, או שהקמפיין שייך לחשבון אחר.</StateScreen>
   }
 

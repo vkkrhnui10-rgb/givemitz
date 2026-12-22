@@ -86,7 +86,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
   if (ros.error) {
     const locked = ros.error instanceof UnavailableError
     const failed = locked ? null : loadFailTitle(ros.error) // C3: a network or server error is not "no access"
-    return <StateScreen icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={locked ? 'מסך המורה עוד לא מחובר' : failed ?? 'אין גישה לכיתה'} actions={<><Btn variant="dark" onClick={ros.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{schoolErrorText(ros.error)}</StateScreen>
+    return <StateScreen alert icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={locked ? 'מסך המורה עוד לא מחובר' : failed ?? 'אין גישה לכיתה'} actions={<><Btn variant="dark" onClick={ros.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{schoolErrorText(ros.error)}</StateScreen>
   }
   const task = r?.tasks.find((t) => t.id === taskId) ?? null
   const students = r?.students ?? []

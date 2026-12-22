@@ -38,6 +38,14 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
   }, [d.slug, c.slug, c.id])
   const liveKey = JSON.stringify(pick(c))
   const frame = useRef<HTMLIFrameElement>(null)
+  // keyboard focus inside the preview: the frame's own document has it, so :focus never matches the iframe. Mark it here.
+  const [pvFocus, setPvFocus] = useState(false)
+  useEffect(() => {
+    // the iframe gets no focus event of its own here: the page window loses focus to the frame instead
+    const check = () => setTimeout(() => setPvFocus(!!frame.current && document.activeElement === frame.current), 0)
+    window.addEventListener('blur', check); window.addEventListener('focus', check); document.addEventListener('focusin', check)
+    return () => { window.removeEventListener('blur', check); window.removeEventListener('focus', check); document.removeEventListener('focusin', check) }
+  }, [])
   // the design preview follows what is being typed or picked, before saving
   useEffect(() => {
     const id = setTimeout(() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin), 150)
@@ -59,7 +67,7 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
           <p className="st2__pvh">הדף האמיתי <a href={link.campaign(c.slug)}>לדף המלא</a></p>
           {c.state === 'active' || c.state === 'results' ? (
             <>
-              <div className="st2__phone"><iframe ref={frame} onLoad={() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin)} key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
+              <div className="st2__phone"><iframe ref={frame} className={pvFocus ? 'is-focus' : undefined} onLoad={() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin)} key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
               <small className="st2__pvn">זה הדף כפי שהמשתתפים רואים אותו. מתעדכן תוך כדי העריכה.</small>
             </>
           ) : (

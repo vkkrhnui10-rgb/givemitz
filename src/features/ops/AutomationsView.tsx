@@ -31,7 +31,7 @@ export function AutomationsView() {
   useEffect(load, [c.id])
   if (!au) return <Empty icon={<Wand2 />} title="מרכז האוטומציות עוד לא מחובר בשרת הזה">כשהעדכון יופעל, תוכלו לקבוע כאן מה קורה ומתי: באנר בתחילת הקמפיין, שעת כפל בערב, בונוס למצטרפים ועוד.</Empty>
   if (st.loading && !st.data) return <div className="ui-stack" aria-busy="true" aria-label="טוען אוטומציות"><Skel h={90} /><Skel h={160} /></div>
-  if (st.error || !st.data) return <Empty icon={<RefreshCw />} title="לא הצלחנו לטעון את האוטומציות" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>{errorText(st.error)}</Empty>
+  if (st.error || !st.data) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את האוטומציות" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>{errorText(st.error)}</Empty>
   const a = st.data
   const ruleName = (id: string) => a.rules.find((r) => r.id === id)?.name ?? ''
   const act = async (key: string, fn: () => Promise<unknown>, ok: string) => {

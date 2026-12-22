@@ -32,14 +32,14 @@ export class RouteBoundary extends Component<Props, State> {
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false
     if (isChunkLoadError(error)) {
       return (
-        <StateScreen icon={offline ? <WifiOff /> : <RefreshCw />} color="sky" title={offline ? 'אין חיבור לרשת' : 'צריך לטעון את הדף מחדש'}
+        <StateScreen alert icon={offline ? <WifiOff /> : <RefreshCw />} color="sky" title={offline ? 'אין חיבור לרשת' : 'צריך לטעון את הדף מחדש'}
           actions={<Btn variant="dark" onClick={this.reload}><RefreshCw size={16} /> טעינה מחדש</Btn>}>
           {offline ? 'החלק הזה של האתר עוד לא נשמר במכשיר. כשהרשת תחזור הדף ייטען מחדש לבד.' : 'יש גרסה חדשה של האתר, או שהחיבור נקטע באמצע. טעינה מחדש תפתור את זה. שום דבר שכבר נשמר לא יאבד.'}
         </StateScreen>
       )
     }
     return (
-      <StateScreen icon={<RefreshCw />} color="coral" title="משהו השתבש במסך הזה"
+      <StateScreen alert icon={<RefreshCw />} color="coral" title="משהו השתבש במסך הזה"
         actions={<><Btn variant="dark" onClick={this.reload}><RefreshCw size={16} /> טעינה מחדש</Btn><Btn variant="ghost" href="#/">לדף הבית</Btn></>}>
         טעינה מחדש בדרך כלל פותרת את זה. אם זה חוזר, כתבו לנו מה עשיתם רגע לפני.
       </StateScreen>

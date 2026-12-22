@@ -20,7 +20,7 @@ const REFRESH_MS = api.mode === 'live' ? 90_000 : 30_000
 export function GroupPage({ slug, groupId }: { slug: string; groupId: string }) {
   const { view, retry } = usePublicView(slug)
   if (view.status === 'loading') return <div className="cp tpl tpl-blank gp" aria-busy="true"><div className="container gp__in"><Skel h={220} r={24} /><Skel h={160} r={20} /></div></div>
-  if (view.status === 'unavailable' && view.code !== 'NOT_AVAILABLE') return <StateScreen icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את העמוד. בדקו את החיבור ונסו שוב.</StateScreen>
+  if (view.status === 'unavailable' && view.code !== 'NOT_AVAILABLE') return <StateScreen alert icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את העמוד. בדקו את החיבור ונסו שוב.</StateScreen>
   const camp = view.status === 'ready' ? view.campaign : null
   const g = camp?.groups.find((x) => x.id === groupId)
   if (!camp || !g || view.status !== 'ready') return <StateScreen icon={<Link2Off />} title="לא מצאנו את הקבוצה" actions={<Btn variant="dark" href={camp ? link.campaign(camp.slug) : '#'}>{camp ? 'לדף הקמפיין' : 'לדף הבית'}</Btn>}>הקישור אולי שונה. בקשו מהקבוצה קישור עדכני.</StateScreen>

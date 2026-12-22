@@ -28,7 +28,7 @@ export function CityPublicPage({ slug }: { slug: string }) {
   const toast = useToast()
   useEffect(() => { if (view.status === 'ready') document.title = `${view.data.city.name} · ${view.data.city.cityName}` }, [view])
   if (view.status === 'loading') return <div className="cty cty--pub" aria-busy="true" aria-label="טוען" />
-  if (view.status === 'unavailable') return <StateScreen icon={<Landmark />} color="sky" title="הלוח העירוני לא זמין כרגע" actions={<Btn variant="dark" onClick={retry}><RefreshCw aria-hidden="true" /> לנסות שוב</Btn>}>{view.code === 'NOT_AVAILABLE' ? 'לא מצאנו מבצע עירוני בכתובת הזאת, או שהוא עוד לא פורסם.' : 'נסו שוב בעוד כמה דקות.'}</StateScreen>
+  if (view.status === 'unavailable') return <StateScreen alert icon={<Landmark />} color="sky" title="הלוח העירוני לא זמין כרגע" actions={<Btn variant="dark" onClick={retry}><RefreshCw aria-hidden="true" /> לנסות שוב</Btn>}>{view.code === 'NOT_AVAILABLE' ? 'לא מצאנו מבצע עירוני בכתובת הזאת, או שהוא עוד לא פורסם.' : 'נסו שוב בעוד כמה דקות.'}</StateScreen>
   const d = view.data, c = d.city
   const url = cityShareUrl(d.slug)
   const share = async () => { if (navigator.share) { try { await navigator.share({ title: c.name, url }) } catch { /* cancelled */ } } else { await copyText(url); toast('הקישור הועתק') } }

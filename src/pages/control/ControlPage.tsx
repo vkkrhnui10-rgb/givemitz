@@ -35,7 +35,7 @@ export function ControlPage() {
   if (api.mode !== 'live') return api.admin?.available() ? <Console /> : <StateScreen icon={<ShieldAlert />} title="ממשק המפעיל" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>ממשק המפעיל עובד רק מול השרת האמיתי, לא בהדגמה.</StateScreen>
   if (acc.loading) return <div className="ctl" aria-busy="true" />
   if (!acc.data) return <StateScreen icon={<KeyRound />} color="sky" title="כניסת מפעיל" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/control') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>התחברו עם חשבון המפעיל. אחרי ההתחברות נבקש קוד אימות דו-שלבי.</StateScreen>
-  if (err) return <StateScreen icon={<ShieldAlert />} color="coral" title="לא הצלחנו לבדוק את האימות" actions={<Btn onClick={() => location.reload()}><RefreshCw /> לנסות שוב</Btn>}>{err}</StateScreen>
+  if (err) return <StateScreen alert icon={<ShieldAlert />} color="coral" title="לא הצלחנו לבדוק את האימות" actions={<Btn onClick={() => location.reload()}><RefreshCw /> לנסות שוב</Btn>}>{err}</StateScreen>
   if (!mfa) return <div className="ctl" aria-busy="true" />
   if (mfa.status !== 'ok') return <MfaGate state={mfa} onDone={() => setMfa({ status: 'ok' })} />
   return <Console />
@@ -141,7 +141,7 @@ function Console() {
 }
 
 function Load({ err, reload }: { err: unknown; reload: () => void }) {
-  return <div className="ui-card"><Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={reload}>לנסות שוב</Btn>}>{errorText(err)}</Empty></div>
+  return <div className="ui-card"><Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={reload}>לנסות שוב</Btn>}>{errorText(err)}</Empty></div>
 }
 
 function Overview() {

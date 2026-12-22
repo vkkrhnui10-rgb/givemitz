@@ -27,7 +27,7 @@ export function OrgView() {
   useEffect(load, [c.id])
   if (!org) return <Empty icon={<Building2 />} title="תצוגת הארגון עוד לא מחוברת בשרת הזה">כשהעדכון יופעל, תראו כאן את כל הקמפיינים שלכם יחד, תחרות בין סניפים ויעד משותף.</Empty>
   if (st.loading && !st.data) return <div className="ui-stack" aria-busy="true" aria-label="טוען"><Skel h={120} /><Skel h={200} /></div>
-  if (st.error || !st.data) return <Empty icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>{errorText(st.error)}</Empty>
+  if (st.error || !st.data) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>{errorText(st.error)}</Empty>
   const o = st.data
   const running = o.campaigns.filter((x) => x.totals && x.totals.participants > 0)
   const ranked = [...running].sort((x, y) => (y.totals!.points / Math.max(1, y.totals!.participants)) - (x.totals!.points / Math.max(1, x.totals!.participants)))

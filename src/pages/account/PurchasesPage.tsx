@@ -80,7 +80,7 @@ function Purchases() {
 
         <section className="ui-stack" aria-labelledby="pur-list">
           <div className="pur__row"><h2 id="pur-list" className="pur__h2">הרכישות</h2><Btn size="sm" variant="ghost" onClick={reload}><RefreshCw /> רענון</Btn></div>
-          {err ? <div className="ui-card"><Empty icon={<CircleAlert />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={reload}>לנסות שוב</Btn>}>{commerceErrorText(err)}</Empty></div>
+          {err ? <div className="ui-card"><Empty alert icon={<CircleAlert />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={reload}>לנסות שוב</Btn>}>{commerceErrorText(err)}</Empty></div>
             : !pages.length ? <div className="ui-stack" aria-busy="true"><Skel h={96} /><Skel h={96} /></div>
               : !items.length ? <div className="ui-card"><Empty icon={<ReceiptText />} title="עוד אין רכישות" action={<Btn variant="dark" href="#/campaigns">לקמפיינים</Btn>}>רוכשים מסלול מתוך הקמפיין, בחלון השדרוג.</Empty></div>
                 : <ul className="pur__list">{items.map((p) => <PurchaseCard key={p.orderId} p={p} onAsk={(kind) => setAsk({ order: p, kind })} onCancel={() => setCancel(p)} />)}</ul>}
