@@ -1,4 +1,5 @@
-import photo from '../../assets/img/ariel-photo.jpg'
+// finish 4 (perf): the cover is 120 px tall under a 60% dark layer, so the 560 px copy is enough
+import photo from '../../assets/img/ariel-photo-560.webp'
 import './aud.css'
 
 const who = [
@@ -30,7 +31,7 @@ export function Audiences() {
 
         <div className="aud__phone rv" data-drift="0.06" aria-hidden="true">
           <div className="ph__notch" />
-          <div className="ph__cover"><img src={photo} alt="" /><span>סניף אריאל קריית מלאכי</span></div>
+          <div className="ph__cover"><img src={photo} alt="" loading="lazy" decoding="async" /><span>סניף אריאל קריית מלאכי</span></div>
           <div className="ph__body">
             <p className="ph__big">21,300<small> פרקי תהילים</small></p>
             <div className="ph__bar"><i /></div>

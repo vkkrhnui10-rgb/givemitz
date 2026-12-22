@@ -6,7 +6,8 @@ import { useInView } from '../../components/ui/useInView'
 import { useCampaignSimulation } from '../../features/simulation/useCampaignSimulation'
 import { demoCampaign, demoParticipants, demoSeedCompleted, demoSeedScores, demoTasks } from '../../mocks/demoCampaign'
 import { Countdown, FeedItem, Leaderboard } from '../../components/campaign/widgets'
-import coverImg from '../../assets/img/ariel-photo.jpg'
+// finish 4 (perf): the banner is ~300 CSS px wide under a 72% dark layer, so the 560 px copy is enough on every screen
+import coverImg from '../../assets/img/ariel-photo-560.webp'
 import './hero.css'
 import { LIVE } from '../../config/live'
 import { link } from '../../lib/router'
@@ -165,7 +166,7 @@ export function Hero() {
                 </div>
               </div>
               <div className="pc__banner">
-                <img className="pc__cover" src={coverImg} alt="" aria-hidden="true" />
+                <img className="pc__cover" src={coverImg} alt="" aria-hidden="true" decoding="async" />
                 <div className="pc__banner-top">
                   <span className="pc__org">{demoCampaign.orgName}</span>
                   <span className="demo-badge">

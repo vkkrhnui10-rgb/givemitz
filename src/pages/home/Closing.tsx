@@ -67,7 +67,7 @@ export function FinalCta() {
           <div className="final__act">
             <div className="final__people" aria-hidden="true">
               {peoplePhotos.map((src, i) => (
-                <i key={i}><img src={src} alt="" /></i>
+                <i key={i}><img src={src} alt="" loading="lazy" decoding="async" /></i>
               ))}
             </div>
             <p className="final__who">
