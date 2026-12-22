@@ -82,6 +82,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
   useEffect(() => { const s = stage(); if (s && hinted.current && phaseRef.current === 'ready') s.hint = true }, [box.design])
 
   useEffect(() => {
+    alive.current = true // an effect may run again on the same component (React's StrictMode does it in development)
     const prev = document.activeElement as HTMLElement | null
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'

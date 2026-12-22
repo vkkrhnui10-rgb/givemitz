@@ -91,7 +91,7 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
     if (process.env.E2E_SHOTS_DIR) await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/${test.info().project.name}-box.jpg`, type: 'jpeg', quality: 55 })
     const done = page.getByRole('button', { name: 'יופי, תודה!' })
     if (await done.isVisible({ timeout: 8000 }).catch(() => false)) { await look(page, rows, 'משתתף: תיבת הפתעה (סיכום)'); await done.click() }
-    else rows.push({ where: 'משתתף: תיבת הפתעה', rule: 'flow', detail: 'לא הגענו לסיכום ("יופי, תודה!")' })
+    else expect.soft(false, 'תיבת הפתעה: לא הגענו לסיכום ("יופי, תודה!")').toBe(true)
   } else rows.push({ where: 'משתתף: תיבת הפתעה', rule: 'not-shown', detail: 'אין כפתור תיבה לדוגמה במסך הבית' })
   // מסך גדול ודף קבוצה
   await page.goto('/#/c/demo/tv')
