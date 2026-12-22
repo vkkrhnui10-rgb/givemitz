@@ -55,7 +55,7 @@ export function Finale({ campaign, snapshot, provisional, idle, onExit, children
   const shown = act.kind === 'race' && act.rank !== null ? contenders.filter((x) => x.rank === act.rank) : []
   const names = (l: typeof contenders) => l.map((x) => x.name).join(', ')
   const title = act.kind === 'winner' ? (first.length > 1 ? 'תיקו במקום הראשון!' : 'מקום ראשון!')
-    : act.kind === 'drum' ? 'ובמקום הראשון...'
+    : act.kind === 'drum' ? 'ובמקום הראשון…'
       : shown.length ? `מקום ${PLACE[shown[0].rank] ?? shown[0].rank}` : 'ועכשיו, התוצאות'
   const spoken = act.kind === 'lights' || act.kind === 'number' ? `${num(s.approvedReports)} מעשים טובים אושרו`
     : act.kind === 'goal' && goal ? `${pct}% מהיעד. ${num(goal.value)} מתוך ${num(goal.target)} ${goal.label}`
