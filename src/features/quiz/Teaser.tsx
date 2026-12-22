@@ -3,7 +3,15 @@ import { useEffect, useState } from 'react'
 import { quizFor, type QuizTeaser } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { link } from '../../lib/router'
+import { thriftyPoll } from '../../lib/thriftyPoll'
 import './teaser.css'
+
+/** When to ask again: often only around a quiz. A quiz that was not scheduled is still found within 10 minutes, or on returning to the page. */
+export function nextTeaserRead(items: QuizTeaser[] | undefined, now = Date.now()): number {
+  if (items?.some((q) => q.live)) return 90_000
+  const soon = Math.min(...(items ?? []).map((q) => (q.scheduledAt ? Date.parse(q.scheduledAt) - now : Infinity)))
+  return soon < 5 * 60_000 ? 60_000 : Math.min(10 * 60_000, soon - 4 * 60_000)
+}
 
 export function QuizTeaserCard({ c }: { c: Campaign }) {
   const qa = quizFor(c)
@@ -11,13 +19,10 @@ export function QuizTeaserCard({ c }: { c: Campaign }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     if (!qa) return
-    let live = true
-    const load = () => qa.teasers(c.id).then((x) => live && setItems(x), () => {})
-    load()
-    const t = setInterval(() => { if (!document.hidden) load() }, 60_000)
-    return () => { live = false; clearInterval(t) }
+    return thriftyPoll(() => qa.teasers(c.id), setItems, nextTeaserRead)
   }, [qa, c.id])
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  const shown = items.length > 0
+  useEffect(() => { if (!shown) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [shown])
   if (!items.length) return null
   return (
     <section className="qtz" aria-label="חידונים חיים">
