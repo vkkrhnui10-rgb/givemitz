@@ -31,7 +31,8 @@ jobs:
             projects=$(jq -r ".runs[$i].projects|map(\"--project=\"+.)|join(\" \")" plan/finish4/plan.json)
             grep=$(jq -r ".runs[$i].grep // \"\"" plan/finish4/plan.json)
             rm -rf w e
-            git -C plan fetch -q --depth 1 origin "$src:refs/remotes/origin/$src" "$e2e:refs/remotes/origin/$e2e"
+            git -C plan fetch -q --depth 1 origin "$src:refs/remotes/origin/$src"
+            [ "$e2e" != "$src" ] && git -C plan fetch -q --depth 1 origin "$e2e:refs/remotes/origin/$e2e"
             mkdir w && git -C plan archive "origin/$src" | tar -x -C w
             if [ "$e2e" != "$src" ]; then mkdir e && git -C plan archive "origin/$e2e" e2e | tar -x -C e && cp -r e/e2e/tests e/e2e/*.ts w/e2e/ && rm -rf e; fi
             cd w && npm ci --no-audit --no-fund >/dev/null 2>&1 && npm --prefix e2e ci --no-audit --no-fund >/dev/null 2>&1
