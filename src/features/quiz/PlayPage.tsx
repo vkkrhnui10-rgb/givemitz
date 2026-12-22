@@ -3,7 +3,7 @@
  * active profile for that campaign. A device without a profile goes through the campaign's own join flow first
  * (#/c/<slug>?quiz=<code>), which keeps every join rule of the campaign, and comes back here by itself.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../../api'
 import { avatarKey, quizForCode, type CodeLookup, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
@@ -12,13 +12,20 @@ import { ReactionBar } from './Reactions'
 import { link } from '../../lib/router'
 import type { MyView, PublicView } from './engine'
 import { ACCESSORIES, ACC_LABEL, Avatar, KINDS, KIND_LABEL, PALETTE, avatarString, parseAvatar, randomAvatar, validAvatar } from './avatars'
-import { phaseOf, AnswerTile, Board, Confetti, Countdown, CountUp, DistChart, HostBadge, Paused, Podium, Progress, Stage, TeamsBoard, Timer, useRemaining } from './ui'
+import { phaseOf, CountUp, HostBadge, Paused, TeamsBoard, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
 import { sound, type Mix } from './sound'
 import { ListenerMedia } from './media'
 import { isRetryable, quizErr } from './text'
 import { downloadCard } from './card'
+import { fit } from './beat'
+import { RAIN } from './stagefx'
+import { CountIn, Finish, finishMs, lookOf, QuestionCard, Race, Shape, Show, still, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
 
+/** In the hall the big screen plays the music and the phone is a light in the crowd; at home the phone plays everything. */
+type Place = 'hall' | 'home'
+const PLACE = 'givemitz:quiz:place'
+const readPlace = (): Place => { try { return localStorage.getItem(PLACE) === 'home' ? 'home' : 'hall' } catch { return 'hall' } }
 type Pending = { q: number; choice: string[]; status: 'sending' | 'waiting' | 'ok' | 'late' | 'error'; msg?: string }
 
 export function PlayPage({ code }: { code: string }) {
@@ -36,9 +43,9 @@ export function PlayPage({ code }: { code: string }) {
     }, (e) => live && (setErr(quizErr(e)), setLook(null)))
     return () => { live = false }
   }, [qa, code])
-  if (look === undefined || (look && !camp && !err)) return <Stage theme="classic"><main className="qz-center" aria-busy="true"><h1 className="sr-only">חידון</h1><p className="qz-sub" role="status">מתחברים לחידון…</p></main></Stage>
+  if (look === undefined || (look && !camp && !err)) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid" aria-busy="true"><h1 className="sr-only">חידון</h1><p className="qs-note" role="status">מתחברים לחידון…</p></main></Show>
   if (!qa || !look || !camp) return (
-    <Stage theme="classic"><main className="qz-center"><div><h1 className="qz-h1">😕 החידון לא נמצא</h1><p className="qz-sub">{err || 'בדקו את הקוד או את הקישור, או שהחידון כבר נסגר.'}</p><p><a className="qz-btn qz-btn--ghost" href="#/">לדף הבית</a></p></div></main></Stage>
+    <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid"><div><h1 className="qs-big">😕 החידון לא נמצא</h1><p className="qs-note">{err || 'בדקו את הקוד או את הקישור, או שהחידון כבר נסגר.'}</p><p><a className="qs-btn is-ghost" href="#/">לדף הבית</a></p></div></main></Show>
   )
   return <Player qa={qa} look={look} camp={camp} code={code} />
 }
@@ -55,8 +62,10 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<Pending | null>(null)
   const [soundOn, setSoundOn] = useState(sound.on)
+  const [place, setPlace] = useState<Place>(readPlace)
+  /** the state my own numbers belong to: after a push they arrive a moment later, and old numbers must never be shown as the new result */
+  const [mineAt, setMineAt] = useState('')
   const ver = useRef(0)
-  const lastState = useRef<string>('')
 
   // no profile on this device for the campaign: the campaign's own join flow, then back here
   useEffect(() => { if (!pid) location.hash = `${link.campaign(camp.slug)}?quiz=${code}` }, [pid, camp.slug, code])
@@ -64,8 +73,8 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   const take = useCallback((v: PublicView, m?: MyView) => {
     if (v.version < ver.current) return
     ver.current = v.version
-    setView(v); setOffset(clockOffset(v.serverNow))
-    if (m) setMine(m)
+    setView(v); setOffset((o) => { const n = clockOffset(v.serverNow); return Math.abs(n - o) > 120 ? n : o })
+    if (m) { setMine(m); setMineAt(`${v.state}:${v.question?.index ?? -1}`) }
   }, [])
   const fetchNow = useCallback(async () => {
     if (!pid) return null
@@ -76,7 +85,10 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
 
   const join = async () => {
     if (!pid) return
-    sound.unlock(); setSoundOn(sound.on); sound.play('join')
+    sound.unlock()
+    try { localStorage.setItem(PLACE, place) } catch { /* ignore */ }
+    sound.apply({ ...sound.mix, music: place === 'home' ? sound.mix.music || 0.5 : 0, fx: place === 'home' ? Math.max(sound.mix.fx, 0.5) : 0.4 })
+    setTimeout(() => { setSoundOn(sound.on); sound.play('join') }, 60)
     setBusy(true); setJoinErr('')
     try {
       try { localStorage.setItem(avatarKey(camp.id), avatar) } catch { /* ignore */ }
@@ -96,23 +108,13 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   useEffect(() => { const iv = setInterval(() => setRxOn(!!syncRef.current?.canReact()), 1500); return () => clearInterval(iv) }, [])
   useEffect(() => () => { syncRef.current?.stop(); sound.stopAll() }, [])
 
-  // sounds per phase (all local)
-  useEffect(() => {
-    if (!view || view.state === lastState.current) return
-    const st = view.state; lastState.current = st
-    if (st === 'LOBBY') sound.setLoop('lobby')
-    else if (st === 'QUESTION_OPEN') { sound.setLoop('question'); sound.play('go') }
-    else if (st === 'QUESTION_INTRO' || st === 'QUESTION_LOCKED') sound.setLoop('question')
-    else if (st === 'LEADERBOARD' || st === 'ANSWER_REVEAL') sound.setLoop('board')
-    else if (st === 'PODIUM' || st === 'COMPLETED') sound.setLoop('podium')
-    else sound.setLoop('lobby')
-    if (st === 'QUESTION_LOCKED') sound.play('lock')
-    if (st === 'ANSWER_REVEAL') sound.play('reveal')
-    if (st === 'LEADERBOARD') sound.play('board')
-    if (st === 'PAUSED') sound.stopAll()
-    if (st === 'QUESTION_INTRO') setPending(null)
-  }, [view])
-  useEffect(() => { if (view?.state === 'ANSWER_REVEAL' && mine?.last) sound.play(mine.last.correct ? 'right' : 'wrong') }, [view?.state, mine?.last])
+  useEffect(() => { if (view?.state === 'QUESTION_INTRO') setPending(null) }, [view?.state, view?.question?.index])
+  const solo = place === 'home'
+  const { gone, done: beats } = useReveal(view, (k) => { if (solo) sound.play('out', k) })
+  const fresh = !!view && mineAt === `${view.state}:${view.question?.index ?? -1}`
+  const done = beats && fresh
+  useShowSound(view, soundOn, done, solo)
+  const prev = usePrevBoard(view)
 
   // host voice: listen only while the host is live; failure never touches the game
   const media = useRef<ListenerMedia | null>(null)
@@ -149,27 +151,25 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
     setPending({ q, choice, status: 'error', msg: 'לא הצלחנו לשלוח. בדקו את החיבור.' })
   }
 
-  if (!pid) return <Stage theme="classic"><main className="qz-center"><h1 className="sr-only">הצטרפות לחידון</h1><p className="qz-sub" role="status">מעבירים להצטרפות לקמפיין…</p></main></Stage>
-  if (!joined || !view) return <AvatarPick name={me.active?.name ?? ''} title={look.title} avatar={avatar} setAvatar={setAvatar} onJoin={join} busy={busy} err={joinErr} demo={look.demo} campaignName={camp.name} />
+  if (!pid) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid"><h1 className="sr-only">הצטרפות לחידון</h1><p className="qs-note" role="status">מעבירים להצטרפות לקמפיין…</p></main></Show>
+  if (!joined || !view) return <AvatarPick name={me.active?.name ?? ''} title={look.title} avatar={avatar} setAvatar={setAvatar} place={place} setPlace={setPlace} onJoin={join} busy={busy} err={joinErr} demo={look.demo} campaignName={camp.name} />
 
-  const theme = view.theme
+  const right = view.reveal && !view.reveal.voided && done ? !!mine?.last?.correct : null
+  const over = view.state === 'PODIUM' || view.state === 'COMPLETED'
   return (
-    <Stage theme={theme} phase={phaseOf(view.state)}>
-      <header className="qz-top">
-        <span className="qz-top__title">{view.title}</span>
+    <Show theme={view.theme} phase={phaseOf(view.state)} look={lookOf(view, done, right)} offset={offset} className={`qs-phone${over ? ' is-over' : ''}`} fuse={view.state === 'QUESTION_OPEN' && view.endsAt ? { endsAt: view.endsAt, totalMs: (view.question?.timeSec ?? 20) * 1000 } : null}>
+      <header className="qs-top">
+        <b className="qs-top__t">{view.title}</b>
         {view.media.mode !== 'none' && <HostBadge name={view.host.name} avatar={view.host.avatar} level={level} mic={view.media.live && view.media.micOn ? 'on' : 'off'} />}
-        {look.demo && <span className="qz-pill qz-pill--demo">הדגמה</span>}
-        {!soundOn && <button className="qz-pill" onClick={() => { sound.unlock(); setSoundOn(sound.on) }}>🔈 הפעלת קול</button>}
+        {look.demo && <span className="qs-pill is-demo">הדגמה</span>}
+        {!soundOn ? <button className="qs-pill is-call" onClick={() => { sound.unlock(); setTimeout(() => setSoundOn(sound.on), 60) }}>🔈 הפעלת קול</button> : <MixBar />}
       </header>
-      {mState === 'failed' && view.media.live && <p className="qz-sub" style={{ textAlign: 'center' }} role="status">השידור של המנחה מתחבר מחדש. החידון ממשיך כרגיל.</p>}
+      {mState === 'failed' && view.media.live && <p className="qs-note" role="status">השידור של המנחה מתחבר מחדש. החידון ממשיך כרגיל.</p>}
       {media.current?.video && showVideo && <VideoTile stream={media.current.video} onHide={() => { setShowVideo(false); void media.current?.hideVideo(qa.listenMedia(camp.id, pid, look.runId)) }} />}
-      <main className="qz-main">
-        <Phase view={view} mine={mine} offset={offset} pending={pending} onSend={send} me={me.active?.name ?? ''} bar={!!qa.react || rxOn} />
-        {(qa.react || rxOn) && pid && view.state === 'LOBBY' && <ReactionBar onSend={async (e) => { sound.play('tap'); if (qa.react) return qa.react(camp.id, pid, look.runId, e); syncRef.current?.react(e, avatar) }} />}
-      </main>
-      <MixBar />
-      {(view.state === 'PODIUM' || view.state === 'COMPLETED') && mine && <Summary view={view} mine={mine} back={link.campaign(camp.slug)} campaignName={camp.name} />}
-    </Stage>
+      <Phase view={view} mine={mine} offset={offset} pending={pending} onSend={send} me={me.active?.name ?? ''} avatar={avatar} gone={gone} done={done} right={right} prev={prev} solo={solo}
+        reactions={(qa.react || rxOn) && view.state === 'LOBBY' ? <ReactionBar onSend={async (e) => { sound.play('tap'); if (qa.react) return qa.react(camp.id, pid, look.runId, e); syncRef.current?.react(e, avatar) }} /> : null} />
+      {over && mine && <Summary view={view} mine={mine} back={link.campaign(camp.slug)} campaignName={camp.name} />}
+    </Show>
   )
 }
 
@@ -179,130 +179,124 @@ function VideoTile({ stream, onHide }: { stream: MediaStream; onHide: () => void
   return <div className="qz-video"><video ref={ref} autoPlay playsInline muted /><button className="qz-pill" style={{ position: 'absolute', top: 6, insetInlineEnd: 6 }} onClick={onHide}>הסתרה</button></div>
 }
 
-function Phase({ view, mine, offset, pending, onSend, me, bar }: { view: PublicView; mine: MyView | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string; bar?: boolean }) {
+function Phase({ view, mine, offset, pending, onSend, me, avatar, gone, done, right, prev, solo, reactions }: { view: PublicView; mine: MyView | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string; avatar: string; gone: Set<string>; done: boolean; right: boolean | null; prev: PublicView['board']; solo: boolean; reactions: ReactNode }) {
+  const fx = useFx()
   const remaining = useRemaining(view.endsAt, offset)
   const [multi, setMulti] = useState<string[]>([])
   const q = view.question
   useEffect(() => setMulti([]), [q?.index])
-  const answered = (pending && pending.q === q?.index ? pending.choice : null) ?? mine?.answeredCurrent ?? null
-  const low = view.state === 'QUESTION_OPEN' && remaining > 0 && remaining <= 5000
-  const sec = Math.ceil(remaining / 1000)
-  useEffect(() => { if (low) sound.play('tick') }, [low, sec])
-  const won = view.state === 'ANSWER_REVEAL' && !!mine?.last?.correct
-  useEffect(() => { if (view.state === 'ANSWER_REVEAL') navigator.vibrate?.(won ? [40, 40, 90] : 25) }, [view.state, q?.index, won])
+  // a failed send gives the tiles back, so the player can try again
+  const sent = pending && pending.q === q?.index && pending.status !== 'error' ? pending.choice : null
+  const answered = sent ?? mine?.answeredCurrent ?? null
+  const sec = Math.ceil(remaining / 1000), low = view.state === 'QUESTION_OPEN' && remaining > 0 && remaining <= 5000
+  useEffect(() => { if (low && !answered) { if (solo) sound.play('tick'); navigator.vibrate?.(12) } }, [low, sec]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!done || right === null) return
+    sound.play(right ? 'right' : 'wrong'); navigator.vibrate?.(right ? [40, 40, 90] : 25)
+    if (right) fx.current?.burst(0.5, 0.3, RAIN, 130, 1.3)
+  }, [done, right]) // eslint-disable-line react-hooks/exhaustive-deps
   switch (view.state) {
-    case 'LOBBY': return <Lobby view={view} bar={bar} />
-    case 'STARTING': return <Countdown onDone={() => sound.play('go')} />
-    case 'PAUSED': return <Paused />
-    case 'CANCELLED': return <div className="qz-center"><div><h1 className="qz-h1">החידון בוטל</h1><p className="qz-sub">החידון נסגר על ידי המנחה.</p></div></div>
-    case 'PODIUM': case 'COMPLETED': return <Podium rows={view.board ?? []} onStep={(s) => { if (s === 2) sound.play('drum'); if (s === 3) sound.play('win') }} />
+    case 'LOBBY': return (
+      <main className="qs-mid qs-wait">
+        <span className="qs-hero"><Avatar a={avatar} size={100} mood="happy" /></span>
+        <h1>נכנסת!</h1>
+        <p className="qs-note">{reactions ? 'מחכים שהחידון יתחיל. שלחו חיוך למסך הגדול:' : 'מחכים שהחידון יתחיל.'}</p>
+        {reactions}
+        <p className="qs-wait__n"><b className="num" key={view.players}>{view.players}</b> {view.players === 1 ? 'משתתף בחדר' : 'משתתפים בחדר'}</p>
+        <div className="qs-wait__faces" aria-hidden="true">{view.lobby.slice(-12).map((p, i) => <Avatar key={p.name + i} a={p.avatar} size={38} />)}</div>
+      </main>
+    )
+    case 'STARTING': return <main className="qs-mid"><h1 className="sr-only">{view.title}</h1><CountIn onStep={(n) => { if (solo) sound.play(n ? 'count' : 'go'); navigator.vibrate?.(20) }} /></main>
+    case 'PAUSED': return <main className="qs-mid"><h1 className="sr-only">{view.title}</h1><Paused /></main>
+    case 'CANCELLED': return <main className="qs-mid"><h1>החידון בוטל</h1><p className="qs-note">החידון נסגר על ידי המנחה.</p></main>
+    case 'PODIUM': case 'COMPLETED': return <main className="qs-mid"><h1 className="sr-only">{view.title}: המנצחים</h1><Finish rows={view.board ?? []} quiet={!solo} /></main>
     case 'LEADERBOARD': return (
-      <>
-        <h2 className="qz-h1" style={{ textAlign: 'center' }}>המובילים</h2>
-        {view.board && <Board rows={view.board} me={me} />}
+      <main className="qs-boardpage">
+        <h1 className="sr-only">טבלת המובילים</h1>
+        <div className="qs-you" role="status">
+          <span className="qs-you__a"><Avatar a={avatar} size={100} mood={mine?.last?.correct ? 'happy' : 'calm'} /></span>
+          {mine && mine.score > 0
+            ? <><div><small>המקום שלך</small><b className="num">{mine.rank ?? '…'}</b></div><div><small>נקודות</small><b className="num"><CountUp to={mine.score} /></b></div></>
+            : <p>עוד אין לך נקודות. בשאלה הבאה זה מתחיל!</p>}
+        </div>
+        <Race key={q?.index} rows={view.board ?? []} prev={prev} me={me} />
         {view.teams && <TeamsBoard teams={view.teams} name={(id) => id} />}
-        {mine && !mine.score && <p className="qz-sub" style={{ textAlign: 'center' }}>עוד אין לך נקודות. בשאלה הבאה זה מתחיל! 💪</p>}
-        {mine?.rank && mine.score > 0 && mine.rank > 5 && <p className="qz-sub" style={{ textAlign: 'center' }}>את/ה במקום <b className="num">{mine.rank}</b>, עם <b className="num">{mine.score.toLocaleString('he-IL')}</b> נקודות. ממשיכים!</p>}
-      </>
+      </main>
     )
   }
   if (!q) return null
-  return (
-    <>
-      {low && <div className="qz-alarm" aria-hidden="true" />}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Progress index={q.index} total={q.total} />
-        {view.state === 'QUESTION_OPEN' && <Timer remainingMs={remaining} totalSec={q.timeSec} size={72} />}
-      </div>
-      {q.points === 'double' && <p style={{ textAlign: 'center', margin: 0 }}><span className="qz-pill">שאלת בונוס: ניקוד כפול</span></p>}
-      {q.emoji && <span className="qz-q__emoji" aria-hidden="true">{q.emoji}</span>}
-      <h1 className="qz-q">{q.text}</h1>
-      {view.state === 'QUESTION_INTRO' && <p className="qz-sub" style={{ textAlign: 'center' }} role="status">🎙️ מקשיבים לשאלה… התשובות יופיעו מיד</p>}
-      {q.options && view.state !== 'ANSWER_REVEAL' && (
-        <>
-          <div className="qz-tiles">
-            {q.options.map((o, i) => {
-              const chosen = answered ? answered.includes(o.id) : multi.includes(o.id)
-              const open = view.state === 'QUESTION_OPEN' && !answered && remaining > 0
-              return <AnswerTile key={o.id} o={o} i={i} chosen={chosen} disabled={!open} onClick={() => (q.kind === 'multi' ? setMulti((m) => (m.includes(o.id) ? m.filter((x) => x !== o.id) : [...m, o.id])) : onSend([o.id], q.index))} />
-            })}
-          </div>
-          {q.kind === 'multi' && !answered && view.state === 'QUESTION_OPEN' && <button className="qz-btn" disabled={!multi.length} onClick={() => onSend(multi, q.index)}>שליחה ({multi.length})</button>}
-          <p className={`qz-ack${pending?.status === 'waiting' || pending?.status === 'sending' ? ' is-wait' : ''}`} role="status" aria-live="polite">
-            {pending?.q === q.index ? (pending.status === 'sending' ? 'שולחים…' : pending.status === 'waiting' ? '⏳ ממתינה לשליחה (בעיית חיבור). מנסים שוב…' : pending.status === 'ok' ? '✓ התשובה נקלטה. מחכים לכולם…' : pending.msg) : mine?.answeredCurrent ? '✓ התשובה נקלטה. מחכים לכולם…' : view.state === 'QUESTION_LOCKED' ? '⏱️ הזמן נגמר' : q.kind === 'multi' ? 'אפשר לבחור כמה תשובות' : ''}
-          </p>
-        </>
-      )}
-      {view.state === 'ANSWER_REVEAL' && view.reveal && q.options && (
-        <>
-          {view.reveal.voided ? <p className="qz-explain">השאלה הזאת בוטלה, והיא לא נספרת לאף אחד.</p> : (
-            <div style={{ textAlign: 'center' }}>
-              {mine?.last && <span className={`qz-result ${mine.last.correct ? 'is-right' : 'is-wrong'}`}>{mine.last.correct ? <>✓ נכון! <span className="qz-result__pts">+<CountUp to={mine.last.points} /></span></> : answered ? 'לא הפעם. הבאה שלך!' : 'לא ענית הפעם'}</span>}
-              {mine && mine.streak >= 2 && <p className="qz-streak"><span aria-hidden="true">🔥</span> רצף של <b className="num">{mine.streak}</b></p>}
-            </div>
-          )}
-          <div className="qz-tiles">{q.options.map((o, i) => <AnswerTile key={o.id} o={o} i={i} chosen={!!answered?.includes(o.id)} state={view.reveal!.correct.includes(o.id) ? 'right' : 'dim'} pct={view.reveal!.dist.eligible ? Math.round(((view.reveal!.dist.counts[o.id] ?? 0) / view.reveal!.dist.eligible) * 100) : 0} />)}</div>
-          <DistChart options={q.options} dist={view.reveal.dist} correct={view.reveal.correct} />
-          {view.reveal.explanation && <p className="qz-explain">💡 {view.reveal.explanation}</p>}
-          <Confetti run={!!mine?.last?.correct} />
-        </>
-      )}
-    </>
-  )
-}
-
-function Lobby({ view, bar }: { view: PublicView; bar?: boolean }) {
-  const [floats, setFloats] = useState<{ k: number; e: string; x: number }[]>([])
-  const react = (e: string) => { sound.play('tap'); const k = Date.now() + Math.random(); setFloats((f) => [...f.slice(-10), { k, e, x: 10 + Math.random() * 80 }]); setTimeout(() => setFloats((f) => f.filter((x) => x.k !== k)), 1900) }
-  return (
-    <div className="qz-center">
-      <div style={{ display: 'grid', gap: 18, justifyItems: 'center' }}>
-        <span className="qz-pill">⏳ חדר המתנה</span>
-        <h1 className="qz-h1">{view.title}</h1>
-        <div><span className="qz-count-n num">{view.players}</span><p className="qz-sub">משתתפים בחדר</p></div>
-        <div className="qz-crowd" aria-label="מי כבר כאן">
-          {view.lobby.map((p, i) => <div key={p.name + i} className="qz-crowd__p"><Avatar a={p.avatar} size={30} /><span>{p.name}</span></div>)}
+  const rev = view.reveal
+  // answered: the whole phone becomes the answer's colour and breathes on the beat. In a dark hall the audience turns into the results screen.
+  if ((view.state === 'QUESTION_OPEN' || view.state === 'QUESTION_LOCKED') && answered?.length && q.options) {
+    const picks = q.options.map((o, i) => ({ o, i })).filter((x) => answered.includes(x.o.id)), st = pending?.q === q.index ? pending.status : 'ok'
+    return (
+      <main className={`qs-mid qs-lock c${picks[0].i + 1}`}>
+        <h1 className="sr-only">{q.text}</h1>
+        <div className="qs-lock__shape"><Shape i={picks[0].i} /><span className="qs-hero"><Avatar a={avatar} size={100} mood={low ? 'wow' : 'calm'} /></span></div>
+        <p className="qs-lock__t">{picks.map((x) => x.o.text).join(' · ')}</p>
+        <p className="qs-lock__s" role="status" aria-live="polite">{st === 'sending' ? 'שולחים…' : st === 'waiting' ? 'אין חיבור כרגע. מנסים שוב…' : st === 'late' ? pending?.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר. מיד תהיה תשובה' : 'התשובה נקלטה!'}</p>
+      </main>
+    )
+  }
+  if (rev && q.options) return (
+    <main className={`qs-result${right === true ? ' is-right' : right === false ? ' is-wrong' : ''}`}>
+      <h1 className="sr-only">{q.text}</h1>
+      {rev.voided ? <p className="qs-note">השאלה הזאת בוטלה, והיא לא נספרת לאף אחד.</p> : (
+        <div className="qs-result__top" role="status">
+          <span className="qs-hero"><Avatar a={avatar} size={100} mood={right === null ? 'wow' : right ? 'happy' : 'sad'} /></span>
+          {right === null ? <p className="qs-result__h">התשובה היא…</p> : right
+            ? <><p className="qs-result__h">נכון!</p><p className="qs-result__pts num" dir="ltr">+<CountUp to={mine!.last!.points} /></p>{mine!.streak >= 2 && <p className="qs-streak">{'🔥'.repeat(Math.min(mine!.streak, 5))} <b className="num">{mine!.streak}</b> ברצף</p>}</>
+            : <><p className="qs-result__h">{answered?.length ? 'לא הפעם' : 'לא ענית הפעם'}</p><p className="qs-note">הבאה שלך!</p></>}
         </div>
-        {bar ? <p className="qz-sub">מחכים שהחידון יתחיל. שלחו חיוך למסך הגדול, כדי להראות שאתם כאן 👇</p> : <><p className="qz-sub">מחכים שהחידון יתחיל. בינתיים אפשר לשלוח עידוד:</p>
-        <div className="qz-react">{['👏', '🔥', '😄', '💪', '🎉'].map((e) => <button key={e} onClick={() => react(e)} aria-label={`עידוד ${e}`}>{e}</button>)}</div></>}
+      )}
+      <div className="qs-tiles" data-n={q.options.length}>{q.options.map((o, i) => <Tile key={o.id} o={o} i={i} mine={!!answered?.includes(o.id)} state={done && rev.correct.includes(o.id) ? 'hit' : gone.has(o.id) ? 'out' : 'wait'} pct={done && rev.dist.eligible ? Math.round(((rev.dist.counts[o.id] ?? 0) / rev.dist.eligible) * 100) : undefined} />)}</div>
+      {rev.explanation && done && <p className="qs-why">{rev.explanation}</p>}
+    </main>
+  )
+  const open = view.state === 'QUESTION_OPEN' && remaining > 0
+  return (
+    <main className={`qs-q is-${view.state.toLowerCase()}`}>
+      {view.state === 'QUESTION_INTRO' && <QuestionCard key={q.index} index={q.index} total={q.total} double={q.points === 'double'} />}
+      <div className="qs-ask">
+        <div className="qs-ask__meta"><span className="qs-pill num" dir="ltr">{q.index + 1} / {q.total}</span>{q.points === 'double' && <span className="qs-pill is-x2">ניקוד כפול</span>}{view.state === 'QUESTION_OPEN' && <b key={low ? sec : 'n'} className={`num qs-sec${low ? ' is-low' : ''}`} role="timer" aria-label={`נותרו ${sec} שניות`}>{sec}</b>}</div>
+        {q.emoji && <span className="qs-ask__e" aria-hidden="true">{q.emoji}</span>}
+        <h1 data-fit={fit(q.text)}>{q.text}</h1>
       </div>
-      <div className="qz-floaters" aria-hidden="true">{floats.map((f) => <span key={f.k} style={{ insetInlineStart: `${f.x}%` }}>{f.e}</span>)}</div>
-    </div>
+      {q.options ? (
+        <div className="qs-tiles is-touch" data-n={q.options.length} data-kind={q.kind}>
+          {q.options.map((o, i) => <Tile key={o.id} o={o} i={i} state={open ? 'open' : 'ready'} picked={multi.includes(o.id)} disabled={!open} onClick={() => { if (q.kind === 'multi') { sound.play('tap'); setMulti((m) => (m.includes(o.id) ? m.filter((x) => x !== o.id) : [...m, o.id])) } else onSend([o.id], q.index) }} />)}
+        </div>
+      ) : null}
+      {q.kind === 'multi' && view.state === 'QUESTION_OPEN' && <button className="qs-btn" disabled={!multi.length || !open} onClick={() => onSend(multi, q.index)}>{multi.length ? `שליחה (${multi.length})` : 'אפשר לבחור כמה תשובות'}</button>}
+      <p className="qs-note" role="status" aria-live="polite">{pending?.q === q.index && pending.status === 'error' ? pending.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר' : view.state === 'QUESTION_INTRO' ? 'מקשיבים לשאלה. מיד עונים!' : ''}</p>
+    </main>
   )
 }
 
-function AvatarPick({ name, title, avatar, setAvatar, onJoin, busy, err, demo, campaignName }: { name: string; title: string; avatar: string; setAvatar: (a: string) => void; onJoin: () => void; busy: boolean; err: string; demo: boolean; campaignName: string }) {
+function AvatarPick({ name, title, avatar, setAvatar, place, setPlace, onJoin, busy, err, demo, campaignName }: { name: string; title: string; avatar: string; setAvatar: (a: string) => void; place: Place; setPlace: (p: Place) => void; onJoin: () => void; busy: boolean; err: string; demo: boolean; campaignName: string }) {
   const p = parseAvatar(avatar)
   const set = (k: Partial<typeof p>) => { const n = { ...p, ...k }; setAvatar(avatarString(n.kind, n.color, n.acc)) }
   return (
-    <Stage theme="classic">
-      <main className="qz-main">
-        <div className="qz-pick">
-          <div style={{ textAlign: 'center' }}>
-            {demo && <span className="qz-pill qz-pill--demo">הדגמה</span>}
-            <p className="qz-sub">{campaignName}</p>
-            <h1 className="qz-h1">{title}</h1>
-            <p className="qz-sub">שלום {name}! בחרו דמות למשחק:</p>
-          </div>
-          <div className="qz-pick__hero"><Avatar a={avatar} size={140} label={`הדמות שלך: ${KIND_LABEL[p.kind]}`} /></div>
-          <div className="qz-pick__grid" role="group" aria-label="דמות">
-            {KINDS.map((k) => <button key={k} type="button" className="qz-chip" aria-pressed={p.kind === k} aria-label={KIND_LABEL[k]} onClick={() => set({ kind: k })}><Avatar a={avatarString(k, p.color, 0)} size={40} /></button>)}
-          </div>
-          <div className="qz-pick__row" role="group" aria-label="צבע">
-            {PALETTE.map((c, i) => <button key={i} type="button" className="qz-swatch" aria-pressed={p.color === i} aria-label={`צבע ${i + 1}`} onClick={() => set({ color: i })}><svg viewBox="0 0 10 10" width="100%" height="100%" aria-hidden="true"><circle cx="5" cy="5" r="5" fill={c[0]} /></svg></button>)}
-          </div>
-          <div className="qz-pick__row" role="group" aria-label="אביזר">
-            {ACCESSORIES.map((_, i) => <button key={i} type="button" className="qz-chip" style={{ paddingInline: 12 }} aria-pressed={p.acc === i} onClick={() => set({ acc: i })}>{ACC_LABEL[i]}</button>)}
-          </div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button className="qz-btn qz-btn--ghost" type="button" onClick={() => setAvatar(randomAvatar())}>🎲 אקראי</button>
-            <button className="qz-btn" type="button" onClick={onJoin} disabled={busy}>{busy ? 'נכנסים…' : 'כניסה לחידון 🔊'}</button>
-          </div>
-          {err && <p className="qz-ack is-wait" role="alert">{err}</p>}
-          <p className="qz-sub" style={{ textAlign: 'center', fontSize: 'var(--fs-xs)' }}>הכניסה מפעילה צלילים במכשיר. אפשר לכבות אותם בכל רגע. אין צורך במצלמה או במיקרופון.</p>
+    <Show theme="classic" phase="lobby" look="lobby" className="qs-phone qs-pickpage">
+      <main className="qs-pick">
+        <header>{demo && <span className="qs-pill is-demo">הדגמה</span>}<small>{campaignName}</small><h1>{title}</h1></header>
+        <div className="qs-pick__stage"><span key={avatar} className="qs-hero"><Avatar a={avatar} size={100} mood="happy" label={`הדמות שלך: ${KIND_LABEL[p.kind]}`} /></span><b>{name}</b><button className="qs-pick__dice" type="button" onClick={() => setAvatar(randomAvatar())} aria-label="דמות אקראית">🎲</button></div>
+        <div className="qs-pick__kinds" role="group" aria-label="דמות">
+          {KINDS.map((k) => <button key={k} type="button" aria-pressed={p.kind === k} aria-label={KIND_LABEL[k]} onClick={() => set({ kind: k })}><Avatar a={avatarString(k, p.color, 0)} size={44} /></button>)}
         </div>
+        <div className="qs-pick__colors" role="group" aria-label="צבע">
+          {PALETTE.map((c, i) => <button key={i} type="button" aria-pressed={p.color === i} aria-label={`צבע ${i + 1}`} onClick={() => set({ color: i })}><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill={c[0]} /></svg></button>)}
+        </div>
+        <div className="qs-pick__acc" role="group" aria-label="אביזר">
+          {ACCESSORIES.map((_, i) => <button key={i} type="button" aria-pressed={p.acc === i} aria-label={ACC_LABEL[i]} onClick={() => set({ acc: i })}><Avatar a={avatarString(p.kind, p.color, i)} size={34} /></button>)}
+        </div>
+        <fieldset className="qs-place"><legend>איפה משחקים?</legend>
+          {([['hall', 'מול המסך הגדול', 'המוזיקה מהמסך, הטלפון שקט'], ['home', 'רק מהטלפון', 'המוזיקה מנגנת כאן']] as const).map(([k, l, d]) => <label key={k}><input type="radio" name="qs-place" checked={place === k} onChange={() => setPlace(k)} /><b>{l}</b><small>{d}</small></label>)}
+        </fieldset>
+        <button className="qs-btn" type="button" onClick={onJoin} disabled={busy}>{busy ? 'נכנסים…' : 'כניסה לחידון'}</button>
+        {err && <p className="qs-note is-err" role="alert">{err}</p>}
       </main>
-    </Stage>
+    </Show>
   )
 }
 
@@ -311,10 +305,10 @@ function MixBar() {
   const [m, setM] = useState<Mix>(sound.mix)
   const set = (k: keyof Mix, v: number) => { const n = { ...m, [k]: v }; setM(n); sound.apply(n) }
   return (
-    <div style={{ padding: '0 16px 16px', display: 'grid', justifyItems: 'center', gap: 8 }}>
-      <button className="qz-pill" onClick={() => setOpen((o) => !o)} aria-expanded={open}>🎚️ עוצמות</button>
+    <div className="qs-mixer">
+      <button className="qs-pill" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="עוצמות קול">🎚️</button>
       {open && (
-        <div className="qz-mix">
+        <div className="qs-mixer__box">
           {([['voice', 'קול המנחה'], ['music', 'מוזיקה'], ['fx', 'אפקטים']] as const).map(([k, l]) => (
             <label key={k}>{l}<input type="range" min={0} max={1} step={0.05} value={m[k]} onChange={(e) => set(k, Number(e.target.value))} /></label>
           ))}
@@ -326,25 +320,25 @@ function MixBar() {
 
 function Summary({ view, mine, back, campaignName }: { view: PublicView; mine: MyView; back: string; campaignName: string }) {
   const [show, setShow] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setShow(true), view.state === 'COMPLETED' ? 0 : 7000); return () => clearTimeout(t) }, [view.state])
+  useEffect(() => { const t = setTimeout(() => setShow(true), view.state === 'COMPLETED' || still() ? 0 : finishMs(view.board ?? []) + 3500); return () => clearTimeout(t) }, [view.state])
   const total = view.question?.total ?? 0
   const data = useMemo(() => ({ name: mine.name, avatar: mine.avatar, quiz: view.title, campaign: campaignName, score: mine.score, correct: mine.correctCount, total, rank: mine.rank, achievements: mine.achievements }), [mine, view.title, campaignName, total])
   if (!show) return null
   return (
-    <section className="qz-main" aria-label="הסיכום שלך">
-      <div className="qz-summary">
-        <Avatar a={mine.avatar} size={84} />
-        <h2 style={{ margin: 0 }}>כל הכבוד, {mine.name}!</h2>
-        <div className="qz-stats">
+    <section className="qs-end" aria-label="הסיכום שלך">
+      <div>
+        <span className="qs-hero"><Avatar a={mine.avatar} size={100} mood="happy" /></span>
+        <h2>כל הכבוד, {mine.name}!</h2>
+        <div className="qs-end__stats">
           <div><b className="num">{mine.score.toLocaleString('he-IL')}</b><small>נקודות בחידון</small></div>
           <div><b className="num">{mine.correctCount}{total ? `/${total}` : ''}</b><small>תשובות נכונות</small></div>
           <div><b className="num">{mine.rank ?? '—'}</b><small>מקום</small></div>
         </div>
         {mine.achievements.length > 0 && <ul>{mine.achievements.map((a) => <li key={a}>{a}</li>)}</ul>}
-        {view.practice ? <p className="qz-sub">חידון התנסות: הנקודות לא נכנסות לקמפיין.</p> : mine.award ? <p><b>+{mine.award}</b> נקודות נכנסות לקמפיין{view.state === 'COMPLETED' ? '' : ' כשהמנחה יסיים את החידון'}</p> : null}
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button className="qz-btn qz-btn--ghost" onClick={() => void downloadCard(data)}>⬇️ כרטיס הישג</button>
-          <a className="qz-btn" href={back}>חזרה לקמפיין</a>
+        {view.practice ? <p className="qs-note">חידון התנסות: הנקודות לא נכנסות לקמפיין.</p> : mine.award ? <p><b>+{mine.award}</b> נקודות נכנסות לקמפיין{view.state === 'COMPLETED' ? '' : ' כשהמנחה יסיים את החידון'}</p> : null}
+        <div className="qs-end__go">
+          <button className="qs-btn is-ghost" onClick={() => void downloadCard(data)}>כרטיס הישג</button>
+          <a className="qs-btn" href={back}>חזרה לקמפיין</a>
         </div>
       </div>
     </section>
