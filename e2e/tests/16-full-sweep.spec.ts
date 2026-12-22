@@ -83,10 +83,11 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
     await box.click()
     await page.waitForTimeout(1200)
     await look(page, rows, 'משתתף: תיבת הפתעה (פתיחה)', { a11y: false })
-    const open = page.getByRole('button', { name: /לחצו לפתיחת ההפתעה|פתיחה/ }).first()
+    const open = page.getByRole('button', { name: /לפתוח את הקופסה|לחצו לפתיחת ההפתעה/ }).first()
     if (await open.isVisible().catch(() => false)) await open.click()
+    await page.waitForTimeout(2500)
     const skip = page.getByRole('button', { name: 'דלג' })
-    for (let i = 0; i < 6 && await skip.isVisible().catch(() => false); i++) { await skip.click(); await page.waitForTimeout(500) }
+    for (let i = 0; i < 8 && await skip.isVisible().catch(() => false); i++) { await skip.click(); await page.waitForTimeout(500) }
     if (process.env.E2E_SHOTS_DIR) await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/${test.info().project.name}-box.jpg`, type: 'jpeg', quality: 55 })
     const done = page.getByRole('button', { name: 'יופי, תודה!' })
     if (await done.isVisible({ timeout: 8000 }).catch(() => false)) { await look(page, rows, 'משתתף: תיבת הפתעה (סיכום)'); await done.click() }
