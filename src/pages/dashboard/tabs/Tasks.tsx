@@ -174,7 +174,7 @@ function Reports() {
       const m = decideText(res, d)
       toast(d === 'rejected' && !res.retry.length && !res.skipped.length ? `${m.text} המשתתף יראה את הסיבה.` : m.text, m.tone)
       setSel([]); setReject(null); setReason('')
-    } catch (e) { toast(errorText(e)) } finally { setBusy(false) }
+    } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
     reports.reload(); snap.reload(); people.reload()
   }
   const g = (id?: string) => c.groups.find((x) => x.id === id)
@@ -185,6 +185,8 @@ function Reports() {
         <Seg label="סינון לפי מצב" value={f} onChange={(v) => { setF(v); setSel([]) }} items={[{ id: 'pending', label: `ממתינים (${count('pending')})` }, { id: 'approved', label: `אושרו (${count('approved')})` }, { id: 'rejected', label: `נדחו (${count('rejected')})` }, { id: 'all', label: 'הכול' }]} />
         <label className="rp__search"><Search aria-hidden="true" /><input className="ui-input" type="search" placeholder="חיפוש לפי שם או משימה" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש דיווחים" /></label>
       </div>
+      {/* on a phone the table head, with its "select all" box, is out of sight */}
+      {!sel.length && f === 'pending' && pendRows.length > 1 && <button type="button" className="rp__all" onClick={() => setSel(pendRows.map((r) => r.id))}>בחירת כל ה-{pendRows.length}</button>}
       {sel.length > 0 && (
         <div className="rp__bulk" role="region" aria-label="פעולות על הנבחרים">
           <b><span className="num">{sel.length}</span> נבחרו</b>
@@ -196,7 +198,7 @@ function Reports() {
         <Empty icon={f === 'pending' ? <Check /> : <ClipboardList />} title={f === 'pending' ? 'הכול מאושר, אין דיווחים שמחכים' : q ? 'לא נמצאו דיווחים' : 'אין דיווחים להצגה'}>{f === 'pending' ? 'דיווחים על משימות עם אישור ידני יופיעו כאן.' : 'כשמשתתפים ידווחו, תראו את זה כאן.'}</Empty>
       ) : (
         <div className="ui-scroll-x">
-          <table className="ui-table rp__table">
+          <table className={`ui-table rp__table${f === 'pending' ? ' is-wait' : ''}`}>
             <thead><tr>
               <th style={{ width: 36 }}>{f !== 'approved' && f !== 'rejected' && pendRows.length > 0 && <input type="checkbox" aria-label="בחירת כל הממתינים" checked={allSel} onChange={() => setSel(allSel ? [] : pendRows.map((r) => r.id))} />}</th>
               <th>משתתף</th><th>משימה</th><th>נק׳</th><th>מתי</th><th>מצב</th><th><span className="sr-only">פעולות</span></th>

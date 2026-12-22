@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AvatarsOn } from '../../features/quiz/avatars' // the manager always sees animals, never letters or blank circles
 import { ProfileMenu } from '../../components/app/ProfileMenu'
-import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, Gamepad2, HelpCircle, LayoutGrid, ListChecks, Lock, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, Gamepad2, HelpCircle, LayoutGrid, ListChecks, Lock, MoreHorizontal, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
 import { useAddons } from '../../features/addons/addons'
 import { api } from '../../api'
 import { errorText } from '../../lib/errors'
@@ -33,6 +33,19 @@ const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((
 import './dashboard.css'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
+/** One list of destinations: the desktop side menu, the tablet tabs and the phone bar are all built from it. */
+const NAV = [
+  { id: 'overview', label: 'סקירה', icon: LayoutGrid },
+  { id: 'tasks', label: 'משימות ודיווחים', short: 'משימות', icon: ListChecks },
+  { id: 'people', label: 'משתתפים וקבוצות', short: 'משתתפים', icon: Users },
+  { id: 'insights', label: 'נתונים ואוטומציות', short: 'נתונים', icon: BarChart3 },
+  { id: 'features', label: 'תוספות', icon: Sparkles },
+  { id: 'quiz', label: 'חידונים חיים', icon: Gamepad2 },
+  { id: 'studio', label: 'סטודיו ופליירים', icon: Brush },
+  { id: 'settings', label: 'עיצוב והגדרות', icon: Palette },
+] as const
+/** On a phone four stay in the bar, large enough to read and tap; the rest wait behind "עוד". */
+const PHONE_BAR: readonly string[] = ['overview', 'tasks', 'people', 'insights']
 type TabId = 'overview' | 'tasks' | 'people' | 'insights' | 'features' | 'quiz' | 'studio' | 'settings'
 const TABS: TabId[] = ['overview', 'tasks', 'people', 'insights', 'features', 'quiz', 'studio', 'settings']
 const TOUR_KEY = 'givemitz:dash-tour'
@@ -70,6 +83,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const [confirmGo, setConfirmGo] = useState(false)
   const [busy, setBusy] = useState(false)
   const [tour, setTour] = useState(false)
+  const [more, setMore] = useState(false)
 
   const c = camp.data
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
@@ -96,7 +110,9 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
     }
   }
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
-  const go = (t: string) => { window.location.hash = link.dashboard(c.id, t === 'overview' ? undefined : t) }
+  const go = (t: string) => { window.location.hash = to(t) }
+  const to = (t: string) => link.dashboard(c.id, t === 'overview' ? undefined : t)
+  const nav = NAV.filter((x) => x.id !== 'quiz' || quizOn || tab === 'quiz')
   const shareGroup = c.groups.find((g) => g.id === shareG)
   const url = link.shareUrl(c.slug, shareGroup?.id)
   const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
@@ -120,8 +136,8 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             <Badge tone={c.state === 'active' ? 'spark' : c.state === 'ready' ? 'sun' : c.state === 'cancelled' ? 'coral' : 'ink'} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge>
           </div>
           <nav className="dsh__snav" data-tour="tabs">
-            {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות ודיווחים', ListChecks], ['people', 'משתתפים וקבוצות', Users], ['insights', 'נתונים ואוטומציות', BarChart3], ['features', 'תוספות', Sparkles], ...(quizOn ? [['quiz', 'חידונים חיים', Gamepad2] as const] : []), ['studio', 'סטודיו ופליירים', Brush], ['settings', 'עיצוב והגדרות', Palette]] as const).map(([id, l, I]) => (
-              <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}><I />{l}{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</a>
+            {nav.map(({ id, label, icon: I }) => (
+              <a key={id} href={to(id)} aria-current={tab === id ? 'page' : undefined}><I />{label}{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</a>
             ))}
           </nav>
           <div className="dsh__sfoot">
@@ -156,20 +172,11 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           </header>
 
           <div className="dsh__tabs" data-tour="tabs">
-            <Tabs label="אזורי ניהול" value={tab} items={[
-              { id: 'overview', label: 'סקירה', icon: <LayoutGrid />, href: link.dashboard(c.id) },
-              { id: 'tasks', label: 'משימות ודיווחים', icon: <ListChecks />, count: pending, href: link.dashboard(c.id, 'tasks') },
-              { id: 'people', label: 'משתתפים וקבוצות', icon: <Users />, href: link.dashboard(c.id, 'people') },
-              { id: 'insights', label: 'נתונים ואוטומציות', icon: <BarChart3 />, href: link.dashboard(c.id, 'insights') },
-              { id: 'features', label: 'תוספות', icon: <Sparkles />, href: link.dashboard(c.id, 'features') },
-              ...(quizOn || tab === 'quiz' ? [{ id: 'quiz' as TabId, label: 'חידונים חיים', icon: <Gamepad2 />, href: link.dashboard(c.id, 'quiz') }] : []),
-              { id: 'studio', label: 'סטודיו', icon: <Brush />, href: link.dashboard(c.id, 'studio') },
-              { id: 'settings', label: 'עיצוב והגדרות', icon: <Palette />, href: link.dashboard(c.id, 'settings') },
-            ]} />
+            <Tabs label="אזורי ניהול" value={tab} items={nav.map(({ id, label, icon: I }) => ({ id: id as TabId, label, icon: <I />, href: to(id), count: id === 'tasks' ? pending : undefined }))} />
           </div>
 
           <div className="dsh__banners">
-            {isExample(c) && <Banner tone="demo">זה קמפיין לדוגמה: המשתתפים והדיווחים בו לדוגמה. אפשר לנסות הכול, לאשר, לתת בונוס ולשנות, בלי שזה משפיע על משהו אמיתי.</Banner>}
+            {isExample(c) && tab === 'overview' && <Banner tone="demo">זה קמפיין לדוגמה: המשתתפים והדיווחים בו לדוגמה. אפשר לנסות הכול, לאשר, לתת בונוס ולשנות, בלי שזה משפיע על משהו אמיתי.</Banner>}
             {credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלה</Btn>}><b>חבילת {planById(credit.plan).name} שולמה.</b> אפשר להפעיל מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות מתחילים רק מההפעלה.</Banner>}
             {(c.state === 'ready' || c.state === 'draft') && !credit && tab !== 'overview' && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלת הקמפיין</Btn>}><b>הקמפיין מוכן.</b> הזכאות ({planById(c.entitlement.plan).name}) מתחילה לרוץ רק מרגע ההפעלה.</Banner>}
             {c.state === 'active' && hl !== null && hl < 48 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b className="num">{Math.max(1, Math.round(hl))}</b> שעות. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
@@ -196,12 +203,21 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
         </div>
 
         <nav className="dsh__bnav" aria-label="ניווט ראשי">
-          {([['overview', 'סקירה', LayoutGrid], ['tasks', 'משימות', ListChecks], ['people', 'משתתפים', Users], ['insights', 'נתונים', BarChart3], ['features', 'תוספות', Sparkles], ['studio', 'סטודיו', Brush], ['settings', 'הגדרות', Palette]] as const).map(([id, l, I]) => (
-            <a key={id} href={link.dashboard(c.id, id === 'overview' ? undefined : id)} aria-current={tab === id ? 'page' : undefined}>
-              <span><I />{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</span>{l}
+          {nav.filter((x) => PHONE_BAR.includes(x.id)).map(({ id, label, icon: I, ...x }) => (
+            <a key={id} href={to(id)} aria-current={tab === id ? 'page' : undefined}>
+              <span><I />{id === 'tasks' && pending > 0 && <i className="num">{pending}</i>}</span>{'short' in x ? x.short : label}
             </a>
           ))}
+          <button type="button" aria-haspopup="dialog" aria-expanded={more} className={PHONE_BAR.includes(tab) ? '' : 'is-on'} onClick={() => setMore(true)}><span><MoreHorizontal /></span>{PHONE_BAR.includes(tab) ? 'עוד' : nav.find((x) => x.id === tab)?.label.split(' ')[0] ?? 'עוד'}</button>
         </nav>
+        <Modal open={more} onClose={() => setMore(false)} title="עוד בקמפיין">
+          <div className="dsh__more">
+            {nav.filter((x) => !PHONE_BAR.includes(x.id)).map(({ id, label, icon: I }) => <a key={id} href={to(id)} aria-current={tab === id ? 'page' : undefined} onClick={() => setMore(false)}><I />{label}</a>)}
+            <a href={link.campaign(c.slug)}><Eye />צפייה בדף הקמפיין</a>
+            <a href="#/campaigns"><FolderOpen />הקמפיינים שלי</a>
+            <button type="button" onClick={() => { setMore(false); setTour(true) }}><HelpCircle />צריכים עזרה?</button>
+          </div>
+        </Modal>
         <NetPill online={online} />
 
         <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="שיתוף הקמפיין" sub="מי שנכנס לקישור רואה את הקמפיין מיד. כדי לדווח הוא בוחר שם, בלי סיסמה.">

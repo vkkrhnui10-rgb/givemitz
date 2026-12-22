@@ -106,7 +106,7 @@
 .d-luxury .st__mini i { height: 2px; background: rgba(214,178,94,.25); } .d-luxury .st__mini i b { background: #d6b25e; }
 
 /* ---- playful layer: light, quick, never childish ---- */
-.st__step { margin: 0; padding: 6px 16px; border-radius: var(--r-pill); background: var(--white); border: 1px solid var(--line); font-size: 14px; font-weight: var(--fw-ui); color: var(--text-2); animation: st-drop .6s var(--ease-out) both; }
+.st__step { justify-self: start; width: fit-content; margin: 0; padding: 6px 16px; border-radius: var(--r-pill); background: var(--white); border: 1px solid var(--line); font-size: 14px; font-weight: var(--fw-ui); color: var(--text-2); animation: st-drop .6s var(--ease-out) both; }
 @keyframes st-drop { from { transform: translateY(-14px) scale(.9); clip-path: inset(0 0 100% 0 round 999px); } to { transform: none; clip-path: inset(-10px round 999px); } }
 .st__opt.sel .st__tile, .st__design.sel { animation: st-bounce .55s cubic-bezier(.34,1.56,.64,1); }
 @keyframes st-bounce { 0% { transform: scale(1) rotate(-4deg); } 45% { transform: scale(1.14) rotate(5deg); } 100% { transform: scale(1) rotate(-4deg); } }
