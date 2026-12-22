@@ -15,7 +15,7 @@ import { LIVE, mockLive, newState, signedIn, STAFF, type Fault } from '../mock/l
 type Screen = { name: string; hash: string; owner: boolean; ready: (p: Page) => Promise<void> }
 const SCREENS: Screen[] = [
   { name: 'דף הקמפיין', hash: `#/c/${STAFF.slug}`, owner: false, ready: async (p) => { await expect(p.getByRole('heading', { level: 1, name: STAFF.campaign })).toBeVisible({ timeout: 30_000 }); await expect(p.getByRole('region', { name: 'איך צוברים נקודות?' })).toBeVisible() } },
-  { name: 'הקמפיינים שלי', hash: '#/campaigns', owner: true, ready: async (p) => { await expect(p.getByRole('link', { name: `${STAFF.campaign}, לניהול הקמפיין` })).toBeVisible({ timeout: 30_000 }) } },
+  { name: 'הקמפיינים שלי', hash: '#/campaigns', owner: true, ready: async (p) => { await expect(p.getByRole('link', { name: new RegExp(`${STAFF.campaign}\\s*, לניהול הקמפיין`) })).toBeVisible({ timeout: 30_000 }) } },
   { name: 'דשבורד', hash: `#/dashboard/${STAFF.campaignId}`, owner: true, ready: async (p) => { await expect(p.getByRole('heading', { level: 1, name: STAFF.campaign })).toBeVisible({ timeout: 30_000 }) } },
   { name: 'מסך הצוות', hash: `#/staff/${STAFF.campaignId}`, owner: false, ready: async (p) => { await expect(p.getByRole('heading', { level: 1, name: STAFF.campaign })).toBeVisible({ timeout: 30_000 }); await expect(p.getByRole('heading', { name: 'דיווחים שממתינים לאישור' })).toBeVisible() } },
   { name: 'מסך המורה', hash: `#/teach/${STAFF.campaignId}`, owner: false, ready: async (p) => { await expect(p.getByRole('list', { name: /^תלמידים/ })).toBeVisible({ timeout: 30_000 }) } },
