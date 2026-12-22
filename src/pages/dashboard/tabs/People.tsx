@@ -30,6 +30,8 @@ export function PeopleTab() {
   )
 }
 
+/** the name the server leaves on a removed participant (R63); their points stay, so the totals stay right */
+const REMOVED_NAME = 'תלמיד/ה שהוסר/ה'
 const PAGE = 100, LIST_CAP = 1000
 
 function People() {
@@ -49,7 +51,7 @@ function People() {
     return () => { live = false; clearTimeout(t) }
   }, [capped, term, c.id])
   const source = capped && term.length >= 2 ? (found?.q === term ? found.rows : []) : (people.data ?? [])
-  const rows = useMemo(() => source.filter((p) => (!term || p.name.includes(term)) && (g === 'all' || (g === 'none' ? !p.groupId : p.groupId === g))).sort((a, b) => b.approvedPoints - a.approvedPoints), [source, term, g])
+  const rows = useMemo(() => source.filter((p) => p.name !== REMOVED_NAME && (!term || p.name.includes(term)) && (g === 'all' || (g === 'none' ? !p.groupId : p.groupId === g))).sort((a, b) => b.approvedPoints - a.approvedPoints), [source, term, g])
   const [shown, setShown] = useState(PAGE)
   useEffect(() => setShown(PAGE), [term, g])
   const assign = async (pid: string, gid: string) => {
@@ -243,7 +245,16 @@ function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: Partici
   const ok = canBonus && Number.isSafeInteger(pts) && pts >= 1 && pts <= 5000 && why.trim().length >= 5 && (sign === 1 || pts <= (row?.approvedPoints ?? 0))
   const [gid, setGid] = useState<string | null>(null)
   const groupNow = gid ?? row?.groupId ?? ''
-  const close = () => { setN(''); setWhy(''); setSign(1); setGid(null); onClose() }
+  // R63 removal: the server route serves every kind of campaign, not only schools
+  const remover = schoolsFor(c)
+  const [sure, setSure] = useState(false)
+  const remove = async () => {
+    if (!row || !remover) return
+    setBusy(true)
+    try { await remover.removeStudent(c.id, row.profileId); toast('המשתתף הוסר, והשם נמחק', 'ok'); onDone(); close() }
+    catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
+  }
+  const close = () => { setSure(false); setN(''); setWhy(''); setSign(1); setGid(null); onClose() }
   const send = async () => {
     if (!row || !ok) return
     setBusy(true)
@@ -271,6 +282,15 @@ function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: Partici
         {sign === -1 && row && pts > row.approvedPoints && <p className="ui-field__hint">אי אפשר להוריד יותר מהנקודות שיש ({num(row.approvedPoints)}).</p>}
         {why.length > 0 && why.trim().length < 5 && <p className="ui-field__hint">כתבו סיבה של 5 תווים לפחות.</p>}
         </>}
+        {remover && row && <div className="pp__rm">
+          {!sure ? <Btn size="sm" variant="ghost" onClick={() => setSure(true)}><Trash2 /> הסרת המשתתף ומחיקת פרטיו</Btn> : (
+            <div role="group" aria-label="אישור הסרה">
+              <b>להסיר את {row.name}?</b>
+              <p>השם, קוד השחזור והתשובות נמחקים, ואי אפשר לשחזר. הנקודות נשארות בלי שם, כדי שהסכומים יישארו נכונים. אם זכה או זכתה בהגרלה, השם נשאר ברישום ההגרלה.</p>
+              <span><Btn size="sm" variant="danger" busy={busy} onClick={() => void remove()}>הסרה לצמיתות</Btn><Btn size="sm" variant="ghost" onClick={() => setSure(false)}>ביטול</Btn></span>
+            </div>
+          )}
+        </div>}
       </div>
     </Modal>
   )
