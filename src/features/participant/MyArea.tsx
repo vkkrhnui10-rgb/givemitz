@@ -65,7 +65,8 @@ export function MyArea({ open, onClose, c, me, rules, answered, onReport, onSwit
 }) {
   const [tab, setTab] = useState<'progress' | 'tasks' | 'history' | 'more'>('progress')
   const active = me.active
-  const standing = useStanding(c, active?.id, `${open}:${me.mine.length}`)
+  // asked only while the area is open: two server calls that nobody sees otherwise
+  const standing = useStanding(c, open ? active?.id : undefined, me.mine.length)
   if (!active) return null
   return (
     <Modal open={open} onClose={onClose} title="האזור שלי" sub={<>{active.name}{c.groups.find((g) => g.id === active.groupId) ? ` · ${c.groups.find((g) => g.id === active.groupId)!.name}` : ''}{c.demo && <> · הדגמה</>}</>} width={560}>
