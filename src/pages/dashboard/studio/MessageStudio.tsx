@@ -78,7 +78,7 @@ export function MessageStudio() {
         </div>
         <div className="ui-field"><span className="ui-field__label">סגנון</span><Seg label="סגנון" value={o.tone} onChange={(v) => setO({ ...o, tone: v })} items={[...TONES]} /></div>
         <div className="ui-field"><span className="ui-field__label">אורך</span><Seg label="אורך" value={o.length} onChange={(v) => setO({ ...o, length: v })} items={[...LENGTHS]} /></div>
-        <Toggle checked={o.emoji} label="עם אימוג׳י בכותרת" onChange={(v) => setO({ ...o, emoji: v })} />
+        <div className="ft__row"><Toggle checked={o.emoji} label="עם אימוג׳י בכותרת" onChange={(v) => setO({ ...o, emoji: v })} /><span aria-hidden="true">עם אימוג׳י בכותרת</span></div>
       </div>
 
       <div className="sd-msg__out">

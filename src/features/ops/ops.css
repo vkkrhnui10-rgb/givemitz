@@ -17,6 +17,26 @@
 .op__scroll { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .op__table td, .op__table th { white-space: nowrap; }
 .op__table td:first-child { white-space: normal; min-width: 120px; }
+.op__people td:first-child { min-width: 0; } .op__pg2 { display: none; font-weight: var(--fw-text); color: var(--muted); }
+/* phone: every column fits the card, nothing is cut at the edge; the people table becomes two short lines per person */
+@media (max-width: 560px) {
+  .op__table th { font-size: 12px; padding-inline: 4px; } .op__table td { padding-inline: 4px; }
+  .op__table td:first-child { min-width: 84px; }
+  .op__people, .op__people tbody { display: block; } .op__people thead { display: none; }
+  .op__people tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 2px 8px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  .op__people tbody td { display: block; padding: 0; border: 0; min-width: 0; font-size: 13px; color: var(--muted); }
+  .op__people .op__prk { grid-row: 1 / span 2; grid-column: 1; }
+  .op__people .op__pnm { grid-row: 1; grid-column: 2; font-size: 15.5px; font-weight: var(--fw-head); color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+  .op__people .op__ppt { grid-row: 1; grid-column: 3; text-align: end; font-size: 15.5px; font-weight: var(--fw-head); color: var(--ink); }
+  .op__people .op__ppt::after { content: ' נק׳'; font-size: 12px; font-weight: var(--fw-text); color: var(--muted); }
+  .op__people .op__prp { grid-row: 2; grid-column: 2; } .op__people .op__prp::before { content: 'דיווחים: '; }
+  .op__people .op__pls { grid-row: 2; grid-column: 3; text-align: end; }
+  .op__cards, .op__cards tbody { display: block; } .op__cards thead { display: none; }
+  .op__cards tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+  .op__table.op__cards td { padding: 0; border: 0; } .op__table.op__cards td:first-child { flex: 1 1 60%; }
+  .op__cards td[data-l]::before { content: attr(data-l) ': '; font-weight: var(--fw-text); font-size: 13px; color: var(--muted); }
+  .op__people .op__pgr { display: none; } .op__pg2 { display: inline; }
+}
 .op__bars { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); align-items: end; gap: 6px; height: 170px; padding-top: 18px; }
 .op__col { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; min-width: 0; }
 .op__col small { font-size: 11.5px; color: var(--muted); height: 16px; }
@@ -51,6 +71,7 @@
 .op__filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .op__filters .rp__search { flex: 1 1 200px; }
 .op__filters .ui-select { flex: 0 1 180px; }
+@media (max-width: 560px) { .op__filters .rp__search { flex: 1 1 100%; } .op__filters .ui-select { flex: 1 1 130px; min-width: 0; } }
 .op__pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .op__exports .op__acts { margin-top: 8px; }
 .op__rules li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); }

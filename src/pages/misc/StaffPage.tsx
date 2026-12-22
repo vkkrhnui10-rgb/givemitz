@@ -84,7 +84,7 @@ export function StaffPage({ id }: { id: string }) {
               </ul>
             )}
         </section>
-        {o && canReview && <StaffBoxes campaignId={id} demo={api.mode === 'demo'} />}{/* ws-glue */}
+        {o && canReview && <StaffBoxes campaignId={id} demo={api.mode === 'demo'} groupId={o.groupId} />}{/* ws-glue */}
         {o?.groupId && o.runId && staffExtras() && <StaffTickets campaignId={id} runId={o.runId} x={staffExtras()!} />}{/* R80 */}
       </main>
       <ProofViewer c={{ id, demo: false }} reportId={photo?.id ?? null} who={photo?.alias} onClose={() => setPhoto(null)} />

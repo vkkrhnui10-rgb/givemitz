@@ -65,11 +65,11 @@ export async function applyBoxes(d: McpDraft, campaign: Pick<Campaign, 'id' | 'd
   let done = 0, skipped = 0; const failed: string[] = []
   const occasion = typeof d.payload.occasion === 'string' ? (d.payload.occasion as Parameters<typeof planBoxInputs>[1]) : 'none'
   for (const input0 of planBoxInputs(plan, occasion, Math.max(1, existing.levels.length - 1))) {
-    const input = { ...input0, active: false } // created inactive: the manager switches each box on in "פיצ׳רים והפתעות"
+    const input = { ...input0, active: false } // created inactive: the manager switches each box on in the add-ons tab
     if (taken.has(input.trigger.value) || boxInputError(input)) { skipped++; continue }
     try { await api.save(campaign.id, input); done++ } catch { failed.push(input.title) }
   }
-  return { done, skipped, failed, note: 'התיבות נוצרו כבויות, עם תוכן קבוע. מפעילים אותן ב"פיצ׳רים והפתעות".' }
+  return { done, skipped, failed, note: 'התיבות נוצרו כבויות, עם תוכן קבוע. מפעילים אותן בלשונית "תוספות".' }
 }
 
 /** Plain text of a flyer brief / message pack, for the manager to copy (the studio and WhatsApp stay manual). */

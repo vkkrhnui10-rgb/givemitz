@@ -48,5 +48,5 @@ export async function applyPlanBoxes(campaign: Pick<Campaign, 'id' | 'demo'>, pl
     const err = boxInputError(input); if (err) continue
     ids.push((await api.save(campaign.id, input)).id)
   }
-  return { ids, note: ids.length ? 'בכל דרגה מתוכננת נוצרה קופסה עם תוכן קבוע. אפשר לערוך בפיצ׳רים והפתעות.' : 'לכל הדרגות כבר יש קופסה.' }
+  return { ids, note: ids.length ? 'בכל דרגה מתוכננת נוצרה קופסה עם תוכן קבוע. אפשר לערוך בלשונית "תוספות".' : 'לכל הדרגות כבר יש קופסה.' }
 }

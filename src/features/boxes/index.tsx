@@ -91,7 +91,7 @@ export function LevelBoxes({ c, levels }: { c: Campaign; levels: Level[] }) {
           )
         })}
       </ul>
-      <small className="ui-field__hint">הקופסה נקשרת למספר הדרגה (הראשונה אחרי &quot;{levels[0]?.name}&quot; היא 1). יוצרים קופסאות ב&quot;פיצ׳רים והפתעות&quot;.</small>
+      <small className="ui-field__hint">הקופסה נקשרת למספר הדרגה (הראשונה אחרי &quot;{levels[0]?.name}&quot; היא 1). יוצרים קופסאות בלשונית &quot;תוספות&quot;.</small>
     </div>
   )
 }

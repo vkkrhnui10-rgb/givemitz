@@ -11,6 +11,7 @@ import type { BoxDef, BoxEvent, BoxGrantRow, BoxInput, BoxesApi, MyBoxes, Reveal
 import { boxInputError, cleanInput, pickWeighted, catchConfigError, demoCatchOpensAt, CATCH_DEFAULT } from './boxes'
 import type { CatchConfig, CatchPhase, CatchState } from './boxes'
 import { normalizeLevels } from '../domain/app'
+import { localDay } from '../lib/localDay'
 
 type Grant = BoxGrantRow & { content: RevealItem[]; requestId: string; openRequest: string | null; version: number }
 type Store = { boxes: Omit<BoxDef, 'grantedCount' | 'openedCount' | 'codesTotal' | 'codesLeft' | 'prizeReserved'>[]; codes: Record<string, { code: string; grant: string | null }[]>; grants: Grant[]; hidden: string[]; events: BoxEvent[]; seeded?: boolean }
@@ -119,7 +120,7 @@ const writeCatch = (cid: string, v: { cfg: CatchConfig; wins: Record<string, str
 function catchPhase(cid: string, cfg: CatchConfig, wins: Record<string, string>, pid: string): CatchState {
   const base = { kind: cfg.kind, startHour: cfg.startHour, endHour: cfg.endHour }
   if (!cfg.enabled || !cfg.boxId) return { ...base, phase: 'off' }
-  const d = new Date(), day = d.toISOString().slice(0, 10), min = d.getHours() * 60 + d.getMinutes()
+  const d = new Date(), day = localDay(d), min = d.getHours() * 60 + d.getMinutes()
   const w = wins[day]
   if (w) return { ...base, phase: 'taken', winner: 'את/ה (הדגמה)', youWon: w === pid }
   const open = demoCatchOpensAt(cid, day, cfg.startHour, cfg.endHour)
@@ -237,7 +238,7 @@ export const demoBoxes: BoxesApi = {
     const content = g.content.map((r) => (r.kind === 'unlock_mission' ? { ...r, title: c.tasks.find((t) => t.id === r.missionId)?.title ?? r.title } : r))
     return { grantId: g.grantId, design: g.design, title: g.title, content, prizeState: g.prizeState, replayed }
   },
-  async catchGet(cid) { await campaign(cid); await wait(); const { cfg, wins } = readCatch(cid); const day = new Date().toISOString().slice(0, 10); return { ...cfg, todayWinner: wins[day] ? 'את/ה (הדגמה)' : null } },
+  async catchGet(cid) { await campaign(cid); await wait(); const { cfg, wins } = readCatch(cid); const day = localDay(new Date()); return { ...cfg, todayWinner: wins[day] ? 'את/ה (הדגמה)' : null } },
   async catchSave(cid, c) {
     await campaign(cid); await wait()
     const err = catchConfigError(c)
@@ -254,7 +255,7 @@ export const demoBoxes: BoxesApi = {
     const p = (await demoAdapter.participants(cid)).find((x) => x.profileId === pid)
     if (!p) throw new RejectedError('INVALID_ID')
     grantNow(s, b, { id: p.profileId, name: p.name, groupId: p.groupId }, 'manual', crypto.randomUUID()); write(cid, s)
-    v.wins[new Date().toISOString().slice(0, 10)] = pid; writeCatch(cid, v)
+    v.wins[localDay(new Date())] = pid; writeCatch(cid, v)
     return { won: true, phase: 'taken' }
   }
 

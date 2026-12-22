@@ -19,7 +19,7 @@ export function BoxPick({ c, value, onChange }: { c: Campaign; value: string; on
   if (!api) return <p className="ui-field__hint">קופסאות ההפתעה עוד לא מחוברות בקמפיין הזה.</p>
   if (err) return <p className="ui-field__hint" role="alert">לא הצלחנו לטעון את הקופסאות.</p>
   if (!boxes) return <p className="ui-field__hint" aria-busy="true">טוענים קופסאות…</p>
-  if (!boxes.length) return <p className="ui-field__hint">עוד אין קופסה פעילה. יוצרים קופסאות ב&quot;פיצ׳רים והפתעות&quot;.</p>
+  if (!boxes.length) return <p className="ui-field__hint">עוד אין קופסה פעילה. יוצרים קופסאות בלשונית &quot;תוספות&quot;.</p>
   return (
     <label className="ui-field"><span className="ui-field__label">איזו קופסה לתת</span>
       <select className="ui-input ui-select" value={value} onChange={(e) => onChange(e.target.value)}>

@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useLayoutEffect } from 'react'
 import { HelpPage, LoginPage, NotFoundPage } from './pages/misc/MiscPages'
 import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
@@ -45,8 +45,12 @@ const QuizJoinPage = lazy(() => import('./features/quiz/JoinPage').then((m) => (
 const QuizScreenPage = lazy(() => import('./features/quiz/ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const CityScreenPage = lazy(() => import('./features/city/CityScreenPage').then((m) => ({ default: m.CityScreenPage })))
 
+const SITE_TITLE = document.title || 'GiveMitz'
+
 export default function App() {
   const r = useRoute()
+  // a page may set its own tab title (in an effect, which runs after this); leaving it must not leave its name behind
+  useLayoutEffect(() => { document.title = SITE_TITLE }, [r.name])
   return (
     <ToastProvider>
       {r.name === 'login' && <LoginPage />}
