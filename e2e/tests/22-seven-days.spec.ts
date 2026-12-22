@@ -50,3 +50,13 @@ test('מסך הצוות: מדריך רואה בקופסאות רק את הקבו
   await expect(list.getByRole('button', { name: /אביב/ })).toHaveCount(0)
   await expect(page.getByText('משתתפים', { exact: true }).first().locator('xpath=..')).toContainText('12')
 })
+
+test('שם הלשונית בדפדפן לא נשאר של המסך הקודם', async ({ page }) => {
+  await page.goto('/#/pricing')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.goto('/#/city')
+  await expect(page).toHaveTitle('מבצע עירוני · GiveMitz')
+  await page.goto('/#/q')
+  await expect(page.getByRole('heading', { level: 1, name: 'נכנסים לחידון' })).toBeVisible()
+  await expect(page).not.toHaveTitle(/מבצע עירוני/)
+})
