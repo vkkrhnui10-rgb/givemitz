@@ -1,0 +1,43 @@
+/* Grand finale of the big screen. Always a dark stage (lights need the dark), whatever the campaign theme is. */
+.scr.fin { --hero-bg: var(--ink-deep); --hero-fg: var(--white); --hero-sub: color-mix(in srgb, var(--white) 78%, var(--ink-deep)); display: block; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; background: radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--ink-deep) 88%, var(--sky)), var(--ink-deep) 70%); }
+.fin__sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fin__mid { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 2.4vh; padding: 6vh 6vw 12vh; text-align: center; pointer-events: none; animation: fin-in 1s var(--ease-out) both; }
+.fin__mid > * { margin: 0; pointer-events: auto; }
+.scr.fin h1 { max-width: 20ch; font-size: clamp(40px, 7vw, 190px); }
+.fin__kick { font-size: clamp(17px, 1.9vw, 48px); font-weight: 700; color: var(--spark); }
+.fin__hint { font-size: clamp(14px, 1.1vw, 26px); color: var(--hero-sub); }
+.fin__count { font-size: clamp(76px, 11vw, 300px); line-height: .95; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fin__lead { font-size: clamp(18px, 2vw, 52px); font-weight: 700; color: var(--hero-sub); }
+.fin--lights .fin__mid { padding-block: 0; }
+.fin__mid--goal { inset: 0 0 4%; padding: 0; }
+.fin__mid--goal .fin__count { font-size: clamp(60px, min(9vw, 15vh), 240px); }
+.fin__mid--goal, .fin__low { animation-delay: .9s; }
+.fin__low { position: absolute; inset-inline: 6vw; top: 74%; margin: 0; text-align: center; text-wrap: balance; font-size: clamp(24px, 3.6vw, 96px); line-height: 1.15; font-weight: 800; animation: fin-in 1s .9s var(--ease-out) both; }
+.fin__low--sub { top: 85%; font-size: clamp(18px, 2vw, 52px); color: var(--hero-sub); }
+.fin__title { position: absolute; inset-inline: 4vw; top: 9vh; margin: 0; text-align: center; color: var(--hero-fg); font-size: clamp(32px, 4.8vw, 130px); line-height: 1.05; font-weight: 800; animation: fin-in .8s var(--ease-out) both; }
+.fin--drum .fin__title { animation: fin-in .8s var(--ease-out) both, fin-beat .7s .8s ease-in-out infinite alternate; }
+.fin__cols { list-style: none; margin: 0; padding: 0; }
+.fin__cols li { position: absolute; display: grid; justify-items: center; gap: .3vh; padding-top: 1.4vh; translate: -50% 0; text-align: center; }
+.fin__cols b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: clamp(15px, 1.9vw, 50px); line-height: 1.15; font-weight: 800; }
+.fin__cols li > .num:last-child { font-size: clamp(15px, 1.6vw, 42px); font-weight: 700; color: var(--hero-sub); }
+.fin__cols li > .fin__rank { position: absolute; bottom: 100%; margin-bottom: calc(var(--up) + 1.6vh); font-size: clamp(26px, 3.2vw, 88px); line-height: 1; font-weight: 800; color: var(--hero-sub); }
+.fin__cols li.is-on > .fin__rank { color: var(--hero-fg); }
+.fin__cols li.is-now > * { animation: fin-in .9s 1.6s var(--ease-out) both; }
+.fin--winner .fin__cols li:not(.is-now) { opacity: .78; }
+.fin--winner .fin__cols li.is-now b { font-size: clamp(18px, 2.7vw, 72px); }
+.fin--drum .fin__cols li:not(.is-on) .fin__rank { visibility: hidden; }
+.fin__note { position: absolute; inset-inline-start: 1.6vw; top: 1.6vh; margin: 0; font-size: clamp(13px, 1vw, 24px); font-weight: 700; color: var(--hero-sub); }
+.fin__nav { position: absolute; inset-inline: 0; bottom: 2vh; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding-inline: 12px; transition: opacity .4s; }
+.fin__nav > span { min-width: 5ch; text-align: center; font-size: 15px; font-weight: 700; color: var(--hero-sub); }
+.fin__nav .ui-btn--ghost { color: var(--hero-fg); background: color-mix(in srgb, var(--white) 12%, transparent); border-color: transparent; }
+.fin__nav .ui-btn:disabled { opacity: .45; }
+@media (hover: hover) { .scr.is-idle .fin__nav:not(:focus-within) { opacity: 0; } } /* on a touch screen the buttons stay */
+.scr.fin--empty { display: grid; align-content: center; justify-items: center; gap: 24px; padding: 24px; text-align: center; }
+.fin--empty p { max-width: 34ch; margin: 0; font-size: clamp(18px, 1.8vw, 40px); color: var(--hero-sub); }
+@keyframes fin-in { from { opacity: 0; transform: translateY(2vh); } }
+@keyframes fin-beat { to { transform: scale(1.035); } }
+@media (max-width: 700px) {
+  .fin__title { top: 11vh; }
+  .fin__note { inset-inline: 12px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .fin *, .fin--drum .fin__title, .fin__cols li.is-now > * { animation: none; } }
