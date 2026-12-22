@@ -41,7 +41,7 @@
 
 ## 4. האתר
 
-- 🟡 **טוקנים:** בבניית staging (`.env.staging`) פתוחים 18 טוקנים. `operator-view`, `billing`, `public-media`, `private-proof` ו-`mcp-drafts` עוד לא. כל טוקן נפתח רק אחרי שהשרת שלו נבדק.
+- 🟡 **טוקנים:** בבניית staging (`.env.staging`) פתוחים 19 טוקנים. `billing`, `public-media`, `private-proof` ו-`mcp-drafts` עוד לא. כל טוקן נפתח רק אחרי שהשרת שלו נבדק.
 - ⛔ **בדיקה בטלפון אמיתי ובמחשב מול השרת:** אף מסך לא נבדק בדפדפן מול staging. הבדיקות האוטומטיות (e2e) רצות מול נתוני הדגמה (HANDOFF, "אין HTTP ל-supabase.co").
 - 🟡 **e2e יציב:** בקשה 16 (ממוזגת) מתקנת את בדיקת הנגישות הלא יציבה (B8).
 - ✅ **CSP:** נבנה עם `wss://` לחידון, בלי `unsafe-inline` בסקריפטים (`scripts/security-headers.ts`).
