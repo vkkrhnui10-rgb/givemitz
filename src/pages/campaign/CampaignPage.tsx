@@ -38,7 +38,7 @@ import { InstallBtn, useCampaignManifest } from '../../components/app/Install'
 import { WheelPublicCard } from '../../features/wheel/Wheel'
 import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
-import { CountNum, useCountUp, useFeedStream, useLeadChange } from '../../features/live/liveFeel'
+import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import './campaign-page.css'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
@@ -457,7 +457,9 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const isExample = c.id === 'demo'
 
 
-  const s = snap.data
+  // what I just did counts on my screen at once; the others get it in the next shared snapshot
+  const mineKey = me.mine.map((r) => r.id + r.status).join()
+  const s = useMemo(() => (snap.data && !c.demo ? withMine(snap.data, me.mine, me.active, titleOf) : snap.data), [snap.data, c.demo, mineKey, me.active, c.tasks]) // eslint-disable-line react-hooks/exhaustive-deps
   const stream = useFeedStream(s?.feed, REFRESH_MS)
   const newLead = useLeadChange(s?.groups)
   const pct = c.goal && s ? Math.min(100, Math.floor(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
@@ -697,7 +699,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
         <aside className="cp__col" tabIndex={0} aria-label="פעילות ותוצאות הקמפיין">
           <div data-peek="tehillim"><TehillimPublicCard c={c} me={me.active?.name} pid={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} peek={peek === 'tehillim'} /></div>
           <div data-peek="wheel"><WheelPublicCard c={c} me={me.active?.name} pid={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} peek={peek === 'wheel'} /></div>
-          {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={s.feed} me={me.active?.name} pid={me.active?.id} peek={peek === 'raffle'} /></div>}
+          {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={snap.data.feed} me={me.active?.name} pid={me.active?.id} peek={peek === 'raffle'} /></div>}
           <section className="cp__card" aria-labelledby="cp-feed" data-peek="avatars">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (
