@@ -1,6 +1,5 @@
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { preload } from 'react-dom'
 import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
@@ -572,9 +571,6 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const compete = showGroups || showPeople
   const prizes = on('prizes') ? c.prizes ?? [] : []
 
-  // finish 4 (perf): the cover is the page's largest paint (a CSS background, which the browser fetches late and at low
-  // priority). A preload hint with high priority starts it with the render. Idempotent; skipped for inline data: images.
-  if (c.coverUrl && !c.coverUrl.startsWith('data:')) preload(c.coverUrl, { as: 'image', fetchPriority: 'high' })
   if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} />
   // a phone that scanned a quiz QR and has no profile yet: a clean quiz screen with only the join card (not the whole campaign page)
   if (quizCode && !me.active) return (
