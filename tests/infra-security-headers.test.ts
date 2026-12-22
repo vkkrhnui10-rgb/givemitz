@@ -55,7 +55,7 @@ describe('the built _headers', () => {
     expect(all['content-security-policy']).toBeTruthy()
     expect(all['x-content-type-options']).toBe('nosniff')
     expect(all['referrer-policy']).toBe('strict-origin-when-cross-origin')
-    expect(all['permissions-policy']).toMatch(/camera=\(\)/)
+    expect(all['permissions-policy']).toMatch(/camera=\(self\), microphone=\(self\), geolocation=\(\)/)
     expect(all['strict-transport-security']).toMatch(/max-age=\d+/)
     expect(h['/sw.js']['cache-control']).toBe('no-cache')
   })
