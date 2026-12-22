@@ -45,7 +45,7 @@ const QuizJoinPage = lazy(() => import('./features/quiz/JoinPage').then((m) => (
 const QuizScreenPage = lazy(() => import('./features/quiz/ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const CityScreenPage = lazy(() => import('./features/city/CityScreenPage').then((m) => ({ default: m.CityScreenPage })))
 
-const SITE_TITLE = document.title
+const SITE_TITLE = document.title || 'GiveMitz'
 
 export default function App() {
   const r = useRoute()
