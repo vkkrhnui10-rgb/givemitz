@@ -1,0 +1,51 @@
+# זמני, לסיום 4 בלבד (לא נכנס לבקשת מיזוג): Lighthouse במובייל 3 פעמים לכל מסך, על "לפני" ו"אחרי", חציון ללוג.
+name: finish4 lighthouse (temporary)
+on:
+  push:
+    branches: [duet/finish-4-shots]
+    paths: [finish4/lh.json, .github/workflows/finish4-lh.yml]
+permissions:
+  contents: read
+concurrency:
+  group: finish4-lh
+  cancel-in-progress: true
+jobs:
+  lh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: plan, fetch-depth: 1 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: run
+        run: |
+          set +e
+          CHROME=$(command -v google-chrome || command -v chromium-browser)
+          port=8790
+          for ref in $(jq -r '.refs[]' plan/finish4/lh.json); do
+            port=$((port+1)); d="w-$port"
+            git -C plan fetch -q --depth 1 origin "$ref:refs/remotes/origin/$ref"
+            mkdir $d && git -C plan archive "origin/$ref" | tar -x -C $d
+            (cd $d && npm ci --no-audit --no-fund >/dev/null 2>&1 && node scripts/perf/build-weight.mjs --json /tmp/wt-$port.json --keep /tmp/dist-$port > /tmp/weight-$port.txt 2>&1)
+            echo "=== WEIGHT $ref"; cat /tmp/weight-$port.txt | head -40
+            (cd $d && nohup node loadtest/mock-cdn.mjs --dist /tmp/dist-$port --weight /tmp/wt-$port.json --port $port > /tmp/cdn-$port.log 2>&1 &)
+            for i in $(seq 1 30); do curl -fs http://127.0.0.1:$port/ >/dev/null && break; sleep 1; done
+            mkdir -p lh/$port
+            for k in 1 2 3; do
+              for s in "home|/" "campaign|/#/c/demo" "dashboard|/#/dashboard/demo"; do
+                n=${s%%|*}; u=${s#*|}
+                npx --yes lighthouse@13.0.1 "http://127.0.0.1:$port$u" --output=json --output-path="lh/$port/$n-$k.json" --chrome-path="$CHROME" --chrome-flags="--headless=new --no-sandbox" --quiet --only-categories=performance >/dev/null 2>&1
+              done
+            done
+            echo "=== LH $ref"
+            node -e '
+              const fs=require("fs"),p=process.argv[1];const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null}
+              for(const n of ["home","campaign","dashboard"]){const rs=[1,2,3].map(k=>{try{return JSON.parse(fs.readFileSync(`${p}/${n}-${k}.json`))}catch{return null}}).filter(Boolean)
+                const g=(f)=>med(rs.map(f));const au=(id)=>r=>r.audits[id]?.numericValue
+                console.log(n, "perf", rs.map(r=>Math.round(r.categories.performance.score*100)).join("/"), "median", g(r=>Math.round(r.categories.performance.score*100)),
+                  "FCP", Math.round(g(au("first-contentful-paint"))), "LCP", Math.round(g(au("largest-contentful-paint"))), "TBT", Math.round(g(au("total-blocking-time"))),
+                  "CLS", (g(au("cumulative-layout-shift"))??0).toFixed(3), "SI", Math.round(g(au("speed-index"))), "KB", Math.round(g(au("total-byte-weight"))/1024))
+                const r=rs[0]; if(r){const it=(r.audits["network-requests"]?.details?.items??[]).filter(x=>x.resourceType==="Image").map(x=>x.url.split("/").pop()+":"+Math.round((x.transferSize||0)/1024)+"KB:"+x.priority);console.log("  images", it.join(" "))}}
+            ' lh/$port
+          done
