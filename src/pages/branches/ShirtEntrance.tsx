@@ -85,7 +85,7 @@ export function ShirtEntrance() {
       <div className="sh__half sh__half--r"><div className="sh__in">{shirt}</div></div>
       <div className="sh__mid">
         <p className="sh__top">GiveMitz · לסניפים</p>
-        <svg ref={svg} viewBox="0 0 640 600" preserveAspectRatio="xMidYMid meet">
+        <svg ref={svg} viewBox="0 0 640 600" preserveAspectRatio="xMidYMid meet" role="group" aria-label="חולצת הסניף">
           <g className="sh__lace">
             {[138, 170, 202].map((y) => (
               <g key={y} stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none">

@@ -76,9 +76,10 @@ export function CampaignsPage() {
               const url = link.shareUrl(c.slug)
               return (
                 <li key={c.id} className="ui-card mx__cc">
-                  <a href={link.dashboard(c.id)} className={`mx__cover ${tplClass(c.template)}`} aria-label={`ניהול ${c.name}`}>
+                  <a href={link.dashboard(c.id)} className={`mx__cover ${tplClass(c.template)}`}>
                     <span className="mx__state"><Badge tone={tone[c.state]} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge>{c.id === 'demo' && <DemoBadge>לדוגמה</DemoBadge>}</span>
-                    <b>{c.name}</b>
+                    {/* finish 4: the name a screen reader hears starts with what is written on the card (WCAG 2.5.3) */}
+                    <b>{c.name}</b><span className="sr-only">, לניהול הקמפיין</span>
                   </a>
                   <dl className="mx__meta">
                     <div><dt><Users size={15} /></dt><dd>{p.name} · עד <span className="num">{c.entitlement.maxParticipants}</span></dd></div>

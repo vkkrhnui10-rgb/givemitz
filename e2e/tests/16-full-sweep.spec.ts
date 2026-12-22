@@ -18,7 +18,7 @@ test.beforeEach(({}, info) => { test.skip(!['phone', 'desktop'].includes(info.pr
 type Row = { where: string; rule: string; detail: string }
 
 async function look(page: Page, rows: Row[], where: string, opts: { a11y?: boolean } = {}) {
-  await page.waitForFunction(() => !document.querySelector('.ui-skel, .route-wait'), null, { timeout: 8000, polling: 100 }).catch(() => {})
+  await page.waitForFunction(() => !document.querySelector('.ui-skel, .route-wait, [aria-busy="true"]'), null, { timeout: 8000, polling: 100 }).catch(() => {})
   await page.waitForTimeout(250)
   const crash = await page.getByText(/משהו השתבש|לא הצלחנו לטעון את המסך/).first().isVisible().catch(() => false)
   expect.soft(crash, `קריסה במסך: ${where}`).toBe(false)
@@ -27,8 +27,8 @@ async function look(page: Page, rows: Row[], where: string, opts: { a11y?: boole
   const { findings } = await ariaAudit(page, where)
   for (const f of findings) rows.push({ where, rule: f.rule, detail: f.detail })
   if (opts.a11y !== false) {
-    const r = await scanA11y(page, where, { enforce: false }).catch(() => null) as unknown as { violations?: { rule: string; impact: string; nodes?: unknown[] }[] } | null
-    for (const v of r?.violations ?? []) if (v.impact === 'serious' || v.impact === 'critical') rows.push({ where, rule: `axe:${v.rule}`, detail: `${v.impact} (${v.nodes?.length ?? 0})` })
+    const r = await scanA11y(page, where, { enforce: false }).catch(() => null) as unknown as { violations?: { rule: string; impact: string; nodes?: { target: string; html: string }[] }[] } | null
+    for (const v of r?.violations ?? []) if (v.impact === 'serious' || v.impact === 'critical') for (const n of v.nodes ?? []) rows.push({ where, rule: `axe:${v.rule}`, detail: `${v.impact}: ${n.target} ${n.html.replace(/\s+/g, ' ').slice(0, 120)}` })
   }
 }
 
@@ -59,19 +59,23 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
   for (const d of await page.getByRole('dialog').all()) if (await d.isVisible()) await look(page, rows, `משתתף: חלון אחרי הצטרפות (${(await d.getAttribute('aria-label')) ?? ''})`)
   await page.keyboard.press('Escape')
   await look(page, rows, 'משתתף: דף הקמפיין אחרי הצטרפות')
-  // גלגל יומי (בהדגמה: כרטיס לדוגמה)
-  const wheel = page.getByRole('button', { name: /גלגל|סיבוב/ }).first()
-  if (await wheel.isVisible().catch(() => false)) {
-    await wheel.scrollIntoViewIfNeeded(); await wheel.click(); await page.waitForTimeout(1500)
-    await look(page, rows, 'משתתף: הגלגל היומי', { a11y: false })
-    await page.keyboard.press('Escape')
-  } else rows.push({ where: 'משתתף: הגלגל היומי', rule: 'not-shown', detail: 'אין כפתור גלגל בדף ההדגמה' })
+  // גלגל יומי: בהדגמה הכרטיס מוצג כשהמנהל מדליק אותו, או בתצוגה מקדימה (?peek=wheel)
+  await page.goto('/#/c/demo?peek=wheel')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const wheel = page.getByRole('button', { name: 'סיבוב אחד להיום' })
+  if (await wheel.isVisible({ timeout: 8000 }).catch(() => false)) {
+    await wheel.scrollIntoViewIfNeeded(); await wheel.click()
+    const res = page.getByRole('status').filter({ hasText: 'יצא לך' })
+    if (await res.isVisible({ timeout: 6000 }).catch(() => false)) await look(page, rows, 'משתתף: הגלגל היומי אחרי סיבוב')
+    else rows.push({ where: 'משתתף: הגלגל היומי', rule: 'flow', detail: 'אחרי לחיצה על "סיבוב אחד להיום" לא הופיעה תוצאה' })
+  } else rows.push({ where: 'משתתף: הגלגל היומי', rule: 'not-shown', detail: 'אין כפתור "סיבוב אחד להיום" גם בתצוגה המקדימה' })
+  await page.emulateMedia({ reducedMotion: null })
   // "תפוס" (R71): מוצג רק כשהשרת אומר שיש חלון פתוח
   const cat = page.locator('.ct, .catch, [class*="catch"]').first()
   rows.push({ where: 'משתתף: תפוס', rule: (await cat.isVisible().catch(() => false)) ? 'shown' : 'not-shown', detail: 'מוצג רק בחלון שהמנהל קבע' })
   // תיבת הפתעה לדוגמה (מסך הבית)
   await page.goto('/')
-  const box = page.getByRole('button', { name: 'פתחו תיבת הפתעה לדוגמה' }).first()
+  const box = page.getByRole('button', { name: /פתחו תיבת הפתעה לדוגמה/ }).first()
   if (await box.isVisible().catch(() => false)) {
     await box.click()
     await page.waitForTimeout(1200)

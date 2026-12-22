@@ -238,7 +238,7 @@ export function Qr({ text, size = 180 }: { text: string; size?: number }) {
   const [svg, setSvg] = useState('')
   useEffect(() => {
     let live = true
-    import('qrcode-generator').then((m) => { const qr = m.default(0, 'M'); qr.addData(text); qr.make(); if (live) setSvg(qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })) })
+    import('qrcode-generator').then((m) => { const qr = m.default(0, 'M'); qr.addData(text); qr.make(); if (live) setSvg(qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }).replace('<svg', '<svg aria-hidden="true" focusable="false"')) })
     return () => { live = false }
   }, [text])
   return <div className="qz-qr" style={{ width: size, height: size }} role="img" aria-label="קוד QR להצטרפות" dangerouslySetInnerHTML={{ __html: svg }} />

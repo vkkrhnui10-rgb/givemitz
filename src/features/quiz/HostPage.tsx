@@ -23,7 +23,7 @@ export function HostPage({ campaignId, runId }: { campaignId: string; runId: str
   const [c, setC] = useState<Campaign | null | undefined>(undefined)
   useEffect(() => { let live = true; api.campaigns.get(campaignId).then((x) => live && setC(x), () => live && setC(null)); return () => { live = false } }, [campaignId])
   const qa = quizFor(c)
-  if (c === undefined) return <div className="qh"><p role="status">טוענים…</p></div>
+  if (c === undefined) return <main className="qh"><p role="status">טוענים…</p></main>
   if (!c || !qa) return <div className="qh"><h1>חדר הבקרה לא זמין</h1><p>אין הרשאה לקמפיין, או שהחידונים עוד לא הופעלו בשרת.</p><a href="#/campaigns">לקמפיינים שלי</a></div>
   return <Control qa={qa} c={c} runId={runId} />
 }
@@ -108,7 +108,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   }, [v?.state, v?.version, v?.autoAdvanceSec])
 
   const remaining = useRemaining(v?.endsAt ?? null, offset)
-  if (!v) return <div className="qh"><p role="status">{err || 'מתחברים לחדר הבקרה…'}</p></div>
+  if (!v) return <main className="qh"><h1 className="sr-only">חדר הבקרה של החידון</h1><p role="status">{err || 'מתחברים לחדר הבקרה…'}</p></main>
   const q = v.question
   const p = primary()
   const joinUrl = link.quizUrl(v.code)
@@ -116,7 +116,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   fxRef.current = (k) => { if (!busy && !ended && qa.mode === 'demo') void act({ t: 'fx', k }) }
   spaceRef.current = () => { if (busy) { queued.current = Math.min(queued.current + 1, 6); return } if (p && !(v.state === 'LOBBY' && v.players === 0) && v.state !== 'PODIUM') void act(p) }
   return (
-    <div className="qh" dir="rtl">
+    <main className="qh" dir="rtl">
       <header className="qh__head">
         <div><small>חדר בקרה{qa.mode === 'demo' ? ' · הדגמה' : ''}{v.practice ? ' · התנסות (לא משפיע על הקמפיין)' : ''}</small><h1>{v.title}</h1></div>
         <span className={`qh__state is-${v.state.toLowerCase()}`}>{STATE_LABEL[v.state]}</span>
@@ -201,7 +201,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
       </div>
       {ended && <p className="qh__muted" style={{ textAlign: 'center' }}><a href={link.dashboard(c.id, 'quiz') }>לדוח התוצאות</a></p>}
       <p className="qh__muted qh__legend" aria-hidden="true">{SHAPES.join(' ')}</p>
-    </div>
+    </main>
   )
 }
 
@@ -241,8 +241,9 @@ function Mirror({ code }: { code: string }) {
     <section className="qh__card qh__mirror" aria-label="מה המשתתפים רואים">
       <h3>מה המשתתפים רואים <small>(בזמן אמת)</small> <button className="qh__sec" onClick={() => setOpen(!open)}>{open ? 'הסתרה' : 'הצגה'}</button></h3>
       {open && (
-        <div ref={box} className="qh__mirrorbox" style={{ height: (w * 9) / 16 }}>
-          <iframe title="מסך המשתתפים" src={link.quizScreen(code)} width={1280} height={720} style={{ transform: `scale(${w / 1280})` }} tabIndex={-1} />
+        // finish 4: a picture of the screen, not a place to work: inert keeps its buttons out of the Tab order (no tabindex=-1 frame with focusable content)
+        <div ref={box} className="qh__mirrorbox" style={{ height: (w * 9) / 16 }} inert>
+          <iframe title="מסך המשתתפים" src={link.quizScreen(code)} width={1280} height={720} style={{ transform: `scale(${w / 1280})` }} />
         </div>
       )}
     </section>
