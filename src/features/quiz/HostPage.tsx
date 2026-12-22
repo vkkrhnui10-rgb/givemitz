@@ -4,7 +4,7 @@
  * Every action carries the version the host saw, so a double tap or a second host never moves the game twice.
  */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Ban, Copy, Flag, HelpCircle, Lock, LockOpen, Mic, Monitor, PanelsTopLeft, Pause, Play, QrCode, RotateCcw, Share2, UserX, Users, X } from 'lucide-react'
+import { Ban, Copy, Flag, HelpCircle, Lock, LockOpen, Mic, Monitor, PanelsTopLeft, Pause, Play, QrCode, RotateCcw, Share2, Smartphone, UserX, Users, X } from 'lucide-react'
 import { api } from '../../api'
 import { quizFor, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
@@ -26,6 +26,14 @@ import './host.css'
 
 const Projected = lazy(() => import('./ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const ONE = 'givemitz:quiz:one-screen'
+/** Where this host plays: from afar (everyone at home, hearing the host) or at an event with a big screen. Kept on this device. */
+type Where = 'far' | 'event'
+const WHERE = 'givemitz:quiz:where'
+const readWhere = (): Where => { try { return localStorage.getItem(WHERE) === 'event' ? 'event' : 'far' } catch { return 'far' } }
+const WHERES: { id: Where; label: string; text: string; icon: typeof Mic }[] = [
+  { id: 'far', label: 'מרחוק', text: 'כל אחד בבית עם הטלפון, ושומעים אתכם.', icon: Smartphone },
+  { id: 'event', label: 'באירוע', text: 'כולם יחד, מול מסך גדול.', icon: Monitor },
+]
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
 export function HostPage({ campaignId, runId }: { campaignId: string; runId: string }) {
@@ -53,7 +61,9 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [pace, setPace] = useState<Pace>(readPace)
-  const [side, setSide] = useState<Side>('people')
+  const [where, setWhere] = useState<Where>(readWhere)
+  const [side, setSide] = useState<Side>(() => (readWhere() === 'far' ? 'voice' : 'people'))
+  const playWhere = (w: Where) => { try { localStorage.setItem(WHERE, w) } catch { /* private window */ } setWhere(w); setSide(w === 'far' ? 'voice' : 'people') }
   const [sheet, setSheet] = useState<'' | 'join' | 'help' | 'report'>('')
   const [ask, setAsk] = useState<Asked | null>(null)
   /** one-screen mode: the big screen itself, with the next button in it, for a computer that is mirrored to the projector */
@@ -225,11 +235,12 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
                 <b className="qh__code num" dir="ltr">{spaced(v.code)}</b>
                 <div className="qh__btns"><Btn variant="wa" size="sm" href={waHref(invite)}>וואטסאפ</Btn><Btn variant="ghost" size="sm" onClick={() => void copyText(joinUrl).then((ok) => ok ? toast('הקישור הועתק.') : toast('ההעתקה נחסמה בדפדפן.', 'err'))}><Copy /> העתקת קישור</Btn></div>
               </div>
-              <div className="qh__how" role="group" aria-label="איך מקרינים?">
+              <fieldset className="qh__where"><legend>איך משחקים?</legend>{WHERES.map((x) => <label key={x.id} className={where === x.id ? 'is-on' : ''}><input type="radio" name="qh-where" checked={where === x.id} onChange={() => playWhere(x.id)} /><x.icon aria-hidden="true" /><span><b>{x.label}</b><small>{x.text}</small></span></label>)}</fieldset>
+              {where === 'far' ? <p className="qh__far"><Mic aria-hidden="true" /><span>שולחים את הקישור לקבוצה, ובודקים את המיקרופון לפני שמתחילים.</span><Btn size="sm" variant="ghost" onClick={() => { setSide('voice'); setTimeout(() => document.getElementById('qh-p-voice')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30) }}>למיקרופון</Btn></p> : <div className="qh__how" role="group" aria-label="איך מקרינים?">
                 <b>איך מקרינים?</b>
                 <button type="button" onClick={() => project(true)}><Monitor aria-hidden="true" /><span><b>מסך אחד</b><small>המקרן מראה את המחשב שלכם. מפעילים מתוך המסך עצמו.</small></span></button>
                 <a href={link.quizScreen(v.code)} target="_blank" rel="noopener"><PanelsTopLeft aria-hidden="true" /><span><b>שני מסכים</b><small>המסך הגדול בחלון נפרד, וחדר הבקרה נשאר אצלכם.</small></span></a>
-              </div>
+              </div>}
               <fieldset className="qh__pace"><legend>מי מנהל את הקצב?</legend>{PACES.map((x) => <label key={x.id} className={pace === x.id ? 'is-on' : ''}><input type="radio" name="qh-pace" checked={pace === x.id} onChange={() => setPaceTo(x.id)} /><b>{x.label}</b><small>{x.text}</small></label>)}</fieldset>
               {(qa.react || rxLive) && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} />}
             </div>

@@ -139,17 +139,33 @@
 }
 @media (prefers-reduced-motion: reduce) { .qh__go.is-auto > i { animation: none; opacity: 0; } .qh__count em { transition: none; } }
 
+/* from afar or at an event */
+.qh__where { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.qh__where legend { padding: 0; margin-bottom: 8px; font-weight: var(--fw-head); }
+.qh__where label { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+.qh__where label.is-on { border-color: var(--spark-ink); background: var(--spark-soft); }
+.qh__where label:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.qh__where input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.qh__where svg { flex: none; width: 26px; height: 26px; color: var(--spark-ink); }
+.qh__where span { display: grid; gap: 2px; min-width: 0; }
+.qh__where small { color: var(--text-2); line-height: 1.4; }
+@media (max-width: 480px) { .qh__where svg { display: none; } }
+.qh__far { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--paper); line-height: 1.5; }
+.qh__far > svg { flex: none; width: 22px; height: 22px; color: var(--spark-ink); }
+.qh__far > span { flex: 1; min-width: 0; }
+.qh__far .ui-btn { flex: none; }
+@media (max-width: 559px) { .qh__far { flex-wrap: wrap; } .qh__far > span { flex: 1 0 calc(100% - 40px); max-width: calc(100% - 40px); } .qh__far .ui-btn { flex: 1; } }
 /* how the quiz is shown: one mirrored computer, or a window of its own */
-.qh__how { display: none; }
-@media (min-width: 760px) {
-  .qh__how { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .qh__how > b { grid-column: 1 / -1; font-weight: var(--fw-head); }
-  .qh__how > button, .qh__how > a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--line); border-radius: var(--r-md); background: var(--white); color: var(--ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
-  .qh__how > button:hover, .qh__how > a:hover { border-color: var(--spark-ink); background: var(--spark-soft); }
-  .qh__how svg { flex: none; width: 26px; height: 26px; color: var(--spark-ink); }
-  .qh__how span { display: grid; gap: 2px; }
-  .qh__how small { color: var(--text-2); line-height: 1.4; }
-}
+.qh__how { grid-column: 1 / -1; display: grid; gap: 8px; width: 100%; }
+@media (min-width: 760px) { .qh__how { grid-template-columns: 1fr 1fr; } }
+.qh__how > b { grid-column: 1 / -1; font-weight: var(--fw-head); }
+.qh__how > button, .qh__how > a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--line); border-radius: var(--r-md); background: var(--white); color: var(--ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.qh__how > button:hover, .qh__how > a:hover { border-color: var(--spark-ink); background: var(--spark-soft); }
+.qh__how svg { flex: none; width: 26px; height: 26px; color: var(--spark-ink); }
+.qh__how span { display: grid; gap: 2px; }
+.qh__how small { color: var(--text-2); line-height: 1.4; }
+/* a phone cannot be the projected screen itself */
+@media (max-width: 759px) { .qh__how > button { display: none; } }
 /* one-screen mode: the host's strip inside the big screen's top bar */
 .qh1 { display: flex; align-items: center; gap: 8px; margin-inline-start: 4px; }
 .qh1 .qh__go { flex: none; min-width: 190px; min-height: 52px; padding-inline: 22px; background: var(--white); color: var(--ink-deep); }

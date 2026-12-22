@@ -5,7 +5,7 @@ import { useToast } from '../../components/ui/kit'
 import './livequiz.css'
 
 const ANSWERS: [string, string, number][] = [['▲', '36', 24], ['◆', '44', 71], ['●', '8', 5], ['■', '28', 0]]
-const POINTS = ['עונים מהטלפון. בלי אפליקציה ובלי הרשמה נוספת.', 'מדביקים שאלות מכל מקום, או בוחרים חידון מוכן.', 'הנקודות נכנסות ישר לדירוג של הקמפיין.']
+const POINTS = ['כל אחד בטלפון שלו, מהבית או באירוע מול מסך גדול.', 'מדביקים שאלות מכל מקום, או בוחרים חידון מוכן.', 'הנקודות נכנסות ישר לדירוג של הקמפיין.']
 
 /** The live quiz, shown as it looks on the big screen, with a real demo one tap away (the demo runs in this browser only). */
 export function LiveQuiz() {
@@ -24,7 +24,7 @@ export function LiveQuiz() {
       <div className="container lq__in">
         <div className="lq__txt">
           <span className="lq__new rv">חדש</span>
-          <h2 id="lq-title" className="h2 rv">חידון חי <b>שכל האולם משחק בו</b></h2>
+          <h2 id="lq-title" className="h2 rv">חידון חי <b>שכולם משחקים בו, גם מהבית</b></h2>
           <ul className="rv">{POINTS.map((p) => <li key={p}>{p}</li>)}</ul>
           <div className="lq__btns rv">
             <Button size="lg" onClick={() => void play()}>לנסות להנחות חידון</Button>

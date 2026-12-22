@@ -10,6 +10,9 @@ test('ניסיון בטיוטה, מסך אחד וחזרה לקמפיין שממ�
   await skipTour(page)
   await page.getByRole('button', { name: /הפעלת חידון חנוכה/ }).click()
   await expect(page.getByText('משחק ניסיון עם משתתפים מדומים')).toBeVisible()
+  // ברירת המחדל היא חידון מרחוק; המסך הגדול שייך לאירוע
+  await expect(page.getByRole('radio', { name: /מרחוק/ })).toBeChecked()
+  await page.getByRole('radio', { name: /באירוע/ }).check({ force: true })
   await page.getByRole('button', { name: /מסך אחד/ }).click()
   const strip = page.getByRole('group', { name: 'ניהול החידון' })
   await strip.getByRole('button', { name: /מתחילים/ }).click()

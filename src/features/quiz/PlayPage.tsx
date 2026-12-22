@@ -22,10 +22,10 @@ import { fit } from './beat'
 import { RAIN } from './stagefx'
 import { CountIn, Finish, finishMs, lookOf, QuestionCard, Race, Shape, Show, still, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
 
-/** In the hall the big screen plays the music and the phone is a light in the crowd; at home the phone plays everything. */
+/** The usual quiz is remote: everyone at home, and the phone plays everything. In a hall the big screen plays, and the phone is a light in the crowd. */
 type Place = 'hall' | 'home'
 const PLACE = 'givemitz:quiz:place'
-const readPlace = (): Place => { try { return localStorage.getItem(PLACE) === 'home' ? 'home' : 'hall' } catch { return 'hall' } }
+const readPlace = (): Place => { try { return localStorage.getItem(PLACE) === 'hall' ? 'hall' : 'home' } catch { return 'home' } }
 type Pending = { q: number; choice: string[]; status: 'sending' | 'waiting' | 'ok' | 'late' | 'error'; msg?: string }
 
 export function PlayPage({ code }: { code: string }) {
@@ -202,7 +202,7 @@ function Phase({ view, mine, offset, pending, onSend, me, avatar, gone, done, ri
       <main className="qs-mid qs-wait">
         <span className="qs-hero"><Avatar a={avatar} size={100} mood="happy" /></span>
         <h1>נכנסת!</h1>
-        <p className="qs-note">{reactions ? 'מחכים שהחידון יתחיל. שלחו חיוך למסך הגדול:' : 'מחכים שהחידון יתחיל.'}</p>
+        <p className="qs-note">{reactions ? 'מחכים שהחידון יתחיל. שלחו חיוך למנחה:' : 'מחכים שהחידון יתחיל.'}</p>
         {reactions}
         <p className="qs-wait__n"><b className="num" key={view.players}>{view.players}</b> {view.players === 1 ? 'משתתף בחדר' : 'משתתפים בחדר'}</p>
         <div className="qs-wait__faces" aria-hidden="true">{view.lobby.slice(-12).map((p, i) => <Avatar key={p.name + i} a={p.avatar} size={38} />)}</div>
@@ -293,7 +293,7 @@ function AvatarPick({ name, title, avatar, setAvatar, place, setPlace, onJoin, b
           {ACCESSORIES.map((_, i) => <button key={i} type="button" aria-pressed={p.acc === i} aria-label={ACC_LABEL[i]} onClick={() => set({ acc: i })}><Avatar a={avatarString(p.kind, p.color, i)} size={34} /></button>)}
         </div>
         <fieldset className="qs-place"><legend>איפה משחקים?</legend>
-          {([['hall', 'מול המסך הגדול', 'המוזיקה מהמסך, הטלפון שקט'], ['home', 'רק מהטלפון', 'המוזיקה מנגנת כאן']] as const).map(([k, l, d]) => <label key={k}><input type="radio" name="qs-place" checked={place === k} onChange={() => setPlace(k)} /><b>{l}</b><small>{d}</small></label>)}
+          {([['home', 'מהבית', 'המוזיקה והמנחה נשמעים כאן'], ['hall', 'באירוע, מול מסך', 'המוזיקה מהמסך, הטלפון שקט']] as const).map(([k, l, d]) => <label key={k}><input type="radio" name="qs-place" checked={place === k} onChange={() => setPlace(k)} /><b>{l}</b><small>{d}</small></label>)}
         </fieldset>
         <button className="qs-btn" type="button" onClick={onJoin} disabled={busy}>{busy ? 'נכנסים…' : 'כניסה לחידון'}</button>
         {err && <p className="qs-note is-err" role="alert">{err}</p>}
