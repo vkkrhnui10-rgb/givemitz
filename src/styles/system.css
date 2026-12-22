@@ -104,6 +104,7 @@
 .ui-banner svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }
 .ui-banner b { font-weight: var(--fw-head); }
 .ui-banner__act { margin-inline-start: auto; flex: none; align-self: center; }
+@media (max-width: 480px) { .ui-banner:has(> .ui-banner__act) { flex-wrap: wrap; } .ui-banner:has(> .ui-banner__act) > svg + * { flex: 1 0 calc(100% - 40px); max-width: calc(100% - 32px); } }
 .ui-banner--demo { background: var(--sun-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sun) 60%, transparent); }
 .ui-banner--warn { background: var(--sun-soft); }
 .ui-banner--danger { background: var(--coral-soft); color: var(--danger-deep); }

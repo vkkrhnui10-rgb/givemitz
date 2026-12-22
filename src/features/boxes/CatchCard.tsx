@@ -10,11 +10,15 @@ import { Btn, DemoBadge, Modal, Seg, Skel, Toggle, useToast } from '../../compon
 import { notifyBoxesChanged } from '../glue/boxEvents'
 import { boxErrorText } from './text'
 import { FruitCut } from './FruitCut'
+import { thriftyPoll } from '../../lib/thriftyPoll'
 import './catch.css'
 
 const FRUITS = ['🍉', '🍊', '🍎', '🍇', '🍓', '🍍', '🥭']
 const fruitOfDay = () => FRUITS[new Date().getDate() % FRUITS.length]
 const hh = (n: number) => `${String(n % 24).padStart(2, '0')}:00`
+
+/** 0 = nothing more today */
+export const nextCatchRead = (s: CatchState | undefined): number => (!s ? 60_000 : s.phase === 'live' ? 5000 : s.phase === 'waiting' ? 30_000 : s.phase === 'off' || s.phase === 'missed' || s.phase === 'taken' ? 0 : 5 * 60_000)
 
 export function CatchCard({ c, profileId }: { c: Campaign; profileId: string }) {
   const api = boxesFor(c)
@@ -24,13 +28,8 @@ export function CatchCard({ c, profileId }: { c: Campaign; profileId: string }) 
   const sending = useRef(false)
 
   const load = useCallback(() => { api?.catchState(c.id, profileId).then(setSt, () => setSt(null)) }, [api, c.id, profileId])
-  useEffect(() => { if (!api) return; load() }, [api, load])
-  // poll faster only while something may happen; a hidden tab does not poll
-  useEffect(() => {
-    if (!api || !st || st.phase === 'off' || st.phase === 'missed' || st.phase === 'taken') return
-    const t = setInterval(() => { if (!document.hidden) load() }, st.phase === 'live' ? 4000 : st.phase === 'waiting' ? 8000 : 60000)
-    return () => clearInterval(t)
-  }, [api, st, load])
+  // often only while the catch is on; a hidden or abandoned page does not ask at all (lib/thriftyPoll)
+  useEffect(() => (api ? thriftyPoll(() => api.catchState(c.id, profileId), setSt, nextCatchRead, 20_000) : undefined), [api, c.id, profileId])
 
   if (!api || !st || st.phase === 'off') return null
   const claim = async () => {

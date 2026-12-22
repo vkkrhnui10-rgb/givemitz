@@ -24,10 +24,8 @@
 - אחרי שהדגל מוגדר, אני מוסיף לבילד את `studio-history` או `reward-shop` (רק אחרי בדיקה ב-staging).
 - `GIVEMITZ_ALLOWED_ORIGINS`: כתובת האתר שבו תבדוק, למשל `https://staging.example.org` (מופרד בפסיקים).
 
-## 5. עדכון אוטומטי לדף הציבורי ולמסך הגדול (cron)
-1. ליצור מחרוזת אקראית של 40 תווים (אותיות ומספרים), בלי לשלוח לי אותה.
-2. לשים אותה פעמיים: כסוד Edge בשם `GIVEMITZ_SNAPSHOT_JOB_SECRET`, וב-Supabase › Project Settings › Vault › Add secret בשם `givemitz_snapshot_job_secret`.
-3. לכתוב לי "התקן cron". אני מריץ את `backend/operations/r17_scheduler_install_candidate.sql` (יוצר עבודה כבויה), ואחרי בדיקה מבקש ממך אישור להפעלה.
+## 5. עדכון אוטומטי לדף הציבורי ולמסך הגדול
+**ב-staging זה עובד, אין מה לעשות.** שעון חינמי ב-Cloudflare (`givemitz-snapshot-clock`) קורא לשרת פעם בדקה. בפרודקשן צריך שעון כזה משלו, עם סוד חדש (RUNBOOK). אל תתקינו גם את המתזמן של R17: שניהם עושים אותה עבודה, וזה כפל קריאות.
 
 ## 6. Grow ו-Make במצב sandbox
 1. ב-Make: תרחיש sandbox שמקבל webhook מ-GiveMitz ופותח תשלום בדיקה ב-Grow.
@@ -85,11 +83,10 @@
    - **שיוך תלמידים בקוד כיתה:** אותם סודות כמו בהצטרפות (`GIVEMITZ_TURNSTILE_SECRET`, `GIVEMITZ_RECOVERY_DERIVATION_SECRET`).
 3. אחרי בדיקה ב-staging אני מוסיף לבילד טוקנים ב-`VITE_GM_ACCEPTED`, אחד אחד: `surprise-boxes`, `generator`, `ops-analytics`, `ops-automations`, `ops-org`, `mission-rules`, `schools`, `reward-shop` (עם `GIVEMITZ_R30_REWARD_SHOP_ENABLED` מ-§4), `commerce`, `admin-console`, `mcp-drafts`, `city`. את `private-proof` רק אחרי העלאת תמונה אחת → דיווח → אתה רואה אותה. את `billing` רק אחרי תשלום sandbox מלא.
 
-## 13. מתזמן לשלב 2 (אחרי §5)
-המתזמן של §5 צריך להיות מותקן קודם. בלי §13 הכול עובד, אבל רק בלחיצה ("הפעלה עכשיו").
-1. **אוטומציות ויעדים (R58 tick):** כתוב לי "להוסיף tick". אני מריץ את `backend/unified/tools/r58/scheduler_template.sql`: הוא מוסיף `gm_r58_tick(50)` לאותה עבודת cron (בלי עבודה חדשה, בלי HTTP, בלי סוד). ביטול: שורת ה-Rollback בסוף הקובץ.
+## 13. מתזמן לשלב 2
+בלי §13 הכול עובד, אבל אוטומציות ויעדים רצים רק בלחיצה ("הפעלה עכשיו").
+1. **אוטומציות, יעדים וניקוי יומן MCP:** `backend/operations/r102_db_clock_install.sql`. שעון בתוך המסד (pg_cron): כל 5 דקות אוטומציות ויעדים, ופעם בלילה ניקוי יומנים. בלי HTTP, בלי סוד ובלי עלות. ביטול: שורות ה-Remove בסוף הקובץ.
 2. **מחיקת תמונות ישנות (R59 retention):** פעם ביום קריאה ל-campaign-proof עם הכותרות `x-proof-action: retention` ו-`x-retention-key` (הערך של `GIVEMITZ_PROOF_RETENTION_KEY`). כתוב לי "retention"; אני מכין עבודה כבויה ומבקש אישור להפעלה.
-3. **ניקוי יומן MCP (R66):** `gm_r66_mcp_cleanup` פעם ביום (קריאות 180 יום, טיוטות שהוחלט עליהן 90 יום). אותו נוהל.
 
 ## 14. הגדרות נוספות
 1. **מגבלות שימוש (R62):** לא חובה. אופציונלי: סוד `GIVEMITZ_RATE_LIMIT_SECRET` (40 תווים אקראיים). מתג חירום: `GIVEMITZ_R62_RATE_LIMIT=off` (או `memory`). אם Supabase לא שולח את כתובת ה-IP: `GIVEMITZ_CLIENT_IP_HEADER`. שינוי מספרים בלי פריסה: `UPDATE gm_r62_rate_rules SET capacity=…, refill_per_min=…` (אני מריץ, באישורך), מעקב: `SELECT gm_r62_rate_stats()`.

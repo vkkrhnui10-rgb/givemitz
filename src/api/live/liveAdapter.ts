@@ -8,6 +8,7 @@ import { createProductRuntime, type AccountScope, type CampaignScope, type Flush
 import { snapshotFinishState } from 'gm/integration/public-snapshot-client.mjs'
 import { createReportTransport } from 'gm/integration/report-batch-client.mjs'
 import { withReadRetry } from './retry' // ws-infra
+import { thriftyFetch } from './thriftyFetch'
 import { prepareCampaignMedia, uploadCampaignMedia } from 'gm/integration/campaign-media-client.mjs'
 import type { LiveConfig } from '../../config/live'
 import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Task } from '../../domain/app'
@@ -83,7 +84,7 @@ async function sha256(s: string) {
 }
 
 export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } {
-  const fetchImpl = deps.fetchImpl ?? globalThis.fetch.bind(globalThis)
+  const fetchImpl = thriftyFetch(deps.fetchImpl ?? globalThis.fetch.bind(globalThis))
   const local = deps.local ?? localStorage
   const tab = deps.tab ?? sessionStorage
   const runtime: ProductRuntime = createProductRuntime({

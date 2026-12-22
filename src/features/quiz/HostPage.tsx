@@ -75,13 +75,20 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
     setOne(on)
   }
   const ver = useRef(0)
+  const stateRef = useRef('')
+  stateRef.current = v?.state ?? ''
   const take = useCallback((x: HostView) => { if (x.version < ver.current) return; ver.current = x.version; setV(x); setOffset(clockOffset(x.serverNow)) }, [])
   const fetchNow = useCallback(async () => { const r = await qa.host(c.id, runId); take(r.view); return r.view.state }, [qa, c.id, runId, take])
   useEffect(() => {
     let h: ReturnType<typeof startSync> | null = null, stop = false
     qa.host(c.id, runId).then((r) => { if (stop) return; take(r.view); h = startSync(r.channel, fetchNow, () => { void fetchNow() }, { renew: async () => (await qa.host(c.id, runId)).channel, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-30)) }); setRxLive(!!r.channel?.rx) }, (e) => setErr(quizErr(e)))
-    // the host also polls the answered count (aggregated, every 2 s), never per answer
-    const t = setInterval(() => { if (ver.current && !document.hidden) void fetchNow().catch(() => {}) }, 2000)
+    // the host also reads the answered count (aggregated, never per answer): every 2 s only while a question is open. Joins: every 4 s.
+    let beat = 0
+    const t = setInterval(() => {
+      beat++
+      const every = stateRef.current === 'QUESTION_OPEN' ? 1 : stateRef.current === 'LOBBY' ? 2 : 6
+      if (ver.current && !document.hidden && !['COMPLETED', 'CANCELLED'].includes(stateRef.current) && beat % every === 0) void fetchNow().catch(() => {})
+    }, 2000)
     return () => { stop = true; h?.stop(); clearInterval(t) }
   }, [qa, c.id, runId, take, fetchNow])
 
