@@ -138,8 +138,8 @@ export function ScreenPage({ slug }: { slug: string }) {
 
       <footer className="scr__foot">
         <div className="scr__join">
-          <Qr value={joinUrl} label={`קוד QR להצטרפות לקמפיין ${c.name}`} download={false} />
-          <p><b>סרקו והצטרפו</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
+          <Qr value={joinUrl} label={`קוד QR לדף הקמפיין ${c.name}`} download={false} />
+          <p><b>{c.state === 'active' || c.state === 'ready' ? 'סרקו והצטרפו' : 'סרקו לתוצאות המלאות'}</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
         </div>
         {!opening && people.length > 0 ? (
           <ol className="scr__recent" aria-label="המובילים">
