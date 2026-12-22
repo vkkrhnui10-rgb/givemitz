@@ -3,8 +3,8 @@
  * computer and on a phone; the pace is the host's choice (smart, automatic, manual; pace.ts). Everything rare sits in a menu.
  * Every action carries the version the host saw, so a double tap or a second host never moves the game twice.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Ban, Copy, Flag, HelpCircle, Lock, LockOpen, Mic, Monitor, Pause, Play, QrCode, RotateCcw, Share2, UserX, Users, X } from 'lucide-react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Ban, Copy, Flag, HelpCircle, Lock, LockOpen, Mic, Monitor, PanelsTopLeft, Pause, Play, QrCode, RotateCcw, Share2, UserX, Users, X } from 'lucide-react'
 import { api } from '../../api'
 import { quizFor, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
@@ -14,13 +14,19 @@ import { FX, STATE_LABEL, type Fx, type HostAction, type HostView, type PublicVi
 import { Avatar } from './avatars'
 import { AnswerTile, Qr, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
+import { sound } from './sound'
 import { HostVoice } from './HostVoice'
 import { QuizReport } from './QuizReport'
 import { quizErr } from './text'
 import { ReactionMeter } from './Reactions'
 import { PACES, autoStep, nextLabel, readPace, savePace, stepKey, type Pace } from './pace'
 import { Ask, Menu, type Asked } from './parts'
+import { readPractice, startPractice } from './practice'
 import './host.css'
+
+const Projected = lazy(() => import('./ScreenPage').then((m) => ({ default: m.ScreenPage })))
+const ONE = 'givemitz:quiz:one-screen'
+const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
 export function HostPage({ campaignId, runId }: { campaignId: string; runId: string }) {
   const [c, setC] = useState<Campaign | null | undefined>(undefined)
@@ -37,6 +43,9 @@ type Side = 'people' | 'screen' | 'voice'
 
 function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) {
   const toast = useToast()
+  /** a practice in this browser: it goes back to the campaign it was opened from */
+  const local = useMemo(() => readPractice(runId), [runId])
+  const back = local?.from === 'home' ? '#/' : link.dashboard(local?.from ?? c.id, 'quiz')
   const [v, setV] = useState<HostView | null>(null)
   const [liveRx, setLiveRx] = useState<NonNullable<PublicView['reactions']>>([])
   const [rxLive, setRxLive] = useState(false)
@@ -47,6 +56,14 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const [side, setSide] = useState<Side>('people')
   const [sheet, setSheet] = useState<'' | 'join' | 'help' | 'report'>('')
   const [ask, setAsk] = useState<Asked | null>(null)
+  /** one-screen mode: the big screen itself, with the next button in it, for a computer that is mirrored to the projector */
+  const [one, setOne] = useState(() => { try { return sessionStorage.getItem(ONE) === runId } catch { return false } })
+  const project = (on: boolean) => {
+    try { if (on) sessionStorage.setItem(ONE, runId); else sessionStorage.removeItem(ONE) } catch { /* ignore */ }
+    if (on) { sound.unlock(); void document.documentElement.requestFullscreen?.().catch(() => {}) }
+    else if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    setOne(on)
+  }
   const ver = useRef(0)
   const take = useCallback((x: HostView) => { if (x.version < ver.current) return; ver.current = x.version; setV(x); setOffset(clockOffset(x.serverNow)) }, [])
   const fetchNow = useCallback(async () => { const r = await qa.host(c.id, runId); take(r.view); return r.view.state }, [qa, c.id, runId, take])
@@ -145,6 +162,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const secs = Math.ceil(remaining / 1000)
   const replay = async () => {
     try {
+      if (local) { go(link.quizHost(c.id, await startPractice(local.from, local.quiz))); return }
       const x = await qa.list(c.id), quizId = x.runs.find((r) => r.runId === runId)?.quizId
       if (!quizId) throw new Error('NOT_FOUND')
       const r = await qa.startRun(c.id, quizId, v.practice)
@@ -152,11 +170,31 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
     } catch (e) { toast(quizErr(e), 'err') }
   }
 
+  const goBtn = (
+    <button type="button" className={`qh__go${auto ? ' is-auto' : ''}`} disabled={blocked} aria-busy={busy} style={auto ? { ['--ms' as string]: `${auto.ms}ms` } : undefined} onClick={() => v.state === 'PODIUM' && !v.practice ? setAsk({ title: 'לסיים ולשמור?', text: 'הנקודות יעברו עכשיו לקמפיין, והחידון ייסגר.', yes: 'לסיים ולשמור', run: () => void act({ t: 'next' }) }) : press()}>
+      {auto && <i key={key} aria-hidden="true" />}
+      <span>{v.state === 'PAUSED' ? <><Play /> ממשיכים</> : blocked ? 'מחכים למצטרפים…' : v.state === 'LOBBY' ? <><Play /> מתחילים ({v.players})</> : nextLabel(v, pace, seen.current.s)}</span>
+    </button>
+  )
+  if (one) return (
+    <Suspense fallback={<main className="qh qh--wait"><p role="status">פותחים את המסך…</p></main>}>
+      <Projected code={v.code} tools={
+        <div className="qh1" role="group" aria-label="ניהול החידון">
+          {err && <span className="qh1__err" role="alert">{err}</span>}
+          {inGame && v.state !== 'PAUSED' && v.state !== 'PODIUM' && <button type="button" className="qh1__ic" disabled={busy} aria-label="השהיה" title="השהיה (P)" onClick={() => void act({ t: 'pause' })}><Pause /></button>}
+          {ended ? <button type="button" className="qh__go" onClick={() => project(false)}>לתוצאות</button> : goBtn}
+          {!ended && <button type="button" className="qh1__ic" aria-label="לחדר הבקרה" title="לחדר הבקרה" onClick={() => project(false)}><PanelsTopLeft /></button>}
+        </div>
+      } />
+      <Ask q={ask} onClose={() => setAsk(null)} />
+    </Suspense>
+  )
+
   return (
     <main className={`qh is-${v.state.toLowerCase()}${ended ? ' is-over' : ''}`} dir="rtl">
       <header className="qh__head">
-        <a className="qh__back" href={link.dashboard(c.id, 'quiz')} aria-label="חזרה לחידונים"><X /></a>
-        <div className="qh__title"><h1>{v.title}</h1><small>{[qa.mode === 'demo' && 'הדגמה', v.practice && 'ניסיון, בלי נקודות לקמפיין'].filter(Boolean).join(' · ') || c.name}</small></div>
+        <a className="qh__back" href={back} aria-label={local?.from === 'home' ? 'חזרה לדף הבית' : 'חזרה לחידונים'}><X /></a>
+        <div className="qh__title"><h1>{v.title}</h1><small>{local ? 'משחק ניסיון עם משתתפים מדומים' : [qa.mode === 'demo' && 'הדגמה', v.practice && 'ניסיון, בלי נקודות לקמפיין'].filter(Boolean).join(' · ') || c.name}</small></div>
         {!ended && <button type="button" className="qh__codebtn" onClick={() => setSheet('join')} aria-label={`הצטרפות: קוד ${v.code}, הצגת ברקוד`}><QrCode /><b className="num">{v.code}</b>{v.locked && <Lock aria-label="החדר נעול" />}</button>}
         <a className="qh__tv" aria-label="מסך גדול (נפתח בחלון חדש)" href={link.quizScreen(v.code)} target="_blank" rel="noopener"><Monitor /><span>מסך גדול</span></a>
         <Menu label="עוד פעולות" items={[
@@ -176,15 +214,21 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             <div className="qh__end">
               <h2>{v.state === 'CANCELLED' ? 'החידון בוטל' : '🎉 החידון הסתיים'}</h2>
               {v.state === 'COMPLETED' && <><p>{v.practice ? 'זה היה ניסיון, ולכן הדירוג של הקמפיין לא השתנה.' : qa.mode === 'demo' ? 'בהדגמה הנקודות לא עוברות לקמפיין.' : 'הנקודות נשמרו בקמפיין.'}</p><ol>{v.standings.slice(0, 3).map((s) => <li key={s.playerId}><span>{['🥇', '🥈', '🥉'][s.rank - 1] ?? s.rank}</span><Avatar a={s.avatar} size={44} /><b>{s.name}</b><span className="num">{s.score.toLocaleString('he-IL')}</span></li>)}</ol></>}
-              <div className="qh__btns">{v.state === 'COMPLETED' && <Btn onClick={() => setSheet('report')}>לדוח המלא</Btn>}<Btn variant="ghost" onClick={() => void replay()}><RotateCcw /> עוד סיבוב</Btn><Btn variant="ghost" href={link.dashboard(c.id, 'quiz')}>לחידונים שלי</Btn></div>
+              <div className="qh__btns">{v.state === 'COMPLETED' && <Btn onClick={() => setSheet('report')}>לדוח המלא</Btn>}<Btn variant="ghost" onClick={() => void replay()}><RotateCcw /> עוד סיבוב</Btn><Btn variant="ghost" href={back}>{local?.from === 'home' ? 'לדף הבית' : 'לחידונים שלי'}</Btn></div>
             </div>
           ) : v.state === 'LOBBY' ? (
             <div className="qh__lobby">
               <Qr text={joinUrl} size={190} />
               <div className="qh__joinbox">
+                {local && <p className="qh__muted">בניסיון השחקנים מדומים, ורק הדפדפן הזה רואה את החדר. טלפונים לא יכולים להיכנס.</p>}
                 <small>נכנסים ל-{joinUrl.replace(/^https?:\/\//, '').replace(/\/?#.*/, '')} עם הקוד</small>
-                <b className="qh__code num">{v.code}</b>
+                <b className="qh__code num" dir="ltr">{spaced(v.code)}</b>
                 <div className="qh__btns"><Btn variant="wa" size="sm" href={waHref(invite)}>וואטסאפ</Btn><Btn variant="ghost" size="sm" onClick={() => void copyText(joinUrl).then((ok) => ok ? toast('הקישור הועתק.') : toast('ההעתקה נחסמה בדפדפן.', 'err'))}><Copy /> העתקת קישור</Btn></div>
+              </div>
+              <div className="qh__how" role="group" aria-label="איך מקרינים?">
+                <b>איך מקרינים?</b>
+                <button type="button" onClick={() => project(true)}><Monitor aria-hidden="true" /><span><b>מסך אחד</b><small>המקרן מראה את המחשב שלכם. מפעילים מתוך המסך עצמו.</small></span></button>
+                <a href={link.quizScreen(v.code)} target="_blank" rel="noopener"><PanelsTopLeft aria-hidden="true" /><span><b>שני מסכים</b><small>המסך הגדול בחלון נפרד, וחדר הבקרה נשאר אצלכם.</small></span></a>
               </div>
               <fieldset className="qh__pace"><legend>מי מנהל את הקצב?</legend>{PACES.map((x) => <label key={x.id} className={pace === x.id ? 'is-on' : ''}><input type="radio" name="qh-pace" checked={pace === x.id} onChange={() => setPaceTo(x.id)} /><b>{x.label}</b><small>{x.text}</small></label>)}</fieldset>
               {(qa.react || rxLive) && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} />}
@@ -234,15 +278,12 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
           <div className="qh__main">
             {v.state === 'QUESTION_OPEN' && <button type="button" className="qh__sec" disabled={busy} onClick={() => void act({ t: 'extend', sec: 10 })}>+10 שנ׳</button>}
             {inGame && v.state !== 'PAUSED' && v.state !== 'PODIUM' && <button type="button" className="qh__sec" disabled={busy} aria-label="השהיה" title="השהיה (P)" onClick={() => void act({ t: 'pause' })}><Pause /></button>}
-            <button type="button" className={`qh__go${auto ? ' is-auto' : ''}`} disabled={blocked} aria-busy={busy} style={auto ? { ['--ms' as string]: `${auto.ms}ms` } : undefined} onClick={() => v.state === 'PODIUM' && !v.practice ? setAsk({ title: 'לסיים ולשמור?', text: 'הנקודות יעברו עכשיו לקמפיין, והחידון ייסגר.', yes: 'לסיים ולשמור', run: () => void act({ t: 'next' }) }) : press()}>
-              {auto && <i key={key} aria-hidden="true" />}
-              <span>{v.state === 'PAUSED' ? <><Play /> ממשיכים</> : blocked ? 'מחכים למצטרפים…' : v.state === 'LOBBY' ? <><Play /> מתחילים ({v.players})</> : nextLabel(v, pace, seen.current.s)}</span>
-            </button>
+            {goBtn}
           </div>
         </footer>
       )}
 
-      {sheet === 'join' && <Modal open onClose={() => setSheet('')} title="הצטרפות לחידון" width={420}><div className="qh__join"><Qr text={joinUrl} size={240} /><b className="qh__code num">{v.code}</b><Btn block onClick={share}><Share2 /> שיתוף הקישור</Btn></div></Modal>}
+      {sheet === 'join' && <Modal open onClose={() => setSheet('')} title="הצטרפות לחידון" width={420}><div className="qh__join"><Qr text={joinUrl} size={240} /><b className="qh__code num" dir="ltr">{spaced(v.code)}</b><Btn block onClick={share}><Share2 /> שיתוף הקישור</Btn></div></Modal>}
       {sheet === 'help' && <Help onClose={() => setSheet('')} />}
       {sheet === 'report' && <QuizReport qa={qa} c={c} run={{ runId, title: v.title, practice: v.practice, createdAt: new Date().toISOString() }} onClose={() => setSheet('')} />}
       <Ask q={ask} onClose={() => setAsk(null)} />

@@ -15,12 +15,8 @@ export function LiveQuiz() {
     if (busy) return
     setBusy(true)
     try {
-      const { demoQuiz } = await import('../../api/demoQuiz')
-      const { quizzes, runs } = await demoQuiz.list('demo')
-      const quiz = quizzes[0]
-      if (!quiz) throw new Error('EMPTY')
-      const open = runs.find((r) => r.quizId === quiz.id && !['COMPLETED', 'CANCELLED'].includes(r.state))
-      go(link.quizHost('demo', open?.runId ?? (await demoQuiz.startRun('demo', quiz.id, true)).runId))
+      const [{ startPractice }, { SAMPLE_QUIZ }] = await Promise.all([import('../../features/quiz/practice'), import('../../features/quiz/samples')])
+      go(link.quizHost('demo', await startPractice('home', SAMPLE_QUIZ as Parameters<typeof startPractice>[1])))
     } catch { toast('החידון לא נפתח. נסו שוב בעוד רגע.', 'err') } finally { setBusy(false) }
   }
   return (

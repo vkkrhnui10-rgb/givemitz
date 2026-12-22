@@ -31,7 +31,7 @@ type Pending = { q: number; choice: string[]; status: 'sending' | 'waiting' | 'o
 export function PlayPage({ code }: { code: string }) {
   const qa = quizForCode(code)
   const [look, setLook] = useState<CodeLookup | null | undefined>(undefined)
-  const [camp, setCamp] = useState<Campaign | null>(null)
+  const [name, setName] = useState('')
   const [err, setErr] = useState('')
   useEffect(() => {
     if (!qa) { setLook(null); return }
@@ -39,19 +39,21 @@ export function PlayPage({ code }: { code: string }) {
     qa.lookup(code).then(async (l) => {
       if (!live) return
       setLook(l)
-      if (l) { const c = await api.campaigns.bySlug(l.slug).catch(() => null); if (live) setCamp(c) }
+      // only the campaign's name comes from its public page: a game never waits for that page or stops because of it
+      if (l) { const c = await api.campaigns.bySlug(l.slug).catch(() => null); if (live && c) setName(c.name) }
     }, (e) => live && (setErr(quizErr(e)), setLook(null)))
     return () => { live = false }
   }, [qa, code])
-  if (look === undefined || (look && !camp && !err)) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid" aria-busy="true"><h1 className="sr-only">חידון</h1><p className="qs-note" role="status">מתחברים לחידון…</p></main></Show>
+  const camp = useMemo(() => (look ? { id: look.campaignId, slug: look.slug, name, demo: look.demo } : null), [look, name])
+  if (look === undefined) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid" aria-busy="true"><h1 className="sr-only">חידון</h1><p className="qs-note" role="status">מתחברים לחידון…</p></main></Show>
   if (!qa || !look || !camp) return (
     <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid"><div><h1 className="qs-big">😕 החידון לא נמצא</h1><p className="qs-note">{err || 'בדקו את הקוד או את הקישור, או שהחידון כבר נסגר.'}</p><p><a className="qs-btn is-ghost" href="#/">לדף הבית</a></p></div></main></Show>
   )
   return <Player qa={qa} look={look} camp={camp} code={code} />
 }
 
-function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp: Campaign; code: string }) {
-  const me = useParticipant(camp)
+function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp: Pick<Campaign, 'id' | 'slug' | 'name' | 'demo'>; code: string }) {
+  const me = useParticipant(camp as Campaign) // the game reads who is playing; reports (which need the tasks) are not sent from here
   const pid = me.active?.id
   const [avatar, setAvatar] = useState(() => { try { const a = localStorage.getItem(avatarKey(camp.id)) ?? ''; return validAvatar(a) ? a : randomAvatar() } catch { return randomAvatar() } })
   const [joined, setJoined] = useState(false)

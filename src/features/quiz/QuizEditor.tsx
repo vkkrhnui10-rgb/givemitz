@@ -216,7 +216,7 @@ export function QuizEditor({ qa, c, draft, onClose, onPlay }: { qa: QuizApi; c: 
           <button type="button" className="qe__ic" onClick={redo} disabled={!h.next.length} aria-label="החזרת פעולה" title="החזרת פעולה (Ctrl+Y)"><Redo2 /></button>
         </div>
         <button type="button" className="qe__ic qe__gear" onClick={() => setSheet('settings')} aria-label="הגדרות החידון"><Settings2 /><span>הגדרות</span></button>
-        <Btn variant="ghost" className="qe__try" busy={playing === 'practice'} disabled={!!playing} onClick={() => void play(true)} title="משחק ניסיון, בלי נקודות לקמפיין"><Bot /> ניסיון</Btn>
+        <Btn variant="ghost" className="qe__try" busy={playing === 'practice'} disabled={!!playing} onClick={() => void play(true)} title="משחק ניסיון לבד, עם משתתפים מדומים"><Bot /> ניסיון</Btn>
         <Btn className="qe__play" busy={playing === 'live'} disabled={!!playing} onClick={() => void play(false)}><Play /> הפעלה</Btn>
       </header>
       {emojiFor === 'quiz' && <EmojiPick onPick={(e) => { set({ coverEmoji: e || '🎯' }); setEmojiFor('') }} />}

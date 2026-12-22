@@ -74,8 +74,6 @@ button.qz-tile:active:not(:disabled) { transform: translateY(4px); box-shadow: 0
 }
 .qz-stage b, .qz-stage strong { color: inherit; }
 /* projector: one fixed screen, no scrolling; at the reveal the answers and the chart sit side by side */
-.qz-join { display: grid; gap: 14px; justify-items: center; text-align: center; width: min(420px, 100%); margin: auto; }
-.qz-join input { width: 100%; min-height: 72px; border: 0; border-radius: var(--r-lg); text-align: center; font: inherit; font-size: 40px; font-weight: var(--fw-head); letter-spacing: .2em; direction: ltr; color: var(--ink-deep); background: var(--white); }
 /* ===== Game feel, flat and solid: hard shadows, solid colour, no blur, no glow, no gradients ===== */
 .qz-stage { animation: none; background: var(--qz-bg); }
 .qz-stage::before { opacity: .35; }

@@ -118,7 +118,7 @@ test('מנהל: אשף, כל לשוניות הדשבורד, חידון התנס�
   const more = page.getByRole('button', { name: /עוד פעולות:/ }).first()
   if (await more.isVisible().catch(() => false)) {
     await more.click()
-    await page.getByRole('menuitem', { name: /התנסות/ }).click()
+    await page.getByRole('menuitem', { name: 'משחק ניסיון' }).click()
     await page.waitForURL(/#\/host\//, { timeout: 15_000 }).catch(() => {})
     await look(page, rows, 'חידון: חדר הבקרה (לובי)')
     const code = (await page.locator('body').innerText()).match(/\b[1-9]\d{5}\b/)?.[0]

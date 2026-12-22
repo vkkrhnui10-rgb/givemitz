@@ -3,7 +3,7 @@
  * A quiz is a template; every start makes a run with its own frozen questions and its own results.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Bot, ClipboardPaste, Copy, Library, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react'
+import { Bot, ClipboardPaste, Copy, Library, Pencil, Play, Plus, Search, Smartphone, Trash2 } from 'lucide-react'
 import { quizFor, type RunSummary } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { go, link } from '../../lib/router'
@@ -17,6 +17,8 @@ import { QuizReport } from './QuizReport'
 import { Pitch } from './Pitch'
 import { Ask, Menu, type Asked } from './parts'
 import { SAMPLE_QUIZ } from './samples'
+import { PRACTICE_CAMPAIGN, startPractice } from './practice'
+import { RejectedError } from '../../api/contracts'
 import { quizErr } from './text'
 import './tab.css'
 
@@ -37,10 +39,17 @@ export function QuizTab({ c }: { c: Campaign }) {
   useEffect(load, [load])
   if (!qa) return <Banner tone="info">חידונים חיים עוד לא מחוברים בשרת של הקמפיין הזה. אפשר לנסות אותם בקמפיין ההדגמה.</Banner>
   const running = (id: string) => data?.runs.find((r) => r.quizId === id && ACTIVE.includes(r.state))
-  const start = async (q: Quiz, practice: boolean) => { const r = await qa.startRun(c.id, q.id, practice); go(link.quizHost(c.id, r.runId)) }
+  // a room for real phones needs a running campaign on the server; a practice in this browser always works
+  const closed = qa.mode === 'live' && c.state !== 'active'
+  const open = async (q: Quiz, practice: boolean) => {
+    if (closed) throw new RejectedError('CAMPAIGN_CLOSED', c.state === 'draft' || c.state === 'ready' ? 'חידון עם משתתפים נפתח אחרי שמפעילים את הקמפיין. בינתיים אפשר לשחק בו לבד, ב"ניסיון".' : 'הקמפיין לא פעיל עכשיו, ולכן אי אפשר לפתוח חדר למשתתפים. אפשר לשחק בו לבד, ב"ניסיון".')
+    const r = await qa.startRun(c.id, q.id, practice); go(link.quizHost(c.id, r.runId))
+  }
+  const tryIt = async (q: Parameters<typeof startPractice>[1]) => go(link.quizHost(PRACTICE_CAMPAIGN, await startPractice(c.id, q)))
+  const start = (q: Quiz, practice: boolean) => (practice ? tryIt(q) : open(q, false))
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn() } catch (e) { toast(quizErr(e), 'err'); load() } finally { setBusy('') } }
   const play = (q: Quiz, practice: boolean) => { if (quizProblems(q).length) setEdit({ ...q }); else void run(q.id, () => start(q, practice)) }
-  const playDemo = () => run('demo', async () => start(await qa.save(c.id, structuredClone(SAMPLE_QUIZ)), true))
+  const playDemo = () => run('demo', () => tryIt(SAMPLE_QUIZ as Parameters<typeof startPractice>[1]))
   const live = data?.runs.filter((r) => ACTIVE.includes(r.state)) ?? []
   const past = data?.runs.filter((r) => !ACTIVE.includes(r.state)) ?? []
   const quizzes = data?.quizzes ?? []
@@ -92,7 +101,8 @@ export function QuizTab({ c }: { c: Campaign }) {
                       : <Btn busy={busy === q.id} disabled={!!busy} onClick={() => play(q, false)}><Play /> הפעלה</Btn>}
                     <Btn variant="ghost" onClick={() => setEdit({ ...q })}><Pencil /> עריכה</Btn>
                     <Menu label={`עוד פעולות: ${q.title}`} up items={[
-                      { label: 'משחק ניסיון (התנסות)', note: 'בלי נקודות לקמפיין', icon: <Bot />, disabled: !!busy || !!on || bad > 0, run: () => play(q, true) },
+                      { label: 'משחק ניסיון', note: 'לבד, עם משתתפים מדומים', icon: <Bot />, disabled: !!busy || bad > 0, run: () => play(q, true) },
+                      { label: 'חזרה גנרלית', note: closed ? 'נפתחת כשהקמפיין פעיל' : 'עם טלפונים, בלי נקודות לקמפיין', icon: <Smartphone />, disabled: !!busy || !!on || bad > 0 || closed, run: () => void run(q.id, () => open(q, true)) },
                       { label: 'שכפול', icon: <Copy />, run: () => void run('dup', async () => { await qa.duplicate(c.id, q.id); load(); toast('נוצר עותק.') }) },
                       { label: 'מחיקה', icon: <Trash2 />, danger: true, disabled: !!on, run: () => setAsk({ title: `למחוק את "${q.title}"?`, text: 'השאלות יימחקו. התוצאות של משחקים קודמים נשארות.', yes: 'מחיקה', danger: true, run: () => void run('del', async () => { await qa.archive(c.id, q.id); load() }) }) },
                     ]} />

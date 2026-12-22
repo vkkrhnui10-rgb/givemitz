@@ -171,3 +171,9 @@ Front end only: same API, same server steps.
   Starting, resuming and finishing (campaign points) are always the host's tap.
 * **Control room** (`HostPage.tsx`): one button that says what is next, on a phone too. Sound effects (`fx`) are now shown on live quizzes as well
   (needs R76 and the 22.12 campaign-api deploy; both are on staging).
+* **One screen or two** (`HostPage` + `ScreenPage tools`): with one mirrored computer the host works inside the big screen itself (next, pause,
+  back to the control room; the right answer is not shown before the reveal). With two, the big screen opens in a window of its own.
+* **Practice** (`practice.ts`): in this browser only, with simulated players. Works in a draft campaign and without a server, and is in no
+  campaign's list. A **rehearsal** with real phones is a server run marked `practice`, and like every room it needs an active campaign.
+* **Entry** (`#/q`, `PlayPage`): the code is checked on the code screen. A registered participant never waits for the campaign's public page;
+  only its name is read from there. Someone new still goes through the campaign's join, which needs that page.

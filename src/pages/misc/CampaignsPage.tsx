@@ -1,3 +1,4 @@
+import { timeLeft } from '../../lib/timeLeft'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { CalendarClock, Copy, ExternalLink, FolderOpen, LayoutDashboard, LifeBuoy, LogOut, MoreHorizontal, Plus, RefreshCw, Share2, ShoppingBag, Users, CopyPlus, Layers, MessageSquareText, Wand2 } from 'lucide-react'
 import { generatorApi, NO_CAPS } from '../../api/generator' // ---- ws-generator ----
@@ -22,9 +23,8 @@ const tone: Record<CampaignState, 'neutral' | 'spark' | 'sun' | 'ink' | 'coral'>
 
 function left(c: Campaign) {
   if (!c.entitlement.expiresAt) return null
-  const h = Math.round((Date.parse(c.entitlement.expiresAt) - Date.now()) / 36e5)
-  if (h <= 0) return null
-  return h < 48 ? `עוד ${h} שעות` : `עוד ${Math.round(h / 24)} ימים`
+  const h = (Date.parse(c.entitlement.expiresAt) - Date.now()) / 36e5
+  return h > 0 ? `עוד ${timeLeft(h)}` : null
 }
 
 export function CampaignsPage() {
