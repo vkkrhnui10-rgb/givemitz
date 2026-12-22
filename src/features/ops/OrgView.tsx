@@ -41,13 +41,13 @@ export function OrgView() {
           <Btn size="sm" variant="ghost" onClick={() => downloadCsv('כל הקמפיינים', csvOrg(o))}><Download /> דוח מאוחד</Btn>
         </div>
         <div className="op__mini"><span><b className="num">{num(sum('participants'))}</b> משתתפים</span><span><b className="num">{num(sum('reports'))}</b> דיווחים</span><span><b className="num">{num(sum('approved'))}</b> אושרו</span><span><b className="num">{num(sum('points'))}</b> נקודות</span></div>
-        <div className="op__scroll"><table className="ui-table op__table">
+        <div className="op__scroll"><table className="ui-table op__table op__cards">
           <thead><tr><th scope="col">קמפיין</th><th scope="col">מצב</th><th scope="col">משתתפים</th><th scope="col">השתתפות</th><th scope="col">דיווחים</th><th scope="col">נקודות</th><th scope="col">יעד</th></tr></thead>
           <tbody>{o.campaigns.map((x) => (
             <tr key={x.id}><td>{x.id === c.id ? <b>{x.name}</b> : <a href={link.dashboard(x.id, 'insights')}>{x.name}</a>}</td><td>{STATUS[x.status] ?? x.status}</td>
-              <td className="num">{x.totals ? num(x.totals.participants) : '–'}</td><td className="num">{x.totals ? `${rate(x.totals.activeParticipants, x.totals.participants)}%` : '–'}</td>
-              <td className="num">{x.totals ? num(x.totals.reports) : '–'}</td><td className="num">{x.totals ? num(x.totals.points) : '–'}</td>
-              <td className="num">{x.goal.amount && x.goal.progress !== null ? `${rate(x.goal.progress, x.goal.amount)}%` : '–'}</td></tr>
+              <td className="num" data-l="משתתפים">{x.totals ? num(x.totals.participants) : '–'}</td><td className="num" data-l="השתתפות">{x.totals ? `${rate(x.totals.activeParticipants, x.totals.participants)}%` : '–'}</td>
+              <td className="num" data-l="דיווחים">{x.totals ? num(x.totals.reports) : '–'}</td><td className="num" data-l="נקודות">{x.totals ? num(x.totals.points) : '–'}</td>
+              <td className="num" data-l="יעד">{x.goal.amount && x.goal.progress !== null ? `${rate(x.goal.progress, x.goal.amount)}%` : '–'}</td></tr>
           ))}</tbody>
         </table></div>
       </section>

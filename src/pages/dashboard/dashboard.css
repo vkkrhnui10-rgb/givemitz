@@ -293,7 +293,7 @@
 /* ===== charts ===== */
 .ov__charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .ch .ui-card__title { display: inline-flex; align-items: center; gap: 8px; }
-.ch__bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: 10px; height: 190px; padding-top: 18px; }
+.ch__bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 10px; height: 190px; padding-top: 18px; }
 .ch__col { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
 .ch__v { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
 .ch__stack { display: flex; flex-direction: column; width: min(34px, 100%); min-height: 4px; border-radius: var(--r-sm); overflow: hidden; transform-origin: bottom; animation: ch-grow .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 60ms); }
@@ -319,7 +319,7 @@
 .ch__list i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .ch__list span { flex: 1; color: var(--text-2); }
 .ch__list b { color: var(--ink); }
-.cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 0; text-align: center; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 0; text-align: center; }
 .cal__h { padding-bottom: 6px; font-size: 12px; font-weight: var(--fw-ui); color: var(--muted); }
 .cal__d { display: grid; place-items: center; height: 32px; font-size: 13.5px; color: var(--text-2); }
 .cal__d.is-on { background: var(--spark-soft); color: var(--spark-ink); font-weight: 700; }
@@ -465,7 +465,8 @@
   .rp__table td { display: block; padding: 0; border: 0; min-width: 0; }
   .rp__table td:nth-child(1) { grid-area: sel; align-self: start; padding-top: 2px; }
   .rp__table td:nth-child(2) { grid-area: who; }
-  .rp__table td:nth-child(3) { grid-area: task; min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .rp__table td:nth-child(3) { grid-area: task; min-width: 0; }
+  .rp__task { min-width: 0; }
   .rp__table td:nth-child(4) { grid-area: pts; font-weight: var(--fw-head); color: var(--spark-ink); }
   .rp__table td:nth-child(4)::before { content: '+'; }
   .rp__table td:nth-child(5) { grid-area: when; justify-self: end; font-size: 13px; }
@@ -507,7 +508,7 @@
 .ft__topr { display: inline-flex; align-items: center; gap: 10px; }
 .ft__row { display: flex; align-items: flex-start; gap: 12px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
 .ft__row > span { display: inline; }
-.ft__row svg { vertical-align: -2px; }
+.ft__row svg { display: inline-block; vertical-align: -2px; }
 /* participants: group name as text on a phone (the switch moves to the manage window), the select on wider screens */
 .pp__gname { display: none; }
 .pp__more { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; }

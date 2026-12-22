@@ -210,7 +210,7 @@ function Reports() {
                   <tr key={r.id} className={sel.includes(r.id) ? 'is-sel' : ''}>
                     <td>{r.status === 'pending' && <input type="checkbox" aria-label={`בחירת הדיווח של ${r.profileName}`} checked={sel.includes(r.id)} onChange={() => setSel((s) => (s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id]))} />}</td>
                     <td><b>{r.profileName}</b>{g(r.groupId) && <small className="rp__g" style={{ ['--c' as string]: `var(--${g(r.groupId)!.color})` }}>{g(r.groupId)!.name}</small>}</td>
-                    <td className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? r.taskTitle ?? 'משימה שנמחקה'}</span></td>
+                    <td><span className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? r.taskTitle ?? 'משימה שנמחקה'}</span></span></td>
                     <td className="num">{r.points}</td>
                     <td className="rp__when">{ago(r.createdAt)}</td>
                     <td><Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>{r.reason && <small className="rp__why">{reasonText(r.reason)}</small>}</td>

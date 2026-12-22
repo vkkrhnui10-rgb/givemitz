@@ -195,11 +195,11 @@ function PeopleTable({ a }: { a: Analytics }) {
       </div>
       {page.loading && !d ? <Skel h={160} /> : page.error ? <p className="ui-muted" role="alert">{errorText(page.error)}</p> : !d?.rows.length ? <p className="ui-muted">אין משתתפים בתצוגה הזו.</p> : (
         <>
-          <div className="op__scroll" role="region" tabIndex={0} aria-label="טבלת משתתפים"><table className="ui-table op__table">
+          <div className="op__scroll" role="region" tabIndex={0} aria-label="טבלת משתתפים"><table className="ui-table op__table op__people">
             <thead><tr><th scope="col">#</th><th scope="col">שם</th>{c.groups.length > 0 && <th scope="col">קבוצה</th>}<th scope="col">נקודות</th><th scope="col">דיווחים</th><th scope="col">אחרון</th></tr></thead>
             <tbody aria-busy={page.loading}>{d.rows.map((r) => (
-              <tr key={r.profileId}><td className="num">{r.rank}</td><td>{r.alias}</td>{c.groups.length > 0 && <td>{gname(r.groupId)}</td>}<td className="num">{num(r.points)}</td><td className="num">{num(r.reports)}{r.pending > 0 && <small className="ui-muted"> ({r.pending} ממתינים)</small>}</td>
-                <td>{r.lastAt ? new Date(r.lastAt).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }) : <span className="ui-muted">–</span>}</td></tr>
+              <tr key={r.profileId}><td className="num op__prk">{r.rank}</td><td className="op__pnm">{r.alias}{c.groups.length > 0 && <small className="op__pg2"> · {gname(r.groupId)}</small>}</td>{c.groups.length > 0 && <td className="op__pgr">{gname(r.groupId)}</td>}<td className="num op__ppt">{num(r.points)}</td><td className="num op__prp">{num(r.reports)}{r.pending > 0 && <small className="ui-muted"> ({r.pending} ממתינים)</small>}</td>
+                <td className="op__pls">{r.lastAt ? new Date(r.lastAt).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' }) : <span className="ui-muted">–</span>}</td></tr>
             ))}</tbody>
           </table></div>
           <nav className="op__pager" aria-label="דפים">

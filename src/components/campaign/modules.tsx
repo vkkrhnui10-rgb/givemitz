@@ -69,7 +69,7 @@ export function DailyChallengeCard({ task, demo, endsAt, now, live, onDo, kind }
       <div>
         <small id="cp-daily">האתגר של היום {demo && <DemoBadge />}</small>
         <b>{task.title}</b>
-        <span><span className="md-x2 num">×2</span> היום כל דיווח שווה <span className="num">{num(task.points * 2)}</span> נקודות, אחרי אישור{left !== null && left > 0 ? <> · מתחלף בעוד <span className="num">{clockText(left)}</span></> : null}</span>
+        <span><span className="md-x2 num">×2</span> היום כל דיווח שווה <span className="num">{num(task.points * 2)}</span> נקודות{task.approval === 'manual' ? ', אחרי אישור' : ''}{left !== null && left > 0 ? <> · מתחלף בעוד <span className="num">{clockText(left)}</span></> : null}</span>
       </div>
       <button className="cp__dailybtn" disabled={!live} onClick={onDo}>{kind === 'quiz' ? 'לענות' : 'עשיתי!'}</button>
     </section>

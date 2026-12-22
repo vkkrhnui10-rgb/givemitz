@@ -132,11 +132,11 @@ function demoTeam(): GiveMitzApi['team'] {
     async overview(cid) {
       const c = await demoAdapter.campaigns.get(cid)
       if (!c || !c.groups.length) throw new UnavailableError('DEMO_TEAM')
-      const g = c.groups[0], [s, rs] = await Promise.all([demoAdapter.snapshot(cid), demoAdapter.reports.list(cid)])
+      const g = c.groups[0], [s, rs, all] = await Promise.all([demoAdapter.snapshot(cid), demoAdapter.reports.list(cid), demoAdapter.participants(cid)])
       const mine = rs.filter((r) => r.groupId === g.id)
       return {
         id: c.id, name: c.name, slug: c.slug, role: 'guide' as const, groupId: g.id, permissions: ['read', 'review'],
-        status: 'ACTIVE', participants: new Set(mine.map((r) => r.profileId)).size, pending: mine.filter((r) => r.status === 'pending').length,
+        status: 'ACTIVE', participants: all.filter((p) => p.groupId === g.id).length, pending: mine.filter((r) => r.status === 'pending').length,
         points: s.groups.find((x) => x.id === g.id)?.points ?? 0, impact: {},
       }
     },

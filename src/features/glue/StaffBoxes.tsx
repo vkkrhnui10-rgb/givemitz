@@ -13,7 +13,7 @@ import { Btn, Empty, Skel, useToast } from '../../components/ui/kit'
 import { boxErrorText } from '../boxes/text'
 import './glue.css'
 
-export function StaffBoxes({ campaignId, demo }: { campaignId: string; demo: boolean }) {
+export function StaffBoxes({ campaignId, demo, groupId }: { campaignId: string; demo: boolean; groupId?: string | null }) {
   const toast = useToast()
   const api = boxesFor({ demo })
   const ops = opsFor({ demo })
@@ -37,10 +37,10 @@ export function StaffBoxes({ campaignId, demo }: { campaignId: string; demo: boo
     if (!ops || !canSearch || pick) return
     const q = text.trim()
     const h = setTimeout(() => {
-      ops.participants(campaignId, { q: q || undefined, sort: 'name', limit: 12 }).then((p) => setFound(p.rows), (e) => { if (e instanceof UnavailableError) setCanSearch(false); setFound(null) })
+      ops.participants(campaignId, { q: q || undefined, sort: 'name', limit: 12, groupId: groupId ?? undefined }).then((p) => setFound(p.rows), (e) => { if (e instanceof UnavailableError) setCanSearch(false); setFound(null) })
     }, q ? 250 : 0)
     return () => clearTimeout(h)
-  }, [ops, canSearch, campaignId, text, pick])
+  }, [ops, canSearch, campaignId, groupId, text, pick])
 
   if (!api || state === 'off') return null
   if (state === 'loading') return <section className="ui-card ui-stack" aria-busy="true"><Skel h={28} w={180} /><Skel h={52} /></section>

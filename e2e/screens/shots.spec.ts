@@ -104,6 +104,14 @@ test('דשבורד: כל הלשוניות', async ({ page, log }) => {
     await skipTour(page)
     await expect(page.getByRole('heading', { level: 1, name: name1 })).toBeVisible()
     await shot(page, log, `04-dashboard-${String(i + 1).padStart(2, '0')}-${tab}`, `דשבורד: ${name}`, 'דשבורד')
+    // גם כל תת-לשונית (קבוצות, דיווחים, אוטומציות, צוות...), כדי שמסך שלא מצולם לא יישבר בלי שנראה
+    const subs = page.locator('.ui-subtabs').first().getByRole('tab')
+    for (let k = 1; k < await subs.count(); k++) {
+      const label = (await subs.nth(k).innerText()).trim()
+      await subs.nth(k).click()
+      await page.waitForFunction(() => !document.querySelector('.ui-skel, [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {})
+      await shot(page, log, `04-dashboard-${String(i + 1).padStart(2, '0')}-${tab}-sub${k}`, `דשבורד: ${name}, ${label}`, 'דשבורד')
+    }
   }
 })
 
