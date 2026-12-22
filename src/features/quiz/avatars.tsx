@@ -28,13 +28,27 @@ export const avatarString = (kind: Kind, color: number, acc: number) => `${kind}
 export const randomAvatar = () => avatarString(KINDS[Math.floor(Math.random() * KINDS.length)], Math.floor(Math.random() * PALETTE.length), Math.floor(Math.random() * 3) === 0 ? Math.floor(Math.random() * ACCESSORIES.length) : 0)
 export const validAvatar = (a: string) => /^[a-z]{3,8}\.[0-7]\.[0-7]$/.test(a) && (KINDS as readonly string[]).includes(a.split('.')[0])
 
+export type Mood = 'calm' | 'happy' | 'sad' | 'wow'
+/** how the character feels right now; the quiz sets it after a reveal */
+const MoodCtx = createContext<Mood>('calm')
+
 const INK = '#1f2530', WHITE = '#ffffff'
-const Eyes = ({ y = 50, gap = 14, r = 6 }: { y?: number; gap?: number; r?: number }) => (
-  <g><circle cx={50 - gap} cy={y} r={r + 3} fill={WHITE} /><circle cx={50 + gap} cy={y} r={r + 3} fill={WHITE} />
-    <circle cx={50 - gap + 1} cy={y + 1} r={r - 1} fill={INK} /><circle cx={50 + gap + 1} cy={y + 1} r={r - 1} fill={INK} />
-    <circle cx={50 - gap + 3} cy={y - 2} r={1.6} fill={WHITE} /><circle cx={50 + gap + 3} cy={y - 2} r={1.6} fill={WHITE} /></g>
-)
-const Smile = ({ y = 66, w = 10 }: { y?: number; w?: number }) => <path d={`M${50 - w} ${y} Q50 ${y + 9} ${50 + w} ${y}`} stroke={INK} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+const Eyes = ({ y = 50, gap = 14, r = 6 }: { y?: number; gap?: number; r?: number }) => {
+  const mood = useContext(MoodCtx)
+  if (mood === 'happy') return <g fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round">{[50 - gap, 50 + gap].map((x) => <path key={x} d={`M${x - r - 1} ${y + 3} Q${x} ${y - r - 4} ${x + r + 1} ${y + 3}`} />)}</g>
+  const big = mood === 'wow' ? 2 : 0, down = mood === 'sad' ? 2 : 0
+  return (
+    <g className="av-eyes"><circle cx={50 - gap} cy={y} r={r + 3 + big} fill={WHITE} /><circle cx={50 + gap} cy={y} r={r + 3 + big} fill={WHITE} />
+      <circle cx={50 - gap + 1} cy={y + 1 + down} r={r - 1} fill={INK} /><circle cx={50 + gap + 1} cy={y + 1 + down} r={r - 1} fill={INK} />
+      <circle cx={50 - gap + 3} cy={y - 2 + down} r={1.6} fill={WHITE} /><circle cx={50 + gap + 3} cy={y - 2 + down} r={1.6} fill={WHITE} /></g>
+  )
+}
+const Smile = ({ y = 66, w = 10 }: { y?: number; w?: number }) => {
+  const mood = useContext(MoodCtx)
+  if (mood === 'wow') return <ellipse cx={50} cy={y + 4} rx={6} ry={7} fill={INK} />
+  if (mood === 'happy') return <path d={`M${50 - w - 1} ${y - 1} H${51 + w} Q50 ${y + 18} ${49 - w} ${y - 1}Z`} fill={INK} stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />
+  return <path d={mood === 'sad' ? `M${50 - w} ${y + 6} Q50 ${y - 2} ${50 + w} ${y + 6}` : `M${50 - w} ${y} Q50 ${y + 9} ${50 + w} ${y}`} stroke={INK} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+}
 const Cheeks = ({ y = 62 }: { y?: number }) => <g opacity={0.35}><ellipse cx={28} cy={y} rx={6} ry={3.5} fill="#ff6b8a" /><ellipse cx={72} cy={y} rx={6} ry={3.5} fill="#ff6b8a" /></g>
 
 function Body({ kind, m, d, l }: { kind: Kind; m: string; d: string; l: string }) {
@@ -66,13 +80,16 @@ function Acc({ acc, m, d }: { acc: number; m: string; d: string }) {
   }
 }
 
+/** The character's main colour (the lane it runs in on the race board). */
+export const avatarColor = (a: string) => PALETTE[parseAvatar(a).color][0]
+
 /** One character. Decorative unless a label is given (screen readers hear the player's name next to it anyway). */
-export const Avatar = memo(function Avatar({ a, size = 56, label, className }: { a: string; size?: number; label?: string; className?: string }) {
+export const Avatar = memo(function Avatar({ a, size = 56, label, className, mood = 'calm' }: { a: string; size?: number; label?: string; className?: string; mood?: Mood }) {
   const { kind, color, acc } = parseAvatar(a)
   const [m, d, l] = PALETTE[color]
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 100 100" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} focusable="false">
-      <Body kind={kind} m={m} d={d} l={l} />
+      <MoodCtx value={mood}><Body kind={kind} m={m} d={d} l={l} /></MoodCtx>
       <Acc acc={acc} m={m} d={d} />
     </svg>
   )

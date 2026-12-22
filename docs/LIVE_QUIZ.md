@@ -20,7 +20,8 @@ R72, the campaign-api deploy, and the secrets listed below. Commercial status: C
 | Add-ons center | Dashboard → "תוספות" (was "פיצ׳רים והפתעות") `features/addons/*` | first add-on (live quiz) |
 | Campaign page card | `features/quiz/Teaser.tsx` | done |
 | Characters | `avatars.tsx`: 12 original SVG characters × 8 colours × 8 accessories | done |
-| Sound | `sound.ts`: synthesised on the device (no files, no licences), 3 separate volumes, music ducks for the host | done |
+| Sound | `band.ts` (original tracks and effects, synthesised on the device: no files, no licences), `sound.ts` (clock, 3 volumes, ducking for the host) | done; levels measured offline, never judged by ear on a real hall system |
+| The show | `beat.ts` (timing rules), `stagefx.ts` (lights, one canvas), `show.tsx` + `show.css` (stage, reveal, race, podium) | done, see §9 |
 | Host voice | `media.ts` + `admin-live-media` / `participant-live-media`: Cloudflare Realtime SFU, one-to-many | **written, NOT tested with a real SFU** |
 
 ## 2. Product flow
@@ -140,3 +141,18 @@ Not measured yet: Supabase Edge cold starts and network, Supabase Free CPU, real
 * Lobby reactions are local to each phone (not shared), on purpose, to save messages.
 * Rename "תוספות" / move other tools into add-ons; the dashboard overview "quiz starting soon" card.
 * Load tests on real infrastructure (k6/Artillery), media load tests, 5,000-connection test.
+
+## 9. The show (22.12.2026)
+
+Front end only: the same public view, no new messages, no server change, no SQL.
+
+* **One beat.** Music, lights and characters run on 120 BPM counted from the server clock (`clockOffset`), so the phones and the big screen
+  pulse together without a message. Accuracy = the accuracy of the clock measurement (network delay), not measured in a real hall yet.
+* **The frame is the clock.** While a question is open the screen's frame burns down (green, yellow, red). The number stays beside it.
+* **The phone is part of the picture.** After answering, the whole phone turns into the answer's colour and shape.
+* **Reveal in beats.** Wrong answers leave one by one (the most chosen last), then the right one is hit. Same plan on phones and screen
+  (`revealPlan`). A phone waits for its own numbers of this question before saying "right" or "wrong".
+* **Race instead of a table.** Rows start at the previous place and score and run to the new ones. The headline states only real changes.
+* **Hall or home.** The player picks once: in the hall the phone is quiet (effects only), at home it plays the music.
+* **Music follows the clock.** Layers join as the time runs out; while the host reads the question the band almost stops.
+* Reduced motion: still picture, answer at once, whole podium at once. Tests: `tests/quiz-show.test.tsx`.

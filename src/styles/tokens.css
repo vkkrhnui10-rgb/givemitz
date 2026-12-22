@@ -70,12 +70,12 @@
 
   /* GiveMitz Live (quiz): answer tiles (each also has its own shape, never colour alone) and the stage backdrops.
      Tile text is white on every tile (>= 4.5:1, checked by scripts/check-contrast.mjs). */
-  --qz-a1: #6d3fd6;          /* violet, triangle */
-  --qz-a2: #0a7f86;          /* teal, diamond */
-  --qz-a3: #b8460b;          /* burnt orange, circle */
-  --qz-a4: #b3264f;          /* raspberry, square */
-  --qz-a5: #2459c7;          /* blue, star */
-  --qz-a6: #2f7a2f;          /* green, hexagon */
+  --qz-a1: #7438f0;          /* violet, triangle */
+  --qz-a2: #007f87;          /* teal, diamond */
+  --qz-a3: #c24a00;          /* burnt orange, circle */
+  --qz-a4: #d01b58;          /* raspberry, square */
+  --qz-a5: #1c5ff0;          /* blue, star */
+  --qz-a6: #1f7d3a;          /* green, hexagon */
   --qz-stage: #17132e;       /* default stage, deep night violet */
   --qz-stage-2: #2a1f5c;     /* stage glow */
   --qz-ok: #1f9d55;          /* correct mark (with a check sign and text) */
