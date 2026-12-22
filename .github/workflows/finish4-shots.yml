@@ -39,7 +39,7 @@ jobs:
             (cd e2e && npx playwright install --with-deps chromium >/dev/null 2>&1)
             mkdir -p /tmp/shots/$label
             echo "=== RUN $label ($src, tests from $e2e)"
-            (cd e2e && E2E_SHOTS_DIR=/tmp/shots/$label npx playwright test $specs $projects ${grep:+--grep "$grep"} --reporter=line 2>&1 | tail -40)
+            (cd e2e && E2E_SHOTS_DIR=/tmp/shots/$label npx playwright test $specs $projects ${grep:+--grep "$grep"} --reporter=line 2>&1 | tail -400)
             cd ..
           done
           cd /tmp/shots
