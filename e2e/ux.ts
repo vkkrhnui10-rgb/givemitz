@@ -15,11 +15,7 @@ export type UxFinding = { severity: 'serious' | 'moderate'; rule: string; where:
 
 /** ממצאים ידועים שלא תוקנו בחלק ג, עם הסיבה. כל רשומה תופסת כלל, מסך וחלק מהפירוט. */
 export const KNOWN: { rule: string; where: RegExp; detail: string; why: string }[] = [
-  {
-    rule: 'focus-obscured', where: /^משתתף: דף הקמפיין/, detail: '(pop__',
-    why: 'ההודעות החיות ("X דיווח/ה עכשיו") צפות בצד ימין באמצע המסך ונעלמות אחרי כמה שניות. כשאחת עוברת מעל קישור בפוקוס, הוא מוסתר לרגע. '
-      + 'התיקון (להזיז או להסתיר אותן כשיש פוקוס מקלדת בדף) משנה מה שמשתמש רואה, ולכן הוא תחת "דורש החלטה" בבקשת המיזוג.',
-  },
+  // סיום 4, חלק ג: ההודעות החיות בדף הקמפיין יוצאות מהעין כשיש פוקוס מקלדת (campaign-page.css), ולכן הרשומה שלהן נמחקה.
 ]
 
 const isKnown = (f: UxFinding) => KNOWN.some((k) => k.rule === f.rule && k.where.test(f.where) && f.detail.includes(k.detail))

@@ -102,6 +102,8 @@ export function StartPage() {
   const [created, setCreated] = useState<{ id: string; slug: string } | null>(null)
   const [fire, setFire] = useState(0)
   const [verifySent, setVerifySent] = useState<string | null>(null)
+  // our own messages instead of the browser's bubble, so a screen reader hears what to fix (role=alert next to the field)
+  const [errs, setErrs] = useState<{ email?: string; pw?: string }>({})
 
   useEffect(() => { api.auth.current().then((a) => setAuthed(!!a)) }, [])
   useEffect(() => { if (!created) try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)) } catch { /* ignore */ } }, [d, created])
@@ -167,9 +169,10 @@ export function StartPage() {
   const exit = () => { window.location.hash = '' }
   const back = () => (step <= 1 ? exit() : setStep(step - 1))
 
-  if (authed === null) return <div className="st" />
-  const showAccount = !authed && step === 0
-  if (!showAccount && step === 0) setTimeout(() => setStep(1))
+  const showAccount = authed === false && step === 0
+  if (authed === true && step === 0) setTimeout(() => setStep(1))
+  // while sign-in is checked (and the moment before step 1): the page already has its landmark and heading
+  const waiting = authed === null || (!showAccount && step === 0 && !created)
 
   return (
     <div className="st">
@@ -181,11 +184,12 @@ export function StartPage() {
           </div>
         ) : undefined}
       >
-        {!created && <button className="st__back" onClick={back}>{step <= 1 ? <><X size={16} /> יציאה</> : <><ArrowRight size={16} /> חזרה</>}</button>}
+        {!created && authed !== null && <button className="st__back" onClick={back}>{step <= 1 ? <><X size={16} /> יציאה</> : <><ArrowRight size={16} /> חזרה</>}</button>}
       </AppBar>
       <Confetti fire={fire} />
 
-      <main className={`wz `}>
+      <main className="wz" aria-busy={waiting || undefined}>
+        {waiting && <h1 className="sr-only">פותחים קמפיין</h1>}
         {showAccount && (
           <div className="st__card" key="acc">
             <span className="st__pill">חינם · עד 10 משתתפים · בלי כרטיס אשראי</span>
@@ -196,8 +200,14 @@ export function StartPage() {
               המשך עם Google
             </button>
             <div className="st__or">או עם אימייל</div>
-            <form className="st__form" onSubmit={async (e) => {
-              e.preventDefault(); const f = new FormData(e.currentTarget); const email = String(f.get('email')), pw = String(f.get('pw'))
+            <form className="st__form" noValidate onSubmit={async (e) => {
+              e.preventDefault(); const f = new FormData(e.currentTarget); const email = String(f.get('email')).trim(), pw = String(f.get('pw'))
+              const bad = {
+                email: !email ? 'כתבו את כתובת האימייל.' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'כתובת האימייל לא תקינה. למשל: name@example.com' : undefined,
+                pw: pw.length < 6 ? 'הסיסמה צריכה להיות באורך 6 תווים לפחות.' : undefined,
+              }
+              setErrs(bad)
+              if (bad.email || bad.pw) { (e.currentTarget.elements.namedItem(bad.email ? 'email' : 'pw') as HTMLInputElement | null)?.focus(); return }
               try {
                 if (api.signUpFirst && api.auth.signUpWithEmail) {
                   // Live: this form registers. Supabase sends a verification link; the draft waits in this browser.
@@ -207,8 +217,10 @@ export function StartPage() {
                 setAuthed(true); setStep(1)
               } catch (x) { toast(errorText(x), 'err') }
             }}>
-              <label>אימייל<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="name@example.com" /></label>
-              <label>סיסמה<input name="pw" type="password" required minLength={6} autoComplete="new-password" dir="ltr" /></label>
+              <label>אימייל<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="name@example.com" aria-invalid={errs.email ? true : undefined} aria-describedby={errs.email ? 'st-email-err' : undefined} onInput={() => errs.email && setErrs((x) => ({ ...x, email: undefined }))} /></label>
+              {errs.email && <span className="ui-field__err st__err" id="st-email-err" role="alert">{errs.email}</span>}
+              <label>סיסמה<input name="pw" type="password" required minLength={6} autoComplete="new-password" dir="ltr" aria-invalid={errs.pw ? true : undefined} aria-describedby={errs.pw ? 'st-pw-err' : undefined} onInput={() => errs.pw && setErrs((x) => ({ ...x, pw: undefined }))} /></label>
+              {errs.pw && <span className="ui-field__err st__err" id="st-pw-err" role="alert">{errs.pw}</span>}
               <button className="st__go" type="submit">המשך</button>
             </form>
             {verifySent && <p className="st__sent" role="status">שלחנו קישור אימות אל <b dir="ltr">{verifySent}</b>. לחצו עליו, ונמשיך מאותה נקודה. הטיוטה שמורה בדפדפן הזה.</p>}

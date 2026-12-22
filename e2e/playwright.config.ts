@@ -14,7 +14,7 @@ import type { Opts } from './fixtures'
 const PORT = Number(process.env.E2E_PORT ?? 5199)
 const BASE = `http://localhost:${PORT}`
 
-const FULL = /(0[789]|12)-.*\.spec\.ts$/
+const FULL = /(0[789]|1[24])-.*\.spec\.ts$/
 
 export default defineConfig<Opts>({
   testDir: './tests',
