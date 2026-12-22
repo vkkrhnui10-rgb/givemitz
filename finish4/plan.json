@@ -1,1 +1,1 @@
-{ "runs": [ { "label": "sweep3", "src": "duet/finish-4-sweep", "e2e": "duet/finish-4-sweep", "specs": "tests/16-full-sweep.spec.ts", "projects": ["phone", "desktop"] } ] }
+{ "runs": [ { "label": "faults", "src": "duet/finish-4-sweep", "e2e": "duet/finish-4-sweep", "specs": "tests/10-faults.spec.ts", "grep": "הקמפיינים שלי", "projects": ["phone"] } ] }
