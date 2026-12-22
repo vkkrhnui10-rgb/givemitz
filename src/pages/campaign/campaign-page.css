@@ -585,6 +585,7 @@ body:has(:focus-visible:not(.pop__x)) .pop { pointer-events: none; }
 .pop__x { position: absolute; top: -7px; left: -7px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--white); color: var(--muted); cursor: pointer; opacity: 0; transition: opacity .15s; }
 .pop:hover .pop__x, .pop__x:focus-visible { opacity: 1; }
 @media (hover: none) { .pop__x { opacity: .9; } }
+@keyframes pop-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes pop-in { 0% { opacity: 0; transform: translateX(115%); grid-template-rows: 0fr; } 30% { grid-template-rows: 1fr; } 100% { opacity: 1; transform: none; grid-template-rows: 1fr; } }
 
 /* the floating report bar covers the bottom of the page: focus that moves with the keyboard stops above it */
@@ -606,13 +607,20 @@ html:has(.cp__dock) { scroll-padding-bottom: 100px; }
   .gs__bonus small { font-size: 12px; } .gs__bonus b { font-size: 17px; }
   .gs__pct { width: 48px; height: 48px; border-width: 3px; } .gs__pct b { font-size: 17px; }
   .gs__bar { height: 10px; }
-  .pops { right: 0; top: 50%; bottom: auto; width: min(152px, calc(100vw - 16px)); }
-  .pop__in { gap: 6px; padding: 6px 8px; border-radius: var(--r-btn) 0 0 var(--r-btn); border-inline-start-width: 3px; margin-top: 6px; }
+  /* phones: one slim line right above the report bar, at the bottom of the screen, so it never sits on the wheel's result or any card */
+  .pops { right: 12px; left: 12px; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; align-items: stretch; }
+  body:has(.cp__dock) .pops { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .pop { animation-name: pop-up; }
+  .pop.is-out { transform: translateY(24px); }
+  .pop__in { align-items: center; gap: 8px; margin-top: 0; padding: 4px 10px 4px 4px; border-radius: var(--r-btn); border-inline-start-width: 4px; }
   .pop__av { display: none; }
-  .pop__t b { font-size: 12px; }
-  .pop__task { font-size: 10.5px; }
-  .pop em { font-size: 11.5px; padding: 1px 5px; }
-  .pop__tag { font-size: 8.5px; line-height: 13px; padding: 0 4px; }
+  .pop__t { display: flex; align-items: baseline; gap: 6px; }
+  .pop__t b { flex: 0 1 auto; min-width: 0; font-size: 14px; }
+  .pop__task { flex: 1 1 0; min-width: 0; font-size: 13px; }
+  .pop__t small { flex: none; }
+  .pop em { align-self: center; font-size: 13px; padding: 1px 7px; }
+  .pop__tag { font-size: 10px; line-height: 15px; padding: 0 5px; }
+  .pop__x, .pop__x:hover { position: static; order: 1; flex: none; width: 36px; height: 36px; border: 0; background: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; transition: none; } .gs__bar > i, .gs__pct {  } }
 .gs__in { padding-block: 10px 18px; }
