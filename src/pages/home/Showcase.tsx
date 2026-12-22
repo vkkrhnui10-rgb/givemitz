@@ -2,6 +2,7 @@ import { ChevronLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import arielImg from '../../assets/img/ariel.jpg'
+import arielSmall from '../../assets/img/ariel-680.webp' // finish 4: a card on a phone is ~340 CSS px wide
 import './showcase.css'
 
 const samples = [
@@ -28,7 +29,7 @@ export function Showcase() {
         <div className="show__grid">
           <a href="#examples" className="scard rv" style={{ ['--i' as string]: 0 }}>
             <div className="scard__cover scard__cover--photo">
-              <img src={arielImg} alt="חניכי סניף אריאל קריית מלאכי בתמונה קבוצתית" loading="lazy" />
+              <img src={arielImg} srcSet={`${arielSmall} 680w, ${arielImg} 1120w`} sizes="(max-width: 640px) 80vw, 560px" alt="חניכי סניף אריאל קריית מלאכי בתמונה קבוצתית" loading="lazy" decoding="async" />
             </div>
             <div className="scard__body">
               <span className="scard__badge scard__badge--real">הסתיים בהצלחה</span>

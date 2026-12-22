@@ -7,6 +7,7 @@ import { useCampaignSimulation } from '../../features/simulation/useCampaignSimu
 import { demoCampaign, demoParticipants, demoSeedCompleted, demoSeedScores, demoTasks } from '../../mocks/demoCampaign'
 import { Countdown, FeedItem, Leaderboard } from '../../components/campaign/widgets'
 import coverImg from '../../assets/img/ariel-photo.jpg'
+import coverSmall from '../../assets/img/ariel-photo-560.webp' // finish 4: the banner is ~300 CSS px wide
 import './hero.css'
 import { LIVE } from '../../config/live'
 import { link } from '../../lib/router'
@@ -165,7 +166,7 @@ export function Hero() {
                 </div>
               </div>
               <div className="pc__banner">
-                <img className="pc__cover" src={coverImg} alt="" aria-hidden="true" />
+                <img className="pc__cover" src={coverImg} srcSet={`${coverSmall} 560w, ${coverImg} 1000w`} sizes="320px" alt="" aria-hidden="true" decoding="async" />
                 <div className="pc__banner-top">
                   <span className="pc__org">{demoCampaign.orgName}</span>
                   <span className="demo-badge">

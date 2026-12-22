@@ -9,6 +9,7 @@ WebP only while the original's sha256 still matches the manifest, so if anyone r
 an original, the build falls back to it (with a warning) instead of shipping a stale copy.
 
 Run: python3 scripts/optimize-images.py   (needs Pillow with WebP support)
+     python3 scripts/optimize-images.py --small-only   (only the small srcset copies)
 """
 import hashlib
 import json
@@ -33,6 +34,27 @@ PLAN = {
     # Campaign page Good Day stamp, shown at 164x164 (source is only 225px)
     'good-day-logo.png': (None, None, 88),
 }
+
+# Small copies for places that show the photo small (phones, cards), used through srcset next to the copy above.
+# name -> (file, max width, quality). Not tied to the manifest: the screens import these files directly.
+SMALL = {
+    # Hero phone-card banner (<= ~300 CSS px wide) and the Audiences cover (120px tall): 2x = 560
+    'ariel-photo.jpg': ('ariel-photo-560.webp', 560, 64),
+    # Showcase card on a phone (80% of the screen, <= ~340 CSS px): 2x = 680
+    'ariel.jpg': ('ariel-680.webp', 680, 70),
+}
+
+
+def small() -> None:
+    for rel, (name, mw, q) in SMALL.items():
+        src = ROOT / rel
+        im = Image.open(src).convert('RGB')
+        w, h = im.size
+        if w > mw:
+            im = im.resize((mw, round(h * mw / w)), Image.LANCZOS)
+        out = ROOT / name
+        im.save(out, 'WEBP', quality=q, method=6)
+        print(f'{rel:28} -> {name} {out.stat().st_size:>7} bytes  {im.size[0]}x{im.size[1]}')
 
 
 def sha256(p: Path) -> str:
@@ -65,4 +87,7 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    if '--small-only' not in sys.argv:
+        main()
+    small()
