@@ -36,9 +36,9 @@ export function PlayPage({ code }: { code: string }) {
     }, (e) => live && (setErr(quizErr(e)), setLook(null)))
     return () => { live = false }
   }, [qa, code])
-  if (look === undefined || (look && !camp && !err)) return <Stage theme="classic"><div className="qz-center"><p className="qz-sub" role="status">מתחברים לחידון…</p></div></Stage>
+  if (look === undefined || (look && !camp && !err)) return <Stage theme="classic"><main className="qz-center" aria-busy="true"><h1 className="sr-only">חידון</h1><p className="qz-sub" role="status">מתחברים לחידון…</p></main></Stage>
   if (!qa || !look || !camp) return (
-    <Stage theme="classic"><div className="qz-center"><div><h1 className="qz-h1">😕 החידון לא נמצא</h1><p className="qz-sub">{err || 'בדקו את הקוד או את הקישור, או שהחידון כבר נסגר.'}</p><p><a className="qz-btn qz-btn--ghost" href="#/">לדף הבית</a></p></div></div></Stage>
+    <Stage theme="classic"><main className="qz-center"><div><h1 className="qz-h1">😕 החידון לא נמצא</h1><p className="qz-sub">{err || 'בדקו את הקוד או את הקישור, או שהחידון כבר נסגר.'}</p><p><a className="qz-btn qz-btn--ghost" href="#/">לדף הבית</a></p></div></main></Stage>
   )
   return <Player qa={qa} look={look} camp={camp} code={code} />
 }
@@ -149,7 +149,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
     setPending({ q, choice, status: 'error', msg: 'לא הצלחנו לשלוח. בדקו את החיבור.' })
   }
 
-  if (!pid) return <Stage theme="classic"><div className="qz-center"><p className="qz-sub" role="status">מעבירים להצטרפות לקמפיין…</p></div></Stage>
+  if (!pid) return <Stage theme="classic"><main className="qz-center"><h1 className="sr-only">הצטרפות לחידון</h1><p className="qz-sub" role="status">מעבירים להצטרפות לקמפיין…</p></main></Stage>
   if (!joined || !view) return <AvatarPick name={me.active?.name ?? ''} title={look.title} avatar={avatar} setAvatar={setAvatar} onJoin={join} busy={busy} err={joinErr} demo={look.demo} campaignName={camp.name} />
 
   const theme = view.theme
