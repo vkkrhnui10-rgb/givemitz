@@ -1,1 +1,1 @@
-{ "refs": ["claude/integration", "duet/finish-4-perf"] }
+{ "refs": ["claude/integration", "duet/finish-4-perf"], "try": 2 }
