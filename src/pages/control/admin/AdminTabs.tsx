@@ -377,7 +377,7 @@ function SystemTab() {
             {!j.data.snapshot.length ? <Banner tone="ok">אין עדכוני דף ציבורי שנכשלו.</Banner> : <ul className="ctl__list">{j.data.snapshot.map((s) => <li key={s.campaignId}><div><b>{s.campaignName}</b><small>{num(s.failures)} כשלונות · ניסיון הבא {dayTime(s.nextDueAt)} · פורסם לאחרונה {dayTime(s.publishedAt) || '–'}</small></div></li>)}</ul>}
             {j.data.cronState === 'absent' ? <small className="ui-muted">המשימות המתוזמנות לא מותקנות בסביבה הזו, ולכן אין מה לבדוק.</small>
               : j.data.cronState === 'unreadable' ? <Banner tone="warn">אין לשרת הרשאת קריאה ליומן המשימות המתוזמנות. בדקו ישירות בדשבורד של Supabase.</Banner>
-                : !j.data.cron.length ? <Banner tone="ok">אין ריצות cron שנכשלו ב-7 הימים האחרונים.</Banner>
+                : !j.data.cron.length ? <Banner tone="ok">אין משימות מתוזמנות שנכשלו ב-7 הימים האחרונים.</Banner>
                   : <ul className="ctl__list">{j.data.cron.map((x, i) => <li key={i}><div><b dir="ltr" className="adm__ltr">{x.job}</b><small>{x.status} · {dayTime(x.startTime)}</small><small dir="ltr" className="adm__ltr adm__clip">{x.message}</small></div></li>)}</ul>}
           </>
         )}

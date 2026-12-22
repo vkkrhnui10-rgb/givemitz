@@ -194,7 +194,7 @@ export function Podium({ rows, onStep }: { rows: NonNullable<PublicView['board']
     <div className="qz-pod" aria-live="polite">
       <div className="qz-pod__beams" aria-hidden="true"><i /><i /><i /><i /></div>
       <h2 className="qz-pod__title">המנצחים</h2>
-      {step === 2 && <p className="qz-pod__drum">ו... המקום הראשון</p>}
+      {step === 2 && <p className="qz-pod__drum">ו… המקום הראשון</p>}
       <div className="qz-pod__row">
         {place(4, step >= 1, 'is-4', '')}
         {place(2, step >= 2, 'is-2', '🥈')}

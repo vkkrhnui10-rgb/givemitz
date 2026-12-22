@@ -194,7 +194,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
           <h3>משתתפים <small className="num">({v.players})</small></h3>
           <ul className="qh__list">
             {v.playersList.filter((x) => !x.removed).slice(0, 200).map((x) => (
-              <li key={x.id}><Avatar a={x.avatar} size={28} /><span>{x.name}</span>{!ended && <button aria-label={`הוצאת ${x.name}`} onClick={() => void act({ t: 'kick', playerId: x.id }, `להוציא את ${x.name} מהחידון?`)}>הוצאה</button>}</li>
+              <li key={x.id}><Avatar a={x.avatar} size={28} /><span>{x.name}</span>{!ended && <button aria-label={`הוצאה מהחידון: ${x.name}`} onClick={() => void act({ t: 'kick', playerId: x.id }, `להוציא את ${x.name} מהחידון?`)}>הוצאה</button>}</li>
             ))}
           </ul>
         </section>

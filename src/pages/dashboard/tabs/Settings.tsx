@@ -94,7 +94,7 @@ function ImagePick({ label, value, onChange, wide, campaignId, kind }: { label: 
   const can = capsFor(campaignId).media
   const read = async (f?: File) => {
     if (!f) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return toast('צריך לבחור תמונה מסוג JPG, PNG או WEBP', 'err')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) return toast('צריך לבחור תמונה מסוג JPG, PNG או WebP', 'err')
     if (f.size > 12 * 1024 * 1024) return toast('התמונה גדולה מדי. עד 12MB, בבקשה.', 'err')
     setBusy(true)
     // The image is resized and re-encoded before upload (no location or camera data leaves the device).
