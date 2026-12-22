@@ -1,38 +1,39 @@
 /**
- * #/host/<campaignId>/<runId>: the host's control room for one live run. Not a settings page: one big "next" button,
- * an emergency pause, and everything the host must see at a glance (who is here, how many answered, the correct
- * answer in private, time left, the order). Every action carries the version the host saw, so a double tap or a
- * second host never moves the game twice.
+ * #/host/<campaignId>/<runId>: the host's control room for one live run. One big button that says what happens next, on a
+ * computer and on a phone; the pace is the host's choice (smart, automatic, manual; pace.ts). Everything rare sits in a menu.
+ * Every action carries the version the host saw, so a double tap or a second host never moves the game twice.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Ban, Copy, Flag, HelpCircle, Lock, LockOpen, Mic, Monitor, Pause, Play, QrCode, RotateCcw, Share2, UserX, Users, X } from 'lucide-react'
 import { api } from '../../api'
 import { quizFor, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
-import { link } from '../../lib/router'
-import { useToast } from '../../components/ui/kit'
+import { go, link } from '../../lib/router'
+import { Btn, Modal, copyText, useToast, waHref } from '../../components/ui/kit'
 import { FX, STATE_LABEL, type Fx, type HostAction, type HostView, type PublicView } from './engine'
 import { Avatar } from './avatars'
-import { AnswerTile, Qr, useRemaining, SHAPES } from './ui'
+import { AnswerTile, Qr, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
-import { HostMedia, listDevices, type MediaMode } from './media'
+import { HostVoice } from './HostVoice'
+import { QuizReport } from './QuizReport'
 import { quizErr } from './text'
 import { ReactionMeter } from './Reactions'
+import { PACES, autoStep, nextLabel, readPace, savePace, stepKey, type Pace } from './pace'
+import { Ask, Menu, type Asked } from './parts'
 import './host.css'
 
 export function HostPage({ campaignId, runId }: { campaignId: string; runId: string }) {
   const [c, setC] = useState<Campaign | null | undefined>(undefined)
   useEffect(() => { let live = true; api.campaigns.get(campaignId).then((x) => live && setC(x), () => live && setC(null)); return () => { live = false } }, [campaignId])
   const qa = quizFor(c)
-  if (c === undefined) return <main className="qh"><p role="status">טוענים…</p></main>
-  if (!c || !qa) return <div className="qh"><h1>חדר הבקרה לא זמין</h1><p>אין הרשאה לקמפיין, או שהחידונים עוד לא הופעלו בשרת.</p><a href="#/campaigns">לקמפיינים שלי</a></div>
+  if (c === undefined) return <main className="qh qh--wait"><p role="status">טוענים…</p></main>
+  if (!c || !qa) return <main className="qh qh--wait"><h1>חדר הבקרה לא זמין</h1><p>אין הרשאה לקמפיין, או שהחידונים עוד לא הופעלו בשרת.</p><a href="#/campaigns">לקמפיינים שלי</a></main>
   return <Control qa={qa} c={c} runId={runId} />
 }
 
 const FX_LABEL: Record<Fx, string> = { drum: 'תיפוף', clap: 'מחיאות כפיים', win: 'חגיגה', wow: 'וואו!' }
 const FX_ICON: Record<Fx, string> = { drum: '🥁', clap: '👏', win: '🎉', wow: '😮' }
-const PRIMARY: Partial<Record<HostView['state'], string>> = {
-  LOBBY: '▶ התחלת החידון', STARTING: 'לשאלה הראשונה', QUESTION_INTRO: '⏱️ פתיחת התשובות', QUESTION_OPEN: '⏹ סגירת השאלה עכשיו', QUESTION_LOCKED: 'המשך', LEADERBOARD: 'המשך', ANSWER_REVEAL: 'המשך', PODIUM: '✅ סיום ושמירת הנקודות',
-}
+type Side = 'people' | 'screen' | 'voice'
 
 function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) {
   const toast = useToast()
@@ -42,269 +43,241 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const [offset, setOffset] = useState(0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [pace, setPace] = useState<Pace>(readPace)
+  const [side, setSide] = useState<Side>('people')
+  const [sheet, setSheet] = useState<'' | 'join' | 'help' | 'report'>('')
+  const [ask, setAsk] = useState<Asked | null>(null)
   const ver = useRef(0)
   const take = useCallback((x: HostView) => { if (x.version < ver.current) return; ver.current = x.version; setV(x); setOffset(clockOffset(x.serverNow)) }, [])
   const fetchNow = useCallback(async () => { const r = await qa.host(c.id, runId); take(r.view); return r.view.state }, [qa, c.id, runId, take])
   useEffect(() => {
     let h: ReturnType<typeof startSync> | null = null, stop = false
     qa.host(c.id, runId).then((r) => { if (stop) return; take(r.view); h = startSync(r.channel, fetchNow, () => { void fetchNow() }, { renew: async () => (await qa.host(c.id, runId)).channel, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-30)) }); setRxLive(!!r.channel?.rx) }, (e) => setErr(quizErr(e)))
-    // the host also polls the answered count (aggregated, every 2 s while a question is open), never per answer
+    // the host also polls the answered count (aggregated, every 2 s), never per answer
     const t = setInterval(() => { if (ver.current && !document.hidden) void fetchNow().catch(() => {}) }, 2000)
     return () => { stop = true; h?.stop(); clearInterval(t) }
   }, [qa, c.id, runId, take, fetchNow])
 
-  // Spaces pressed while the previous step is still on its way are kept (up to 6), so fast presses are never lost
+  // Presses made while the previous step is still on its way are kept (up to 6), so fast presses are never lost
   const queued = useRef(0)
-  const act = async (a: HostAction, confirmText?: string) => {
-    if (busy || !v) return
-    if (confirmText && !window.confirm(confirmText)) return
+  /** true = the step went through */
+  const act = async (a: HostAction): Promise<boolean> => {
+    if (busy || !v) return false
     setBusy(true); setErr('')
-    try { take(await qa.act(c.id, runId, a, v.version, crypto.randomUUID())) }
+    try { take(await qa.act(c.id, runId, a, v.version, crypto.randomUUID())); return true }
     catch (e) {
-      // someone joined or reacted a moment ago, so the version moved on. If the game itself is where the host saw it, do the step once more.
-      const was = v.state, intro = v.intro?.shown
+      // someone joined or answered a moment ago, so the version moved on. If the game itself is where the host saw it, do the step once more.
       if ((e as { code?: string }).code === 'VERSION') {
         try {
           const fresh = (await qa.host(c.id, runId)).view
           take(fresh)
-          if (fresh.state === was && fresh.intro?.shown === intro) { take(await qa.act(c.id, runId, a, fresh.version, crypto.randomUUID())); return }
-        } catch (e2) { setErr(quizErr(e2)); return }
+          if (fresh.state !== v.state || fresh.intro?.shown !== v.intro?.shown || fresh.question?.index !== v.question?.index) return true // another tap or host already moved it
+          take(await qa.act(c.id, runId, a, fresh.version, crypto.randomUUID())); return true
+        } catch (e2) { setErr(quizErr(e2)); return false }
       }
-      setErr(quizErr(e)); void fetchNow().catch(() => {})
+      setErr(quizErr(e)); void fetchNow().catch(() => {}); return false
     }
     finally { setBusy(false) }
   }
-  // Space = the big next-step button (open the answers, close, reveal, next), so the host can run the show without the mouse
-  const spaceRef = useRef<() => void>(() => {})
-  const fxRef = useRef<(k: Fx) => void>(() => {})
-  useEffect(() => { if (!busy && queued.current > 0) { queued.current -= 1; spaceRef.current() } }, [busy])
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null
-      if (!e.repeat && /^Digit[1-4]$/.test(e.code) && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) { fxRef.current(FX[Number(e.code.slice(5)) - 1]); return }
-      if (e.code !== 'Space' || e.repeat || (t && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName))) return
-      e.preventDefault(); spaceRef.current()
-    }
-    window.addEventListener('keydown', on)
-    return () => window.removeEventListener('keydown', on)
-  }, [])
-  const primary = (): HostAction | null => {
-    if (!v) return null
-    if (v.state === 'QUESTION_OPEN') return { t: 'close' }
-    if (v.state === 'LOBBY') return { t: 'start' }
-    if (v.state === 'PAUSED' || v.state === 'COMPLETED' || v.state === 'CANCELLED') return null
-    return { t: 'next' }
-  }
-
-  // STARTING: the 3-2-1 plays on every screen; the host moves on by itself after it
-  // (keyed by state+version: the 2-second poll re-renders the page and must not restart the timer)
   const actRef = useRef(act); actRef.current = act
-  useEffect(() => { if (v?.state === 'STARTING') { const t = setTimeout(() => void actRef.current({ t: 'next' }), 3200); return () => clearTimeout(t) } }, [v?.state, v?.version])
-  // optional auto-advance after a reveal/board
+
+  // which steps this question already went through, so the button can say what is next
+  const seen = useRef<{ q: number; s: Set<string> }>({ q: -1, s: new Set() })
+  if (v && seen.current.q !== (v.question?.index ?? -1)) seen.current = { q: v.question?.index ?? -1, s: new Set() }
+  if (v) seen.current.s.add(v.state)
+
+  // the pace: the next step at the right moment. A step that failed is tried again, so an automatic quiz never gets stuck.
+  const auto = v ? autoStep(v, pace) : null
+  const [again, setAgain] = useState(0)
+  const key = v ? stepKey(v, pace) : ''
+  const autoRef = useRef(auto); autoRef.current = auto
   useEffect(() => {
-    if (!v || !v.autoAdvanceSec || !['ANSWER_REVEAL', 'LEADERBOARD', 'QUESTION_LOCKED'].includes(v.state)) return
-    const t = setTimeout(() => void actRef.current({ t: 'next' }), v.autoAdvanceSec * 1000)
+    const step = autoRef.current
+    if (!step) return
+    const t = setTimeout(() => void actRef.current(step.a).then((ok) => { if (!ok) setTimeout(() => setAgain((n) => n + 1), 1200) }), again ? Math.min(step.ms, 1500) : step.ms)
     return () => clearTimeout(t)
-  }, [v?.state, v?.version, v?.autoAdvanceSec])
+  }, [key, again])
+  useEffect(() => setAgain(0), [key])
 
   const remaining = useRemaining(v?.endsAt ?? null, offset)
-  if (!v) return <main className="qh"><h1 className="sr-only">חדר הבקרה של החידון</h1><p role="status">{err || 'מתחברים לחדר הבקרה…'}</p></main>
+  // the clock ran out: ask at once instead of waiting for the next poll
+  const over = v?.state === 'QUESTION_OPEN' && v.endsAt !== null && remaining <= 0
+  useEffect(() => { if (!over) return; const t = setTimeout(() => void fetchNow().catch(() => {}), 250); return () => clearTimeout(t) }, [over, fetchNow])
+
+  const ended = v?.state === 'COMPLETED' || v?.state === 'CANCELLED'
+  const primary: HostAction | null = !v || ended ? null : v.state === 'QUESTION_OPEN' ? { t: 'close' } : v.state === 'LOBBY' ? { t: 'start' } : v.state === 'PAUSED' ? { t: 'resume' } : { t: 'next' }
+  const blocked = v?.state === 'LOBBY' && v.players === 0
+  const press = () => {
+    if (!primary || blocked) return
+    if (busy) { queued.current = Math.min(queued.current + 1, 6); return }
+    void act(primary)
+  }
+  const setPaceTo = (p: Pace) => { setPace(p); savePace(p) }
+
+  // keyboard: space = the big button, P = pause, 1-4 = sound effects
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {})
+  keyRef.current = (e) => {
+    const t = e.target as HTMLElement | null
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || sheet || ask || (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+    if (/^Digit[1-4]$/.test(e.code)) { if (!busy && v && !ended) void act({ t: 'fx', k: FX[Number(e.code.slice(5)) - 1] }) }
+    else if (e.code === 'KeyP' && v && !ended && v.state !== 'LOBBY') void act({ t: v.state === 'PAUSED' ? 'resume' : 'pause' })
+    // the podium is finished with the mouse only: one press too many must not end the quiz
+    else if (e.code === 'Space' && !(t && /^(BUTTON|A|SUMMARY)$/.test(t.tagName) && !t.classList.contains('qh__go'))) { e.preventDefault(); if (v?.state !== 'PODIUM') press() }
+  }
+  const pressRef = useRef(press); pressRef.current = press
+  useEffect(() => { const on = (e: KeyboardEvent) => keyRef.current(e); window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on) }, [])
+  useEffect(() => { if (!busy && queued.current > 0) { queued.current -= 1; if (v?.state !== 'PODIUM') pressRef.current() } }, [busy, v?.state])
+
+  const people = useMemo(() => {
+    if (!v) return []
+    const st = new Map(v.standings.map((s) => [s.playerId, s]))
+    return v.playersList.filter((x) => !x.removed).map((p) => ({ ...p, s: st.get(p.id) })).sort((a, b) => (a.s?.rank ?? 1e9) - (b.s?.rank ?? 1e9))
+  }, [v])
+
+  if (!v) return <main className="qh qh--wait"><h1 className="sr-only">חדר הבקרה של החידון</h1><p role="status">{err || 'מתחברים לחדר הבקרה…'}</p>{err && <Btn onClick={() => location.reload()}>לנסות שוב</Btn>}</main>
   const q = v.question
-  const p = primary()
   const joinUrl = link.quizUrl(v.code)
-  const ended = v.state === 'COMPLETED' || v.state === 'CANCELLED'
-  fxRef.current = (k) => { if (!busy && !ended && qa.mode === 'demo') void act({ t: 'fx', k }) }
-  spaceRef.current = () => { if (busy) { queued.current = Math.min(queued.current + 1, 6); return } if (p && !(v.state === 'LOBBY' && v.players === 0) && v.state !== 'PODIUM') void act(p) }
+  const invite = `מצטרפים לחידון "${v.title}" עכשיו: ${joinUrl}`
+  const share = () => { if (navigator.share) void navigator.share({ title: v.title, text: invite }).catch(() => {}); else void copyText(joinUrl).then((ok) => ok ? toast('הקישור הועתק.') : toast('ההעתקה נחסמה בדפדפן.', 'err')) }
+  const canVoid = ['QUESTION_LOCKED', 'LEADERBOARD', 'ANSWER_REVEAL'].includes(v.state) && !v.questions[q?.index ?? 0]?.voided
+  const scored = v.standings.some((s) => s.score > 0)
+  const inGame = !ended && v.state !== 'LOBBY'
+  const secs = Math.ceil(remaining / 1000)
+  const replay = async () => {
+    try {
+      const x = await qa.list(c.id), quizId = x.runs.find((r) => r.runId === runId)?.quizId
+      if (!quizId) throw new Error('NOT_FOUND')
+      const r = await qa.startRun(c.id, quizId, v.practice)
+      go(link.quizHost(c.id, r.runId))
+    } catch (e) { toast(quizErr(e), 'err') }
+  }
+
   return (
-    <main className="qh" dir="rtl">
+    <main className={`qh is-${v.state.toLowerCase()}${ended ? ' is-over' : ''}`} dir="rtl">
       <header className="qh__head">
-        <div><small>חדר בקרה{qa.mode === 'demo' ? ' · הדגמה' : ''}{v.practice ? ' · התנסות (לא משפיע על הקמפיין)' : ''}</small><h1>{v.title}</h1></div>
-        <span className={`qh__state is-${v.state.toLowerCase()}`}>{STATE_LABEL[v.state]}</span>
-        <div className="qh__links">
-          <a href={link.quizScreen(v.code)} target="_blank" rel="noopener">🖥️ מסך הקרנה</a>
-          <ProjectorHelp />
-          <a href={link.dashboard(c.id, 'quiz')}>חזרה לחידונים</a>
-        </div>
+        <a className="qh__back" href={link.dashboard(c.id, 'quiz')} aria-label="חזרה לחידונים"><X /></a>
+        <div className="qh__title"><h1>{v.title}</h1><small>{[qa.mode === 'demo' && 'הדגמה', v.practice && 'ניסיון, בלי נקודות לקמפיין'].filter(Boolean).join(' · ') || c.name}</small></div>
+        {!ended && <button type="button" className="qh__codebtn" onClick={() => setSheet('join')} aria-label={`הצטרפות: קוד ${v.code}, הצגת ברקוד`}><QrCode /><b className="num">{v.code}</b>{v.locked && <Lock aria-label="החדר נעול" />}</button>}
+        <a className="qh__tv" aria-label="מסך גדול (נפתח בחלון חדש)" href={link.quizScreen(v.code)} target="_blank" rel="noopener"><Monitor /><span>מסך גדול</span></a>
+        <Menu label="עוד פעולות" items={[
+          !ended && { label: v.locked ? 'פתיחת החדר למצטרפים' : 'נעילת החדר', note: v.locked ? undefined : 'בלי מצטרפים חדשים', icon: v.locked ? <LockOpen /> : <Lock />, run: () => void act({ t: 'lock', locked: !v.locked }) },
+          canVoid && { label: 'ביטול השאלה הזאת', note: 'הניקוד שלה נמחק לכולם', icon: <Ban />, run: () => setAsk({ title: 'לבטל את השאלה?', text: 'הניקוד שלה יימחק לכולם, והדירוג יחושב מחדש.', yes: 'ביטול השאלה', danger: true, run: () => void act({ t: 'void' }) }) },
+          inGame && v.state !== 'PODIUM' && { label: 'לדלג לפודיום', icon: <Flag />, run: () => setAsk({ title: 'לעבור עכשיו לפודיום?', text: 'השאלות שנשארו לא יוצגו.', yes: 'לפודיום', run: () => void act({ t: 'end' }) }) },
+          { label: 'חיבור למקרן וקיצורי מקלדת', icon: <HelpCircle />, run: () => setSheet('help') },
+          !ended && { label: 'ביטול החידון', note: 'בלי נקודות לקמפיין', icon: <X />, danger: true, run: () => setAsk({ title: 'לבטל את החידון?', text: 'המשחק ייסגר לכולם, ולא יעברו נקודות לקמפיין.', yes: 'ביטול החידון', danger: true, run: () => void act({ t: 'cancel' }) }) },
+        ]} />
       </header>
+      {v.questions.length > 0 && inGame && <ol className="qh__track" aria-label={`התקדמות: שאלה ${(q?.index ?? 0) + 1} מתוך ${v.questions.length}`}>{v.questions.map((x, n) => <li key={n} title={x.text} className={`${x.voided ? 'is-void ' : ''}${q && n < q.index || v.state === 'PODIUM' ? 'is-done' : q?.index === n ? 'is-now' : ''}`} />)}</ol>}
       {err && <p className="qh__err" role="alert">{err}</p>}
 
-      <section className="qh__bar" aria-label="פעולות" data-space-hint="רווח = השלב הבא">
-        {p && <button className="qh__go" disabled={busy || (v.state === 'LOBBY' && v.players === 0)} onClick={() => void act(p, v.state === 'PODIUM' ? 'לסיים את החידון ולהעביר את הנקודות לקמפיין?' : undefined)}>{busy ? '…' : v.intro && v.intro.shown < v.intro.total ? `👁 להציג תשובה ${v.intro.shown + 1} מתוך ${v.intro.total}` : PRIMARY[v.state]}</button>}
-        {v.state === 'PAUSED'
-          ? <button className="qh__go" disabled={busy} onClick={() => void act({ t: 'resume' })}>▶ המשך מאותה נקודה</button>
-          : !ended && v.state !== 'LOBBY' && <button className="qh__pause" disabled={busy} onClick={() => void act({ t: 'pause' })}>⏸ השהיית חירום</button>}
-        {v.state === 'QUESTION_OPEN' && <button className="qh__sec" disabled={busy} onClick={() => void act({ t: 'extend', sec: 10 })}>+10 שניות</button>}
-        {['QUESTION_LOCKED', 'LEADERBOARD', 'ANSWER_REVEAL'].includes(v.state) && !v.questions[q?.index ?? 0]?.voided && <button className="qh__sec" disabled={busy} onClick={() => void act({ t: 'void' }, 'לבטל את השאלה? הניקוד שלה יימחק לכולם והדירוג יחושב מחדש.')}>ביטול שאלה פגומה</button>}
-        {!ended && <button className="qh__sec" disabled={busy} onClick={() => void act({ t: 'lock', locked: !v.locked })}>{v.locked ? '🔓 פתיחת החדר' : '🔒 נעילת החדר'}</button>}
-        {!ended && v.state !== 'PODIUM' && v.state !== 'LOBBY' && <button className="qh__sec" disabled={busy} onClick={() => void act({ t: 'end' }, 'לעבור עכשיו לפודיום ולסיים?')}>לפודיום</button>}
-        {!ended && <button className="qh__sec qh__danger" disabled={busy} onClick={() => void act({ t: 'cancel' }, 'לבטל את החידון? לא יועברו נקודות לקמפיין.')}>ביטול החידון</button>}
-      </section>
-
-      {!ended && qa.mode === 'demo' /* live: after the server accepts the 'fx' step (same engine, R74) */ && (
-        <section className="qh__fx" aria-label="אפקטים למסך הגדול">
-          <small>אפקטים למסך הגדול<span className="qh__keys"> (מקשים 1–4)</span>:</small>
-          {FX.map((k, i) => <button key={k} type="button" disabled={busy} onClick={() => void act({ t: 'fx', k })}><span aria-hidden="true">{FX_ICON[k]}</span> {FX_LABEL[k]} <kbd className="num">{i + 1}</kbd></button>)}
-        </section>
-      )}
-
       <div className="qh__grid">
-        <section className="qh__card qh__now" aria-label="עכשיו">
-          <div className="qh__kpis">
-            <div><b className="num">{v.players}</b><small>מחוברים</small></div>
-            <div><b className="num">{v.answeredNow}/{v.players}</b><small>ענו</small></div>
-            <div><b className="num">{v.state === 'QUESTION_OPEN' ? Math.ceil(remaining / 1000) : '—'}</b><small>שניות</small></div>
-            <div><b className="num">{q ? `${q.index + 1}/${q.total}` : '—'}</b><small>שאלה</small></div>
-          </div>
-          {(qa.react || rxLive) && v.state === 'LOBBY' && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} />}
-          {q ? (
-            <>
-              <h2 className="qh__q">{q.emoji} {q.text}</h2>
-              {v.currentCorrect && <p className="qh__private">🔒 רק את/ה רואה: התשובה הנכונה מסומנת</p>}
-              <div className="qh__opts">
-                {(q.options ?? []).map((o, i) => <AnswerTile key={o.id} o={o} i={i} state={v.currentCorrect?.includes(o.id) ? 'right' : null} />)}
-                {!q.options && v.currentCorrect && <p className="qh__muted">התשובות יופיעו למשתתפים כשתפתחו את הטיימר. עכשיו זה הזמן להקריא את השאלה.</p>}
-              </div>
-              {v.next && <p className="qh__muted">הבאה: {v.next.text}</p>}
-            </>
+        <section className="qh__stage" aria-label="עכשיו במשחק">
+          {ended ? (
+            <div className="qh__end">
+              <h2>{v.state === 'CANCELLED' ? 'החידון בוטל' : '🎉 החידון הסתיים'}</h2>
+              {v.state === 'COMPLETED' && <><p>{v.practice ? 'זה היה ניסיון, ולכן הדירוג של הקמפיין לא השתנה.' : qa.mode === 'demo' ? 'בהדגמה הנקודות לא עוברות לקמפיין.' : 'הנקודות נשמרו בקמפיין.'}</p><ol>{v.standings.slice(0, 3).map((s) => <li key={s.playerId}><span>{['🥇', '🥈', '🥉'][s.rank - 1] ?? s.rank}</span><Avatar a={s.avatar} size={44} /><b>{s.name}</b><span className="num">{s.score.toLocaleString('he-IL')}</span></li>)}</ol></>}
+              <div className="qh__btns">{v.state === 'COMPLETED' && <Btn onClick={() => setSheet('report')}>לדוח המלא</Btn>}<Btn variant="ghost" onClick={() => void replay()}><RotateCcw /> עוד סיבוב</Btn><Btn variant="ghost" href={link.dashboard(c.id, 'quiz')}>לחידונים שלי</Btn></div>
+            </div>
           ) : v.state === 'LOBBY' ? (
             <div className="qh__lobby">
-              <div className="qh__code"><small>קוד משחק</small><b className="num">{v.code}</b></div>
-              <Qr text={joinUrl} size={160} />
-              <div className="qh__share">
-                <button onClick={() => { void navigator.clipboard?.writeText(joinUrl); toast('הקישור הועתק') }}>📋 העתקת קישור</button>
-                <a href={`https://wa.me/?text=${encodeURIComponent(`מצטרפים לחידון "${v.title}" עכשיו: ${joinUrl}`)}`} target="_blank" rel="noopener">שיתוף בוואטסאפ</a>
+              <Qr text={joinUrl} size={190} />
+              <div className="qh__joinbox">
+                <small>נכנסים ל-{joinUrl.replace(/^https?:\/\//, '').replace(/\/?#.*/, '')} עם הקוד</small>
+                <b className="qh__code num">{v.code}</b>
+                <div className="qh__btns"><Btn variant="wa" size="sm" href={waHref(invite)}>וואטסאפ</Btn><Btn variant="ghost" size="sm" onClick={() => void copyText(joinUrl).then((ok) => ok ? toast('הקישור הועתק.') : toast('ההעתקה נחסמה בדפדפן.', 'err'))}><Copy /> העתקת קישור</Btn></div>
               </div>
-              <p className="qh__muted">משתתפי הקמפיין נכנסים בלי להירשם שוב. מי שעוד לא בקמפיין יעבור קודם בהצטרפות הרגילה, ויחזור לכאן לבד.</p>
+              <fieldset className="qh__pace"><legend>מי מנהל את הקצב?</legend>{PACES.map((x) => <label key={x.id} className={pace === x.id ? 'is-on' : ''}><input type="radio" name="qh-pace" checked={pace === x.id} onChange={() => setPaceTo(x.id)} /><b>{x.label}</b><small>{x.text}</small></label>)}</fieldset>
+              {(qa.react || rxLive) && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} />}
             </div>
-          ) : <p className="qh__muted">{STATE_LABEL[v.state]}</p>}
+          ) : v.state === 'PAUSED' ? <div className="qh__calm"><Pause aria-hidden="true" /><h2>החידון מושהה</h2><p>השעון עצר, והתשובות שנשלחו שמורות. ממשיכים מאותה נקודה.</p></div>
+          : v.state === 'STARTING' ? <div className="qh__calm"><h2>3, 2, 1…</h2><p>הספירה לאחור רצה על המסך ובטלפונים.</p></div>
+          : v.state === 'PODIUM' ? <div className="qh__end"><h2>🏆 הפודיום על המסך</h2><p>תנו לכולם רגע לחגוג, ואז סיימו.</p><ol>{v.standings.slice(0, 3).map((s) => <li key={s.playerId}><span>{['🥇', '🥈', '🥉'][s.rank - 1] ?? s.rank}</span><Avatar a={s.avatar} size={44} /><b>{s.name}</b><span className="num">{s.score.toLocaleString('he-IL')}</span></li>)}</ol></div>
+          : q && (
+            <>
+              <div className="qh__live">
+                <span className="qh__state">{STATE_LABEL[v.state]}</span>
+                {v.state === 'QUESTION_OPEN' && <span className={`qh__clock num${secs <= 5 ? ' is-low' : ''}`} role="timer" aria-label={`${secs} שניות`}>{secs}</span>}
+                {v.state !== 'QUESTION_INTRO' && <span className="qh__count"><b className="num">{v.answeredNow}/{v.players}</b> ענו<i aria-hidden="true"><em style={{ transform: `scaleX(${v.players ? Math.min(1, v.answeredNow / v.players) : 0})` }} /></i></span>}
+              </div>
+              <h2 className="qh__q">{q.emoji} {q.text}</h2>
+              <div className="qh__opts">{(q.options ?? []).map((o, n) => <AnswerTile key={o.id} o={o} i={n} state={v.currentCorrect?.includes(o.id) ? 'right' : null} pct={v.reveal && v.reveal.dist.answered ? Math.round(((v.reveal.dist.counts[o.id] ?? 0) / v.reveal.dist.answered) * 100) : undefined} />)}</div>
+              {!q.options && <p className="qh__muted">זה הזמן להקריא את השאלה. התשובות מופיעות אצל המשתתפים אחרי הלחיצה.</p>}
+              {q.options && v.currentCorrect && !v.reveal && !seen.current.s.has('ANSWER_REVEAL') && <p className="qh__muted"><Lock aria-hidden="true" /> רק אצלך מסומנת התשובה הנכונה.</p>}
+              {v.reveal?.explanation && <p className="qh__why">💡 {v.reveal.explanation}</p>}
+              {v.next && <p className="qh__next"><small>השאלה הבאה</small> {v.next.text}</p>}
+            </>
+          )}
         </section>
 
-        <Mirror code={v.code} />
-
-        {!ended && <MediaPanel qa={qa} c={c} runId={runId} v={v} act={act} />}
-
-        <section className="qh__card" aria-label="דירוג">
-          <h3>דירוג מלא <small>(רק אצלך)</small></h3>
-          <ol className="qh__list">
-            {v.standings.slice(0, 50).map((s) => <li key={s.playerId}><span className="num">{s.rank}</span><Avatar a={s.avatar} size={28} /><span>{s.name}</span><b className="num">{s.score.toLocaleString('he-IL')}</b></li>)}
-          </ol>
-        </section>
-
-        <section className="qh__card" aria-label="משתתפים">
-          <h3>משתתפים <small className="num">({v.players})</small></h3>
-          <ul className="qh__list">
-            {v.playersList.filter((x) => !x.removed).slice(0, 200).map((x) => (
-              <li key={x.id}><Avatar a={x.avatar} size={28} /><span>{x.name}</span>{!ended && <button aria-label={`הוצאה מהחידון: ${x.name}`} onClick={() => void act({ t: 'kick', playerId: x.id }, `להוציא את ${x.name} מהחידון?`)}>הוצאה</button>}</li>
-            ))}
-          </ul>
-        </section>
+        {!ended && <aside className="qh__side">
+          <div className="qh__tabs" role="tablist" aria-label="פרטים">
+            {([['people', `משתתפים (${v.players})`, Users], ['screen', 'מה רואים', Monitor], ['voice', 'קול', Mic]] as const).map(([k, l, I]) => <button key={k} type="button" role="tab" id={`qh-t-${k}`} aria-controls={`qh-p-${k}`} aria-selected={side === k} onClick={() => setSide(k)}><I aria-hidden="true" />{l}</button>)}
+          </div>
+          <div role="tabpanel" id="qh-p-people" aria-labelledby="qh-t-people" hidden={side !== 'people'}>
+            {!people.length ? <p className="qh__empty">מחכים למצטרף הראשון. הציגו את הברקוד על המסך הגדול או שלחו קישור.</p> : (
+              <ul className="qh__list">{people.slice(0, 200).map((x) => (
+                <li key={x.id}>{scored && x.s && <span className="qh__rank num">{x.s.rank}</span>}<Avatar a={x.avatar} size={32} /><span className="qh__pname">{x.name}</span>{scored && x.s && <b className="num">{x.s.score.toLocaleString('he-IL')}</b>}<button type="button" aria-label={`הוצאת ${x.name} מהחידון`} title="הוצאה מהחידון" onClick={() => setAsk({ title: `להוציא את ${x.name}?`, text: 'אי אפשר לחזור לחידון הזה אחרי הוצאה.', yes: 'הוצאה', danger: true, run: () => void act({ t: 'kick', playerId: x.id }) })}><UserX /></button></li>
+              ))}</ul>
+            )}
+            {people.length > 200 && <p className="qh__muted">מוצגים 200 הראשונים.</p>}
+          </div>
+          <div role="tabpanel" id="qh-p-screen" aria-labelledby="qh-t-screen" hidden={side !== 'screen'}>{side === 'screen' && <Mirror code={v.code} />}</div>
+          {/* stays mounted: leaving this tab must not cut the host's voice */}
+          <div role="tabpanel" id="qh-p-voice" aria-labelledby="qh-t-voice" hidden={side !== 'voice'}><HostVoice qa={qa} c={c} runId={runId} v={v} act={act} /></div>
+        </aside>}
       </div>
-      {ended && <p className="qh__muted" style={{ textAlign: 'center' }}><a href={link.dashboard(c.id, 'quiz') }>לדוח התוצאות</a></p>}
-      <p className="qh__muted qh__legend" aria-hidden="true">{SHAPES.join(' ')}</p>
+
+      {!ended && (
+        <footer className="qh__dock" aria-label="הנחיה">
+          {inGame && <div className="qh__fx" role="group" aria-label="אפקטים במסך הגדול">{FX.map((k, n) => <button key={k} type="button" disabled={busy} title={`${FX_LABEL[k]} (מקש ${n + 1})`} aria-label={FX_LABEL[k]} onClick={() => void act({ t: 'fx', k })}>{FX_ICON[k]}</button>)}</div>}
+          {inGame && <label className="qh__pacesel"><span>קצב</span><select value={pace} onChange={(e) => setPaceTo(e.target.value as Pace)}>{PACES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>}
+          <div className="qh__main">
+            {v.state === 'QUESTION_OPEN' && <button type="button" className="qh__sec" disabled={busy} onClick={() => void act({ t: 'extend', sec: 10 })}>+10 שנ׳</button>}
+            {inGame && v.state !== 'PAUSED' && v.state !== 'PODIUM' && <button type="button" className="qh__sec" disabled={busy} aria-label="השהיה" title="השהיה (P)" onClick={() => void act({ t: 'pause' })}><Pause /></button>}
+            <button type="button" className={`qh__go${auto ? ' is-auto' : ''}`} disabled={blocked} aria-busy={busy} style={auto ? { ['--ms' as string]: `${auto.ms}ms` } : undefined} onClick={() => v.state === 'PODIUM' && !v.practice ? setAsk({ title: 'לסיים ולשמור?', text: 'הנקודות יעברו עכשיו לקמפיין, והחידון ייסגר.', yes: 'לסיים ולשמור', run: () => void act({ t: 'next' }) }) : press()}>
+              {auto && <i key={key} aria-hidden="true" />}
+              <span>{v.state === 'PAUSED' ? <><Play /> ממשיכים</> : blocked ? 'מחכים למצטרפים…' : v.state === 'LOBBY' ? <><Play /> מתחילים ({v.players})</> : nextLabel(v, pace, seen.current.s)}</span>
+            </button>
+          </div>
+        </footer>
+      )}
+
+      {sheet === 'join' && <Modal open onClose={() => setSheet('')} title="הצטרפות לחידון" width={420}><div className="qh__join"><Qr text={joinUrl} size={240} /><b className="qh__code num">{v.code}</b><Btn block onClick={share}><Share2 /> שיתוף הקישור</Btn></div></Modal>}
+      {sheet === 'help' && <Help onClose={() => setSheet('')} />}
+      {sheet === 'report' && <QuizReport qa={qa} c={c} run={{ runId, title: v.title, practice: v.practice, createdAt: new Date().toISOString() }} onClose={() => setSheet('')} />}
+      <Ask q={ask} onClose={() => setAsk(null)} />
     </main>
   )
 }
 
-/** What the players see, live: the real projector screen in a scaled frame (same public view, so it can never leak host-only data). */
-/** "?" button: the projector set-up guide, closed by default and opened only when the host needs it. */
-function ProjectorHelp() {
-  const [open, setOpen] = useState(false)
+function Help({ onClose }: { onClose: () => void }) {
   return (
-    <>
-      <button className="qh__help" aria-expanded={open} aria-label="עזרה: חיבור למקרן" onClick={() => setOpen(!open)}>?</button>
-      {open && (
-        <section className="qh__card qh__helpbox" role="dialog" aria-label="חיבור למקרן">
-          <h3>חיבור למקרן או לטלוויזיה <button className="qh__sec" onClick={() => setOpen(false)}>סגירה</button></h3>
-          <ol>
-            <li>מחברים את המקרן למחשב ובוחרים תצוגה מורחבת: Win + P ואז "הרחבה" (Extend). לא "שכפול", כדי שהקהל לא יראה את חדר הבקרה.</li>
-            <li>לוחצים "מסך הקרנה" למעלה. נפתח חלון חדש. גוררים אותו למסך המקרן (או Win + Shift + חץ), ולוחצים F11 למסך מלא.</li>
-            <li>את החלון הזה, חדר הבקרה, משאירים במסך המחשב. משם שולטים והקהל לא רואה.</li>
-            <li>במסך ההקרנה לוחצים פעם אחת "מוזיקה ואפקטים", אחרת הדפדפן לא יפעיל צליל.</li>
-            <li>המסך לא משמיע את הקול שלך, כך שאין הד באולם. הסאונד של המקרן הוא מוזיקה ואפקטים בלבד.</li>
-          </ol>
-        </section>
-      )}
-    </>
+    <Modal open onClose={onClose} title="חיבור למקרן או לטלוויזיה" width={560}>
+      <ol className="qh__help">
+        <li>מחברים את המקרן למחשב, לוחצים Win + P ובוחרים "הרחבה". לא "שכפול", כדי שהקהל לא יראה את חדר הבקרה.</li>
+        <li>לוחצים "מסך גדול" למעלה, גוררים את החלון החדש למקרן ולוחצים F11.</li>
+        <li>במסך הגדול לוחצים פעם אחת על "מוזיקה ואפקטים". בלי זה הדפדפן לא משמיע צליל.</li>
+        <li>את חדר הבקרה משאירים אצלכם. אפשר לפתוח אותו גם בטלפון, מאותו חשבון.</li>
+      </ol>
+      <h3>מקלדת</h3>
+      <p className="qh__kbd"><kbd>רווח</kbd> השלב הבא <kbd>P</kbd> השהיה והמשך <kbd>1</kbd>–<kbd>4</kbd> אפקטים</p>
+    </Modal>
   )
 }
 
+/** What the players see, live: the real big screen in a scaled frame (same public view, so it can never leak host-only data). */
 function Mirror({ code }: { code: string }) {
   const box = useRef<HTMLDivElement>(null)
-  const [w, setW] = useState(640)
-  const [open, setOpen] = useState(true)
+  const [w, setW] = useState(400)
   useEffect(() => {
     const el = box.current; if (!el) return
-    const ro = new ResizeObserver(() => setW(el.clientWidth || 640)); ro.observe(el); setW(el.clientWidth || 640)
+    const ro = new ResizeObserver(() => setW(el.clientWidth || 400)); ro.observe(el); setW(el.clientWidth || 400)
     return () => ro.disconnect()
-  }, [open])
+  }, [])
   return (
-    <section className="qh__card qh__mirror" aria-label="מה המשתתפים רואים">
-      <h3>מה המשתתפים רואים <small>(בזמן אמת)</small> <button className="qh__sec" onClick={() => setOpen(!open)}>{open ? 'הסתרה' : 'הצגה'}</button></h3>
-      {open && (
-        // finish 4: a picture of the screen, not a place to work: inert keeps its buttons out of the Tab order (no tabindex=-1 frame with focusable content)
-        <div ref={box} className="qh__mirrorbox" style={{ height: (w * 9) / 16 }} inert>
-          <iframe title="מסך המשתתפים" src={link.quizScreen(code)} width={1280} height={720} style={{ transform: `scale(${w / 1280})` }} />
-        </div>
-      )}
-    </section>
-  )
-}
-
-function MediaPanel({ qa, c, runId, v, act }: { qa: QuizApi; c: Campaign; runId: string; v: HostView; act: (a: HostAction) => Promise<void> }) {
-  const m = useRef<HostMedia | null>(null)
-  const [mode, setMode] = useState<MediaMode>(v.media.mode === 'none' ? 'mic' : v.media.mode)
-  const [devs, setDevs] = useState<{ mics: MediaDeviceInfo[]; cams: MediaDeviceInfo[] }>({ mics: [], cams: [] })
-  const [mic, setMic] = useState('')
-  const [level, setLevel] = useState(0)
-  const [state, setState] = useState<'idle' | 'testing' | 'live' | 'error'>('idle')
-  const [msg, setMsg] = useState('')
-  const [micOn, setMicOn] = useState(true)
-  const preview = useRef<HTMLVideoElement>(null)
-  useEffect(() => () => { void m.current?.stop() }, [])
-  useEffect(() => { if (state === 'idle') return; const t = setInterval(() => setLevel(m.current?.level() ?? 0), 100); return () => clearInterval(t) }, [state])
-  const test = async () => {
-    setMsg('')
-    try {
-      const h = (m.current ??= new HostMedia())
-      const s = await h.capture(mode === 'none' ? 'mic' : mode, mic || undefined)
-      setDevs(await listDevices()); setState('testing')
-      if (preview.current) preview.current.srcObject = s.getVideoTracks().length ? s : null
-    } catch { setState('error'); setMsg('אין גישה למיקרופון. אשרו בדפדפן ונסו שוב.') }
-  }
-  const goLive = async () => {
-    setMsg('')
-    try {
-      await m.current!.publish(qa.hostMedia(c.id, runId)); setState('live'); setMicOn(true)
-      await act({ t: 'media', mode, live: true, micOn: true })
-    } catch (e) { setMsg(quizErr(e)); setState('testing') }
-  }
-  const toggleMic = async () => { const n = !micOn; m.current?.setMic(n); setMicOn(n); await act({ t: 'media', mode, live: true, micOn: n }) }
-  const stop = async () => { await m.current?.stop(qa.hostMedia(c.id, runId)); setState('idle'); await act({ t: 'media', mode: 'none', live: false, micOn: false }) }
-  return (
-    <section className="qh__card" aria-label="שידור המנחה">
-      <h3>🎙️ שידור המנחה</h3>
-      <div className="qh__modes" role="radiogroup" aria-label="מצב שידור">
-        {([['mic', 'מיקרופון בלבד (מומלץ)'], ['camera', 'מצלמה ומיקרופון ⭐'], ['none', 'בלי שידור']] as const).map(([k, l]) => (
-          <label key={k}><input type="radio" name="qh-mode" checked={mode === k} disabled={state === 'live'} onChange={() => setMode(k)} /> {l}</label>
-        ))}
-      </div>
-      {mode === 'camera' && <p className="qh__muted">⭐ מצלמה היא תוספת פרימיום. אם היא לא כלולה בחשבון, השרת יחזיר אתכם למיקרופון בלבד.</p>}
-      {mode !== 'none' && (
-        <>
-          {devs.mics.length > 1 && <label className="qh__row">מיקרופון <select value={mic} onChange={(e) => setMic(e.target.value)}>{devs.mics.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || 'מיקרופון'}</option>)}</select></label>}
-          <div className="qh__meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)} aria-label="עוצמת הקול שלך"><i style={{ width: `${Math.round(level * 100)}%` }} /></div>
-          {state !== 'idle' && state !== 'error' && <p className="qh__muted" role="status" aria-live="polite">{!micOn ? '🔇 המיקרופון מושתק' : level > 0.04 ? '🟢 המיקרופון שומע אתכם' : '⚪ לא שומע כלום. דברו, או בדקו מיקרופון'}</p>}
-          {mode === 'camera' && <video ref={preview} className="qh__preview" autoPlay playsInline muted />}
-          <div className="qh__row">
-            {state === 'idle' || state === 'error' ? <button onClick={() => void test()}>בדיקת שמע</button> : null}
-            {state === 'testing' && <button className="qh__live" onClick={() => void goLive()}>🔴 התחלת שידור</button>}
-            {state === 'live' && <><button onClick={() => void toggleMic()}>{micOn ? '🔇 השתקה' : '🎙️ ביטול השתקה'}</button><button onClick={() => void stop()}>סיום שידור</button></>}
-          </div>
-          <p className="qh__muted">{state === 'live' ? (micOn ? '🔴 משדרים. המוזיקה אצל המשתתפים יורדת כשאתם מדברים.' : 'המיקרופון מושתק.') : 'דברו, ובדקו שהפס זז. לא מקליטים את השידור.'}</p>
-          <p className="qh__muted">מסך ההקרנה לא משמיע את קולכם, כדי שלא יהיה הד באולם.</p>
-        </>
-      )}
-      {msg && <p className="qh__err" role="alert">{msg}</p>}
-    </section>
+    // a picture of the screen, not a place to work: inert keeps its buttons out of the Tab order
+    <div ref={box} className="qh__mirror" style={{ height: (w * 9) / 16 }} inert>
+      <iframe title="מסך המשתתפים" src={link.quizScreen(code)} width={1280} height={720} style={{ transform: `scale(${w / 1280})` }} />
+    </div>
   )
 }

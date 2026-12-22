@@ -1,0 +1,14 @@
+/* menu button (quiz editor, list, control room) */
+.qm { position: relative; display: inline-flex; }
+.qm__btn { display: inline-grid; place-items: center; grid-auto-flow: column; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; font: inherit; font-weight: var(--fw-ui); cursor: pointer; }
+.qm__btn:hover, .qm__btn[aria-expanded='true'] { background: rgb(var(--ink-rgb) / .08); }
+.qm__btn svg { width: 20px; height: 20px; }
+.qm__list { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 30; display: grid; min-width: 230px; max-width: min(300px, calc(100vw - 24px)); padding: 6px; border-radius: var(--r-md); background: var(--white); color: var(--ink); box-shadow: var(--sh-3); border: 1px solid var(--line); }
+.qm__list.is-up { top: auto; bottom: calc(100% + 6px); }
+.qm__list button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--r-xs); background: none; color: inherit; font: inherit; font-size: var(--fs-sm); text-align: start; cursor: pointer; }
+.qm__list button:hover:not(:disabled), .qm__list button:focus-visible { background: var(--paper); }
+.qm__list button:disabled { opacity: .45; cursor: default; }
+.qm__list svg { width: 18px; height: 18px; flex: none; }
+.qm__list span { display: grid; }
+.qm__list small { color: var(--muted); font-size: var(--fs-xs); }
+.qm__list .is-danger { color: var(--danger-ink); }
