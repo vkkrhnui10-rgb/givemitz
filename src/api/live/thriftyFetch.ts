@@ -7,7 +7,7 @@
  * Answers stay in memory. Only the fact that an add-on is off (its name and the campaign or run id) goes to sessionStorage.
  */
 const READS = new Set(['participant-achievements', 'participant-private-rank', 'participant-progress', 'participant-report-history', 'participant-boxes', 'participant-missions',
-  'participant-tehillim-state', 'participant-tickets', 'participant-ticket-wallet', 'participant-wheel-state', 'participant-daily-surprise-state', 'participant-shop-view', 'public-tehillim', 'public-live-teasers'])
+  'participant-tehillim-state', 'participant-tickets', 'participant-wheel-state', 'participant-shop-view', 'public-tehillim', 'public-live-teasers'])
 export const REUSE_MS = 20_000
 export const OFF_MS = 5 * 60_000
 const OFF_KEY = 'gm:live:off:v1'
