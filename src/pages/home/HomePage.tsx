@@ -8,6 +8,7 @@ import { Showcase } from './Showcase'
 import { Orgs } from './Orgs'
 import { Experience } from './Experience'
 import { Advanced } from './Advanced'
+import { LiveQuiz } from './LiveQuiz'
 import { Tools } from './Tools'
 import { DashboardTeaser } from './DashboardTeaser'
 import { Faq, FinalCta, Footer } from './Closing'
@@ -28,6 +29,7 @@ export function HomePage() {
         <Showcase />
         <Orgs />
         <Tools />
+        <LiveQuiz />
         <Advanced />
         <CtaBand />
         <Audiences />

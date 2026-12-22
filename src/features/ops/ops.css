@@ -97,8 +97,6 @@
 .op__report table { width: 100%; border-collapse: collapse; }
 .op__report th, .op__report td { text-align: start; padding: 6px 8px; border-bottom: 1px solid var(--line-2); }
 .op__report footer { margin-top: 24px; color: var(--muted); font-size: 12.5px; }
-/* phone: the dashboard bottom bar has one more item (7) */
-@media (max-width: 760px) { .dsh__bnav { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; } .dsh__bnav a { font-size: 10.5px; } .dsh__bnav a span { width: 40px; } }
 @keyframes op-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .op__stack { animation: none; } .op__meter span { transition: none; } }
 @media print {

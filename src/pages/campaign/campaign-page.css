@@ -101,11 +101,11 @@
 .cp__daily { position: relative; overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 20px 22px; border-radius: calc(var(--tpl-r) + 6px); background: var(--hero-bg); color: var(--hero-fg); border: 1.5px solid var(--card-bd); box-shadow: var(--card-sh); }
 .cp__daily::after { content: ''; position: absolute; inset-inline-end: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 35%, transparent), transparent 70%); }
 .cp__dailyico { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r); background: var(--accent); color: var(--on-accent); transform: rotate(-8deg); animation: cp-wiggle 3.5s ease-in-out infinite; }
-.cp__dailyico svg { width: 26px; height: 26px; fill: currentColor; }
+.cp__dailyico svg { width: 26px; height: 26px; }
 .cp__daily div { flex: 1; display: grid; gap: 2px; min-width: 0; }
 .cp__daily small { font-size: 13px; font-weight: var(--fw-ui); color: var(--accent); }
 .cp__daily b { font-size: 21px; font-weight: var(--fw-head); line-height: 1.2; }
-.cp__daily span { font-size: 14px; color: var(--hero-sub); }
+.cp__daily div > span { font-size: 14px; color: var(--hero-sub); }
 .cp__dailybtn { position: relative; z-index: 1; flex: none; height: 50px; padding-inline: 22px; border: 0; border-radius: min(999px, calc(var(--tpl-r) * 2)); background: var(--accent); color: var(--on-accent); font: inherit; font-size: 16px; font-weight: var(--fw-head); cursor: pointer; transition: transform .15s; }
 .cp__dailybtn:active { transform: scale(.94); }
 .cp__dailybtn:disabled { opacity: .5; cursor: default; }

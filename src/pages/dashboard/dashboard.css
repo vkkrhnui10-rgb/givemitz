@@ -80,7 +80,7 @@
 .tk li.is-off { background: var(--paper); }
 .tk li.is-off .tk__t, .tk li.is-off .kind-ico { opacity: .5; }
 .tk__ord { display: grid; gap: 2px; }
-.tk__ord .ui-icon-btn { width: 28px; height: 24px; border-radius: var(--r-btn); }
+.tk__ord .ui-icon-btn { width: 34px; height: 26px; border-radius: var(--r-btn); }
 .tk__ord svg { width: 15px; height: 15px; }
 .tk__ord .ui-icon-btn:disabled { opacity: .25; }
 .tk__t { flex: 1; display: grid; min-width: 0; }
@@ -97,6 +97,7 @@
 .rp__search svg { position: absolute; inset-inline-start: 14px; top: 50%; translate: 0 -50%; width: 17px; height: 17px; color: var(--muted); pointer-events: none; }
 .rp__search .ui-input { padding-inline-start: 40px; }
 .rp__bulk { position: sticky; top: 118px; z-index: 5; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 14px; border-radius: var(--r); background: var(--ink); color: var(--white); animation: dsh-in .2s var(--ease-out); }
+.rp__all { display: none; }
 .rp__bulk b { margin-inline-end: auto; }
 .rp__bulk .ui-btn--ghost { background: transparent; color: var(--white); border-color: rgba(255,255,255,.35); }
 .rp__table tr.is-sel td { background: var(--spark-soft); }
@@ -107,7 +108,7 @@
 .rp__when { white-space: nowrap; color: var(--muted); font-size: 14px; }
 .rp__why { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
 .rp__act { white-space: nowrap; }
-.rp__act button { display: inline-grid; margin-inline-start: 6px; width: 34px; height: 34px; }
+.rp__act button { display: inline-grid; margin-inline-start: 6px; width: 40px; height: 40px; }
 .hs { list-style: none; margin: 0; padding: 0; display: grid; }
 .hs li { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line-2); font-size: 15px; }
 .hs time { grid-column: 2; font-size: 12.5px; color: var(--muted); }
@@ -239,21 +240,20 @@
   .dsh { padding-bottom: 110px; }
   /* the bottom bar covers the page's last 70px or so: focus that moves with the keyboard stops above it */
   html:has(.dsh__bnav) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-  .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
-  .dsh__bnav a { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 0; white-space: nowrap; border-radius: var(--r-sm); font-size: 11.5px; font-weight: var(--fw-ui); color: var(--muted); text-decoration: none; }
-  .dsh__bnav a span { position: relative; display: grid; place-items: center; width: 44px; height: 30px; border-radius: var(--r-pill); transition: background .2s; }
-  .dsh__bnav a svg { width: 21px; height: 21px; }
-  .dsh__bnav a[aria-current='page'] { color: var(--ink); }
-  .dsh__bnav a[aria-current='page'] span { background: var(--spark-soft); color: var(--spark-ink); }
+  .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
+  .dsh__bnav > * { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 0; white-space: nowrap; border-radius: var(--r-sm); font: inherit; font-size: 13px; font-weight: var(--fw-ui); color: var(--muted); text-decoration: none; border: 0; background: none; cursor: pointer; }
+  .dsh__bnav > * > span { position: relative; display: grid; place-items: center; width: 52px; height: 32px; border-radius: var(--r-pill); transition: background .2s; }
+  .dsh__bnav svg { width: 23px; height: 23px; }
+  .dsh__bnav a[aria-current='page'], .dsh__bnav .is-on { color: var(--ink); }
+  .dsh__bnav a[aria-current='page'] span, .dsh__bnav .is-on span { background: var(--spark-soft); color: var(--spark-ink); }
   .dsh__bnav i { position: absolute; top: -3px; inset-inline-end: 0; min-width: 18px; height: 18px; padding-inline: 4px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: 11px; font-style: normal; line-height: 18px; text-align: center; }
   .st2__save { bottom: 84px; }
   .rp__bulk { top: 70px; }
 }
-/* seven destinations in ONE row down to 360 px (ws-unity: an eighth row-wrap used to push "הגדרות" onto its own line) */
-@media (max-width: 400px) {
-  .dsh__bnav a { font-size: 10.5px; }
-  .dsh__bnav a span { width: 38px; }
-}
+.dsh__more { display: grid; gap: 4px; }
+.dsh__more > * { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-size: 17px; font-weight: var(--fw-ui); text-align: start; text-decoration: none; cursor: pointer; }
+.dsh__more > *:hover, .dsh__more [aria-current='page'] { background: var(--paper); }
+.dsh__more svg { width: 22px; height: 22px; color: var(--spark-ink); }
 
 /* ===== desktop side menu (control-panel style) ===== */
 .dsh__side, .dsh__top { display: none; }
@@ -293,7 +293,7 @@
 /* ===== charts ===== */
 .ov__charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .ch .ui-card__title { display: inline-flex; align-items: center; gap: 8px; }
-.ch__bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 10px; height: 190px; padding-top: 18px; }
+.ch__bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: 10px; height: 190px; padding-top: 18px; }
 .ch__col { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
 .ch__v { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
 .ch__stack { display: flex; flex-direction: column; width: min(34px, 100%); min-height: 4px; border-radius: var(--r-sm); overflow: hidden; transform-origin: bottom; animation: ch-grow .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 60ms); }
@@ -319,7 +319,7 @@
 .ch__list i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 .ch__list span { flex: 1; color: var(--text-2); }
 .ch__list b { color: var(--ink); }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 0; text-align: center; }
+.cal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 0; text-align: center; }
 .cal__h { padding-bottom: 6px; font-size: 12px; font-weight: var(--fw-ui); color: var(--muted); }
 .cal__d { display: grid; place-items: center; height: 32px; font-size: 13.5px; color: var(--text-2); }
 .cal__d.is-on { background: var(--spark-soft); color: var(--spark-ink); font-weight: 700; }
@@ -457,6 +457,7 @@
 /* ws-unity: on phones each report is a card (name, task, points, when, status, and the approve/reject buttons in
    reach). As a table, the action column sat outside the screen and the manager had to scroll sideways to approve. */
 @media (max-width: 640px) {
+  .rp__all { display: block; min-height: 44px; margin: -6px 0 6px; padding: 0 4px; border: 0; background: none; color: var(--spark-ink); font: inherit; font-weight: var(--fw-ui); text-decoration: underline; cursor: pointer; }
   .rp__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rp__table, .rp__table tbody { display: block; }
   .rp__table tbody { display: grid; gap: 10px; }
@@ -471,6 +472,11 @@
   .rp__table td:nth-child(6) { grid-area: stat; }
   .rp__table td:nth-child(7) { grid-area: act; justify-self: end; }
   .rp__table .rp__act button { width: 44px; height: 44px; }
+  /* in the waiting list every row waits: without the repeated status a card is three short lines, with the buttons beside them */
+  .rp__table.is-wait tr { grid-template-columns: 26px auto minmax(0, 1fr) auto; grid-template-areas: 'sel who who act' 'sel task task act' 'sel pts when act'; gap: 4px 10px; padding: 10px 12px; }
+  .rp__table.is-wait .rp__g { display: inline; margin-inline-start: 8px; }
+  .rp__table.is-wait td:nth-child(5) { justify-self: start; }
+  .rp__table.is-wait td:nth-child(6) { display: none; }
   .rp__table tr.is-sel { border-color: var(--spark); background: var(--spark-soft); }
   .rp__table tr.is-sel td { background: transparent; }
 }
