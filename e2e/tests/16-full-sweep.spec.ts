@@ -112,9 +112,13 @@ test('מנהל: אשף, כל לשוניות הדשבורד, חידון התנס�
   // חידון חי בהתנסות: משתתפים מדומים, בלי נקודות לקמפיין
   await page.goto('/#/dashboard/demo/quiz')
   await skipTour(page)
-  const practice = page.getByRole('button', { name: /התנסות/ }).first()
-  if (await practice.isVisible().catch(() => false)) {
-    await practice.click()
+  await page.getByRole('button', { name: 'חידון חדש' }).click()
+  await look(page, rows, 'חידון: העורך')
+  await page.getByRole('button', { name: 'שמירה וחזרה לחידונים' }).click()
+  const more = page.getByRole('button', { name: /עוד פעולות:/ }).first()
+  if (await more.isVisible().catch(() => false)) {
+    await more.click()
+    await page.getByRole('menuitem', { name: /התנסות/ }).click()
     await page.waitForURL(/#\/host\//, { timeout: 15_000 }).catch(() => {})
     await look(page, rows, 'חידון: חדר הבקרה (לובי)')
     const code = (await page.locator('body').innerText()).match(/\b[1-9]\d{5}\b/)?.[0]
@@ -134,7 +138,7 @@ test('מנהל: אשף, כל לשוניות הדשבורד, חידון התנס�
       await page.goto(`/#/q/${code}`)
       await look(page, rows, 'חידון: מסך השחקן')
     } else rows.push({ where: 'חידון', rule: 'flow', detail: 'לא נמצא קוד חדר בחדר הבקרה' })
-  } else rows.push({ where: 'חידון', rule: 'flow', detail: 'אין כפתור "התנסות" בלשונית החידונים' })
+  } else rows.push({ where: 'חידון', rule: 'flow', detail: 'אין חידון עם תפריט פעולות בלשונית החידונים' })
   await page.goto('/#/q')
   await look(page, rows, 'חידון: הצטרפות עם קוד')
   const codeBox = page.getByRole('textbox').first()

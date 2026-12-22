@@ -1,0 +1,14 @@
+/* quiz report */
+.qrep { display: grid; gap: 12px; }
+.qrep__kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.qrep__kpis div { padding: 10px; border-radius: var(--r-md); background: var(--paper); text-align: center; }
+.qrep__kpis b { display: block; font-size: var(--fs-h3); }
+.qrep h4 { margin: 8px 0 0; }
+.qrep__t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.qrep__t th, .qrep__t td { padding: 6px; border-bottom: 1px solid var(--line); text-align: start; }
+.qrep__bar { display: inline-block; width: 60px; height: 8px; margin-inline-end: 6px; border-radius: var(--r-pill); background: var(--paper); overflow: hidden; vertical-align: middle; }
+.qrep__bar i { display: block; height: 100%; background: var(--ok-deep); }
+.qrep__rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow: auto; }
+.qrep__rank li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qrep__rank li span:nth-child(2) { flex: 1; min-width: 100px; }
+.qrep__rank small { color: var(--ink-2); flex-basis: 100%; padding-inline-start: 32px; }

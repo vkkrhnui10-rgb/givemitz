@@ -32,7 +32,7 @@ campaign's own join sheet (all campaign rules apply), then back to the quiz auto
 ("ממתינה לשליחה" while retrying) → leaderboard / reveal (with distribution) → podium → personal summary (score,
 correct answers, achievements, campaign points, downloadable card) → back to the campaign.
 
-**Host:** Dashboard → חידונים חיים → new (blank or ready quiz) or edit → "הפעלה עכשיו" (or "התנסות" = no campaign
+**Host:** Dashboard → חידונים חיים → new (blank, ready quiz or pasted text) or edit → "הפעלה" (or "ניסיון" = no campaign
 points) → control room: code, QR, link, WhatsApp; one big "next" button; emergency pause; +10 s; close now; void a
 broken question; lock room; kick; to podium; cancel; full ranking and the correct answer in private; host voice panel
 (mic default, camera premium, none).
@@ -156,3 +156,18 @@ Front end only: the same public view, no new messages, no server change, no SQL.
 * **Hall or home.** The player picks once: in the hall the phone is quiet (effects only), at home it plays the music.
 * **Music follows the clock.** Layers join as the time runs out; while the host reads the question the band almost stops.
 * Reduced motion: still picture, answer at once, whole podium at once. Tests: `tests/quiz-show.test.tsx`.
+
+## 10. The studio and the control room (22.12.2026)
+
+Front end only: same API, same server steps.
+
+* **Editor** (`QuizEditor.tsx`, rules in `studio.ts`): full screen; the question is edited where it is shown. Autosave with one request at a
+  time, retry, undo/redo, a draft kept on the device until the server has it, and the phone's Back button closes the editor.
+* **Pasted questions** (`questionsFromText`): numbered or not, lettered/numbered/bulleted answers, a mark on the answer or an answer line,
+  true/false, cells from Excel and a Kahoot sheet. Nothing is guessed: a question without a marked answer comes in as "missing". There is also a
+  ready request to give to any AI chat; the app itself calls no AI and pays nothing.
+* **Pace** (`pace.ts`): smart (default; one tap opens a question, it closes when everybody answered), automatic, manual. The host's page sends the
+  same `next`/`close` steps the button sends, so there is no server timer: if the host's page is closed, the quiz waits for the host.
+  Starting, resuming and finishing (campaign points) are always the host's tap.
+* **Control room** (`HostPage.tsx`): one button that says what is next, on a phone too. Sound effects (`fx`) are now shown on live quizzes as well
+  (needs R76 and the 22.12 campaign-api deploy; both are on staging).
