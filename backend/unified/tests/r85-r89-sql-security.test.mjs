@@ -60,7 +60,7 @@ test('A1: R70 keeps raffle_ticket and the R56 pick_mode key locked (P2302), not 
  assert.match(s,/k='raffle_ticket' THEN RAISE EXCEPTION 'Random rewards are locked' USING errcode='P2302'/);
  assert.match(s,/p_input \? 'pick_mode' AND p_input->>'pick_mode' IS DISTINCT FROM 'all' THEN RAISE EXCEPTION 'Random rewards are locked' USING errcode='P2302'/);
 });
-test('the PENDING list names each new candidate as NOT applied',()=>{
+test('the PENDING list names each candidate and says it is applied on staging (2026-12-21)',()=>{
  const p=read('supabase/candidates/PENDING.md');
- for(const n of ['r85','r86','r87','r88','r89'])assert.match(p,new RegExp('`'+n+'_[a-z0-9_]+_candidate\\.sql`[^\\n]*NOT applied'),n);
+ for(const n of ['r85','r86','r87','r88','r89'])assert.match(p,new RegExp('`'+n+'_[a-z0-9_]+_candidate\\.sql`[^\\n]*STATUS: applied on staging 2026-12-21'),n);
 });

@@ -216,9 +216,9 @@ function Access() {
     <div className="ui-grid-2 pp__acc">
       <section className="ui-card ui-stack">
         <div><h2 className="ui-card__title">איך שמות מופיעים בדף הציבורי</h2><p className="ui-card__sub">חל על הדירוג האישי, הפעילות האחרונה והיכל התהילה.</p></div>
-        <Seg label="תצוגת שמות" value={v} onChange={(x) => save({ privacy: x }, 'הגדרת הפרטיות נשמרה')} items={[{ id: 'full', label: 'שם מלא' }, { id: 'initials', label: 'שם ואות ראשונה' }, { id: 'hidden', label: 'בלי שמות' }]} />
-        <div className="pp__ex"><span>לדוגמה:</span><b>{v === 'full' ? 'יוסף מזרחי' : v === 'initials' ? 'יוסף מ.' : 'משתתף/ת'}</b></div>
-        <p className="ui-field__hint">השרת מסנן את השמות לפני שהם נשלחים לדף, כך שהם לא נחשפים גם בקוד. מומלץ לקמפיינים של ילדים: שם ואות ראשונה.</p>
+        <Seg label="תצוגת שמות" value={v} onChange={(x) => save({ privacy: x }, 'הגדרת הפרטיות נשמרה')} items={[{ id: 'full', label: 'שם מלא' }, { id: 'initials', label: 'אות ראשונה' }, { id: 'hidden', label: 'בלי שמות' }]} />
+        <div className="pp__ex"><span>לדוגמה:</span><b>{v === 'full' ? 'יוסף מזרחי' : v === 'initials' ? 'י.' : 'משתתף/ת'}</b></div>
+        <p className="ui-field__hint">השרת מסנן את השמות לפני שהם נשלחים לדף, כך שהם לא נחשפים גם בקוד. מומלץ לקמפיינים של ילדים: בלי שמות, או אות ראשונה בלבד.</p>
       </section>
       <section className="ui-card ui-stack">
         <div><h2 className="ui-card__title">צוות הניהול</h2><p className="ui-card__sub">מי יכול לראות פרטי משתתפים ולאשר דיווחים.</p></div>
