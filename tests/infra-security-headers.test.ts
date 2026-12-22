@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { contentSecurityPolicy, inlineScripts, parseCsp, parseHeadersFile, sha256, supabaseOrigin } from '../scripts/security-headers'
+import { contentSecurityPolicy, inlineScripts, PERMISSIONS_POLICY, parseCsp, parseHeadersFile, sha256, supabaseOrigin } from '../scripts/security-headers'
 // @ts-expect-error plain .mjs checker (also run by every npm build script)
 import { checkBuild } from '../scripts/check-security-headers.mjs'
 
@@ -23,6 +23,13 @@ beforeAll(async () => {
 }, 120_000)
 afterAll(() => { if (out.startsWith(tmpdir())) rmSync(out, { recursive: true, force: true }) })
 
+describe('Permissions-Policy', () => {
+  it('lets the quiz host use the microphone and camera on our own pages, and nothing else', () => {
+    expect(readFileSync(join(root, 'src/features/quiz/media.ts'), 'utf8')).toContain('getUserMedia(')
+    const open = PERMISSIONS_POLICY.split(', ').filter((x) => !x.endsWith('=()'))
+    expect(open).toEqual(['camera=(self)', 'microphone=(self)'])
+  })
+})
 describe('CSP helpers', () => {
   it('only executable inline scripts are hashed (JSON-LD and src scripts are not)', () => {
     const html = '<script>a()</script><script type="module">b()</script><script type="application/ld+json">{"x":1}</script><script src="./x.js"></script>'
