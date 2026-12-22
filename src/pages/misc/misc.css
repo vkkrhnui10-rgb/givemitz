@@ -37,7 +37,7 @@
 .mx__meta dt { display: grid; color: var(--muted); }
 .mx__meta dd { margin: 0; }
 .mx__acts { display: flex; align-items: center; gap: 6px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line-2); }
-@media (max-width: 480px) { .mx__acts > .ui-btn { flex: 1 1 auto; padding-inline: 8px; } .mx__acts > .ui-btn svg { display: none; } }
+@media (max-width: 480px) { .mx__acts > .ui-btn { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; } .mx__acts > .ui-btn svg { display: none; } }
 .mx__more { position: relative; margin-inline-start: auto; }
 .mx__more summary { list-style: none; cursor: pointer; }
 .mx__more summary::-webkit-details-marker { display: none; }

@@ -5,6 +5,8 @@
 .appbar__center { min-width: 0; }
 .appbar__end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 8px; }
 @media (max-width: 560px) { .appbar { height: 60px; grid-template-columns: auto 1fr auto; } .appbar__logo { font-size: 22px; } .appbar__center { justify-self: center; } }
+/* the smallest phones: the page itself says it is a demo, the bar keeps its logo and its way back */
+@media (max-width: 380px) { .appbar__center > .ui-badge { display: none; } }
 
 .kind-ico { flex: none; display: grid; place-items: center; border-radius: 30%; background: color-mix(in srgb, var(--c) 16%, var(--white)); color: color-mix(in srgb, var(--c) 82%, black); }
 
