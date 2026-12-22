@@ -58,7 +58,7 @@ describe('the show', () => {
     await act(async () => { root.render(<Finale campaign={camp()} snapshot={snap({ approvedReports: 999 })} provisional idle={false} onExit={() => {}} />) })
     expect(text()).not.toContain('999')
     for (let i = 0; i < 5; i++) await key('ArrowLeft')
-    expect(document.querySelector('.fin__title')?.textContent).toBe('ובמקום הראשון...')
+    expect(document.querySelector('.fin__title')?.textContent).toBe('ובמקום הראשון…')
     expect(text()).not.toContain('קבוצה b')
     await key(' '); expect(document.querySelector('[aria-live]')?.textContent).toBe('מקום ראשון! קבוצה b, 50 נקודות')
     await key('ArrowRight'); expect(document.querySelector('.fin--drum')).toBeTruthy()
