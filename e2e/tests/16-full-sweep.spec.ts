@@ -65,8 +65,10 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
   const wheel = page.getByRole('button', { name: 'סיבוב אחד להיום' })
   if (await wheel.isVisible({ timeout: 8000 }).catch(() => false)) {
     await wheel.scrollIntoViewIfNeeded(); await wheel.click()
-    const res = page.getByRole('status').filter({ hasText: 'יצא לך' })
-    if (await res.isVisible({ timeout: 6000 }).catch(() => false)) await look(page, rows, 'משתתף: הגלגל היומי אחרי סיבוב')
+    const res = page.locator('.wh__res')
+    await res.first().waitFor({ timeout: 10_000 }).catch(() => {})
+    if (process.env.E2E_SHOTS_DIR) await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/${test.info().project.name}-wheel.jpg`, type: 'jpeg', quality: 55 })
+    if (await res.first().isVisible().catch(() => false)) await look(page, rows, 'משתתף: הגלגל היומי אחרי סיבוב')
     else rows.push({ where: 'משתתף: הגלגל היומי', rule: 'flow', detail: 'אחרי לחיצה על "סיבוב אחד להיום" לא הופיעה תוצאה' })
   } else rows.push({ where: 'משתתף: הגלגל היומי', rule: 'not-shown', detail: 'אין כפתור "סיבוב אחד להיום" גם בתצוגה המקדימה' })
   await page.emulateMedia({ reducedMotion: null })
@@ -76,6 +78,7 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
   // תיבת הפתעה לדוגמה (מסך הבית)
   await page.goto('/')
   const box = page.getByRole('button', { name: /פתחו תיבת הפתעה לדוגמה/ }).first()
+  await box.waitFor({ timeout: 15_000 }).catch(() => {})
   if (await box.isVisible().catch(() => false)) {
     await box.click()
     await page.waitForTimeout(1200)
@@ -84,6 +87,7 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
     if (await open.isVisible().catch(() => false)) await open.click()
     const skip = page.getByRole('button', { name: 'דלג' })
     for (let i = 0; i < 6 && await skip.isVisible().catch(() => false); i++) { await skip.click(); await page.waitForTimeout(500) }
+    if (process.env.E2E_SHOTS_DIR) await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/${test.info().project.name}-box.jpg`, type: 'jpeg', quality: 55 })
     const done = page.getByRole('button', { name: 'יופי, תודה!' })
     if (await done.isVisible({ timeout: 8000 }).catch(() => false)) { await look(page, rows, 'משתתף: תיבת הפתעה (סיכום)'); await done.click() }
     else rows.push({ where: 'משתתף: תיבת הפתעה', rule: 'flow', detail: 'לא הגענו לסיכום ("יופי, תודה!")' })

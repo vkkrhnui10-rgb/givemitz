@@ -292,7 +292,7 @@ function MediaPanel({ qa, c, runId, v, act }: { qa: QuizApi; c: Campaign; runId:
       {mode !== 'none' && (
         <>
           {devs.mics.length > 1 && <label className="qh__row">מיקרופון <select value={mic} onChange={(e) => setMic(e.target.value)}>{devs.mics.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || 'מיקרופון'}</option>)}</select></label>}
-          <div className="qh__meter" aria-label="עוצמת הקול שלך"><i style={{ width: `${Math.round(level * 100)}%` }} /></div>
+          <div className="qh__meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)} aria-label="עוצמת הקול שלך"><i style={{ width: `${Math.round(level * 100)}%` }} /></div>
           {state !== 'idle' && state !== 'error' && <p className="qh__muted" role="status" aria-live="polite">{!micOn ? '🔇 המיקרופון מושתק' : level > 0.04 ? '🟢 המיקרופון שומע אתכם' : '⚪ לא שומע כלום. דברו, או בדקו מיקרופון'}</p>}
           {mode === 'camera' && <video ref={preview} className="qh__preview" autoPlay playsInline muted />}
           <div className="qh__row">

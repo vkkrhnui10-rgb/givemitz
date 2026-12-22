@@ -36,7 +36,7 @@ export function PlayPage({ code }: { code: string }) {
     }, (e) => live && (setErr(quizErr(e)), setLook(null)))
     return () => { live = false }
   }, [qa, code])
-  if (look === undefined || (look && !camp && !err)) return <Stage theme="classic"><div className="qz-center"><p className="qz-sub" role="status">מתחברים לחידון…</p></div></Stage>
+  if (look === undefined || (look && !camp && !err)) return <Stage theme="classic"><main className="qz-center" aria-busy="true"><h1 className="sr-only">חידון</h1><p className="qz-sub" role="status">מתחברים לחידון…</p></main></Stage>
   if (!qa || !look || !camp) return (
     <Stage theme="classic"><main className="qz-center"><div><h1 className="qz-h1">😕 החידון לא נמצא</h1><p className="qz-sub">{err || 'בדקו את הקוד או את הקישור, או שהחידון כבר נסגר.'}</p><p><a className="qz-btn qz-btn--ghost" href="#/">לדף הבית</a></p></div></main></Stage>
   )
