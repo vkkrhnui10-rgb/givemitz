@@ -194,7 +194,7 @@ function Phase({ view, mine, offset, pending, onSend, me, bar }: { view: PublicV
     case 'LOBBY': return <Lobby view={view} bar={bar} />
     case 'STARTING': return <Countdown onDone={() => sound.play('go')} />
     case 'PAUSED': return <Paused />
-    case 'CANCELLED': return <div className="qz-center"><div><h1 className="qz-h1">החידון בוטל</h1><p className="qz-sub">המנחה סגר/ה את החידון.</p></div></div>
+    case 'CANCELLED': return <div className="qz-center"><div><h1 className="qz-h1">החידון בוטל</h1><p className="qz-sub">החידון נסגר על ידי המנחה.</p></div></div>
     case 'PODIUM': case 'COMPLETED': return <Podium rows={view.board ?? []} onStep={(s) => { if (s === 2) sound.play('drum'); if (s === 3) sound.play('win') }} />
     case 'LEADERBOARD': return (
       <>
@@ -263,7 +263,7 @@ function Lobby({ view, bar }: { view: PublicView; bar?: boolean }) {
         <div className="qz-crowd" aria-label="מי כבר כאן">
           {view.lobby.map((p, i) => <div key={p.name + i} className="qz-crowd__p"><Avatar a={p.avatar} size={30} /><span>{p.name}</span></div>)}
         </div>
-        {bar ? <p className="qz-sub">מחכים שהמנחה יתחיל. שלחו חיוך למסך הגדול, כדי שהמנחה יראה שאתם כאן 👇</p> : <><p className="qz-sub">מחכים שהמנחה יתחיל. בינתיים אפשר לשלוח עידוד:</p>
+        {bar ? <p className="qz-sub">מחכים שהחידון יתחיל. שלחו חיוך למסך הגדול, כדי להראות שאתם כאן 👇</p> : <><p className="qz-sub">מחכים שהחידון יתחיל. בינתיים אפשר לשלוח עידוד:</p>
         <div className="qz-react">{['👏', '🔥', '😄', '💪', '🎉'].map((e) => <button key={e} onClick={() => react(e)} aria-label={`עידוד ${e}`}>{e}</button>)}</div></>}
       </div>
       <div className="qz-floaters" aria-hidden="true">{floats.map((f) => <span key={f.k} style={{ insetInlineStart: `${f.x}%` }}>{f.e}</span>)}</div>
