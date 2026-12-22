@@ -1,0 +1,47 @@
+# זמני, לסיום 4 בלבד (הענף הזה לא נכנס לבקשת מיזוג): מריץ קובצי בדיקה נבחרים עם E2E_SHOTS_DIR על "לפני" ו"אחרי",
+# ומדפיס את הצילומים כ-base64 ללוג, כי ההורדה של artifacts חסומה בסביבת העבודה. בלי סודות ובלי שרת אמיתי.
+name: finish4 shots (temporary)
+on:
+  push:
+    branches: [duet/finish-4-shots]
+permissions:
+  contents: read
+concurrency:
+  group: finish4-shots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: plan }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: run plan
+        run: |
+          set +e
+          sudo apt-get -qq install -y jq >/dev/null 2>&1
+          n=$(jq '.runs|length' plan/finish4/plan.json)
+          for i in $(seq 0 $((n-1))); do
+            label=$(jq -r ".runs[$i].label" plan/finish4/plan.json)
+            src=$(jq -r ".runs[$i].src" plan/finish4/plan.json)
+            e2e=$(jq -r ".runs[$i].e2e" plan/finish4/plan.json)
+            specs=$(jq -r ".runs[$i].specs" plan/finish4/plan.json)
+            projects=$(jq -r ".runs[$i].projects|map(\"--project=\"+.)|join(\" \")" plan/finish4/plan.json)
+            grep=$(jq -r ".runs[$i].grep // \"\"" plan/finish4/plan.json)
+            rm -rf w && git clone -q --depth 1 -b "$src" "https://github.com/${GITHUB_REPOSITORY}.git" w
+            if [ "$e2e" != "$src" ]; then git clone -q --depth 1 -b "$e2e" "https://github.com/${GITHUB_REPOSITORY}.git" e && cp -r e/e2e/tests e/e2e/*.ts w/e2e/ && rm -rf e; fi
+            cd w && npm ci --no-audit --no-fund >/dev/null 2>&1 && npm --prefix e2e ci --no-audit --no-fund >/dev/null 2>&1
+            (cd e2e && npx playwright install --with-deps chromium >/dev/null 2>&1)
+            mkdir -p /tmp/shots/$label
+            echo "=== RUN $label ($src, tests from $e2e)"
+            (cd e2e && E2E_SHOTS_DIR=/tmp/shots/$label npx playwright test $specs $projects ${grep:+--grep "$grep"} --reporter=line 2>&1 | tail -40)
+            cd ..
+          done
+          cd /tmp/shots
+          for f in $(find . -name '*.jpg' | sort); do
+            b=$(base64 -w0 "$f"); len=${#b}; k=0
+            while [ $k -lt $len ]; do echo "SHOT|$f|$k|${b:$k:50000}"; k=$((k+50000)); done
+            echo "SHOTEND|$f"
+          done

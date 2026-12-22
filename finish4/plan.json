@@ -1,0 +1,4 @@
+{ "runs": [
+  { "label": "before", "src": "claude/integration", "e2e": "duet/finish-4-screens", "specs": "tests/14-screens.spec.ts", "projects": ["phone", "desktop", "w320"] },
+  { "label": "after", "src": "duet/finish-4-screens", "e2e": "duet/finish-4-screens", "specs": "tests/14-screens.spec.ts", "projects": ["phone", "desktop", "w320"] }
+] }
