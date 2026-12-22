@@ -68,10 +68,13 @@ export function contentSecurityPolicy(o: { supabase: string | null; scriptHashes
 }
 
 /**
- * camera: photo proof uses <input type="file" capture>, which opens the system camera/picker and needs no permission.
- * Nothing in the app calls getUserMedia, so every powerful feature is off. clipboard-write stays default (share links).
+ * camera and microphone: only our own pages, for the live quiz host's voice (src/features/quiz/media.ts, getUserMedia). The
+ * browser still asks the host. An empty list here blocks the microphone without asking, which made hosting from afar
+ * impossible on the real site (found 2026-12-22; tests/infra-security-headers.test.ts keeps the two in step).
+ * Photo proof uses <input type="file" capture>, which needs no permission. Every other powerful feature is off.
+ * clipboard-write stays default (share links).
  */
-export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()'
+export const PERMISSIONS_POLICY = 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()'
 
 /** The `/*` block of `_headers` (Cloudflare Pages). HSTS without includeSubDomains/preload: the owner decides those at the zone.
  *  No Cross-Origin-Resource-Policy: /c/<slug> SEO pages (campaign-seo) load these assets from another origin. */

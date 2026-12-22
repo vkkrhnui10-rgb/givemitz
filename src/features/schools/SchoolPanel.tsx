@@ -252,7 +252,7 @@ function Privacy({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: Sch
           </div>
         </>
       )}
-      <Modal open={!!gone} onClose={() => setGone(null)} title={`להסיר את ${gone?.name ?? ''}?`} sub="השם וכל מה שמזהה את התלמיד נמחקים מיד ולא ניתן לשחזר. הנקודות נשארות בלי שם כדי שסכום הכיתה יישאר נכון."
+      <Modal open={!!gone} onClose={() => setGone(null)} title={`להסיר את ${gone?.name ?? ''}?`} sub="השם וקוד הגישה נמחקים ואי אפשר לשחזר. הנקודות נשארות בלי שם, כדי שסכום הכיתה יישאר נכון. שם של זוכה בהגרלה שכבר נערכה נשאר ברישום ההגרלה."
         foot={<><Btn variant="danger" busy={busy} onClick={async () => { if (!gone) return; setBusy(true); try { await sch.removeStudent(c.id, gone.id); toast('התלמיד הוסר', 'ok'); setGone(null); people.reload(); onSaved() } catch (e) { toast(schoolErrorText(e), 'err') } finally { setBusy(false) } }}><Trash2 /> הסרה לצמיתות</Btn><Btn variant="ghost" onClick={() => setGone(null)}>ביטול</Btn></>} />
     </div>
   )

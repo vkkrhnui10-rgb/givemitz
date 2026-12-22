@@ -134,7 +134,7 @@ Not measured yet: Supabase Edge cold starts and network, Supabase Free CPU, real
 
 ## 8. Not done yet (honest list)
 
-* Real SFU test (voice/video), bitrate adaptation tuning, host reconnect policy (auto-pause after N seconds).
+* The real Cloudflare SFU (our own code is checked end to end in the browser with a stand-in relay, `e2e/tests/21-host-voice.spec.ts`), bitrate adaptation tuning, host reconnect policy (auto-pause after N seconds).
 * Hand-over of hosting to a sub-host from the UI (the server already lets an active campaign manager host).
 * Excel (.xlsx) import (CSV works; Excel "save as CSV"). Pictures in questions (emoji only).
 * Plans, quotas and usage metering for quizzes and media; platform-admin view of quiz usage and cost.

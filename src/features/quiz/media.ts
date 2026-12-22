@@ -117,7 +117,14 @@ export class ListenerMedia {
       const ans = await pc.createAnswer()
       await pc.setLocalDescription(ans)
       await server.answer(r.sessionId, pc.localDescription?.sdp ?? '')
-      pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { this.state = 'on'; this.onChange() } if (pc.connectionState === 'failed') { this.state = 'failed'; this.onChange() } }
+      // the connection can already be up when the server's answer returns, so the state is read once and then followed
+      const follow = () => {
+        if (this.pc !== pc) return
+        const s = pc.connectionState === 'connected' ? 'on' : pc.connectionState === 'failed' ? 'failed' : null
+        if (s && s !== this.state) { this.state = s; this.onChange() }
+      }
+      pc.onconnectionstatechange = follow
+      follow()
     } catch (e) { this.state = 'failed'; this.onChange(); throw e }
   }
   /** Hiding the video closes its track at the SFU, so the bytes stop, not just the picture. */
