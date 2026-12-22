@@ -2,7 +2,7 @@
  * Big screen for events (projector / TV): built only from the public snapshot that the campaign page already reads
  * (one shared subscription, no extra reads, no private data). Numbers are approved points; provisional is labelled.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Expand, Shrink } from 'lucide-react'
 import { usePublicView } from '../../features/live/usePublicView'
 import { CountNum, useLeadChange } from '../../features/live/liveFeel'
@@ -17,6 +17,8 @@ import { boardName, privacyOf } from '../../domain/modules'
 import { useLobby } from './lobby'
 import { SchoolTvStrip } from '../../features/schools/SchoolTvStrip' // ws-schools: staff-only attendance strip
 import './screen.css'
+
+const Finale = lazy(() => import('./Finale').then((m) => ({ default: m.Finale })))
 
 /** Same cadence as the public page: the screen never reads more often than the shared CDN snapshot is refreshed. */
 const WINDOW_MS = api.mode === 'live' ? 90_000 : 30_000
@@ -52,19 +54,24 @@ export function ScreenPage({ slug }: { slug: string }) {
   const lead = useLeadChange(s?.groups)
   // Two moods. "opening" is for the launch event: the room fills up, so a burst of "N joined" is shown and the count is the hero.
   // "results" is the normal running screen: goal, standings, top people. It never shows individual people joining.
-  const [forced, setForced] = useState<'opening' | 'results' | null>(() => {
-    const m = /[?&]mode=(opening|results)/.exec(location.hash)
-    return m ? (m[1] as 'opening' | 'results') : null
+  // "finale" is the closing ceremony. It never starts by itself: the host opens it.
+  const [forced, setForced] = useState<'opening' | 'results' | 'finale' | null>(() => {
+    const m = /[?&]mode=(opening|results|finale)/.exec(location.hash)
+    return m ? (m[1] as 'opening' | 'results' | 'finale') : null
   })
   const startedMs = c ? Date.parse(c.startsAt) : NaN
   const autoOpening = Number.isFinite(startedMs) && now - startedMs < 2 * 3600_000
-  const mode: 'opening' | 'results' = forced ?? (autoOpening ? 'opening' : 'results')
+  const mode: 'opening' | 'results' | 'finale' = forced ?? (autoOpening ? 'opening' : 'results')
   // Lobby (opening mode only): small calm bursts of real arrivals from the public snapshot. Results mode shows no joins.
   const allNames = useMemo(() => [...new Set([...(s?.people ?? []).map((x) => x.name), ...(s?.feed ?? []).map((f) => f.name)])], [s?.people, s?.feed])
   const privacy = c ? privacyOf(c) : 'hidden'
   const lobby = useLobby({ enabled: mode === 'opening' && !!s, participants: s?.participants ?? 0, names: allNames, privacy, windowMs: WINDOW_MS, demo: !!s?.demo })
   if (view.status === 'loading') return <div className="scr tpl tpl-night" aria-busy="true" />
   if (!c || !s) return <StateScreen icon={<Expand />} title="אין מה להציג" actions={<Btn onClick={retry}>לנסות שוב</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת.</StateScreen>
+
+  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {})
+  const fullBtn = <button type="button" className="scr__fs" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>
+  if (mode === 'finale') return <Suspense fallback={<div className="scr" aria-busy="true" />}><Finale campaign={c} snapshot={s} provisional={ready.provisional} idle={idle} onExit={() => setForced('results')}>{fullBtn}</Finale></Suspense>
 
   const top = Math.max(1, ...groups.map((g) => g.points))
   const goal = c.goal ? { value: s.goalValue ?? s.approvedReports, max: c.goal.target, label: c.goal.label } : null
@@ -73,7 +80,6 @@ export function ScreenPage({ slug }: { slug: string }) {
   const left = endsIso ? Math.max(0, Math.floor((Date.parse(endsIso) - now) / 1000)) : null
   const showGroups = groups.length > 1 && (c.competition === 'group' || c.competition === 'both')
   const joinUrl = link.shareUrl(c.slug)
-  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {})
   const opening = mode === 'opening'
   const bigValue = opening ? s.participants : goal ? goal.value : s.approvedPoints
   const bigLabel = goal ? goal.label : 'נקודות מאושרות'
@@ -155,8 +161,8 @@ export function ScreenPage({ slug }: { slug: string }) {
         </div>
       </footer>
       <button type="button" className="scr__mode" onClick={() => setForced(opening ? 'results' : 'opening')}>{opening ? 'מעבר לתוצאות' : 'מצב פתיחה'}</button>
-      <button type="button" className="scr__fs" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>
-
+      {!opening && <button type="button" className="scr__mode scr__mode--fin" onClick={() => setForced('finale')}>טקס סיום</button>}
+      {fullBtn}
     </div>
   )
 }
