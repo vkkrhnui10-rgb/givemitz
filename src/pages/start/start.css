@@ -19,6 +19,9 @@
 .st__form, .st__field { display: grid; gap: 14px; }
 .st__form label, label.st__field, .st__field > span { display: grid; gap: 8px; font-size: 15px; font-weight: var(--fw-ui); color: var(--text); }
 .st__field { margin-bottom: 22px; }
+/* sign-up errors: under their field, the field itself marked */
+.st__err { margin-top: -8px; }
+.st input[aria-invalid="true"] { border-color: var(--danger-ink); }
 .st input { width: 100%; height: 54px; padding-inline: 16px; border: 1.5px solid var(--line); border-radius: var(--r-sm); background: var(--white); font: inherit; font-size: 17px; color: var(--text); transition: border-color .2s, box-shadow .2s; }
 .st input:focus { outline: 0; border-color: var(--spark); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spark) 20%, transparent); }
 .st__go { display: grid; place-items: center; width: 100%; height: 56px; margin-top: 8px; border: 0; border-radius: var(--r-sm); background: var(--spark); color: var(--on-color); font: inherit; font-size: 18px; font-weight: var(--fw-ui); text-decoration: none; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.1); transition: transform .3s var(--ease-out), background .2s; }
