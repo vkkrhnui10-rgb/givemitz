@@ -10,7 +10,7 @@ BEGIN;
 DO $guard$ BEGIN
  IF to_regprocedure('public.gm_r72_run_start(uuid,uuid,uuid,integer,boolean,jsonb,jsonb,jsonb)') IS NULL OR to_regclass('public.gm_r72_runs') IS NULL THEN
   RAISE EXCEPTION 'R92_VERSION_DRIFT: R72 missing' USING errcode='55000'; END IF;
- IF (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.gm_r72_run_start(uuid,uuid,uuid,integer,boolean,jsonb,jsonb,jsonb)'::regprocedure)<>'40ce5c8ccc7f77766c4464c62548315e' THEN
+ IF (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.gm_r72_run_start(uuid,uuid,uuid,integer,boolean,jsonb,jsonb,jsonb)'::regprocedure) NOT IN ('40ce5c8ccc7f77766c4464c62548315e','59e5ce36abc158ab6ac14d613d179386') THEN  -- repo body / staging body (same code, comments stripped)
   RAISE EXCEPTION 'R92_VERSION_DRIFT: gm_r72_run_start changed (or R92 already applied)' USING errcode='55000'; END IF;
  IF EXISTS(SELECT 1 FROM pg_constraint WHERE conname='gm_r92_runs_public_view_size') THEN RAISE EXCEPTION 'R92_VERSION_DRIFT: already applied' USING errcode='55000'; END IF;
 END $guard$;
