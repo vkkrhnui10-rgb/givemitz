@@ -1,5 +1,6 @@
 // Public CDN only. No private auth, database fallback, or persistent cache.
-const MAX_BYTES=125_000, MAX_AGE=20*60_000, ENDED_AGE=3*24*60*60_000, POLL=90_000;
+// A running page must be fresh. A final results page changes only by a removal, and that republishes it (R101), so it stays 90 days.
+const MAX_BYTES=125_000, MAX_AGE=20*60_000, ENDED_AGE=90*24*60*60_000, POLL=90_000;
 const maxAge=data=>data?.campaign?.status==='ENDED'?ENDED_AGE:MAX_AGE;
 // The countdown is presentation only. The server decides admission and scores.
 export function snapshotFinishState(data,now=Date.now()){

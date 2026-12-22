@@ -535,3 +535,9 @@
 
 /* At 360px and below the top bar needs 356px: the share button keeps only its icon (its name stays "שיתוף"). */
 @media (max-width: 360px) { .dsh__hide-xs { display: none; } }
+
+/* removing a participant: inside their own window, with a second step */
+.pp__rm { padding-top: 14px; border-top: 1px solid var(--line); }
+.pp__rm > div { display: grid; gap: 8px; }
+.pp__rm p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
+.pp__rm span { display: flex; flex-wrap: wrap; gap: 8px; }
