@@ -138,7 +138,9 @@ if [ "$FAILS" -eq 0 ]; then
     b="$(basename "$t")"; n_test=$((n_test+1))
     "${ADMIN[@]}" -d postgres -c "drop database if exists ${DB}_x" -c "create database ${DB}_x template ${DB}_t" >/dev/null || die "העתקת המסד נכשלה"
     t0=$(date +%s)
-    out="$(cd "$TESTS" && "${PSQL[@]}" -d "${DB}_x" -f "$t" 2>&1)"; rc=$?
+    # שתי הבדיקות האלה כותבות current_date בתור "היום של הקמפיין" (שעון ישראל). בשעון UTC הן נכשלו בין חצות ל-2-3 בלילה.
+    tz=UTC; case "$b" in r88_behavior_test.sql|r97_test.sql) tz=Asia/Jerusalem;; esac
+    out="$(cd "$TESTS" && PGTZ=$tz "${PSQL[@]}" -d "${DB}_x" -f "$t" 2>&1)"; rc=$?
     secs=$(( $(date +%s) - t0 ))
     if [ $rc -eq 0 ] && grep -q 'PASS' <<<"$out" && ! grep -qE 'ERROR|FATAL' <<<"$out"; then
       say "PASS $b (${secs}s)"; n_pass=$((n_pass+1)); row "| בדיקה | $b | PASS |"

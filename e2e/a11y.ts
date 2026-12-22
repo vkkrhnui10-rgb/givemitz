@@ -72,6 +72,24 @@ async function watchMotion(page: Page) {
 const movedDuringScan = (page: Page) => page.evaluate(() => !!(window as unknown as { __gmMoved?: boolean }).__gmMoved)
 const blockingCount = (r: { violations: { impact?: string | null; nodes: unknown[] }[] }) => r.violations.filter((v) => BLOCKING.has(v.impact ?? '')).reduce((n, v) => n + v.nodes.length, 0)
 
+/**
+ * target-size מודד גם כמה מהכפתור מכוסה, ולכן כפתור תקין שנמצא במקרה מתחת לסרגל קבוע (או מאחורי חלון פתוח) נראה קטן מדי.
+ * הכפתור תקין רק אם הוא עצמו לפחות 24×24, ואין בתוך ריבוע ה-24 שלו רכיב לחיץ אחר מהדף עצמו (לא מסרגל קבוע או מחלון).
+ */
+const onlyCoveredByFixed = (page: Page, selector: string) => page.evaluate((sel) => {
+  const el = document.querySelector(sel)
+  if (!el) return false
+  const fixed = (e: Element | null) => { for (; e; e = e.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(e).position)) return true; return false }
+  const r = el.getBoundingClientRect()
+  if (r.width < 24 || r.height < 24 || fixed(el)) return false
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+  return ![...document.querySelectorAll('a[href],button,input,select,textarea,summary,[role=button],[role=switch],[role=tab],[tabindex="0"]')].some((o) => {
+    if (o === el || o.contains(el) || el.contains(o) || fixed(o)) return false
+    const b = o.getBoundingClientRect()
+    return b.width > 0 && b.left < cx + 12 && b.right > cx - 12 && b.top < cy + 12 && b.bottom > cy - 12
+  })
+}, selector)
+
 /** מריץ axe על מה שמוצג עכשיו, שומר את התוצאה, ומחזיר את כל הבעיות ואת החמורות שלא רשומות כידועות. */
 export async function scanA11y(page: Page, where: string, opts: { enforce?: boolean } = {}) {
   const info = test.info()
@@ -94,6 +112,7 @@ export async function scanA11y(page: Page, where: string, opts: { enforce?: bool
       return { target, html: n.html.slice(0, 300), summary: (n.failureSummary ?? '').slice(0, 400), known: isKnown(v.id, where, target, n.html) }
     }),
   }))
+  for (const v of violations) if (v.rule === 'target-size') for (const n of v.nodes) if (!n.known && !/ >> | \| /.test(n.target)) n.known = await onlyCoveredByFixed(page, n.target)
   const rec: A11yRecord = { where, url: page.url().replace(/^https?:\/\/[^/]+/, ''), project: info.project.name, test: info.title, violations }
   const dir = join(info.project.outputDir, 'a11y')
   mkdirSync(dir, { recursive: true })
