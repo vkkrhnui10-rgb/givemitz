@@ -29,3 +29,6 @@ dist-staging
 
 # ws-brand: subset WOFF2 made at build time by scripts/brand-fonts.ts
 src/assets/fonts/.generated/
+
+# built by `npm run build:public`, never committed
+dist-public
