@@ -127,3 +127,20 @@ test('דף הקמפיין: הודעה חיה לא מסתירה פוקוס מקל
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   if (await pops.count()) expect(await pops.evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
 })
+
+test('דף הקמפיין: בטלפון ההודעה החיה יושבת בתחתית, מעל כפתור הדיווח, ולא באמצע המסך', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.goto('/#/c/demo')
+  const pop = page.locator('.pop__in')
+  await expect(pop).toBeVisible({ timeout: 20_000 })
+  await page.waitForTimeout(800)
+  const p = (await pop.boundingBox())!, dock = (await page.locator('.cp__dock').boundingBox())!, view = page.viewportSize()!
+  // קורא המסך: אותו אזור חי, מנומס
+  await expect(page.locator('.pops[role="status"][aria-live="polite"]')).toHaveCount(1)
+  if (view.width > 640) return // במחשב היא נשארת בצד
+  expect(p.y + p.height, 'לא מכסה את כפתור הדיווח').toBeLessThanOrEqual(dock.y)
+  expect(p.y, 'ברבע התחתון של המסך').toBeGreaterThan(view.height * 0.7)
+  expect(p.height, 'שורה אחת דקה').toBeLessThanOrEqual(56)
+  const x = (await page.locator('.pop__x').boundingBox())!
+  expect(Math.min(x.width, x.height), 'כפתור הסגירה נוח למגע').toBeGreaterThanOrEqual(24)
+})
