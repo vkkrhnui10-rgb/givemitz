@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { path: plan }
+        with: { path: plan, fetch-depth: 1 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: run plan
@@ -30,8 +30,10 @@ jobs:
             specs=$(jq -r ".runs[$i].specs" plan/finish4/plan.json)
             projects=$(jq -r ".runs[$i].projects|map(\"--project=\"+.)|join(\" \")" plan/finish4/plan.json)
             grep=$(jq -r ".runs[$i].grep // \"\"" plan/finish4/plan.json)
-            rm -rf w && git clone -q --depth 1 -b "$src" "https://github.com/${GITHUB_REPOSITORY}.git" w
-            if [ "$e2e" != "$src" ]; then git clone -q --depth 1 -b "$e2e" "https://github.com/${GITHUB_REPOSITORY}.git" e && cp -r e/e2e/tests e/e2e/*.ts w/e2e/ && rm -rf e; fi
+            rm -rf w e
+            git -C plan fetch -q --depth 1 origin "$src:refs/remotes/origin/$src" "$e2e:refs/remotes/origin/$e2e"
+            mkdir w && git -C plan archive "origin/$src" | tar -x -C w
+            if [ "$e2e" != "$src" ]; then mkdir e && git -C plan archive "origin/$e2e" e2e | tar -x -C e && cp -r e/e2e/tests e/e2e/*.ts w/e2e/ && rm -rf e; fi
             cd w && npm ci --no-audit --no-fund >/dev/null 2>&1 && npm --prefix e2e ci --no-audit --no-fund >/dev/null 2>&1
             (cd e2e && npx playwright install --with-deps chromium >/dev/null 2>&1)
             mkdir -p /tmp/shots/$label
