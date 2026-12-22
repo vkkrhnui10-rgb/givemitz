@@ -56,7 +56,7 @@
 .qh__code { font-size: clamp(44px, 13vw, 76px); line-height: 1.05; letter-spacing: .08em; direction: ltr; font-weight: var(--fw-head); }
 .qh__pace { display: grid; gap: 8px; width: 100%; margin: 0; padding: 0; border: 0; }
 .qh__pace legend { padding: 0; margin-bottom: 8px; font-weight: var(--fw-head); }
-.qh__pace label { position: relative; display: grid; gap: 2px; padding: 12px 14px; border: 2px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
+.qh__pace label { position: relative; display: grid; align-content: start; gap: 2px; padding: 12px 14px; border: 2px solid var(--line); border-radius: var(--r-md); cursor: pointer; }
 .qh__pace label.is-on { border-color: var(--spark-ink); background: var(--spark-soft); }
 .qh__pace input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .qh__pace label:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -138,3 +138,25 @@
   .qh__pacesel { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .qh__go.is-auto > i { animation: none; opacity: 0; } .qh__count em { transition: none; } }
+
+/* how the quiz is shown: one mirrored computer, or a window of its own */
+.qh__how { display: none; }
+@media (min-width: 760px) {
+  .qh__how { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .qh__how > b { grid-column: 1 / -1; font-weight: var(--fw-head); }
+  .qh__how > button, .qh__how > a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--line); border-radius: var(--r-md); background: var(--white); color: var(--ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+  .qh__how > button:hover, .qh__how > a:hover { border-color: var(--spark-ink); background: var(--spark-soft); }
+  .qh__how svg { flex: none; width: 26px; height: 26px; color: var(--spark-ink); }
+  .qh__how span { display: grid; gap: 2px; }
+  .qh__how small { color: var(--text-2); line-height: 1.4; }
+}
+/* one-screen mode: the host's strip inside the big screen's top bar */
+.qh1 { display: flex; align-items: center; gap: 8px; margin-inline-start: 4px; }
+.qh1 .qh__go { flex: none; min-width: 190px; min-height: 52px; padding-inline: 22px; background: var(--white); color: var(--ink-deep); }
+.qh1 .qh__go:hover:not(:disabled) { background: var(--paper); }
+.qh1 .qh__go:disabled { background: rgb(var(--white-rgb) / .16); color: var(--white); }
+.qh1 .qh__go.is-auto > i { background: var(--spark-soft); }
+.qh1__ic { display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: var(--r-md); background: rgb(var(--white-rgb) / .16); color: var(--white); cursor: pointer; }
+.qh1__ic svg { width: 22px; height: 22px; }
+.qh1__err { max-width: 260px; font-size: var(--fs-sm); }
+.qh1 button:focus-visible { outline: 3px solid var(--qz-glow); outline-offset: 3px; }

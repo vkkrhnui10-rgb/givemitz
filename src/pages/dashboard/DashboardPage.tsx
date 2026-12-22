@@ -1,3 +1,4 @@
+import { timeLeft } from '../../lib/timeLeft'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AvatarsOn } from '../../features/quiz/avatars' // the manager always sees animals, never letters or blank circles
 import { ProfileMenu } from '../../components/app/ProfileMenu'
@@ -179,7 +180,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {isExample(c) && tab === 'overview' && <Banner tone="demo">זה קמפיין לדוגמה: המשתתפים והדיווחים בו לדוגמה. אפשר לנסות הכול, לאשר, לתת בונוס ולשנות, בלי שזה משפיע על משהו אמיתי.</Banner>}
             {credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלה</Btn>}><b>חבילת {planById(credit.plan).name} שולמה.</b> אפשר להפעיל מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות מתחילים רק מההפעלה.</Banner>}
             {(c.state === 'ready' || c.state === 'draft') && !credit && tab !== 'overview' && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלת הקמפיין</Btn>}><b>הקמפיין מוכן.</b> הזכאות ({planById(c.entitlement.plan).name}) מתחילה לרוץ רק מרגע ההפעלה.</Banner>}
-            {c.state === 'active' && hl !== null && hl < 48 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b className="num">{Math.max(1, Math.round(hl))}</b> שעות. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
+            {c.state === 'active' && hl !== null && hl < 48 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b>{timeLeft(hl)}</b>. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
             {c.state === 'results' && !credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setUp('expired')}>רכישת תקופה נוספת</Btn>}><b>הזכאות הסתיימה.</b> הקמפיין מוצג כתוצאות. כל הנתונים שמורים, ואפשר להחזיר אותו לפעילות.</Banner>}
             {c.state === 'cancelled' && <Banner tone="danger">הקמפיין בוטל. הדף הציבורי מציג הודעה שהקמפיין לא פעיל.</Banner>}
             {c.state === 'active' && !isExample(c) && participants >= max && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('limit')}>שדרוג</Btn>}>הגעתם ל-<span className="num">{max}</span> משתתפים, המקסימום בחבילה. משתתפים חדשים לא יוכלו להצטרף עד שדרוג.</Banner>}

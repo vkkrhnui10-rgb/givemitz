@@ -31,7 +31,8 @@ const one = async (k) => {
   const act = async (a) => { const v = (await L.adminLiveRoute({ action: 'admin-live-host', campaign_id: camp, run_id: run }, owner, c)).body.view.version; const [ms, r] = await timed(() => L.adminLiveRoute({ action: 'admin-live-act', campaign_id: camp, run_id: run, a, expected: v, request_id: randomUUID() }, owner, c)); all.act.push(ms); if (r.status !== 200) throw new Error(JSON.stringify(r.body)); return r.body }
   await act({ t: 'start' }); await act({ t: 'next' })
   for (let q = 0; q < 5; q++) {
-    await act({ t: 'next' }) // open
+    // the answers come up one at a time, then the clock starts
+    for (let i = 0; i < 10 && (await act({ t: 'next' })).state !== 'QUESTION_OPEN'; i++);
     const ans = await Promise.all(mine.map(async (_, i) => { const [ms, r] = await timed(() => P(i, 'participant-live-answer', { q, choice: [i % 4 ? 'o1' : 'o2'] })); all.answer.push(ms); return r.status }))
     if (ans.some((s) => s !== 200)) throw new Error('answer failed ' + ans.find((s) => s !== 200))
     await act({ t: 'close' }); await act({ t: 'next' }); await act({ t: 'next' })

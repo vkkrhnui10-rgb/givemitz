@@ -1,10 +1,10 @@
 /**
  * #/qtv/<code>: the projector / TV screen. Public data only (the same view every player gets): join code and QR in the
- * lobby, question and answers, timer, results, race, podium. Never host tools, never the correct answer before the
- * reveal. It plays music and effects (after one click) but NEVER the host's voice, so a projector in the same hall as
+ * lobby, question and answers, timer, results, race, podium. Never the correct answer before the reveal. `tools` is the
+ * host's own strip in one-screen mode (HostPage): the same public screen, with the next button in its top bar. It plays music and effects (after one click) but NEVER the host's voice, so a projector in the same hall as
  * the host makes no echo.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { quizForCode } from '../../api/quiz'
 import { link } from '../../lib/router'
 import type { PublicView } from './engine'
@@ -17,7 +17,7 @@ import { fit } from './beat'
 import { RAIN } from './stagefx'
 import { CountIn, Crowd, Finish, lookOf, QuestionCard, Race, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound, type Fan } from './show'
 
-export function ScreenPage({ code }: { code: string }) {
+export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode }) {
   const qa = quizForCode(code)
   const [v, setV] = useState<PublicView | null>(null)
   const [liveRx, setLiveRx] = useState<NonNullable<PublicView['reactions']>>([])
@@ -50,6 +50,9 @@ export function ScreenPage({ code }: { code: string }) {
   const joined = useRef(0)
   useEffect(() => { if (v?.state !== 'LOBBY') return; if (joined.current && v.players > joined.current) sound.play('join'); joined.current = v.players }, [v?.players, v?.state])
   const wake = () => { sound.unlock(); setSoundOn(true); sound.apply({ ...sound.mix, voice: 0, music: Math.max(sound.mix.music, 0.5), fx: Math.max(sound.mix.fx, 0.8) }) }
+  // one-screen mode is opened by a click, so the browser already allows sound
+  const own = !!tools
+  useEffect(() => { if (own) wake() }, [own]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!v) return <Show theme="classic" phase="lobby" look="lobby" className="qs-tv"><main className="qs-mid"><h1 className="sr-only">מסך החידון</h1><p className="qs-note" role="status">{err || 'טוענים…'}</p></main></Show>
   const look = lookOf(v, done, v.reveal ? v.reveal.dist.correct > 0 : null)
   return (
@@ -58,7 +61,8 @@ export function ScreenPage({ code }: { code: string }) {
         <b className="qs-top__t">{v.title}</b>
         {v.media.mode !== 'none' && <HostBadge name={v.host.name} avatar={v.host.avatar} level={0} mic={v.media.live && v.media.micOn ? 'on' : 'off'} />}
         {!soundOn && <button className="qs-pill is-call" onClick={wake}>🔈 הפעלת המוזיקה</button>}
-        {v.state !== 'LOBBY' && <span className="qs-pill">קוד <b className="num">{v.code}</b></span>}
+        {v.state !== 'LOBBY' && <span className="qs-pill">קוד <b className="num" dir="ltr">{v.code.slice(0, 3)} {v.code.slice(3)}</b></span>}
+        {tools}
       </header>
       <Scene v={v} offset={offset} gone={gone} done={done} prev={prev} fans={fans} />
       {v.state === 'LOBBY' && <ReactionRain list={v.reactions?.length ? v.reactions : liveRx} />}

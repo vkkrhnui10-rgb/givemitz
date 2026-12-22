@@ -262,7 +262,7 @@
   .dsh > .appbar { display: none; }
   .dsh__body { grid-column: 2; min-width: 0; }
   .dsh__tabs { display: none; }
-  .dsh__side { position: sticky; top: 0; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 18px; height: 100dvh; padding: 22px 16px; background: var(--white); border-inline-end: 1px solid var(--line); overflow-y: auto; }
+  .dsh__side { position: sticky; top: 0; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 18px; height: 100dvh; padding: 22px 16px; background: var(--white); border-inline-end: 1px solid var(--line); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .dsh__slogo { direction: ltr; align-self: flex-start; padding-inline: 10px; font-family: var(--font-logo); font-size: 28px; line-height: 1; color: var(--ink); text-decoration: none; }
   .dsh__slogo .logo__dot { color: var(--spark); }
   .dsh__scamp { display: grid; justify-items: start; gap: 6px; padding: 14px; border-radius: var(--r); background: var(--paper); }

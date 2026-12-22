@@ -13,6 +13,7 @@ import {
   type HostAction, type Quiz, type QuizRun,
 } from '../features/quiz/engine'
 import { SAMPLE_QUIZ } from '../features/quiz/samples'
+import { PRACTICE_CAMPAIGN, PRACTICE_KEY, readPractice, type Practice } from '../features/quiz/practice'
 
 const qKey = (cid: string) => `givemitz:demo:quiz:v1:${cid}`
 const rKey = (rid: string) => `givemitz:demo:quizrun:v1:${rid}`
@@ -81,6 +82,34 @@ function newCode(): string {
   for (;;) { const c = '9' + String(Math.floor(Math.random() * 100000)).padStart(5, '0'); if (!used[c]) return c }
 }
 
+/** A new room with the simulated players in it, and its game code. */
+async function openRoom(cid: string, quizId: string, q: Practice['quiz'], practice: boolean): Promise<QuizRun> {
+  const probs = quizProblems(q as Quiz)
+  if (probs.length) throw new RejectedError('INVALID_QUIZ', probs[0])
+  const id = crypto.randomUUID(), code = newCode(), now = Date.now()
+  const groups = (await demoAdapter.campaigns.get(cid))?.groups ?? []
+  const run: QuizRun = {
+    id, quizId, campaignId: cid, title: q.title, practice, code, settings: { ...DEFAULT_SETTINGS, ...q.settings }, questions: freezeQuestions(q as Quiz, id),
+    state: 'LOBBY', version: 1, q: 0, openedAt: null, endsAt: null, pausedFrom: null, pausedRemainingMs: null, locked: false, stateAt: now,
+    players: BOTS.map(([name, avatar], i) => ({ id: `bot-${i}`, name, avatar, teamId: groups.length ? groups[i % groups.length].id : null, joinedAt: now })), answers: [], awardedAt: null, host: { name: 'המנחה', avatar: 'star.4.1' }, media: { mode: 'none', live: false, micOn: false },
+  }
+  write(rKey(id), run)
+  const codes = read<Record<string, string>>(CODES, {}); codes[code] = id; write(CODES, codes)
+  return run
+}
+/** Practice (features/quiz/practice): a room that is in no campaign's list. The previous practice is removed. */
+export async function practiceRun(from: string, quiz: Practice['quiz']): Promise<string> {
+  const old = readPractice()
+  const run = await openRoom(PRACTICE_CAMPAIGN, 'practice', quiz, true)
+  if (old) {
+    const codes = read<Record<string, string>>(CODES, {}); delete codes[old.code]; write(CODES, codes)
+    try { localStorage.removeItem(rKey(old.runId)) } catch { /* ignore */ }
+  }
+  const { title, description, coverEmoji, questions, settings } = quiz
+  write(PRACTICE_KEY, { runId: run.id, code: run.code, from, quiz: { title, description, coverEmoji, questions, settings } } satisfies Practice)
+  return run.id
+}
+
 export const demoQuiz: QuizApi = {
   mode: 'demo',
   hostMedia: () => demoMediaServer,
@@ -106,21 +135,11 @@ export const demoQuiz: QuizApi = {
     await wait()
     const s = load(cid), q = s.quizzes.find((x) => x.id === quizId)
     if (!q) throw new RejectedError('NOT_FOUND', 'החידון לא נמצא.')
-    const probs = quizProblems(q)
-    if (probs.length) throw new RejectedError('INVALID_QUIZ', probs[0])
     if (s.runs.some((r) => ACTIVE.includes(r.state) && r.quizId === quizId)) throw new RejectedError('ALREADY_RUNNING', 'החידון הזה כבר פתוח. סיימו את ההפעלה הקודמת קודם.')
-    const id = crypto.randomUUID(), code = newCode(), now = Date.now()
-    const groups = (await demoAdapter.campaigns.get(cid))?.groups ?? []
-    const run: QuizRun = {
-      id, quizId, campaignId: cid, title: q.title, practice, code, settings: { ...DEFAULT_SETTINGS, ...q.settings }, questions: freezeQuestions(q, id),
-      state: 'LOBBY', version: 1, q: 0, openedAt: null, endsAt: null, pausedFrom: null, pausedRemainingMs: null, locked: false, stateAt: now,
-      players: BOTS.map(([name, avatar], i) => ({ id: `bot-${i}`, name, avatar, teamId: groups.length ? groups[i % groups.length].id : null, joinedAt: now })), answers: [], awardedAt: null, host: { name: 'המנחה', avatar: 'star.4.1' }, media: { mode: 'none', live: false, micOn: false },
-    }
-    write(rKey(id), run)
-    const codes = read<Record<string, string>>(CODES, {}); codes[code] = id; write(CODES, codes)
-    s.runs.unshift({ runId: id, quizId, title: q.title, code, state: 'LOBBY', practice, createdAt: new Date().toISOString(), players: run.players.length })
+    const run = await openRoom(cid, quizId, q, practice)
+    s.runs.unshift({ runId: run.id, quizId, title: q.title, code: run.code, state: 'LOBBY', practice, createdAt: new Date().toISOString(), players: run.players.length })
     save(cid, s)
-    return { runId: id, code }
+    return { runId: run.id, code: run.code }
   },
   async host(_cid, rid) { await wait(60); return { view: hostView(settle(rid), Date.now()), channel: channel(rid) } },
   async act(_cid, rid, a: HostAction, expected) {

@@ -1,6 +1,7 @@
 /* ---------- logo ---------- */
 .logo { display: inline-flex; align-items: center; gap: 10px; }
-.logo__word { font-family: var(--font-logo); font-weight: 400; font-size: 34px; letter-spacing: 0; line-height: 1; direction: ltr; color: var(--text); }
+.logo__word { font-family: var(--font-logo); font-weight: 400; font-size: 34px; letter-spacing: 0; line-height: 1; direction: ltr; white-space: nowrap; color: var(--text); }
+@media (max-width: 400px) { .logo__word { font-size: 27px; } }
 .logo__g { position: relative; display: inline-block; line-height: 1; }
 .logo__g svg { position: absolute; left: 48.6%; top: .53em; width: .2em; height: .2em; translate: -50% 0; color: var(--spark); }
 .logo__dot { color: var(--spark); }

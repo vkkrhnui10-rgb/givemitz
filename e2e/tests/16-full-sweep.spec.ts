@@ -91,7 +91,7 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
     if (process.env.E2E_SHOTS_DIR) await page.screenshot({ path: `${process.env.E2E_SHOTS_DIR}/${test.info().project.name}-box.jpg`, type: 'jpeg', quality: 55 })
     const done = page.getByRole('button', { name: 'יופי, תודה!' })
     if (await done.isVisible({ timeout: 8000 }).catch(() => false)) { await look(page, rows, 'משתתף: תיבת הפתעה (סיכום)'); await done.click() }
-    else rows.push({ where: 'משתתף: תיבת הפתעה', rule: 'flow', detail: 'לא הגענו לסיכום ("יופי, תודה!")' })
+    else expect.soft(false, 'תיבת הפתעה: לא הגענו לסיכום ("יופי, תודה!")').toBe(true)
   } else rows.push({ where: 'משתתף: תיבת הפתעה', rule: 'not-shown', detail: 'אין כפתור תיבה לדוגמה במסך הבית' })
   // מסך גדול ודף קבוצה
   await page.goto('/#/c/demo/tv')
@@ -118,7 +118,7 @@ test('מנהל: אשף, כל לשוניות הדשבורד, חידון התנס�
   const more = page.getByRole('button', { name: /עוד פעולות:/ }).first()
   if (await more.isVisible().catch(() => false)) {
     await more.click()
-    await page.getByRole('menuitem', { name: /התנסות/ }).click()
+    await page.getByRole('menuitem', { name: 'משחק ניסיון' }).click()
     await page.waitForURL(/#\/host\//, { timeout: 15_000 }).catch(() => {})
     await look(page, rows, 'חידון: חדר הבקרה (לובי)')
     const code = (await page.locator('body').innerText()).match(/\b[1-9]\d{5}\b/)?.[0]

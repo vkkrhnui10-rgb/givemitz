@@ -123,7 +123,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
           {q && q.discountPercent > 0 && <p className="bill__note">יש לקמפיין הזה הנחה של <b className="num">{q.discountPercent}%</b>. המחיר שמופיע כבר כולל אותה.</p>}
           <ul className="bill__facts">
             <li><Check /> תשלום חד־פעמי לקמפיין הזה בלבד. בלי חידוש אוטומטי.</li>
-            <li><Check /> {runningPaid ? (upgrade ? 'החבילה מתעדכנת מיד, ותאריך הסיום לא משתנה.' : '30 הימים מתווספים לסוף התקופה הנוכחית.') : 'אחרי התשלום יש לכם 30 ימים להפעיל את הקמפיין, מתי שתרצו. ימי הפעילות נספרים רק מההפעלה.'}</li>
+            <li><Check /> {runningPaid ? (upgrade ? 'החבילה מתעדכנת מיד, ותאריך הסיום לא משתנה.' : '30 הימים מתווספים לסוף התקופה הנוכחית.') : 'אחרי התשלום מפעילים את הקמפיין מתי שרוצים, בלי תאריך אחרון. ימי הפעילות נספרים רק מההפעלה.'}</li>
             <li><Check /> התשלום מתבצע בעמוד מאובטח של חברת הסליקה. אנחנו לא רואים את פרטי האשראי.</li>
           </ul>
           {(live ? canPay : api.mode === 'demo') && <CouponBox campaignId={c.id} onApplied={() => setQuoteRound((n) => n + 1)} />}
@@ -149,7 +149,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
           <span className="bill__ok"><PartyPopper /></span>
           {runningPaid
             ? <p>חבילת <b>{p.name}</b> פעילה: עד <span className="num">{p.participants}</span> משתתפים. הקישור לא השתנה.</p>
-            : <p>חבילת <b>{p.name}</b> שולמה. אפשר להפעיל את הקמפיין מתי שתרצו ב־30 הימים הקרובים, ו־{hoursLabel(p.hours)} הפעילות יתחילו מההפעלה.</p>}
+            : <p>חבילת <b>{p.name}</b> שולמה. אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון. {hoursLabel(p.hours)} הפעילות מתחילים רק מההפעלה.</p>}
           {c.demo && <Badge tone="demo">רכישת הדגמה, לא בוצע חיוב</Badge>}
         </div>
       )}

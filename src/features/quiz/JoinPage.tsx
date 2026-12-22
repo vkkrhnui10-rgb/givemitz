@@ -1,22 +1,48 @@
-/** #/q: type the 6-digit game code shown on the projector or sent by the host. */
-import { useState } from 'react'
+/**
+ * #/q: the game code from the big screen. One field and one button. The code is checked here, so a typing mistake is
+ * answered on the spot. Who is playing comes from the campaign: a participant goes straight in under the same name,
+ * and someone new gets the campaign's short join first (PlayPage).
+ */
+import { useRef, useState } from 'react'
+import { quizForCode } from '../../api/quiz'
+import { LogoMark } from '../../components/ui/Logo'
+import { go, link } from '../../lib/router'
+import { quizErr } from './text'
 import { Stage } from './ui'
-import { link } from '../../lib/router'
+import './join.css'
 
 export function JoinPage() {
   const [code, setCode] = useState('')
-  const ok = /^[1-9][0-9]{5}$/.test(code)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const field = useRef<HTMLInputElement>(null)
+  const enter = async () => {
+    if (busy) return
+    const wrong = (m: string) => { setErr(m); field.current?.focus(); field.current?.select() }
+    if (!/^[1-9][0-9]{5}$/.test(code)) return wrong('בקוד יש 6 ספרות. הוא מופיע על המסך הגדול.')
+    setBusy(true); setErr('')
+    try {
+      const found = await quizForCode(code)?.lookup(code)
+      if (found) { go(link.quiz(code)); return }
+      wrong('לא מצאנו חידון עם הקוד הזה. בדקו את הספרות על המסך.')
+    } catch (e) { wrong(quizErr(e)) } finally { setBusy(false) }
+  }
   return (
-    <Stage theme="classic">
-      <main className="qz-main">
-        <form className="qz-join" onSubmit={(e) => { e.preventDefault(); if (ok) location.hash = link.quiz(code) }}>
-          <span aria-hidden="true" style={{ fontSize: 56 }}>🎮</span>
-          <h1 className="qz-h1">כניסה לחידון</h1>
-          <label htmlFor="qz-code" className="qz-sub">הקלידו את קוד המשחק (6 ספרות)</label>
-          <input id="qz-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus />
-          <button className="qz-btn" type="submit" disabled={!ok}>יאללה</button>
-          <p className="qz-sub" style={{ fontSize: 'var(--fs-sm)' }}>משתתפי הקמפיין נכנסים בלי להירשם שוב. אין צורך באפליקציה.</p>
+    <Stage theme="classic" className="jn">
+      <main className="jn__main">
+        <LogoMark tone="light" className="jn__logo" />
+        <h1>נכנסים לחידון</h1>
+        <form className="jn__card" noValidate onSubmit={(e) => { e.preventDefault(); void enter() }}>
+          <label htmlFor="qz-code">קוד המשחק</label>
+          <input ref={field} id="qz-code" className="num" inputMode="numeric" autoComplete="off" enterKeyHint="go" placeholder="123 456" value={code.length > 3 ? `${code.slice(0, 3)} ${code.slice(3)}` : code} aria-invalid={!!err} aria-describedby="qz-code-msg"
+            onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setErr('') }} autoFocus />
+          <button type="submit" aria-busy={busy}>{busy ? 'בודקים…' : 'כניסה'}</button>
+          <p id="qz-code-msg" className={err ? 'is-err' : ''} role={err ? 'alert' : undefined}>{err || 'הקוד מופיע על המסך הגדול, או בהודעה מהמנחה.'}</p>
         </form>
+        <ul className="jn__who">
+          <li><b>כבר בקמפיין?</b> נכנסים ישר, בשם שלכם.</li>
+          <li><b>עוד לא?</b> בוחרים שם וקבוצה, ומשחקים.</li>
+        </ul>
       </main>
     </Stage>
   )

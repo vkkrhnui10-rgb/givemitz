@@ -100,7 +100,8 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     competition: (['none', 'group', 'personal', 'both'] as Competition[]).includes(rec.competition as Competition) ? (rec.competition as Competition) : 'none',
     startsAt: start,
     durationHours: hours,
-    state: stateFromServer(rec.status),
+    // the server closes a run when someone next touches it, so its status may still say active after the end time
+    state: stateFromServer(rec.status) === 'active' && Date.parse(end) <= Date.now() ? 'results' : stateFromServer(rec.status),
     entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: typeof e.participant_limit === 'number' && Number.isFinite(e.participant_limit) && e.participant_limit > 0 ? e.participant_limit : (planById(planFromServer(rec.plan_code ?? e.plan_code))?.participants ?? 0), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined, paidPending: paidCredit(rec.paid_credit) },
     privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === rec.name_privacy) ?? 'hidden',
     // R44: present only once the server reports it; undefined keeps the Google switch locked in the UI.
