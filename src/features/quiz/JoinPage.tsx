@@ -19,12 +19,12 @@ export function JoinPage() {
   const enter = async () => {
     if (busy) return
     const wrong = (m: string) => { setErr(m); field.current?.focus(); field.current?.select() }
-    if (!/^[1-9][0-9]{5}$/.test(code)) return wrong('בקוד יש 6 ספרות. הוא מופיע על המסך הגדול.')
+    if (!/^[1-9][0-9]{5}$/.test(code)) return wrong('בקוד יש 6 ספרות. הוא נמצא בהודעה מהמנחה או על המסך.')
     setBusy(true); setErr('')
     try {
       const found = await quizForCode(code)?.lookup(code)
       if (found) { go(link.quiz(code)); return }
-      wrong('לא מצאנו חידון עם הקוד הזה. בדקו את הספרות על המסך.')
+      wrong('לא מצאנו חידון עם הקוד הזה. בדקו את הספרות ונסו שוב.')
     } catch (e) { wrong(quizErr(e)) } finally { setBusy(false) }
   }
   return (
@@ -37,7 +37,7 @@ export function JoinPage() {
           <input ref={field} id="qz-code" className="num" inputMode="numeric" autoComplete="off" enterKeyHint="go" placeholder="123 456" value={code.length > 3 ? `${code.slice(0, 3)} ${code.slice(3)}` : code} aria-invalid={!!err} aria-describedby="qz-code-msg"
             onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setErr('') }} autoFocus />
           <button type="submit" aria-busy={busy}>{busy ? 'בודקים…' : 'כניסה'}</button>
-          <p id="qz-code-msg" className={err ? 'is-err' : ''} role={err ? 'alert' : undefined}>{err || 'הקוד מופיע על המסך הגדול, או בהודעה מהמנחה.'}</p>
+          <p id="qz-code-msg" className={err ? 'is-err' : ''} role={err ? 'alert' : undefined}>{err || 'הקוד נמצא בהודעה מהמנחה, או על המסך הגדול באירוע.'}</p>
         </form>
         <ul className="jn__who">
           <li><b>כבר בקמפיין?</b> נכנסים ישר, בשם שלכם.</li>

@@ -37,7 +37,7 @@ export function ReactionBar({ onSend }: { onSend: (e: string) => Promise<void> }
   const [last, setLast] = useState('')
   const [cool, setCool] = useState(false)
   return (
-    <div className="rx-bar" role="group" aria-label="שליחת תגובה למסך הגדול">
+    <div className="rx-bar" role="group" aria-label="שליחת תגובה למנחה">
       {REACTIONS.map((e) => (
         <button key={e} type="button" disabled={cool} aria-label={`שליחת ${e}`} className={last === e ? 'is-sent' : ''} onClick={() => {
           setLast(e); setCool(true); setTimeout(() => setCool(false), 1300)
@@ -57,7 +57,7 @@ export function ReactionMeter({ list, players, compact }: { list: PublicView['re
   const who = named ? [...new Map(rs.map((r) => [r.name, r])).values()] : rs
   return (
     <div className="rx-meter">
-      {!compact && <p><b>💬 טיפ:</b> אמרו לקהל "מי ששומע אותי, ישלח 😀 מהטלפון". כך תראו מי באמת איתכם, והמסך הגדול מתמלא בחיוכים.</p>}
+      {!compact && <p><b>💬 טיפ:</b> אמרו לקהל "מי ששומע אותי, ישלח 😀 מהטלפון". כך תדעו שכולם שומעים ואיתכם.</p>}
       <div className="rx-meter__row" aria-live="polite">
         {who.length ? <><b className="num">{who.length}</b><span>{named ? <>מתוך <span className="num">{players}</span> הגיבו עכשיו</> : 'תגובות בשניות האחרונות'}</span><span className="rx-meter__em">{who.slice(-8).map((r, i) => <span key={i} title={r.name || undefined}>{r.e}</span>)}</span></> : <span className="rx-meter__wait">עוד אין תגובות בשניות האחרונות</span>}
       </div>

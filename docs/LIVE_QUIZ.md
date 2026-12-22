@@ -171,6 +171,8 @@ Front end only: same API, same server steps.
   Starting, resuming and finishing (campaign points) are always the host's tap.
 * **Control room** (`HostPage.tsx`): one button that says what is next, on a phone too. Sound effects (`fx`) are now shown on live quizzes as well
   (needs R76 and the 22.12 campaign-api deploy; both are on staging).
+* **From afar or at an event** (owner, 22.12): the usual quiz is remote, everyone at home on a phone hearing the host, so that is the default for
+  the host and the player. The voice needs section 5 (Cloudflare Realtime) switched on. The big screen belongs to an event.
 * **One screen or two** (`HostPage` + `ScreenPage tools`): with one mirrored computer the host works inside the big screen itself (next, pause,
   back to the control room; the right answer is not shown before the reveal). With two, the big screen opens in a window of its own.
 * **Practice** (`practice.ts`): in this browser only, with simulated players. Works in a draft campaign and without a server, and is in no
