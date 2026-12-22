@@ -4,6 +4,7 @@ name: finish4 shots (temporary)
 on:
   push:
     branches: [duet/finish-4-shots]
+    paths: [finish4/plan.json, .github/workflows/finish4-shots.yml]
 permissions:
   contents: read
 concurrency:

@@ -1,3 +1,1 @@
-{ "runs": [
-  { "label": "hebrew", "src": "duet/finish-4-hebrew", "e2e": "duet/finish-4-hebrew", "specs": "tests/15-hebrew-dom.spec.ts", "projects": ["phone", "desktop"] }
-] }
+{ "runs": [ { "label": "hebrew", "src": "duet/finish-4-hebrew", "e2e": "duet/finish-4-hebrew", "specs": "tests/15-hebrew-dom.spec.ts tests/14-screens.spec.ts", "projects": ["phone", "desktop"] } ] }
