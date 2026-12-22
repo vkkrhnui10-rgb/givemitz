@@ -25,10 +25,11 @@ async function scan(page: Page): Promise<Finding[]> {
   const raw = await page.evaluate(() => {
     const out: { rule: string; text: string }[] = []
     const visible = (el: Element) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }
+    // טקסט ש-aria-hidden או בתוך role=img (למשל סמל הלוגו) לא מוקרא, והשם שלו נבדק כתווית
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const p = n.parentElement
-      if (!p || !n.textContent?.trim() || p.closest('script,style,code,kbd,pre,[dir="ltr"],input,textarea,select,.num,[translate="no"],svg')) continue
+      if (!p || !n.textContent?.trim() || p.closest('script,style,code,kbd,pre,[dir="ltr"],input,textarea,select,.num,[translate="no"],svg,[aria-hidden="true"],[role="img"]')) continue
       if (!visible(p)) continue
       out.push({ rule: 'text', text: n.textContent.replace(/\s+/g, ' ').trim() })
     }
