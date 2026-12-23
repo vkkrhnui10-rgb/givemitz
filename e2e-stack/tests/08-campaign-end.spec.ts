@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import type { Download } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
-import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { dumpTracked, markStart, track } from '../flows-1b'
+import { activate, joinAndReport, signUp, uniq, wizard } from '../flows'
+import { dumpTracked, freshDashboard, markStart, track } from '../flows-1b'
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
 
@@ -25,8 +25,7 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   await joinAndReport(a.page, made.campaign, 'שעת התנדבות', nameA)
   await joinAndReport(b.page, made.campaign, 'שעת התנדבות', nameB)
 
-  await page.goto(made.dashboard)
-  await skipTour(page)
+  await freshDashboard(page, made.dashboard)
   await page.getByRole('button', { name: `אישור הדיווח של ${nameA}` }).click()
   await page.getByRole('button', { name: `אישור הדיווח של ${nameB}` }).click()
   await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 30_000 })
@@ -51,8 +50,7 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   test.info().annotations.push({ type: 'status-after-end', description: st.status })
 
   // אישור וחתימה של התוצאות, וייצוא התוצאות המאושרות
-  await page.goto(made.dashboard)
-  await skipTour(page)
+  await freshDashboard(page, made.dashboard)
   const cert = page.getByRole('region', { name: 'אישור התוצאות' })
   await expect(cert).toContainText('80', { timeout: 30_000 })
   await cert.getByRole('button', { name: 'אישור התוצאות' }).click({ timeout: 60_000 })
@@ -83,4 +81,24 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   await guest.page.goto(made.campaign)
   await expect(guest.page.getByText('הקמפיין הסתיים')).toBeVisible({ timeout: 30_000 })
   await expect(guest.page.getByRole('button', { name: 'התעודה שלי' })).toHaveCount(0)
+})
+
+/**
+ * 08b: מנהלת שהדשבורד פתוח אצלה רואה דיווח חדש שמחכה לאישור בלי לרענן את הדף.
+ * היום הדשבורד טוען את רשימת הממתינים ואת המספרים פעם אחת, ולא מתעדכן עד רענון או מעבר לשונית.
+ */
+test('08b: דיווח חדש מופיע בדשבורד פתוח בלי רענון', async ({ page, device }, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
+  test.fail(true, 'F-1b-03: הדשבורד לא מתעדכן לבד: דיווחים ממתינים ומספר המשתתפים מופיעים רק אחרי רענון')
+  test.setTimeout(240_000)
+  await signUp(page)
+  const made = await wizard(page)
+  await activate(page, made.dashboard)
+  await expect(page.getByRole('button', { name: '0 ממתינים לאישור' })).toBeVisible()
+  const phone = await device('phone')
+  const who = `נגה ${uniq().slice(0, 4)}`
+  await joinAndReport(phone.page, made.campaign, 'שעת התנדבות', who)
+  await expect.poll(async () => (await sql(`select 1 from submissions s join campaigns c on c.id = s.campaign_id where c.slug = $1`, [made.slug])).length, { timeout: 30_000 }).toBe(1)
+  // הדיווח שמור בשרת. בלי לגעת בדף: תוך דקה וחצי הוא אמור להופיע אצל המנהלת
+  await expect(page.getByRole('button', { name: `אישור הדיווח של ${who}` })).toBeVisible({ timeout: 90_000 })
 })

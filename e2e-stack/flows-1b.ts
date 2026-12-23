@@ -88,3 +88,9 @@ export async function dumpTracked(failed: boolean, log?: () => Promise<Row[]>) {
   }
   tracked.clear()
 }
+
+/** פתיחת הדשבורד מהשרת. goto לאותה כתובת לא טוען מחדש (רק hash), והדשבורד לא מתעדכן לבד (ממצא F-1b-03), ולכן reload */
+export async function freshDashboard(page: Page, dashboard: string) {
+  if (page.url().endsWith(dashboard.replace(/^\//, ''))) await page.reload(); else await page.goto(dashboard)
+  await skipTour(page)
+}

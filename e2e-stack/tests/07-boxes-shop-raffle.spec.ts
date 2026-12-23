@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { dumpTracked, markStart, track } from '../flows-1b'
+import { dumpTracked, freshDashboard, markStart, track } from '../flows-1b'
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
 
@@ -67,8 +67,7 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   const nameA = `רותם ${uniq().slice(0, 4)}`, nameB = `שקד ${uniq().slice(0, 4)}`
   await joinAndReport(a.page, made.campaign, 'שעת התנדבות', nameA)
   await joinAndReport(b.page, made.campaign, 'שעת התנדבות', nameB)
-  await page.goto(made.dashboard)
-  await skipTour(page)
+  await freshDashboard(page, made.dashboard)
   await page.getByRole('button', { name: `אישור הדיווח של ${nameA}` }).click()
   await page.getByRole('button', { name: `אישור הדיווח של ${nameB}` }).click()
   await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 30_000 })
