@@ -1,0 +1,103 @@
+# מסעות אמיתיים מול המערכת המקומית המלאה (e2e-stack/, scripts/stack/): Postgres 16 זמני עם כל המיגרציות והמועמדים,
+# PostgREST, כל פונקציות השרת ב-Deno, והאתר כפי שנבנה ל-staging. בלי שרת מדומה, בלי סודות ובלי שום שרת אמיתי:
+# הסודות של המערכת נוצרים בתוך הג'וב ונמחקים איתו.
+# רץ ידנית ופעם ביום. לא רץ על כל בקשת מיזוג, כי הוא כבד (מרים מסד, 13 פונקציות ודפדפנים).
+# הדחיפה לענפי duet/5-* היא כדי שיהיו ראיות לבקשות המיזוג של משימה 5. אפשר למחוק את השורה אחרי המיזוג.
+name: מסעות אמיתיים (מערכת מקומית)
+
+on:
+  workflow_dispatch:
+    inputs:
+      browsers:
+        description: 'דפדפנים, מופרדים בפסיק: chromium,webkit,firefox'
+        default: chromium
+      widths:
+        description: 'רוחבים, מופרדים בפסיק'
+        default: '390,1440'
+      grep:
+        description: 'רק בדיקות שהשם שלהן מכיל (ריק: הכול)'
+        default: ''
+  schedule:
+    - cron: '30 1 * * *'
+  push:
+    branches: ['duet/5-*']
+    paths: ['e2e-stack/**', 'scripts/stack/**', '.github/workflows/e2e-stack.yml', 'src/**', 'backend/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journeys:
+    name: מסעות מול המערכת המקומית
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      GM_BROWSERS: ${{ inputs.browsers || vars.GM_STACK_BROWSERS || 'chromium' }}
+      GM_WIDTHS: ${{ inputs.widths || '390,1440' }}
+      DENO: /opt/gmtools/deno
+      POSTGREST: /opt/gmtools/postgrest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e-stack/package-lock.json
+
+      - name: תלויות
+        run: |
+          npm ci
+          npm --prefix e2e-stack ci
+
+      - name: Deno ו-PostgREST (גרסאות קבועות)
+        run: |
+          sudo mkdir -p /opt/gmtools && cd /opt/gmtools
+          sudo curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-unknown-linux-gnu.zip
+          sudo unzip -q deno.zip && sudo rm deno.zip
+          sudo curl -fsSL -o pgrst.tar.xz https://github.com/PostgREST/postgrest/releases/download/v14.1/postgrest-v14.1-linux-static-x86-64.tar.xz
+          sudo tar xJf pgrst.tar.xz && sudo rm pgrst.tar.xz
+          ./deno --version | head -1 && ./postgrest --version
+
+      - name: דפדפנים
+        run: cd e2e-stack && npx playwright install --with-deps $(echo "$GM_BROWSERS" | tr ',' ' ')
+
+      - name: הרמת המערכת המקומית
+        run: |
+          sudo -E env "PATH=$PATH" bash scripts/stack/stack.sh start
+          sudo -E env "PATH=$PATH" bash scripts/stack/stack.sh site
+          curl -sk --noproxy '*' https://localhost/ | grep -q '<html' && echo "האתר עלה"
+
+      - name: המסעות
+        run: cd e2e-stack && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
+
+      - name: סיכום
+        if: always()
+        run: node e2e-stack/summary.mjs >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: יומני השרת
+        if: always()
+        run: |
+          mkdir -p e2e-stack/stack-logs
+          sudo sh -c 'cp /tmp/gm-stack/*.log e2e-stack/stack-logs/ 2>/dev/null; chmod -R a+r e2e-stack/stack-logs' || true
+          curl -sk --noproxy '*' https://localhost/__log -o e2e-stack/stack-logs/gateway-calls.json || true
+          sudo grep -h -iE 'error|exception' /tmp/gm-stack/fn-*.log | tail -60 || true
+
+      - name: שמירת התוצאות
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-stack-results
+          path: |
+            e2e-stack/playwright-report/
+            e2e-stack/test-results/
+            e2e-stack/results.json
+            e2e-stack/stack-logs/
+          if-no-files-found: ignore
+          retention-days: 14
