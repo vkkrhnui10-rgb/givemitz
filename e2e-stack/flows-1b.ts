@@ -89,20 +89,9 @@ export async function dumpTracked(failed: boolean, log?: () => Promise<Row[]>) {
   tracked.clear()
 }
 
-/** פתיחת הדשבורד מהשרת. goto לאותה כתובת לא טוען מחדש (רק hash), והדשבורד לא מתעדכן לבד (ממצא F-1b-03), ולכן reload */
+/** פתיחת הדשבורד מהשרת. goto לאותה כתובת לא טוען מחדש (רק hash), ולכן reload */
 export async function freshDashboard(page: Page, dashboard: string) {
   if (page.url().endsWith(dashboard.replace(/^\//, ''))) await page.reload(); else await page.goto(dashboard)
   await skipTour(page)
 }
 
-/** מרעננים עד שמשהו מופיע: המספרים בדשבורד מגיעים מתמונת מצב שהשרת מפרסם אחרי כמה שניות, והדף לא מושך אותה שוב לבד (F-1b-04) */
-export async function reloadUntil(page: Page, what: ReturnType<Page['getByText']>, timeout = 60_000) {
-  const end = Date.now() + timeout
-  for (;;) {
-    if (await what.first().isVisible()) return
-    if (Date.now() > end) return expect(what.first()).toBeVisible({ timeout: 1 })
-    await page.waitForTimeout(3000)
-    await page.reload()
-    await skipTour(page)
-  }
-}

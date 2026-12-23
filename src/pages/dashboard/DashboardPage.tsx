@@ -17,6 +17,7 @@ import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScre
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
+import { useQuietRefresh } from '../../lib/useQuietRefresh'
 import { Ctx, hoursLeft, isExample } from './ctx'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
@@ -78,6 +79,8 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const reports = useAsync(() => api.reports.list(id), [id])
   const snap = useAsync(() => api.snapshot(id), [id])
   const people = useAsync(() => api.participants(id), [id])
+  // an open dashboard stays current: new reports waiting for approval and the published numbers, every 30 s while visible
+  useQuietRefresh([reports.refresh, snap.refresh], 30_000)
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareG, setShareG] = useState('')
