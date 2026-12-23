@@ -41,9 +41,11 @@ export async function joinQuiz(page: Page, code: string, who: string) {
   const card = page.getByRole('region', { name: 'נכנסים לחידון! 🎮' })
   await card.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(who)
   await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
-  const ready = page.getByRole('region', { name: 'הפרופיל מוכן' })
-  await expect(ready.getByText(/^[A-Za-z0-9.-]{6,}$/)).toBeVisible({ timeout: 30_000 })
-  await ready.getByRole('button', { name: 'המשך' }).click()
+  // אמור להופיע כרטיס "הפרופיל מוכן" עם קוד השחזור ו"המשך". היום הדף קופץ ישר למסך הדמות (ממצא, בדיקה 06b),
+  // ולכן כאן ממשיכים בכל אחת מהשתיים, כדי שהמסע עצמו ייבדק
+  const next = page.getByRole('region', { name: 'הפרופיל מוכן' }).getByRole('button', { name: 'המשך' })
+  await next.or(page.getByRole('button', { name: 'כניסה לחידון' })).first().waitFor({ timeout: 30_000 })
+  if (await next.isVisible()) await next.click()
   await enterRoom(page)
 }
 

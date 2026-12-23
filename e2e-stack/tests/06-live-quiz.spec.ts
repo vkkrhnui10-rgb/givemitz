@@ -96,3 +96,23 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
        from gm_r72_runs r where r.code = $1 order by r.created_at desc limit 1`, [code])
   expect(db).toEqual({ players: 8, answers: 23, awards: 8, state: 'COMPLETED' })
 })
+
+/**
+ * 06b: מי שמצטרף לקמפיין דרך קישור של חידון (טלפון חדש) אמור לקבל את קוד השחזור, כמו בהצטרפות רגילה.
+ * היום הכרטיס "הפרופיל מוכן" נעלם מיד והטלפון עובר למסך הדמות, כך שהקוד לא מוצג אף פעם.
+ */
+test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישור החידון', async ({ page, device }, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
+  test.fail(true, 'F-1b-01: בהצטרפות דרך קישור חידון קוד השחזור לא מוצג (CampaignPage מעביר לחידון ברגע שיש פרופיל)')
+  await signUp(page)
+  const made = await wizard(page)
+  await activate(page, made.dashboard)
+  const { code } = await openQuizRoom(page, made.dashboard, `חידון ${uniq()}`)
+  const phone = await device('phone')
+  await phone.page.goto(`/#/q/${code}`)
+  const card = phone.page.getByRole('region', { name: 'נכנסים לחידון! 🎮' })
+  await card.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(`שחקן ${uniq().slice(0, 4)}`)
+  await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
+  const ready = phone.page.getByRole('region', { name: 'הפרופיל מוכן' })
+  await expect(ready.getByText(/^[A-Za-z0-9.-]{6,}$/)).toBeVisible({ timeout: 20_000 })
+})
