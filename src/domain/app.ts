@@ -48,10 +48,15 @@ export interface Entitlement {
   /** hours of activity included */
   hours: number
   activatedAt?: string
+  /** when the campaign ends */
   expiresAt?: string
+  /** the last moment of the package (free: 72 hours, paid: 30 days per period). The campaign may end earlier and be continued until then. */
+  deadlineAt?: string
+  /** an approved raffle fixed the campaign's dates: nobody can move the end */
+  datesFixed?: boolean
   /**
-   * A verified purchase that is waiting to be activated (owner's rule: after paying, the organiser has
-   * 30 days to activate whenever they choose; the paid 30 days count from activation). Read from the server.
+   * A verified purchase that is waiting to be activated (owner's rule, R69: whenever the organiser chooses, with no last
+   * day; the paid 30 days count from activation). Read from the server.
    */
   paidPending?: { orderId: string; plan: PlanId; activateBy: string }
 }

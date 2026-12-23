@@ -142,7 +142,8 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
 
   const mine = active ? [...outbox.filter((r) => r.profileId === active.id), ...server.filter((s) => !outbox.some((o) => o.id === s.id))].sort((a, b) => b.createdAt - a.createdAt) : []
   const approved = total ?? server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
-  const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected').reduce((s, r) => s + r.points, 0)
+  // a refused report ('failed') stays in the list with its reason, but nobody will approve it
+  const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected' && r.status !== 'failed').reduce((s, r) => s + r.points, 0)
 
   return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, mine, approved, waiting, refresh, live,
     /** The photo-proof flow may run: the demo (local simulation) or a live campaign whose deployment accepted 'private-proof'. */

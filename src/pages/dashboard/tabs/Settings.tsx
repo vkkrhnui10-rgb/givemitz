@@ -12,7 +12,7 @@ import { Badge, Btn, Field, Modal, Seg, SubTabs, Toggle, num, useToast } from '.
 import { link } from '../../../lib/router'
 import { buildSeo, googlePreview, TITLE_MAX, DESC_MAX, SUFFIX } from '../../../lib/seo'
 import { slugify } from '../../../lib/slug'
-import { fmtDate, useDash } from '../ctx'
+import { canBuy, canExtend, fmtDate, useDash } from '../ctx'
 import { TeamPanel } from '../parts/TeamPanel'
 import { LevelBoxes } from '../../../features/boxes' // ws-boxes
 
@@ -139,9 +139,12 @@ function Design({ d, set }: P) {
 }
 
 function Rules({ d, set }: P) {
-  const { c } = useDash()
-  const max = c.entitlement.hours
-  const opts = useMemo(() => [24, 48, 72, 7 * 24, 14 * 24, 30 * 24].filter((h) => h <= max), [max])
+  const { c, extend } = useDash()
+  const max = c.entitlement.hours, live = !!c.entitlement.activatedAt
+  // once it runs, the real length (it may have been chosen at the activation or moved since)
+  const ran = live && c.entitlement.expiresAt ? Math.max(1, Math.round((Date.parse(c.entitlement.expiresAt) - Date.parse(c.entitlement.activatedAt!)) / 36e5)) : null
+  // the current length always stays in the list, whatever the package
+  const opts = useMemo(() => [...new Set([24, 48, 72, 7 * 24, 14 * 24, 21 * 24, 30 * 24].filter((h) => h <= max).concat(d.durationHours))].sort((a, b) => a - b), [max, d.durationHours])
   return (
     <section className="ui-card ui-stack">
       <div className="st2__row">
@@ -160,8 +163,9 @@ function Rules({ d, set }: P) {
       </div>
       <div className="ui-grid-2">
         <Field label="מועד התחלה" hint={c.entitlement.activatedAt ? 'הקמפיין כבר הופעל' : undefined}>{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" disabled={!!c.entitlement.activatedAt} value={d.startsAt.slice(0, 16)} onChange={(e) => e.target.value && set({ startsAt: new Date(e.target.value).toISOString() })} />}</Field>
-        <Field label="משך הפעילות" hint={`בחבילה: עד ${hoursLabel(max)}`}>{(id, h) => <select id={id} aria-describedby={h} className="ui-input ui-select" value={d.durationHours} onChange={(e) => set({ durationHours: Number(e.target.value) })}>{opts.map((o) => <option key={o} value={o}>{hoursLabel(o)}</option>)}</select>}</Field>
+        <Field label="משך הפעילות" hint={live ? `הקמפיין כבר הופעל. סיום: ${fmtDate(c.entitlement.expiresAt)}` : `בחבילה: עד ${hoursLabel(max)}`}>{(id, h) => <select id={id} aria-describedby={h} className="ui-input ui-select" disabled={live} value={ran ?? d.durationHours} onChange={(e) => set({ durationHours: Number(e.target.value) })}>{(ran ? [ran] : opts).map((o) => <option key={o} value={o}>{hoursLabel(o)}</option>)}</select>}</Field>
       </div>
+      {canExtend(c) && <div className="st2__row"><div><b>{c.state === 'results' ? 'להמשיך את הקמפיין' : 'הארכת הקמפיין'}</b><small>החבילה בתוקף עד {fmtDate(c.entitlement.deadlineAt)}. אין תשלום נוסף.</small></div><Btn variant="dark" onClick={extend}>{c.state === 'results' ? 'המשך' : 'הארכה'}</Btn></div>}
       <LevelsEditor d={d} set={set} />
       <Field label="כללי הקמפיין (לא חובה)" hint="מופיע בדף הקמפיין תחת 'איך זה עובד'">{(id, h) => <textarea id={id} aria-describedby={h} className="ui-textarea" rows={3} maxLength={400} value={d.rules ?? ''} onChange={(e) => set({ rules: e.target.value || undefined })} placeholder="למשל: מדווחים רק על מה שעשיתם היום. דיווח כפול יידחה." />}</Field>
     </section>
@@ -169,7 +173,7 @@ function Rules({ d, set }: P) {
 }
 
 function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 'error'; onActivate: () => void }) {
-  const { c, setC, upgrade } = useDash()
+  const { c, setC, upgrade, extend } = useDash()
   const toast = useToast()
   const [end, setEnd] = useState<'results' | 'cancelled' | null>(null)
   const [typed, setTyped] = useState('')
@@ -194,8 +198,8 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
 
       <section className="ui-card ui-stack">
         <div className="st2__row">
-          <div><b>חבילה: {p.name}</b><small>עד <span className="num">{num(c.entitlement.maxParticipants)}</span> משתתפים · {c.entitlement.expiresAt ? `זכאות עד ${fmtDate(c.entitlement.expiresAt)}` : `${hoursLabel(c.entitlement.hours)} מרגע ההפעלה`}</small></div>
-          {c.state !== 'cancelled' && c.entitlement.plan !== 'extended' && <Btn variant="dark" onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'תקופה נוספת' : 'שדרוג'}</Btn>}
+          <div><b>חבילה: {p.name}</b><small>עד <span className="num">{num(c.entitlement.maxParticipants)}</span> משתתפים · {c.entitlement.expiresAt ? `בתוקף עד ${fmtDate(c.entitlement.deadlineAt ?? c.entitlement.expiresAt)}` : `${hoursLabel(c.entitlement.hours)} מרגע ההפעלה`}</small></div>
+          {canExtend(c) && c.state === 'results' ? <Btn variant="dark" onClick={extend}>להמשיך את הקמפיין</Btn> : canBuy(c) && <Btn variant="dark" onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'תקופה נוספת' : 'שדרוג'}</Btn>}
         </div>
         <PlanCards compact current={c.entitlement.plan} />
         <p className="ui-field__hint">כל רכישה היא לקמפיין הזה בלבד, בלי חידוש אוטומטי. שדרוג לא משנה את הקישור ולא מוחק נתונים.</p>
@@ -204,7 +208,9 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
       {c.state !== 'cancelled' && c.state !== 'results' && (
         <section className="ui-card ui-card--line st2__danger">
           <h2 className="ui-card__title">סיום או ביטול</h2>
-          <div className="st2__row"><div><b>סיום הקמפיין עכשיו</b><small>הדף יעבור לתצוגת תוצאות. הנתונים נשמרים.</small></div><Btn variant="ghost" onClick={() => setEnd('results')}>סיום</Btn></div>
+          {c.state === 'active' && (c.entitlement.datesFixed
+            ? <p className="ui-field__hint">יש בקמפיין הגרלה שאושרה, ולכן הוא מסתיים בתאריך שנקבע ואי אפשר לסיים אותו קודם.</p>
+            : <div className="st2__row"><div><b>סיום הקמפיין עכשיו</b><small>הדף יעבור לתצוגת תוצאות והנתונים נשמרים. אפשר להמשיך אותו כל עוד החבילה בתוקף.</small></div><Btn variant="ghost" onClick={() => setEnd('results')}>סיום</Btn></div>)}
           <div className="st2__row"><div><b>ביטול הקמפיין</b><small>הדף יציג שהקמפיין בוטל. אין החזר על זכאות שנוצלה.</small></div><Btn variant="danger" onClick={() => setEnd('cancelled')}><Trash2 /> ביטול</Btn></div>
         </section>
       )}

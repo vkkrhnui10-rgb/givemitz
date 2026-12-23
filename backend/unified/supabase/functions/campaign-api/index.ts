@@ -105,6 +105,8 @@ const safe=(s:unknown,max=150)=>typeof s==='string'?s.trim().slice(0,max):'';
 const ERROR_MESSAGES:Record<string,string>={
   UNAUTHENTICATED:'יש להתחבר מחדש.',FORBIDDEN:'אין הרשאה לפעולה זו.',
   // R87 (M6): the run's end time passed; R85 (M4): a staff member's daily limit of manual boxes
+  RAFFLE_DATES:'יש בקמפיין הגרלה שאושרה, ולכן התאריכים שלו קבועים ואי אפשר לשנות אותם.',START_DATE:'הקמפיין מתוכנן לתאריך מאוחר יותר. כדי להפעיל אותו עכשיו, שנו את מועד ההתחלה להיום.',
+  REFUND_DUE:'החבילה הזאת כבר לא מתאימה לקמפיין. התשלום מחכה להחזר, ואפשר לכתוב לנו.',
   RUN_OVER:'הקמפיין הסתיים. אי אפשר לקבל או לתת עוד נקודות, כרטיסים או תיבות.',BOX_DAILY_LIMIT:'חילקת היום את כל 20 התיבות שלך. מחר אפשר שוב.',
   EMAIL_NOT_VERIFIED:'יש לאמת את כתובת הדוא״ל לפני ההפעלה.',INVALID_INPUT:'פרטי הבקשה אינם תקינים.',
   INVALID_SLUG:'כתובת הקמפיין אינה תקינה.',SLUG_TAKEN:'כתובת הקמפיין תפוסה.',SLUG_LOCKED:'כתובת הקמפיין נעולה.',
@@ -182,6 +184,9 @@ function failure(e:unknown):{status:number;code:string}{
   if(sqlstate==='P2302')return {status:409,code:'MODULE_LOCKED'};
   if(sqlstate==='P2606')return {status:409,code:'RUN_OVER'};
   if(sqlstate==='P2607')return {status:409,code:'BOX_DAILY_LIMIT'};
+  // an approved raffle fixes the run's dates (R29/R36 guards, R107)
+  if(sqlstate==='23514'&&['Approved final plan fixes run window','Approved daily schedule fixes run window','Approved raffle fixes run window','Approved daily dates outside run'].includes(message))return {status:409,code:'RAFFLE_DATES'};
+  if(sqlstate==='23514'&&message==='Free campaign must start now and last 1–3 days')return {status:409,code:'START_DATE'};
   if(sqlstate==='23514'&&['Participant capacity full','Mission capacity reached'].includes(message))return {status:409,code:'CAPACITY_FULL'};
   if(['23514','22023'].includes(sqlstate)&&['Campaign does not accept participants','Campaign run not active','Campaign no longer accepts reports','Campaign not active','Mission unavailable','Campaign is not free active'].includes(message))return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
   if(sqlstate==='23514'&&['Submission not pending','Report already decided','Rejection reason already recorded'].includes(message))return {status:409,code:'ALREADY_DECIDED'};
@@ -1094,12 +1099,27 @@ Deno.serve(async req=>{
     if(b.action==='activate-paid'){
       // Only redeems an order that a separate, trusted payment integration has
       // ALREADY marked VERIFIED. This route cannot verify or charge an order.
-      const campaign=uuid(b.campaign_id),order=uuid(b.order_id);
-      if(!campaign||!order)return respond({error:'Invalid paid redemption'},400,origin);
+      const campaign=uuid(b.campaign_id),order=uuid(b.order_id),days=b.days??null;
+      if(!campaign||!order||(days!==null&&(!Number.isSafeInteger(days)||(days as number)<1||(days as number)>30)))return respond({error:'Invalid paid redemption'},400,origin);
+      // R107: the whole paid period, or the days the owner chose
+      const now=await api.rpc('gm_r107_activate_paid',{p_owner:user.id,p_campaign:campaign,p_order:order,p_days:days});
+      if(now.error&&(now.error as {code?:string}).code!=='PGRST202')throw now.error;
+      if(!now.error){
+        if(now.data?.refund_due===true)return respond({code:'REFUND_DUE'},409,origin);
+        return respond({entitlement:now.data},200,origin);
+      }
+      // before R107: the old activation runs at most campaigns.duration_days, so the end is moved right after it
       const {data,error}=await api.rpc('gm_apply_verified_order',{
         p_owner:user.id,p_campaign:campaign,p_order:order
       });
       if(error)throw error;
+      const deadline=Date.parse(String(data?.deadline_at??''));
+      if(data?.replayed===false&&data.kind!=='UPGRADE'&&Number.isFinite(deadline)){
+        const end=Math.min(deadline,Date.now()+((days as number|null)??30)*86400000);
+        // best effort: a campaign that already runs longer, or whose raffle fixes the dates, keeps its end
+        const moved=await api.rpc('gm_extend_paid',{p_owner:user.id,p_campaign:campaign,p_new_end:new Date(end).toISOString()});
+        if(moved.error)console.info('GiveMitz: the paid run kept its end');
+      }
       return respond({entitlement:data},200,origin);
     }
     if(b.action==='extend-paid'){
@@ -1112,6 +1132,15 @@ Deno.serve(async req=>{
       });
       if(error)throw error;
       return respond({extension:data},200,origin);
+    }
+    if(b.action==='end-campaign'){
+      // The owner ends the campaign now (R107): results stay public, the package stays, and a second tap changes nothing.
+      const campaign=uuid(b.campaign_id);
+      if(!campaign)return respond({error:'Invalid campaign'},400,origin);
+      const {data,error}=await api.rpc('gm_r107_end_now',{p_owner:user.id,p_campaign:campaign});
+      if(error){if((error as {code?:string}).code==='PGRST202')return respond({code:'MODULE_LOCKED'},409,origin);throw error;}
+      if(!data||typeof data.ends_at!=='string'||typeof data.already_ended!=='boolean')throw new Error('Invalid end acknowledgment');
+      return respond({ended:{ends_at:data.ends_at,already_ended:data.already_ended}},200,origin);
     }
     if(b.action==='cancel-public-campaign'){
       const campaign=uuid(b.campaign_id);
