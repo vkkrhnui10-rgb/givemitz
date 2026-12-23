@@ -301,7 +301,6 @@
 .ch__stack i { display: block; min-height: 0; }
 .ch__ok { background: var(--sky); }
 .ch__wait { background: var(--sun); }
-.ch__col.is-today .ch__ok { background: var(--spark); }
 .ch__col.is-today small { color: var(--ink); font-weight: 700; }
 .ch__col small { font-size: 12.5px; color: var(--muted); }
 .ch__legend { display: flex; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--text-2); }

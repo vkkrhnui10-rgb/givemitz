@@ -573,6 +573,8 @@ body:has(:focus-visible:not(.pop__x)) .pop { pointer-events: none; }
 @keyframes pop-in { 0% { opacity: 0; transform: translateX(115%); grid-template-rows: 0fr; } 30% { grid-template-rows: 1fr; } 100% { opacity: 1; transform: none; grid-template-rows: 1fr; } }
 
 /* the floating report bar covers the bottom of the page: focus that moves with the keyboard stops above it */
+.cp__dock { transition: opacity .2s, transform .25s var(--ease-out), visibility .25s; }
+.cp__dock.is-off { opacity: 0; visibility: hidden; transform: translateY(16px); }
 html:has(.cp__dock) { scroll-padding-bottom: 100px; }
 
 /* ===== floating report button on desktop too ===== */
@@ -594,6 +596,7 @@ html:has(.cp__dock) { scroll-padding-bottom: 100px; }
   /* phones: one slim line right above the report bar, at the bottom of the screen, so it never sits on the wheel's result or any card */
   .pops { right: 12px; left: 12px; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; align-items: stretch; }
   body:has(.cp__dock) .pops { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  body:has(.cp__dock.is-off) .pops { bottom: calc(12px + env(safe-area-inset-bottom)); }
   .pop { animation-name: pop-up; }
   .pop.is-out { transform: translateY(24px); }
   .pop__in { align-items: center; gap: 8px; margin-top: 0; padding: 4px 10px 4px 4px; border-radius: var(--r-btn); border-inline-start-width: 4px; }

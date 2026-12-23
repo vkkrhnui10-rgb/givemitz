@@ -4,6 +4,7 @@
  * a malformed one is UNCERTAIN, never shown as success. The public board and the unit badge are read ONLY from the CDN
  * (cities/<slug>.json, city-badges/<campaign id>.json, published by the scheduled snapshot-publisher): no database read per viewer.
  */
+import { storage404 } from './publicWatch'
 import type { Board, City, CityApi, CityBadge, CityInvite, CityMember, CityPublic, CitySpec, CityState, CityView, JoinPreview, UnitMembership } from '../city'
 import { CONSENT_VERSION, inviteHash, joinLink, newInviteCode, normalizeInviteCode } from '../city'
 import { RejectedError, UnavailableError, UncertainError } from '../contracts'
@@ -148,7 +149,7 @@ export function createLiveCity(d: LiveCityDeps): CityApi {
         if (!visible()) { schedule(30_000); return }
         let v: CityView
         try {
-          const res = await d.fetchImpl(pub(`cities/${slug}.json`), { method: 'GET', credentials: 'omit', redirect: 'error', cache: 'default' })
+          const res = await storage404(d.fetchImpl)(pub(`cities/${slug}.json`), { method: 'GET', credentials: 'omit', redirect: 'error', cache: 'default' })
           if ([403, 404, 410].includes(res.status)) v = { status: 'unavailable', code: 'NOT_AVAILABLE' }
           else if (!res.ok) throw new Error('TEMPORARY')
           else {

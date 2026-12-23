@@ -40,6 +40,7 @@ import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
+import { useInView } from '../../components/ui/useInView'
 import './campaign-page.css'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
 import { demoHiddenTaskIds } from '../../api/demoHiddenTasks' // ws-fixes: demo bonus tasks stay hidden
@@ -432,6 +433,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const [fire, setFire] = useState(0)
   const [surprise, setSurprise] = useState(false)
   const [quick, setQuick] = useState(false)
+  const heroGo = useInView<HTMLButtonElement>()
   const [burst, setBurst] = useState<{ id: string; t: string; k: number } | null>(null)
   const [quiz, setQuiz] = useState<Task | null>(null)
   const [proofTask, setProofTask] = useState<Task | null>(null)
@@ -624,7 +626,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
             <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />{/* ws-city */}
             {ends ? <Clock ends={ends} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
             <div className="cp__ctas">
-              <button className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
+              <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
               <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>
             </div>
           </div>
@@ -768,7 +770,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
 
       {live && tasks.length > 0 && (
-        <div className="cp__dock">
+        <div className={`cp__dock${!me.active && heroGo.inView ? ' is-off' : ''}`}>{/* never two big buttons one above the other: it comes when the first one leaves the screen */}
           <button onClick={() => setQuick(true)}><Sparkles size={19} /> {compete ? 'דיווח וצבירת נקודות' : 'דיווח על מעשה טוב'}</button>
           {me.active && <span className="cp__dockme"><b className="num">{num(me.approved)}</b> נק׳{me.waiting > 0 && <> · <span className="num">{me.waiting}</span> ממתינות</>}</span>}
         </div>
@@ -1058,16 +1060,19 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
 function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Snapshot; groupRows: { id: string; name: string; color: string; points: number; rank: number; delta: number }[]; me: ReturnType<typeof useParticipant>; prizes: NonNullable<Campaign['prizes']>; onShare: () => void }) {
   const [cert, setCert] = useState(false)
   const [fire, setFire] = useState(0)
+  const some = !!s && s.approvedReports + s.approvedPoints > 0
   useEffect(() => { // the celebration belongs to the first visit; afterwards the page is calm
+    if (!some) return
     const k = `givemitz:results:${c.id}`
     try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch { return }
     const t = setTimeout(() => setFire(1), 500)
     return () => clearTimeout(t)
-  }, [c.id])
+  }, [c.id, some])
   const byGroup = c.competition === 'group' || c.competition === 'both', byPerson = c.competition === 'personal' || c.competition === 'both'
   const best = Math.max(0, ...groupRows.map((g) => g.points))
   const winners = byGroup && best > 0 ? groupRows.filter((g) => g.points === best) : []
   const deeds = s ? s.goalValue ?? s.approvedReports : null
+  const quiet = !!s && !some // ended before anything was counted: no zeros to celebrate, no order between them
   const hit = !!c.goal && deeds !== null && deeds >= c.goal.target
   const people = byPerson && s ? s.people.filter((p) => p.points > 0) : []
   const groupOf = (id?: string) => c.groups.find((g) => g.id === id)
@@ -1085,10 +1090,10 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
           <div className="cp__arena">
             <span className="cp__live"><Flag size={14} /> הקמפיין הסתיים</span>
             <h1>{c.name}</h1>
-            <p className="res__big"><b className="num">{deeds === null ? '–' : <CountNum value={deeds} ms={1600} />}</b><span>{c.goal?.label ?? 'מעשים טובים'} שעשינו יחד</span></p>
+            {!quiet && <p className="res__big"><b className="num">{deeds === null ? '–' : <CountNum value={deeds} ms={1600} />}</b><span>{c.goal?.label ?? 'מעשים טובים'} שעשינו יחד</span></p>}
             {hit && <p className="res__hit"><Trophy size={18} aria-hidden="true" /> הגענו ליעד של <span className="num">{num(c.goal!.target)}</span>!</p>}
-            <p className="cp__desc">תודה לכל מי שלקח חלק. כל אחד מכם הזיז את זה.</p>
-            <div className="cp__ctas"><button className="cp__go" onClick={onShare}><Share2 size={19} /> לשתף את התוצאות</button></div>
+            <p className="cp__desc">{quiet ? 'הקמפיין הסתיים לפני שנספרו בו משימות. המעשים הטובים ממשיכים גם בלי לדווח.' : 'תודה לכל מי שלקח חלק. כל אחד מכם הזיז את זה.'}</p>
+            {!quiet && <div className="cp__ctas"><button className="cp__go" onClick={onShare}><Share2 size={19} /> לשתף את התוצאות</button></div>}
           </div>
         </div>
       </header>
@@ -1104,13 +1109,13 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
           <section className="ui-card cp__fame"><Trophy /><div><small>{winners.length > 1 ? 'תיקו במקום הראשון' : 'הקבוצה המנצחת'}</small><b>{winners.map((w) => w.name).join(' · ')}</b><span><span className="num">{num(best)}</span> נקודות</span></div></section>
         )}
         {people.length > 0 && <Leaders people={people} groupOf={groupOf} podium />}
-        {byGroup && groupRows.length > 1 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>הדירוג הסופי</h2><Leaderboard rows={groupRows} /></section>}
-        <section className="ui-card cp__resnums" aria-label="במספרים">
+        {!quiet && byGroup && groupRows.length > 1 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>הדירוג הסופי</h2><Leaderboard rows={groupRows} /></section>}
+        {!quiet && <section className="ui-card cp__resnums" aria-label="במספרים">
           <div><b className="num">{s ? num(s.participants) : '–'}</b><span>{s?.participants === 1 ? 'משתתף' : 'משתתפים'}</span></div>
           <div><b className="num">{s ? num(s.approvedReports) : '–'}</b><span>{s?.approvedReports === 1 ? 'משימה שהושלמה' : 'משימות שהושלמו'}</span></div>
           <div><b className="num">{s ? num(s.approvedPoints) : '–'}</b><span>נקודות</span></div>
-        </section>
-        {prizes.length > 0 && <Prizes prizes={prizes} />}
+        </section>}
+        {!quiet && prizes.length > 0 && <Prizes prizes={prizes} />}
         <p className="res__end">הדיווח סגור. אם המארגנים יפתחו תקופה נוספת, היא תהיה באותו קישור.</p>
       </main>
       <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>

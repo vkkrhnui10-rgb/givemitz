@@ -28,8 +28,20 @@ export function withEarly(net: typeof fetch, box: { gmEarly?: Early } = globalTh
   }
 }
 
+/** Supabase Storage answers a file that is not there with 400 and {"statusCode":"404"} in the body. To the page that is a 404: the link is not valid. */
+export function storage404(net: typeof fetch): typeof fetch {
+  return async (input, init) => {
+    const res = await net(input, init)
+    if (res.status !== 400) return res
+    const text = await res.text()
+    let gone = false
+    try { gone = String(JSON.parse(text)?.statusCode) === '404' } catch { /* another kind of 400 */ }
+    return new Response(text, { status: gone ? 404 : 400 })
+  }
+}
+
 export function createPublicWatch(projectUrl: string, fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis)): PublicWatch {
-  const client = createPublicSnapshotClient({ projectUrl, fetchImpl: withEarly(fetchImpl) })
+  const client = createPublicSnapshotClient({ projectUrl, fetchImpl: storage404(withEarly(fetchImpl)) })
   return {
     watch(slug, listener) {
       if (!/^[a-z0-9-]{6,100}$/.test(slug)) { listener({ status: 'unavailable', code: 'NOT_AVAILABLE' }); return () => {} }
