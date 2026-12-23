@@ -81,6 +81,10 @@ jobs:
         if: always()
         run: node e2e-stack/summary.mjs >> "$GITHUB_STEP_SUMMARY" || true
 
+      - name: אבחון כשיש כישלון (בתוך היומן)
+        if: failure()
+        run: node e2e-stack/diag.mjs || true
+
       - name: יומני השרת
         if: always()
         run: |
