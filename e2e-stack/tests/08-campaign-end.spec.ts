@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { Download } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, uniq, wizard } from '../flows'
-import { dumpTracked, freshDashboard, markStart, track } from '../flows-1b'
+import { dumpTracked, freshDashboard, markStart, open, track } from '../flows-1b'
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => {
   if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
@@ -12,12 +12,14 @@ test.afterEach(async ({ serverLog }, info) => {
 const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).replace(/^\uFEFF/, '')
 
 /**
- * מסע 8: סוף קמפיין. שני משתתפים מדווחים, המנהל מאשר, מוריד את רשימת המשתתפים לאקסל, מסיים את הקמפיין מההגדרות,
- * מאשר וחותם את התוצאות ומוריד אותן. המשתתף רואה את דף התוצאות ומוריד תעודה. כל קובץ שירד נבדק לפי התוכן שלו.
+ * מסע 8: סוף קמפיין. שני משתתפים מדווחים, המנהל מאשר ומוריד את רשימת המשתתפים לאקסל. הקמפיין מגיע לסופו (סיום ידני
+ * אין בשרת, ולכן הזמן מוזז במסד של הג'וב), המנהל מאשר וחותם את התוצאות ומוריד אותן, המשתתף רואה את דף התוצאות ומוריד
+ * תעודה. כל קובץ שירד נבדק לפי התוכן שלו.
  */
 test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תוצאות וייצוא, דף תוצאות ותעודה', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
-  test.setTimeout(300_000)
+  test.skip(!process.env.CI, 'מזיז את סוף הריצה במסד: רק במסד הזמני של GitHub Actions')
+  test.setTimeout(360_000)
   track('מנהל', page)
   await signUp(page)
   const made = await wizard(page)
@@ -43,16 +45,17 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   expect(pcsv).toContain(nameB)
   expect(pcsv.split(/\r?\n/).find((l) => l.includes(nameA))).toContain('40')
 
-  // סיום הקמפיין מההגדרות, עם הקלדת השם לאישור
+  // סיום מוקדם: בקמפיין אמיתי אין לזה פעולה בשרת. ההגדרות אומרות מתי הוא יסתיים, ולא מציעות כפתור שנכשל (F-1b-05, תוקן כאן)
   await page.goto(`${made.dashboard}/settings`)
   await page.getByRole('tablist', { name: 'הגדרות' }).getByRole('tab', { name: 'פרסום וחבילה' }).click()
-  await page.getByRole('button', { name: 'סיום', exact: true }).click()
-  const end = page.getByRole('dialog', { name: 'לסיים את הקמפיין?' })
-  await end.getByRole('textbox', { name: 'שם הקמפיין לאישור' }).fill(made.name)
-  await end.getByRole('button', { name: 'כן, לסיים' }).click()
-  await expect(end).toBeHidden({ timeout: 20_000 })
-  const [st] = await sql<{ status: string }>(`select status from campaigns where slug = $1`, [made.slug])
-  test.info().annotations.push({ type: 'status-after-end', description: st.status })
+  await expect(page.getByText(/הקמפיין יסתיים לבד ב-.*סיום ידני עוד לא פתוח/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'סיום', exact: true })).toHaveCount(0)
+
+  // הקמפיין מגיע לסוף הזמן שלו. כאן במסד של הג'וב (מסד זמני שנמחק איתו): הריצה של הקמפיין הזה מסתיימת לפני דקה,
+  // במקום לחכות יומיים. כל השאר בדפדפן
+  const [{ run }] = await sql<{ run: string }>(`select r.id run from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug])
+  expect(run).toMatch(/^[0-9a-f-]{36}$/)
+  await sql(`update campaign_runs set ends_at = now() - interval '1 minute' where id = $1`, [run])
 
   // אישור וחתימה של התוצאות, וייצוא התוצאות המאושרות
   await freshDashboard(page, made.dashboard)
@@ -70,8 +73,9 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   expect(rcsv).toMatch(/משתתפים"?,"?2/)
 
   // המשתתף: דף התוצאות, החלק שלו, ותעודה שיורדת כתמונה
-  await a.page.goto(made.campaign)
-  await expect(a.page.getByText('הקמפיין הסתיים')).toBeVisible({ timeout: 30_000 })
+  // דף הקמפיין עובר לתוצאות כשהשרת מפרסם את תמונת המצב של הסוף (עד 90 שניות)
+  await open(a.page, made.campaign)
+  await expect(a.page.getByText('הקמפיין הסתיים')).toBeVisible({ timeout: 150_000 })
   const mine = a.page.getByRole('region', { name: nameA })
   await expect(mine).toContainText('40')
   await mine.getByRole('button', { name: 'התעודה שלי' }).click()
@@ -84,7 +88,7 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   // אורח שלא השתתף רואה את התוצאות בלי "החלק שלך"
   const guest = await device('desktop')
   await guest.page.goto(made.campaign)
-  await expect(guest.page.getByText('הקמפיין הסתיים')).toBeVisible({ timeout: 30_000 })
+  await expect(guest.page.getByText('הקמפיין הסתיים')).toBeVisible({ timeout: 60_000 })
   await expect(guest.page.getByRole('button', { name: 'התעודה שלי' })).toHaveCount(0)
 })
 

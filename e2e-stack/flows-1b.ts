@@ -95,3 +95,8 @@ export async function freshDashboard(page: Page, dashboard: string) {
   await skipTour(page)
 }
 
+
+/** goto שטוען באמת: לאותה כתובת (רק hash) goto לא טוען מחדש, ואז reload */
+export async function open(page: Page, url: string) {
+  if (page.url().endsWith(url.replace(/^\//, ''))) await page.reload(); else await page.goto(url)
+}

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { dumpTracked, freshDashboard, markStart, track } from '../flows-1b'
+import { dumpTracked, freshDashboard, markStart, open, track } from '../flows-1b'
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => {
   if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
@@ -99,7 +99,7 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   await expect(page.getByText(/הקופסה ניתנה/)).toBeVisible({ timeout: 20_000 })
 
   // המשתתף פותח את הקופסה: 50 נקודות וכדורגל שמחכה למסירה
-  await a.page.goto(made.campaign)
+  await open(a.page, made.campaign)
   const op = await openBox(a.page, boxTitle)
   await expect(op.getByRole('list', { name: 'מה היה בקופסה' })).toContainText('כדורגל')
   await expect(op.getByRole('list', { name: 'מה היה בקופסה' })).toContainText('50')

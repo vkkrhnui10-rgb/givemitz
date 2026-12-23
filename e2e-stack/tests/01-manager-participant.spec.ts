@@ -44,6 +44,7 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
   const guest = await device('desktop')
   await guest.page.goto(made.campaign)
   const feed = guest.page.getByRole('region', { name: 'מה קורה עכשיו' })
-  await expect(feed).toContainText(who, { timeout: 150_000 })
+  // בדף הציבורי השמות מוסתרים כברירת מחדל (name_privacy), ולכן "משתתף/ת". הדיווח עצמו מופיע עם הנקודות
+  await expect(feed).toContainText('שעת התנדבות', { timeout: 150_000 })
   await expect(feed).toContainText('+40')
 })
