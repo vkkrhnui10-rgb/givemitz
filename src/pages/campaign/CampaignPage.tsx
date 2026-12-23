@@ -40,6 +40,7 @@ import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
+import { hasScene, Scene } from './Scene'
 import { useInView } from '../../components/ui/useInView'
 import './campaign-page.css'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
@@ -178,21 +179,12 @@ function GoalRing({ value, max, label, ms }: { value: number; max: number; label
   )
 }
 
-const FLOATERS: Record<string, string[]> = {
-  branch: ['🏆', '⭐', '🔥', '🚩', '🎉', '💫'],
-  happy: ['🎈', '🎉', '⭐', '🍕', '🔥', '🎊'],
-  night: ['✨', '🌟', '🕯️', '💫', '⭐', '🌙'],
-  luxury: ['✨', '🏆', '✨', '👑', '✨', '🥇'],
-  goodday: ['💗', '🤝', '🌟', '🎁', '😊', '✨'],
-  garden: ['🌿', '🌼', '🍃', '🐝', '🌸', '☀️'],
-  blank: ['🎉', '⭐', '🏆', '🔥', '✨', '🎈'],
-}
-/** Playful side layer: emoji that float and bounce at the edges, plus a soft confetti drift. Decorative only. */
-function Floaters({ template }: { template: string }) {
-  const set = FLOATERS[template] ?? FLOATERS.branch
+const FLOATERS = ['🏆', '⭐', '🔥', '🚩', '🎉', '💫']
+/** Playful side layer of "סניף" (the other designs have a drawn scene): emoji that float and bounce at the edges, plus a soft confetti drift. Decorative only. */
+function Floaters() {
   return (
     <div className="flt" aria-hidden="true">
-      {set.map((e, i) => <span key={i} className={`flt__e flt__e--${i}`}>{e}</span>)}
+      {FLOATERS.map((e, i) => <span key={i} className={`flt__e flt__e--${i}`}>{e}</span>)}
       {Array.from({ length: 14 }, (_, i) => <i key={i} className="flt__c" style={{ ['--i' as string]: i }} />)}
     </div>
   )
@@ -607,8 +599,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
       {s && live && !peek && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
-        <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
-        <Floaters template={c.template} />
+        {hasScene(c.template) ? <Scene template={c.template} /> : <><div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Floaters /></>}
         <div className="container cp__heroin">
           <div className="cp__top">
             <a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a>
@@ -1084,7 +1075,7 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
     <div className={`cp cp--results ${tplClass(c.template)}`}>
       <Confetti fire={fire} />
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
-        <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+        {hasScene(c.template) ? <Scene template={c.template} /> : <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>}
         <div className="container cp__heroin">
           <div className="cp__top"><a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a></div>
           <div className="cp__arena">
