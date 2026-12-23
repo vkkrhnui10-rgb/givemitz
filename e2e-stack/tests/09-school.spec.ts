@@ -1,5 +1,7 @@
 import { test, expect, sql } from '../fixtures'
 import { activate, signUp, skipTour, uniq, wizard } from '../flows'
+import { dumpTracked, track } from '../flows-1b'
+test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
 
 /**
  * מסע 9: בית ספר. מנהלת יוצרת קמפיין לבית ספר, מייבאת רשימת תלמידים מקובץ (שתי כיתות), קובעת שמשימה אחת היא
@@ -14,11 +16,12 @@ test('בית ספר: ייבוא כיתות, קוד כיתה, תלמידה נכנ
   const kids = [[cls1, 'נועה כהן'], [cls1, 'איתי לוי'], [cls2, 'מיכל דוד']] as const
 
   // המורה פותחת חשבון קודם, כדי שאפשר יהיה להזמין אותה לפי האימייל שלה
-  const teacher = await device('desktop')
+  const teacher = track('מורה', await device('desktop'))
+  track('מנהלת', page)
   const t = await signUp(teacher.page)
 
   await signUp(page)
-  const made = await wizard(page, { org: 'בית ספר', goal: /לימוד/, mode: /קבוצות מתחרות/, length: /יומיים/ })
+  const made = await wizard(page, { org: 'בית ספר', goal: /משניות, דף יומי/, mode: /קבוצות מתחרות/, length: /יומיים/ })
   await activate(page, made.dashboard)
   const cid = made.dashboard.split('/').pop()!
 
@@ -58,7 +61,7 @@ test('בית ספר: ייבוא כיתות, קוד כיתה, תלמידה נכנ
   const invite = await page.getByRole('link', { name: /#\/team\// }).getAttribute('href', { timeout: 20_000 })
 
   // התלמידה: קוד הכיתה מהמורה, בוחרת את השם שלה. השם שנבחר נעלם מהרשימה
-  const kid = await device('phone')
+  const kid = track('תלמידה', await device('phone'))
   await kid.page.goto(`/#/claim/${made.slug}`)
   await kid.page.getByRole('textbox', { name: 'קוד הכיתה מהמורה' }).fill(code)
   await kid.page.getByRole('button', { name: 'המשך' }).click()

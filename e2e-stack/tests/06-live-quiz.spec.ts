@@ -1,6 +1,8 @@
 import { test, expect, sql, type Device } from '../fixtures'
 import { activate, signUp, uniq, wizard } from '../flows'
-import { QUIZ, answer, enterRoom, hostGo, joinQuiz, openQuizRoom } from '../flows-1b'
+import { QUIZ, answer, dumpTracked, enterRoom, hostGo, joinQuiz, openQuizRoom, track } from '../flows-1b'
+test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
+
 
 /**
  * מסע 6: חידון חי אמיתי. מנחה במחשב, מסך גדול במחשב אחר, ו-8 שחקנים בטלפונים נפרדים (כל אחד הקשר דפדפן משלו).
@@ -12,6 +14,7 @@ import { QUIZ, answer, enterRoom, hostGo, joinQuiz, openQuizRoom } from '../flow
 test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה של שחקן ושל מנחה', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
   test.setTimeout(420_000)
+  track('מנחה', page)
   await signUp(page)
   const made = await wizard(page)
   await activate(page, made.dashboard)
@@ -19,14 +22,14 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
   const { code, hostUrl } = await openQuizRoom(page, made.dashboard, title)
 
   // המסך הגדול: קוד וברקוד, ומונה המצטרפים
-  const tv = await device('desktop')
+  const tv = track('מסך', await device('desktop'))
   await tv.page.goto(`/#/qtv/${code}`)
   await expect(tv.page.getByRole('heading', { name: title })).toBeVisible({ timeout: 30_000 })
 
   // 8 טלפונים מצטרפים בבת אחת
   const names = Array.from({ length: 8 }, (_, i) => `שחקן${i + 1} ${uniq().slice(0, 4)}`)
   const phones: Device[] = []
-  for (let i = 0; i < 8; i++) phones.push(await device('phone'))
+  for (let i = 0; i < 8; i++) phones.push(track(`טלפון ${i + 1}`, await device('phone')))
   await Promise.all(phones.map((p, i) => joinQuiz(p.page, code, names[i])))
   for (const p of phones) await expect(p.page.getByRole('heading', { name: 'נכנסת!' })).toBeVisible({ timeout: 30_000 })
   await expect(tv.page.getByText(/8\s*משתתפים בחדר/)).toBeVisible({ timeout: 30_000 })
@@ -85,7 +88,7 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
   await expect(tv.page.getByText(names[0])).toBeVisible()
   const end = phones[0].page.getByRole('region', { name: 'הסיכום שלך' })
   await expect(end).toContainText(`כל הכבוד, ${names[0]}!`, { timeout: 30_000 })
-  await expect(end).toContainText(/3\/3/)
+  await expect(end).toContainText(/3\s*תשובות נכונות/)
   await expect(end).toContainText(/\+\d+ נקודות נכנסות לקמפיין/)
 
   // במסד: 8 שחקנים (שחקן 8 לא נכפל), 23 תשובות, ופרס קמפיין לכל אחד

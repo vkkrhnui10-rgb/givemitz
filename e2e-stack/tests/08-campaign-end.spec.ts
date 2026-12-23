@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import type { Download } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
+import { dumpTracked, track } from '../flows-1b'
+test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
 
 const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).replace(/^\uFEFF/, '')
 
@@ -12,11 +14,12 @@ const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).
 test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תוצאות וייצוא, דף תוצאות ותעודה', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
   test.setTimeout(300_000)
+  track('מנהל', page)
   await signUp(page)
   const made = await wizard(page)
   await activate(page, made.dashboard)
 
-  const a = await device('phone'), b = await device('phone')
+  const a = track('משתתף א', await device('phone')), b = track('משתתף ב', await device('phone'))
   const nameA = `דנה ${uniq().slice(0, 4)}`, nameB = `יואב ${uniq().slice(0, 4)}`
   await joinAndReport(a.page, made.campaign, 'שעת התנדבות', nameA)
   await joinAndReport(b.page, made.campaign, 'שעת התנדבות', nameB)

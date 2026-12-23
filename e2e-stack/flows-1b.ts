@@ -62,3 +62,19 @@ export async function answer(page: Page, text: string) {
   await tile.click()
   await expect(page.getByRole('status').filter({ hasText: /התשובה נקלטה|הזמן נגמר/ })).toBeVisible({ timeout: 20_000 })
 }
+
+/* ---------- אבחון: עץ הנגישות של כל המכשירים במסע שנכשל, ישר ליומן של הג'וב ---------- */
+const tracked = new Map<string, Page>()
+/** רושם מכשיר בשם, כדי שאם המסע נכשל יודפס מה הוא הראה (diag.mjs מדפיס רק דף אחד) */
+export function track<T extends { page: Page } | Page>(name: string, d: T): T {
+  tracked.set(name, 'page' in d ? d.page : d)
+  return d
+}
+export async function dumpTracked(failed: boolean) {
+  if (failed) for (const [k, p] of tracked) {
+    if (p.isClosed()) continue
+    const snap = await p.locator('body').ariaSnapshot({ timeout: 4000 }).catch((e: Error) => `(${e.message.split('\n')[0]})`)
+    console.log(`\n----- ${k}: ${p.url()}\n${snap.slice(0, 5000)}`)
+  }
+  tracked.clear()
+}

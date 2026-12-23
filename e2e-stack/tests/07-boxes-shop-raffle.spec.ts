@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
+import { dumpTracked, track } from '../flows-1b'
+test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
 
 /** לשונית התוספות, תצוגת "כל התוספות" */
 async function features(page: Page, dashboard: string) {
@@ -37,6 +39,7 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
   test.skip(!process.env.CI, 'כותב למסד (אישור מפעיל ושעון): רק במסד הזמני של GitHub Actions')
   test.setTimeout(360_000)
+  track('מנהל', page)
   await signUp(page)
   const made = await wizard(page)
   const cid = made.dashboard.split('/').pop()!
@@ -53,12 +56,12 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   const [{ owner }] = await sql<{ owner: string }>(`select o.owner_id owner from campaigns c join organizations o on o.id = c.organization_id where c.id = $1`, [cid])
   await sql(`insert into gm_platform_operators(user_id) select $1 where not exists (select 1 from gm_platform_operators where user_id = $1)`, [owner])
   await sql(`select gm_r36_approve_final($1, $2, '["אופניים","קסדה"]'::jsonb, (select rules_text from gm_campaign_story where campaign_id = $2))`, [owner, cid])
-  await page.reload()
+  await features(page, made.dashboard)
   await expect(draws.getByText('התקנון אושר וננעל.')).toBeVisible({ timeout: 20_000 })
   await activate(page, made.dashboard)
 
   // שני משתתפים מדווחים, המנהל מאשר: 40 נקודות לכל אחד
-  const a = await device('phone'), b = await device('phone')
+  const a = track('משתתף א', await device('phone')), b = track('משתתף ב', await device('phone'))
   const nameA = `רותם ${uniq().slice(0, 4)}`, nameB = `שקד ${uniq().slice(0, 4)}`
   await joinAndReport(a.page, made.campaign, 'שעת התנדבות', nameA)
   await joinAndReport(b.page, made.campaign, 'שעת התנדבות', nameB)
