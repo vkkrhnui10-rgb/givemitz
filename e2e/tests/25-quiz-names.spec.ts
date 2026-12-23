@@ -27,8 +27,5 @@ test('שאלה פתוחה: בלי דמויות, ושם של מי שענה עול
   await expect.poll(y, { timeout: 3000, intervals: [100] }).toBeLessThan(from - 80)
   await expect(tv.locator('.qs-names li').filter({ hasText: who })).toHaveCount(0, { timeout: 6000 })
   await expect(tv.locator('.qs-press').filter({ hasText: 'עונים עכשיו' })).toHaveCount(0)
-  // בחשיפה: השמות של מי שצדק
-  await expect(tv.locator('.qs-tile.is-hit')).toBeVisible({ timeout: 45_000 })
-  if (!(await tv.locator('.qs-sum').innerText()).startsWith('0')) await expect(tv.locator('.qs-right li').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })

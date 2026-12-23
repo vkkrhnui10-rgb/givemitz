@@ -15,7 +15,7 @@ import { quizErr } from './text'
 import { ReactionRain } from './Reactions'
 import { fit } from './beat'
 import { RAIN } from './stagefx'
-import { AllScores, CountIn, Crowd, Finish, lookOf, Names, Picture, QuestionCard, Race, RightNames, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
+import { AllScores, CountIn, Crowd, Finish, lookOf, Names, Picture, QuestionCard, Race, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
 
 export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode }) {
   const qa = quizForCode(code)
@@ -126,7 +126,6 @@ function Scene({ v, offset, gone, done, prev }: { v: PublicView; offset: number;
       {rev?.voided && <p className="qs-sum">השאלה הזאת בוטלה, והיא לא נספרת לאף אחד.</p>}
       {q.options && <div ref={grid} className="qs-tiles" data-n={q.options.length} data-kind={q.kind}>{q.options.map((o, i) => <Tile key={o.id} o={o} i={i} state={!rev ? 'open' : done && rev.correct.includes(o.id) ? 'hit' : gone.has(o.id) ? 'out' : 'wait'} pct={rev && done && rev.dist.eligible ? Math.round(((rev.dist.counts[o.id] ?? 0) / rev.dist.eligible) * 100) : undefined} />)}</div>}
       {rev?.explanation && done && <p className="qs-why">{rev.explanation}</p>}
-      {rev && !rev.voided && done && <RightNames names={rev.right ?? []} total={rev.dist.correct} />}
       {v.state === 'QUESTION_OPEN' && <Names key={q.index} fresh={v.answered?.recent ?? []} n={n} of={v.players} />}
     </main>
   )

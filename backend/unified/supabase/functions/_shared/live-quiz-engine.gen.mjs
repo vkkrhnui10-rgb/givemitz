@@ -572,7 +572,6 @@ function react(run, playerId, emoji, now) {
 }
 const BOARD_ROWS = 5;
 const LOBBY_SAMPLE = 24;
-const RIGHT_NAMES = 12;
 const RECENT_NAMES = 12;
 const ALL_ROWS = 100;
 function aggregate(run, now) {
@@ -594,8 +593,7 @@ function aggregate(run, now) {
 			name: p.name,
 			avatar: p.avatar
 		})),
-		answeredNow: run.answers.filter((a) => a.q === run.q).length,
-		right: st === "ANSWER_REVEAL" ? run.answers.filter((a) => a.q === run.q && a.correct).sort((a, b) => a.atMs - b.atMs).flatMap((a) => live.find((p) => p.id === a.playerId)?.name ?? []).slice(0, 12) : undefined
+		answeredNow: run.answers.filter((a) => a.q === run.q).length
 	};
 }
 /** The view every player and the projector get. Options appear only once the question is open; correct answers only at the reveal. */
@@ -677,8 +675,7 @@ function publicView(run, now, agg = aggregate(run, now)) {
 			correct: q.correct,
 			dist: agg.dist ?? emptyDist(q),
 			explanation: q.explanation,
-			voided: !!q.voided,
-			right: q.voided ? undefined : agg.right
+			voided: !!q.voided
 		} : null,
 		board,
 		all: st === "COMPLETED" && run.settings.competition !== "none" ? agg.standings.filter((x) => x.score > 0).slice(0, 100).map((x) => ({
@@ -854,4 +851,4 @@ function reportFrom(run, st, dists, awards) {
 	};
 }
 
-export { ACTIVE, ALL_ROWS, BOARD_ROWS, DEFAULT_SETTINGS, FX, FX_SHOW_MS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, REACTIONS, REACT_GAP_MS, REACT_SHOW_MS, RECENT_NAMES, RIGHT_NAMES, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, react, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };
+export { ACTIVE, ALL_ROWS, BOARD_ROWS, DEFAULT_SETTINGS, FX, FX_SHOW_MS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, REACTIONS, REACT_GAP_MS, REACT_SHOW_MS, RECENT_NAMES, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, react, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };

@@ -136,7 +136,7 @@ export function Crowd({ fans }: { fans: Fan[] }) {
  * and until the first answer it says what to do. (The count beside the clock says it all to a screen reader.)
  */
 // the two outer lanes go all the way up; the inner ones end under the question, so they never cross its words
-const LANES = [{ right: '1.5%', '--up': '-66vh' }, { left: '1.5%', '--up': '-66vh' }, { right: '18%', '--up': '-40vh' }, { left: '18%', '--up': '-40vh' }] as CSSProperties[]
+const LANES = [{ right: '1.5%', '--up': '-66vh' }, { left: '1.5%', '--up': '-66vh' }, { right: '18%', '--up': '-40vh' }, { left: '18%', '--up': '-40vh' }] as unknown as CSSProperties[]
 const LANE_GAP = 760
 export function Names({ fresh, n, of }: { fresh: Fan[]; n: number; of: number }) {
   const seen = useRef(new Set<string>()), free = useRef(LANES.map(() => 0))
@@ -162,13 +162,6 @@ export function Names({ fresh, n, of }: { fresh: Fan[]; n: number; of: number })
       </div>
     </>
   )
-}
-
-/** At the reveal: the names of whoever was right, the fastest first. */
-export function RightNames({ names, total }: { names: string[]; total: number }) {
-  const shown = names.slice(0, 8)
-  if (!shown.length) return null
-  return <ul className="qs-right" aria-label="מי צדק">{shown.map((x, i) => <li key={x} style={{ '--k': i } as CSSProperties}><b>{x}</b></li>)}{total > shown.length && <li style={{ '--k': shown.length } as CSSProperties} className="is-more">ועוד {total - shown.length}</li>}</ul>
 }
 
 /** The last screen: everybody's score, page after page. Everyone sees their own name up there. */

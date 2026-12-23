@@ -83,12 +83,6 @@ button.qs-tile:active:not(:disabled) { transform: translateY(6px); box-shadow: 0
 @keyframes qs-tap { 50% { transform: translateY(-7px) scale(1.12); } }
 .qs-in .qs-press { min-height: clamp(48px, 8vh, 76px); font-size: clamp(20px, 2.4vw, 42px); animation: qs-land .4s var(--ease-out) both; }
 .qs-in .qs-press.is-all { color: var(--qz-glow); }
-/* who was right */
-.qs-right { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 12px; margin: 0; padding: 12px 0 0; list-style: none; }
-.qs-right li { position: relative; max-width: 260px; padding: 5px 20px; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); font-size: clamp(16px, 1.7vw, 28px); animation: qs-land .45s calc(.25s + var(--k) * 110ms) cubic-bezier(.2, 1.7, .4, 1) both; }
-.qs-right li:not(.is-more)::before { content: '★'; position: absolute; top: -.72em; inset-inline: 0; text-align: center; color: var(--qz-glow); font-size: 1.05em; line-height: 1; }
-.qs-right b { display: block; overflow: hidden; font-weight: var(--fw-head); text-overflow: ellipsis; white-space: nowrap; }
-.qs-right .is-more { background: rgb(var(--white-rgb) / .16); color: var(--white); }
 /* everybody's score */
 .qs-all { display: grid; gap: clamp(14px, 3vh, 34px); width: min(1300px, 94vw); }
 .qs-all h2 { margin: 0; text-align: center; font-size: clamp(30px, 5vw, 76px); font-weight: var(--fw-head); }
@@ -300,7 +294,7 @@ button.qs-tile:active:not(:disabled) { transform: translateY(6px); box-shadow: 0
 @media (prefers-reduced-motion: reduce) { .qs-names li { animation-name: qs-still; } .qs-press > span, .qs-in__bar i { animation: none; } .av-eyes { animation: none; } .qs-card { display: none; } .qs-tile.is-hit { transform: none; } }
 /* a low, wide window (a laptop browser that is not full screen): everything steps down together, so the clock never touches the question */
 @media (min-width: 701px) and (max-height: 640px) {
-  .qs .qs-in { gap: 4px; padding-bottom: 8px; } .qs-in .qs-press { min-height: 40px; } .qs-in .qs-press { font-size: 20px; } .qs-right { padding-bottom: 8px; } .qs-right li { padding-block: 2px; font-size: 17px; }
+  .qs .qs-in { gap: 4px; padding-bottom: 8px; } .qs-in .qs-press { min-height: 40px; } .qs-in .qs-press { font-size: 20px; }
   .qs-tv .qs-top { padding-top: 16px; }
   .qs-tv > main { padding-bottom: 14px; }
   .qs-tv .qs-q { gap: 8px; }
