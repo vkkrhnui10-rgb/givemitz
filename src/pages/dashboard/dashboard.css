@@ -517,6 +517,7 @@
   /* reports and last activity each get their own column, so at 320 they sit side by side and never overlap (the time wraps if it must) */
   .pp__table tr { grid-template-columns: 30px auto minmax(0, 1fr) auto; grid-template-areas: 'rk nm nm pt' 'rk grp grp bon' 'rk rp ls bon'; gap: 2px 10px; padding: 8px 2px; }
   .pp__table .pp__reps { grid-area: rp; white-space: nowrap; }
+  .pp__table .pp__reps::before { content: 'אושרו: '; }
   .pp__table .pp__last { grid-area: ls; min-width: 0; text-align: end; }
   .pp__table .pp__grp select { display: none; }
   .pp__table .pp__gname { display: inline; font-size: 13px; color: var(--muted); }

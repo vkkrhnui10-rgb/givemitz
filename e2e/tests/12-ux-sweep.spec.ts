@@ -195,6 +195,7 @@ test('פוקוס לא נשאר מאחורי הסרגל התחתון בדשבור
   await skipTour(page)
   const bar = page.locator('.dsh__bnav')
   await expect(bar).toBeVisible()
+  await expect.poll(() => page.locator('main button').count()).toBeGreaterThan(8) // המסך עצמו כבר כאן, לא רק הסרגל
   const hidden = await page.evaluate(async () => {
     window.scrollTo(0, 0)
     await new Promise((r) => setTimeout(r, 300))
