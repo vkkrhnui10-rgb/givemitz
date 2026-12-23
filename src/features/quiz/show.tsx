@@ -131,33 +131,37 @@ export function Crowd({ fans }: { fans: Fan[] }) {
 }
 
 /**
- * Whoever answered: the name comes up once, and flies into the bar that fills as people answer. Six places, so in a big crowd the
- * names take turns. Until the first one, the same place says what to do. (The count beside the clock says it to a screen reader.)
+ * Whoever answered: the name jumps in at the bottom, rises along the side of the stage and is gone. Many rise together, each in a
+ * lane of its own, so names never cover each other; they pass behind the question and the answers. Under the answers a bar fills,
+ * and until the first answer it says what to do. (The count beside the clock says it all to a screen reader.)
  */
-const PLACES = 6
+// the two outer lanes go all the way up; the inner ones end under the question, so they never cross its words
+const LANES = [{ right: '1.5%', '--up': '-66vh' }, { left: '1.5%', '--up': '-66vh' }, { right: '18%', '--up': '-40vh' }, { left: '18%', '--up': '-40vh' }] as unknown as CSSProperties[]
+const LANE_GAP = 760
 export function Names({ fresh, n, of }: { fresh: Fan[]; n: number; of: number }) {
-  const seen = useRef(new Set<string>())
-  const [up, setUp] = useState<{ k: number; name: string; color: string; ms: number }[]>([])
+  const seen = useRef(new Set<string>()), free = useRef(LANES.map(() => 0))
+  const [up, setUp] = useState<{ k: number; name: string; color: string; lane: number; ms: number }[]>([])
   useEffect(() => {
-    const add = fresh.filter((p) => !seen.current.has(p.name)).map((p, i) => { seen.current.add(p.name); return { k: seen.current.size, name: p.name, color: avatarColor(p.avatar), ms: i * 150 + Math.floor(i / PLACES) * 2300 } })
-    if (add.length) setUp((l) => [...l.filter((x) => !add.some((y) => y.k % PLACES === x.k % PLACES)), ...add])
+    const now = performance.now()
+    const add = fresh.filter((p) => !seen.current.has(p.name)).map((p, i) => {
+      seen.current.add(p.name)
+      // the lane that has been empty the longest; a crowd that answers together goes up one after the other
+      const lane = free.current.indexOf(Math.min(...free.current)), at = Math.max(now + i * 90, free.current[lane])
+      free.current[lane] = at + LANE_GAP
+      return { k: seen.current.size, name: p.name, color: avatarColor(p.avatar), lane, ms: Math.round(at - now) }
+    })
+    if (add.length) setUp((l) => [...l, ...add])
   }, [fresh])
   const all = of > 0 && n >= of
   return (
-    <div className={`qs-in${all ? ' is-all' : ''}`} aria-hidden="true">
-      <span className="qs-in__bar"><i key={n} style={{ '--w': of ? Math.min(n / of, 1) : 0 } as CSSProperties} /></span>
-      {n === 0 ? <p className="qs-press"><span>👆</span> עונים עכשיו בטלפון!</p>
-        : <ul className="qs-names">{up.map((x) => <li key={x.k} style={{ '--at': (x.k % PLACES) + 1, '--ms': `${x.ms}ms`, '--c': x.color } as CSSProperties}><b>{x.name}</b></li>)}</ul>}
-      {all && <p className="qs-press is-all">כולם ענו! 🎉</p>}
-    </div>
+    <>
+      <ul className="qs-names" aria-hidden="true">{up.map((x) => <li key={x.k} style={{ ...LANES[x.lane], '--ms': `${x.ms}ms`, '--c': x.color } as CSSProperties} onAnimationEnd={() => setUp((l) => l.filter((y) => y.k !== x.k))}><i /><b>{x.name}</b></li>)}</ul>
+      <div className="qs-in" aria-hidden="true">
+        <span className="qs-in__bar"><i key={n} style={{ '--w': of ? Math.min(n / of, 1) : 0 } as CSSProperties} /></span>
+        <p className={`qs-press${all ? ' is-all' : ''}`} key={all ? 'all' : n ? 'some' : 'none'}>{all ? 'כולם ענו! 🎉' : n === 0 && <><span>👆</span> עונים עכשיו בטלפון!</>}</p>
+      </div>
+    </>
   )
-}
-
-/** At the reveal: the names of whoever was right, the fastest first. */
-export function RightNames({ names, total }: { names: string[]; total: number }) {
-  const shown = names.slice(0, 8)
-  if (!shown.length) return null
-  return <ul className="qs-right" aria-label="מי צדק">{shown.map((x, i) => <li key={x} style={{ '--k': i } as CSSProperties}><b>{x}</b></li>)}{total > shown.length && <li style={{ '--k': shown.length } as CSSProperties} className="is-more">ועוד {total - shown.length}</li>}</ul>
 }
 
 /** The last screen: everybody's score, page after page. Everyone sees their own name up there. */

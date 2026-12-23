@@ -271,16 +271,16 @@ async function act(b,userId,cid,ctx){
   const st=E.effectiveState(r,now);
   const needBoard=['LEADERBOARD','PODIUM','COMPLETED'].includes(st);
   const needDist=['ANSWER_REVEAL','LEADERBOARD','QUESTION_LOCKED'].includes(st);
-  let standings=l.data.standings,before=null,dist=null,right;
+  let standings=l.data.standings,before=null,dist=null;
   // a void zeroes the current question's points (in SQL, in the same commit); answers exist only up to this question,
   // so the standings without it are exactly the standings before it
   if(a.t==='void'){const s=await call(ctx,'gm_r72_standings',{p_run:run,p_before:r.q});if(s.response)return s.response;standings=s.data;}
   if(needBoard&&r.q>0){const s=await call(ctx,'gm_r72_standings',{p_run:run,p_before:r.q});if(s.response)return s.response;before=s.data;}
-  if(needDist){const d=await call(ctx,'gm_r72_distribution',{p_run:run,p_q:r.q});if(d.response)return d.response;const {right:names,...split}=d.data;dist=split;right=Array.isArray(names)?names:undefined;} // names: R104
+  if(needDist){const d=await call(ctx,'gm_r72_distribution',{p_run:run,p_q:r.q});if(d.response)return d.response;dist=d.data;}
   const effect={};
   if(a.t==='kick'){effect.kick=a.playerId;}
   if(a.t==='void'){effect.void=true;}
-  const agg={...aggOf({...l.data,standings},r,before,dist),right};
+  const agg=aggOf({...l.data,standings},r,before,dist);
   if(st==='COMPLETED'&&!r.practice&&r.settings.campaign.affects){
     effect.awards=agg.standings.map(s=>({profile_id:s.playerId,points:E.campaignAward(r.settings.campaign,s,r.practice)})).filter(x=>x.points>0);
   }
