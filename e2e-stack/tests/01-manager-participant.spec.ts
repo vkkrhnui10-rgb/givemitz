@@ -31,17 +31,19 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
 
   // 3. המנהל מאשר
   await page.goto(made.dashboard)
+  await page.reload() // goto לאותה כתובת (רק hash) לא טוען מחדש
   await skipTour(page)
   await expect(page.getByRole('button', { name: '1 ממתינים לאישור' })).toBeVisible()
   await page.getByRole('button', { name: `אישור הדיווח של ${who}` }).click()
   await expect(page.getByRole('button', { name: '0 ממתינים לאישור' })).toBeVisible()
-  await expect(page.getByText(/40\s*נקודות מאושרות/)).toBeVisible()
+  // המספרים מגיעים מתמונת המצב הציבורית, שהשרת מפרסם מחדש עד 90 שניות אחרי שינוי
+  await expect(page.getByText(/40\s*נקודות מאושרות/)).toBeVisible({ timeout: 150_000 })
 
   // 4. הנקודות אצל כולם: המשתתף (בלי רענון ידני, בתוך זמן סביר), ואורח שלישי
   await expect(taskCard(phone.page, 'שעת התנדבות')).not.toContainText('ממתין לאישור', { timeout: 60_000 })
   const guest = await device('desktop')
   await guest.page.goto(made.campaign)
   const feed = guest.page.getByRole('region', { name: 'מה קורה עכשיו' })
-  await expect(feed).toContainText(who, { timeout: 60_000 })
+  await expect(feed).toContainText(who, { timeout: 150_000 })
   await expect(feed).toContainText('+40')
 })

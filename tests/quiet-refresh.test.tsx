@@ -68,6 +68,7 @@ describe('useQuietRefresh and readAgainSoon', () => {
     vi.advanceTimersByTime(2499); expect(r).toHaveBeenCalledTimes(0)
     vi.advanceTimersByTime(1); expect(r).toHaveBeenCalledTimes(1)
     vi.advanceTimersByTime(30_000); expect(r).toHaveBeenCalledTimes(3)
+    vi.advanceTimersByTime(65_000); expect(r).toHaveBeenCalledTimes(4)
     expect(() => readAgainSoon(undefined)).not.toThrow()
   })
 })

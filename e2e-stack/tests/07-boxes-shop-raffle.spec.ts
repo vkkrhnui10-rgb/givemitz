@@ -20,9 +20,13 @@ async function features(page: Page, dashboard: string) {
   await expect(all).toHaveAttribute('aria-selected', 'true')
 }
 
-/** פתיחת קופסה אצל המשתתף: לוחצים עד שהיא נפתחת, ועוברים על מה שיצא עד הסיכום */
+/** "האזור שלי" של המשתתף, שבו גרות הקופסאות */
+const myArea = (page: Page) => page.getByRole('dialog', { name: 'האזור שלי' })
+
+/** פתיחת קופסה אצל המשתתף: מההודעה בדף הקמפיין אל האזור שלי, לוחצים עד שהיא נפתחת, ועוברים על מה שיצא עד הסיכום */
 async function openBox(page: Page, title: string) {
-  await page.getByRole('region', { name: 'קופסאות הפתעה' }).getByRole('button', { name: `לפתוח: ${title}` }).click()
+  await page.getByRole('region', { name: 'קופסאות הפתעה' }).getByRole('button', { name: 'לפתיחה' }).click({ timeout: 30_000 })
+  await myArea(page).getByRole('region', { name: 'קופסאות הפתעה' }).getByRole('button', { name: `לפתוח: ${title}` }).click()
   const op = page.getByRole('dialog', { name: title })
   const summary = op.getByRole('list', { name: 'מה היה בקופסה' })
   for (let i = 0; i < 40 && !(await summary.isVisible()); i++) {
@@ -75,8 +79,8 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   await freshDashboard(page, made.dashboard)
   await page.getByRole('button', { name: `אישור הדיווח של ${nameA}` }).click()
   await page.getByRole('button', { name: `אישור הדיווח של ${nameB}` }).click()
-  // בלי רענון: הדשבורד קורא שוב את המספרים אחרי אישור (תוקן כאן, F-1b-04). ובחלון הזה לא משתמש בעותק של הדפדפן
-  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 60_000 })
+  // בלי רענון: הדשבורד קורא שוב את המספרים אחרי אישור (תוקן כאן, F-1b-04). השרת מפרסם אותם מחדש עד 90 שניות אחרי שינוי
+  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 150_000 })
 
   // קופסת הפתעה: 50 נקודות ופרס פיזי, ניתנת ידנית למשתתף א
   const boxTitle = `אוצר ${uniq().slice(0, 4)}`
@@ -100,7 +104,7 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   await expect(op.getByRole('list', { name: 'מה היה בקופסה' })).toContainText('כדורגל')
   await expect(op.getByRole('list', { name: 'מה היה בקופסה' })).toContainText('50')
   await op.getByRole('button', { name: 'יופי, תודה!' }).click()
-  const myBoxes = a.page.getByRole('region', { name: 'קופסאות הפתעה' })
+  const myBoxes = myArea(a.page).getByRole('region', { name: 'קופסאות הפתעה' })
   await expect(myBoxes.getByRole('listitem').filter({ hasText: 'כדורגל' })).toContainText('מחכה למסירה')
 
   // המנהל מוסר את הפרס, והמשתתף רואה "נמסר"
@@ -108,7 +112,9 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   await mg.getByRole('button', { name: 'נמסר' }).click()
   await mg.getByRole('button', { name: 'סגירה' }).first().click()
   await a.page.reload()
+  await a.page.getByRole('button', { name: 'האזור שלי' }).click()
   await expect(myBoxes.getByRole('listitem').filter({ hasText: 'כדורגל' })).toContainText('נמסר', { timeout: 20_000 })
+  await myArea(a.page).getByRole('button', { name: 'סגירה' }).first().click()
 
   // חנות הפרסים: המנהל פותח את החנות ומוסיף פרס ב-60 נקודות
   await features(page, made.dashboard)
