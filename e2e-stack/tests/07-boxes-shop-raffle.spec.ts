@@ -164,7 +164,9 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   // צעד 2 במסד: הריצה מסתיימת לפני דקה (ראו למעלה). רק הריצה של הקמפיין הזה
   const [{ run }] = await sql<{ run: string }>(`select id run from campaign_runs where campaign_id = $1`, [cid])
   expect(run).toMatch(/^[0-9a-f-]{36}$/)
-  await sql(`begin; set local session_replication_role = replica; update campaign_runs set ends_at = now() - interval '1 minute' where id = '${run}'; commit;`)
+  // ריצה חינמית: ends_at הוא המוקדם מבין הסוף המתוכנן לסוף הזכאות (אילוץ gm_free_entitlement_bounds), ולכן שניהם.
+  // session_replication_role עוקף רק את הטריגר שנועל את חלון הריצה אחרי אישור ההגרלה, בטרנזקציה הזאת בלבד
+  await sql(`begin; set local session_replication_role = replica; update campaign_runs set scheduled_end_at = now() - interval '1 minute', ends_at = now() - interval '1 minute' where id = '${run}'; commit;`)
 
   // ההגרלה הסופית: שני פרסים, שני זוכים שונים, מתוך 8 כרטיסים
   await features(page, made.dashboard)
