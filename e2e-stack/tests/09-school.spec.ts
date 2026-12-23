@@ -2,7 +2,10 @@ import { test, expect, sql } from '../fixtures'
 import { activate, signUp, skipTour, uniq, wizard } from '../flows'
 import { dumpTracked, markStart, track } from '../flows-1b'
 test.beforeEach(() => markStart())
-test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
+test.afterEach(async ({ serverLog }, info) => {
+  if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
+  await dumpTracked(info.status !== info.expectedStatus, serverLog)
+})
 
 /**
  * מסע 9: בית ספר. מנהלת יוצרת קמפיין לבית ספר, מייבאת רשימת תלמידים מקובץ (שתי כיתות), קובעת שמשימה אחת היא

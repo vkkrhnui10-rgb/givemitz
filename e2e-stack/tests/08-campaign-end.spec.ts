@@ -2,9 +2,12 @@ import { readFile } from 'node:fs/promises'
 import type { Download } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, uniq, wizard } from '../flows'
-import { dumpTracked, freshDashboard, markStart, track } from '../flows-1b'
+import { dumpTracked, freshDashboard, markStart, reloadUntil, track } from '../flows-1b'
 test.beforeEach(() => markStart())
-test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
+test.afterEach(async ({ serverLog }, info) => {
+  if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
+  await dumpTracked(info.status !== info.expectedStatus, serverLog)
+})
 
 const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).replace(/^\uFEFF/, '')
 
@@ -28,7 +31,7 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   await freshDashboard(page, made.dashboard)
   await page.getByRole('button', { name: `אישור הדיווח של ${nameA}` }).click()
   await page.getByRole('button', { name: `אישור הדיווח של ${nameB}` }).click()
-  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 30_000 })
+  await reloadUntil(page, page.getByText(/80\s*נקודות מאושרות/))
 
   // ייצוא המשתתפים: הקובץ מכיל את שני השמות ואת הנקודות
   await page.goto(`${made.dashboard}/people`)
@@ -101,4 +104,27 @@ test('08b: דיווח חדש מופיע בדשבורד פתוח בלי רענו�
   await expect.poll(async () => (await sql(`select 1 from submissions s join campaigns c on c.id = s.campaign_id where c.slug = $1`, [made.slug])).length, { timeout: 30_000 }).toBe(1)
   // הדיווח שמור בשרת. בלי לגעת בדף: תוך דקה וחצי הוא אמור להופיע אצל המנהלת
   await expect(page.getByRole('button', { name: `אישור הדיווח של ${who}` })).toBeVisible({ timeout: 90_000 })
+})
+
+/**
+ * 08c: אחרי שהמנהלת מאשרת דיווח, הנקודות המאושרות בדשבורד מתעדכנות בלי רענון.
+ * היום הדף מבקש את תמונת המצב מיד אחרי האישור, לפני שהשרת פרסם את החדשה, ולא מבקש שוב: נשאר 0 עד רענון.
+ */
+test('08c: אחרי אישור, הנקודות בדשבורד מתעדכנות בלי רענון', async ({ page, device }, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
+  test.fail(true, 'F-1b-04: אחרי אישור דיווח הדשבורד ממשיך להראות 0 נקודות מאושרות עד רענון')
+  test.setTimeout(240_000)
+  await signUp(page)
+  const made = await wizard(page)
+  await activate(page, made.dashboard)
+  const phone = await device('phone')
+  const who = `אורי ${uniq().slice(0, 4)}`
+  await joinAndReport(phone.page, made.campaign, 'שעת התנדבות', who)
+  await expect.poll(async () => (await sql(`select 1 from submissions s join campaigns c on c.id = s.campaign_id where c.slug = $1`, [made.slug])).length, { timeout: 30_000 }).toBe(1)
+  await freshDashboard(page, made.dashboard)
+  await page.getByRole('button', { name: `אישור הדיווח של ${who}` }).click()
+  await expect(page.getByRole('button', { name: '0 ממתינים לאישור' })).toBeVisible({ timeout: 20_000 })
+  // האישור נשמר בשרת
+  await expect.poll(async () => (await sql<{ status: string }>(`select s.status from submissions s join campaigns c on c.id = s.campaign_id where c.slug = $1`, [made.slug]))[0]?.status, { timeout: 20_000 }).toBe('APPROVED')
+  await expect(page.getByText(/40\s*נקודות מאושרות/)).toBeVisible({ timeout: 60_000 })
 })

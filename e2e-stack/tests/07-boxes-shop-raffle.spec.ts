@@ -1,9 +1,12 @@
 import type { Page } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { dumpTracked, freshDashboard, markStart, track } from '../flows-1b'
+import { dumpTracked, freshDashboard, markStart, reloadUntil, track } from '../flows-1b'
 test.beforeEach(() => markStart())
-test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
+test.afterEach(async ({ serverLog }, info) => {
+  if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
+  await dumpTracked(info.status !== info.expectedStatus, serverLog)
+})
 
 /** לשונית התוספות, תצוגת "כל התוספות" */
 async function features(page: Page, dashboard: string) {
@@ -70,7 +73,7 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   await freshDashboard(page, made.dashboard)
   await page.getByRole('button', { name: `אישור הדיווח של ${nameA}` }).click()
   await page.getByRole('button', { name: `אישור הדיווח של ${nameB}` }).click()
-  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 30_000 })
+  await reloadUntil(page, page.getByText(/80\s*נקודות מאושרות/))
 
   // קופסת הפתעה: 50 נקודות ופרס פיזי, ניתנת ידנית למשתתף א
   const boxTitle = `אוצר ${uniq().slice(0, 4)}`

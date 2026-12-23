@@ -2,7 +2,10 @@ import { test, expect, sql, type Device } from '../fixtures'
 import { activate, signUp, uniq, wizard } from '../flows'
 import { QUIZ, answer, dumpTracked, enterRoom, markStart, hostGo, joinQuiz, openQuizRoom, track } from '../flows-1b'
 test.beforeEach(() => markStart())
-test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
+test.afterEach(async ({ serverLog }, info) => {
+  if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
+  await dumpTracked(info.status !== info.expectedStatus, serverLog)
+})
 
 
 /**
