@@ -229,7 +229,7 @@ async function processReportRequest(b:Record<string,unknown>){
   const token=typeof b.device_token==='string'?b.device_token:'';
   const quantity=b.quantity;
   if(!campaign||!run||!mission||!profile||!requestId||!/^[0-9a-f]{64}$/i.test(token)||
-     typeof quantity!=='number'||!Number.isFinite(quantity)||quantity<=0||quantity>5000||
+     quantity!==1|| // R105: one report = one step (points are quantity / step_size)
      !b.answers||typeof b.answers!=='object'||Array.isArray(b.answers))
     throw new Error('Invalid report request');
   const {data,error}=await api.rpc('gm_submit',{
@@ -390,7 +390,7 @@ Deno.serve(async req=>{
         const profile=uuid(report.profile_id),token=typeof report.device_token==='string'?report.device_token:'';
         const quantity=report.quantity;
         if(!campaign||!run||!mission||!profile||!/^[0-9a-f]{64}$/i.test(token)||
-           typeof quantity!=='number'||!Number.isFinite(quantity)||quantity<=0||quantity>5000||
+           quantity!==1|| // R105: one report = one step
            !report.answers||typeof report.answers!=='object'||Array.isArray(report.answers)){
           rejected.push({client_request_id:id,status:'rejected',code:'INVALID_INPUT',error:'פרטי הדיווח אינם תקינים.'});
           continue;

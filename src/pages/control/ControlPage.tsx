@@ -16,7 +16,7 @@ import { ControlHome, CAMPAIGN_STATUS_HE, type Top } from './ControlHome'
 import { CampaignView } from './CampaignView'
 import { KindDefaults } from './KindDefaults'
 import { operatorView } from '../../api/operatorView'
-import { SensitiveProvider } from './admin/Sensitive' // ws-commerce
+import { SensitiveProvider, useSensitive } from './admin/Sensitive' // ws-commerce
 import { addDay, localDay } from '../../lib/localDay'
 import { operatorRaffle } from '../../api/raffleDraws'
 import { RaffleReviewSection } from './RaffleReview'
@@ -179,7 +179,7 @@ function Overview() {
 }
 
 function Accounts() {
-  const toast = useToast()
+  const toast = useToast(); const sensitive = useSensitive()
   const [offset, setOffset] = useState(0)
   const page = useAsync(() => api.control.accounts(offset), [offset])
   const [sel, setSel] = useState<ControlAccount | null>(null)
@@ -189,7 +189,7 @@ function Accounts() {
   const apply = async () => {
     if (!sel) return
     setBusy(true)
-    try { await api.control.suspend(sel.ownerId, !sel.suspended, reason); toast(sel.suspended ? 'ההשעיה בוטלה' : 'החשבון הושעה', 'info'); setSel(null); setReason(''); page.reload() }
+    try { if (!(await sensitive(() => api.control.suspend(sel.ownerId, !sel.suspended, reason)))) return; toast(sel.suspended ? 'ההשעיה בוטלה' : 'החשבון הושעה', 'info'); setSel(null); setReason(''); page.reload() }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   return (
@@ -238,7 +238,7 @@ function Campaigns({ onView }: { onView?: (id: string, name?: string) => void } 
 }
 
 function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => void; onView?: (id: string, name?: string) => void }) {
-  const toast = useToast()
+  const toast = useToast(); const sensitive = useSensitive()
   const d = useAsync(() => api.control.campaign(id), [id])
   const [ext, setExt] = useState(false)
   const [end, setEnd] = useState('')
@@ -250,12 +250,12 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
   const [gr, setGr] = useState<{ open: boolean; plan: 'regular' | 'extended'; days: number; reason: string; ok: boolean }>({ open: false, plan: 'regular', days: 14, reason: '', ok: false })
   const grant = async () => {
     setBusy(true)
-    try { const r = await api.control.grant(id, { plan: gr.plan, days: gr.days, reason: gr.reason }); toast(`החבילה הוענקה עד ${new Date(r.deadlineAt).toLocaleDateString('he-IL')}`, 'ok'); setGr((g) => ({ ...g, open: false })); d.reload() }
+    try { let until = ''; if (!(await sensitive(async () => { until = (await api.control.grant(id, { plan: gr.plan, days: gr.days, reason: gr.reason })).deadlineAt }))) return; toast(`החבילה הוענקה עד ${new Date(until).toLocaleDateString('he-IL')}`, 'ok'); setGr((g) => ({ ...g, open: false })); d.reload() }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   const save = async () => {
     setBusy(true)
-    try { await api.control.extend(id, end, reason); toast('הקמפיין הוארך', 'ok'); setExt(false); d.reload() } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+    try { if (!(await sensitive(() => api.control.extend(id, end, reason)))) return; toast('הקמפיין הוארך', 'ok'); setExt(false); d.reload() } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   return (
     <Modal open onClose={onClose} title={c?.name ?? 'קמפיין'} width={520}>
@@ -320,7 +320,7 @@ function Prices() {
 
 const CODE_HE: Record<string, string> = { regular: 'חבילה רגילה', extended: 'חבילה מורחבת', upgrade: 'שדרוג' }
 function Discounts({ id }: { id: string }) {
-  const toast = useToast()
+  const toast = useToast(); const sensitive = useSensitive()
   const list = useAsync(() => api.control.discounts(id), [id])
   const [f, setF] = useState<{ code: string; percent: number; expiresAt: string; reason: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -328,7 +328,7 @@ function Discounts({ id }: { id: string }) {
   const save = async () => {
     if (!f) return
     setBusy(true)
-    try { await api.control.saveDiscount(id, { code: f.code, percent: f.percent, expiresAt: f.expiresAt || undefined, version: cur?.version ?? 0, reason: f.reason }); toast(f.percent ? 'ההנחה נשמרה' : 'ההנחה הוסרה', 'ok'); setF(null); list.reload() }
+    try { if (!(await sensitive(() => api.control.saveDiscount(id, { code: f.code, percent: f.percent, expiresAt: f.expiresAt || undefined, version: cur?.version ?? 0, reason: f.reason })))) return; toast(f.percent ? 'ההנחה נשמרה' : 'ההנחה הוסרה', 'ok'); setF(null); list.reload() }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   return (

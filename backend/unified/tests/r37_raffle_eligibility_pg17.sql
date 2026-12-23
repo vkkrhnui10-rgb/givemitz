@@ -6,7 +6,7 @@ INSERT INTO auth.users(id,email,email_confirmed_at) VALUES
  ('c3700000-0000-4000-8000-000000000003','r37-other@example.invalid',now());
 INSERT INTO public.gm_platform_operators(user_id,active) VALUES ('c3700000-0000-4000-8000-000000000001',true);
 SET LOCAL ROLE service_role;
-DO $$ DECLARE op uuid:='c3700000-0000-4000-8000-000000000001';o uuid:='c3700000-0000-4000-8000-000000000002';f uuid:='c3700000-0000-4000-8000-000000000003';c uuid;r uuid;m uuid;pa uuid;pb uuid;s1 uuid;s2 uuid;pending uuid;w jsonb;d date;terms text:=E'Participation is free. No payment for entries.\nFINAL: First prize | Second prize | Third prize\nFINAL_ENTRIES: TASK_REWARDS_AND_DAILY_BONUS';prizes jsonb:='["First prize","Second prize","Third prize"]';
+DO $$ DECLARE op uuid:='c3700000-0000-4000-8000-000000000001';o uuid:='c3700000-0000-4000-8000-000000000002';f uuid:='c3700000-0000-4000-8000-000000000003';c uuid;r uuid;m uuid;pa uuid;pb uuid;s1 uuid;s2 uuid;s3 uuid;pending uuid;w jsonb;d date;terms text:=E'Participation is free. No payment for entries.\nFINAL: First prize | Second prize | Third prize\nFINAL_ENTRIES: TASK_REWARDS_AND_DAILY_BONUS';prizes jsonb:='["First prize","Second prize","Third prize"]';
 BEGIN
  c:=public.gm_create_campaign_s39(o,'{"name":"R37 task tickets QA","org_kind":"community","competition":"none","duration_hours":72,"start_mode":"now","tasks":[{"kind":"custom","title":"QA task","points":1,"repeat":"unlimited"}]}');
  SELECT id INTO m FROM public.missions WHERE campaign_id=c;
@@ -17,13 +17,13 @@ BEGIN
  r:=(public.gm_activate_free(o,c)->>'run_id')::uuid;
  pa:=public.gm_enroll_with_recovery(c,r,'QA weighted A',NULL,repeat('a',64),repeat('c',64));
  pb:=public.gm_enroll_with_recovery(c,r,'QA weighted B',NULL,repeat('b',64),repeat('d',64));
- s1:=public.gm_submit(c,r,m,pa,repeat('a',64),gen_random_uuid(),2,'{"quantity":2}');
+ s1:=public.gm_submit(c,r,m,pa,repeat('a',64),gen_random_uuid(),1,'{"quantity":1}');s3:=public.gm_submit(c,r,m,pa,repeat('a',64),gen_random_uuid(),1,'{"quantity":1}'); -- R105: one report = one step
  s2:=public.gm_submit(c,r,m,pb,repeat('b',64),gen_random_uuid(),1,'{"quantity":1}');
  pending:=public.gm_submit(c,r,m,pa,repeat('a',64),gen_random_uuid(),1,'{"quantity":1}');
- PERFORM public.gm_approve(o,s1);PERFORM public.gm_approve(o,s2);
+ PERFORM public.gm_approve(o,s1);PERFORM public.gm_approve(o,s3);PERFORM public.gm_approve(o,s2);
  PERFORM public.gm_claim_daily_surprise(r,pb,repeat('b',64));
  SELECT campaign_day INTO d FROM public.gm_daily_surprise_claims WHERE run_id=r AND profile_id=pb;
- IF (SELECT sum(weight) FROM public.gm_r37_raffle_entries(c,r,NULL,ARRAY[]::uuid[])) IS DISTINCT FROM 10::numeric OR (SELECT count(*) FROM public.gm_r37_raffle_entries(c,r,NULL,ARRAY[]::uuid[]))<>3 THEN RAISE EXCEPTION 'Incorrect canonical weighted pool';END IF;
+ IF (SELECT sum(weight) FROM public.gm_r37_raffle_entries(c,r,NULL,ARRAY[]::uuid[])) IS DISTINCT FROM 10::numeric OR (SELECT count(*) FROM public.gm_r37_raffle_entries(c,r,NULL,ARRAY[]::uuid[]))<>4 THEN RAISE EXCEPTION 'Incorrect canonical weighted pool';END IF;
  IF (SELECT sum(weight) FROM public.gm_r37_raffle_entries(c,r,d,ARRAY[]::uuid[])) IS DISTINCT FROM 1::numeric OR EXISTS(SELECT 1 FROM public.gm_r37_raffle_entries(c,r,d,ARRAY[]::uuid[]) WHERE entry_kind<>'BONUS') THEN RAISE EXCEPTION 'Daily pool contains earned tickets';END IF;
  IF (SELECT sum(weight) FROM public.gm_r37_raffle_entries(c,r,NULL,ARRAY[pa])) IS DISTINCT FROM 4::numeric THEN RAISE EXCEPTION 'Winner exclusion incorrect';END IF;
  w:=public.gm_participant_ticket_wallet(r,pa,repeat('a',64));

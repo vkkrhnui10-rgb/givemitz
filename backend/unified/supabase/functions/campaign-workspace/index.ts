@@ -59,6 +59,11 @@ Deno.serve(async req=>{
   if(b.action.startsWith('control-')){
    if(claims.aal!=='aal2'||claims.sub!==actor)return fail('MFA_REQUIRED',403);
    const action=b.action.slice(8);
+   // R105: like platform-admin (R60), an operator write needs a second-factor check from the last 10 minutes
+   if(['price-save','discount-save','grant','account-suspend','extend','raffle-approve','raffle-daily-approve','raffle-final-approve','kind-defaults-set','style-library-save','setting','asset-save'].includes(action)){
+    const now=Date.now()/1000,fresh=(Array.isArray(claims.amr)?claims.amr:[]).some((m:any)=>m&&typeof m==='object'&&['totp','mfa/totp','webauthn','mfa/webauthn','phone','mfa/phone'].includes(m.method)&&Number.isFinite(m.timestamp)&&now-m.timestamp>=-60&&now-m.timestamp<=600);
+    if(!fresh)return fail('REAUTH_REQUIRED',403);
+   }
    if(action==='raffle-review'){
     // R79: an operator reads the saved rules and the approvals before approving (reads only)
     if(Deno.env.get('GIVEMITZ_ENABLE_RAFFLE_DRAWS')!=='true')return fail('DISABLED',409);

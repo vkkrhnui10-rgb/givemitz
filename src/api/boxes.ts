@@ -215,7 +215,7 @@ export function triggerText(t: BoxTrigger, levelName?: (i: number) => string | u
     case 'approved_reports': return `אחרי ${n(t.value)} דיווחים מאושרים`
     case 'special_mission': return `בהשלמת ${missionTitle?.(t.missionId ?? '') ?? 'המשימה המיוחדת'}`
     case 'missions_completed': return `אחרי ${n(t.value)} משימות שונות`
-    case 'personal_goal': return 'כשעומדים ביעד האישי'
+    case 'personal_goal': return 'כשעומדים ביעד האישי (לפחות כמו הדרגה הראשונה)'
     case 'group_goal': return `כשהקבוצה מגיעה ל-${n(t.value)} נקודות`
     case 'streak': return `אחרי ${n(t.value)} ימים ברצף`
     case 'campaign_points': return `כשכל הקמפיין מגיע ל-${n(t.value)} נקודות`

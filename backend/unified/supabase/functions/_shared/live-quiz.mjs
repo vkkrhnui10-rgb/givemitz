@@ -392,7 +392,7 @@ function meFrom(view,m,now){
     score:(s?Number(s.score):0)-(revealed?0:cur?.points??0),
     rank:view.competition!=='none'&&(done||st==='LEADERBOARD')?Number(m.rank):null,
     answeredCurrent:cur?cur.choice:null,last:last?{correct:last.correct,points:last.points}:revealed&&lastQ>=0?{correct:false,points:0}:null,
-    streak,achievements:done?achievementsLite(answers,view.question?.total??answers.length):[],award:done?(m.award??null):null,correctCount:s?Number(s.correct):0};
+    streak,achievements:done?achievementsLite(answers,view.question?.total??answers.length):[],award:done?(m.award??null):null,correctCount:(s?Number(s.correct):0)-(revealed||!cur?.correct?0:1)}; // R105: like the score, without the open question
 }
 function achievementsLite(answers,total){
   const out=[];let best=0,cur=0;

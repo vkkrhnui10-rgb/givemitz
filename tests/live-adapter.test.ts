@@ -80,6 +80,17 @@ describe('deployment config', () => {
 })
 
 describe('mappers', () => {
+  it('R105: an operator write refused for a stale second factor keeps its code (the control page asks for the code), other 403 stay "forbidden"', async () => {
+    let code = 'REAUTH_REQUIRED'
+    const { api } = harness({ 'control-account-suspend': () => json({ code }, 403), 'control-grant': () => json({ code }, 403), 'control-extend': () => json({ code }, 403), 'control-discount-save': () => json({ code }, 403) })
+    const writes = () => [
+      api.control.suspend(USER, true, 'סיבה טובה'), api.control.grant(CAMPAIGN, { plan: 'regular', days: 3, reason: 'סיבה טובה' }),
+      api.control.extend(CAMPAIGN, '2027-01-05T10:00', 'סיבה טובה'), api.control.saveDiscount(CAMPAIGN, { code: 'regular', percent: 10, expiresAt: '2027-01-05', version: 0, reason: 'סיבה טובה' }),
+    ]
+    for (const p of writes()) await expect(p).rejects.toMatchObject({ code: 'REAUTH_REQUIRED' })
+    code = 'FORBIDDEN'
+    for (const p of writes()) await expect(p).rejects.toBeInstanceOf(ForbiddenError)
+  })
   it('maps legacy themes and keeps unknown ones safe', () => {
     expect(templateFromServer('midnight')).toBe('night')
     expect(templateFromServer('goodday')).toBe('goodday')

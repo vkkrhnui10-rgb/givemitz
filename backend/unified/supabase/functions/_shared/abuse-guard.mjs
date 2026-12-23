@@ -64,6 +64,22 @@ export function clientIp(headers,preferred){
  const xff=get('x-forwarded-for');return xff?xff.split(',')[0].trim():null;
 }
 
+/** What one network is counted by: an IPv4 address, or the first 64 bits of an IPv6 address (one home or phone gets a whole /64). */
+export function ipBucket(ip){
+ if(typeof ip!=='string'||!ip.includes(':'))return ip;
+ const v=ip.trim().toLowerCase().replace(/^\[|\](:\d+)?$/g,'').replace(/%.*$/,'');
+ const v4=/^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v);
+ const s=v4?`${v4[1]}${(v4[2]*256+ +v4[3]).toString(16)}:${(v4[4]*256+ +v4[5]).toString(16)}`:v;
+ const halves=s.split('::');if(halves.length>2)return ip;
+ const head=halves[0]?halves[0].split(':'):[],tail=halves[1]?halves[1].split(':'):[],gap=8-head.length-tail.length;
+ if(halves.length===2?gap<1:gap!==0)return ip;
+ const g=[...head,...Array(halves.length===2?gap:0).fill('0'),...tail];
+ if(!g.every(x=>/^[0-9a-f]{1,4}$/.test(x)))return ip;
+ const n=g.map(x=>parseInt(x,16));
+ if(n.slice(0,5).every(x=>x===0)&&n[5]===0xffff)return [n[6]>>8,n[6]&255,n[7]>>8,n[7]&255].join('.');
+ return n.slice(0,4).map(x=>x.toString(16)).join(':')+'::/64';
+}
+
 const hex=buf=>Array.from(new Uint8Array(buf),x=>x.toString(16).padStart(2,'0')).join('');
 
 /**
@@ -96,7 +112,7 @@ export function createAbuseGuard({env,rpc,now=()=>Date.now(),cryptoImpl=globalTh
   async check(req,route,cred,opts={}){
    if(mode==='off')return null;
    const rule=RULES[route];if(!rule)return null;
-   const ip=clientIp(req.headers,ipHeader);
+   const ip=ipBucket(clientIp(req.headers,ipHeader));
    // memory layer: network first, then credential
    const useIp=opts.ip!==false;  // ip:false = count this credential only (the network was already counted for the same request)
    if(useIp&&ip&&rule.ip){const w=take(`${route}:ip:${await memKey('ip',ip)}`,rule.ip);if(w)return {retryAfter:w,scope:'ip',layer:'memory'};}
