@@ -24,7 +24,7 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
 
   // הדיווח נשמר בשרת, פעם אחת, כממתין
   const rows = await sql<{ status: string }>(
-    `select s.status from submissions s join participant_profiles p on p.id = s.profile_id join campaigns c on c.id = p.campaign_id where c.slug = $1 and p.alias = $2`,
+    `select lower(s.status) as status from submissions s join participant_profiles p on p.id = s.profile_id join campaigns c on c.id = p.campaign_id where c.slug = $1 and p.alias = $2`,
     [made.slug, who],
   )
   expect(rows.map((r) => r.status)).toEqual(['pending'])

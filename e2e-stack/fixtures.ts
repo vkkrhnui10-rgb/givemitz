@@ -12,6 +12,8 @@ const LOCAL = new Set(['localhost', '127.0.0.1', HOST, 'challenges.cloudflare.co
 
 type Health = { errors: string[]; external: string[] }
 type Kind = 'phone' | 'desktop'
+/** serviceWorkers: 'allow' only where a test needs the installed-app shell (for example a reload while offline). */
+export type DeviceOpts = { serviceWorkers?: 'allow' | 'block' }
 export type Device = { context: BrowserContext; page: Page; health: Health }
 type LogRow = { t?: number; ms?: number; p: string; action?: string; s: number; err?: string; req?: string }
 
@@ -40,7 +42,7 @@ async function guard(context: BrowserContext, h: Health) {
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const DESKTOP = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false }
 
-export const test = base.extend<{ health: Health; device: (kind?: Kind) => Promise<Device>; serverLog: () => Promise<LogRow[]> }>({
+export const test = base.extend<{ health: Health; device: (kind?: Kind, opts?: DeviceOpts) => Promise<Device>; serverLog: () => Promise<LogRow[]> }>({
   health: [async ({ page, context }, use, info) => {
     const h: Health = { errors: [], external: [] }
     await guard(context, h); watch(context, page, h)
@@ -57,8 +59,8 @@ export const test = base.extend<{ health: Health; device: (kind?: Kind) => Promi
   }, { auto: true }],
   device: async ({ browser, health }, use) => {
     const made: Device[] = []
-    await use(async (kind = 'phone') => {
-      const d = await newDevice(browser, kind, health)
+    await use(async (kind = 'phone', opts = {}) => {
+      const d = await newDevice(browser, kind, health, opts)
       made.push(d); return d
     })
     for (const d of made) await d.context.close()
@@ -67,8 +69,8 @@ export const test = base.extend<{ health: Health; device: (kind?: Kind) => Promi
 })
 
 /** "מכשיר" נוסף: הקשר דפדפן נפרד לגמרי (עוגיות, אחסון), עם אותה שמירה על שגיאות. השגיאות שלו נכנסות לאותה רשימה. */
-export async function newDevice(browser: Browser, kind: Kind, h: Health): Promise<Device> {
-  const context = await browser.newContext({ ...(kind === 'phone' ? PHONE : DESKTOP), ...(browser.browserType().name() === 'firefox' ? { isMobile: false } : {}), ignoreHTTPSErrors: true, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', serviceWorkers: 'block', baseURL: 'https://localhost' })
+export async function newDevice(browser: Browser, kind: Kind, h: Health, opts: DeviceOpts = {}): Promise<Device> {
+  const context = await browser.newContext({ ...(kind === 'phone' ? PHONE : DESKTOP), ...(browser.browserType().name() === 'firefox' ? { isMobile: false } : {}), ignoreHTTPSErrors: true, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', serviceWorkers: opts.serviceWorkers ?? 'block', baseURL: 'https://localhost' })
   await guard(context, h)
   const page = await context.newPage()
   watch(context, page, h)
