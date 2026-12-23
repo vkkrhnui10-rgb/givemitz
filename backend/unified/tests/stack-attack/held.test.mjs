@@ -205,3 +205,21 @@ test('tokens: quiz Realtime tokens, forged and tampered tokens and foreign origi
   assert.equal((await L.ws({ action: 'control-overview' }, { token: c.owner.token })).body.code, 'MFA_REQUIRED')
   assert.equal((await L.api({ action: 'list-my-campaigns' }, { token: c.owner.token, origin: 'https://evil.example' })).status, 403)
 })
+
+test('school teacher: marks and bonuses only in the own class; the daily bonus cap holds under 30 parallel bonuses', opts, async () => {
+  const c = await cast({ org_kind: 'school' })
+  const adm = (op, args, who = 'owner') => L.api({ action: 'school-admin', campaign_id: c.A.id, op, args }, { token: c[who].token })
+  const tch = (op, args, who = 'guide') => L.api({ action: 'school-teacher', campaign_id: c.A.id, op, args }, { token: c[who].token })
+  assert.equal((await adm('teacher-set', { user_id: c.guide.id, can_mark: true, can_bonus: true })).status, 200)
+  assert.equal((await adm('teacher-set', { user_id: c.viewer.id, can_mark: true, can_bonus: true }, 'manager')).status, 403, 'only the owner names teachers')
+  assert.equal((await adm('task-mode', { mission_id: c.mA.id, mode: 'both', window_start: '', window_end: '' })).status, 200)
+  const mark = async (p) => (await tch('mark', { items: [{ mission_id: c.mA.id, profile_id: p.profile_id }] })).body.results[0].state
+  assert.equal(await mark(c.p2), 'FORBIDDEN', 'other class')
+  assert.equal(await mark(c.pB), 'FORBIDDEN', 'campaign B')
+  assert.equal(await mark(c.p1), 'MARKED')
+  assert.equal((await tch('bonus', { profile_id: c.p2.profile_id, request_id: randomUUID(), points: 5, reason: 'כל הכבוד' })).status, 403)
+  const cap = (await adm('state', {})).body.settings.bonus_student_daily
+  const rs = await Promise.all(Array.from({ length: 30 }, () => tch('bonus', { profile_id: c.p1.profile_id, request_id: randomUUID(), points: cap, reason: 'מקביל' })))
+  assert.equal(rs.filter((r) => r.status === 200).length, 1)
+  assert.equal(await L.psql(`select coalesce(sum(delta),0) from gm_score_adjustments where profile_id='${c.p1.profile_id}' and reason not like 'חידון%'`), String(cap))
+})
