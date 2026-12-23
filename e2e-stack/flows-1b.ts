@@ -67,14 +67,24 @@ export async function answer(page: Page, text: string) {
 const tracked = new Map<string, Page>()
 /** רושם מכשיר בשם, כדי שאם המסע נכשל יודפס מה הוא הראה (diag.mjs מדפיס רק דף אחד) */
 export function track<T extends { page: Page } | Page>(name: string, d: T): T {
-  tracked.set(name, 'page' in d ? d.page : d)
+  const p: Page = 'page' in d ? (d as { page: Page }).page : (d as Page)
+  tracked.set(name, p)
+  // חריגה שלא נתפסה: איזה מכשיר, באיזו כתובת ומאיזה קוד (הבדיקה עצמה נכשלת עליה דרך fixtures.ts)
+  p.on('pageerror', (e) => console.log(`[${name}] uncaught at ${p.url()}: ${e.message}\n${(e.stack ?? '').split('\n').slice(0, 6).join('\n')}`))
   return d
 }
-export async function dumpTracked(failed: boolean) {
+type Row = { t?: number; p: string; action?: string; s: number; err?: string }
+let t0 = 0
+export const markStart = () => { t0 = Date.now() }
+export async function dumpTracked(failed: boolean, log?: () => Promise<Row[]>) {
+  if (failed && log) {
+    const rows = (await log().catch(() => [] as Row[])).filter((r) => (r.t ?? 0) >= t0 && (r.p.startsWith('/functions') || r.s >= 400))
+    console.log(`\n----- קריאות לשרת בזמן המסע (${rows.length}):\n` + rows.map((r) => `${r.s} ${r.p.replace('/functions/v1/', '')} ${r.action ?? ''}${r.s >= 400 ? ` ${r.err ?? ''}`.slice(0, 160) : ''}`).join('\n').slice(-12000))
+  }
   if (failed) for (const [k, p] of tracked) {
     if (p.isClosed()) continue
     const snap = await p.locator('body').ariaSnapshot({ timeout: 4000 }).catch((e: Error) => `(${e.message.split('\n')[0]})`)
-    console.log(`\n----- ${k}: ${p.url()}\n${snap.slice(0, 5000)}`)
+    console.log(`\n----- ${k}: ${p.url()}\n${snap.slice(0, 20000)}`)
   }
   tracked.clear()
 }

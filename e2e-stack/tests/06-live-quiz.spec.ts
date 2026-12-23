@@ -1,7 +1,8 @@
 import { test, expect, sql, type Device } from '../fixtures'
 import { activate, signUp, uniq, wizard } from '../flows'
-import { QUIZ, answer, dumpTracked, enterRoom, hostGo, joinQuiz, openQuizRoom, track } from '../flows-1b'
-test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
+import { QUIZ, answer, dumpTracked, enterRoom, markStart, hostGo, joinQuiz, openQuizRoom, track } from '../flows-1b'
+test.beforeEach(() => markStart())
+test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
 
 
 /**

@@ -1,7 +1,8 @@
 import { test, expect, sql } from '../fixtures'
 import { activate, signUp, skipTour, uniq, wizard } from '../flows'
-import { dumpTracked, track } from '../flows-1b'
-test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
+import { dumpTracked, markStart, track } from '../flows-1b'
+test.beforeEach(() => markStart())
+test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
 
 /**
  * מסע 9: בית ספר. מנהלת יוצרת קמפיין לבית ספר, מייבאת רשימת תלמידים מקובץ (שתי כיתות), קובעת שמשימה אחת היא
@@ -35,7 +36,7 @@ test('בית ספר: ייבוא כיתות, קוד כיתה, תלמידה נכנ
   await expect(page.getByText(/3\s*תלמידים ב-\s*2\s*כיתות/)).toBeVisible()
   await page.getByRole('button', { name: 'בדיקה מול הקמפיין' }).click()
   await page.getByRole('button', { name: 'ייבוא 3 תלמידים' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'הייבוא הושלם' })).toContainText('3 תלמידים חדשים')
+  await expect(page.getByRole('status').filter({ hasText: 'הייבוא הושלם' }).first()).toContainText('3 תלמידים חדשים')
 
   // משימה בסימון מורה
   const task = 'שיעור או למידה מרחוק'

@@ -1,12 +1,14 @@
 import type { Page } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { dumpTracked, track } from '../flows-1b'
-test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
+import { dumpTracked, markStart, track } from '../flows-1b'
+test.beforeEach(() => markStart())
+test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
 
 /** לשונית התוספות, תצוגת "כל התוספות" */
 async function features(page: Page, dashboard: string) {
-  await page.goto(`${dashboard}/features`)
+  // אותה כתובת: טעינה מחדש, כדי שהנתונים יגיעו מהשרת ולא מהזיכרון של הדף
+  if (page.url().endsWith(`${dashboard}/features`)) await page.reload(); else await page.goto(`${dashboard}/features`)
   await skipTour(page)
   const all = page.getByRole('tab', { name: 'כל התוספות' })
   await all.waitFor()

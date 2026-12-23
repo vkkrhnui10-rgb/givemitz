@@ -2,8 +2,9 @@ import { readFile } from 'node:fs/promises'
 import type { Download } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { dumpTracked, track } from '../flows-1b'
-test.afterEach(async ({}, info) => { await dumpTracked(info.status !== info.expectedStatus) })
+import { dumpTracked, markStart, track } from '../flows-1b'
+test.beforeEach(() => markStart())
+test.afterEach(async ({ serverLog }, info) => { await dumpTracked(info.status !== info.expectedStatus, serverLog) })
 
 const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).replace(/^\uFEFF/, '')
 
