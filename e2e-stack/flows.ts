@@ -68,7 +68,8 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   if (group) await dlg.getByRole('button', { name: group, exact: true }).click()
   await dlg.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
-  const codeEl = ready.getByText(/^[A-Z0-9]{6}$/)
+  // בהדגמה הקוד הוא 6 תווים. בשרת האמיתי הוא ארוך (ממצא בדוח), ולכן כל רצף בלי רווחים
+  const codeEl = ready.getByText(/^[A-Za-z0-9.-]{6,}$/)
   await expect(codeEl).toBeVisible({ timeout: 30_000 })
   const code = (await codeEl.innerText()).trim()
   await ready.getByRole('button', { name: 'המשך' }).click()

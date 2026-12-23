@@ -18,7 +18,8 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
   const phone = await device('phone')
   const who = `משתתף ${uniq()}`
   const code = await joinAndReport(phone.page, made.campaign, 'שעת התנדבות', who)
-  expect(code).toMatch(/^[A-Z0-9]{6}$/)
+  expect(code.length, 'קוד השחזור').toBeGreaterThanOrEqual(6)
+  test.info().annotations.push({ type: 'recovery-code-length', description: String(code.length) })
   await expect(taskCard(phone.page, 'שעת התנדבות')).toContainText('ממתין לאישור')
 
   // הדיווח נשמר בשרת, פעם אחת, כממתין
