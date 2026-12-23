@@ -75,14 +75,13 @@
 
 **[הלל]** אישור לפריסה. אחרי שהמועמדים הוחלו (שלב 1), כי חלק מהפעולות החדשות קוראות לפונקציות SQL שלהם.
 
-הדרך המומלצת: GitHub › Actions › "Deploy Edge Functions to staging (manual)" › Run workflow, ובשדה האישור מקלידים את מזהה הפרויקט
+הדרך דרך GitHub (רק אחרי שהקובץ נמצא גם בענף הראשי של המאגר, אחרת הכפתור לא מופיע): GitHub › Actions › "Deploy Edge Functions to staging (manual)" › Run workflow, ובשדה האישור מקלידים את מזהה הפרויקט
 `npzqmbtnmmdonupjpvlz`. הקובץ פורס את כל התיקיות שתחת `backend/unified/supabase/functions` (חוץ מ-`_shared`), עם הטוקן מהסוד `SUPABASE_ACCESS_TOKEN`.
 
-אותה פקודה מהמחשב שלך, אם צריך (הטוקן נכנס בהתחברות של ה-CLI, לא בפקודה):
+אותה פקודה מהמחשב שלך, אם צריך (או מהטרמינל של Codespace):
 
 ```bash
-supabase functions deploy campaign-api campaign-media campaign-proof campaign-seo campaign-workspace commerce-api givemitz-mcp grow-make-billing housekeeping platform-admin quiz-phone snapshot-publisher studio-editor \
-  --workdir backend/unified --project-ref npzqmbtnmmdonupjpvlz --no-verify-jwt --use-api --yes
+bash scripts/deploy-staging.sh   # מבקש את הטוקן, לא מציג ולא שומר אותו
 ```
 
 אחרי הפריסה: הגרסה של כל פונקציה תואמת לענף (RELEASE_CHECKLIST §3).

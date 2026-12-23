@@ -139,7 +139,9 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
       if (e.key === 'Tab' && box.current) {
         const f = box.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')
         if (!f.length) return
-        const first = f[0], last = f[f.length - 1]
+        const first = f[0], last = f[f.length - 1], at = document.activeElement
+        // A press on plain text drops focus to the page, and Tab then walked behind the dialog: bring it back in. Another open dialog keeps its own.
+        if (!box.current.contains(at)) { if (at?.closest('[aria-modal="true"]') || [...document.querySelectorAll('[aria-modal="true"]')].pop() !== box.current) return; e.preventDefault(); (e.shiftKey ? last : first).focus(); return }
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
       }

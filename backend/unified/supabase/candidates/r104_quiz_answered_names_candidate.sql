@@ -4,7 +4,8 @@
 -- never the players). Names only, never a choice. Exact text replacement on the R72 body; guard = md5.
 BEGIN;
 DO $g$ DECLARE s text; a text; BEGIN
- IF to_regprocedure('public.gm_r72_public(text)') IS NULL OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.gm_r72_public(text)'::regprocedure)<>'4f7039abf8ad10a9b2edbac21edf7031' THEN
+ IF to_regprocedure('public.gm_r72_public(text)') IS NULL OR (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.gm_r72_public(text)'::regprocedure)
+  NOT IN ('4f7039abf8ad10a9b2edbac21edf7031','3ddac9508b48dec0275415774f5de910') THEN -- the repo's R72 body, and staging's (the same without its comment line)
   RAISE EXCEPTION 'R104_VERSION_DRIFT: not the R72 body (or R104 already applied)' USING errcode='55000'; END IF;
  s:=pg_get_functiondef('public.gm_r72_public(text)'::regprocedure); a:='''lobby'',CASE WHEN r.state=''LOBBY''';
  IF length(s)-length(replace(s,a,''))<>length(a) THEN RAISE EXCEPTION 'R104_VERSION_DRIFT: public' USING errcode='55000'; END IF;
