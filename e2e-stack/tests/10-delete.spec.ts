@@ -47,6 +47,7 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
 
   // המנהל: משתתפים וקבוצות ← ניהול ← הסרת המשתתף ומחיקת פרטיו ← הסרה לצמיתות
   await page.goto(`${made.dashboard}/people`)
+  await page.reload()
   await skipTour(page)
   await page.getByRole('button', { name: `ניהול ${who}: קבוצה, בונוס או תיקון נקודות` }).click()
   const dlg = page.getByRole('dialog', { name: who })

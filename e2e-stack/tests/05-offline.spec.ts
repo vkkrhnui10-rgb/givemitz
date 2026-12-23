@@ -50,11 +50,15 @@ test('דיווח בלי רשת: נשמר, נשלח כשהרשת חוזרת, גם
   await expect(meCard(a.page, who)).toContainText('2 דיווחים עוד לא נשלחו')
   expect(await outbox()).toBe(2)
   const reload = await a.page.reload().then(() => 'נטען', (e: Error) => `לא נטען: ${e.message.split('\n')[0]}`)
-  note('reload-offline', `${reload}; ${(await a.page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160)}`)
+  await a.page.waitForTimeout(8_000)
+  note('reload-offline', `${reload}; מה רואים אחרי 8 שניות: ${(await a.page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200)}`)
   expect(await count()).toBe(2)
   await a.context.setOffline(false)
-  // אדם אמיתי פותח שוב את הדף כשיש קליטה
-  await a.page.goto(made.campaign)
+  // הרשת חזרה: האם הדף מתאושש לבד (בלי לגעת)?
+  const recovered = await expect(meCard(a.page, who)).toBeVisible({ timeout: 20_000 }).then(() => true, () => false)
+  note('back-online-without-touch', recovered ? 'הדף חזר לבד' : `הדף לא חזר לבד: ${(await a.page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120)}`)
+  // אדם אמיתי מרענן כשיש קליטה
+  await a.page.reload()
   await expect(meCard(a.page, who)).toBeVisible()
   const sentOnOpen = await expect.poll(count, { timeout: 30_000 }).toBe(4).then(() => true, () => false)
   const box = await a.page.evaluate((k) => localStorage.getItem(k) ?? '[]', `givemitz:outbox:${cid}`)

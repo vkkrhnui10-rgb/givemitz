@@ -91,3 +91,23 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
   const r4 = await restoreWith(c.page, code1)
   note('first-code-after-two-restores', r4.error ? `נדחה: ${r4.error}` : 'עדיין עובד')
 })
+
+/**
+ * ממצא F-1a-03: אחרי שחזור במכשיר אחר, הקבוצה של המשתתפת לא מוצגת (השרת לא מחזיר אותה בתשובת השחזור).
+ * הבדיקה מצפה להתנהגות הנכונה ומסומנת כנכשלת עד התיקון; כשהשרת יחזיר את הקבוצה היא תתהפך ותתריע.
+ */
+test('קוד שחזור בקמפיין קבוצות: הקבוצה מוצגת גם בטלפון החדש', async ({ page, device }) => {
+  test.fail(true, 'F-1a-03: שחזור במכשיר אחר מאבד את הקבוצה במסך (campaign-api recover-profile לא מחזיר group_id)')
+  await signUp(page)
+  const made = await wizard(page, { mode: /קבוצות מתחרות/ })
+  await activate(page, made.dashboard)
+  const a = await device('phone')
+  const who = `קבוצה ${uniq()}`
+  const code = await joinAndReport(a.page, made.campaign, 'מעשה חסד', who, 'שבט ג')
+  await closeDone(a.page)
+  await expect(meCard(a.page, who)).toContainText('שבט ג')
+  const b = await device('phone')
+  await openRestore(b.page, made.campaign)
+  expect((await restoreWith(b.page, code)).error).toBeUndefined()
+  await expect(meCard(b.page, who)).toContainText('שבט ג', { timeout: 15_000 })
+})
