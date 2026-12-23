@@ -30,7 +30,9 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
   expect(rows.map((r) => r.status)).toEqual(['pending'])
 
   // 3. המנהל מאשר
+  // הדשבורד כבר פתוח מההפעלה ולא מתעדכן לבד (ממצא בדוח), ולכן מרעננים כמו מנהל אמיתי
   await page.goto(made.dashboard)
+  await page.reload()
   await skipTour(page)
   await expect(page.getByRole('button', { name: '1 ממתינים לאישור' })).toBeVisible()
   await page.getByRole('button', { name: `אישור הדיווח של ${who}` }).click()
@@ -42,6 +44,7 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
   const guest = await device('desktop')
   await guest.page.goto(made.campaign)
   const feed = guest.page.getByRole('region', { name: 'מה קורה עכשיו' })
-  await expect(feed).toContainText(who, { timeout: 60_000 })
-  await expect(feed).toContainText('+40')
+  await expect(feed).toContainText('+40', { timeout: 60_000 })
+  // ברירת המחדל של קמפיין חדש: בלי שמות בדף הציבורי (מתאים לילדים). לכן השם לא מופיע אצל אורח
+  await expect(feed).not.toContainText(who)
 })

@@ -74,6 +74,14 @@ jobs:
           sudo -E env "PATH=$PATH" bash scripts/stack/stack.sh site
           curl -sk --noproxy '*' https://localhost/ | grep -q '<html' && echo "האתר עלה"
 
+      - name: הדפדפן מכיר את התעודה המקומית (כדי שהאפליקציה המותקנת, ה-service worker, תירשם כמו אצל משתמש אמיתי)
+        run: |
+          sudo apt-get install -y -qq libnss3-tools > /dev/null
+          mkdir -p "$HOME/.pki/nssdb"
+          [ -f "$HOME/.pki/nssdb/cert9.db" ] || certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password
+          sudo cat /tmp/gm-stack/ca.pem > "$RUNNER_TEMP/gm-local-ca.pem"
+          certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n gm-local -i "$RUNNER_TEMP/gm-local-ca.pem"
+
       - name: המסעות
         run: cd e2e-stack && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
 

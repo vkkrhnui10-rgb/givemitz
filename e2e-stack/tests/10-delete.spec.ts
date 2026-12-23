@@ -1,6 +1,6 @@
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { closeDone, dbMentions, profilesNamed, publicFiles, submissionsOf, toasts } from '../flows-1a'
+import { closeDone, dbMentions, profilesNamed, publicFiles, showFullNames, submissionsOf, toasts } from '../flows-1a'
 
 /**
  * מסע 10: מחיקה. מנהל מוחק משתתף, ובודקים שהשם באמת נעלם מכל מקום: דף הקמפיין (פעילות ודירוג), הדשבורד,
@@ -11,6 +11,8 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
   await signUp(page)
   const made = await wizard(page, { mode: /כל אחד מתחרה על מקומו/ })
   await activate(page, made.dashboard)
+  // ברירת המחדל: בלי שמות בדף הציבורי. המקרה הקשה הוא מנהל שבחר להציג שמות מלאים, ולכן בודקים אותו
+  await showFullNames(page, made.dashboard)
 
   const token = uniq()
   const who = `נמחק ${token}`, keep = `נשאר ${uniq()}`

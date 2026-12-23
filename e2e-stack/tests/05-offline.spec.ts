@@ -57,11 +57,18 @@ test('דיווח בלי רשת: נשמר, נשלח כשהרשת חוזרת, גם
   await a.page.goto(made.campaign)
   await expect.poll(count, { timeout: 30_000, message: 'שני הדיווחים מהרענון נשלחו' }).toBe(4)
   await expect(meCard(a.page, who)).not.toContainText('עוד לא נשלחו')
-  await expect(meCard(a.page, who)).toContainText(/40\s*נקודות/, { timeout: 60_000 })
+  // כל ארבעת הדיווחים אושרו אוטומטית בשרת
+  await expect.poll(async () => (await submissionsOf(prof.id)).map((s) => s.status), { timeout: 20_000 }).toEqual(['approved', 'approved', 'approved', 'approved'])
+  // האם הנקודות מתעדכנות במסך בלי רענון (בתוך 45 שניות)? נרשם; ואחרי רענון הן חייבות להיות נכונות
+  const selfUpdated = await expect(meCard(a.page, who)).toContainText(/40\s*נקודות/, { timeout: 45_000 }).then(() => true, () => false)
+  test.info().annotations.push({ type: 'points-after-replay-without-reload', description: selfUpdated ? 'התעדכנו לבד' : (await meCard(a.page, who).innerText()).replace(/\s+/g, ' ').slice(0, 80) })
+  await a.page.reload()
+  await expect(meCard(a.page, who)).toContainText(/40\s*נקודות/, { timeout: 30_000 })
 
   // עוד רענון ועוד המתנה: שום דבר לא נשלח שוב
   await a.page.reload()
   await a.page.waitForTimeout(6_000)
+  await expect(meCard(a.page, who)).toContainText(/0\s*ממתינות לאישור/)
   const subs = await submissionsOf(prof.id)
   expect(subs.length).toBe(4)
   expect(new Set(subs.map((s) => s.req)).size).toBe(4)

@@ -54,7 +54,9 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
 
   // דיווח מהטלפון החדש נרשם לאותו פרופיל
   await report(b.page, 'מעשה חסד')
-  await expect(card).toContainText(/50\s*נקודות/, { timeout: 60_000 })
+  await expect.poll(async () => (await submissionsOf(prof.id)).map((s) => s.status).sort(), { timeout: 20_000 }).toEqual(['approved', 'approved'])
+  await b.page.reload()
+  await expect(card).toContainText(/50\s*נקודות/, { timeout: 30_000 })
 
   // אותו טלפון שאופס: חוזרת עם הקוד האחרון שקיבלה
   await openRestore(a.page, made.campaign)

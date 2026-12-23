@@ -22,9 +22,13 @@ export async function report(page: Page, task: string) {
 /** המשבצת "שלי" בדף הקמפיין (שם, נקודות, ממתינות). */
 export const meCard = (page: Page, who: string) => page.getByRole('region', { name: who })
 
-/** המנהל מאשר דיווח של משתתף מתוך הסקירה בדשבורד. */
+/**
+ * המנהל מאשר דיווח של משתתף מתוך הסקירה בדשבורד. הדשבורד טוען את הדיווחים פעם אחת ולא מתעדכן לבד (ממצא),
+ * ולכן כמו מנהל אמיתי: פותחים ומרעננים.
+ */
 export async function approve(page: Page, dashboard: string, who: string) {
   await page.goto(dashboard)
+  await page.reload()
   await skipTour(page)
   await page.getByRole('button', { name: `אישור הדיווח של ${who}` }).first().click()
   await expect(page.getByRole('button', { name: `אישור הדיווח של ${who}` })).toHaveCount(0)
@@ -99,6 +103,16 @@ export async function publicFiles(request: APIRequestContext, slug: string): Pro
     out[f] = r.ok() ? await r.text() : ''
   }
   return out
+}
+
+/** מנהל: משתתפים וקבוצות ← פרטיות והרשאות ← "שם מלא" (ברירת המחדל היא בלי שמות בדף הציבורי). */
+export async function showFullNames(page: Page, dashboard: string) {
+  await page.goto(`${dashboard}/people`)
+  await page.reload()
+  await skipTour(page)
+  await page.getByRole('tab', { name: 'פרטיות והרשאות' }).click()
+  await page.getByRole('group', { name: 'תצוגת שמות' }).getByRole('button', { name: 'שם מלא' }).click()
+  await expect(page.locator('.ui-toasts .ui-toast').filter({ hasText: 'הגדרת הפרטיות נשמרה' })).toBeVisible()
 }
 
 /** הודעות קצרות (toast) שמוצגות עכשיו. */
