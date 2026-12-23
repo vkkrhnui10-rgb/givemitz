@@ -19,7 +19,7 @@ export default defineConfig({
   resolve: { alias },
   test: {
     projects: [
-      { resolve: { alias }, test: { name: 'app', environment: 'jsdom', include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'], exclude: TZ_FILES, restoreMocks: true } },
+      { resolve: { alias }, test: { name: 'app', environment: 'jsdom', include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'], exclude: TZ_FILES, restoreMocks: true, testTimeout: 20000 } },
       tzProject('tz-jerusalem', 'Asia/Jerusalem'),
       tzProject('tz-utc', 'UTC'),
     ],

@@ -164,4 +164,3 @@ let busy = false
 setInterval(async () => { if (busy) return; busy = true; try { await fetch(`http://127.0.0.1:${FN['snapshot-publisher']}/`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-givemitz-job-secret': process.env.GM_STACK_JOB_SECRET }, body: '{}' }).then(async (x) => { if (!x.ok) log.push({ p: 'publisher', s: x.status, err: (await x.text()).slice(0, 300) }) }) } catch { /* עולה עדיין */ } busy = false }, every)
 setInterval(() => db.query('select public.gm_r58_tick(50)').catch((e) => log.push({ p: 'tick', s: 500, err: String(e) })), 5000)
 process.on('SIGTERM', () => process.exit(0))
-export const SERVICE = null
