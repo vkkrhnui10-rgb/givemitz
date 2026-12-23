@@ -35,7 +35,7 @@ test('משתתף: דף הקמפיין, חלונות ההצטרפות והכני�
 })
 
 test('משתתף: אחרי הצטרפות, חלון הדיווח והקוד', async ({ page }) => {
-  test.setTimeout(120_000)
+  test.setTimeout(240_000)
   await page.goto('/#/c/demo')
   await page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }).click()
   await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
@@ -49,6 +49,17 @@ test('משתתף: אחרי הצטרפות, חלון הדיווח והקוד', as
   report('משתתף: קוד שחזור', await sweepIn(page, ready, 'משתתף: קוד שחזור'))
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
+  // הדיווח נשלח מעצמו ונפתח חלון. מי שלחץ על טקסט בחלון (הפוקוס נופל לדף) ואז Tab חייב להישאר בחלון
+  const sent = page.getByRole('dialog', { name: 'הדיווח נשלח' })
+  await expect(sent).toBeVisible()
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await page.waitForTimeout(100)
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.keyboard.press(key)
+    expect(await sent.evaluate((d) => d.contains(document.activeElement)), key).toBe(true)
+  }
+  await page.keyboard.press('Escape')
+  await expect(sent).toBeHidden()
   await sweep(page, 'משתתף: דף הקמפיין אחרי הצטרפות')
 })
 
