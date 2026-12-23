@@ -19,6 +19,9 @@ import { liveClient } from './client'
 import { C, CALLS, CITY, G, M, ORDER, P, Q, R, X, seedProfile, type Call } from './calls'
 import { FIXTURES } from './fixtures'
 
+// the fixtures live in one week of December 2026: the clock stands there too, so a campaign in them never ends by itself
+vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T10:00:00Z') })
+
 const DEFAULT_ACCEPTED = 'ops-analytics,ops-automations,ops-org,mcp-drafts'
 const ROOT = path.resolve(__dirname, '../..')
 

@@ -572,6 +572,9 @@ function react(run, playerId, emoji, now) {
 }
 const BOARD_ROWS = 5;
 const LOBBY_SAMPLE = 24;
+const RIGHT_NAMES = 12;
+const RECENT_NAMES = 12;
+const ALL_ROWS = 100;
 function aggregate(run, now) {
 	const st = effectiveState(run, now);
 	const live = run.players.filter((p) => !p.removed);
@@ -591,7 +594,8 @@ function aggregate(run, now) {
 			name: p.name,
 			avatar: p.avatar
 		})),
-		answeredNow: run.answers.filter((a) => a.q === run.q).length
+		answeredNow: run.answers.filter((a) => a.q === run.q).length,
+		right: st === "ANSWER_REVEAL" ? run.answers.filter((a) => a.q === run.q && a.correct).sort((a, b) => a.atMs - b.atMs).flatMap((a) => live.find((p) => p.id === a.playerId)?.name ?? []).slice(0, 12) : undefined
 	};
 }
 /** The view every player and the projector get. Options appear only once the question is open; correct answers only at the reveal. */
@@ -650,7 +654,7 @@ function publicView(run, now, agg = aggregate(run, now)) {
 		}).filter((x) => x.name),
 		answered: st === "QUESTION_OPEN" ? {
 			n: agg.answeredNow,
-			recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => {
+			recent: run.answers.filter((a) => a.q === run.q).slice(-12).map((a) => {
 				const pl = run.players.find((x) => x.id === a.playerId);
 				return {
 					name: pl?.name ?? "",
@@ -673,9 +677,15 @@ function publicView(run, now, agg = aggregate(run, now)) {
 			correct: q.correct,
 			dist: agg.dist ?? emptyDist(q),
 			explanation: q.explanation,
-			voided: !!q.voided
+			voided: !!q.voided,
+			right: q.voided ? undefined : agg.right
 		} : null,
 		board,
+		all: st === "COMPLETED" && run.settings.competition !== "none" ? agg.standings.filter((x) => x.score > 0).slice(0, 100).map((x) => ({
+			name: x.name,
+			score: x.score,
+			rank: x.rank
+		})) : undefined,
 		teams: s && run.settings.competition === "teams" ? teamStandings(s, run.settings.teamScore) : null,
 		autoAdvanceSec: run.settings.autoAdvanceSec,
 		host: run.host,
@@ -844,4 +854,4 @@ function reportFrom(run, st, dists, awards) {
 	};
 }
 
-export { ACTIVE, BOARD_ROWS, DEFAULT_SETTINGS, FX, FX_SHOW_MS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, REACTIONS, REACT_GAP_MS, REACT_SHOW_MS, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, react, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };
+export { ACTIVE, ALL_ROWS, BOARD_ROWS, DEFAULT_SETTINGS, FX, FX_SHOW_MS, GRACE_MS, LIMITS, LOBBY_SAMPLE, QuizRuleError, REACTIONS, REACT_GAP_MS, REACT_SHOW_MS, RECENT_NAMES, RIGHT_NAMES, STATE_LABEL, THEMES, achievements, afterLock, aggregate, answer, boardAfter, campaignAward, codeOk, distribution, effectiveState, freezeQuestions, hostView, isCorrect, mineAgg, myView, newQuestion, pointsFor, publicView, qid, quizProblems, rankRows, react, reduce, report, reportFrom, seededOrder, standings, streakBefore, teamStandings };

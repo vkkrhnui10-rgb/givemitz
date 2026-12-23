@@ -75,11 +75,13 @@ function aggOf(load,run,before,dist){
   return {standings:ranked(load.standings),before:before?ranked(before):null,dist:dist??null,players:live.length,lobby:live.slice(-E.LOBBY_SAMPLE).map(p=>({name:p.name,avatar:p.avatar})),answeredNow:Number(load.answered_now??0)};
 }
 /** The stored public view is computed at commit time; reads only refresh the clock, the head count and the lobby sample. */
-function freshPublic(pub,{now,players,lobby}){
+function freshPublic(pub,{now,players,lobby,answered}){
   if(!isObj(pub))return null;
   const v={...pub,serverNow:now};
   if(Number.isFinite(players))v.players=players;
   if(v.state==='LOBBY'&&Array.isArray(lobby))v.lobby=lobby;
+  // R104: who answered so far (the stored view was written when the question opened)
+  if(v.state==='QUESTION_OPEN'&&isObj(answered)&&Array.isArray(answered.recent))v.answered={n:Number(answered.n)||0,recent:answered.recent};
   if(v.state==='QUESTION_OPEN'&&v.endsAt!=null&&now>=v.endsAt){v.state='QUESTION_LOCKED';v.endsAt=null;}
   return v;
 }
@@ -269,16 +271,16 @@ async function act(b,userId,cid,ctx){
   const st=E.effectiveState(r,now);
   const needBoard=['LEADERBOARD','PODIUM','COMPLETED'].includes(st);
   const needDist=['ANSWER_REVEAL','LEADERBOARD','QUESTION_LOCKED'].includes(st);
-  let standings=l.data.standings,before=null,dist=null;
+  let standings=l.data.standings,before=null,dist=null,right;
   // a void zeroes the current question's points (in SQL, in the same commit); answers exist only up to this question,
   // so the standings without it are exactly the standings before it
   if(a.t==='void'){const s=await call(ctx,'gm_r72_standings',{p_run:run,p_before:r.q});if(s.response)return s.response;standings=s.data;}
   if(needBoard&&r.q>0){const s=await call(ctx,'gm_r72_standings',{p_run:run,p_before:r.q});if(s.response)return s.response;before=s.data;}
-  if(needDist){const d=await call(ctx,'gm_r72_distribution',{p_run:run,p_q:r.q});if(d.response)return d.response;dist=d.data;}
+  if(needDist){const d=await call(ctx,'gm_r72_distribution',{p_run:run,p_q:r.q});if(d.response)return d.response;const {right:names,...split}=d.data;dist=split;right=Array.isArray(names)?names:undefined;} // names: R104
   const effect={};
   if(a.t==='kick'){effect.kick=a.playerId;}
   if(a.t==='void'){effect.void=true;}
-  const agg=aggOf({...l.data,standings},r,before,dist);
+  const agg={...aggOf({...l.data,standings},r,before,dist),right};
   if(st==='COMPLETED'&&!r.practice&&r.settings.campaign.affects){
     effect.awards=agg.standings.map(s=>({profile_id:s.playerId,points:E.campaignAward(r.settings.campaign,s,r.practice)})).filter(x=>x.points>0);
   }
@@ -411,7 +413,7 @@ export async function publicLiveRoute(b,ctx){
       const {data,response}=await call(ctx,'gm_r72_public',{p_code:b.code});if(response)return response;
       if(!data)return ctx.respond({code:'NOT_FOUND'},404);
       if(b.action==='public-live-lookup')return ctx.respond({campaignId:data.campaign_id,slug:data.slug,runId:data.run_id,title:data.title,state:data.state,demo:false},200);
-      const view=freshPublic(data.public,{now:Number(data.now),players:Number(data.players),lobby:data.lobby});
+      const view=freshPublic(data.public,{now:Number(data.now),players:Number(data.players),lobby:data.lobby,answered:data.answered});
       // the projector: a listen-only token (state pushes + reactions); it can send nothing
       return ctx.respond({view,channel:await channelFor(ctx.env,data.run_id,'screen')},200);
     }

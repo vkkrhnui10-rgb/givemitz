@@ -459,6 +459,7 @@ export function react(run: QuizRun, playerId: string, emoji: string, now: number
 
 export const BOARD_ROWS = 5
 export const LOBBY_SAMPLE = 24
+export const RIGHT_NAMES = 12, RECENT_NAMES = 12, ALL_ROWS = 100
 
 export interface PublicQuestion { index: number; total: number; kind: QuestionKind; text: string; emoji?: string; image?: QuestionImage; timeSec: number; points: PointsKind; options: QOption[] | null }
 export interface PublicView {
@@ -466,8 +467,10 @@ export interface PublicView {
   state: RunState; version: number; serverNow: number; openedAt: number | null; endsAt: number | null; pausedFrom: RunState | null; locked: boolean
   players: number; lobby: { name: string; avatar: string }[]
   question: PublicQuestion | null
-  reveal: { correct: string[]; dist: Distribution; explanation?: string; voided: boolean } | null
+  reveal: { correct: string[]; dist: Distribution; explanation?: string; voided: boolean; /** who was right, the fastest first (at most RIGHT_NAMES). Optional: the server adds it with R104. */ right?: string[] } | null
   board: { name: string; avatar: string; score: number; rank: number; up: number }[] | null
+  /** when the quiz is over: everybody who has points, for the last screen (nobody is shown with zero) */
+  all?: { name: string; score: number; rank: number }[]
   teams: TeamStanding[] | null
   autoAdvanceSec: number
   host: { name: string; avatar: string; phone?: string }
@@ -485,7 +488,7 @@ export interface PublicView {
  * Aggregates a view needs. The demo computes them from the run's answers (aggregate); the live server computes the same
  * numbers in SQL (gm_r72_standings / gm_r72_distribution) and passes them in, so the view code is one and the same.
  */
-export interface Agg { standings: Standing[]; before: Standing[] | null; dist: Distribution | null; players: number; lobby: { name: string; avatar: string }[]; answeredNow: number }
+export interface Agg { standings: Standing[]; before: Standing[] | null; dist: Distribution | null; players: number; lobby: { name: string; avatar: string }[]; answeredNow: number; right?: string[] }
 export function aggregate(run: QuizRun, now: number): Agg {
   const st = effectiveState(run, now)
   const live = run.players.filter((p) => !p.removed)
@@ -495,6 +498,7 @@ export function aggregate(run: QuizRun, now: number): Agg {
     dist: run.questions[run.q] && ['ANSWER_REVEAL', 'LEADERBOARD', 'QUESTION_LOCKED'].includes(st) ? distribution(run, run.q) : null,
     players: live.length, lobby: live.slice(-LOBBY_SAMPLE).map((p) => ({ name: p.name, avatar: p.avatar })),
     answeredNow: run.answers.filter((a) => a.q === run.q).length,
+    right: st === 'ANSWER_REVEAL' ? run.answers.filter((a) => a.q === run.q && a.correct).sort((a, b) => a.atMs - b.atMs).flatMap((a) => live.find((p) => p.id === a.playerId)?.name ?? []).slice(0, RIGHT_NAMES) : undefined,
   }
 }
 
@@ -518,10 +522,11 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
     players: agg.players, lobby: st === 'LOBBY' ? agg.lobby : [],
     fx: run.fx && now - run.fx.at < FX_SHOW_MS ? run.fx : undefined,
     reactions: st !== 'LOBBY' ? [] : (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => { const pl = run.players.find((y) => y.id === x.pid); return { e: x.e, name: pl?.name ?? '', avatar: pl?.avatar ?? '', at: x.at } }).filter((x) => x.name),
-    answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
+    answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-RECENT_NAMES).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
     question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, image: q.image, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,
-    reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided } : null,
+    reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided, right: q.voided ? undefined : agg.right } : null,
     board,
+    all: st === 'COMPLETED' && run.settings.competition !== 'none' ? agg.standings.filter((x) => x.score > 0).slice(0, ALL_ROWS).map((x) => ({ name: x.name, score: x.score, rank: x.rank })) : undefined,
     teams: s && run.settings.competition === 'teams' ? teamStandings(s, run.settings.teamScore) : null,
     autoAdvanceSec: run.settings.autoAdvanceSec,
     host: run.host, media: run.media,

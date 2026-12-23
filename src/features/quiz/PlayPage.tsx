@@ -270,7 +270,7 @@ function Phase({ view, mine, offset, pending, onSend, me, avatar, gone, done, ri
         </div>
       ) : null}
       {q.kind === 'multi' && view.state === 'QUESTION_OPEN' && <button className="qs-btn" disabled={!multi.length || !open} onClick={() => onSend(multi, q.index)}>{multi.length ? `שליחה (${multi.length})` : 'אפשר לבחור כמה תשובות'}</button>}
-      <p className="qs-note" role="status" aria-live="polite">{pending?.q === q.index && pending.status === 'error' ? pending.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר' : view.state === 'QUESTION_INTRO' ? 'מקשיבים לשאלה. מיד עונים!' : ''}</p>
+      <p className="qs-note" role="status" aria-live="polite">{pending?.q === q.index && pending.status === 'error' ? pending.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר' : view.state === 'QUESTION_INTRO' ? 'מקשיבים לשאלה. מיד עונים!' : open && q.kind !== 'multi' ? <span className="qs-press"><span aria-hidden="true">👆</span> לוחצים על התשובה!</span> : ''}</p>
     </main>
   )
 }

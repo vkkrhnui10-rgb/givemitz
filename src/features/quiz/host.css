@@ -197,7 +197,10 @@
 .is-game .qh__go:active:not(:disabled), .is-game .qh__go.is-down { transform: translateY(5px); box-shadow: 0 1px 0 var(--spark-deep); }
 .is-game .qh__go.is-auto > i { background: rgb(var(--white-rgb) / .35); }
 .qh__go kbd { position: absolute; inset-inline-end: 14px; top: 50%; translate: 0 -50%; padding: 3px 12px; border-radius: var(--r-xs); background: rgb(var(--ink-deep-rgb) / .14); font: inherit; font-size: var(--fs-xs); font-weight: var(--fw-ui); }
-.qh1 .qh__go kbd { display: none; }
+.qh1 .qh__go { padding-inline-end: 74px; }
+/* the game waits for the host: the button asks to be pressed */
+.qh__go.is-call { animation: qh-call 1.6s ease-in-out infinite; }
+@keyframes qh-call { 50% { outline: 7px solid rgb(var(--white-rgb) / .22); outline-offset: 0; filter: brightness(1.12); } }
 .is-game :is(button, a):focus-visible { outline: 3px solid var(--qz-glow); outline-offset: 2px; }
 .is-game .qh__side :is(button, a):focus-visible, .is-game .qm__list button:focus-visible { outline-color: var(--focus); }
 @media (hover: none), (max-width: 979px) { .qh__go kbd { display: none; } }
@@ -211,4 +214,4 @@
   .is-game .qh__fx { order: 3; justify-content: flex-end; }
 }
 @media (min-width: 980px) and (max-height: 720px) { .is-game .qh__head { padding-block: 2px; } .is-game .qh__dock { padding-block: 8px 10px; } .is-game .qh__go { min-height: 56px; } .is-game .qh__sec { min-height: 56px; } }
-@media (prefers-reduced-motion: reduce) { .qh__fx i { display: none; } .is-game .qh__side, .is-game .qh__go, .is-game .qh__fx button { transition: none; } .is-game .qh__fx button:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .qh__go.is-call { animation: none; } .qh__fx i { display: none; } .is-game .qh__side, .is-game .qh__go, .is-game .qh__fx button { transition: none; } .is-game .qh__fx button:hover { transform: none; } }

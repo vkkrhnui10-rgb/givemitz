@@ -215,10 +215,10 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   }
 
   const goBtn = (
-    <button type="button" className={`qh__go${auto ? ' is-auto' : ''}${down ? ' is-down' : ''}`} disabled={blocked} aria-busy={busy} style={auto ? { ['--ms' as string]: `${auto.ms}ms` } : undefined} onClick={() => v.state === 'PODIUM' ? finish() : press()}>
+    <button type="button" className={`qh__go${auto ? ' is-auto' : ''}${down ? ' is-down' : ''}${!auto && !blocked && !busy && v.state !== 'QUESTION_OPEN' ? ' is-call' : ''}`} disabled={blocked} aria-busy={busy} style={auto ? { ['--ms' as string]: `${auto.ms}ms` } : undefined} onClick={() => v.state === 'PODIUM' ? finish() : press()}>
       {auto && <i key={key} aria-hidden="true" />}
       <span>{v.state === 'PAUSED' ? <><Play /> ממשיכים</> : blocked ? 'מחכים למצטרפים…' : v.state === 'LOBBY' ? <><Play /> מתחילים ({v.players})</> : nextLabel(v, pace, seen.current.s)}</span>
-      {inGame && <kbd aria-hidden="true">רווח</kbd>}
+      {!blocked && <kbd aria-hidden="true">רווח</kbd>}
     </button>
   )
   if (one) return (
