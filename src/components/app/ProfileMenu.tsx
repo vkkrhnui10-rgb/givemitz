@@ -1,6 +1,6 @@
 /** "הפרופיל שלי": the manager's own avatar (an animal, never a letter) opening a short menu with everything personal. */
 import { useEffect, useRef, useState } from 'react'
-import { FolderOpen, LifeBuoy, LogOut, ShoppingBag } from 'lucide-react'
+import { FolderOpen, LifeBuoy, LogOut, ShoppingBag, UserRound } from 'lucide-react'
 import { api } from '../../api'
 import { Avatar, KINDS, KIND_LABEL, avatarString, nameAvatar, parseAvatar, validAvatar } from '../../features/quiz/avatars'
 import './profile.css'
@@ -32,6 +32,7 @@ export function ProfileMenu({ name, email }: { name: string; email?: string }) {
         {pick && <div className="pm__pick" role="group" aria-label="בחירת דמות">{KINDS.map((k) => <button key={k} type="button" aria-label={KIND_LABEL[k]} aria-pressed={parseAvatar(av).kind === k} onClick={() => choose(k)}><Avatar a={avatarString(k, parseAvatar(av).color, 0)} size={34} /></button>)}</div>}
         <a role="menuitem" href="#/campaigns"><FolderOpen /> הקמפיינים שלי</a>
         {api.commerce?.available() && <a role="menuitem" href="#/purchases"><ShoppingBag /> רכישות וחשבוניות</a>}
+        <a role="menuitem" href="#/account"><UserRound /> החשבון שלי</a>
         <a role="menuitem" href="#/help"><LifeBuoy /> מרכז הדרכה</a>
         <button type="button" role="menuitem" onClick={async () => { await api.auth.signOut(); window.location.hash = '#' }}><LogOut /> התנתקות</button>
       </div>

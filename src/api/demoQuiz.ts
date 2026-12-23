@@ -124,6 +124,7 @@ export const demoQuiz: QuizApi = {
     if (i >= 0) s.quizzes[i] = q; else s.quizzes.unshift(q)
     save(cid, s); return q
   },
+  async uploadImage(_cid, file) { return (await import('./demoShop')).demoPicture(file) },
   async archive(cid, id) { await wait(); const s = load(cid); s.quizzes = s.quizzes.filter((q) => q.id !== id); save(cid, s) },
   async duplicate(cid, id) {
     const s = load(cid), q = s.quizzes.find((x) => x.id === id)

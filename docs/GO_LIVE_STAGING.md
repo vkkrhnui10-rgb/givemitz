@@ -81,7 +81,7 @@
 אותה פקודה מהמחשב שלך, אם צריך (הטוקן נכנס בהתחברות של ה-CLI, לא בפקודה):
 
 ```bash
-supabase functions deploy campaign-api campaign-media campaign-proof campaign-seo campaign-workspace commerce-api givemitz-mcp grow-make-billing platform-admin snapshot-publisher studio-editor \
+supabase functions deploy campaign-api campaign-media campaign-proof campaign-seo campaign-workspace commerce-api givemitz-mcp grow-make-billing housekeeping platform-admin quiz-phone snapshot-publisher studio-editor \
   --workdir backend/unified --project-ref npzqmbtnmmdonupjpvlz --no-verify-jwt --use-api --yes
 ```
 

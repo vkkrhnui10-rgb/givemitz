@@ -125,6 +125,9 @@ export const CALLS: Call[] = [
   // ---- quiz (R72/R76) ----
   { name: 'quiz.list', run: (a) => a.quiz.list(C) },
   { name: 'quiz.save', run: (a) => a.quiz.save(C, { ...SAMPLE_QUIZ }) },
+  { name: 'quiz.setPhone', run: (a) => a.quiz.setPhone(C, true) },
+  { name: 'account.deletion', run: (a) => a.account.deletion() },
+  { name: 'account.cancelDeletion', run: (a) => a.account.cancelDeletion() },
   { name: 'quiz.archive', run: (a) => a.quiz.archive(C, Q) },
   { name: 'quiz.duplicate', run: (a) => a.quiz.duplicate(C, Q) },
   { name: 'quiz.startRun', run: (a) => a.quiz.startRun(C, Q, false) },

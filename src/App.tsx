@@ -26,6 +26,7 @@ const SchoolsPage = lazy(() => import('./pages/launch/SchoolsPage').then((m) => 
 const GeneratorPage = lazy(() => import('./pages/generator/GeneratorPage').then((m) => ({ default: m.GeneratorPage })))
 const PackPage = lazy(() => import('./pages/generator/PackPage').then((m) => ({ default: m.PackPage })))
 const DuplicatePage = lazy(() => import('./pages/generator/DuplicatePage').then((m) => ({ default: m.DuplicatePage })))
+const AccountPage = lazy(() => import('./pages/account/AccountPage').then((m) => ({ default: m.AccountPage })))
 const PurchasesPage = lazy(() => import('./pages/account/PurchasesPage').then((m) => ({ default: m.PurchasesPage }))) // ws-commerce
 const AudiencePage = lazy(() => import('./pages/launch/AudiencePage').then((m) => ({ default: m.AudiencePage }))) // ws-commerce
 const TeamAcceptPage = lazy(() => import('./pages/misc/TeamAcceptPage').then((m) => ({ default: m.TeamAcceptPage })))
@@ -78,6 +79,7 @@ export default function App() {
         {r.name === 'generator' && <GeneratorPage />}
         {r.name === 'pack' && <PackPage key={r.id} id={r.id} />}
         {r.name === 'duplicate' && <DuplicatePage key={r.id} id={r.id} />}
+        {r.name === 'account' && <AccountPage />}
         {r.name === 'purchases' && <PurchasesPage />}
         {r.name === 'audience' && <AudiencePage key={r.slug} slug={r.slug} />}
         {r.name === 'teach' && <TeacherPage key={r.id} id={r.id} />}{/* ws-schools */}

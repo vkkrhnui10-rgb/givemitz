@@ -20,9 +20,12 @@ export interface Question {
   timeSec: number
   points: PointsKind
   explanation?: string
-  /** an emoji or a short picture label shown above the question (no uploads in this version) */
+  /** an emoji shown above the question (a picture takes its place) */
   emoji?: string
+  /** a picture of this campaign (its public media). alt: what is in it, for a screen reader and for whoever plays by phone call */
+  image?: QuestionImage
 }
+export interface QuestionImage { url: string; alt: string }
 export type Scoring = 'speed' | 'accuracy'
 export type Competition = 'solo' | 'teams' | 'none'
 export type Flow = 'board_then_reveal' | 'reveal_then_board'
@@ -177,7 +180,7 @@ export interface QuizRun {
   /** the last sound effect the host fired, for the screen to play once */
   fx?: { k: Fx; at: number }
   /** the host as players see them; media is separate from the game and never blocks it */
-  host: { name: string; avatar: string }
+  host: { name: string; avatar: string; /** the line callers dial */ phone?: string }
   media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
   /** while a question is open: how many answered and the latest few (names only, never which answer). Optional: the server adds it later. */
   answered?: { n: number; recent: { name: string; avatar: string }[] }
@@ -457,7 +460,7 @@ export function react(run: QuizRun, playerId: string, emoji: string, now: number
 export const BOARD_ROWS = 5
 export const LOBBY_SAMPLE = 24
 
-export interface PublicQuestion { index: number; total: number; kind: QuestionKind; text: string; emoji?: string; timeSec: number; points: PointsKind; options: QOption[] | null }
+export interface PublicQuestion { index: number; total: number; kind: QuestionKind; text: string; emoji?: string; image?: QuestionImage; timeSec: number; points: PointsKind; options: QOption[] | null }
 export interface PublicView {
   runId: string; title: string; code: string; theme: Theme; competition: Competition; practice: boolean
   state: RunState; version: number; serverNow: number; openedAt: number | null; endsAt: number | null; pausedFrom: RunState | null; locked: boolean
@@ -467,7 +470,7 @@ export interface PublicView {
   board: { name: string; avatar: string; score: number; rank: number; up: number }[] | null
   teams: TeamStanding[] | null
   autoAdvanceSec: number
-  host: { name: string; avatar: string }
+  host: { name: string; avatar: string; phone?: string }
   media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
   /** while a question is open: how many answered and the latest few (names only, never which answer). Optional: the server adds it later. */
   answered?: { n: number; recent: { name: string; avatar: string }[] }
@@ -516,7 +519,7 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
     fx: run.fx && now - run.fx.at < FX_SHOW_MS ? run.fx : undefined,
     reactions: st !== 'LOBBY' ? [] : (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => { const pl = run.players.find((y) => y.id === x.pid); return { e: x.e, name: pl?.name ?? '', avatar: pl?.avatar ?? '', at: x.at } }).filter((x) => x.name),
     answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-4).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
-    question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,
+    question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, image: q.image, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,
     reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided } : null,
     board,
     teams: s && run.settings.competition === 'teams' ? teamStandings(s, run.settings.teamScore) : null,

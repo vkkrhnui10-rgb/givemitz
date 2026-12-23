@@ -1,4 +1,5 @@
 import {finalTicketEntries} from '../_shared/final-ticket-wallet.mjs';
+import {accountRoute} from '../_shared/account.mjs';
 import {participantView,purchaseReceipt} from '../_shared/reward-shop.mjs';
 // ws-boxes (R56): surprise boxes routes (participant-box*, admin-box*)
 import {participantBoxRoute,adminBoxRoute} from '../_shared/surprise-boxes.mjs';
@@ -124,6 +125,8 @@ const ERROR_MESSAGES:Record<string,string>={
   BAD_STATE:'אי אפשר לעשות את זה בשלב הזה של המשחק.',BAD_INPUT:'פרטי הבקשה אינם תקינים.',INVALID_QUIZ:'יש בחידון שאלה שאינה תקינה.',
   MEDIA_OFF:'שידור הקול והווידאו אינו פעיל.',VIDEO_NOT_INCLUDED:'וידאו אינו כלול בחבילה הזאת.',HOST_NOT_LIVE:'המנחה עוד לא משדר.',
   NOT_SUPPORTED:'האפשרות הזאת עוד לא זמינה.',
+  // Account deletion (account.mjs)
+  EMAIL_MISMATCH:'האימייל לא תואם לאימייל של החשבון.',RUNNING_CAMPAIGN:'יש קמפיין פעיל. אפשר למחוק את החשבון אחרי שהוא מסתיים.',OPERATOR:'חשבון של מפעיל המערכת לא נמחק מכאן.',
   // Campaign generator (campaign-generator.mjs)
   QUOTA_EXCEEDED:'נגמרה המכסה היומית של הכתיבה האוטומטית. אפשר לנסות שוב מחר.',
   // Tehillim, wheel, raffle tickets (campaign-extras.mjs)
@@ -592,6 +595,7 @@ Deno.serve(async req=>{
     // Everything below this line requires a verified Supabase Auth token.
     const user=await callerUser(req);
     if(typeof b.action==='string'&&b.action.startsWith('admin-box')){ const boxes=await adminBoxRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(boxes)return boxes; } // ws-boxes (R56)
+    if(b.action==='account-deletion'&&typeof accountRoute==='function'){ const ac=await accountRoute(b,user,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(ac)return ac; } // R102
     if(typeof b.action==='string'&&(b.action.startsWith('admin-tehillim-')||b.action.startsWith('admin-wheel-')||b.action==='admin-tickets'||b.action==='admin-tickets-grant'||b.action.startsWith('admin-tickets-staff-')||b.action==='staff-tickets'||b.action==='staff-tickets-grant')&&typeof adminExtrasRoute==='function'){ const ex=await adminExtrasRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(ex)return ex; } // R73/R74/R75
     if(typeof b.action==='string'&&b.action.startsWith('admin-live-')&&typeof adminLiveRoute==='function'){ const lv=await adminLiveRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),tokenHash,respond:(d:unknown,st:number)=>respond(d,st,origin),env:(k:string)=>Deno.env.get(k),fetch}); if(lv)return lv; } // GiveMitz Live (R72)
     if(typeof b.action==='string'&&b.action.startsWith('school-')&&typeof adminSchoolRoute==='function'){ const sch=await adminSchoolRoute(b,user.id,{rpc:(n:string,a:unknown)=>api.rpc(n,a as Record<string,unknown>),respond:(d:unknown,st:number)=>respond(d,st,origin)}); if(sch)return sch; } // ws-schools (R63)

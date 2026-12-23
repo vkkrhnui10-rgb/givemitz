@@ -99,6 +99,10 @@ button.qs-tile:active:not(:disabled) { transform: translateY(6px); box-shadow: 0
 .qs-tv .qs-tiles { gap: clamp(12px, 2vh, 22px) clamp(12px, 1.4vw, 26px); }
 .qs-tv .qs-tiles:is([data-n='5'], [data-n='6']) .qs-tile { min-height: clamp(52px, 8.4vh, 100px); }
 .qs-tv .is-answer_reveal .qs-ask__e, .qs-tv .is-question_locked .qs-ask__e { display: none; }
+/* a question's picture: it takes the free height, never pushes the answers out */
+.qs-ask__p { max-width: min(100%, 1100px); min-height: 0; border-radius: var(--r-lg); object-fit: contain; animation: qs-land .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+.qs-tv .qs-ask__p { flex: 0 1 auto; max-height: 34vh; } .qs-tv .is-question_intro .qs-ask__p { max-height: 52vh; } .qs-tv .is-answer_reveal .qs-ask__p { max-height: 22vh; }
+.qs-phone .qs-ask__p { max-height: 25dvh; } .qs-phone .is-question_intro .qs-ask__p { max-height: 42dvh; }
 .qs-clock { display: flex; align-items: center; justify-content: center; gap: clamp(18px, 2.4vw, 44px); font-size: clamp(18px, 1.9vw, 34px); }
 .qs-clock > b { min-width: 1.5em; padding: 0 .3em; border-radius: var(--r-lg); background: var(--white); color: var(--ink-deep); font-size: clamp(48px, 9vh, 104px); line-height: 1.14; font-weight: var(--fw-head); text-align: center; box-shadow: 0 8px 0 var(--edge); }
 .qs-clock.is-low > b { background: var(--coral); animation: qs-thud .5s cubic-bezier(.2, 1.6, .4, 1) both; }

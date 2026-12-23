@@ -234,6 +234,11 @@ Deno.serve(async(req:Request)=>{
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   if(!URL||!SERVICE_KEY||SECRET.length<32)return json({error:'Publisher not configured'},503);
   if(!equalSecret(req.headers.get('x-givemitz-job-secret')||'',SECRET))return json({error:'Forbidden'},403);
+  // R102: once an hour the same clock also wakes the clean-up function. It runs on its own and never delays or fails a publish.
+  if(Deno.env.get('GIVEMITZ_HOUSEKEEPING_ENABLED')==='true'&&new Date().getUTCMinutes()===7){
+    const job=fetch(`${URL}/functions/v1/housekeeping`,{method:'POST',headers:{'x-givemitz-job-secret':SECRET}}).then(r=>r.body?.cancel()).catch(()=>console.error('Housekeeping unreachable'));
+    (globalThis as {EdgeRuntime?:{waitUntil(p:Promise<unknown>):void}}).EdgeRuntime?.waitUntil(job);
+  }
   if(Number(req.headers.get('content-length')||0)>512)return json({error:'Unexpected request body'},413);
   const deadline=Date.now()+45_000;
   const api=createClient(URL,SERVICE_KEY,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:boundedFetch}});

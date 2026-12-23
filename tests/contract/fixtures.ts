@@ -161,6 +161,8 @@ export const FIXTURES: Record<string, unknown | ((a: A) => unknown)> = {
   gm_r72_quiz_list: () => ({ quizzes: [QUIZ_ROW()], runs: [{ run_id: X, quiz_id: Q, title: QUIZ_ROW().title, code: '123456', state: 'LOBBY', practice: false, created_at: NOW, players: 2 }] }),
   gm_r72_quiz_save: (a) => QUIZ_ROW({ ...a.p_quiz, id: a.p_quiz.id ?? U(64), version: (a.p_quiz.version ?? 0) + 1 }),
   gm_r72_quiz_get: (a) => QUIZ_ROW({ id: a.p_quiz }),
+  gm_r103_phone_setting: () => ({ enabled: true, callers: 4 }),
+  gm_r102_account: () => ({ pending: false, cancellable: false, due_at: null, blocker: null, campaigns: 1, participants: 3 }),
   gm_r72_quiz_archive: () => ({ ok: true }),
   gm_r72_run_start: () => ({ run_id: X, code: '123456' }),
   gm_r72_host_load: () => ({ run: RUN_ROW(), now: Date.parse(NOW), players: QUIZ_PLAYERS, standings: [], answered_now: 0 }),
