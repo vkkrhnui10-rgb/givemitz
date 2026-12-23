@@ -1,6 +1,6 @@
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, uniq, wizard } from '../flows'
-import { approve, closeDone, meCard, openRestore, profilesNamed, report, restoreWith, strangerCode, submissionsOf, toasts } from '../flows-1a'
+import { approve, closeDone, meCard, note, openRestore, profilesNamed, report, restoreWith, strangerCode, submissionsOf, toasts } from '../flows-1a'
 
 /**
  * מסע 3: יציאה וחזרה עם קוד שחזור.
@@ -17,7 +17,7 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
   const who = `חוזרת ${uniq()}`
   const code1 = await joinAndReport(a.page, made.campaign, 'שעת התנדבות', who, 'שבט ב')
   await closeDone(a.page)
-  test.info().annotations.push({ type: 'recovery-code-length', description: `${code1.length} תווים` })
+  note('recovery-code-length', `${code1.length} תווים`)
   await approve(page, made.dashboard, who)
   await a.page.reload()
   await expect(meCard(a.page, who)).toContainText(/40\s*נקודות/, { timeout: 60_000 })
@@ -46,11 +46,11 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
   const r2 = await restoreWith(b.page, code1)
   expect(r2.error, 'שחזור בטלפון אחר').toBeUndefined()
   const code2 = r2.next ?? code1
-  test.info().annotations.push({ type: 'recovery-code-rotates', description: code2 !== code1 ? 'כן: אחרי שחזור מוצג קוד חדש, והקוד שנרשם על דף כבר לא יעבוד בפעם הבאה' : 'לא' })
+  note('recovery-code-rotates', code2 !== code1 ? 'כן: אחרי שחזור מוצג קוד חדש, והקוד שנרשם על דף כבר לא יעבוד בפעם הבאה' : 'לא')
   const card = meCard(b.page, who)
   await expect(card).toContainText(/40\s*נקודות/, { timeout: 30_000 })
   // הקבוצה בטלפון החדש (נבדק בנפרד בבדיקה הבאה)
-  test.info().annotations.push({ type: 'group-shown-after-restore', description: String((await card.innerText()).includes('שבט ב')) })
+  note('group-shown-after-restore', String((await card.innerText()).includes('שבט ב')))
 
   // דיווח מהטלפון החדש נרשם לאותו פרופיל
   await report(b.page, 'מעשה חסד')
@@ -70,10 +70,10 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
   await b.page.getByRole('button', { name: 'עשיתי! דיווח על מעשה חסד' }).click()
   await b.page.waitForTimeout(4_000)
   const seen = [...await toasts(b.page).allInnerTexts(), ...await b.page.getByRole('dialog').allInnerTexts()].join(' | ').replace(/\s+/g, ' ').slice(0, 300)
-  test.info().annotations.push({ type: 'old-device-after-restore', description: seen || '(שום הודעה)' })
+  note('old-device-after-restore', seen || '(שום הודעה)')
   await closeDone(b.page)
   const afterOld = (await submissionsOf(prof.id)).length
-  test.info().annotations.push({ type: 'old-device-report-counted', description: String(afterOld - before) })
+  note('old-device-report-counted', String(afterOld - before))
 
   // אין פרופיל כפול; כל הדיווחים על אותו פרופיל, כל אחד פעם אחת; רק חיבור אחד פעיל
   const all = await profilesNamed(made.slug, who)
@@ -83,11 +83,11 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
   expect(subs.filter((s) => s.mission === 'שעת התנדבות').map((s) => s.status)).toEqual(['approved'])
   expect(subs.filter((s) => s.mission === 'מעשה חסד').length).toBeGreaterThanOrEqual(1)
   const [cred] = await sql<{ n: string }>('select count(*)::text as n from profile_credentials where profile_id = $1 and revoked_at is null', [prof.id])
-  test.info().annotations.push({ type: 'active-credentials', description: cred.n })
+  note('active-credentials', cred.n)
 
   // הקוד הראשון (זה שנרשם על דף) אחרי שני שחזורים
   const c = await device('phone')
   await openRestore(c.page, made.campaign)
   const r4 = await restoreWith(c.page, code1)
-  test.info().annotations.push({ type: 'first-code-after-two-restores', description: r4.error ? `נדחה: ${r4.error}` : 'עדיין עובד' })
+  note('first-code-after-two-restores', r4.error ? `נדחה: ${r4.error}` : 'עדיין עובד')
 })

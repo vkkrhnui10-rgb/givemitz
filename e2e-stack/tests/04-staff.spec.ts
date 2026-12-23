@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { campaignId, closeDone, profilesNamed, report, submissionsOf, toasts } from '../flows-1a'
+import { campaignId, closeDone, note, profilesNamed, report, submissionsOf, toasts } from '../flows-1a'
 
 /**
  * מסע 4: צוות. המנהל מזמין מדריך לקבוצה אחת. המדריך, שאין לו חשבון, פותח את הקישור בטלפון שלו, נרשם, מקבל את ההזמנה,
@@ -91,7 +91,7 @@ test('צוות: הזמנת מדריך לקבוצה, הרשמה וקבלה בטל
   // המסך שנשאר פתוח אצל המדריך: ניסיון לאשר נכשל, והדיווח נשאר ממתין
   await g.page.getByRole('button', { name: `אישור הדיווח של ${mine}` }).click()
   await expect(toasts(g.page).first()).toBeVisible()
-  test.info().annotations.push({ type: 'removed-guide-approve', description: (await toasts(g.page).allInnerTexts()).join(' | ') })
+  note('removed-guide-approve', (await toasts(g.page).allInnerTexts()).join(' | '))
   expect((await submissionsOf(pm.id)).map((s) => s.status)).toEqual(['approved', 'pending'])
 
   // ברענון: אין גישה

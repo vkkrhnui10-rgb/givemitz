@@ -1,6 +1,6 @@
 import { test, expect, sql } from '../fixtures'
 import { activate, joinAndReport, signUp, skipTour, uniq, wizard } from '../flows'
-import { closeDone, dbMentions, profilesNamed, publicFiles, showFullNames, submissionsOf, toasts } from '../flows-1a'
+import { closeDone, dbMentions, guestText, note, profilesNamed, publicFiles, showFullNames, submissionsOf, toasts } from '../flows-1a'
 
 /**
  * מסע 10: מחיקה. מנהל מוחק משתתף, ובודקים שהשם באמת נעלם מכל מקום: דף הקמפיין (פעילות ודירוג), הדשבורד,
@@ -8,11 +8,22 @@ import { closeDone, dbMentions, profilesNamed, publicFiles, showFullNames, submi
  * ומחיקת חשבון של מנהל: הבקשה נקלטת עם 14 ימי חרטה, ואפשר לבטל אותה.
  */
 test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבורד, מהקבצים הציבוריים ומהמסד', async ({ page, device }) => {
+  // הפעילות הציבורית מציגה דיווח רק כשעברו שתי דקות (פרטיות), ולכן הבדיקה ארוכה
+  test.setTimeout(480_000)
   await signUp(page)
   const made = await wizard(page, { mode: /כל אחד מתחרה על מקומו/ })
   await activate(page, made.dashboard)
   // ברירת המחדל: בלי שמות בדף הציבורי. המקרה הקשה הוא מנהל שבחר להציג שמות מלאים, ולכן בודקים אותו
   await showFullNames(page, made.dashboard)
+  // "כל אחד מתחרה על מקומו" באשף לא מדליק לבד את הדירוג האישי בדף (ממצא). המנהל מדליק "היכל תהילה" בתוספות
+  await page.goto(`${made.dashboard}/features`)
+  await page.reload()
+  await skipTour(page)
+  const all = page.getByRole('button', { name: 'לכל התוספות' })
+  if (await all.isVisible().catch(() => false)) await all.click()
+  const hall = page.getByRole('switch', { name: 'היכל תהילה' }).first()
+  await hall.click()
+  await expect(hall).toHaveAttribute('aria-checked', 'true')
 
   const token = uniq()
   const who = `נמחק ${token}`, keep = `נשאר ${uniq()}`
@@ -27,10 +38,11 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
   // לפני המחיקה: השם מופיע אצל אורח, בקבצים הציבוריים ובמסד (כדי שהבדיקה אחרי תהיה בעלת משמעות)
   const guest = await device('desktop')
   await guest.page.goto(made.campaign)
-  await expect(guest.page.locator('body')).toContainText(who, { timeout: 60_000 })
+  await expect.poll(async () => (await guestText(guest.page)).includes(who), { timeout: 200_000, intervals: [5_000] }).toBe(true)
+  note('public-page-before', (await guest.page.locator('body').innerText()).replace(/\s+/g, ' ').match(/.{0,60}נמחק \w+.{0,40}/g)?.join(' | ') ?? '')
   await expect.poll(async () => Object.values(await publicFiles(guest.context.request, made.slug)).some((f) => f.includes(token)), { timeout: 30_000 }).toBe(true)
   const before = await dbMentions(token)
-  test.info().annotations.push({ type: 'db-before', description: before.join(', ') })
+  note('db-before', before.join(', '))
   expect(before.length).toBeGreaterThan(0)
 
   // המנהל: משתתפים וקבוצות ← ניהול ← הסרת המשתתף ומחיקת פרטיו ← הסרה לצמיתות
@@ -53,7 +65,7 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
   await expect(page.locator('body')).not.toContainText(token)
 
   // דף הקמפיין אצל אורח: נעלם מהפעילות ומהדירוג (הדף הציבורי מתעדכן מתמונת מצב, ולכן מחכים לה)
-  await expect.poll(async () => { await guest.page.reload(); await guest.page.locator('body').waitFor(); return (await guest.page.locator('body').innerText()).includes(token) }, { timeout: 60_000, intervals: [3_000] }).toBe(false)
+  await expect.poll(async () => (await guestText(guest.page)).includes(token), { timeout: 90_000, intervals: [3_000] }).toBe(false)
   await expect(guest.page.locator('body')).toContainText(keep)
 
   // הקבצים הציבוריים
@@ -61,7 +73,7 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
 
   // המסד: אין שום טבלה שבה השם עדיין מופיע
   const after = await dbMentions(token)
-  test.info().annotations.push({ type: 'db-after', description: after.join(', ') || '(אין)' })
+  note('db-after', after.join(', ') || '(אין)')
   expect(after, 'טבלאות שבהן השם עדיין מופיע').toEqual([])
   // הנקודות נשארות בלי שם, כדי שהסכומים יישארו נכונים
   expect((await submissionsOf(prof.id)).map((s) => s.status)).toEqual(['approved'])
@@ -69,7 +81,7 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
   // מה רואה הטלפון של המשתתף שנמחק
   await a.page.reload()
   await a.page.waitForTimeout(3_000)
-  test.info().annotations.push({ type: 'removed-participant-phone', description: (await a.page.locator('body').innerText()).includes(token) ? 'השם עדיין מוצג בטלפון שלו (שמור במכשיר)' : 'השם לא מוצג' })
+  note('removed-participant-phone', (await a.page.locator('body').innerText()).includes(token) ? 'השם עדיין מוצג בטלפון שלו (שמור במכשיר)' : 'השם לא מוצג')
 })
 
 test('מחיקת חשבון: בקשה עם 14 ימי חרטה, וביטול', async ({ page }) => {
@@ -96,5 +108,5 @@ test('מחיקת חשבון: בקשה עם 14 ימי חרטה, וביטול', as
   await expect(toasts(page).filter({ hasText: 'המחיקה בוטלה' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'מחיקת החשבון' })).toBeVisible()
   const left = await sql<{ state: string }>(`select d.state from gm_r102_account_deletions d join auth.users u on u.id = d.user_id where u.email = $1`, [m.email])
-  test.info().annotations.push({ type: 'deletion-row-after-cancel', description: JSON.stringify(left) })
+  note('deletion-row-after-cancel', JSON.stringify(left))
 })

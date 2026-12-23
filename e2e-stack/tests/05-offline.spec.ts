@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures'
 import { activate, joinAndReport, signUp, uniq, wizard } from '../flows'
-import { campaignId, closeDone, meCard, profilesNamed, submissionsOf } from '../flows-1a'
+import { campaignId, closeDone, meCard, note, profilesNamed, submissionsOf } from '../flows-1a'
 
 /**
  * מסע 5: דיווח בלי רשת. משתתף מדווח כשאין קליטה, הרשת חוזרת והדיווח מגיע לשרת פעם אחת בדיוק.
@@ -22,7 +22,7 @@ test('דיווח בלי רשת: נשמר, נשלח כשהרשת חוזרת, גם
   const count = async () => (await submissionsOf(prof.id)).length
   await expect.poll(count).toBe(1)
   const sw = await a.page.evaluate(() => Promise.race([navigator.serviceWorker?.ready.then(() => true) ?? false, new Promise<boolean>((r) => setTimeout(() => r(false), 10_000))]))
-  test.info().annotations.push({ type: 'service-worker-ready', description: String(sw) })
+  note('service-worker-ready', String(sw))
   const outbox = () => a.page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '[]').length as number, `givemitz:outbox:${cid}`)
 
   // שלב א: אין רשת, דיווח אחד, הרשת חוזרת, בלי לגעת בכלום
@@ -31,7 +31,7 @@ test('דיווח בלי רשת: נשמר, נשלח כשהרשת חוזרת, גם
   await a.page.getByRole('button', { name: 'עשיתי! דיווח על מעשה חסד' }).click()
   const dlg = a.page.getByRole('dialog')
   await expect(dlg.first()).toBeVisible()
-  test.info().annotations.push({ type: 'offline-report-dialog', description: (await dlg.first().innerText()).replace(/\s+/g, ' ').slice(0, 200) })
+  note('offline-report-dialog', (await dlg.first().innerText()).replace(/\s+/g, ' ').slice(0, 200))
   await closeDone(a.page)
   await expect(meCard(a.page, who)).toContainText('1 דיווחים עוד לא נשלחו')
   expect(await outbox()).toBe(1)
@@ -50,18 +50,22 @@ test('דיווח בלי רשת: נשמר, נשלח כשהרשת חוזרת, גם
   await expect(meCard(a.page, who)).toContainText('2 דיווחים עוד לא נשלחו')
   expect(await outbox()).toBe(2)
   const reload = await a.page.reload().then(() => 'נטען', (e: Error) => `לא נטען: ${e.message.split('\n')[0]}`)
-  test.info().annotations.push({ type: 'reload-offline', description: `${reload}; ${(await a.page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160)}` })
+  note('reload-offline', `${reload}; ${(await a.page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160)}`)
   expect(await count()).toBe(2)
   await a.context.setOffline(false)
   // אדם אמיתי פותח שוב את הדף כשיש קליטה
   await a.page.goto(made.campaign)
-  await expect.poll(count, { timeout: 30_000, message: 'שני הדיווחים מהרענון נשלחו' }).toBe(4)
+  await expect(meCard(a.page, who)).toBeVisible()
+  const sentOnOpen = await expect.poll(count, { timeout: 30_000 }).toBe(4).then(() => true, () => false)
+  const box = await a.page.evaluate((k) => localStorage.getItem(k) ?? '[]', `givemitz:outbox:${cid}`)
+  note('after-reopen', `נשלחו לבד: ${sentOnOpen}; במסד: ${await count()}; בתור במכשיר: ${box.replace(/"(id|campaignId|taskId|profileId|groupId|profileName)":"[^"]*",?/g, '').slice(0, 300)}; במסך: ${(await meCard(a.page, who).innerText()).replace(/\s+/g, ' ').slice(0, 120)}`)
+  expect(sentOnOpen, 'שני הדיווחים שנשמרו במכשיר נשלחים כשפותחים שוב את הדף עם רשת').toBe(true)
   await expect(meCard(a.page, who)).not.toContainText('עוד לא נשלחו')
   // כל ארבעת הדיווחים אושרו אוטומטית בשרת
   await expect.poll(async () => (await submissionsOf(prof.id)).map((s) => s.status), { timeout: 20_000 }).toEqual(['approved', 'approved', 'approved', 'approved'])
   // האם הנקודות מתעדכנות במסך בלי רענון (בתוך 45 שניות)? נרשם; ואחרי רענון הן חייבות להיות נכונות
   const selfUpdated = await expect(meCard(a.page, who)).toContainText(/40\s*נקודות/, { timeout: 45_000 }).then(() => true, () => false)
-  test.info().annotations.push({ type: 'points-after-replay-without-reload', description: selfUpdated ? 'התעדכנו לבד' : (await meCard(a.page, who).innerText()).replace(/\s+/g, ' ').slice(0, 80) })
+  note('points-after-replay-without-reload', selfUpdated ? 'התעדכנו לבד' : (await meCard(a.page, who).innerText()).replace(/\s+/g, ' ').slice(0, 80))
   await a.page.reload()
   await expect(meCard(a.page, who)).toContainText(/40\s*נקודות/, { timeout: 30_000 })
 

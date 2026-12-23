@@ -32,6 +32,7 @@ const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ 
 const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
+import { useBackRefresh } from './backRefresh'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 /** One list of destinations: the desktop side menu, the tablet tabs and the phone bar are all built from it. */
@@ -78,6 +79,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const reports = useAsync(() => api.reports.list(id), [id])
   const snap = useAsync(() => api.snapshot(id), [id])
   const people = useAsync(() => api.participants(id), [id])
+  useBackRefresh([reports.reload, people.reload, snap.reload])
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareG, setShareG] = useState('')

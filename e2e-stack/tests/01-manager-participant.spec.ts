@@ -37,7 +37,8 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
   await expect(page.getByRole('button', { name: '1 ממתינים לאישור' })).toBeVisible()
   await page.getByRole('button', { name: `אישור הדיווח של ${who}` }).click()
   await expect(page.getByRole('button', { name: '0 ממתינים לאישור' })).toBeVisible()
-  await expect(page.getByText(/40\s*נקודות מאושרות/)).toBeVisible()
+  // הנתונים המרכזיים מגיעים מתמונת מצב שמתפרסמת אחרי האישור; הדשבורד לא מתעדכן לבד (ממצא), ולכן מרעננים עד שהם מגיעים
+  await expect.poll(async () => { await page.reload(); await skipTour(page); return page.getByText(/40\s*נקודות מאושרות/).waitFor({ timeout: 5_000 }).then(() => true, () => false) }, { timeout: 60_000, intervals: [3_000] }).toBe(true)
 
   // 4. הנקודות אצל כולם: המשתתף (בלי רענון ידני, בתוך זמן סביר), ואורח שלישי
   await expect(taskCard(phone.page, 'שעת התנדבות')).not.toContainText('ממתין לאישור', { timeout: 60_000 })

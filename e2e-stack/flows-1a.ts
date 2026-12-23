@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { expect, HOST, sql } from './fixtures'
+import { expect, HOST, sql, test } from './fixtures'
 import { skipTour } from './flows'
 
 /** עזרים למסעות 3, 4, 5 ו-10 (חלק 1א). בלי page.route ובלי mock: רק לחיצות על המסך וקריאה מהמסד המקומי. */
@@ -113,6 +113,20 @@ export async function showFullNames(page: Page, dashboard: string) {
   await page.getByRole('tab', { name: 'פרטיות והרשאות' }).click()
   await page.getByRole('group', { name: 'תצוגת שמות' }).getByRole('button', { name: 'שם מלא' }).click()
   await expect(page.locator('.ui-toasts .ui-toast').filter({ hasText: 'הגדרת הפרטיות נשמרה' })).toBeVisible()
+}
+
+/** כל הטקסט של דף הקמפיין אצל אורח, אחרי רענון ואחרי שהדף נטען באמת (ולא "טוען את הקמפיין…"). */
+export async function guestText(page: Page) {
+  await page.reload()
+  await page.getByRole('region', { name: 'מה קורה עכשיו' }).waitFor()
+  await page.waitForTimeout(1_000)
+  return page.locator('body').innerText()
+}
+
+/** תצפית שנרשמת גם כהערה לבדיקה וגם ביומן ה-CI (שם אי אפשר להוריד את הדוח). */
+export function note(type: string, description: string) {
+  test.info().annotations.push({ type, description })
+  console.log(`[note] ${test.info().project.name} ${type}: ${description}`)
 }
 
 /** הודעות קצרות (toast) שמוצגות עכשיו. */
