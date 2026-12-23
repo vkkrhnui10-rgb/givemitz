@@ -27,7 +27,7 @@ BEGIN
  r:=(public.gm_activate_free(o,c)->>'run_id')::uuid;
  pa:=public.gm_enroll_with_recovery(c,r,'Private Alice',ga,repeat('b',64),repeat('c',64)); pb:=public.gm_enroll_with_recovery(c,r,'Private Bob',gb,repeat('d',64),repeat('e',64));
  sa:=public.gm_submit(c,r,m,pa,repeat('b',64),gen_random_uuid(),1,'{"quantity":1}'); PERFORM public.gm_approve(o,sa);
- PERFORM public.gm_submit(c,r,m,pb,repeat('d',64),gen_random_uuid(),2,'{"quantity":2}'); -- stays PENDING (group B)
+ PERFORM public.gm_submit(c,r,m,pb,repeat('d',64),gen_random_uuid(),1,'{"quantity":1}'); -- stays PENDING (group B)
  PERFORM public.gm_r56_box_save(o,c,NULL,NULL,'{"design":"gift","title":"QA box","rewards":[{"kind":"text","text":"SECRET-BOX-TEXT"}],"trigger":{"kind":"level","value":1}}');
  INSERT INTO r66 VALUES ('c',c),('other',other);
 END $$;

@@ -229,7 +229,7 @@ async function processReportRequest(b:Record<string,unknown>){
   const token=typeof b.device_token==='string'?b.device_token:'';
   const quantity=b.quantity;
   if(!campaign||!run||!mission||!profile||!requestId||!/^[0-9a-f]{64}$/i.test(token)||
-     typeof quantity!=='number'||!Number.isFinite(quantity)||quantity<=0||quantity>5000||
+     quantity!==1|| // R105: one report = one step (points are quantity / step_size)
      !b.answers||typeof b.answers!=='object'||Array.isArray(b.answers))
     throw new Error('Invalid report request');
   const {data,error}=await api.rpc('gm_submit',{
@@ -315,14 +315,22 @@ Deno.serve(async req=>{
     }
     // Participant endpoints use a server-issued random bearer secret, NEVER just a profile name or IP.
     if(b.action==='enroll-participant'){
-      const campaign=uuid(b.campaign_id),run=uuid(b.run_id),group=b.group_id==null?null:uuid(b.group_id);
+      const campaign=uuid(b.campaign_id),asked=b.run_id==null?null:uuid(b.run_id),group=b.group_id==null?null:uuid(b.group_id);
       const alias=safe(b.alias,51);
       const requestKey=typeof b.enrollment_key==='string'?b.enrollment_key.toLowerCase():'';
-      if(!campaign||!run||!alias||alias.length>50||(b.group_id!=null&&!group)||!/^[0-9a-f]{64}$/.test(requestKey))
+      if(!campaign||(b.run_id!=null&&!asked)||!alias||alias.length>50||(b.group_id!=null&&!group)||!/^[0-9a-f]{64}$/.test(requestKey))
         return respond({error:'Invalid enrollment request'},400,origin);
       if(!Deno.env.get('GIVEMITZ_TURNSTILE_SECRET')||(Deno.env.get('GIVEMITZ_RECOVERY_DERIVATION_SECRET')||'').length<32)return respond({error:'Enrollment not configured'},503,origin);
       // Every explicit attempt, including replay, requires a fresh verified challenge.
       await verifyHuman(b.challenge,origin);
+      // The app does not know the run (the public page is a file without it, and public-get is closed): the server finds the open one.
+      let run=asked;
+      if(!run){
+        const found=await api.from('campaign_runs').select('id').eq('campaign_id',campaign).eq('status','ACTIVE').gt('ends_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(1);
+        if(found.error)throw found.error;
+        run=uuid(found.data?.[0]?.id);
+        if(!run)return respond({code:'CAMPAIGN_NOT_ACTIVE'},409,origin);
+      }
       const token=await enrollmentDerivedSecret('session',requestKey);
       const recoverySecret=await enrollmentDerivedSecret('recovery',requestKey);
       const {data,error}=await api.rpc('gm_enroll_idempotent',{p_campaign:campaign.toLowerCase(),p_run:run.toLowerCase(),p_alias:alias,
@@ -382,7 +390,7 @@ Deno.serve(async req=>{
         const profile=uuid(report.profile_id),token=typeof report.device_token==='string'?report.device_token:'';
         const quantity=report.quantity;
         if(!campaign||!run||!mission||!profile||!/^[0-9a-f]{64}$/i.test(token)||
-           typeof quantity!=='number'||!Number.isFinite(quantity)||quantity<=0||quantity>5000||
+           quantity!==1|| // R105: one report = one step
            !report.answers||typeof report.answers!=='object'||Array.isArray(report.answers)){
           rejected.push({client_request_id:id,status:'rejected',code:'INVALID_INPUT',error:'פרטי הדיווח אינם תקינים.'});
           continue;

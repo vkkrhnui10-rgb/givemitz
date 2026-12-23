@@ -124,6 +124,9 @@ BEGIN
   OR jsonb_array_length(a->'groups')<>1 OR a->'groups'->0->>'id'<>pg_temp.v('gA')::text
   OR EXISTS(SELECT 1 FROM jsonb_array_elements(a->'ranking_trend'->'series') e WHERE e->>'group_id'<>pg_temp.v('gA')::text)
   OR (a->'goal'->>'scope')<>'group' THEN RAISE EXCEPTION 'guide sees outside group %',a; END IF;
+ -- R105: names and activity need 'review' or 'participants' (a guide with 'read' only is refused, like gm_s45_team_participants)
+ BEGIN PERFORM public.gm_r58_participants(gd,c,'{}'); RAISE EXCEPTION 'read-only guide read participants'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ UPDATE public.gm_campaign_staff SET permissions=ARRAY['read','review'] WHERE campaign_id=c AND user_id=gd;
  -- asking for the other group still returns only their own
  a:=public.gm_r58_participants(gd,c,jsonb_build_object('group_id',pg_temp.v('gB'),'limit',100));
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(a->'rows') e WHERE e->>'group_id'<>pg_temp.v('gA')::text) OR jsonb_array_length(a->'rows')<>6 THEN RAISE EXCEPTION 'guide page %',a; END IF;

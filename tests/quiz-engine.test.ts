@@ -119,6 +119,9 @@ describe('state machine', () => {
     r = answer(r, 'a', ['o1'], 100).run
     const me = myView(r, 'a', 200)
     expect(me.score).toBe(0); expect(me.last).toBeNull(); expect(me.answeredCurrent).toEqual(['o1'])
+    const wrong = myView(answer(mkRun({ state: 'QUESTION_OPEN', openedAt: 0, endsAt: 20000 }), 'a', ['o2'], 100).run, 'a', 200)
+    expect({ ...wrong, answeredCurrent: null }).toEqual({ ...me, answeredCurrent: null }) // R105: no field tells right from wrong
+    expect(me.correctCount).toBe(0); expect(myView({ ...r, state: 'ANSWER_REVEAL' }, 'a', 200).correctCount).toBe(1)
     expect(hostView(r, 200).answeredNow).toBe(1)
     expect(distribution(r, 0).answered).toBe(1)
   })

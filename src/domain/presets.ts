@@ -44,12 +44,12 @@ export const PRESETS: Preset[] = [
     orgs: [], nameIdea: 'תהילים לשמירת חיילינו', template: 'night', competition: 'group',
     groups: ['בנים', 'בנות', 'הורים', 'סבים וסבתות'], goal: { label: 'פרקי תהילים', target: 10000 },
     tasks: [
-      { kind: 'tehillim', title: 'פרק תהילים', points: 1, repeat: 'unlimited', description: 'כל פרק נספר. אפשר לדווח כמה פרקים אמרתם.', approval: 'auto' },
+      { kind: 'tehillim', title: 'פרק תהילים', points: 1, repeat: 'unlimited', description: 'אמרתם פרק? לחיצה אחת והוא נספר.', approval: 'auto' },
       { kind: 'tehillim', title: 'ספר תהילים שלם', points: 150, repeat: 'daily', dailyLimit: 1, description: 'סיום ספר שלם ביום אחד', approval: 'manual' },
       { kind: 'good-deed', title: 'תפילה או מעשה טוב לזכות חייל', points: 10, repeat: 'daily', dailyLimit: 3 },
       { kind: 'group', title: 'סיום תהילים משפחתי או כיתתי', points: 150, repeat: 'once', approval: 'manual', special: true },
     ],
-    tip: 'ביעד כזה כדאי לדווח "כמה פרקים", כך שמי שאמר ספר שלם יופיע בהתאם. קבוצות לפי גילאים או משפחות הן החלוקה הכי טבעית.',
+    tip: 'מי שאמר ספר שלם מדווח על "ספר תהילים שלם" במקום פרק אחר פרק. קבוצות לפי גילאים או משפחות הן החלוקה הכי טבעית.',
   },
   {
     id: 'school-remote', emoji: '🎓', title: 'למידה וחסד בכיתה', tagline: 'מעודד למידה מרחוק, התמדה ומעשים טובים. תחרות בין כיתות.',

@@ -72,6 +72,8 @@ export function mapError(e: unknown, kind: Kind): Error {
   if (x?.name === 'AbortError' || x?.name === 'TimeoutError' || x instanceof TypeError) return kind === 'write' ? new UncertainError() : new NetworkError()
   if (x?.code === 'FEATURE_NOT_ACCEPTED') return new UnavailableError('FEATURE_NOT_ACCEPTED')
   if (x?.code === 'UNAUTHENTICATED' || x?.code === 'SESSION_CHANGED' || x?.status === 401) return new ForbiddenError()
+  // the operator's second factor is missing or older than 10 minutes: the control pages ask for the code and send again
+  if (x?.status === 403 && (x.code === 'REAUTH_REQUIRED' || x.code === 'MFA_REQUIRED')) return new RejectedError(x.code)
   if (x?.status === 403) return new ForbiddenError()
   if (typeof x?.status === 'number' && x.status >= 500) return kind === 'write' ? new UncertainError(x.code ?? 'UNAVAILABLE') : new NetworkError()
   if (typeof x?.status === 'number' && x.status >= 400) return new RejectedError(x.code ?? 'REJECTED', x.message)
@@ -567,21 +569,17 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (!cfg.turnstileSiteKey) throw new UnavailableError('ENROLLMENT_NOT_CONFIGURED')
         if (!opts?.challenge) throw new RejectedError('CHALLENGE_REQUIRED')
         needUuid(campaignId)
-        // The run id comes from the existing public join projection (one read per explicit join, not per viewer).
-        let pub
-        try { pub = await transport({ action: 'public-get', slug: slugOf.get(campaignId) ?? '' }) } catch { throw new NetworkError() }
-        const runId: string | undefined = pub.status === 200 && pub.data?.campaign_id === campaignId ? pub.data?.run?.id : undefined
-        if (!runId) throw new RejectedError('CAMPAIGN_NOT_JOINABLE')
         const alias = prof.name.trim().slice(0, 50), groupId = prof.groupId ?? null
         const pending = creds.pendingEnrollment(campaignId, tab)
         const key = pending && pending.alias === alias && pending.groupId === groupId ? pending.key : creds.newEnrollmentKey()
         creds.rememberEnrollment(campaignId, { key, alias, groupId }, tab)
         let res
-        try { res = await transport({ action: 'enroll-participant', campaign_id: campaignId, run_id: runId, alias, group_id: groupId, challenge: opts.challenge, enrollment_key: key }) }
+        try { res = await transport({ action: 'enroll-participant', campaign_id: campaignId, alias, group_id: groupId, challenge: opts.challenge, enrollment_key: key }) }
         catch { throw new UncertainError('ENROLLMENT_UNCERTAIN') }
         // ws-infra (R62): a 429 is refused before any write (the same key may be retried later); a 5xx may have landed.
         if (res.status === 429) throw new RateLimitedError((res.retryAfterMs ?? 0) / 1000)
         if (res.status >= 500) throw new UncertainError('ENROLLMENT_UNCERTAIN')
+        if (res.status === 409 && res.data?.code === 'CAMPAIGN_NOT_ACTIVE') throw new RejectedError('CAMPAIGN_NOT_JOINABLE')
         if (res.status !== 201 || !UUID.test(res.data?.profile_id ?? '')) { if (res.status === 400) creds.clearEnrollment(campaignId, tab); throw new RejectedError(res.data?.code ?? 'ENROLLMENT_REFUSED') }
         const d = res.data
         const stored: creds.StoredProfile = { profileId: d.profile_id.toLowerCase(), runId: d.run_id, deviceToken: d.device_token, recoveryKey: d.recovery_key, name: alias, groupId: groupId ?? undefined, color: prof.color }

@@ -1,3 +1,4 @@
+import { Scene } from '../../campaign/Scene'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cutLogoBackground } from '../../../lib/logoCutout'
 import { AlertTriangle, Check, ImagePlus, Rocket, Trash2, X } from 'lucide-react'
@@ -125,7 +126,7 @@ function Design({ d, set }: P) {
         <div className="st2__tpls" role="radiogroup" aria-label="תבנית עיצוב">
           {TPL.map((t) => (
             <button key={t} type="button" role="radio" aria-checked={d.template === t} onClick={() => set({ template: t })}>
-              <span className={`st2__sw ${tplClass(t)}`}><i /><i /></span>{TEMPLATE_LABEL[t]}
+              <span className={`st2__sw ${tplClass(t)}`} aria-hidden="true"><span className="cp__hero"><Scene template={t} /><b>{d.name || 'הקמפיין שלנו'}</b><i /></span></span>{TEMPLATE_LABEL[t]}
             </button>
           ))}
         </div>

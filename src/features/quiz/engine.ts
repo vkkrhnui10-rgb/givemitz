@@ -570,7 +570,8 @@ export function myView(run: QuizRun, playerId: string, now: number, m: MineAgg =
     streak,
     achievements: done ? achievements(synth, playerId) : [],
     award: done ? (m.award ?? (m.standing && m.rank ? campaignAward(run.settings.campaign, { score: m.standing.score, rank: m.rank, answered: m.standing.answered, correct: m.standing.correct }, run.practice) : null)) : null,
-    correctCount: m.answers.filter((a) => valid(a.q) && a.correct).length,
+    // like the score: without the question still being answered
+    correctCount: m.answers.filter((a) => valid(a.q) && a.correct && (revealed || a.q !== run.q)).length,
   }
 }
 

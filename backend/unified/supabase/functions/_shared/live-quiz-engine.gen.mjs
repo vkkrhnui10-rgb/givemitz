@@ -791,7 +791,7 @@ function myView(run, playerId, now, m = mineAgg(run, playerId)) {
 			answered: m.standing.answered,
 			correct: m.standing.correct
 		}, run.practice) : null) : null,
-		correctCount: m.answers.filter((a) => valid(a.q) && a.correct).length
+		correctCount: m.answers.filter((a) => valid(a.q) && a.correct && (revealed || a.q !== run.q)).length
 	};
 }
 /** The host sees the correct answer privately, the answered count and the full order. */

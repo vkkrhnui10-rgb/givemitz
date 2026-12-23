@@ -685,7 +685,7 @@ const TOPIC_TASKS = {
 		T("volunteer", "איסוף וחלוקת מזון או ציוד", 30, "unlimited", "manual")
 	],
 	tehillim: [
-		T("tehillim", "פרק תהילים", 5, "unlimited", "auto", { description: "כל פרק נספר. אפשר לדווח כמה פרקים אמרתם." }),
+		T("tehillim", "פרק תהילים", 5, "unlimited", "auto", { description: "אמרתם פרק? לחיצה אחת והוא נספר." }),
 		T("tehillim", "תהילים יומי (לפי ימי החודש)", 20, "daily", "auto"),
 		T("tehillim", "ספר תהילים שלם", 150, "daily", "manual", {
 			notFor: ["kids"],

@@ -1,0 +1,150 @@
+/* =====================================================================
+   The campaign designs, one block each: a place, a paper and an ink.
+   "סניף" lives in campaign-page.css and is not touched here.
+   The markup is the same for all; the drawing behind the title is Scene.tsx.
+   ===================================================================== */
+.scn-wrap { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.scn { position: absolute; inset-inline: 0; width: 100%; display: block; }
+.scn--top { top: 0; height: 56px; }
+.scn--land { bottom: 0; height: clamp(190px, 24vw, 330px); }
+.has-cover > .scn-wrap .scn--land, .has-cover > .scn-wrap .scn--rays, .has-cover > .scn-wrap .scn--ripple { display: none; } .has-cover > .scn-wrap .scn--top { display: none; } .cp__hero.has-cover > .scn-wrap { background: none; } .cp__hero.has-cover > .scn-wrap::after { display: none; }
+:is(.tpl-night, .tpl-luxury) .sb__gap b { color: #ff9aa5; }
+
+/* the leading group wears the design's own colour, and keeps its group colour in the bar */
+:is(.tpl-happy, .tpl-night, .tpl-luxury, .tpl-garden, .tpl-goodday, .tpl-blank) .sb__list li.is-lead { background: var(--lead); color: var(--lead-fg); box-shadow: var(--lead-sh, none); }
+:is(.tpl-happy, .tpl-night, .tpl-luxury, .tpl-garden, .tpl-goodday, .tpl-blank) .sb__list li.is-lead .sb__pts small { color: inherit; opacity: .8; }
+:is(.tpl-happy, .tpl-night, .tpl-luxury, .tpl-garden, .tpl-goodday, .tpl-blank) .sb__list li.is-lead .sb__pos { background: var(--lead-pos, rgba(255,255,255,.16)); color: var(--lead-pos-fg, var(--lead-fg)); }
+:is(.tpl-happy, .tpl-night, .tpl-luxury, .tpl-garden, .tpl-goodday, .tpl-blank) .sb__list li.is-lead .sb__bar { background: var(--lead-track, rgba(255,255,255,.22)); }
+:is(.tpl-happy, .tpl-night, .tpl-luxury, .tpl-garden, .tpl-goodday, .tpl-blank) .sb__list li.is-lead .sb__bar i { background: var(--lead-bar, var(--accent)); }
+:is(.tpl-happy, .tpl-night, .tpl-luxury, .tpl-garden, .tpl-goodday, .tpl-blank) .sb__crown { color: currentColor; fill: var(--accent); }
+/* the clock is a calm card here, not a striped button */
+:is(.tpl-happy, .tpl-night, .tpl-luxury, .tpl-garden, .tpl-goodday, .tpl-blank) .clk::before { display: none; }
+
+/* ---------- שמח: flags in the sun ---------- */
+.tpl-happy { --lead: #ffd55e; --lead-fg: #1f2530; --lead-pos: #1f2530; --lead-pos-fg: #ffd55e; --lead-track: rgba(31,37,48,.14); --lead-bar: #1f2530; --lead-sh: 3px 3px 0 #1f2530; }
+.tpl-happy .cp__hero { background: repeating-conic-gradient(from 0deg at 50% 74%, rgba(255,255,255,.2) 0 9deg, transparent 9deg 20deg), radial-gradient(circle at 50% 74%, #ffe28a, #ffc933 62%); }
+.tpl-happy .cp__hero:not(.has-cover) .cp__heroin { padding-top: 54px; }
+.tpl-happy .scn-line { fill: none; stroke: #1f2530; stroke-width: 2.5; }
+.tpl-happy .scn-flag { stroke: #1f2530; stroke-width: 2.5; stroke-linejoin: round; transform-box: fill-box; transform-origin: 50% 0; animation: scn-sway 3.6s ease-in-out calc(var(--i) * -.7s) infinite alternate; }
+.tpl-happy .scn-c0 { fill: #ff5a5f; } .tpl-happy .scn-c1 { fill: #fff; } .tpl-happy .scn-c2 { fill: #2fb89f; } .tpl-happy .scn-c3 { fill: #4c7dff; }
+.tpl-happy .cp__live { background: #1f2530; color: #fff; }
+.tpl-happy .cp__welcome { color: #1f2530; }
+.tpl-happy .cp__me { background: rgba(255,255,255,.7); border-color: #1f2530; color: #1f2530; }
+.tpl-happy .clk { background: #fff; color: #1f2530; border: 2px solid #1f2530; box-shadow: 4px 4px 0 #1f2530; }
+.tpl-happy .clk__cells span { background: #ffe9a8; color: #1f2530; box-shadow: none; }
+.tpl-happy .clk__cells small { color: #4d3a00; }
+.tpl-happy .cp__go, .tpl-happy .cp__share, .tpl-happy .cp__do, .tpl-happy .cp__dailybtn { border: 2px solid #1f2530; box-shadow: 3px 3px 0 #1f2530; }
+.tpl-happy .cp__share { background: #fff; color: #1f2530; }
+.tpl-happy .cp__go:active, .tpl-happy .cp__share:active, .tpl-happy .cp__do:active, .tpl-happy .cp__dailybtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #1f2530; }
+.tpl-happy .sb__list li.is-lead { border: 2px solid #1f2530; }
+.tpl-happy .sb, .tpl-happy .rl, .tpl-happy .pz, .tpl-happy .ui-card, .tpl-happy .cp__card, .tpl-happy .cp__task, .tpl-happy .me, .tpl-happy .me__card { border-width: 2px; border-color: #1f2530; }
+.tpl-happy .sb { box-shadow: 4px 4px 0 #1f2530; }
+.tpl-happy .cp__task::before { display: none; }
+.tpl-happy .pz { background: #ffd55e; }
+.tpl-happy .ring__track { stroke: rgba(31,37,48,.12); } .tpl-happy .ring__bar { filter: none; stroke: #1f2530; } .tpl-happy .ring__in small { color: #4d3a00; }
+.tpl-happy .cp__daily, .tpl-happy .cp__finalin { background: #1f2530; color: #fff; --hero-sub: #d5dae3; --accent: var(--sun); --on-accent: #1f2530; }
+
+/* ---------- לילה: a town with its windows lit ---------- */
+.tpl-night { --lead: linear-gradient(120deg, #ffdc78, #f5b730); --lead-fg: #1a1400; --lead-pos: #1a1400; --lead-pos-fg: #ffdc78; --lead-track: rgba(26,20,0,.16); --lead-bar: #1a1400; }
+.tpl-night .cp__hero:not(.has-cover) { padding-bottom: clamp(104px, 13vw, 190px); }
+.tpl-night .scn--land { bottom: clamp(34px, 5vw, 78px); }
+.tpl-night .scn-wrap { background: linear-gradient(0deg, #0a1230 clamp(35px, 5vw + 1px, 79px), transparent 0); }
+.tpl-night .cp__hero { background: linear-gradient(180deg, #0a1230 0%, #12205a 58%, #2a3f94 100%); }
+.tpl-night .scn-wrap::before { content: ''; position: absolute; inset: 0 0 24%; background-image: radial-gradient(1.6px 1.6px at 12% 22%, #fff 50%, transparent), radial-gradient(1px 1px at 32% 12%, #fff 50%, transparent), radial-gradient(1.4px 1.4px at 47% 7%, #fff 50%, transparent), radial-gradient(1px 1px at 66% 14%, #fff 50%, transparent), radial-gradient(1.8px 1.8px at 88% 34%, #fff 50%, transparent), radial-gradient(1px 1px at 93% 58%, #fff 50%, transparent), radial-gradient(1.4px 1.4px at 5% 62%, #fff 50%, transparent), radial-gradient(1px 1px at 9% 84%, #fff 50%, transparent), radial-gradient(1.2px 1.2px at 78% 76%, #fff 50%, transparent); opacity: .85; }
+.tpl-night .scn-wrap::after { content: ''; position: absolute; inset-inline-end: 7%; top: 104px; width: clamp(42px, 5vw, 70px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #fffbe9, #f6e3ab 70%); box-shadow: 0 0 34px 8px rgba(255,226,150,.28), 0 0 90px 30px rgba(255,226,150,.12); }
+.tpl-night .scn-far { fill: #1b2b6d; } .tpl-night .scn-house { fill: #121d4c; } .tpl-night .scn-house2 { fill: #17245b; } .tpl-night .scn-near { fill: #0a1230; }
+.tpl-night .scn-lit { fill: #ffd669; animation: scn-lamp 5s ease-in-out calc(var(--i) * -1.3s) infinite; } .tpl-night .scn-dark { fill: #223479; }
+.tpl-night .clk { background: rgba(9,16,44,.62); color: #f5f7ff; border: 1px solid rgba(160,180,255,.24); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+.tpl-night .clk__cells span { background: rgba(255,255,255,.08); color: #ffd669; box-shadow: none; } .tpl-night .clk__cells small { color: #b6c1ea; }
+.tpl-night .cp__go { box-shadow: 0 10px 30px rgba(255,207,77,.26); }
+.tpl-night .cp__share { background: rgba(12,20,54,.9); }
+.tpl-night .sb { box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+.tpl-night .cp__task::before { opacity: .35; }
+.tpl-night .ui-banner { background: #1a2759; color: var(--tx); border-color: rgba(255,255,255,.1); }
+.tpl-night .pz { background: linear-gradient(135deg, #1d2b66, #131e48); color: var(--tx); } .tpl-night .pz__card { background: rgba(255,255,255,.07); color: var(--tx); } .tpl-night .pz__card p { color: var(--tx2); }
+.tpl-night .cp__finalin { background: linear-gradient(180deg, #16245c, #0c1638); }
+
+/* ---------- יוקרתי: a printed invitation ---------- */
+.tpl-luxury { --lead: linear-gradient(120deg, #ecd28c, #c9a147); --lead-fg: #16181d; --lead-pos: #16181d; --lead-pos-fg: #ecd28c; --lead-track: rgba(22,24,29,.18); --lead-bar: #16181d; }
+.tpl-luxury .cp__hero { background: radial-gradient(760px 420px at 50% -6%, rgba(217,183,101,.2), transparent 66%), #111215; }
+.tpl-luxury .cp__hero::after { content: ''; position: absolute; inset: 12px 12px clamp(92px, 9vw, 134px); z-index: -1; border: 1px solid rgba(217,183,101,.34); outline: 1px solid rgba(217,183,101,.16); outline-offset: -6px; pointer-events: none; }
+.tpl-luxury .cp__heroin { padding-top: 34px; } .tpl-luxury .cp__top { padding-inline: 10px; }
+.tpl-luxury .scn--rays { top: 0; height: 420px; fill: none; stroke: #d9b765; stroke-width: .8; opacity: .3; mask-image: linear-gradient(180deg, #000, transparent 82%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 82%); }
+.tpl-luxury .scn--scales { height: 150px; opacity: .2; stroke: #d9b765; mask-image: linear-gradient(0deg, #000 10%, transparent); -webkit-mask-image: linear-gradient(0deg, #000 10%, transparent); } .tpl-luxury .scn--scales path { fill: none; stroke: #d9b765; stroke-width: 1; }
+.tpl-luxury .cp__welcome { color: #d9b765; font-weight: 400; letter-spacing: .06em; }
+.tpl-luxury .cp__arena h1 { padding-bottom: .06em; background: linear-gradient(180deg, #fbf3dc 20%, #dcbb6c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tpl-luxury .has-cover .cp__arena h1 { text-shadow: none; filter: drop-shadow(0 4px 24px rgba(0,0,0,.6)); }
+.tpl-luxury .cp__arena h1::after { content: ''; display: block; width: 168px; height: 11px; margin: 16px auto 2px; background: linear-gradient(90deg, transparent, #d9b765) 0 50% / 70px 1px no-repeat, linear-gradient(270deg, transparent, #d9b765) 100% 50% / 70px 1px no-repeat, conic-gradient(from 45deg at 50% 50%, #d9b765 0 100%) 50% 50% / 7px 7px no-repeat; }
+.tpl-luxury .cp__live { background: transparent; border: 1px solid rgba(217,183,101,.42); color: #e9d9ae; }
+.tpl-luxury .cp__me { border-color: rgba(217,183,101,.42); color: #e9d9ae; }
+.tpl-luxury .clk { background: rgba(17,18,21,.72); border: 1px solid rgba(217,183,101,.46); color: #e9d9ae; box-shadow: none; }
+.tpl-luxury .clk__cells span { background: rgba(217,183,101,.08); border: 1px solid rgba(217,183,101,.28); color: #f6e9c4; box-shadow: none; } .tpl-luxury .clk__cells b { font-weight: 400; } .tpl-luxury .clk__cells small { color: #c2b48f; }
+.tpl-luxury .cp__go, .tpl-luxury .cp__do, .tpl-luxury .cp__dailybtn { background: linear-gradient(180deg, #ecd28c, #cda54a); color: #16181d; box-shadow: none; }
+.tpl-luxury .cp__share { border-color: rgba(217,183,101,.5); color: #e9d9ae; }
+.tpl-luxury .cp__sech h2, .tpl-luxury .cp__task h3, .tpl-luxury .cp__cardh h2 { font-weight: 500; letter-spacing: .01em; }
+.tpl-luxury .kind-ico { background: transparent; border: 1px solid rgba(217,183,101,.5); color: #d9b765; transform: none; } .tpl-luxury .cp__task::before { display: none; }
+.tpl-luxury .sb { box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.tpl-luxury .ui-banner { background: #1e2127; color: var(--tx); border-color: rgba(217,183,101,.28); }
+.tpl-luxury .pz { background: linear-gradient(135deg, #1e2127, #17191e); color: var(--tx); border-color: rgba(217,183,101,.4); }
+.tpl-luxury .pz__card { background: rgba(217,183,101,.06); border: 1px solid rgba(217,183,101,.3); } .tpl-luxury .pz__card b { color: #d9b765; } .tpl-luxury .pz__card p { color: #cdbf9b; } .tpl-luxury .pz__ico { background: transparent; border: 1px solid #d9b765; color: #d9b765; }
+.tpl-luxury .cp__daily, .tpl-luxury .cp__finalin { background: radial-gradient(420px 220px at 50% 0%, rgba(217,183,101,.18), transparent 70%), #17191e; border-color: rgba(217,183,101,.35); }
+.tpl-luxury .me__card { background: linear-gradient(135deg, #2a2620, #1b1e24); border: 1px solid rgba(217,183,101,.45); color: #f6e9c4; } .tpl-luxury .me__bar i { background: linear-gradient(90deg, #ecd28c, #cda54a); box-shadow: none; }
+.tpl-luxury .ring__track { stroke: rgba(217,183,101,.14); stroke-width: 6; } .tpl-luxury .ring__bar { stroke: #d9b765; stroke-width: 6; filter: none; } .tpl-luxury .ring__in b { font-weight: 400; color: #f6e9c4; }
+
+/* ---------- טבע: morning over the hills ---------- */
+.tpl-garden { --lead: linear-gradient(120deg, #2f6a5b, #24504a); --lead-fg: #fbf8ee; --lead-bar: #f4ad4e; }
+.tpl-garden .cp__hero { background: linear-gradient(180deg, #1d423d 0%, #2c6257 46%, #5b937a 78%, #c9d29a 100%); }
+.tpl-garden .cp__hero.has-cover { background: #24504a; }
+.tpl-garden .cp__hero:not(.has-cover) { padding-bottom: clamp(92px, 12vw, 170px); }
+.tpl-garden .scn--land { bottom: clamp(20px, 3vw, 48px); }
+.tpl-garden .scn-wrap { background: linear-gradient(0deg, #2a5f53 clamp(21px, 3vw + 1px, 49px), transparent 0); }
+.tpl-garden .scn-glow { fill: #ffe3a1; opacity: .28; } .tpl-garden .scn-sun { fill: #ffe0a0; }
+.tpl-garden .scn-h1 { fill: #5e977c; } .tpl-garden .scn-h2 { fill: #3d7c67; } .tpl-garden .scn-h3 { fill: #2a5f53; }
+.tpl-garden .scn-tree { fill: #2c6656; } .tpl-garden .scn-tree2 { fill: #235247; } .tpl-garden .scn-trunk { fill: #1d423d; }
+.tpl-garden .scn-bird { fill: none; stroke: #fbf8ee; stroke-width: 2; stroke-linecap: round; opacity: .7; }
+.tpl-garden .cp__welcome { color: #ffd694; }
+.tpl-garden .clk { background: #fffef9; color: #20382f; box-shadow: 0 18px 44px rgba(18,48,42,.26); }
+.tpl-garden .clk__cells span { background: #e7eed8; color: #20382f; box-shadow: none; } .tpl-garden .clk__cells small { color: #4c6053; }
+.tpl-garden .cp__go { box-shadow: 0 10px 28px rgba(18,48,42,.28); }
+.tpl-garden .cp__share { background: rgba(29,66,61,.9); border-color: rgba(251,248,238,.5); }
+.tpl-garden .cp__daily, .tpl-garden .cp__finalin { background: linear-gradient(135deg, #2f6a5b, #1f4841); }
+.tpl-garden .cp__task::before { opacity: .5; }
+.tpl-garden .pz { background: linear-gradient(135deg, #f7d79a, #f4ad4e); }
+
+/* ---------- יום המעשים הטובים: circles that go out from one deed ---------- */
+.tpl-goodday { --lead: linear-gradient(120deg, #d81b6a, #9a1060); --lead-fg: #fff; --lead-bar: #ffd23f; }
+.tpl-goodday .cp__hero, .tpl-goodday .cp__hero.has-cover::before { background: linear-gradient(168deg, #dc1f6e 0%, #b3125f 48%, #75186e 100%); }
+.tpl-goodday .scn--ripple { top: 0; height: 100%; min-height: 640px; }
+.tpl-goodday .scn--ripple circle { fill: none; stroke: #fff; stroke-width: 2; opacity: calc(.2 - var(--i) * .03); animation: scn-ripple 6s ease-in-out calc(var(--i) * .45s) infinite; }
+.tpl-goodday .scn-heart { fill: #ffd23f; } .tpl-goodday .scn-heart2 { fill: #ff8fb8; }
+.tpl-goodday .cp__welcome { color: #ffe27a; }
+.tpl-goodday .clk { background: #fff; color: #3a0f2a; box-shadow: 0 18px 46px rgba(70,0,50,.28); }
+.tpl-goodday .clk__cells span { background: #ffeaf3; color: #b3125f; box-shadow: none; } .tpl-goodday .clk__cells small { color: #7a4a63; }
+.tpl-goodday .cp__go { box-shadow: 0 10px 30px rgba(70,0,50,.3); }
+.tpl-goodday .cp__share { background: rgba(80,8,60,.35); border-color: rgba(255,255,255,.5); }
+.tpl-goodday .cp__daily, .tpl-goodday .cp__finalin { background: linear-gradient(135deg, #c5175f, #75186e); }
+.tpl-goodday .cp__task::before { opacity: .45; }
+.tpl-goodday .pz { background: linear-gradient(135deg, #ffe27a, #ffc93a); color: #3a0f2a; }
+
+/* ---------- נקי: paper, ink and one colour ---------- */
+.tpl-blank { --lead: var(--ink); --lead-fg: #fff; }
+.tpl-blank .cp__hero { padding-bottom: 24px; background: radial-gradient(520px 320px at 100% 0%, color-mix(in srgb, var(--spark) 13%, transparent), transparent 70%), radial-gradient(520px 320px at 0% 12%, color-mix(in srgb, var(--sky) 10%, transparent), transparent 70%), #fff; }
+.tpl-blank .scn-wrap--blank { background: radial-gradient(circle, #ccd3dc 1.1px, transparent 1.5px) 0 0 / 22px 22px; mask-image: linear-gradient(180deg, #000, transparent 70%); -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); opacity: .7; }
+.tpl-blank .cp__board { margin-top: 0; }
+.tpl-blank .cp__me { background: #fff; border-color: var(--line); } .tpl-blank .cp__live { background: #fff; border: 1px solid var(--line); }
+.tpl-blank .cp__welcome { color: var(--spark-ink); }
+.tpl-blank .clk { background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(20,30,45,.07); } .tpl-blank .clk__cells span { background: #f4f6f8; color: var(--ink); box-shadow: none; }
+.tpl-blank .cp__share { background: #fff; border-color: var(--line); color: var(--ink); }
+.tpl-blank .sb { box-shadow: 0 14px 40px rgba(20,30,45,.06); }
+.tpl-blank .cp__task::before { display: none; }
+.tpl-blank .cp__daily, .tpl-blank .cp__finalin { background: var(--ink); color: #fff; --hero-sub: #c3cad5; }
+.tpl-blank .pz { background: #f4f6f8; border-color: var(--line); } .tpl-blank .ring__track { stroke: var(--line-2); } .tpl-blank .ring__bar { filter: none; }
+
+/* a cover photo: the design's colour over it, strong enough to read on */
+:is(.tpl-happy, .tpl-blank) .cp__hero.has-cover { --ov-top: 88%; --ov-mid: 78%; --ov-low: 84%; } .tpl-garden .cp__hero.has-cover { --ov-top: 84%; --ov-mid: 70%; --ov-low: 78%; }
+
+@keyframes scn-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes scn-lamp { 50% { opacity: .55; } }
+@keyframes scn-ripple { 50% { opacity: .05; } }
+@media (prefers-reduced-motion: reduce) { .scn *, .scn-wrap::before { animation: none !important; } }
+@media (max-width: 360px) { .tpl-luxury .cp__top { padding-inline: 2px; } }

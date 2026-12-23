@@ -119,9 +119,9 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.gm_r56_box_grants WHERE profile_id=pb AND box_id=b_streak) THEN RAISE EXCEPTION 'streak of 1 day'; END IF;
  s:=public.gm_submit(c,r,m10,pb,tb,gen_random_uuid(),1,'{"quantity":1}'); PERFORM public.gm_approve(o,s);
  IF (SELECT count(*) FROM public.gm_r56_box_grants WHERE profile_id=pb AND box_id=b_streak)<>1 THEN RAISE EXCEPTION 'streak box'; END IF;
- -- personal goal (R48): Gamma sets 20, reaches it with 2 reports
- PERFORM public.gm_set_personal_goal(r,pc,tc,20);
- s:=public.gm_submit(c,r,m10,pc,tc,gen_random_uuid(),1,'{"quantity":1}'); PERFORM public.gm_approve(o,s);
+ -- personal goal (R48): Gamma sets 50 (R105: at least the first level, and more than what was already earned) and reaches it with 5 reports
+ PERFORM public.gm_set_personal_goal(r,pc,tc,50);
+ FOR n IN 1..4 LOOP s:=public.gm_submit(c,r,m10,pc,tc,gen_random_uuid(),1,'{"quantity":1}'); PERFORM public.gm_approve(o,s); END LOOP;
  IF EXISTS(SELECT 1 FROM public.gm_r56_box_grants WHERE profile_id=pc AND box_id=b_goal) THEN RAISE EXCEPTION 'goal early'; END IF;
  s:=public.gm_submit(c,r,m10,pc,tc,gen_random_uuid(),1,'{"quantity":1}'); PERFORM public.gm_approve(o,s);
  IF (SELECT count(*) FROM public.gm_r56_box_grants WHERE profile_id=pc AND box_id=b_goal)<>1 THEN RAISE EXCEPTION 'goal box'; END IF;
@@ -131,7 +131,7 @@ BEGIN
  j:=public.gm_r56_my_boxes(c,r,pa,ta);
  IF jsonb_array_length(j->'boxes')<>5 OR EXISTS(SELECT 1 FROM jsonb_array_elements(j->'boxes') b WHERE b->'content'<>'null'::jsonb) OR j::text LIKE '%SECRET%' OR (j->>'own_points')::int<>151 THEN RAISE EXCEPTION 'my boxes sealed: %',j; END IF;
  IF (j->'streak'->>'current')::int<>1 OR jsonb_array_length(j->'next')<>0 THEN RAISE EXCEPTION 'streak/next: %',j; END IF;
- IF jsonb_array_length(public.gm_r56_my_boxes(c,r,pc,tc)->'next')<>3 OR public.gm_r56_my_boxes(c,r,pc,tc)->'next'->0->>'at'<>'50' THEN RAISE EXCEPTION 'next boxes for Gamma'; END IF;
+ IF jsonb_array_length(public.gm_r56_my_boxes(c,r,pc,tc)->'next')<>2 OR public.gm_r56_my_boxes(c,r,pc,tc)->'next'->0->>'at'<>'120' THEN RAISE EXCEPTION 'next boxes for Gamma'; END IF;
 
  -- 9. idempotent open: same request -> same; another request (second device) -> no second opening, same content
  j:=public.gm_r56_open_box(c,r,pa,ta,g1,req1);

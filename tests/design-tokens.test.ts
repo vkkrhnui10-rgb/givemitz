@@ -35,18 +35,20 @@ describe('design tokens', () => {
     expect(themes.map((t) => t.theme).sort()).toEqual(Object.keys(TEMPLATE_LABEL).map((k) => `.tpl-${k}`).sort())
     expect(themes.every((t) => t.reason.length > 40 && t.paths.length > 0)).toBe(true)
     // Review 12.12: 137 hex in campaign-page.css = theme palettes + the ticker's alpha mask (#000), no system-UI colour.
-    const css = readFileSync('src/pages/campaign/campaign-page.css', 'utf8')
+    for (const file of ['src/pages/campaign/campaign-page.css', 'src/pages/campaign/themes.css']) {
+    const css = readFileSync(file, 'utf8')
     const total = (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).length
-    const theme = scanThemeHex('src/pages/campaign/campaign-page.css', css).reduce((n: number, x: { count: number }) => n + x.count, 0)
+    const theme = scanThemeHex(file, css).reduce((n: number, x: { count: number }) => n + x.count, 0)
     const other = (declarations(css) as { sel: string; prop: string; value: string }[]).filter((d) => /#[0-9a-fA-F]{3,8}\b/.test(d.value) && !d.sel.split(',').every((x) => /\.tpl-[\w-]+/.test(x)))
     expect(other.every((d) => /^(-webkit-)?mask/.test(d.prop) && !/#(?!000\b)[0-9a-fA-F]{3,8}\b/.test(d.value))).toBe(true) // alpha mask only
     expect(theme + other.reduce((n, d) => n + d.value.match(/#[0-9a-fA-F]{3,8}\b/g)!.length, 0)).toBe(total)
-    expect(scanCss('src/pages/campaign/campaign-page.css', css)).toEqual([])
+    expect(scanCss(file, css)).toEqual([])
+    }
     // An unlisted theme or file fails the gate.
     const x = scanThemeHex('src/pages/x.css', '.tpl-night .a { color: #101a3d; }')[0]
     expect(themeListed(themes, x)).toBe(false)
-    expect(themeListed(themes, { ...x, file: 'src/pages/campaign/campaign-page.css' })).toBe(true)
-    expect(themeListed(themes, { ...x, file: 'src/pages/campaign/campaign-page.css', themes: ['.tpl-neon'] })).toBe(false)
+    expect(themeListed(themes, { ...x, file: 'src/pages/campaign/themes.css' })).toBe(true)
+    expect(themeListed(themes, { ...x, file: 'src/pages/campaign/themes.css', themes: ['.tpl-neon'] })).toBe(false)
     expect(check().themeHex.length).toBeGreaterThan(0)
   })
 })
