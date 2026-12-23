@@ -144,7 +144,6 @@
 .bx-mg__info small { color: var(--ink-2); }
 .bx-warn { color: var(--danger-ink); font-weight: 600; }
 .bx-empty { color: var(--ink-2); margin: 4px 0; }
-.bx-locks { display: grid; gap: 6px; padding: 12px; border-radius: var(--r-md); background: var(--paper); color: var(--ink-2); font-size: var(--fs-sm); }
 .bx-ed { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 820px) { .bx-ed { grid-template-columns: 320px minmax(0, 1fr); align-items: start; } .bx-ed__preview { position: sticky; top: 0; } }
 .bx-ed__preview { display: grid; gap: 8px; justify-items: center; padding: 10px; border-radius: var(--r-lg); background: radial-gradient(120% 100% at 50% 25%, var(--box-room), var(--box-night)); }

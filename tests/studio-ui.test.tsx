@@ -35,7 +35,7 @@ describe('studio tab', () => {
     expect(cv).toBeTruthy()
     // tools: text shows the server numbers; templates and the AI designer give choices
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'טקסט').click() }); await tick(200)
-    expect(cv.textContent).toContain('מספרים מהשרת')
+    expect(cv.textContent).toContain('מספרים מהקמפיין')
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'תבניות').click() }); await tick(200)
     expect(cv.querySelectorAll('.cv-tpl').length).toBe(23)
     await act(async () => { cv.querySelectorAll<HTMLButtonElement>('.cv-tpl')[9].click() }); await tick(100)

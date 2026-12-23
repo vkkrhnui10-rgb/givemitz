@@ -116,14 +116,14 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
               <ol className="cp__people">
                 {people.slice(0, 8).map((p, i) => <li key={p.name + i}><span className="cp__rank num">{i + 1}</span><span className="ui-ellipsis">{p.name}</span><b className="num"><CountNum value={p.points} /></b></li>)}
               </ol>
-            ) : <Empty icon={<Users />} title="עוד אין מובילים בקבוצה">שמות המשתתפים מוצגים לפי ההגדרה של המארגנים. הדיווח המאושר הראשון יופיע כאן.</Empty>}
+            ) : <Empty icon={<Users />} title={my > 0 ? 'המקום הזה מחכה לכם' : 'עוד אין מובילים בקבוצה'}>{my > 0 ? 'כשמישהו מהקבוצה ייכנס למובילים של הקמפיין, השם שלו יופיע כאן.' : 'הדיווח המאושר הראשון יופיע כאן.'}</Empty>}
           </section>
 
           <section className="sb" aria-labelledby="gp-all">
             <div className="sb__head"><h2 id="gp-all"><Trophy /> כל הקבוצות</h2></div>
             <ol className="gp__mini">
               {ranking.map((r, i) => (
-                <li key={r.id} className={r.id === gid ? 'is-me' : ''} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.04, r.points / Math.max(1, ranking[0].points)) }}>
+                <li key={r.id} className={r.id === gid ? 'is-me' : ''} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: r.points && Math.max(0.04, r.points / Math.max(1, ranking[0].points)) }}>
                   <span className="num">{i + 1}</span>
                   <a href={link.group(c.slug, r.id)}>{r.name}</a>
                   <b className="num">{num(r.points)}</b>
@@ -170,7 +170,7 @@ function Duel({ me, foe, leading }: { me: { name: string; color: string; points:
         <small className="gp__duelt"><Swords size={15} /> {leading ? 'מי שמאיים עלינו' : 'הקרב על המקום'}</small>
         <div className="gp__vs">
           <span className="gp__side" style={{ ['--c' as string]: `var(--${me.color})` }}><b>{me.name}</b><em className="num"><CountNum value={me.points} /></em></span>
-          <span className="gp__vsbadge">VS</span>
+          <span className="gp__vsbadge">מול</span>
           <span className="gp__side gp__side--foe" style={{ ['--c' as string]: `var(--${foe.color})` }}><b>{foe.name}</b><em className="num"><CountNum value={foe.points} /></em></span>
         </div>
         <div className="gp__tug" role="img" aria-label={`פער של ${gap} נקודות`}>

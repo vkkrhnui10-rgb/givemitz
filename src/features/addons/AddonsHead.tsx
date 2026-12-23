@@ -18,7 +18,7 @@ export function AddonsHead({ c }: { c: Campaign }) {
       <article className={`ad__card${on ? ' is-on' : ''}`}>
         <span className="ad__ico" aria-hidden="true"><Gamepad2 /></span>
         <div className="ad__body">
-          <div className="ad__top"><h3>חידונים חיים</h3>{available ? <Badge tone="spark">כלול בחבילה</Badge> : <Badge>עוד לא מחובר בשרת</Badge>}</div>
+          <div className="ad__top"><h3>חידונים חיים</h3>{available ? <Badge tone="spark">כלול בחבילה</Badge> : <Badge>עוד לא זמין</Badge>}</div>
           <p>שעשועון חי מרחוק: המשתתפים עונים מהטלפון, שומעים אתכם במיקרופון, ורואים טבלת מובילים ופודיום. מתאים לכיתה, לסניף ולקהילה, גם כשאי אפשר להיפגש.</p>
           <ul className="ad__gain"><li>✓ בלי זום ובלי הרשמה נוספת: משתתפי הקמפיין נכנסים בקישור</li><li>✓ הנקודות נכנסות לקמפיין, פעם אחת, לפי מה שתקבעו</li><li>✓ מסך הקרנה לאולם, וכפתור השהיה לזמן אזעקה</li></ul>
           <div className="ad__acts">

@@ -12,7 +12,7 @@ import { Badge, Btn, DemoBadge, Empty, Modal, Progress, Skel, ago, num, useToast
 import { link } from '../../../lib/router'
 import { creditState, fmtDate, hoursLeft, isExample, useDash } from '../ctx'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
-import { useAnalytics } from '../../../features/ops/useAnalytics'
+import { analyticsSoon, useAnalytics } from '../../../features/ops/useAnalytics'
 import { ResultsCertify } from '../parts/ResultsCertify'
 import { clock, left, useNow, windowState } from '../../../components/campaign/DoubleHour'
 import { RejectedError, UnavailableError, type DoubleHour } from '../../../api/contracts'
@@ -45,7 +45,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
       const m = decideText(res, d)
       toast(d === 'approved' && res.done.length === ids.length ? 'הדיווח אושר והנקודות נספרו' : m.text, m.tone)
     } catch (e) { toast(errorText(e)) }
-    reports.reload(); snap.reload(); people.reload(); setBusyIds([])
+    reports.reload(); snap.reload(); people.reload(); analyticsSoon(c.id); setBusyIds([])
   }
   const pct = c.goal && s ? Math.min(100, Math.round(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
   const hl = hoursLeft(c)
@@ -66,11 +66,11 @@ export function Overview({ participants, onActivate }: { participants: number; o
 
       <ResultsCertify />
 
-      <Welcome participants={participants} pending={pend.length} onActivate={onActivate} />
+      {!(c.state === 'results' && s) && <Welcome participants={participants} pending={pend.length} onActivate={onActivate} />}
       <AddonTodo />
       <Idea participants={participants} pending={pend.length} reports={rs} />
 
-      {c.demo && (
+      {c.demo && c.state !== 'results' && (
         <section className="ui-card ov__sum" aria-labelledby="ov-boxdemo">
           <span className="ov__sumico"><Gift /></span>
           <div><h2 id="ov-boxdemo" className="ui-card__title">קופסת הפתעה <DemoBadge /></h2><p className="ui-card__sub">ככה משתתף פותח קופסה שהרוויח. התוכן לדוגמה, נקבע מראש ובלי הגרלה.</p></div>
@@ -183,7 +183,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
           <section className="ui-card" id="ov-ann">
             <div className="ui-card__head"><h2 className="ui-card__title"><Megaphone size={18} /> הודעה למשתתפים</h2></div>
             <textarea className="ui-textarea" rows={3} maxLength={180} value={ann} onChange={(e) => setAnn(e.target.value)} placeholder="למשל: מחר בשמונה פעולה מיוחדת, מי שמגיע מקבל בונוס!" aria-label="הודעה שתופיע בראש דף הקמפיין" />
-            <div className="ov__annf"><small className="num">{ann.length}/180</small><Btn size="sm" variant="dark" disabled={ann === (c.announcement ?? '')} onClick={() => save({ announcement: ann.trim() || undefined }, ann.trim() ? 'ההודעה פורסמה' : 'ההודעה הוסרה')}>{ann.trim() ? 'פרסום' : 'הסרה'}</Btn></div>
+            <div className="ov__annf"><small className="num">{ann.length}/180</small><Btn size="sm" variant="dark" disabled={ann === (c.announcement ?? '')} onClick={() => save({ announcement: ann.trim() || undefined }, ann.trim() ? 'ההודעה פורסמה' : 'ההודעה הוסרה')}>{ann.trim() || !c.announcement ? 'פרסום' : 'הסרה'}</Btn></div>
           </section>
 
           <DoubleHourCard />
@@ -195,7 +195,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
                 {groupsRanked.map((g, i) => (
                   <li key={g.id} style={{ ['--c' as string]: `var(--${g.color})` }}>
                     <span className="num">{i + 1}</span><b className="ui-ellipsis">{g.name}</b><em className="num">{num(g.points)}</em>
-                    <i><u style={{ transform: `scaleX(${Math.max(0.02, g.points / topGroup)})` }} /></i>
+                    <i><u style={{ transform: `scaleX(${g.points ? Math.max(0.02, g.points / topGroup) : 0})` }} /></i>
                   </li>
                 ))}
               </ol>
@@ -317,7 +317,7 @@ function Setup({ participants }: { participants: number }) {
     { t: 'מקבלים את הדיווח הראשון', ok: (reports.data?.length ?? 0) > 0, act: () => go('tasks?v=reports') },
   ]
   const done = steps.filter((x) => x.ok).length
-  if (hidden || c.id === 'demo') return null
+  if (hidden || c.id === 'demo' || c.state === 'results' || c.state === 'cancelled') return null
   const all = done === steps.length
   return (
     <section className={`ui-card ov__setup ${all ? 'is-done' : ''}`} aria-labelledby="ov-setup">

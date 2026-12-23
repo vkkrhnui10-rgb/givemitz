@@ -213,7 +213,7 @@ export function BlueprintEditor({ bp, issues, locked, onChange }: Props) {
             </li>
           ))}
         </ul>
-        <p className="ui-fine">אלה תקצירים לעיצוב (טקסט, צבעים וסוג). מעצבים אותם בסטודיו של הקמפיין אחרי השמירה; המספרים נלקחים מהשרת בזמן העיצוב.</p>
+        <p className="ui-fine">אלה תקצירים לעיצוב (טקסט, צבעים וסוג). מעצבים אותם בסטודיו של הקמפיין אחרי השמירה; המספרים מתעדכנים בזמן העיצוב.</p>
       </Section>
 
       <Section id="messages" title="הודעות וואטסאפ" issues={issues} summary={`${bp.messages.daily.length + 3} הודעות${locked.messages ? ' · נערך ידנית' : ''}`} onReset={locked.messages ? () => onChange(bp, { regen: true, unlock: 'messages' }) : undefined}

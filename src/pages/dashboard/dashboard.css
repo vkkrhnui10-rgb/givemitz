@@ -68,7 +68,7 @@
 .ov__groups u { display: block; height: 100%; background: var(--c); transform-origin: right; transition: transform .8s var(--ease-out); }
 .ov__sum { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--ink); }
 .ov__sum .ui-card__title { color: var(--white); }
-.ov__sum .ui-card__sub { color: var(--muted-on-ink); }
+.ov__sum .ui-card__sub { color: var(--muted-on-ink); } .ov__sum .ui-card__sub b { color: var(--white); }
 .ov__sum > div { flex: 1; min-width: 220px; }
 .ov__sum .ui-btn { background: var(--spark); color: var(--on-color); }
 .ov__sumico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--sun); color: var(--on-color); }
@@ -240,6 +240,7 @@
   .dsh { padding-bottom: 110px; }
   /* the bottom bar covers the page's last 70px or so: focus that moves with the keyboard stops above it */
   html:has(.dsh__bnav) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body:has(.dsh__bnav):not(:has(.ui-modal)) .ui-toasts { inset-block-end: calc(86px + env(safe-area-inset-bottom)); }
   .dsh__bnav { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(20,27,43,.06); }
   .dsh__bnav > * { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 6px 0; white-space: nowrap; border-radius: var(--r-sm); font: inherit; font-size: 13px; font-weight: var(--fw-ui); color: var(--muted); text-decoration: none; border: 0; background: none; cursor: pointer; }
   .dsh__bnav > * > span { position: relative; display: grid; place-items: center; width: 52px; height: 32px; border-radius: var(--r-pill); transition: background .2s; }
@@ -499,14 +500,14 @@
   .pp__table .pp__grp { grid-area: grp; }
   .pp__table .pp__grp select { width: 100%; }
   .pp__table .pp__reps { grid-area: meta; display: inline; font-size: 13px; color: var(--muted); }
-  .pp__table .pp__reps::before { content: 'דיווחים: '; }
+  .pp__table .pp__reps::before { content: 'דיווחים שאושרו: '; }
   .pp__table .pp__last { grid-area: meta; justify-self: end; font-size: 13px; }
   .pp__table .pp__bon { grid-area: bon; }
 }
 
 /* add-on cards: a badge and a switch side by side; a switch with its own line of text */
 .ft__topr { display: inline-flex; align-items: center; gap: 10px; }
-.ft__row { display: flex; align-items: flex-start; gap: 12px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
+.ft__row { margin-top: 6px; display: flex; align-items: flex-start; gap: 12px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
 .ft__row > span { display: inline; }
 .ft__row svg { display: inline-block; vertical-align: -2px; }
 /* participants: group name as text on a phone (the switch moves to the manage window), the select on wider screens */

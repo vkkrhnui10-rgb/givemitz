@@ -23,7 +23,7 @@ export function TransferAcceptPage({ token }: { token: string }) {
   const org = opsAccount().org
   if (acc === undefined) return <StateScreen icon={<ArrowLeftRight />} title="רגע…">בודקים את ההעברה.</StateScreen>
   if (!acc) return <StateScreen icon={<Lock />} color="sky" title="קיבלתם קמפיין" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/transfer/-') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>כדי לקבל את הקמפיין, התחברו עם כתובת המייל שאליה הוא הועבר. אחרי ההתחברות תחזרו לכאן.</StateScreen>
-  if (!org) return <StateScreen icon={<ArrowLeftRight />} title="העברת קמפיינים עוד לא פתוחה">השרת הזה עוד לא מחזיק את העברת הבעלות.</StateScreen>
+  if (!org) return <StateScreen icon={<ArrowLeftRight />} title="העברת קמפיינים עוד לא פתוחה">העברת בעלות עוד לא זמינה.</StateScreen>
   if (st.done === 'accepted') return <StateScreen icon={<ArrowLeftRight />} color="sky" title="הקמפיין שלכם עכשיו" actions={<Btn variant="dark" href={st.campaignId ? `#/dashboard/${st.campaignId}` : '#/campaigns'}>לניהול הקמפיין</Btn>}>הבעלות עברה לחשבון שלכם, וכל הנתונים נשמרו.</StateScreen>
   if (st.done === 'declined') return <StateScreen icon={<ArrowLeftRight />} title="ההעברה נדחתה" actions={<Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn>}>הקמפיין נשאר אצל הבעלים הקודמים.</StateScreen>
   const run = async (kind: 'accept' | 'decline') => {

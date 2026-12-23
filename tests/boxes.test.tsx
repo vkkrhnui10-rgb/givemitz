@@ -78,7 +78,7 @@ describe('BoxOpener', () => {
     await mount(<BoxOpener api={fakeApi(open)} campaignId={CID} profileId={PID} box={box} look={look} onClose={() => {}} onOpened={() => {}} />)
     await act(async () => { btn('לפתוח את הקופסה')!.click() })
     await tick(40)
-    expect(document.querySelector('[role="alert"]')!.textContent).toContain('לנסות שוב בבטחה')
+    expect(document.querySelector('[role="alert"]')!.textContent).toContain('לנסות שוב בלי חשש')
     expect(document.querySelectorAll('.bx-rc').length).toBe(0)
     await act(async () => { btn('לנסות שוב')!.click() })
     await tick(60)

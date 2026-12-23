@@ -33,7 +33,7 @@ export function CityHubPage() {
   useEffect(() => { document.title = 'מבצע עירוני · GiveMitz' }, [])
 
   if (!city) return (
-    <StateScreen icon={<Landmark />} color="sky" title="מבצע עירוני עוד לא מחובר בשרת הזה" actions={<Btn variant="ghost" href={cityLink.view(DEMO_CITY_SLUG)}>לראות מבצע עירוני לדוגמה</Btn>}>
+    <StateScreen icon={<Landmark />} color="sky" title="מבצע עירוני עוד לא זמין" actions={<Btn variant="ghost" href={cityLink.view(DEMO_CITY_SLUG)}>לראות מבצע עירוני לדוגמה</Btn>}>
       כשהעדכון יופעל, עירייה או מועצה תוכל לפתוח כאן מבצע אחד לכל בתי הספר או התנועות בעיר.
     </StateScreen>
   )

@@ -59,7 +59,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
       <section aria-labelledby="ft-raffle"><h2 id="ft-raffle" className="ft__h">הגרלות</h2>
         <article className="ui-card ft is-locked" style={{ ['--c' as string]: 'var(--sun)' }}><div className="ft__top"><span className="ft__ico" aria-hidden="true"><TicketIcon /></span><Badge><Clock3 size={12} /> בקרוב</Badge></div>
           <h3>הגרלה יומית והגרלה סופית</h3>
-          <p>כל דיווח מאושר הוא כרטיס. בסוף היום מגרילים כרטיס אחד, ובוחרים אם לאפס את כרטיסי היום או לשמור אותם להגרלה הסופית. ההגרלה נעשית בשרת ונשמרת.</p>
+          <p>כל דיווח מאושר הוא כרטיס. בסוף היום מגרילים כרטיס אחד, ובוחרים אם לאפס את כרטיסי היום או לשמור אותם להגרלה הסופית. התוצאה נשמרת ואי אפשר לשנות אותה.</p>
 </article>
       </section>
     )
@@ -121,7 +121,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
           })()}
         </details>
         <DemoGrant names={[...new Set(feed.map((f) => f.name))]} onGive={(g) => setStore({ ...st, grants: [{ ...g, id: Math.random().toString(36).slice(2, 10) }, ...st.grants].slice(0, 50) })} />
-        <p className="ft__note">בהדגמה הכרטיסים מגיעים מהפעילות לדוגמה. אף אחד לא מקבל פרס ושום דבר לא נשלח לשרת.</p>
+        <p className="ft__note">בהדגמה הכרטיסים מגיעים מהפעילות לדוגמה. אף אחד לא מקבל פרס.</p>
         {st.hist.length > 0 && <ul className="rf__hist">{st.hist.slice(0, 5).map((h) => <li key={h.at}>{h.kind === 'final' ? 'סופית' : 'יומית'}: <b>{h.winner}</b> <small>מתוך {h.pool} כרטיסים</small></li>)}</ul>}
       </article>
       {spin && (

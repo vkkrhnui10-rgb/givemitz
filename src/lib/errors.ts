@@ -32,7 +32,7 @@ const REJECTED: Record<string, string> = {
   TAKEN: 'חלק מהפרקים כבר נלקחו עכשיו על ידי מישהו אחר. בחרו פרקים אחרים.',
   TOO_MANY_PENDING: 'כבר יש לך 3 בקשות שמחכות לאישור. חכו שהמנהל יאשר אותן.',
   OFF: 'האפשרות הזו כבויה כרגע בקמפיין.',
-  STAFF_TICKETS_OFF: 'מנהל הקמפיין עוד לא איפשר למורים ולמדריכים לתת כרטיסים.', DAILY_GIVE_LIMIT: 'נתת היום את כל 30 הכרטיסים שלך. מחר אפשר שוב.', STUDENT_DAY_LIMIT: 'כבר נתת היום למשתתף הזה 5 כרטיסים. מחר אפשר שוב.', VIEW_REASON: 'כתבו בקצרה למה נכנסים (5 תווים לפחות). זה נרשם ביומן.', INVALID_STAFF_GRANT: 'בוחרים 1 עד 5 כרטיסים וכותבים בקצרה על מה.', RAFFLE_REFUSED: 'השרת לא איפשר את ההגרלה: היום עוד לא נגמר, ההגרלה כבר נעשתה, או שהתקנון לא אושר.', RAFFLE_BAD_ANSWER: 'התשובה מהשרת לא תקינה. רעננו ונסו שוב.', GRANT_LIMIT: 'אפשר לתת למשתתף עד 1,000 כרטיסים מהמנהל בסך הכול.', REQUEST_REUSED: 'הבקשה הזאת כבר נשלחה עם פרטים אחרים. נסו שוב.', RUN_CLOSED: 'הקמפיין כבר לא פעיל, אי אפשר לתת כרטיסים.', INVALID_GRANT: 'כמה כרטיסים (1 עד 100) ולמה (עד 120 תווים) חייבים להיות מלאים.',
+  STAFF_TICKETS_OFF: 'מנהל הקמפיין עוד לא איפשר למורים ולמדריכים לתת כרטיסים.', DAILY_GIVE_LIMIT: 'נתת היום את כל 30 הכרטיסים שלך. מחר אפשר שוב.', STUDENT_DAY_LIMIT: 'כבר נתת היום למשתתף הזה 5 כרטיסים. מחר אפשר שוב.', VIEW_REASON: 'כתבו בקצרה למה נכנסים (5 תווים לפחות). זה נרשם ביומן.', INVALID_STAFF_GRANT: 'בוחרים 1 עד 5 כרטיסים וכותבים בקצרה על מה.', RAFFLE_REFUSED: 'אי אפשר לבצע את ההגרלה: היום עוד לא נגמר, ההגרלה כבר נעשתה, או שהתקנון לא אושר.', RAFFLE_BAD_ANSWER: 'לא קיבלנו אישור על ההגרלה. רעננו ונסו שוב.', GRANT_LIMIT: 'אפשר לתת למשתתף עד 1,000 כרטיסים מהמנהל בסך הכול.', REQUEST_REUSED: 'הבקשה הזאת כבר נשלחה עם פרטים אחרים. נסו שוב.', RUN_CLOSED: 'הקמפיין כבר לא פעיל, אי אפשר לתת כרטיסים.', INVALID_GRANT: 'כמה כרטיסים (1 עד 100) ולמה (עד 120 תווים) חייבים להיות מלאים.',
   IDEMPOTENCY_CONFLICT: 'הפעולה כבר נשלחה עם פרטים אחרים. רעננו את העמוד ובדקו את המצב.',
   REPORT_UNCONFIRMED: 'יש דיווח של פרופיל אחר שעוד לא ברור אם נקלט. לחצו "נסו שוב", ואז אפשר להמשיך.',
   IMAGE_TOO_LARGE: 'התמונה גדולה מדי גם אחרי כיווץ. נסו תמונה קטנה יותר.',
@@ -40,7 +40,7 @@ const REJECTED: Record<string, string> = {
   BUYER_PHONE: 'מספר הטלפון לא תקין. כתבו מספר ישראלי, למשל 050-1234567.',
   PLAN_NOT_FOR_SALE: 'את המסלול הזה לא קונים כאן. במסלול הארגוני מדברים איתנו.',
   CHECKOUT_CONFLICT: 'כבר יש לקמפיין הזה תשלום פתוח במסלול אחר. סיימו אותו או חכו כמה דקות ונסו שוב.',
-  PAID_WINDOW_CLOSED: 'השרת לא אישר את הפעלת החבילה ששולמה. רעננו את הדף, ואם זה חוזר, כתבו לנו ונסדר את זה.',
+  PAID_WINDOW_CLOSED: 'החבילה ששולמה עוד לא הופעלה. רעננו את הדף, ואם זה חוזר, כתבו לנו ונסדר את זה.',
   CHECKOUT_INVALID: 'אי אפשר לרכוש את המסלול הזה לקמפיין במצב הנוכחי. רעננו את העמוד ובדקו את המצב.',
   INVALID_IMAGE: 'לא הצלחנו לקרוא את התמונה. נסו קובץ JPG, PNG או WebP.',
   INVALID_GOAL: 'היעד צריך להיות מספר שלם של נקודות, לפחות 1.',
@@ -56,7 +56,7 @@ const REJECTED: Record<string, string> = {
   // studio
   LIMIT_OR_CONFLICT: 'לא נשמר: העיצוב השתנה בחלון אחר, או שכבר יש 20 עיצובים בקמפיין. פתחו אותו מחדש מהרשימה.',
   MESSAGE_UNAVAILABLE: 'הסוג הזה לא זמין בשלב הנוכחי של הקמפיין.',
-  STUDIO_INVALID_DESIGN: 'יש בעיצוב משהו שהשרת לא יקבל (למשל תמונה גדולה מדי). בדקו ונסו שוב.',
+  STUDIO_INVALID_DESIGN: 'יש בעיצוב משהו שאי אפשר לשמור (למשל תמונה גדולה מדי). בדקו ונסו שוב.',
   STUDIO_INVALID_SAVE: 'צריך שם לעיצוב (עד 100 תווים).',
   STUDIO_NOT_FOUND: 'העיצוב לא נמצא. אולי הוא נמחק בחלון אחר.',
   STUDIO_DEMO_STORAGE_FULL: 'אין מקום בדפדפן לשמור עוד עיצובים בהדגמה. מחקו עיצוב ישן ונסו שוב.',
@@ -74,7 +74,7 @@ const REJECTED: Record<string, string> = {
   OPS_LIMIT: 'הגעתם למגבלה (עד 30 אוטומציות בקמפיין, עד 10 יעדים משותפים).',
   OPS_CONFLICT: 'זה לא אפשרי כרגע: יש כבר פעולה פתוחה, או שהקמפיין לא מתאים לזה (למשל קמפיין חינמי או תשלום פתוח לא עוברים בעלות).',
   OPS_VERSION_CONFLICT: 'זה השתנה בינתיים בחלון אחר. רעננו את הדף ונסו שוב.',
-  OPS_INVALID_ACK: 'קיבלנו מהשרת תשובה לא צפויה, ולכן לא הצגנו אותה. נסו שוב בעוד רגע.',
+  OPS_INVALID_ACK: 'משהו לא הגיע כמו שצריך, ולכן לא הצגנו אותו. נסו שוב בעוד רגע.',
   DEMO_SINGLE_ACCOUNT: 'בהדגמה יש חשבון אחד, אז אפשר להכין העברת בעלות ולבטל אותה, אבל לא להשלים אותה.',
   // ---- ws-commerce (R60) ----
   CANCEL_TOO_SOON: 'אפשר לבטל הזמנה שלא שולמה רק 15 דקות אחרי שנפתחה, כדי לא לבטל תשלום שעוד מתבצע. נסו שוב עוד כמה דקות.',
@@ -91,32 +91,32 @@ const REJECTED: Record<string, string> = {
   REPLY_REQUIRED: 'כדי לסגור בקשה צריך לכתוב תשובה ללקוח.',
   COUPON_CODE: 'קוד הטבה: 6 עד 24 אותיות באנגלית או ספרות, וקוד שעוד לא קיים.',
   PRICE_RANGE: 'מחיר צריך להיות לפחות ₪1.',
-  DEMO_ONLY_ONE_ORG: 'בהדגמה יש ארגון אחד, ולכן הסכמי ארגון עובדים רק מול השרת.',
+  DEMO_ONLY_ONE_ORG: 'בהדגמה יש ארגון אחד, ולכן הסכמי ארגון לא עובדים בה.',
 }
 const UNAVAILABLE: Record<string, string> = {
   CHECKOUT_NOT_ACCEPTED: 'התשלום המקוון עוד לא פתוח. אפשר להתחיל במסלול החינמי, או לפנות אלינו לשדרוג.',
   CHECKOUT_BAD_ANSWER: 'לא קיבלנו מחברת הסליקה קישור תקין לתשלום. לא חויבתם. נסו שוב בעוד כמה דקות.',
   PAY_LIVE_ONLY: 'בדיקת מצב תשלום עובדת רק בקמפיין אמיתי.',
   PAID_ACTIVATION_NOT_ACCEPTED: 'הפעלה במסלול בתשלום עוד לא פתוחה. אפשר להפעיל במסלול החינמי.',
-  ENROLLMENT_NOT_CONFIGURED: 'ההצטרפות לקמפיין עוד לא פתוחה בשרת הזה.',
+  ENROLLMENT_NOT_CONFIGURED: 'ההצטרפות לקמפיין עוד לא פתוחה.',
   FEATURE_NOT_IN_SERVER: 'האפשרות הזאת עוד לא זמינה בקמפיינים אמיתיים.',
   FEATURE_NOT_ACCEPTED: 'האפשרות הזאת עוד בבדיקה ולא פתוחה.',
   SNAPSHOT_UNAVAILABLE: 'הנתונים הציבוריים יתעדכנו בעוד כמה דקות.',
   CONTROL_LIVE_ONLY: 'ממשק המפעיל עובד רק מול השרת האמיתי, לא בהדגמה.',
   DEMO_TEAM: 'בקמפיין לדוגמה אי אפשר להצטרף לצוות. בקמפיין אמיתי זה עובד מהקישור שקיבלתם.',
-  RESULTS_NOT_ACCEPTED: 'אישור התוצאות עוד לא פתוח בשרת הזה.',
+  RESULTS_NOT_ACCEPTED: 'אישור התוצאות עוד לא פתוח.',
   MEDIA_NOT_ACCEPTED: 'העלאת תמונות לקמפיין אמיתי עוד לא פתוחה. השאר נשמר כרגיל.',
-  DOUBLE_HOUR_NOT_CONNECTED: 'שעת כפל עוד לא פתוחה בשרת הזה.',
-  PERSONAL_GOAL_NOT_CONNECTED: 'שמירת היעד האישי עוד לא פתוחה בשרת הזה.',
+  DOUBLE_HOUR_NOT_CONNECTED: 'שעת כפל עוד לא פתוחה.',
+  PERSONAL_GOAL_NOT_CONNECTED: 'שמירת היעד האישי עוד לא פתוחה.',
   STUDIO_NEWER_FORMAT: 'העיצוב הזה נשמר בעורך הישן בפורמט חדש יותר, ואי אפשר לפתוח אותו כאן.',
-  STUDIO_INVALID_ANSWER: 'קיבלנו מהשרת תשובה לא צפויה, ולכן לא הצגנו אותה. נסו שוב בעוד רגע.',
+  STUDIO_INVALID_ANSWER: 'משהו לא הגיע כמו שצריך, ולכן לא הצגנו אותו. נסו שוב בעוד רגע.',
   STATE_CHANGE_NOT_SUPPORTED: 'סיום ידני של קמפיין עוד לא פתוח. הקמפיין יסתיים לבד בזמן שנקבע.',
-  MODULE_NOT_CONNECTED: 'האפשרות הזאת עוד לא פתוחה בשרת הזה.',
-  MEDIA_OFF: 'שידור קול עוד לא הופעל בשרת. החידון עובד גם בלי.', MEDIA_DEMO: 'בהדגמה הקול לא משודר. בקמפיין אמיתי המשתתפים ישמעו אותך.',
+  MODULE_NOT_CONNECTED: 'האפשרות הזאת עוד לא פתוחה.',
+  MEDIA_OFF: 'שידור קול עוד לא הופעל. החידון עובד גם בלי.', MEDIA_DEMO: 'בהדגמה הקול לא משודר. בקמפיין אמיתי המשתתפים ישמעו אותך.',
   // ---- ws-commerce (R60) ----
-  COMMERCE_NOT_ACCEPTED: 'עמוד הרכישות עוד לא פתוח בשרת הזה. לכל שאלה על תשלום כתבו לנו בוואטסאפ.',
+  COMMERCE_NOT_ACCEPTED: 'עמוד הרכישות עוד לא פתוח. לכל שאלה על תשלום כתבו לנו בוואטסאפ.',
   ADMIN_NOT_ACCEPTED: 'ממשק הניהול המורחב עוד לא פתוח בשרת הזה.',
-  COMMERCE_BAD_ANSWER: 'קיבלנו מהשרת תשובה לא צפויה, ולכן לא הצגנו אותה. נסו שוב בעוד רגע.',
+  COMMERCE_BAD_ANSWER: 'משהו לא הגיע כמו שצריך, ולכן לא הצגנו אותו. נסו שוב בעוד רגע.',
 }
 
 /** A report's reason: a stable server code becomes its Hebrew text; free text (an organiser's note) is kept. */
@@ -128,24 +128,24 @@ export function reasonText(reason?: string): string | undefined {
 // ---- ws-generator (R57 plan / templates / duplication) ----
 Object.assign(REJECTED, {
   FORBIDDEN: 'אין הרשאה לפעולה הזאת. רק בעלי הקמפיין יכולים.',
-  MODULE_LOCKED: 'האפשרות הזאת עוד לא זמינה בשרת הזה.',
+  MODULE_LOCKED: 'האפשרות הזאת עוד לא זמינה בקמפיין הזה.',
   TEMPLATE_LIMIT: 'אפשר לשמור עד 50 תבניות. מחקו תבנית ישנה ונסו שוב.',
   CAMPAIGN_CANNOT_BE_TEMPLATE: 'אי אפשר לשמור את הקמפיין כתבנית: יש בו טקסט עם קישור או כתובת מייל. ערכו ונסו שוב.',
   INVALID_START: 'תאריך ההתחלה צריך להיות מהיום והלאה.',
-  INVALID_ACK: 'התשובה מהשרת לא הייתה תקינה. רעננו את הדף ובדקו אם הפעולה נשמרה.',
+  INVALID_ACK: 'לא קיבלנו אישור שהפעולה נשמרה. רעננו את הדף ובדקו.',
   INVALID_REDIRECT: 'כתובת החזרה של החיבור לא בטוחה, ולכן לא המשכנו. בטלו וחברו מחדש מתוך Claude.', // ws-mcp
 })
 
 /** C3: the title of a screen that could not load. A connection or server problem is not "no access". null: an access refusal. */
 export function loadFailTitle(e: unknown): string | null {
-  if (e instanceof NetworkError) return 'אין חיבור לשרת'
+  if (e instanceof NetworkError) return 'אין חיבור'
   if (e instanceof UncertainError) return 'לא הצלחנו לטעון את המסך'
   return null
 }
 
 export function errorText(e: unknown): string {
   if (e instanceof UncertainError) return 'לא בטוח שהפעולה נקלטה. בדקו את החיבור ונסו שוב. זה בטוח: היא לא תיספר פעמיים.'
-  if (e instanceof NetworkError) return 'אין חיבור לשרת כרגע. נסו שוב בעוד רגע.'
+  if (e instanceof NetworkError) return 'אין חיבור כרגע. נסו שוב בעוד רגע.'
   if (e instanceof ForbiddenError) return 'אין הרשאה לפעולה הזאת. אולי צריך להתחבר מחדש.'
   if (e instanceof UnavailableError) return e.code.startsWith('FIELD_NOT_CONNECTED') ? 'חלק מהשינויים עוד לא נשמרים בקמפיין אמיתי, ולכן לא שמרנו כלום. שנו רק את השדות הנתמכים.' : UNAVAILABLE[e.code] ?? 'האפשרות הזאת עוד לא זמינה.'
   if (e instanceof RateLimitedError) return rateLimitedText(e.retryAfterSeconds) // ws-infra (R62)

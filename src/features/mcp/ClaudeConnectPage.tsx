@@ -30,7 +30,7 @@ export function ClaudeConnectPage({ authorizationId }: { authorizationId?: strin
     else consent.grants().then(setGrants, (e) => setErr(errorText(e)))
   }, [consent, acc, authorizationId])
 
-  if (!consent) return <StateScreen icon={<Bot />} color="sky" title="חיבור Claude לא פעיל כאן">החיבור ל-Claude נפתח רק בגרסה המחוברת, אחרי שבעל המערכת מפעיל אותו. גם כשהוא פעיל, Claude רק קורא נתונים מצטברים ומכין טיוטות שמחכות לאישור שלכם.</StateScreen>
+  if (!consent) return <StateScreen icon={<Bot />} color="sky" title="חיבור Claude לא פעיל כאן">החיבור ל-Claude עוד לא נפתח. גם כשהוא פעיל, Claude רק קורא נתונים מצטברים ומכין טיוטות שמחכות לאישור שלכם.</StateScreen>
   if (acc === undefined) return <StateScreen icon={<Bot />} title="רגע…">בודקים את החשבון.</StateScreen>
   if (!acc) return <StateScreen icon={<Lock />} color="sky" title="צריך להתחבר" actions={<Btn variant="dark" href="#/login">התחברות</Btn>}>כדי לחבר את Claude, התחברו קודם לחשבון GiveMitz שלכם. אחרי ההתחברות חזרו ל-Claude ולחצו שוב על חיבור.</StateScreen>
   if (err) return <StateScreen alert icon={<X />} color="coral" title="לא הצלחנו להמשיך" actions={<Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn>}>{err} אפשר לחזור ל-Claude ולנסות לחבר שוב.</StateScreen>

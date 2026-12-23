@@ -94,18 +94,18 @@ export async function saveAsDraft(bp: Blueprint, today: string): Promise<ApplyRe
   const m = modulesFor(fresh), caps = capsOf(fresh)
   const taskFor = (k: number) => fresh.tasks[k] && fresh.tasks[k].title === bp.tasks[k].title.trim() ? fresh.tasks[k] : fresh.tasks.find((t) => t.title === bp.tasks[k].title.trim())
   if (bp.modules.dailyChallenge) await step('daily', 'אתגר יומי (פי 2 למשימה המיוחדת של היום)', async () => {
-    if (!m || !caps?.dailyChallenge) throw skip('לא זמין בשרת הזה. אפשר להפעיל בדשבורד כשיהיה.')
+    if (!m || !caps?.dailyChallenge) throw skip('לא זמין כרגע. אפשר יהיה להפעיל אותו בדשבורד.')
     await m.setDailyChallenge(campaign.id, true)
   })
   for (const [k, t] of bp.tasks.entries()) {
     if (t.quiz) await step(`quiz-${k}`, `תשובות לחידון "${t.quiz.question}"`, async () => {
-      if (!m || !caps?.quiz) throw skip('חידונים לא זמינים בשרת הזה.')
+      if (!m || !caps?.quiz) throw skip('חידונים לא זמינים כרגע.')
       const task = taskFor(k); if (!task) throw skip('המשימה לא נמצאה.')
       const key = await m.quizRead(campaign.id, task.id)
       await m.quizSave(campaign.id, task.id, { options: t.quiz!.options, correct: t.quiz!.correct, version: key.version })
     })
     if (t.flash) await step(`flash-${k}`, `חלון משימת הבזק "${t.title}"`, async () => {
-      if (!m || !caps?.flashTasks) throw skip('משימות בזק לא זמינות בשרת הזה.')
+      if (!m || !caps?.flashTasks) throw skip('משימות בזק לא זמינות כרגע.')
       const task = taskFor(k); if (!task) throw skip('המשימה לא נמצאה.')
       const start = bp.startDate && bp.startDate > today ? bp.startDate : today
       const s = localDate(addDays(start, t.dayOffset ?? 0), t.flash!.startHour)
@@ -127,7 +127,7 @@ export async function saveAsDraft(bp: Blueprint, today: string): Promise<ApplyRe
   const gen = generatorApi()
   await step('plan', 'הודעות, פליירים, תעודה ותוכנית יומית', async () => {
     const caps57 = gen ? await gen.capabilities() : null
-    if (!gen || !caps57?.plan) throw skip('שמירת התוכנית לא זמינה בשרת הזה. הטקסטים נשארים בעמוד הזה להעתקה.')
+    if (!gen || !caps57?.plan) throw skip('שמירת התוכנית לא זמינה כרגע. הטקסטים נשארים בעמוד הזה להעתקה.')
     const r = await gen.savePlan(campaign.id, fitPlan(planOf({ ...bp, boxes: boxPlan }, today)), 0)
     return r.doubleHours === 'applied' ? 'שעות הכפל נקבעו מראש' : r.doubleHours === 'frozen' ? 'שעות הכפל לא נקבעו (הקמפיין כבר רץ)' : undefined
   })

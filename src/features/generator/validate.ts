@@ -65,7 +65,7 @@ export function validate(bp: Blueprint): Validation {
       const o = t.quiz.options.map((x) => x.trim())
       if (o.length < 2 || o.length > 6 || o.some((x) => !x || len(x) > 80 || /[<>]/.test(x)) || new Set(o).size !== o.length || !o.includes(t.quiz.correct.trim()))
         errors.push({ path: `${p}.quiz`, message: 'חידון: 2 עד 6 תשובות שונות, ואחת מהן מסומנת כנכונה.' })
-      if (t.approval !== 'manual') warnings.push({ path: `${p}.quiz`, message: 'חידון נבדק בשרת; אופן האישור שלו נקבע שם.' })
+      if (t.approval !== 'manual') warnings.push({ path: `${p}.quiz`, message: 'בחידון תשובה נכונה מאושרת מיד, ולכן אין צורך לבחור אופן אישור.' })
     }
     if (t.flash && (t.flash.hours < 1 || t.flash.hours > LIMITS.flashHours || t.flash.startHour < 0 || t.flash.startHour > 23)) errors.push({ path: `${p}.flash`, message: 'משימת בזק: שעת התחלה 0–23, עד 7 ימים.' })
     if (t.dayOffset !== undefined && (t.dayOffset < 0 || t.dayOffset >= bp.days)) warnings.push({ path: `${p}.dayOffset`, message: 'המשימה מתוזמנת אחרי סוף הקמפיין.' })

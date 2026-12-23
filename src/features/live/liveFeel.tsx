@@ -115,14 +115,15 @@ export function useFeedStream(feed: FeedItem[] | undefined, windowMs: number) {
 
 /** Returns the id of a group that just took first place (compared with the previous snapshot). */
 export function useLeadChange(groups: { id: string; points: number }[] | undefined) {
-  const prev = useRef<string | null | undefined>(undefined)
+  const prev = useRef<{ lead: string | null; any: boolean } | undefined>(undefined)
   const [changed, setChanged] = useState<{ id: string; k: number } | null>(null)
   useEffect(() => {
     if (!groups) return
     const top = [...groups].sort((a, b) => b.points - a.points)
     const lead = top[0] && top[0].points > 0 && top[0].points !== top[1]?.points ? top[0].id : null
-    if (prev.current !== undefined && lead && lead !== prev.current) setChanged({ id: lead, k: Date.now() })
-    prev.current = lead
+    // the first points of the campaign overtake nobody
+    if (prev.current?.any && lead && lead !== prev.current.lead) setChanged({ id: lead, k: Date.now() })
+    prev.current = { lead, any: !!top[0] && top[0].points > 0 }
   }, [groups])
   return changed
 }

@@ -67,7 +67,7 @@ function People() {
     // ws-ops: every participant from the server, page by page (the list on this screen is bounded); older servers: the list below.
     const ops = opsFor(c)
     if (ops) { try { const all = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(all, (id) => gname(id ?? undefined))); toast(`ירד קובץ עם ${all.length} משתתפים`, 'ok'); return } catch { /* not connected: fall back */ } }
-    const head = ['מקום', 'שם', ...(c.groups.length ? ['קבוצה'] : []), 'נקודות מאושרות', 'דיווחים', 'פעילות אחרונה']
+    const head = ['מקום', 'שם', ...(c.groups.length ? ['קבוצה'] : []), 'נקודות מאושרות', 'דיווחים שאושרו', 'פעילות אחרונה']
     const body = rows.map((p, i) => [i + 1, p.name, ...(c.groups.length ? [gname(p.groupId)] : []), p.approvedPoints, p.reports, p.lastAt ? new Date(p.lastAt).toLocaleString('he-IL') : ''])
     downloadCsv(`${c.name} - משתתפים`, toCsv(head, body))
     toast(`ירד קובץ עם ${rows.length} משתתפים`, 'ok')
@@ -117,7 +117,7 @@ function People() {
         <>
         <div className="ui-scroll-x">
           <table className="ui-table pp__table">
-            <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th><th>דיווחים</th><th>פעילות אחרונה</th>{canManage && <th><span className="sr-only">פעולות</span></th>}</tr></thead>
+            <thead><tr><th>#</th><th>שם</th>{c.groups.length > 0 && <th>קבוצה</th>}<th>נקודות</th><th>אושרו</th><th>פעילות אחרונה</th>{canManage && <th><span className="sr-only">פעולות</span></th>}</tr></thead>
             <tbody>
               {rows.slice(0, shown).map((p, i) => (
                 <tr key={p.profileId}>
@@ -220,7 +220,7 @@ function Access() {
         <div><h2 className="ui-card__title">איך שמות מופיעים בדף הציבורי</h2><p className="ui-card__sub">חל על הדירוג האישי, הפעילות האחרונה והיכל התהילה.</p></div>
         <Seg label="תצוגת שמות" value={v} onChange={(x) => save({ privacy: x }, 'הגדרת הפרטיות נשמרה')} items={[{ id: 'full', label: 'שם מלא' }, { id: 'initials', label: 'אות ראשונה' }, { id: 'hidden', label: 'בלי שמות' }]} />
         <div className="pp__ex"><span>לדוגמה:</span><b>{v === 'full' ? 'יוסף מזרחי' : v === 'initials' ? 'י.' : 'משתתף/ת'}</b></div>
-        <p className="ui-field__hint">השרת מסנן את השמות לפני שהם נשלחים לדף, כך שהם לא נחשפים גם בקוד. מומלץ לקמפיינים של ילדים: בלי שמות, או אות ראשונה בלבד.</p>
+        <p className="ui-field__hint">השם המלא לא נשלח לדף בכלל, ולכן אי אפשר לגלות אותו. מומלץ לקמפיינים של ילדים: בלי שמות, או אות ראשונה בלבד.</p>
       </section>
       <section className="ui-card ui-stack">
         <div><h2 className="ui-card__title">צוות הניהול</h2><p className="ui-card__sub">מי יכול לראות פרטי משתתפים ולאשר דיווחים.</p></div>

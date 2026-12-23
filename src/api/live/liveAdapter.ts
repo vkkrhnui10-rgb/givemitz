@@ -497,10 +497,12 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const p = creds.findProfile(campaignId, profileId, local)
         if (!p) return []
         const page = await participantFor(campaignId, p).history({ limit: 30 })
-        return page.reports.map((x: Record<string, unknown>): Report => ({
+        const list: Report[] & { total?: number } = page.reports.map((x: Record<string, unknown>): Report => ({
           id: String(x.client_request_id), campaignId, taskId: String(x.mission_id), taskTitle: String(x.mission_title ?? ''), profileId, profileName: p.name, groupId: p.groupId,
           createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: Number(x.points) || 0, reason: typeof x.reason === 'string' ? x.reason : undefined,
         }))
+        if (page.points_total !== undefined) list.total = page.points_total
+        return list
       }),
       list: (campaignId) => run('read', async () => {
         // Pending queue pages of 50 (server cursor: created_at + id), bounded to 4 pages per explicit view.

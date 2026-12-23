@@ -30,7 +30,7 @@ declare module 'gm/integration/product-runtime.mjs' {
     enqueue(r: { missionId: string; requestId: string; quantity: number; answers: Record<string, unknown> }, options?: Record<string, unknown>): string
     flush(): Promise<FlushResult[]>
     acknowledge(requestId: string): void
-    history(o?: { cursor?: string | null; limit?: number }): Promise<{ reports: any[]; next_cursor: string | null }>
+    history(o?: { cursor?: string | null; limit?: number }): Promise<{ reports: any[]; next_cursor: string | null; points_total?: number }>
     status(): { pending: number; terminal: number; busy: boolean; closed: boolean }
     close(): void
     invalidate(): void

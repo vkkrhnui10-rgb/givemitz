@@ -1,7 +1,7 @@
 import { test, expect, checkPage } from '../fixtures'
 import { activate, createCampaign, joinAndReport, PARTICIPANT, skipTour } from '../flows'
 
-// ההגרלה בהדגמה מתנהלת בדפדפן בלבד (src/features/raffle/RaffleCard.tsx). אף אחד לא מקבל פרס ושום דבר לא נשלח לשרת.
+// ההגרלה בהדגמה מתנהלת בדפדפן בלבד (src/features/raffle/RaffleCard.tsx). אף אחד לא מקבל פרס.
 test('כרטיסי הגרלה והגרלה', async ({ page, health }) => {
   const { dashboard, campaign } = await createCampaign(page, health)
   await activate(page, dashboard)

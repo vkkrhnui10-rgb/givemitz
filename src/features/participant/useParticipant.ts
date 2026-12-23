@@ -36,6 +36,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   const [store, setStore] = useState<Store>(() => (guest ? { profiles: [guest], activeId: guest.id } : readProfiles(cid, live)))
   const [outbox, setOutbox] = useState<Report[]>(() => read(okey(cid), []))
   const [server, setServer] = useState<Report[]>([])
+  const [total, setTotal] = useState<number | null>(null) // the server's own number; the list holds only the latest reports
   const flushing = useRef(false)
 
   useEffect(() => { if (cid && !guest) { setStore(readProfiles(cid, live)); setOutbox(read(okey(cid), [])) } }, [cid, live])
@@ -51,8 +52,8 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   const active = store.profiles.find((p) => p.id === store.activeId)
 
   const refresh = useCallback(async () => {
-    if (!cid || !active) { setServer([]); return }
-    try { setServer(await api.reports.forProfile(cid, active.id)) } catch { /* history is a view; keep the last one */ }
+    if (!cid || !active) { setServer([]); setTotal(null); return }
+    try { const l = await api.reports.forProfile(cid, active.id); setServer(l); setTotal(l.total ?? null) } catch { /* history is a view; keep the last one */ }
   }, [cid, active])
   useEffect(() => { refresh() }, [refresh])
 
@@ -92,6 +93,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
       const saved = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points })
       setOutbox((o) => o.filter((x) => x.id !== r.id))
       setServer((s) => [...s.filter((x) => x.id !== saved.id), saved])
+      if (saved.status === 'approved') setTotal((t) => (t === null ? t : t + saved.points))
       return saved
     } catch (e) {
       // Unknown outcome: keep the SAME id for an explicit retry. A refusal is final and is shown as such.
@@ -139,7 +141,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   }, [flush, live])
 
   const mine = active ? [...outbox.filter((r) => r.profileId === active.id), ...server.filter((s) => !outbox.some((o) => o.id === s.id))].sort((a, b) => b.createdAt - a.createdAt) : []
-  const approved = server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
+  const approved = total ?? server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
   const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected').reduce((s, r) => s + r.points, 0)
 
   return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, mine, approved, waiting, refresh, live,

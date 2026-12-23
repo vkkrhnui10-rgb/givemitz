@@ -1,3 +1,4 @@
+import { analyticsSoon } from '../../../features/ops/useAnalytics'
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
 import { api, capsFor } from '../../../api'
@@ -21,7 +22,7 @@ export const proofEditable = (c: { demo?: boolean; tasks: Task[] }) => !!c.demo 
 
 const REPEAT = { once: 'פעם אחת', daily: 'פעם ביום', unlimited: 'ללא הגבלה' } as const
 const STATUS: Record<ReportStatus, { l: string; t: 'neutral' | 'spark' | 'sun' | 'coral' | 'sky' }> = {
-  queued: { l: 'ממתין לסנכרון', t: 'neutral' }, sending: { l: 'נשלח', t: 'sky' }, pending: { l: 'ממתין לאישור', t: 'sun' },
+  queued: { l: 'ממתין לחיבור', t: 'neutral' }, sending: { l: 'נשלח', t: 'sky' }, pending: { l: 'ממתין לאישור', t: 'sun' },
   approved: { l: 'אושר', t: 'spark' }, rejected: { l: 'נדחה', t: 'coral' }, failed: { l: 'נכשל', t: 'coral' },
 }
 
@@ -137,7 +138,7 @@ function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSave
         <div className="ui-field"><span className="ui-field__label">כמה פעמים אפשר לדווח</span><Seg label="תדירות" value={t.repeat} onChange={(v) => set({ repeat: v, dailyLimit: v === 'daily' ? t.dailyLimit ?? 1 : undefined })} items={[{ id: 'once', label: REPEAT.once }, { id: 'daily', label: 'כל יום' }, { id: 'unlimited', label: REPEAT.unlimited }]} /></div>
         {t.repeat === 'daily' && <Field label="מכסה יומית למשתתף">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={50} value={t.dailyLimit ?? 1} onChange={(e) => set({ dailyLimit: Math.max(1, Number(e.target.value)) })} />}</Field>}
         {capsFor(dash.c.id).autoApproval && !(hasProof(t) && !proofEditable(dash.c))
-          ? <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><Seg label="אישור" value={t.approval} onChange={(v) => set({ approval: v, ...(v === 'auto' && hasProof(t) && proofEditable(dash.c) ? { proof: 'none' as const } : {}) })} items={[{ id: 'auto', label: 'אוטומטי' }, { id: 'manual', label: 'ידני, על ידי המארגנים' }]} /><span className="ui-field__hint">{t.approval === 'manual' ? 'הנקודות נספרות רק אחרי שאתם מאשרים.' : 'הנקודות נספרות מיד אחרי שהשרת קולט את הדיווח.'}</span></div>
+          ? <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><Seg label="אישור" value={t.approval} onChange={(v) => set({ approval: v, ...(v === 'auto' && hasProof(t) && proofEditable(dash.c) ? { proof: 'none' as const } : {}) })} items={[{ id: 'auto', label: 'אוטומטי' }, { id: 'manual', label: 'ידני, על ידי המארגנים' }]} /><span className="ui-field__hint">{t.approval === 'manual' ? 'הנקודות נספרות רק אחרי שאתם מאשרים.' : 'הנקודות נספרות מיד.'}</span></div>
           : <div className="ui-field"><span className="ui-field__label">אישור דיווחים</span><span className="ui-field__hint">כל דיווח מחכה לאישור שלכם, והנקודות נספרות רק אחרי האישור. אפשר לאשר כמה דיווחים בלחיצה אחת.</span></div>}
         {proofEditable(dash.c) && !t.quiz && (
           <div className="ui-field"><span className="ui-field__label">תמונה בדיווח</span>
@@ -175,7 +176,7 @@ function Reports() {
       toast(d === 'rejected' && !res.retry.length && !res.skipped.length ? `${m.text} המשתתף יראה את הסיבה.` : m.text, m.tone)
       setSel([]); setReject(null); setReason('')
     } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
-    reports.reload(); snap.reload(); people.reload()
+    reports.reload(); snap.reload(); people.reload(); analyticsSoon(c.id)
   }
   const g = (id?: string) => c.groups.find((x) => x.id === id)
 

@@ -526,15 +526,20 @@ Deno.serve(async req=>{
       if(!campaign||!profile||!/^[0-9a-f]{64}$/i.test(token)||
         (cursor!==null&&(typeof cursor!=='string'||cursor.length>100))||!Number.isSafeInteger(limit)||limit<1||limit>100)
         return respond({error:'פרטי בקשת ההיסטוריה אינם תקינים.'},400,origin);
-      const {data,error}=await api.rpc('gm_participant_report_history',{
-        p_campaign:campaign,p_profile:profile,p_credential_hash:await tokenHash(token),p_cursor:cursor,p_limit:limit
-      });
+      const hash=await tokenHash(token),run=b.run_id===undefined?null:uuid(b.run_id);
+      // points_total: everything this participant has (reports, quizzes, bonuses, boxes), not the sum of this page of reports.
+      // Same request, so the page makes no extra call; without it (no run, or a run that is not theirs) the list still answers.
+      const [{data,error},progress]=await Promise.all([api.rpc('gm_participant_report_history',{
+        p_campaign:campaign,p_profile:profile,p_credential_hash:hash,p_cursor:cursor,p_limit:limit
+      }),run&&cursor===null?api.rpc('gm_participant_progress',{p_run:run,p_profile:profile,p_credential_hash:hash}):null]);
       if(error)throw error;
+      const total=progress&&!progress.error?(progress.data as {score?:unknown}|null)?.score:undefined;
       if(!data||!Array.isArray(data.reports)||data.reports.length>limit||
         !(data.next_cursor===null||typeof data.next_cursor==='string'))throw new Error('Invalid DB batch acknowledgment');
       return respond({reports:data.reports.map((x:any)=>({submission_id:x.submission_id,client_request_id:x.client_request_id,
         mission_id:x.mission_id,mission_title:x.mission_title,quantity:x.quantity,status:x.status,points:x.points,
-        reason:x.status==='REJECTED'?x.reason:null,created_at:x.created_at,decided_at:x.decided_at})),next_cursor:data.next_cursor},200,origin);
+        reason:x.status==='REJECTED'?x.reason:null,created_at:x.created_at,decided_at:x.decided_at})),next_cursor:data.next_cursor,
+        ...(Number.isSafeInteger(total)?{points_total:total}:{})},200,origin);
     }
     if(b.action==='participant-progress'){
       const run=uuid(b.run_id),profile=uuid(b.profile_id);

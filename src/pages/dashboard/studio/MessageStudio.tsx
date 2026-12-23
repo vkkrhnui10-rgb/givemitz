@@ -68,7 +68,7 @@ export function MessageStudio() {
   return (
     <div className="sd-msg">
       <div className="sd-msg__opts ui-card">
-        <div className="sd-head"><h2 className="ui-card__title">הודעה ל-WhatsApp</h2><p className="ui-card__sub">השרת מנסח מהמספרים העדכניים, ואתם עורכים ושולחים.</p></div>
+        <div className="sd-head"><h2 className="ui-card__title">הודעה ל-WhatsApp</h2><p className="ui-card__sub">ההודעה מוכנה עם המספרים העדכניים, ואתם עורכים ושולחים.</p></div>
         <div className="ui-field"><span className="ui-field__label">על מה ההודעה</span>
           {!types ? <Skel h={44} /> : (
             <div className="ui-seg sd-auto__types" role="radiogroup" aria-label="סוג ההודעה">
@@ -104,7 +104,7 @@ export function MessageStudio() {
             {msg && <span className="sd-wa__time num">{timeHe(msg.asOf)} · {text.length} תווים</span>}
           </div>
         </div>
-        {msg && <p className="sd-note">המספרים נכונים לשעה {timeHe(msg.asOf)} ומגיעים מהשרת. אפשר לשנות כל מילה בטקסט. {edited ? 'ערכתם את הטקסט, אז כדאי לוודא שהמספרים נשארו נכונים.' : ''}{msg.groupScoped ? ' ההודעה מתייחסת לקבוצה שלכם בלבד.' : ''}</p>}
+        {msg && <p className="sd-note">המספרים נכונים לשעה {timeHe(msg.asOf)} ומגיעים מהקמפיין. אפשר לשנות כל מילה בטקסט. {edited ? 'ערכתם את הטקסט, אז כדאי לוודא שהמספרים נשארו נכונים.' : ''}{msg.groupScoped ? ' ההודעה מתייחסת לקבוצה שלכם בלבד.' : ''}</p>}
         {msg?.provisional && <Banner tone="warn">התוצאות עוד לא סופיות, וזה כתוב בהודעה.</Banner>}
         <div className="sd-row">
           <Btn variant="wa" href={msg ? waHref(text) : undefined} disabled={!msg}><Send /> פתיחה ב-WhatsApp</Btn>

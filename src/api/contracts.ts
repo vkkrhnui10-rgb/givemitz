@@ -67,7 +67,8 @@ export interface GiveMitzApi {
   capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean; results: boolean; team: boolean }
   reports: {
     submit(r: Omit<Report, 'status' | 'id'> & { id: string }): Promise<Report>
-    forProfile(campaignId: string, profileId: string): Promise<Report[]>
+    /** `total`: all of the participant's points (reports, quizzes, bonuses, boxes); absent = add up the approved reports. */
+    forProfile(campaignId: string, profileId: string): Promise<Report[] & { total?: number }>
     list(campaignId: string): Promise<Report[]>
     /** Per-item outcome: done (incl. already done), retry (transient: same ids may be sent again), skipped (no longer pending / not allowed). */
     decide(campaignId: string, ids: string[], decision: 'approved' | 'rejected', reason?: string): Promise<DecideResult>

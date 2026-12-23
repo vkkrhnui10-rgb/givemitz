@@ -133,7 +133,7 @@ export function GeneratorPage() {
             <div className="ui-chips gn__ex" role="group" aria-label="דוגמאות">{EXAMPLES.map((x) => <button key={x} type="button" className="ui-chip" onClick={() => { setPrompt(x); void generate(x) }}>{x.length > 46 ? x.slice(0, 44) + '…' : x}</button>)}</div>
             <div className="gn__go">
               <Btn size="lg" busy={busy === 'gen'} onClick={() => generate()}><Sparkles aria-hidden="true" /> בנו לי קמפיין</Btn>
-              <button type="button" className="ui-link gn__help" aria-expanded={help} onClick={() => setHelp((x) => !x)}>{help ? 'סגירת העוזר' : 'רוצים רעיונות? העוזר'}</button>
+              <button type="button" className="ui-link gn__help" aria-expanded={help} onClick={() => setHelp((x) => !x)}>{help ? 'סגירת העוזר' : 'צריכים רעיונות? לפתיחת העוזר'}</button>
             </div>
           </section>
         )}

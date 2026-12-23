@@ -98,7 +98,7 @@ export function proofErrorText(e: unknown): string {
     if (e.code === 'CONFLICT') return 'כבר נשלחה תמונה לדיווח הזה, או שהגעתם למגבלה. נסו שוב מאוחר יותר.'
   }
   if (e instanceof ForbiddenError) return 'הפרופיל במכשיר הזה לא מחובר לקמפיין. נסו להיכנס מחדש.'
-  if (e instanceof UnavailableError) return 'שליחת תמונות עוד לא פתוחה בשרת הזה.'
+  if (e instanceof UnavailableError) return 'שליחת תמונות עוד לא פתוחה בקמפיין הזה.'
   if (e instanceof UncertainError && e.code === 'OFFLINE') return 'אין חיבור לאינטרנט. שום דבר לא נשלח, והתמונה נשארת כאן. ננסה שוב לבד כשהחיבור יחזור.'
   if (e instanceof UncertainError) return 'לא בטוח שהתמונה הגיעה. אפשר לנסות שוב, באותה תמונה, בלי לשלוח פעמיים.'
   return 'לא הצלחנו לשלוח את התמונה. נסו שוב.'

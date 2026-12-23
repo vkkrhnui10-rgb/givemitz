@@ -108,7 +108,7 @@ export function CatchFeatureCard({ c }: { c: Campaign }) {
         <div className="ft__top"><span className="ft__ico" aria-hidden="true"><Target /></span>{c.demo ? <DemoBadge /> : !api && <Badge><Clock3 size={12} /> בקרוב</Badge>}</div>
         <h3>מי יהיה הראשון?</h3>
         <p>פעם ביום, בשעה אקראית בטווח שתבחרו, מופיע על מסך המשתתפים כפתור גדול או פרי עף. הראשון שלוחץ (או חותך) זוכה בקופסת הפתעה. מי שלא היה בזמן מנסה שוב מחר. זה מעודד להיכנס לקמפיין כל יום.</p>
-        <p className="ft__note">איך זה עובד: בוחרים סגנון (כפתור או פרי), טווח שעות וקופסה לזוכה. אחרי שמישהו תפס, השרת סוגר את הסבב.</p>
+        <p className="ft__note">איך זה עובד: בוחרים סגנון (כפתור או פרי), טווח שעות וקופסה לזוכה. אחרי שמישהו תפס, הסבב נסגר.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <Btn size="sm" variant="ghost" onClick={() => setSim(true)}><Play /> הדמיה (כפתור ופרי)</Btn>
           <Btn size="sm" variant="ghost" disabled={!api} onClick={() => setSettings(true)}>הגדרות</Btn>

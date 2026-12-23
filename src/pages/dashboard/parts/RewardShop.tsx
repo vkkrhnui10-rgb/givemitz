@@ -101,7 +101,7 @@ export function RewardShopManager() {
     return () => { live = false }
   }, [shop, c.id, loadOrders, tick])
 
-  if (!shop) return <Banner tone="info"><Store size={14} /> חנות הפרסים עוד לא פתוחה בשרת הזה. היא תופיע כאן כשתהיה מוכנה.</Banner>
+  if (!shop) return <Banner tone="info"><Store size={14} /> חנות הפרסים עוד לא פתוחה. היא תופיע כאן כשתהיה מוכנה.</Banner>
 
   const toggle = async (on: boolean) => {
     if (!cat) return

@@ -115,7 +115,7 @@ function Certs({ c, cert, mode, showPoints, people, loading, groupName }: { c: C
         <Btn size="sm" variant="ghost" onClick={() => window.print()}><Printer aria-hidden="true" /> הדפסה</Btn>
         <span className="gn-meta">{texts.length} תעודות</span>
       </div>
-      {showPoints && <Banner tone="info">נקודות בתעודה הן הנקודות המאושרות בשרת ברגע הטעינה.</Banner>}
+      {showPoints && <Banner tone="info">הנקודות בתעודה הן הנקודות שאושרו עד עכשיו.</Banner>}
       <ol className="gn-certs">{texts.map((t) => <li key={t.key} className="gn-cert gn-cert--print"><pre>{t.text}</pre></li>)}</ol>
     </>
   )

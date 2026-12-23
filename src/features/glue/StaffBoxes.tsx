@@ -90,7 +90,7 @@ export function StaffBoxes({ campaignId, demo, groupId }: { campaignId: string; 
             <Btn variant="dark" busy={busy === 'grant'} disabled={!pick || !boxId} onClick={grant}><Gift /> לתת את הקופסה</Btn>
             <small className="ui-field__hint">התוכן קבוע מראש בקופסה, בלי הגרלה. הנקודות שבה נרשמות בדרך הרגילה, והפעולה מתועדת.</small>
           </div>
-        ) : <p className="ui-muted">מתן קופסה מהצוות דורש את רשימת המשתתפים של השרת, שעוד לא מחוברת כאן. המארגנים יכולים לתת קופסה מהדשבורד.</p>
+        ) : <p className="ui-muted">כאן עוד אי אפשר לתת קופסה. המארגנים יכולים לתת קופסה מהדשבורד.</p>
       )}
       <div>
         <h3 className="ui-h3"><PackageCheck size={18} aria-hidden="true" /> פרסים למסירה</h3>

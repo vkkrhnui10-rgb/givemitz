@@ -36,7 +36,7 @@ export function planBoxInputs(plan: BoxPlan, occasion: Blueprint['occasion'], ma
 /** Creates the planned boxes through the owner API. Returns the created ids, or throws `skip` with the honest note. */
 export async function applyPlanBoxes(campaign: Pick<Campaign, 'id' | 'demo'>, plan: BoxPlan, occasion: Blueprint['occasion'], skip: (note: string) => Error): Promise<{ ids: string[]; note: string }> {
   const api = boxesFor(campaign)
-  const off = 'תיבות ההפתעה נשמרו בתוכנית (תוכן קבוע, בלי הגרלה). הן יופעלו כשהיכולת תהיה זמינה בשרת.'
+  const off = 'תיבות ההפתעה נשמרו בתוכנית (תוכן קבוע, בלי הגרלה). הן יופעלו כשקופסאות ההפתעה יהיו זמינות.'
   if (!api) throw skip(off)
   let existing
   try { existing = await api.list(campaign.id) } catch (e) { if (e instanceof UnavailableError) throw skip(off); throw e }

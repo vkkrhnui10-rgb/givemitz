@@ -57,7 +57,7 @@ export function AutomationApply({ bp, campaign }: { bp: Blueprint; campaign: Cam
   return (
     <section className="gl-au" aria-labelledby="gl-au-a">
       <h3 id="gl-au-a" className="ui-h3"><Wand2 size={18} aria-hidden="true" /> אוטומציות מוצעות {campaign.demo && <small>(הדגמה)</small>}</h3>
-      {!au ? <p className="ui-fine">מרכז האוטומציות לא זמין בשרת הזה. ההצעות מופיעות כאן לעיון בלבד.</p> : null}
+      {!au ? <p className="ui-fine">מרכז האוטומציות לא זמין כרגע. ההצעות מופיעות כאן לעיון בלבד.</p> : null}
       <ul>
         {list.map((s) => (
           <li key={s.key}>

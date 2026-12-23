@@ -13,7 +13,7 @@ export function CatchSim({ onClose }: { onClose: () => void }) {
     <div className="cg-modal" role="dialog" aria-modal="true" aria-label="הדמיית תפיסה יומית">
       <div className="cg-modal__box">
         <h3>הדמיה: כך זה נראה למשתתפים</h3>
-        <p className="cg-modal__lead">זו רק הדמיה. לא נשלח כלום לשרת ואף אחד לא מקבל פרס.</p>
+        <p className="cg-modal__lead">זו רק הדמיה. אף אחד לא רואה אותה ואף אחד לא מקבל פרס.</p>
         <fieldset className="cg-modal__row"><legend>סגנון</legend>
           {(['button', 'fruit'] as const).map((k) => <label key={k}><input type="radio" name="cgs-kind" checked={kind === k} onChange={() => { setKind(k); again() }} /> {k === 'button' ? 'כפתור' : 'פרי עף שחותכים'}</label>)}
         </fieldset>

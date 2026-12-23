@@ -41,7 +41,7 @@ export function HostPage({ campaignId, runId }: { campaignId: string; runId: str
   useEffect(() => { let live = true; api.campaigns.get(campaignId).then((x) => live && setC(x), () => live && setC(null)); return () => { live = false } }, [campaignId])
   const qa = quizFor(c)
   if (c === undefined) return <main className="qh qh--wait"><p role="status">טוענים…</p></main>
-  if (!c || !qa) return <main className="qh qh--wait"><h1>חדר הבקרה לא זמין</h1><p>אין הרשאה לקמפיין, או שהחידונים עוד לא הופעלו בשרת.</p><a href="#/campaigns">לקמפיינים שלי</a></main>
+  if (!c || !qa) return <main className="qh qh--wait"><h1>חדר הבקרה לא זמין</h1><p>אין הרשאה לקמפיין, או שהחידונים החיים עוד לא נפתחו בו.</p><a href="#/campaigns">לקמפיינים שלי</a></main>
   return <Control qa={qa} c={c} runId={runId} />
 }
 

@@ -41,8 +41,8 @@ const META: Record<FeatureId, Meta> = {
   'surprise-button': { t: 'כפתור הפתעה יומי', d: 'פעם ביום כל משתתף פותח הפתעה: בונוס, משימת בזק או מילה טובה.', icon: Gift, c: 'coral', pv: '🎁 הפתעה יומית' },
   bonus: { t: 'בונוס אישי', d: 'נקודות נוספות (או תיקון) למשתתף, על ידי המארגנים, עם סיבה שנשמרת ביומן.', icon: Sparkles, c: 'sun', pv: '+50 ליוסי · על הגעה לפעולה' },
   flash: { t: 'משימות בזק', d: 'משימה עם שעון עצר. מי שמספיק בזמן מקבל יותר.', icon: Zap, c: 'sun', pv: '⚡ 00:14:32 נשארו' },
-  quiz: { t: 'חידונים', d: 'שאלות עם תשובה נכונה, נבדקות בשרת.', icon: Lightbulb, c: 'sun', pv: 'מי בנה את המשכן?' },
-  achievements: { t: 'הישגים ותגים', d: 'תגים אישיים על רצף, כמות וגיוון. מגיעים מהשרת.', icon: Medal, c: 'spark', pv: '🏅 רצף 3 ימים' },
+  quiz: { t: 'חידונים', d: 'שאלה עם תשובה נכונה. מי שצודק מקבל את הנקודות מיד.', icon: Lightbulb, c: 'sun', pv: 'מי בנה את המשכן?' },
+  achievements: { t: 'הישגים ותגים', d: 'תגים אישיים על רצף, כמות וגיוון. ניתנים לבד.', icon: Medal, c: 'spark', pv: '🏅 רצף 3 ימים' },
   milestones: { t: 'אבני דרך', d: 'רגע חגיגה כשהקמפיין עובר 25%, 50%, 75% ו-100% מהיעד.', icon: Flag, c: 'spark', pv: '🎉 עברנו חצי מהיעד!' },
   streak: { t: 'רצף יומי', d: 'כל משתתף רואה כמה ימים ברצף הוא עושה טוב. רק לעצמו, לא בדירוג.', icon: Flame, c: 'coral', pv: '🔥 3 ימים ברצף' },
   goals: { t: 'יעדים אישיים וקבוצתיים', d: 'כל משתתף יכול להציב לעצמו יעד אישי, וכל קבוצה רואה כמה נשאר לה עד היעד שלה.', icon: Target, c: 'sky', pv: 'ארזים: עוד 120 לבונוס' },
@@ -181,8 +181,8 @@ export function FeaturesTab() {
                   <p>{m.d}</p>
                   {id === 'daily-challenge' && !soon && !locked && <p className="ft__note">האתגר מתחלף כל יום בין המשימות המיוחדות (⭐). מסמנים משימה כמיוחדת בעריכת המשימה.</p>}
                   {perTask && <Btn size="sm" variant="ghost" onClick={() => go('tasks')}>מגדירים בכל משימה (✨)</Btn>}
-                  {isBonus && <><p className="ft__note">בונוס לקבוצה שלמה עוד לא קיים בשרת. אפשר לתת בונוס אישי לכל משתתף.</p><Btn size="sm" variant="ghost" onClick={() => go('people')}>נותנים בלשונית המשתתפים</Btn></>}
-                  {surpriseLocked && <p className="ft__note">בשרת, ההפתעה היומית היא כרטיס להגרלה, ולכן היא נעולה יחד עם ההגרלות. במקומה אפשר להפעיל את האתגר היומי.</p>}
+                  {isBonus && <><p className="ft__note">הבונוס ניתן למשתתף אחד בכל פעם, לא לקבוצה שלמה.</p><Btn size="sm" variant="ghost" onClick={() => go('people')}>נותנים בלשונית המשתתפים</Btn></>}
+                  {surpriseLocked && <p className="ft__note">ההפתעה היומית היא כרטיס להגרלה, ולכן היא נפתחת יחד עם ההגרלות. במקומה אפשר להפעיל את האתגר היומי.</p>}
                   {m.pv && !PEEKABLE.includes(id) && !locked && !soon && !perTask && !surpriseLocked && <div className="ft__pv" role="group" aria-label="תצוגה מקדימה"><small>בדף הקמפיין:</small><span>{m.pv}</span></div>}
                   {PEEKABLE.includes(id) && !locked && !soon && <PeekButton id={id as PeekId} c={c} />}
                 </article>
@@ -258,8 +258,8 @@ export function FeaturesTab() {
           ))}
           {bigs.map((k) => <div key={k} className={recBig.includes(k) ? 'ft__starred' : undefined} hidden={!extraHit(BIG[k].words)}>{recBig.includes(k) && <Star1 />}{BIG[k].el}</div>)}
           <section aria-labelledby="ft-next">
-            <h2 id="ft-next" className="ft__h">בדרך אלינו</h2>
-            <p className="ft__lead">יכולות שכבר נבנות בשרת, ויופיעו כאן רק אחרי בדיקה מלאה. אין צורך לעשות כלום.</p>
+            <h2 id="ft-next" className="ft__h">{shopMgr ? 'חנות פרסים' : 'בדרך אלינו'}</h2>
+            {!shopMgr && <p className="ft__lead">יכולות בדרך. הן יופיעו כאן לבד כשיהיו מוכנות.</p>}
             <div className="ft__grid">
               {NEXT.filter((n) => !((c.demo || extrasOn) && n.t === 'גלגל מזל')).map((n) => {
                 // Reward shop: the server reports whether this deployment has it (capabilities.reward_shop) and whether it
@@ -275,7 +275,7 @@ export function FeaturesTab() {
                     <p>{n.d}</p>
                     {open && <p className="ft__note">{SHOP_RANK_NOTE}</p>}
                     {mgr ? <Btn size="sm" variant="ghost" onClick={() => setShopOpen(true)}><Store size={15} /> ניהול החנות: פריטים והזמנות</Btn>
-                      : shop !== undefined && <p className="ft__note">ניהול הפריטים וההזמנות עוד לא מחובר בגרסה הזאת.</p>}
+                      : shop !== undefined && <p className="ft__note">ניהול הפריטים וההזמנות עוד לא פתוח.</p>}
                   </article>
                 )
               })}

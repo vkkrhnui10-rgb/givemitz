@@ -181,7 +181,7 @@ describe('dashboard: reward shop owner screen', () => {
     ;(api as any).modules = { mode: 'live', quizAnswered: () => null }
     await dash(withModules(liveCamp(), { caps: CAPS, rewardShop: false }))
     expect(card('חנות פרסים').textContent).toContain('סגורה')
-    expect(card('חנות פרסים').textContent).toContain('עוד לא מחובר')
+    expect(card('חנות פרסים').textContent).toContain('עוד לא פתוח')
     expect(button('ניהול החנות')).toBeUndefined()
   })
   it('capability on: open the shop, add an item (shop row created closed first), fulfil an order; ranking note shown', async () => {

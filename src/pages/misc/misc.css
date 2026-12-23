@@ -67,7 +67,8 @@
 @media (max-width: 560px) { .sf__stat b { font-size: 24px; } .sf__stat { padding: 12px; } }
 
 /* ---- ws-generator ---- */
-.mx__new { display: flex; flex-wrap: wrap; gap: 10px; }
+.mx__new { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+@media (max-width: 560px) { .mx__new { width: 100%; } .mx__new .ui-btn { width: 100%; white-space: normal; } }
 
 .mx__search { width: min(560px, 100%); padding: 12px 18px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font: inherit; }
 .mx__cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }

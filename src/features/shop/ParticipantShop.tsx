@@ -26,7 +26,7 @@ type Step = { k: 'list' } | { k: 'confirm'; item: ShopItem } | { k: 'done'; item
 type BuyErr = { text: string; uncertain: boolean } | null
 
 function loadError(e: unknown): string {
-  if (e instanceof UnavailableError) return 'החנות לא זמינה כרגע בשרת הזה.'
+  if (e instanceof UnavailableError) return 'החנות לא זמינה כרגע.'
   return moduleErrorText(e)
 }
 
@@ -54,10 +54,10 @@ export function ShopBody({ c, profileId, preview, onChanged }: ShopProps) {
   useEffect(() => { if (preview) setView(preview) }, [preview])
   useEffect(() => {
     if (preview) return
-    if (!profileId || !m?.shopView) { setErr('החנות לא זמינה כרגע בשרת הזה.'); return }
+    if (!profileId || !m?.shopView) { setErr('החנות לא זמינה כרגע.'); return }
     let live = true
     setErr(null)
-    Promise.resolve().then(() => m.shopView!(c.id, profileId)).then((v) => { if (live) { if (v) setView(v); else setErr('החנות לא זמינה כרגע בשרת הזה.') } }, (e) => live && setErr(loadError(e)))
+    Promise.resolve().then(() => m.shopView!(c.id, profileId)).then((v) => { if (live) { if (v) setView(v); else setErr('החנות לא זמינה כרגע.') } }, (e) => live && setErr(loadError(e)))
     return () => { live = false }
   }, [preview, profileId, c.id, m, tick])
   // Move focus to the new step's heading (the sheet keeps its focus trap).
@@ -99,7 +99,7 @@ export function ShopBody({ c, profileId, preview, onChanged }: ShopProps) {
       <div className="shop" data-step={step.k}>
         <p className="sr-only" aria-live="polite">{say}</p>
         {preview && <p className="shop__note"><Badge tone="ink">תצוגה מקדימה</Badge> כך המשתתפים רואים את החנות. היתרה כאן לדוגמה, ואי אפשר להזמין מהתצוגה.</p>}
-        {!preview && c.demo && view && <p className="shop__note"><DemoBadge /> הדגמה: הפרסים לדוגמה, ובהדגמה קיבלת <b className="num">{num(view.demoBonus ?? 0)}</b> נקודות התחלה כדי לנסות. בקמפיין אמיתי היתרה היא רק מנקודות שאושרו.</p>}
+        {!preview && c.demo && view && <p className="shop__note"><DemoBadge /> הדגמה: הפרסים לדוגמה{view.demoBonus ? <>, וקיבלת <b className="num">{num(view.demoBonus)}</b> נקודות התחלה כדי לנסות</> : null}. בקמפיין אמיתי היתרה היא רק מנקודות שאושרו.</p>}
         {err ? (
           <Banner tone="warn" action={<Btn size="sm" variant="ghost" onClick={() => setTick((t) => t + 1)}><RefreshCw /> לנסות שוב</Btn>}>{err}</Banner>
         ) : !view ? (
@@ -269,19 +269,22 @@ export function shopOffered(c: Campaign, live: boolean | undefined): boolean {
 }
 
 /** Campaign page card: an inviting entry to the shop with the participant's spendable points. */
-export function ShopEntry({ c, profileId, onNeedProfile }: { c: Campaign; profileId?: string; onNeedProfile: () => void }) {
+export function ShopEntry({ c, profileId, earned = 0, onNeedProfile }: { c: Campaign; profileId?: string; /** the person's approved points now: a new report moves the balance on the card without asking the server */ earned?: number; onNeedProfile: () => void }) {
   const m = modulesFor(c)
   const [open, setOpen] = useState(false)
   const [peek, setPeek] = useState<ShopView | null>(null)
   const [tick, setTick] = useState(0)
   const refresh = useCallback(() => setTick((t) => t + 1), [])
+  const now = useRef(earned); now.current = earned
+  const [at, setAt] = useState(0)
   useEffect(() => {
     if (!profileId || !m?.shopView) { setPeek(null); return }
     let live = true
-    Promise.resolve().then(() => m.shopView!(c.id, profileId)).then((v) => live && setPeek(v ?? null), () => live && setPeek(null))
+    Promise.resolve().then(() => m.shopView!(c.id, profileId)).then((v) => { if (live) { setPeek(v ?? null); setAt(now.current) } }, () => live && setPeek(null))
     return () => { live = false }
   }, [c.id, profileId, m, tick, open])
   if (!m?.shopView) return null
+  const have = Math.max(0, (peek?.wallet.available ?? 0) + (earned - at))
   const waiting = peek?.orders.filter((o) => o.state === 'RESERVED').length ?? 0
   const cheapest = peek?.items.filter((i) => i.available > 0).reduce<number | null>((a, i) => (a === null || i.points < a ? i.points : a), null) ?? null
   const pics = (peek?.items ?? []).slice(0, 3)
@@ -295,7 +298,7 @@ export function ShopEntry({ c, profileId, onNeedProfile }: { c: Campaign; profil
       <div className="shop-entry__txt">
         <h2 id="shop-entry-t">חנות הפרסים {c.demo && <DemoBadge />}</h2>
         {peek ? (
-          <p>יש לך <b className="num">{num(peek.wallet.available)}</b> נקודות לממש{cheapest !== null && peek.wallet.available < cheapest ? <> · הפרס הקרוב ב-<span className="num">{num(cheapest)}</span></> : null}. הדירוג לא יורד.</p>
+          <p>יש לך <b className="num">{num(have)}</b> נקודות לממש{cheapest !== null && have < cheapest ? <> · הפרס הקרוב ב-<span className="num">{num(cheapest)}</span></> : null}. הדירוג לא יורד.</p>
         ) : <p>מממשים נקודות שצברתם בפרסים. המימוש לא מוריד אתכם בדירוג.</p>}
         {waiting > 0 && <p className="shop-entry__wait"><Gift aria-hidden="true" /> {waiting === 1 ? 'פרס אחד מחכה למסירה' : <><span className="num">{waiting}</span> פרסים מחכים למסירה</>}</p>}
       </div>

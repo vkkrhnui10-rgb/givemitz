@@ -80,6 +80,6 @@ const REASON: Record<string, string> = {
   pictures_not_copied: 'תמונות שער ולוגו לא מועתקות', saved_studio_flyers_not_copied: 'פליירים שמורים בסטודיו לא מועתקים', none_in_source: 'אין כאלה במקור',
   hidden_bonus_task_needs_boxes: 'משימת בונוס מוסתרת עוברת רק יחד עם תיבות ההפתעה', task_not_copied: 'קשורה למשימה שלא הועתקה',
   codes_not_copied: 'הקודים לא מועתקים; הוסיפו קודים חדשים לתיבה', invalid_in_copy: 'לא תקפה בקמפיין החדש', linked_item_not_copied: 'קשורה למשימה או לתיבה שלא הועתקו',
-  module_absent: 'לא זמין בשרת הזה',
+  module_absent: 'לא זמין כרגע',
 }
 export const reasonText = (r: string) => REASON[r] ?? r

@@ -15,7 +15,7 @@ describe('acceptance run 2026-12-10 fixes', () => {
   const page = read('src/pages/campaign/CampaignPage.tsx')
 
   it('campaign page shows the "no server" demo banner only in demo mode', () => {
-    const i = page.indexOf('מצב הדגמה: עדיין אין שרת מחובר')
+    const i = page.indexOf('מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה.')
     expect(i).toBeGreaterThan(0)
     expect(page.slice(i - 120, i)).toContain("api.mode === 'demo' ?")
   })
@@ -23,10 +23,10 @@ describe('acceptance run 2026-12-10 fixes', () => {
   it('report button accessible name starts with its visible text', () => {
     const start = page.indexOf('<button className="cp__do"')
     const tag = page.slice(start, page.indexOf('</button>', start))
-    const label = tag.match(/aria-label=\{`([^`]*)`\}/)![1]
-    const visible = tag.slice(tag.lastIndexOf('/>') + 2).trim()
-    expect(visible).toBe('עשיתי!')
-    expect(label.startsWith(visible)).toBe(true)
+    const labels = [...tag.slice(tag.indexOf('aria-label')).matchAll(/`([^`]*)`/g)].map((m) => m[1])
+    const visible = [...tag.slice(tag.lastIndexOf('/>') + 2).matchAll(/'([^']*[א-ת][^']*)'/g)].map((m) => m[1])
+    expect(visible).toEqual(['נעשה להיום', 'נעשה', 'עשיתי!'])
+    visible.forEach((v, i) => expect(labels[i].startsWith(v)).toBe(true))
   })
 
   it('branches step numbers use the AA text teal', () => {

@@ -89,7 +89,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
 
       <section className="ui-card op__exports">
         <h3 className="ui-card__title"><Download size={18} /> ייצוא לאקסל</h3>
-        <p className="ui-muted">קובצי CSV שנפתחים נכון בעברית באקסל ובגוגל שיטס. הנתונים מסוכמים בשרת.</p>
+        <p className="ui-muted">קובצי CSV שנפתחים נכון בעברית באקסל ובגוגל שיטס. </p>
         <div className="op__acts">
           <Btn size="sm" variant="ghost" onClick={() => downloadCsv(name('פעילות לפי יום'), csvDaily(a))}>פעילות לפי יום</Btn>
           {a.byHour && <Btn size="sm" variant="ghost" onClick={() => downloadCsv(name('פעילות לפי שעה'), csvHours(a))}>לפי שעה</Btn>}

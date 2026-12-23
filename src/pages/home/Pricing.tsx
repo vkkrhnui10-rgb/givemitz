@@ -17,7 +17,7 @@ export function Pricing() {
         <ul className="prc__grid">
           {PLANS.map((p, i) => (
             <li key={p.id} className={`prc__card rv ${p.id === 'regular' ? 'is-hot' : ''}`} style={{ ['--i' as string]: i }}>
-              {p.id === 'regular' && <span className="prc__tag">הכי נבחרת</span>}
+              {p.id === 'regular' && <span className="prc__tag">מומלצת לסניף</span>}
               <h3>{p.name}</h3>
               <p className="prc__blurb">{p.blurb}</p>
               <p className="prc__price"><b>{planPriceLabel(prices, p.id)}</b>{p.price ? <small>לקמפיין</small> : null}</p>
