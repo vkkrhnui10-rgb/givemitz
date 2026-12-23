@@ -4,12 +4,15 @@
  * host's own strip in one-screen mode (HostPage): the same public screen, with the next button in its top bar. It plays music and effects (after one click) but NEVER the host's voice, so a projector in the same hall as
  * the host makes no echo.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { quizForCode } from '../../api/quiz'
+import { RateLimitedError, RejectedError } from '../../api/contracts'
 import { link } from '../../lib/router'
+import { useWakeLock } from '../../lib/useWakeLock'
+import { useServerClock } from './clock'
 import type { PublicView } from './engine'
 import { phaseOf, HostBadge, Paused, Qr, TeamsBoard, useRemaining } from './ui'
-import { clockOffset, startSync } from './sync'
+import { startSync, untilItWorks } from './sync'
 import { sound } from './sound'
 import { quizErr } from './text'
 import { ReactionRain } from './Reactions'
@@ -22,17 +25,21 @@ export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode })
   const [v, setV] = useState<PublicView | null>(null)
   const [liveRx, setLiveRx] = useState<NonNullable<PublicView['reactions']>>([])
   const [err, setErr] = useState('')
-  const [offset, setOffset] = useState(0)
+  const { offset, sample, now } = useServerClock()
   const [soundOn, setSoundOn] = useState(false)
-  const ver = useRef(0)
-  const take = useCallback((x: PublicView) => { if (x.version < ver.current) return; ver.current = x.version; setV(x); setOffset((o) => { const n = clockOffset(x.serverNow); return Math.abs(n - o) > 120 ? n : o }) }, [])
+  const heard = useSyncExternalStore(sound.watch, sound.isOn)
+  const newest = useRef<PublicView | null>(null)
+  const again = useRef<(() => void) | null>(null)
+  const take = useCallback((x: PublicView) => { if (newest.current && x.version < newest.current.version) return; newest.current = x; setV(x); sample(x.serverNow) }, [sample])
   useEffect(() => {
     if (!qa) { setErr('החידון לא זמין.'); return }
-    let h: ReturnType<typeof startSync> | null = null, stop = false
-    const fetchNow = async () => { const r = await qa.screen(code); take(r.view); return r.view.state }
-    qa.screen(code).then((r) => { if (stop) return; take(r.view); h = startSync(r.channel, fetchNow, take, { keepPolling: true, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-12)) }) }, (e) => setErr(quizErr(e)))
-    return () => { stop = true; h?.stop(); sound.stopAll() }
-  }, [qa, code, take])
+    let h: ReturnType<typeof startSync> | null = null
+    const fetchNow = async () => { const r = await qa.screen(code); take(r.view); return newest.current }
+    const first = untilItWorks(() => qa.screen(code), (r) => { take(r.view); setErr(''); h = startSync(r.channel, fetchNow, take, { first: r.view, now, renew: async () => (await qa.screen(code)).channel, keepPolling: true, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-12)) }) }, (e, final) => { setErr(quizErr(e)); again.current = final ? null : first.now }, (e) => e instanceof RejectedError && !(e instanceof RateLimitedError))
+    return () => { first.stop(); h?.stop(); sound.stopAll() }
+  }, [qa, code, take, now])
+  const framed = window.parent !== window
+  useWakeLock(!!v && v.state !== 'COMPLETED' && v.state !== 'CANCELLED' && !framed)
   // a sound effect the host fired: played once, only when the screen's sound is on
   const lastFx = useRef(0)
   useEffect(() => { const f = v?.fx; if (!f || f.at === lastFx.current) return; lastFx.current = f.at; if (soundOn) sound.play(f.k) }, [v?.fx, soundOn])
@@ -41,7 +48,7 @@ export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode })
   const prev = usePrevBoard(v)
   const joined = useRef(0)
   useEffect(() => { if (v?.state !== 'LOBBY') return; if (joined.current && v.players > joined.current) sound.play('join'); joined.current = v.players }, [v?.players, v?.state])
-  const wake = () => { sound.unlock(); setSoundOn(true); sound.apply({ ...sound.mix, voice: 0, music: Math.max(sound.mix.music, 0.5), fx: Math.max(sound.mix.fx, 0.8) }) }
+  const wake = () => { sound.unlock(); setSoundOn(true); sound.apply({ ...sound.mix, voice: 0, music: Math.max(sound.mix.music, 0.5), fx: Math.max(sound.mix.fx, 0.8) }, false) }
   // the control room shows this screen inside it and may ask it to play (a click there counts as a click here)
   useEffect(() => {
     if (window.parent === window) return
@@ -52,14 +59,14 @@ export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode })
   // one-screen mode is opened by a click, so the browser already allows sound
   const own = !!tools
   useEffect(() => { if (own) wake() }, [own]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!v) return <Show theme="classic" phase="lobby" look="lobby" className="qs-tv"><main className="qs-mid"><h1 className="sr-only">מסך החידון</h1><p className="qs-note" role="status">{err || 'טוענים…'}</p></main></Show>
+  if (!v) return <Show theme="classic" phase="lobby" look="lobby" className="qs-tv"><main className="qs-mid"><h1 className="sr-only">מסך החידון</h1><p className="qs-note" role="status">{err || 'טוענים…'}</p>{err && again.current && <p><button type="button" className="qs-btn" onClick={() => again.current?.()}>לנסות שוב</button></p>}</main></Show>
   const look = lookOf(v, done, v.reveal ? v.reveal.dist.correct > 0 : null)
   return (
     <Show theme={v.theme} phase={phaseOf(v.state)} look={look} offset={offset} className="qs-tv" fuse={v.state === 'QUESTION_OPEN' && v.endsAt ? { endsAt: v.endsAt, totalMs: (v.question?.timeSec ?? 20) * 1000 } : null}>
       <header className="qs-top">
         <b className="qs-top__t">{v.title}</b>
         {v.media.mode !== 'none' && <HostBadge name={v.host.name} avatar={v.host.avatar} level={0} mic={v.media.live && v.media.micOn ? 'on' : 'off'} />}
-        {!soundOn && window.parent === window && <button className="qs-pill is-call" onClick={wake}>🔈 הפעלת המוזיקה</button>}
+        {(!soundOn || !heard) && !framed && <button className="qs-pill is-call" onClick={wake}>🔈 הפעלת המוזיקה</button>}
         {v.state !== 'LOBBY' && <span className="qs-pill">קוד <b className="num" dir="ltr">{v.code.slice(0, 3)} {v.code.slice(3)}</b></span>}
         {tools}
       </header>
