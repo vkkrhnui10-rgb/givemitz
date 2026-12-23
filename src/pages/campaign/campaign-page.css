@@ -324,6 +324,7 @@
 .cp__arena .cp__ctas { justify-content: center; margin-top: 10px; }
 @keyframes cp-slam { 0% { opacity: 0; transform: scale(1.18); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: scale(1); } }
 
+.cp p b, .cp p strong { color: inherit; }
 /* narrow phones: one line in the header and on the main button */
 .cp__brand, .cp__me { white-space: nowrap; }
 @media (max-width: 360px) { .cp__me { padding-inline: 12px; font-size: 14px; } .cp__arena .cp__go { padding-inline: 12px; font-size: 15.5px; white-space: nowrap; } }
