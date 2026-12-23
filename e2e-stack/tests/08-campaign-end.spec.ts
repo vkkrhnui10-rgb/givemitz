@@ -55,7 +55,8 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   // במקום לחכות יומיים. כל השאר בדפדפן
   const [{ run }] = await sql<{ run: string }>(`select r.id run from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug])
   expect(run).toMatch(/^[0-9a-f-]{36}$/)
-  await sql(`update campaign_runs set ends_at = now() - interval '1 minute' where id = $1`, [run])
+  // ריצה חינמית: ends_at הוא המוקדם מבין הסוף המתוכנן לסוף הזכאות (אילוץ gm_free_entitlement_bounds), ולכן שניהם
+  await sql(`update campaign_runs set scheduled_end_at = now() - interval '1 minute', ends_at = now() - interval '1 minute' where id = $1`, [run])
 
   // אישור וחתימה של התוצאות, וייצוא התוצאות המאושרות
   await freshDashboard(page, made.dashboard)
