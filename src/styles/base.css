@@ -98,6 +98,5 @@ html.anim .aud__phone.in .ph__bar i { transform: none; }
 /* touch: never let decorative layers or animations capture a swipe */
 @media (pointer: coarse) {
   html { scroll-behavior: auto; overscroll-behavior-y: auto; }
-  .phone, .phone__screen, .phone__scroll, .hero__orbit, .hero__orbit * { touch-action: pan-y; }
-  .phone__scroll { animation: none; }
+  .phone, .phone__screen, .hero__orbit, .hero__orbit * { touch-action: pan-y; }
 }

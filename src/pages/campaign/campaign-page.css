@@ -6,7 +6,12 @@
 .cp { min-height: 100dvh; background: var(--pg); color: var(--tx); padding-bottom: 40px; }
 /* P4: the page is laid out but hidden until its fonts and the city badge are in (SETTLE_CAP_MS at most); the skeleton covers it meanwhile, so nothing visible moves */
 .cp-settle.is-settling { visibility: hidden; }
-.cp-wait { position: fixed; inset: 0; z-index: 60; overflow: hidden; }
+.cp-wait { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--paper); }
+.cp-wait__m { color: var(--ink); animation: ui-late .3s ease-out .35s both, cp-breathe 1.6s ease-in-out .7s infinite; } .cp-wait__m svg { width: 150px; height: auto; }
+.cp-settle:not(.is-settling) { animation: cp-enter .28s ease-out; }
+@keyframes cp-breathe { 50% { transform: scale(1.04); } }
+@keyframes cp-enter { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cp-wait__m, .cp-settle:not(.is-settling) { animation: none; } }
 .cp .container { position: relative; }
 
 /* ---------- hero ---------- */
@@ -57,19 +62,6 @@
 .cp__decor { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .cp__decor i { position: absolute; display: block; }
 
-/* ---------- ticker ---------- */
-.tick { position: relative; z-index: 2; display: flex; align-items: center; gap: 0; max-width: calc(var(--container) - 2 * var(--gutter)); width: calc(100% - 2 * var(--gutter)); height: 56px; margin: -28px auto 0; border-radius: var(--r-pill); background: var(--sf); border: 1px solid var(--card-bd); box-shadow: var(--card-sh), 0 12px 30px rgba(20,27,43,.08); overflow: hidden; }
-.tick__lbl { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 100%; padding-inline: 18px 14px; border-inline-end: 1px solid var(--ln); font-size: 13.5px; font-weight: var(--fw-ui); color: var(--tx); white-space: nowrap; }
-.tick__lbl .ui-dot { background: var(--accent); }
-.tick__vp { flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
-.tick__track { display: flex; width: max-content; animation: tick 60s linear infinite; }
-.tick:hover .tick__track, .tick__vp:focus-visible .tick__track { animation-play-state: paused; }
-.tick ul { display: flex; flex: none; margin: 0; padding: 0; list-style: none; }
-.tick li { display: inline-flex; align-items: center; gap: 6px; padding-inline: 22px; font-size: 14.5px; color: var(--tx2); white-space: nowrap; border-inline-start: 1px solid var(--ln); }
-.tick li b { color: var(--tx); font-weight: var(--fw-ui); }
-.tick li em { font-style: normal; font-weight: 700; color: color-mix(in srgb, var(--accent) 42%, var(--tx)); }
-.tick li small { font-size: 12.5px; color: var(--tx2); }
-@keyframes tick { to { transform: translateX(50%); } }
 
 /* ---------- layout ---------- */
 .cp__grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(16px, 2vw, 24px); align-items: start; padding-top: clamp(24px, 3vw, 36px); }
@@ -292,7 +284,6 @@
 .tpl-happy .cp__task:hover { transform: rotate(0) translateY(-3px); }
 .tpl-happy .cp__do, .tpl-happy .cp__dailybtn { border: 2.5px solid #1f2530; box-shadow: 3px 3px 0 #1f2530; }
 .tpl-happy .cp__do:active, .tpl-happy .cp__dailybtn:active { box-shadow: 0 0 0 #1f2530; transform: translate(3px, 3px); }
-.tpl-happy .tick { border: 2px solid #1f2530; box-shadow: 4px 4px 0 #1f2530; }
 .tpl-happy .ring__track { stroke: rgba(31,37,48,.12); }
 .tpl-happy .ring__bar { filter: none; stroke: #1f2530; }
 .tpl-happy .ring__in small { color: #b3243a; }
@@ -326,7 +317,6 @@
 .tpl-luxury .cp__task .kind-ico { background: transparent; border: 1px solid rgba(214,178,94,.5); color: #d6b25e; transform: none; }
 .tpl-luxury .cp__task::before { display: none; }
 .tpl-luxury .cp__sech h2, .tpl-luxury .cp__task h3, .tpl-luxury .cp__cardh h2 { font-weight: 400; letter-spacing: .02em; }
-.tpl-luxury .tick { box-shadow: none; }
 .tpl-luxury .ui-banner { background: #1b1e24; color: var(--tx); border-color: rgba(214,178,94,.25); }
 .tpl-luxury .cp__daily { border-color: rgba(214,178,94,.35); }
 
@@ -374,8 +364,6 @@
   .cp__ctas { width: 100%; }
   .cp__go { flex: 1; justify-content: center; }
   .cp__share { width: 54px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-  .tick { height: 48px; }
-  .tick__lbl { padding-inline: 14px 10px; font-size: 12.5px; }
   .cp__daily { flex-wrap: wrap; }
   .cp__dailybtn { width: 100%; }
   .cp__badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -388,7 +376,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cp *, .cp *::before, .cp *::after { animation: none !important; }
   .ring__bar { transition: none; }
-  .tick__vp { overflow-x: auto; }
 }
 
 /* =====================================================================
@@ -456,7 +443,6 @@
 .cp__goalcard { --hero-sub: var(--tx2); --hero-fg: var(--tx); --hero-bg: var(--sf); --cell: var(--sf2); display: grid; justify-items: center; }
 .cp__goalcard .cp__cardh { justify-self: stretch; }
 .cp__goalcard .ring { width: min(240px, 70vw); }
-.tick { margin-top: clamp(16px, 2vw, 24px); }
 
 /* prizes */
 .pz { position: relative; overflow: hidden; padding: clamp(20px, 3vw, 30px); border-radius: calc(var(--tpl-r) + 10px); background: linear-gradient(135deg, var(--sun), color-mix(in srgb, var(--coral) 80%, var(--sun))); color: var(--on-color); border: 1.5px solid var(--card-bd); box-shadow: var(--card-sh); }
@@ -543,6 +529,7 @@
 .tpl-luxury .clk__lbl, .tpl-luxury .clk__msg { color: #e7d6ac; } .tpl-luxury .cp__arena h1 { padding-bottom: .06em; }
 
 /* ===== goal strip (sticky, crowdfunding-style) ===== */
+.cp { overflow-anchor: none; } /* src/lib/useKeepPlace.ts holds the reader's place */
 .gs { position: sticky; top: 0; z-index: 25; background: var(--sf); color: var(--tx); border-bottom: 1px solid var(--ln); box-shadow: 0 4px 18px rgba(15,20,35,.08); }
 .gs__in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding-block: 10px 12px; }
 .gs__in > span { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -734,6 +721,7 @@ html:has(.cp__dock) { scroll-padding-bottom: 100px; }
 .cp__feed li.is-mine { border-radius: var(--r-sm); padding-inline: 10px; margin-bottom: 4px; background: color-mix(in srgb, var(--sky) 10%, transparent); border-bottom: 0; animation: none; }
 .cp__feed li.is-mine em { font-style: normal; color: var(--muted); font-weight: 600; }
 .sb__list li.is-newlead { animation: cp-newlead 1.6s var(--ease-out) both; }
+.sb__list li.is-newlead .sb__bar i { animation: none; } /* a new leader glows; its bar does not fill again from zero */
 @keyframes cp-newlead { 0% { transform: scale(.97); box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); } 40% { transform: scale(1.02); box-shadow: 0 0 0 10px color-mix(in srgb, var(--c) 0%, transparent); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sb__bar i { transition: none; } .cp__feed li.is-new, .sb__list li.is-newlead { animation: none; } }
 
@@ -837,3 +825,17 @@ html:has(.cp__dock) { scroll-padding-bottom: 100px; }
 .qj__card button[type='submit'] { background: var(--qz-glow); color: var(--ink-deep); box-shadow: 0 5px 0 rgb(0 0 0 / .18); }
 .qj__card button[type='submit']:disabled { background: var(--line); color: var(--ink-3); box-shadow: none; }
 .rl__rules { white-space: pre-line; }
+
+/* phone: my progress in one glance, so the tasks are near (details live in "האזור שלי") */
+@media (max-width: 760px) {
+  .me { gap: 10px; padding: 10px; }
+  .me__card { gap: 10px; padding: 16px; }
+  .me__who { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .me__who h2 { min-width: 0; font-size: 22px; overflow-wrap: anywhere; } .me__grp { flex: none; padding: 3px 12px; font-size: 13.5px; }
+  .me__nums b { font-size: 30px; } .me__nums .me__lvl b { font-size: 17px; } .me__nums span { font-size: 13px; }
+  .me__nums .me__lvl { grid-auto-flow: column; align-items: center; gap: 6px; } .me__nums .me__lvlico { font-size: 30px; }
+  .me .cp__badges { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .me .cp__badges li { padding: 7px 2px; gap: 3px; }
+  .me__links { justify-content: space-between; gap: 2px 8px; } .me__links .cp__histbtn { width: auto; min-height: 40px; gap: 5px; font-size: 13.5px; } .me__links .cp__histbtn svg:last-child { display: none; }
+}
+/* a short message sits above the report button, never on it */
+@media (max-width: 760px) { body:has(.cp__dock):not(:has(.ui-modal)) .ui-toasts { inset-block-end: calc(92px + env(safe-area-inset-bottom)); } }

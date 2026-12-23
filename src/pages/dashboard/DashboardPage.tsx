@@ -253,7 +253,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
 export function ShellSkeleton() {
   return (
-    <div className="dsh" aria-busy="true" aria-label="טוען">
+    <div className="dsh is-waiting" aria-busy="true" aria-label="טוען">
       <AppBar />
       <div className="container dsh__wrap">
         <div className="dsh__head"><Skel w={260} h={36} /></div>

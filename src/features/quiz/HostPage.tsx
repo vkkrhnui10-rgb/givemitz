@@ -12,7 +12,7 @@ import { go, link } from '../../lib/router'
 import { Btn, Modal, copyText, useToast, waHref } from '../../components/ui/kit'
 import { FX, STATE_LABEL, type Fx, type HostAction, type HostView, type PublicView } from './engine'
 import { Avatar } from './avatars'
-import { AnswerTile, Qr, useRemaining } from './ui'
+import { Qr, useRemaining } from './ui'
 import { clockOffset, startSync } from './sync'
 import { sound } from './sound'
 import { HostVoice } from './HostVoice'
@@ -47,7 +47,7 @@ export function HostPage({ campaignId, runId }: { campaignId: string; runId: str
 
 const FX_LABEL: Record<Fx, string> = { drum: 'תיפוף', clap: 'מחיאות כפיים', win: 'חגיגה', wow: 'וואו!' }
 const FX_ICON: Record<Fx, string> = { drum: '🥁', clap: '👏', win: '🎉', wow: '😮' }
-type Side = 'people' | 'screen' | 'voice'
+type Side = 'people' | 'voice'
 
 function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) {
   const toast = useToast()
@@ -66,6 +66,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const playWhere = (w: Where) => { try { localStorage.setItem(WHERE, w) } catch { /* private window */ } setWhere(w); setSide(w === 'far' ? 'voice' : 'people') }
   const [sheet, setSheet] = useState<'' | 'join' | 'help' | 'report'>('')
   const [ask, setAsk] = useState<Asked | null>(null)
+  const [hear, setHear] = useState(false)
   /** one-screen mode: the big screen itself, with the next button in it, for a computer that is mirrored to the projector */
   const [one, setOne] = useState(() => { try { return sessionStorage.getItem(ONE) === runId } catch { return false } })
   const project = (on: boolean) => {
@@ -176,7 +177,6 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const canVoid = ['QUESTION_LOCKED', 'LEADERBOARD', 'ANSWER_REVEAL'].includes(v.state) && !v.questions[q?.index ?? 0]?.voided
   const scored = v.standings.some((s) => s.score > 0)
   const inGame = !ended && v.state !== 'LOBBY'
-  const secs = Math.ceil(remaining / 1000)
   const replay = async () => {
     try {
       if (local) { go(link.quizHost(c.id, await startPractice(local.from, local.quiz))); return }
@@ -226,7 +226,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
       {err && <p className="qh__err" role="alert">{err}</p>}
 
       <div className="qh__grid">
-        <section className="qh__stage" aria-label="עכשיו במשחק">
+        <section className={`qh__stage${inGame ? ' is-show' : ''}`} aria-label="עכשיו במשחק">
           {ended ? (
             <div className="qh__end">
               <h2>{v.state === 'CANCELLED' ? 'החידון בוטל' : '🎉 החידון הסתיים'}</h2>
@@ -251,29 +251,29 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
               <fieldset className="qh__pace"><legend>מי מנהל את הקצב?</legend>{PACES.map((x) => <label key={x.id} className={pace === x.id ? 'is-on' : ''}><input type="radio" name="qh-pace" checked={pace === x.id} onChange={() => setPaceTo(x.id)} /><b>{x.label}</b><small>{x.text}</small></label>)}</fieldset>
               {(qa.react || rxLive) && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} />}
             </div>
-          ) : v.state === 'PAUSED' ? <div className="qh__calm"><Pause aria-hidden="true" /><h2>החידון מושהה</h2><p>השעון עצר, והתשובות שנשלחו שמורות. ממשיכים מאותה נקודה.</p></div>
-          : v.state === 'STARTING' ? <div className="qh__calm"><h2>3, 2, 1…</h2><p>הספירה לאחור רצה על המסך ובטלפונים.</p></div>
-          : v.state === 'PODIUM' ? <div className="qh__end"><h2>🏆 הפודיום על המסך</h2><p>תנו לכולם רגע לחגוג, ואז סיימו.</p><ol>{v.standings.slice(0, 3).map((s) => <li key={s.playerId}><span>{['🥇', '🥈', '🥉'][s.rank - 1] ?? s.rank}</span><Avatar a={s.avatar} size={44} /><b>{s.name}</b><span className="num">{s.score.toLocaleString('he-IL')}</span></li>)}</ol></div>
-          : q && (
+          ) : (
+            // the host stands on the same stage as everybody: this is the big screen itself. Around it, only what the host alone may know.
             <>
-              <div className="qh__live">
-                <span className="qh__state">{STATE_LABEL[v.state]}</span>
-                {v.state === 'QUESTION_OPEN' && <span className={`qh__clock num${secs <= 5 ? ' is-low' : ''}`} role="timer" aria-label={`${secs} שניות`}>{secs}</span>}
-                {v.state !== 'QUESTION_INTRO' && <span className="qh__count"><b className="num">{v.answeredNow}/{v.players}</b> ענו<i aria-hidden="true"><em style={{ transform: `scaleX(${v.players ? Math.min(1, v.answeredNow / v.players) : 0})` }} /></i></span>}
+              <h2 className="sr-only">{v.state === 'PAUSED' ? 'החידון מושהה' : v.state === 'PODIUM' ? 'הפודיום על המסך' : q ? `${STATE_LABEL[v.state] ?? ''}: ${q.text}` : 'מתחילים'}</h2>
+              <Mirror code={v.code} sound={hear} />
+              {/* the picture above is not read aloud: the clock, the count and the answer are said here */}
+              {v.state === 'QUESTION_OPEN' && <div className="sr-only"><span role="timer">{Math.ceil(remaining / 1000)} שניות</span><span>{v.answeredNow} מתוך {v.players} ענו</span></div>}
+              {q?.options && v.reveal && !v.reveal.voided && <p className="sr-only">התשובה הנכונה: {q.options.filter((o) => v.reveal!.correct.includes(o.id)).map((o) => o.text).join(', ')}. צדקו {v.reveal.dist.correct} מתוך {v.reveal.dist.eligible}.</p>}
+              <div className="qh__cue">
+                <button type="button" className="qh__snd" aria-pressed={hear} title={where === 'far' ? 'עם אוזניות, כדי שהמוזיקה לא תיכנס למיקרופון' : undefined} onClick={() => setHear(!hear)}>{hear ? '🔇 להשתיק אצלי' : where === 'far' ? '🎧 לשמוע את המוזיקה' : '🔈 לשמוע את המוזיקה'}</button>
+                {v.state === 'PAUSED' && <p>החידון מושהה. השעון עצר, והתשובות שנשלחו שמורות.</p>}
+                {v.state === 'PODIUM' && <p>תנו לכולם רגע לחגוג, ואז סיימו.</p>}
+                {q && !q.options && <p>זה הזמן להקריא את השאלה. התשובות מופיעות אצל המשתתפים אחרי הלחיצה.</p>}
+                {q?.options && v.currentCorrect && !v.reveal && !seen.current.s.has('ANSWER_REVEAL') && <p className="qh__key"><Lock aria-hidden="true" /> התשובה, רק אצלך: <b>{q.options.filter((o) => v.currentCorrect!.includes(o.id)).map((o) => o.text).join(', ')}</b></p>}
+                {v.next && v.state !== 'QUESTION_OPEN' && <p className="qh__next"><small>השאלה הבאה:</small> {v.next.text}</p>}
               </div>
-              <h2 className="qh__q">{q.emoji} {q.text}</h2>
-              <div className="qh__opts">{(q.options ?? []).map((o, n) => <AnswerTile key={o.id} o={o} i={n} state={v.currentCorrect?.includes(o.id) ? 'right' : null} pct={v.reveal && v.reveal.dist.answered ? Math.round(((v.reveal.dist.counts[o.id] ?? 0) / v.reveal.dist.answered) * 100) : undefined} />)}</div>
-              {!q.options && <p className="qh__muted">זה הזמן להקריא את השאלה. התשובות מופיעות אצל המשתתפים אחרי הלחיצה.</p>}
-              {q.options && v.currentCorrect && !v.reveal && !seen.current.s.has('ANSWER_REVEAL') && <p className="qh__muted"><Lock aria-hidden="true" /> רק אצלך מסומנת התשובה הנכונה.</p>}
-              {v.reveal?.explanation && <p className="qh__why">💡 {v.reveal.explanation}</p>}
-              {v.next && <p className="qh__next"><small>השאלה הבאה</small> {v.next.text}</p>}
             </>
           )}
         </section>
 
         {!ended && <aside className="qh__side">
           <div className="qh__tabs" role="tablist" aria-label="פרטים">
-            {([['people', `משתתפים (${v.players})`, Users], ['screen', 'מה רואים', Monitor], ['voice', 'קול', Mic]] as const).map(([k, l, I]) => <button key={k} type="button" role="tab" id={`qh-t-${k}`} aria-controls={`qh-p-${k}`} aria-selected={side === k} onClick={() => setSide(k)}><I aria-hidden="true" />{l}</button>)}
+            {([['people', `משתתפים (${v.players})`, Users], ['voice', 'קול', Mic]] as const).map(([k, l, I]) => <button key={k} type="button" role="tab" id={`qh-t-${k}`} aria-controls={`qh-p-${k}`} aria-selected={side === k} onClick={() => setSide(k)}><I aria-hidden="true" />{l}</button>)}
           </div>
           <div role="tabpanel" id="qh-p-people" aria-labelledby="qh-t-people" hidden={side !== 'people'}>
             {!people.length ? <p className="qh__empty">מחכים למצטרף הראשון. הציגו את הברקוד על המסך הגדול או שלחו קישור.</p> : (
@@ -283,7 +283,6 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             )}
             {people.length > 200 && <p className="qh__muted">מוצגים 200 הראשונים.</p>}
           </div>
-          <div role="tabpanel" id="qh-p-screen" aria-labelledby="qh-t-screen" hidden={side !== 'screen'}>{side === 'screen' && <Mirror code={v.code} />}</div>
           {/* stays mounted: leaving this tab must not cut the host's voice */}
           <div role="tabpanel" id="qh-p-voice" aria-labelledby="qh-t-voice" hidden={side !== 'voice'}><HostVoice qa={qa} c={c} runId={runId} v={v} act={act} /></div>
         </aside>}
@@ -325,18 +324,21 @@ function Help({ onClose }: { onClose: () => void }) {
 }
 
 /** What the players see, live: the real big screen in a scaled frame (same public view, so it can never leak host-only data). */
-function Mirror({ code }: { code: string }) {
-  const box = useRef<HTMLDivElement>(null)
+function Mirror({ code, sound: on }: { code: string; sound: boolean }) {
+  const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
   const [w, setW] = useState(400)
   useEffect(() => {
     const el = box.current; if (!el) return
     const ro = new ResizeObserver(() => setW(el.clientWidth || 400)); ro.observe(el); setW(el.clientWidth || 400)
     return () => ro.disconnect()
   }, [])
+  useEffect(() => { frame.current?.contentWindow?.postMessage({ t: 'qz-sound', on }, location.origin) }, [on])
+  // on a phone the picture is less wide, so the words on it stay readable
+  const [bw, bh] = w < 640 ? [800, 640] : [1280, 720]
   return (
     // a picture of the screen, not a place to work: inert keeps its buttons out of the Tab order
-    <div ref={box} className="qh__mirror" style={{ height: (w * 9) / 16 }} inert>
-      <iframe title="מסך המשתתפים" src={link.quizScreen(code)} width={1280} height={720} style={{ transform: `scale(${w / 1280})` }} />
+    <div className="qh__mirror" ref={box} style={{ height: (w * bh) / bw }} inert>
+      <iframe ref={frame} title="מסך המשתתפים" src={link.quizScreen(code)} width={bw} height={bh} style={{ transform: `scale(${w / bw})` }} />
     </div>
   )
 }

@@ -1,6 +1,6 @@
 /** Shared GiveMitz Live pieces used outside the show too: simple stage, answer tile, teams, host badge, pause, QR. The show itself is show.tsx. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { QOption, TeamStanding, Theme } from './engine'
+import type { TeamStanding, Theme } from './engine'
 import { Avatar } from './avatars'
 import './quiz.css'
 
@@ -25,19 +25,6 @@ export function useRemaining(endsAt: number | null, offset: number): number {
     return () => cancelAnimationFrame(raf)
   }, [endsAt])
   return endsAt === null ? 0 : Math.max(endsAt - (now + offset), 0)
-}
-
-export function AnswerTile({ o, i, chosen, state, onClick, disabled, big, pct }: { o: QOption; i: number; chosen?: boolean; state?: 'right' | 'wrong' | 'dim' | null; onClick?: () => void; disabled?: boolean; big?: boolean; pct?: number }) {
-  const Tag = onClick ? 'button' : 'div'
-  return (
-    <Tag type={onClick ? 'button' : undefined} className={`qz-tile qz-tile--${i + 1}${chosen ? ' is-chosen' : ''}${state ? ` is-${state}` : ''}${big ? ' is-big' : ''}`} onClick={onClick} disabled={onClick ? disabled : undefined} style={{ '--i': i } as React.CSSProperties}
-      aria-pressed={onClick ? !!chosen : undefined} aria-label={`${SHAPE_NAME[i]}: ${o.text}${state === 'right' ? ' (התשובה הנכונה)' : ''}`}>
-      <span className="qz-tile__shape" aria-hidden="true">{SHAPES[i]}</span>
-      <span className="qz-tile__text">{o.text}</span>
-      {pct !== undefined && <span className="qz-tile__pct num" aria-label={`${pct} אחוז`}>{pct}%</span>}
-      {state === 'right' && <span className="qz-tile__mark" aria-hidden="true">✓</span>}
-    </Tag>
-  )
 }
 
 export function TeamsBoard({ teams, name }: { teams: TeamStanding[]; name: (id: string) => string }) {

@@ -12,26 +12,30 @@ import { num } from '../../components/ui/kit'
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** Animated value: eases from the previous value to `target`. First mount climbs from 0. */
-export function useCountUp(target: number, ms = 1100, power = 3) {
+/**
+ * Animated value: eases from the previous value to `target`. First mount climbs from 0 over `ms`; a later change is one
+ * person's step on an event that is already running, so it moves briefly (`stepMs`) and never restarts the climb.
+ */
+export function useCountUp(target: number, ms = 1100, power = 3, stepMs = Math.min(ms, 700)) {
   const [shown, setShown] = useState(() => (reduced() ? target : 0))
   const from = useRef(shown)
+  const climbed = useRef(false)
   useEffect(() => {
     if (reduced()) { setShown(target); from.current = target; return }
     const start = from.current
     if (start === target) return
-    const t0 = performance.now()
+    const t0 = performance.now(), dur = climbed.current ? stepMs : ms
     let raf = 0
     const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / ms)
+      const p = Math.min(1, (t - t0) / dur)
       const v = start + (target - start) * (1 - Math.pow(1 - p, power))
       from.current = v
       setShown(v)
-      if (p < 1) raf = requestAnimationFrame(tick)
+      if (p < 1) raf = requestAnimationFrame(tick); else climbed.current = true
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [target, ms, power])
+  }, [target, ms, power, stepMs])
   return Math.round(shown)
 }
 

@@ -15,7 +15,7 @@ import { quizErr } from './text'
 import { ReactionRain } from './Reactions'
 import { fit } from './beat'
 import { RAIN } from './stagefx'
-import { CountIn, Crowd, Finish, lookOf, QuestionCard, Race, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound, type Fan } from './show'
+import { CountIn, Crowd, Finish, lookOf, Names, QuestionCard, Race, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
 
 export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode }) {
   const qa = quizForCode(code)
@@ -39,17 +39,16 @@ export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode })
   const { gone, done } = useReveal(v, (k) => sound.play('out', k))
   useShowSound(v, soundOn, done, true)
   const prev = usePrevBoard(v)
-  // the lobby's faces stay on the stage for the whole game; whoever answers and was not in the sample joins them
-  const [fans, setFans] = useState<Fan[]>([])
-  useEffect(() => {
-    if (!v) return
-    if (v.state === 'LOBBY') { setFans(v.lobby); return }
-    const fresh = v.answered?.recent ?? []
-    if (fresh.length) setFans((f) => { const add = fresh.filter((p) => !f.some((x) => x.name === p.name)); return add.length ? [...f, ...add].slice(0, 24) : f })
-  }, [v])
   const joined = useRef(0)
   useEffect(() => { if (v?.state !== 'LOBBY') return; if (joined.current && v.players > joined.current) sound.play('join'); joined.current = v.players }, [v?.players, v?.state])
   const wake = () => { sound.unlock(); setSoundOn(true); sound.apply({ ...sound.mix, voice: 0, music: Math.max(sound.mix.music, 0.5), fx: Math.max(sound.mix.fx, 0.8) }) }
+  // the control room shows this screen inside it and may ask it to play (a click there counts as a click here)
+  useEffect(() => {
+    if (window.parent === window) return
+    const on = (e: MessageEvent) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.t !== 'qz-sound') return; if (e.data.on) wake(); else { setSoundOn(false); sound.stopAll() } }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // one-screen mode is opened by a click, so the browser already allows sound
   const own = !!tools
   useEffect(() => { if (own) wake() }, [own]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,17 +59,17 @@ export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode })
       <header className="qs-top">
         <b className="qs-top__t">{v.title}</b>
         {v.media.mode !== 'none' && <HostBadge name={v.host.name} avatar={v.host.avatar} level={0} mic={v.media.live && v.media.micOn ? 'on' : 'off'} />}
-        {!soundOn && <button className="qs-pill is-call" onClick={wake}>🔈 הפעלת המוזיקה</button>}
+        {!soundOn && window.parent === window && <button className="qs-pill is-call" onClick={wake}>🔈 הפעלת המוזיקה</button>}
         {v.state !== 'LOBBY' && <span className="qs-pill">קוד <b className="num" dir="ltr">{v.code.slice(0, 3)} {v.code.slice(3)}</b></span>}
         {tools}
       </header>
-      <Scene v={v} offset={offset} gone={gone} done={done} prev={prev} fans={fans} />
+      <Scene v={v} offset={offset} gone={gone} done={done} prev={prev} />
       {v.state === 'LOBBY' && <ReactionRain list={v.reactions?.length ? v.reactions : liveRx} />}
     </Show>
   )
 }
 
-function Scene({ v, offset, gone, done, prev, fans }: { v: PublicView; offset: number; gone: Set<string>; done: boolean; prev: PublicView['board']; fans: Fan[] }) {
+function Scene({ v, offset, gone, done, prev }: { v: PublicView; offset: number; gone: Set<string>; done: boolean; prev: PublicView['board'] }) {
   const fx = useFx()
   const remaining = useRemaining(v.endsAt, offset)
   const q = v.question
@@ -79,9 +78,6 @@ function Scene({ v, offset, gone, done, prev, fans }: { v: PublicView; offset: n
   // answers landing: a note that climbs, one per new answer (a burst of answers stays one sound)
   const n = v.answered?.n ?? 0, was = useRef(0)
   useEffect(() => { if (n > was.current && v.state === 'QUESTION_OPEN') sound.play('pop', n); was.current = n }, [n, v.state])
-  const [lit, setLit] = useState<Set<string>>(new Set())
-  useEffect(() => { setLit(new Set()) }, [q?.index])
-  useEffect(() => { const r = v.answered?.recent; if (r?.length) setLit((s) => (r.every((p) => s.has(p.name)) ? s : new Set([...s, ...r.map((p) => p.name)]))) }, [v.answered])
   const grid = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!done || v.state !== 'ANSWER_REVEAL' || v.reveal?.voided) return
@@ -97,7 +93,7 @@ function Scene({ v, offset, gone, done, prev, fans }: { v: PublicView; offset: n
         <Qr text={url} size={260} />
         <div><small>סורקים, או נכנסים ל-<bdi dir="ltr">{host}/#/q</bdi> עם הקוד</small><b className="num" dir="ltr">{v.code.slice(0, 3)} {v.code.slice(3)}</b><span className="qs-join__n"><b className="num" key={v.players}>{v.players}</b> {v.players === 1 ? 'משתתף בחדר' : 'משתתפים בחדר'}</span></div>
       </div>
-      <Crowd fans={fans.length ? fans : v.lobby} names />
+      <Crowd fans={v.lobby} />
     </main>
   )
   if (v.state === 'STARTING') return <main className="qs-mid"><h1 className="sr-only">{v.title}</h1><CountIn onStep={(k) => sound.play(k ? 'count' : 'go')} /></main>
@@ -112,7 +108,7 @@ function Scene({ v, offset, gone, done, prev, fans }: { v: PublicView; offset: n
     </main>
   )
   if (!q) return null
-  const rev = v.reveal, ask = v.state === 'QUESTION_INTRO', good = rev && rev.dist.eligible ? rev.dist.correct / rev.dist.eligible : 0
+  const rev = v.reveal, ask = v.state === 'QUESTION_INTRO'
   return (
     <main className={`qs-q is-${v.state.toLowerCase()}${rev && done ? ' is-done' : ''}`}>
       {ask && <QuestionCard key={q.index} index={q.index} total={q.total} double={q.points === 'double'} />}
@@ -129,7 +125,7 @@ function Scene({ v, offset, gone, done, prev, fans }: { v: PublicView; offset: n
       {rev?.voided && <p className="qs-sum">השאלה הזאת בוטלה, והיא לא נספרת לאף אחד.</p>}
       {q.options && <div ref={grid} className="qs-tiles" data-n={q.options.length} data-kind={q.kind}>{q.options.map((o, i) => <Tile key={o.id} o={o} i={i} state={!rev ? 'open' : done && rev.correct.includes(o.id) ? 'hit' : gone.has(o.id) ? 'out' : 'wait'} pct={rev && done && rev.dist.eligible ? Math.round(((rev.dist.counts[o.id] ?? 0) / rev.dist.eligible) * 100) : undefined} />)}</div>}
       {rev?.explanation && done && <p className="qs-why">{rev.explanation}</p>}
-      {fans.length > 0 && <Crowd fans={fans} lit={v.state === 'QUESTION_OPEN' ? lit : undefined} mood={rev && done ? (good >= 0.5 ? 'happy' : 'wow') : low || (rev && !done) ? 'wow' : 'calm'} />}
+      {v.state === 'QUESTION_OPEN' && <Names key={q.index} fresh={v.answered?.recent ?? []} />}
     </main>
   )
 }

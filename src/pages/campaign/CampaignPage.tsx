@@ -6,7 +6,7 @@ import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
 import { usePublicView } from '../../features/live/usePublicView'
 import { normalizeLevels } from '../../domain/app'
-import type { Campaign, FeatureId, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
+import type { Campaign, FeatureId, Profile, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
 import { Prizes } from '../../components/campaign/Prizes' // P6: own file, so the dashboard's add-on previews do not pull this page
@@ -47,6 +47,7 @@ import { CityBadge } from '../../features/city/CityBadge' // ws-city: "part of t
 import { cityForCampaign, type CityBadge as CityBadgeData } from '../../api/city'
 import '../../features/city/badge.css' // ws-city
 import { dayNumber, localDay } from '../../lib/localDay'
+import { useKeepPlace } from '../../lib/useKeepPlace'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
@@ -63,40 +64,47 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
 }
 
 /** The dashboard's design preview sends the unsaved draft (same origin, from the parent frame only): the page shows it at once. */
-type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules'>>
-const withDraft = (c: Campaign, d: Draft | null): Campaign => (d ? { ...c, ...d } : c)
+type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes'>> & { groupNames?: string[] }
+const withDraft = (c: Campaign, d: Draft | null): Campaign => {
+  if (!d) return c
+  const { groupNames: gn, ...look } = d
+  return { ...c, ...look, ...(gn?.length ? { groups: c.groups.map((g, i) => (gn[i] ? { ...g, name: gn[i] } : g)) } : {}) }
+}
+const framed = () => window.parent !== window
 function useDraft(): Draft | null {
   const [d, setD] = useState<Draft | null>(null)
   useEffect(() => {
-    if (window.parent === window) return
+    if (!framed()) return
     const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === window.parent && e.data?.t === 'gm-draft' && typeof e.data.draft === 'object') setD(e.data.draft) }
     window.addEventListener('message', on)
+    window.parent.postMessage({ t: 'gm-ready' }, window.location.origin)
     return () => window.removeEventListener('message', on)
   }, [])
   return d
 }
 
 export function CampaignPage({ slug }: { slug: string }) {
-  const { view, retry } = usePublicView(slug)
+  const { view, retry, refresh } = usePublicView(slug)
   const draft = useDraft()
   const camp = view.status === 'ready' ? view.campaign : null
+  const shown = useMemo(() => (camp ? peekTasks(withDraft(camp, draft), peekId()) : null), [camp, draft])
   const settle = useSettle(camp && camp.state !== 'cancelled' ? camp.id : null, camp?.demo)
   useFocusAboveBar('.cp__dock')
   useEffect(() => {
     if (!camp || camp.state === 'cancelled') return
     return applySeo(buildSeo({ name: camp.name, description: camp.description, slug: camp.slug, state: camp.state, searchable: camp.searchable }))
   }, [camp?.name, camp?.description, camp?.slug, camp?.state, camp?.searchable]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (view.status === 'loading') return <PageSkeleton />
   if (view.status === 'unavailable') {
     if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="הקישור לא תקין" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת. אולי הכתובת שונתה, או שהקמפיין עוד לא יצא לדרך? בקשו ממי ששלח לכם קישור עדכני.</StateScreen>
     if (/EXPIRED/.test(view.code)) return <StateScreen icon={<Clock3 />} title="הדף מתעדכן" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>אין כרגע נתונים עדכניים, ואנחנו לא מציגים תוצאות ישנות. נסו שוב בעוד כמה דקות. אם הקמפיין הסתיים מזמן, אפשר לבקש את התוצאות מהמארגנים.</StateScreen>
     return <StateScreen alert icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
   }
-  if (view.campaign.state === 'cancelled') return <StateScreen icon={<Ban />} color="coral" title="הקמפיין בוטל" actions={<Btn variant="dark" href="#">מה זה GiveMitz?</Btn>}>המארגנים סגרו את הקמפיין "{view.campaign.name}". תודה לכל מי שלקח חלק.</StateScreen>
+  if (view.status === 'ready' && view.campaign.state === 'cancelled') return <StateScreen icon={<Ban />} color="coral" title="הקמפיין בוטל" actions={<Btn variant="dark" href="#">מה זה GiveMitz?</Btn>}>המארגנים סגרו את הקמפיין "{view.campaign.name}". תודה לכל מי שלקח חלק.</StateScreen>
   return (
     <>
-      {!settle.settled && <PageSkeleton cover />}
-      <Live c={withDraft(view.campaign, draft)} view={view} refresh={retry} settling={!settle.settled} cityBadge={settle.badge} />
+      {/* one quiet screen from the first moment until the page is whole: it is never swapped for another one on the way */}
+      {(view.status === 'loading' || !settle.settled) && <PageWait />}
+      {view.status === 'ready' && <Live c={shown!} view={view} refresh={refresh} settling={!settle.settled} cityBadge={settle.badge} />}
     </>
   )
 }
@@ -127,11 +135,11 @@ function useSettle(id: string | null, demo: boolean | undefined) {
   return { settled, badge }
 }
 
-function PageSkeleton({ cover }: { cover?: boolean } = {}) {
+/** Entering a campaign: the logo on a plain page (and only when it takes a moment), not grey cards that blink and get replaced. */
+function PageWait() {
   return (
-    <div className={`cp tpl tpl-blank${cover ? ' cp-wait' : ''}`} role="status" aria-busy="true" aria-label="טוען את הקמפיין">
-      <div className="cp__hero"><div className="container cp__heroin"><Skel w={120} h={14} /><Skel w="60%" h={44} /><Skel w={280} h={56} r={14} /></div></div>
-      <div className="container cp__grid"><div className="ui-stack"><Skel h={160} r={20} /><Skel h={240} r={20} /></div><div className="ui-stack"><Skel h={220} r={20} /><Skel h={260} r={20} /></div></div>
+    <div className="cp-wait" role="status" aria-busy="true" aria-label="טוען את הקמפיין">
+      <span className="cp-wait__m" aria-hidden="true"><WordMark /></span>
       <p className="sr-only">טוען את הקמפיין…</p>{/* C4: the status region above has words to say */}
     </div>
   )
@@ -169,25 +177,6 @@ function GoalRing({ value, max, label, ms }: { value: number; max: number; label
   )
 }
 
-function Ticker({ items, example }: { items: Snapshot['feed']; example: boolean }) {
-  if (items.length < 2) return null
-  const row = items.slice(0, 10)
-  return (
-    <div className="tick" role="region" aria-label="פעילות אחרונה">
-      <span className="tick__lbl"><i className="ui-dot ui-dot--live" /> {example ? 'לדוגמה' : 'עכשיו בקמפיין'}</span>
-      <div className="tick__vp" tabIndex={0} role="group" aria-label="רשימת הפעילות">
-        <div className="tick__track">
-          {[0, 1].map((k) => (
-            <ul key={k} aria-hidden={k === 1 || undefined}>
-              {row.map((f) => <li key={f.id}><b>{f.name}</b> {f.task} <em className="num">+{f.points}</em> <small>{ago(f.at)}</small></li>)}
-            </ul>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 const FLOATERS: Record<string, string[]> = {
   branch: ['🏆', '⭐', '🔥', '🚩', '🎉', '💫'],
   happy: ['🎈', '🎉', '⭐', '🍕', '🔥', '🎊'],
@@ -213,8 +202,15 @@ function GoodDayStamp() {
   return <img className="gd-stamp" src={goodDayLogo} width={164} height={164} alt="יום מעשים טובים: חושבים טוב, מדברים טוב, עושים טוב" />
 }
 
+/** True once per calendar day for this person in this campaign (kept on this device only). */
+function firstToday(who: string): boolean {
+  const k = `givemitz:day1:${who}`, d = localDay(new Date())
+  try { if (localStorage.getItem(k) === d) return false; localStorage.setItem(k, d) } catch { /* private mode: celebrate */ }
+  return true
+}
+
 function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']>; value: number }) {
-  const value = useCountUp(target, 3000, 1.7)
+  const value = useCountUp(target, 3000, 1.7, 900)
   const pct = Math.round((value / goal.target) * 100)
   const top = goal.bonus && goal.bonus > goal.target ? goal.bonus : goal.target
   const fill = Math.min(1, value / top)
@@ -237,14 +233,13 @@ function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']
 
 /**
  * Pops up REAL approved events, each with its real time. A newly released event pops
- * right away; when nothing new arrives for a while, recent events are replayed slowly.
+ * right away. On entry the latest one shows once; older events are not replayed (they are in "מה קורה עכשיו").
  */
 type FeedEv = Snapshot['feed'][number]
 type PopItem = { key: number; f: FeedEv; fresh: boolean; self?: boolean; leaving?: boolean }
 /** An event that belongs to the person looking at the page (joined, reported): shown to them straight away. */
 type OwnEv = { id: string; name: string; task: string; points: number; join?: boolean }
-// Natural rhythm: one card at a time, never a fixed beat. A real new event shows within a couple of seconds; when
-// it is quiet, one older event drifts in at a random gap. The person's own events go first.
+// Natural rhythm: one card at a time, never a fixed beat. A real new event shows within a couple of seconds.
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 
 function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv | null; recent: FeedEv[]; own: OwnEv | null; example: boolean }) {
@@ -254,9 +249,7 @@ function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv |
   const busy = useRef(false)
   const queue = useRef<{ f: FeedEv; fresh: boolean; self?: boolean }[]>([])
   const timers = useRef<Set<number>>(new Set())
-  const next = useRef<number | undefined>(undefined)
   const recentRef = useRef(recent); recentRef.current = recent
-  const cursor = useRef(0)
   const later = (fn: () => void, ms: number) => { const t = window.setTimeout(() => { timers.current.delete(t); fn() }, ms); timers.current.add(t); return t }
 
   const showNext = () => {
@@ -269,28 +262,18 @@ function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv |
     setItem({ key, f: n.f, fresh: n.fresh, self: n.self })
     const hold = n.self ? rnd(6500, 8000) : rnd(4800, 7200)
     later(() => setItem((x) => (x && x.key === key ? { ...x, leaving: true } : x)), hold)
-    later(() => { setItem((x) => (x && x.key === key ? null : x)); busy.current = false; later(showNext, rnd(1200, 3500)); scheduleQuiet() }, hold + 380)
+    later(() => { setItem((x) => (x && x.key === key ? null : x)); busy.current = false; later(showNext, rnd(1200, 3500)) }, hold + 380)
   }
   const push = (f: FeedEv, fresh: boolean, self = false, delay = 0) => {
     if (queue.current.some((q) => q.f.id === f.id)) return
     if (self) queue.current.unshift({ f, fresh, self }); else queue.current.push({ f, fresh })
     if (!busy.current) later(showNext, delay)
   }
-  // when nothing is happening, an older real event drifts in after a random pause (8 to 24 s)
-  const scheduleQuiet = () => {
-    if (next.current) { window.clearTimeout(next.current); timers.current.delete(next.current) }
-    next.current = later(() => {
-      const list = recentRef.current.slice(0, 12)
-      if (list.length && !busy.current && queue.current.length === 0) push(list[cursor.current++ % list.length], false)
-      scheduleQuiet()
-    }, rnd(8000, 24000))
-  }
-
   useEffect(() => { if (!off && latest) push(latest, true, false, rnd(900, 2200)) }, [latest, off]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!off && own) push({ id: own.id, name: own.name, task: own.task, points: own.points, at: Date.now() }, true, true, 350) }, [own?.id, off]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (off) return
-    const first = later(() => { const l = recentRef.current.slice(0, 12); if (l.length) push(l[cursor.current++ % l.length], false); scheduleQuiet() }, rnd(2500, 5000))
+    const first = later(() => { const l = recentRef.current.slice(0, 12); if (l.length) push(l[0], false) }, rnd(2500, 5000))
     void first
     const all = timers.current
     return () => { all.forEach((x) => window.clearTimeout(x)); all.clear() }
@@ -328,7 +311,7 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
       </div>
       <ol className="sb__list">
         {sorted.map((r, i) => (
-          <li key={r.id + (newLead?.id === r.id ? newLead.k : '')} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.03, r.points / max), ['--i' as string]: i }}>
+          <li key={r.id} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.03, r.points / max), ['--i' as string]: i }}>
             <span className="sb__pos num">{i + 1}</span>
             <span className="sb__name"><a className="sb__link" href={link.group(slug, r.id)}>{r.name}</a>{i === 0 && r.points > 0 && <><Crown className="sb__crown" role="img" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
             <span className="sb__bar" aria-hidden="true"><i /></span>
@@ -423,13 +406,26 @@ function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?
   )
 }
 
+const peekId = () => (/[?&]peek=([a-z-]+)/.exec(location.hash) ?? [])[1]
+/** The example campaign's own leader: a preview shows the personal parts (goal, streak, badges) of somebody who has them. */
+const PEEK_GUEST: Profile = { id: 'ex41', name: 'אביב ף׳', groupId: 'g2', color: 'sky', restoreCode: '' }
+/** A preview of a task add-on: one task of the example campaign gets it, on this screen only. */
+function peekTasks(c: Campaign, peek: string | undefined): Campaign {
+  if (c.id !== 'demo' || (peek !== 'flash' && peek !== 'quiz')) return c
+  const at = (min: number) => new Date(Date.now() + min * 60_000).toISOString()
+  return { ...c, tasks: c.tasks.map((t) => (peek === 'flash' && t.id === 'd2' ? { ...t, scheduledFrom: at(-18), availableUntil: at(42) }
+    : peek === 'quiz' && t.id === 'd5' ? { ...t, description: 'כמה נרות מדליקים בחנוכה, בלי השמש?', quiz: true, quizOptions: ['36', '44', '8', '28'] } : t)) }
+}
+
 function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null }) {
   const toast = useToast()
   const online = useOnline()
+  useKeepPlace('.cp', '.cp__board, .cp__mewrap, .cp__grid, .cp__sec, .cp__card')
   // Live: the CDN snapshot republishes on its own schedule; a report never changes it instantly. Demo: re-read now.
   const snap = { data: view.snapshot, reload: () => { if (c.demo) refresh() } }
   const feats = { data: view.features }
-  const me = useParticipant(c)
+  const peek = peekId()
+  const me = useParticipant(c, peek && c.id === 'demo' ? PEEK_GUEST : undefined)
   const [sheet, setSheet] = useState<false | 'pick' | 'new' | 'restore'>(false)
   const [pendingTask, setPendingTask] = useState<string | null>(null)
   const [done, setDone] = useState<{ r: Report; task: Task } | null>(null)
@@ -450,7 +446,6 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const ends = useEndsIn(c.entitlement.expiresAt)
   // "איך זה נראה": the owner opens #/c/<slug>?peek=<feature> from the add-ons page and sees that part of the real page,
   // on, highlighted, only on their own screen (nothing is saved or switched on).
-  const peek = (/[?&]peek=([a-z-]+)/.exec(location.hash) ?? [])[1]
   useCampaignManifest(c.slug, c.name)
   const on = (id: FeatureId) => id === peek || !!feats.data?.find((f) => f.id === id && f.enabled)
   const live = c.state === 'active'
@@ -459,7 +454,8 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
 
   // what I just did counts on my screen at once; the others get it in the next shared snapshot
   const mineKey = me.mine.map((r) => r.id + r.status).join()
-  const s = useMemo(() => (snap.data && !c.demo ? withMine(snap.data, me.mine, me.active, titleOf) : snap.data), [snap.data, c.demo, mineKey, me.active, c.tasks]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [moment, setMoment] = useState(false) // a preview of something that happens (a group overtakes, a milestone): it happens
+  const s = useMemo(() => (snap.data && !c.demo ? withMine(snap.data, me.mine, me.active, titleOf) : snap.data && moment ? withMoment(snap.data, peek, c) : snap.data), [snap.data, c.demo, mineKey, me.active, c.tasks, moment]) // eslint-disable-line react-hooks/exhaustive-deps
   const stream = useFeedStream(s?.feed, REFRESH_MS)
   const newLead = useLeadChange(s?.groups)
   const pct = c.goal && s ? Math.min(100, Math.floor(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
@@ -469,8 +465,9 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     const reached = [25, 50, 75, 100].filter((m) => pct >= m).pop() ?? 0
     const k = `givemitz:ms:${c.id}`
     const seen = Number(localStorage.getItem(k) || 0)
-    if (lastMs.current !== null && reached > seen) { setFire((f) => f + 1); toast(`אבן דרך! הגענו ל-${reached}% מהיעד`) }
-    localStorage.setItem(k, String(reached)); lastMs.current = reached
+    if (lastMs.current !== null && reached > (peek ? lastMs.current : seen)) { setFire((f) => f + 1); toast(`אבן דרך! הגענו ל-${reached}% מהיעד`) }
+    if (!peek) localStorage.setItem(k, String(reached))
+    lastMs.current = reached
   }, [pct, c, s, toast])
 
   // moments computed from data already on the page
@@ -496,8 +493,12 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     if (r.status === 'failed') { toast(r.reason ?? 'הדיווח לא התקבל.', 'err'); return }
     if (r.status === 'rejected') { toast(errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
     setBurst({ id: task.id, t: r.status === 'approved' ? `+${task.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
-    setDone({ r, task })
-    if (r.status === 'approved') setFire((f) => f + 1)
+    // The first report of the day gets the full celebration. After that one deed is one small step: the button itself
+    // answers and a short line says what happened, so a person who reports ten times does not get ten windows.
+    const first = firstToday(`${c.id}:${r.profileId}`)
+    if (first || r.status === 'queued') setDone({ r, task })
+    else toast(r.status === 'approved' ? `נספר! +${task.points} נקודות` : me.live && task.approval === 'auto' ? 'הדיווח נקלט. הנקודות יופיעו בעדכון הקרוב.' : 'הדיווח נשלח לאישור המארגנים')
+    if (first && r.status === 'approved') setFire((f) => f + 1)
     if (r.status === 'approved' || r.status === 'pending') snap.reload()
     void rules.refresh()
   }
@@ -538,20 +539,13 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   }, [s, c.groups])
   // the participant's own reports that are not decided yet: shown at once, only to them
   const mineOpen = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && (r.status === 'queued' || r.status === 'sending' || r.status === 'pending') && Date.now() - r.createdAt < 6 * 3600_000).slice(0, 3) : []
-  // the person's own moments (just joined, just reported) pop up for them alone, at once
-  const mountAt = useRef(Date.now())
+  // joining pops up for the person alone, at once (a report answers on its own button and in one line)
   const firstActive = useRef(me.active?.id ?? null)
   const [own, setOwn] = useState<OwnEv | null>(null)
   useEffect(() => {
     const id = me.active?.id
     if (id && id !== firstActive.current) { firstActive.current = id; setOwn({ id: `join-${id}-${Date.now()}`, name: me.active!.name, task: 'ברוך/ה הבא/ה לקמפיין! עכשיו אפשר להתחיל', points: 0, join: true }) }
   }, [me.active?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const lastMine = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && r.createdAt >= mountAt.current).sort((x, y) => y.createdAt - x.createdAt)[0] : undefined
-  useEffect(() => {
-    if (!lastMine || !me.active) return
-    const t = c.tasks.find((k) => k.id === lastMine.taskId)
-    setOwn({ id: `rep-${lastMine.id}`, name: me.active.name, task: t?.title ?? 'דיווח חדש', points: t?.points ?? 0 })
-  }, [lastMine?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // A task opens at scheduledFrom. A flash task (R54) is also shown up to 24h before it opens and 12h after it closed.
   const hasFlash = c.tasks.some((t) => t.active && t.availableUntil)
   const daily = todaysChallenge(c, { demoOn: on('daily-challenge') })
@@ -588,7 +582,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       <NetPill online={online} />
       <Confetti fire={fire} />
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
-      {s && live && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
+      {s && live && !peek && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <Floaters template={c.template} />
@@ -616,9 +610,9 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
         </div>
       </header>
 
-      <section className="container cp__board" aria-label="מצב הקמפיין" data-peek="group-alerts avatars">
-        {showGroups && s && <Scoreboard slug={c.slug} rows={groupRows} updated={s.generatedAt} newLead={on('group-alerts') ? newLead : null} />}
-        {showPeople && s && <div data-peek="hall-of-fame"><Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} /></div>}
+      <section className="container cp__board" aria-label="מצב הקמפיין">
+        {showGroups && s && <div data-peek="group-alerts"><Scoreboard slug={c.slug} rows={groupRows} updated={s.generatedAt} newLead={on('group-alerts') ? newLead : null} /></div>}
+        {showPeople && s && <div data-peek="hall-of-fame avatars"><Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} /></div>}
         {!compete && c.goal && (
           <section className="sb sb--goal">
             <GoalRing value={s ? s.goalValue ?? s.approvedReports : 0} max={c.goal.target} label={c.goal.label} ms={on('milestones')} />
@@ -632,7 +626,6 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       {me.active && <div className="container cp__mewrap" data-peek="goals streak achievements"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
       {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => setArea(true)} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}
       <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
-      {s && <Ticker items={stream.shown} example={isExample} />}
 
       <main className="container cp__grid">
         <div className="cp__col">
@@ -649,8 +642,8 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
 
           {daily && <div data-peek="daily-challenge"><DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} /></div>}
 
-          <section aria-labelledby="cp-tasks" className="cp__sec" data-peek="flash quiz surprise-button">
-            <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
+          <section aria-labelledby="cp-tasks" className="cp__sec">
+            <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button data-peek="surprise-button" className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
             <div className="cp__tasks">
               {tasks.map((t, i) => {
                 const last = me.mine.find((r) => r.taskId === t.id)
@@ -660,7 +653,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                 const ans = answered(t)
                 const verb = ans ? 'ענית' : 'לענות'
                 return (
-                  <article key={t.id} className={`cp__task${t.special ? ' is-special' : ''}${fl.kind === 'open' ? ' is-flash' : ''}${shut ? ' is-closed' : ''}`} style={{ ['--c' as string]: `var(--${m.color})`, ['--i' as string]: i }}>
+                  <article key={t.id} data-peek={fl.kind === 'open' ? 'flash' : t.quiz ? 'quiz' : undefined} className={`cp__task${t.special ? ' is-special' : ''}${fl.kind === 'open' ? ' is-flash' : ''}${shut ? ' is-closed' : ''}`} style={{ ['--c' as string]: `var(--${m.color})`, ['--i' as string]: i }}>
                     <div className="cp__taskhead">
                       <KindIcon kind={t.kind} size={52} />
                       <span className="cp__pts num">+{t.points}</span>
@@ -738,7 +731,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       </main>
 
       <div className="container"><Rules c={c} tasks={tasks} /></div>
-      {peek && <PeekBar id={peek} c={c} ready={!!s && !!feats.data} />}
+      {peek && <PeekBar id={peek} c={c} ready={!!s && !!feats.data && !settling} onSeen={() => { if (peek === 'streak') setArea(true); else setMoment(true) }} />}
 
       {live && (
         <section className="container cp__final" aria-labelledby="cp-final-h">
@@ -1085,19 +1078,36 @@ function QuizJoin({ c, code, children }: { c: Campaign; code: string; children: 
   )
 }
 
-function PeekBar({ id, c, ready }: { id: string; c: Campaign; ready: boolean }) {
+function withMoment(s: Snapshot, peek: string | undefined, c: Campaign): Snapshot {
+  if (peek === 'milestones' && c.goal) return { ...s, goalValue: Math.ceil(c.goal.target * 0.75), approvedReports: Math.ceil(c.goal.target * 0.75) }
+  if (peek !== 'group-alerts') return s
+  const [first, second] = [...s.groups].sort((a, b) => b.points - a.points)
+  return second ? { ...s, groups: s.groups.map((g) => (g.id === second.id ? { ...g, points: first.points + 20 } : g)) } : s
+}
+function PeekBar({ id, c, ready, onSeen }: { id: string; c: Campaign; ready: boolean; onSeen: () => void }) {
+  const seen = useRef(onSeen); seen.current = onSeen
   const [found, setFound] = useState<boolean | null>(null)
   useEffect(() => {
     if (!ready) return
-    const t = setTimeout(() => {
+    let later: ReturnType<typeof setTimeout> | undefined, t: ReturnType<typeof setTimeout> | undefined, tries = 0
+    // some parts load their own data first: look again for a few seconds before saying it is not here
+    const find = () => {
       const el = [...document.querySelectorAll<HTMLElement>('[data-peek]')].find((x) => (x.dataset.peek ?? '').split(' ').includes(id) && x.getBoundingClientRect().height > 0)
+      if (!el && ++tries < 8) { t = setTimeout(find, 400); return }
       setFound(!!el)
       if (!el) return
       el.classList.add('is-peek')
-      el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
-    }, 500)
-    return () => clearTimeout(t)
+      later = setTimeout(() => seen.current(), 2200)
+      const aim = (n: number) => {
+        el.scrollIntoView({ behavior: n || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: el.getBoundingClientRect().height > innerHeight * 0.6 ? 'start' : 'center' })
+        if (n < 3) t = setTimeout(() => { const b = el.getBoundingClientRect(); if (b.top < 40 || b.top > innerHeight * 0.7) aim(n + 1) }, 1100)
+      }
+      aim(0)
+    }
+    t = setTimeout(find, 500)
+    return () => { clearTimeout(t); clearTimeout(later) }
   }, [id, ready])
+  if (framed()) return null // the window around the frame already says what this is
   const back = `#/dashboard/${c.id}/features`
   return (
     <div className="cp__peek" role="status">

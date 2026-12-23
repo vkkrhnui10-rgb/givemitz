@@ -66,7 +66,7 @@ export function CampaignsPage() {
         {list.error ? (
           <div className="ui-card"><Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את הקמפיינים" action={<Btn variant="dark" onClick={list.reload}>לנסות שוב</Btn>}>בדקו את החיבור לאינטרנט ונסו שוב.</Empty></div>
         ) : list.loading ? (
-          <div className="mx__grid" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="ui-card mx__cc"><Skel h={96} r={14} /><Skel w="70%" h={20} /><Skel w="40%" /></div>)}</div>
+          <div className="mx__grid is-waiting" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="ui-card mx__cc"><Skel h={96} r={14} /><Skel w="70%" h={20} /><Skel w="40%" /></div>)}</div>
         ) : rows.length === 0 ? (
           <div className="ui-card"><Empty icon={<FolderOpen />} title={f === 'all' ? 'עוד אין קמפיינים' : 'אין כאן קמפיינים'} action={<Btn variant="dark" href="#/start"><Plus /> פתיחת קמפיין</Btn>}>{f === 'all' ? 'ארבע שאלות קצרות, ויש לכם קמפיין עם קישור לשיתוף.' : 'נסו סינון אחר, או פתחו קמפיין חדש.'}</Empty></div>
         ) : (

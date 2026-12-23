@@ -29,17 +29,18 @@ function readProfiles(cid: string, live: boolean): Store {
   return { profiles: s.profiles.map((p) => ({ id: p.profileId, name: p.name, groupId: p.groupId, color: p.color, restoreCode: p.recoveryKey })), activeId: s.activeId }
 }
 
-export function useParticipant(c: Campaign | null | undefined) {
+/** `guest`: a preview acts as this example person; nothing about who is playing on this device is read or changed. */
+export function useParticipant(c: Campaign | null | undefined, guest?: Profile) {
   const cid = c?.id ?? ''
   const live = !!c && !c.demo
-  const [store, setStore] = useState<Store>(() => readProfiles(cid, live))
+  const [store, setStore] = useState<Store>(() => (guest ? { profiles: [guest], activeId: guest.id } : readProfiles(cid, live)))
   const [outbox, setOutbox] = useState<Report[]>(() => read(okey(cid), []))
   const [server, setServer] = useState<Report[]>([])
   const flushing = useRef(false)
 
-  useEffect(() => { if (cid) { setStore(readProfiles(cid, live)); setOutbox(read(okey(cid), [])) } }, [cid, live])
+  useEffect(() => { if (cid && !guest) { setStore(readProfiles(cid, live)); setOutbox(read(okey(cid), [])) } }, [cid, live])
   useEffect(() => {
-    if (!cid) return
+    if (!cid || guest) return
     if (!live) { write(pkey(cid), store); return }
     // Live: only the active choice is written here; credentials are written by the adapter on enroll/recover.
     const s = readStore(cid)
