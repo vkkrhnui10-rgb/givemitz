@@ -196,6 +196,28 @@ describe('host actions that change the score', () => {
     for (const state of ['COMPLETED', 'CANCELLED'] as const) expect(() => reduce({ ...run, state }, { t: 'cancel' }, 1)).toThrow(/הסתיים/)
     expect(reduce(run, { t: 'cancel' }, 5).state).toBe('CANCELLED')
   })
+  it('extra time only for an open question, 5 to 60 whole seconds, added to the end', () => {
+    const run = openAt(mkRun(), 1000) // ends at 21 000
+    expect(reduce(run, { t: 'extend', sec: 10 }, 2000)).toMatchObject({ endsAt: 31_000, version: run.version + 1, state: 'QUESTION_OPEN' })
+    expect(reduce(run, { t: 'extend', sec: 5 }, 2000).endsAt).toBe(26_000)
+    expect(reduce(run, { t: 'extend', sec: 60 }, 2000).endsAt).toBe(81_000)
+    for (const sec of [4, 61, 7.5]) expect(() => reduce(run, { t: 'extend', sec }, 2000)).toThrow(/5 עד 60/)
+    expect(() => reduce(run, { t: 'extend', sec: 10 }, 21_000)).toThrow(/רק שאלה פתוחה/)
+    expect(() => reduce({ ...run, endsAt: null }, { t: 'extend', sec: 10 }, 2000)).toThrow(/רק שאלה פתוחה/)
+  })
+  it('ending: first the podium, then completed with the award time (that is when campaign points are written)', () => {
+    const run = openAt(mkRun(), 1000)
+    const podium = reduce(run, { t: 'end' }, 5000)
+    expect(podium).toMatchObject({ state: 'PODIUM', awardedAt: null })
+    expect(reduce(podium, { t: 'end' }, 6000)).toMatchObject({ state: 'COMPLETED', awardedAt: 6000 })
+    expect(reduce(podium, { t: 'next' }, 7000)).toMatchObject({ state: 'COMPLETED', awardedAt: 7000 })
+    expect(() => reduce(run, { t: 'kick', playerId: 'nobody' }, 1)).toThrow(/לא נמצא/)
+    expect(reduce(run, { t: 'kick', playerId: 'a' }, 1).players.find((p) => p.id === 'a')).toMatchObject({ id: 'a', name: 'אבי', removed: true })
+  })
+  it('a multi-answer question still refuses an unknown option next to a real one', () => {
+    const multi = openAt(mkRun({}, {}, [Q(['o1', 'o2'])]), 1000)
+    expect(() => answer(multi, 'a', ['o1', 'zz'], 2000)).toThrow(/לא תקינה/)
+  })
   it('an open question is locked the moment its time is up', () => {
     expect(effectiveState({ state: 'QUESTION_OPEN', endsAt: 100 }, 100)).toBe('QUESTION_LOCKED')
     expect(effectiveState({ state: 'QUESTION_OPEN', endsAt: 100 }, 99)).toBe('QUESTION_OPEN')
@@ -208,6 +230,7 @@ describe('leaderboard rhythm and campaign points', () => {
     const s = { boardEvery: 2, competition: 'solo' as const }
     expect([0, 1, 2, 3, 4].map((qi) => boardAfter(s, qi, 5))).toEqual([false, true, false, true, true])
     expect([0, 1, 2].map((qi) => boardAfter({ ...s, competition: 'none' }, qi, 3))).toEqual([false, false, false])
+    expect([0, 1, 2, 3, 4, 5, 6].map((qi) => boardAfter({ boardEvery: 3, competition: 'teams' }, qi, 7))).toEqual([false, false, true, false, false, true, true])
     expect(afterLock({ ...s, flow: 'reveal_then_board' }, 1, 5)).toEqual(['ANSWER_REVEAL', 'LEADERBOARD'])
     expect(afterLock({ ...s, flow: 'board_then_reveal' }, 1, 5)).toEqual(['LEADERBOARD', 'ANSWER_REVEAL'])
     expect(afterLock({ ...s, flow: 'board_then_reveal' }, 0, 5)).toEqual(['ANSWER_REVEAL'])
@@ -228,6 +251,11 @@ describe('kind words after the game', () => {
     expect(achievements(all, 'a')).toEqual(['🎯 השתתפות מלאה: ענית על כל השאלות', '🔥 רצף של 4 תשובות נכונות', '🌟 בלי טעות אחת'])
     const better = mkRun({ answers: [A('a', 0, false), A('a', 1, false), A('a', 2, true), A('a', 3, true)] }, {}, qs)
     expect(achievements(better, 'a')).toEqual(['🎯 השתתפות מלאה: ענית על כל השאלות', '📈 השתפרת לאורך החידון'])
+    // three questions are too few to speak of getting better
+    expect(achievements(mkRun({ answers: [A('a', 0, false), A('a', 1, true), A('a', 2, true)] }, {}, [Q(), Q(), Q()]), 'a')).toEqual(['🎯 השתתפות מלאה: ענית על כל השאלות'])
+    // the second half starts at question index 2 of 4: one right answer there (and none before) is getting better
+    expect(achievements(mkRun({ answers: [A('a', 0, false), A('a', 1, false), A('a', 2, true), A('a', 3, false)] }, {}, qs), 'a')).toEqual(['🎯 השתתפות מלאה: ענית על כל השאלות', '📈 השתפרת לאורך החידון'])
+    expect(achievements(mkRun({ answers: [A('a', 0, false), A('a', 1, true), A('a', 2, true), A('a', 3, false)] }, {}, qs), 'a')).toEqual(['🎯 השתתפות מלאה: ענית על כל השאלות'])
     const tried = mkRun({ answers: [A('a', 0, false)] }, {}, qs)
     expect(achievements(tried, 'a')).toEqual(['💪 השתתפת ונתת את כל הכוח'])
     expect(achievements(tried, 'b')).toEqual([])

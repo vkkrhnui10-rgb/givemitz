@@ -6,7 +6,7 @@ import {validRaffleSample} from '../supabase/functions/_shared/raffle-sample.mjs
 import {raffleAwards,rafflePrize,raffleUUID} from '../supabase/functions/_shared/raffle-awards.mjs';
 import {finalTicketEntries} from '../supabase/functions/_shared/final-ticket-wallet.mjs';
 import {dailySchedule,dailyApproval,dailyReceipt} from '../supabase/functions/campaign-workspace/daily-raffle.mjs';
-import {finalApproval,finalInput,finalStatus} from '../supabase/functions/campaign-workspace/final-raffle.mjs';
+import {finalApproval,finalInput,finalPrizes,finalStatus} from '../supabase/functions/campaign-workspace/final-raffle.mjs';
 import {bonusConfig,bonusWindows} from '../supabase/functions/_shared/bonus-windows.mjs';
 
 const id=n=>`abcdef13-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -31,7 +31,7 @@ test('awards: count bounds, prize text, and a state other than AWARDED/UNAWARDED
  assert.throws(()=>raffleAwards([...[6,5,4,3,2,1].map((t,i)=>won(`פרס ${i}`,id(20+i),t))]),BAD);
  assert.throws(()=>raffleAwards([{...a,prize:'x|y'}]),BAD);
  assert.throws(()=>raffleAwards([{...a,state:'WON'}]),BAD);
- assert.equal(rafflePrize('abc'),true);assert.equal(rafflePrize('a'.repeat(100)),true);assert.equal(rafflePrize('a'.repeat(101)),false);
+ assert.equal(rafflePrize('abc'),true);assert.equal(rafflePrize('ab'),false);assert.equal(rafflePrize('a'.repeat(100)),true);assert.equal(rafflePrize('a'.repeat(101)),false);
  assert.equal(raffleUUID('z'+id(1)),false);assert.equal(raffleUUID(id(1)+'0'),false);
  assert.throws(()=>raffleAwards([{...a,winning_claim_id:'z'+id(1)}]),BAD);
 });
@@ -128,6 +128,12 @@ test('final approval and status are bound to the approved terms and stay consist
  assert.throws(()=>finalInput(prizes,'קצר\nFINAL: '+prizes.join(' | ')),F);
  assert.throws(()=>finalInput(['אופניים'],terms),F);
  assert.throws(()=>finalInput(Array.from({length:51},(_,i)=>`פרס ${i}`),terms),F);
+ // the final prize list on its own: 2 to 50 valid prizes
+ const many=n=>Array.from({length:n},(_,i)=>`פרס ${i}`);
+ assert.equal(finalPrizes(many(2)).length,2);assert.equal(finalPrizes(many(50)).length,50);
+ for(const bad of [[],many(1),many(51),['אופניים','x|y'],'אופניים'])assert.throws(()=>finalPrizes(bad),F);
+ assert.equal(finalInput(['אופניים','קסדה'],'ההגרלה בין כל המשתתפים בקמפיין, בלי תשלום.\nFINAL: אופניים | קסדה').prizes.length,2);
+ assert.throws(()=>finalInput(['אופניים'],'ההגרלה בין כל המשתתפים בקמפיין, בלי תשלום.\nFINAL: אופניים'),F);
  const status={campaign_id:c,run_id:r,prizes,terms_sha256:h,closed:false,result:null};
  assert.equal(finalStatus(status,c,r).closed,false);
  for(const bad of [{campaign_id:id(99)},{run_id:id(99)},{closed:'no'},{terms_sha256:null},{prizes:null},{prizes:null,result:{request_id:q,awards:[]}},{result:{request_id:'x',awards:[]}}])assert.throws(()=>finalStatus({...status,...bad},c,r),F);
