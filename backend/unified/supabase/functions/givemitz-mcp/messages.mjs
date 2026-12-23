@@ -57,7 +57,7 @@ export function messageFacts(d,type,now=Date.now()){
  }
  if(type==='participants'){if(!finite(d.participants))throw Error('MESSAGE_UNAVAILABLE');rows.push({label:'משתתפים רשומים',value:fmt(d.participants)});}
  if(type==='goal'){
-  const a=d.impact?.[d.goal_unit]??0;if(!finite(a))throw Error('MESSAGE_UNAVAILABLE');
+  const a=d.goal_progress??d.impact?.[d.goal_unit]??0;if(!finite(a))throw Error('MESSAGE_UNAVAILABLE');
   rows.push({label:'מהיעד',value:Math.floor(a/d.goal*100)+'%'},{label:safeText(d.goal_unit,60),value:fmt(a)+' מתוך '+fmt(d.goal)});
  }
  if(type==='countdown'){

@@ -14,6 +14,8 @@ export interface Purchase {
   redeemed: boolean; redemptionKind?: string; deadlineAt?: string
   /** verified, waiting for the organiser to activate: 30-day window, then the late window (R51) */
   activateBy?: string; lateUntil?: string
+  /** paid, but the campaign can no longer use it: waits for a refund */
+  refundDue?: boolean
   /** the provider's hosted page of an unpaid order (only the configured payment host) */
   payUrl?: string
   /** unpaid for 15+ minutes: may be abandoned so that a different plan can be bought */
@@ -53,7 +55,7 @@ export interface AdminCustomerDetail extends AdminCustomer {
   agreement?: { percent: number; quota: number; claimed: number; expiresAt: string; version: number }
 }
 export interface AdminPurchase { orderId: string; campaignId: string; campaignName: string; organizationId: string; organizationName: string; plan: string; kind: string; listAgorot: number; discountPercent: number; amountAgorot: number; state: OrderState; createdAt: string; verifiedAt?: string; redeemed: boolean; deadlineAt?: string; activateBy?: string }
-export type ExceptionReason = 'ORDER_NOT_PAYABLE' | 'DUPLICATE_PAYMENT' | 'AMOUNT_MISMATCH' | 'LINK_MISMATCH' | 'ORDER_UNKNOWN'
+export type ExceptionReason = 'ORDER_NOT_PAYABLE' | 'DUPLICATE_PAYMENT' | 'AMOUNT_MISMATCH' | 'LINK_MISMATCH' | 'ORDER_UNKNOWN' | 'PLAN_NOT_APPLIED'
 export interface AdminException { id: string; reason: ExceptionReason; status: 'OPEN' | 'REFUNDED' | 'DISMISSED'; orderId?: string; campaignId?: string; amountAgorot: number; providerReference: string; note?: string; createdAt: string; resolvedAt?: string }
 export interface AdminSupport { id: string; organizationId: string; organizationName: string; campaignId?: string; campaignName?: string; orderId?: string; kind: ServiceKind; message: string; status: ServiceStatus; reply?: string; policyVersion: string; version: number; createdAt: string; order?: { state: OrderState; amountAgorot: number; plan: string; redeemed: boolean } }
 export type Severity = 'minor' | 'major' | 'critical'

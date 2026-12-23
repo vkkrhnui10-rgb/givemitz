@@ -262,6 +262,16 @@ describe('manager journey', () => {
       await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(UnavailableError)
       expect(h.calls.some((x) => x.body?.action === 'activate-paid')).toBe(false)
     })
+    it('activation sends the days the owner chose, and a package that cannot be used says it is refunded', async () => {
+      const credit = { order_id: ORDER, plan_code: 'regular', activate_by: '2027-01-09T22:00:00Z' }
+      const base = { 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog) }
+      const calls: Record<string, any>[] = []
+      h = harness({ ...base, 'activate-paid': (b) => { calls.push(b); return json({ entitlement: { run_id: RUN, kind: 'INITIAL' } }) } }, { billing: true })
+      await h.api.campaigns.setState(CAMPAIGN, 'active', { days: 7 })
+      expect(calls[0]).toEqual({ action: 'activate-paid', campaign_id: CAMPAIGN, order_id: ORDER, days: 7 })
+      h = harness({ ...base, 'activate-paid': () => json({ code: 'REFUND_DUE' }, 409) }, { billing: true })
+      await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toMatchObject({ code: 'REFUND_DUE' })
+    })
     it('quotes the server price for this campaign, including its discount', async () => {
       h = harness({ 'owner-prices': () => json([{ code: 'regular', list_price_agorot: 24900, discount_basis_points: 2000, amount_agorot: 19920 }, { code: 'bogus', amount_agorot: 1 }]) })
       expect(await h.api.billing.quote(CAMPAIGN)).toEqual([{ code: 'regular', listAgorot: 24900, discountPercent: 20, amountAgorot: 19920 }])
@@ -270,6 +280,27 @@ describe('manager journey', () => {
   it('free activation maps the server email rule to a clear refusal', async () => {
     h = harness({ 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog), 'activate-free': () => json({ error: 'Email verification required', code: 'EMAIL_NOT_VERIFIED' }, 403) })
     await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(ForbiddenError)
+  })
+  it('ends a campaign now; a server without the route says it is not open yet', async () => {
+    const base = { 'get-admin-campaign': () => json({ campaign: record() }), 'admin-mission-catalog': () => json(catalog) }
+    h = harness({ ...base, 'end-campaign': () => json({ ended: { run_id: RUN, ends_at: '2026-12-02T00:00:00Z', already_ended: false } }) })
+    await h.api.campaigns.setState(CAMPAIGN, 'results')
+    expect(h.calls.find((x) => x.body?.action === 'end-campaign')!.body.campaign_id).toBe(CAMPAIGN)
+    h = harness({ ...base, 'end-campaign': () => json({ code: 'MODULE_LOCKED' }, 409) })
+    await expect(h.api.campaigns.setState(CAMPAIGN, 'results')).rejects.toMatchObject({ message: 'STATE_CHANGE_NOT_SUPPORTED' })
+    h = harness({ ...base, 'end-campaign': () => json({ code: 'RAFFLE_DATES' }, 409) })
+    await expect(h.api.campaigns.setState(CAMPAIGN, 'results')).rejects.toMatchObject({ code: 'RAFFLE_DATES' })
+  })
+  it('extends through the route of the plan, and a refused date gets its own words', async () => {
+    const saved: any[] = [], end = '2027-01-05T10:00:00.000Z'
+    const go = (plan: string, res: () => Response) => harness({ 'get-admin-campaign': () => json({ campaign: record({ plan_code: plan }) }), 'admin-mission-catalog': () => json(catalog),
+      'extend-free': (b: any) => { saved.push(b); return res() }, 'extend-paid': (b: any) => { saved.push(b); return res() } })
+    h = go('regular', () => json({ extension: {} })); await h.api.campaigns.extend(CAMPAIGN, end)
+    h = go('free', () => json({ extension: {} })); await h.api.campaigns.extend(CAMPAIGN, end)
+    expect(saved.map((x) => [x.action, x.new_end])).toEqual([['extend-paid', end], ['extend-free', end]])
+    h = go('regular', () => json({ code: 'CONFLICT' }, 409))
+    await expect(h.api.campaigns.extend(CAMPAIGN, end)).rejects.toMatchObject({ code: 'EXTEND_NOT_NOW' })
+    await expect(h.api.campaigns.extend(CAMPAIGN, 'soon')).rejects.toMatchObject({ code: 'EXTEND_NOT_NOW' })
   })
   it('a different signed-in session closes the previous account scope', async () => {
     await h.api.campaigns.list()

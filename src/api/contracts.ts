@@ -30,7 +30,7 @@ export type CheckoutResult =
 export interface PriceQuote { code: 'regular' | 'extended' | 'upgrade'; listAgorot: number; discountPercent: number; amountAgorot: number }
 
 export type OrderState = 'PENDING' | 'VERIFIED' | 'REFUNDED' | 'CANCELLED'
-export interface OrderStatus { orderId: string; state: OrderState; /** the paid period was applied to the campaign */ activated: boolean; plan: PlanId; amountAgorot: number; /** verified and waiting for the organiser to activate, until this time */ activateBy?: string }
+export interface OrderStatus { orderId: string; state: OrderState; /** the paid period was applied to the campaign */ activated: boolean; plan: PlanId; amountAgorot: number; /** verified and waiting for the organiser to activate, until this time */ activateBy?: string; /** paid, but the campaign can no longer use it: waits for a refund */ refundDue?: boolean }
 
 /** Details the payment page needs to issue a receipt. Sent to the provider only, never stored by GiveMitz. */
 export interface Buyer { name: string; phone: string }
@@ -56,7 +56,10 @@ export interface GiveMitzApi {
     slugAvailable(slug: string, exceptId?: string): Promise<boolean>
     create(input: CampaignInput): Promise<Campaign>
     update(id: string, patch: Partial<Campaign>): Promise<Campaign>
-    setState(id: string, state: CampaignState): Promise<Campaign>
+    /** `days`: how long a paid package runs from the activation (absent = all of it). 'results' ends the campaign now. */
+    setState(id: string, state: CampaignState, opts?: { days?: number }): Promise<Campaign>
+    /** Moves the end of the campaign, up to the last day of its package (entitlement.deadlineAt). Also continues a campaign that ended before it. */
+    extend(id: string, endsAt: string): Promise<Campaign>
     /** "שעת כפל" (R49): read, start now for one hour, or stop early. Live: refused as unavailable until the server has it. */
     doubleHour(id: string, op: 'read' | 'start' | 'stop'): Promise<DoubleHour>
   }

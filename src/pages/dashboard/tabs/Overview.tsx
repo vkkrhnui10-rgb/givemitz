@@ -10,7 +10,7 @@ import { planById, hoursLabel } from '../../../config/plans'
 import { KindIcon } from '../../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Modal, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
-import { creditState, fmtDate, hoursLeft, isExample, useDash } from '../ctx'
+import { canBuy, canExtend, creditState, packageOpen, fmtDate, hoursLeft, isExample, useDash } from '../ctx'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
 import { analyticsSoon, useAnalytics } from '../../../features/ops/useAnalytics'
 import { ResultsCertify } from '../parts/ResultsCertify'
@@ -20,7 +20,7 @@ import { extrasFor } from '../../../api/extras'
 import { boxesFor } from '../../../api/boxes'
 
 export function Overview({ participants, onActivate }: { participants: number; onActivate: () => void }) {
-  const { c, snap, reports, people, upgrade, share, go, save } = useDash()
+  const { c, snap, reports, people, upgrade, extend, share, go, save } = useDash()
   const toast = useToast()
   const s = snap.data
   const rs = reports.data ?? []
@@ -158,13 +158,15 @@ export function Overview({ participants, onActivate }: { participants: number; o
             <h2 className="ui-card__title">מצב הקמפיין</h2>
             <dl className="ov__dl">
               <div><dt>חבילה</dt><dd>{plan.name} · עד <span className="num">{num(c.entitlement.maxParticipants)}</span></dd></div>
-              <div><dt>זכאות</dt><dd>{c.entitlement.paidPending ? `${planById(c.entitlement.paidPending.plan).name} שולמה, אפשר להפעיל מתי שרוצים` : c.entitlement.activatedAt ? (hl !== null && hl > 0 ? `עד ${fmtDate(c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
+              <div><dt>זכאות</dt><dd>{c.entitlement.paidPending ? `${planById(c.entitlement.paidPending.plan).name} שולמה, אפשר להפעיל מתי שרוצים` : c.entitlement.activatedAt ? (packageOpen(c, nowAt) ? `עד ${fmtDate(c.entitlement.deadlineAt ?? c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
+              {c.entitlement.deadlineAt && c.entitlement.expiresAt && <div><dt>סיום</dt><dd>{hl !== null && hl > 0 ? fmtDate(c.entitlement.expiresAt) : 'הקמפיין הסתיים'}</dd></div>}
               <div><dt>קישור</dt><dd dir="ltr" className="ui-ellipsis">{link.publicUrl(c.slug)}</dd></div>
             </dl>
             <div className="ui-stack" style={{ gap: 8 }}>
               {(c.state === 'ready' || c.state === 'draft' || cs === 'open' || cs === 'late') && <Btn variant="primary" block onClick={onActivate}><Rocket /> הפעלת הקמפיין</Btn>}
               <Btn variant="dark" block onClick={share}><Share2 /> שיתוף הקישור</Btn>
-              {c.entitlement.plan !== 'extended' && c.state !== 'cancelled' && !c.entitlement.paidPending && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
+              {canExtend(c, nowAt) && !c.entitlement.paidPending && <Btn variant="ghost" block onClick={extend}>{c.state === 'results' ? 'להמשיך את הקמפיין' : 'הארכת הקמפיין'}</Btn>}
+              {canBuy(c, nowAt) && !(c.state === 'results' && canExtend(c, nowAt)) && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
             </div>
           </section>
 

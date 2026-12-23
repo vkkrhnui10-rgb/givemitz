@@ -23,7 +23,7 @@ export const ADMIN_TABS: { id: AdminTabId; label: string }[] = [
 const A = () => api.admin!
 const CAMPAIGN_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (בתשלום)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
 const ORDER_HE: Record<string, string> = { PENDING: 'ממתין לתשלום', VERIFIED: 'שולם', REFUNDED: 'הוחזר', CANCELLED: 'בוטל' }
-const REASON_HE: Record<ExceptionReason, string> = { ORDER_NOT_PAYABLE: 'שולם על הזמנה שבוטלה', DUPLICATE_PAYMENT: 'תשלום כפול', AMOUNT_MISMATCH: 'סכום שונה מההזמנה', LINK_MISMATCH: 'קישור תשלום לא תואם', ORDER_UNKNOWN: 'הזמנה לא מוכרת' }
+const REASON_HE: Record<ExceptionReason, string> = { PLAN_NOT_APPLIED: 'שולם אחרי שכבר אי אפשר היה להשתמש', ORDER_NOT_PAYABLE: 'שולם על הזמנה שבוטלה', DUPLICATE_PAYMENT: 'תשלום כפול', AMOUNT_MISMATCH: 'סכום שונה מההזמנה', LINK_MISMATCH: 'קישור תשלום לא תואם', ORDER_UNKNOWN: 'הזמנה לא מוכרת' }
 const SEV_HE: Record<Severity, string> = { minor: 'קלה', major: 'משמעותית', critical: 'קריטית' }
 const INC_HE: Record<IncidentStatus, string> = { investigating: 'בבדיקה', monitoring: 'במעקב', resolved: 'נפתרה' }
 const FLAG_HE: Record<string, string> = {
