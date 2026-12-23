@@ -6,7 +6,7 @@ import { activate, joinAndReport, signUp, skipTour, taskCard, uniq, wizard } fro
  * רואה "ממתין", המנהל מאשר, והנקודות מופיעות אצל המשתתף, אצל המנהל, ואצל אורח שלישי שרק צופה בדף.
  */
 test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, השקה, שיתוף, דיווח, אישור ונקודות אצל כולם', async ({ page, device }) => {
-  test.setTimeout(420_000) // תמונת המצב הציבורית מתעדכנת עד דקה וחצי אחרי האישור, והפעילות מוצגת רק אחרי שתי דקות
+  test.setTimeout(480_000) // תמונת המצב הציבורית מתעדכנת עד כשלוש דקות אחרי האישור, והפעילות מוצגת רק אחרי שתי דקות
   // 1. מנהל
   await signUp(page)
   const made = await wizard(page)
@@ -38,9 +38,10 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
   await expect(page.getByRole('button', { name: '1 ממתינים לאישור' })).toBeVisible()
   await page.getByRole('button', { name: `אישור הדיווח של ${who}` }).click()
   await expect(page.getByRole('button', { name: '0 ממתינים לאישור' })).toBeVisible()
-  // "נקודות מאושרות" בדשבורד נקראות מתמונת המצב הציבורית, שנשמרת בדפדפן עד 90 שניות ומתפרסמת מחדש אחרי האישור (ממצא בדוח).
+  // "נקודות מאושרות" בדשבורד נקראות מתמונת המצב הציבורית: היא מתפרסמת מחדש כל 90 שניות ונשמרת בדפדפן עד 90 שניות,
+  // ולכן אחרי אישור המספר יכול לחכות כשלוש דקות (ממצא בדוח).
   // לכן מרעננים עד שהן מגיעות, כמו מנהל אמיתי
-  await expect.poll(async () => { await page.reload(); await skipTour(page); return page.getByText(/40\s*נקודות מאושרות/).waitFor({ timeout: 5_000 }).then(() => true, () => false) }, { timeout: 150_000, intervals: [5_000] }).toBe(true)
+  await expect.poll(async () => { await page.reload(); await skipTour(page); return page.getByText(/40\s*נקודות מאושרות/).waitFor({ timeout: 5_000 }).then(() => true, () => false) }, { timeout: 240_000, intervals: [5_000] }).toBe(true)
 
   // 4. הנקודות אצל כולם: המשתתף (בלי רענון ידני, בתוך זמן סביר), ואורח שלישי
   await expect(taskCard(phone.page, 'שעת התנדבות')).not.toContainText('ממתין לאישור', { timeout: 60_000 })
