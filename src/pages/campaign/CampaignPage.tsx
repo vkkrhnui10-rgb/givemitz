@@ -648,7 +648,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
         {isExample && compete && <p className="cp__boardnote"><DemoBadge>לדוגמה</DemoBadge> הדירוג בעמוד הזה להמחשה.</p>}
       </section>
 
-      {me.active && <div className="container cp__mewrap" data-peek="goals streak achievements"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
+      {me.active && !me.moved && <div className="container cp__mewrap" data-peek="goals streak achievements"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
       {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => setArea(true)} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}
       <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
 

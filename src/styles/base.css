@@ -100,3 +100,7 @@ html.anim .aud__phone.in .ph__bar i { transform: none; }
   html { scroll-behavior: auto; overscroll-behavior-y: auto; }
   .phone, .phone__screen, .hero__orbit, .hero__orbit * { touch-action: pan-y; }
 }
+
+/* a plain browser frame never shows by accident; a component that wants a frame draws its own */
+:where(fieldset) { border: 0; margin: 0; padding: 0; min-width: 0; }
+:where(legend) { padding: 0; }

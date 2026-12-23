@@ -313,3 +313,8 @@ body:has(.ui-modal) .ui-toasts { inset-block-end: auto; inset-block-start: calc(
 
 /* native checkboxes and radios that remain (editors, wizards): brand colour */
 input[type='checkbox'], input[type='radio'] { accent-color: var(--spark-ink); }
+
+/* the join form is shared by the wizard, the campaign page and the quiz door */
+.wz__fs { margin: 0; padding: 0; border: 0; min-width: 0; }
+.wz__fs legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: var(--fw-ui); color: var(--text); }
+.wz__link { border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
