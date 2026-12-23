@@ -130,16 +130,49 @@ export function Crowd({ fans }: { fans: Fan[] }) {
   )
 }
 
-/** Whoever answered: the name comes up once and leaves. Four places, so in a big crowd the names take turns. (The count beside the clock says it to a screen reader.) */
-const PLACES = 4
-export function Names({ fresh }: { fresh: Fan[] }) {
+/**
+ * Whoever answered: the name comes up once, and flies into the bar that fills as people answer. Six places, so in a big crowd the
+ * names take turns. Until the first one, the same place says what to do. (The count beside the clock says it to a screen reader.)
+ */
+const PLACES = 6
+export function Names({ fresh, n, of }: { fresh: Fan[]; n: number; of: number }) {
   const seen = useRef(new Set<string>())
-  const [up, setUp] = useState<{ k: number; name: string; wait: number }[]>([])
+  const [up, setUp] = useState<{ k: number; name: string; color: string; ms: number }[]>([])
   useEffect(() => {
-    const add = fresh.filter((p) => !seen.current.has(p.name)).map((p, wait) => { seen.current.add(p.name); return { k: seen.current.size, name: p.name, wait } })
+    const add = fresh.filter((p) => !seen.current.has(p.name)).map((p, i) => { seen.current.add(p.name); return { k: seen.current.size, name: p.name, color: avatarColor(p.avatar), ms: i * 150 + Math.floor(i / PLACES) * 2300 } })
     if (add.length) setUp((l) => [...l.filter((x) => !add.some((y) => y.k % PLACES === x.k % PLACES)), ...add])
   }, [fresh])
-  return <ul className="qs-names" aria-hidden="true">{up.map((x) => <li key={x.k} style={{ '--at': (x.k % PLACES) + 1, '--k': x.wait } as CSSProperties}><b>{x.name}</b></li>)}</ul>
+  const all = of > 0 && n >= of
+  return (
+    <div className={`qs-in${all ? ' is-all' : ''}`} aria-hidden="true">
+      <span className="qs-in__bar"><i key={n} style={{ '--w': of ? Math.min(n / of, 1) : 0 } as CSSProperties} /></span>
+      {n === 0 ? <p className="qs-press"><span>👆</span> עונים עכשיו בטלפון!</p>
+        : <ul className="qs-names">{up.map((x) => <li key={x.k} style={{ '--at': (x.k % PLACES) + 1, '--ms': `${x.ms}ms`, '--c': x.color } as CSSProperties}><b>{x.name}</b></li>)}</ul>}
+      {all && <p className="qs-press is-all">כולם ענו! 🎉</p>}
+    </div>
+  )
+}
+
+/** At the reveal: the names of whoever was right, the fastest first. */
+export function RightNames({ names, total }: { names: string[]; total: number }) {
+  const shown = names.slice(0, 8)
+  if (!shown.length) return null
+  return <ul className="qs-right" aria-label="מי צדק">{shown.map((x, i) => <li key={x} style={{ '--k': i } as CSSProperties}><b>{x}</b></li>)}{total > shown.length && <li style={{ '--k': shown.length } as CSSProperties} className="is-more">ועוד {total - shown.length}</li>}</ul>
+}
+
+/** The last screen: everybody's score, page after page. Everyone sees their own name up there. */
+const PAGE = 15
+export function AllScores({ rows }: { rows: NonNullable<PublicView['all']> }) {
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE))
+  const [at, setAt] = useState(0)
+  useEffect(() => { if (pages < 2) return; const t = setInterval(() => setAt((x) => (x + 1) % pages), 7000); return () => clearInterval(t) }, [pages])
+  return (
+    <div className="qs-all">
+      <h2>הניקוד של כולם</h2>
+      <ol key={at} style={{ '--rows': Math.ceil(Math.min(PAGE, rows.length) / 3) } as CSSProperties}>{rows.slice(at * PAGE, (at + 1) * PAGE).map((x, i) => <li key={x.name + i} style={{ '--k': i } as CSSProperties} className={x.rank <= 3 ? 'is-top' : ''}><i className="num">{x.rank}</i><b>{x.name}</b><span className="num">{nf(x.score)}</span></li>)}</ol>
+      {pages > 1 && <p className="qs-all__dots" aria-hidden="true">{Array.from({ length: pages }, (_, i) => <i key={i} className={i === at ? 'is-on' : ''} />)}</p>}
+    </div>
+  )
 }
 
 /** The picture of a question. If it does not load, its description stays (the question can still be read and answered). */

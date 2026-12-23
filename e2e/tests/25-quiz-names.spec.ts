@@ -17,8 +17,14 @@ test('שאלה פתוחה: בלי דמויות, ושם של מי שענה עול
   await expect(page.locator('.qh__key')).toBeVisible()
   await expect(stage.locator('.qh__key')).toHaveCount(0)
   await tv.bringToFront()
+  await expect(tv.locator('.qs-in')).toBeVisible({ timeout: 20_000 })
   await expect(tv.locator('.qs-names li').first()).toBeAttached({ timeout: 20_000 })
   await expect(tv.locator('.qs-crowd')).toHaveCount(0)
-  expect(await tv.locator('.qs-names li').count()).toBeLessThanOrEqual(4)
+  // שישה מקומות: שם חדש מחליף את הישן, והפס מתמלא
+  expect(await tv.locator('.qs-names li').count()).toBeLessThanOrEqual(12)
+  await expect(tv.locator('.qs-press').filter({ hasText: 'עונים עכשיו' })).toHaveCount(0)
+  // בחשיפה: השמות של מי שצדק
+  await expect(tv.locator('.qs-tile.is-hit')).toBeVisible({ timeout: 45_000 })
+  if (!(await tv.locator('.qs-sum').innerText()).startsWith('0')) await expect(tv.locator('.qs-right li').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 })
