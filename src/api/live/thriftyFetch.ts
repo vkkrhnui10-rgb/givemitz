@@ -6,6 +6,8 @@
  *  - any write (a report, a spin, a settings change) forgets everything, so the next read is the truth.
  * Answers stay in memory. Only the fact that an add-on is off (its name and the campaign or run id) goes to sessionStorage.
  */
+import { safeTab } from '../../lib/safeStorage'
+
 const READS = new Set(['participant-achievements', 'participant-private-rank', 'participant-progress', 'participant-report-history', 'participant-boxes', 'participant-missions',
   'participant-tehillim-state', 'participant-tickets', 'participant-wheel-state', 'participant-shop-view', 'public-tehillim', 'public-live-teasers'])
 export const REUSE_MS = 20_000
@@ -20,7 +22,7 @@ function isOff(status: number, text: string): boolean {
   try { const x = JSON.parse(text); return (status === 409 && x?.code === 'MODULE_LOCKED') || (status === 200 && x?.enabled === false) } catch { return false }
 }
 
-export function thriftyFetch(net: typeof fetch, ss: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = typeof sessionStorage === 'undefined' ? null : sessionStorage): typeof fetch {
+export function thriftyFetch(net: typeof fetch, ss: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = typeof window === 'undefined' ? null : safeTab()): typeof fetch {
   const kept = new Map<string, Kept>(), going = new Map<string, Promise<Kept>>()
   let era = 0 // a read that started before a write must not be kept after it
   const readOff = (): Off => { try { return JSON.parse(ss?.getItem(OFF_KEY) ?? '{}') ?? {} } catch { return {} } }
