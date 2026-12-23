@@ -400,13 +400,17 @@ function reduce(run, a, now) {
 				"camera",
 				"none"
 			].includes(a.mode)) fail("BAD_INPUT", "מצב שידור לא מוכר.");
-			r.media = {
-				mode: a.mode,
-				live: a.mode !== "none" && a.live,
-				micOn: a.micOn
-			};
-			r.version = run.version + 1;
-			return r;
+			{
+				const live = a.mode !== "none" && a.live;
+				r.media = {
+					mode: a.mode,
+					live,
+					micOn: a.micOn,
+					n: (run.media.n ?? 0) + (live && !run.media.live ? 1 : 0)
+				};
+				r.version = run.version + 1;
+				return r;
+			}
 		case "cancel": return to("CANCELLED");
 		case "pause":
 			if (st === "PAUSED" || st === "LOBBY") fail("BAD_STATE", "אי אפשר להשהות עכשיו.");
@@ -417,7 +421,9 @@ function reduce(run, a, now) {
 			if (st !== "PAUSED" || !r.pausedFrom) fail("BAD_STATE", "החידון לא בהשהיה.");
 			const back = r.pausedFrom;
 			if (back === "QUESTION_OPEN") {
-				r.endsAt = now + Math.max(r.pausedRemainingMs ?? 0, 3e3);
+				const left = r.pausedRemainingMs ?? 0;
+				if (r.openedAt !== null && r.endsAt !== null) r.openedAt = now - Math.max(r.endsAt - r.openedAt - left, 0);
+				r.endsAt = now + Math.max(left, 3e3);
 			}
 			r.pausedFrom = null;
 			r.pausedRemainingMs = null;
@@ -669,7 +675,8 @@ function publicView(run, now, agg = aggregate(run, now)) {
 			image: q.image,
 			timeSec: q.timeSec,
 			points: q.points,
-			options: withOptions ? q.options : st === "QUESTION_INTRO" && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null
+			options: withOptions ? q.options : st === "QUESTION_INTRO" && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null,
+			...q.voided ? { voided: true } : {}
 		} : null,
 		reveal: st === "ANSWER_REVEAL" && q ? {
 			correct: q.correct,
@@ -774,7 +781,7 @@ function myView(run, playerId, now, m = mineAgg(run, playerId)) {
 		name: m.player.name,
 		avatar: m.player.avatar,
 		score: score - (revealed ? 0 : cur && valid(cur.q) ? cur.points : 0),
-		rank: run.settings.competition !== "none" && (done || st === "LEADERBOARD") ? m.rank : null,
+		rank: run.settings.competition !== "none" && (done || st === "LEADERBOARD" || st === "ANSWER_REVEAL") ? m.rank : null,
 		answeredCurrent: cur ? cur.choice : null,
 		last: last ? {
 			correct: last.correct,

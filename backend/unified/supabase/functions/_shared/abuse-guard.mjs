@@ -26,7 +26,7 @@ export const RULES={
  // memory-only: participant reads (progress, missions, history, shop view...) and the public join projection
  read:{ip:[1800,1200]},
  // GiveMitz Live: many players may share one school/branch network, so the IP bucket is wide and the per-credential one decides
- live:{ip:[20000,12000],cred:[150,90]},livea:{ip:[20000,12000],cred:[40,20]},lookup:{ip:[600,300]},
+ live:{ip:[20000,12000],cred:[150,90]},livea:{ip:[20000,12000],cred:[40,20]},lookup:{ip:[2000,1000]},
 };
 export const DB_ROUTES=new Set(['join','recover','report','quiz','box','pwrite','proof','coupon','support','transfer']);
 const MAX_KEYS=5000;

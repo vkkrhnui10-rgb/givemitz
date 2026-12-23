@@ -17,6 +17,7 @@ import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, S
 import { ROLE_PERMS } from '../../domain/team'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 import * as creds from './credentials'
+import { safeLocal, safeTab } from '../../lib/safeStorage'
 import { validGoal } from '../../lib/goal'
 import { campaignFromAdmin, canonical, doubleHourFrom, draftFromInput, featureModule, featuresFromModules, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
@@ -89,8 +90,8 @@ async function sha256(s: string) {
 export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } {
   const fetchImpl = thriftyFetch(deps.fetchImpl ?? globalThis.fetch.bind(globalThis))
   const publicWatch = deps.publicWatch ?? createPublicWatch(cfg.projectUrl, fetchImpl)
-  const local = deps.local ?? localStorage
-  const tab = deps.tab ?? sessionStorage
+  const local = deps.local ?? safeLocal()
+  const tab = deps.tab ?? safeTab()
   const runtime: ProductRuntime = createProductRuntime({
     projectUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, fetchImpl,
     readSession: async () => { const s = await deps.session.read(); return s && { userId: s.userId, sessionId: s.sessionId, accessToken: s.accessToken } },
@@ -108,6 +109,11 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   /** Terminal results of reports that rode along in another report's flush (by request id). */
   const settled = new Map<string, FlushResult>()
   const slugOf = new Map<string, string>()
+  /** Reports go one after the other: the queue refuses a second one while it sends, and a refusal here would lose the report. */
+  let reportLine: Promise<unknown> = Promise.resolve()
+  const inLine = <T>(fn: () => Promise<T>): Promise<T> => { const p = reportLine.then(fn, fn); reportLine = p.catch(() => {}); return p }
+  /** The queue on this device is full or was just closed: the server did not refuse anything, so the report waits and is sent again. */
+  const notRefused = (e: unknown) => /^(REPORT_BATCH_BUSY|QUEUE_LIMIT|SESSION_CLOSED|SCOPE_CLOSED|REPORT_SCOPE_CHANGED)$/.test(String((e as Error).message))
 
   async function acct(): Promise<AccountScope> {
     const s = await deps.session.read()
@@ -460,7 +466,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     watchPublic,
 
     reports: {
-      submit: (r) => run('write', async () => {
+      submit: (r) => inLine(() => run('write', async () => {
         const p = creds.findProfile(r.campaignId, r.profileId, local)
         if (!p) throw new ForbiddenError()
         needUuid(r.id)
@@ -470,10 +476,11 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const earlier = settled.get(key)
         if (earlier) { settled.delete(key); return toReport(earlier) }
         const s = participantFor(r.campaignId, p)
-        await s.ready()
-        try { s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
-        catch (e) { if ((e as Error).message !== 'DUPLICATE_REQUEST') throw new RejectedError((e as Error).message) }
-        const results = await s.flush()
+        const unsure = (e: unknown): never => { throw notRefused(e) ? new UncertainError((e as Error).message) : e }
+        await s.ready().catch(unsure)
+        try { await s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
+        catch (e) { const m = (e as Error).message; if (m === 'QUEUE_LIMIT') await s.flush().catch(() => []); if (m !== 'DUPLICATE_REQUEST') throw notRefused(e) ? new UncertainError(m) : new RejectedError(m) }
+        const results = await s.flush().catch(unsure)
         // The flush sends every unsent report (same ids). Keep the terminal results of the others, acknowledged,
         // so the app can settle them without another send.
         for (const x of results) {
@@ -487,7 +494,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         // Terminal and about to be shown: acknowledge so the in-memory queue does not hold it.
         try { s.acknowledge(r.id) } catch { /* already acknowledged */ }
         return toReport(out)
-      }),
+      })),
       forProfile: (campaignId, profileId) => run('read', async () => {
         const p = creds.findProfile(campaignId, profileId, local)
         if (!p) return []

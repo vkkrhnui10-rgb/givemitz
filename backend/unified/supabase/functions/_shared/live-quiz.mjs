@@ -223,7 +223,9 @@ export async function adminLiveRoute(b,userId,ctx){
         const run=id(b.run_id);if(!run)bad();
         const l=await call(ctx,'gm_r72_host_load',{p_user:userId,p_campaign:cid,p_run:run});if(l.response)return l.response;
         const r=runOf(l.data.run,l.data.players);
-        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,null)),channel:await channelFor(ctx.env,run,'host')},200);
+        let dist=null; // the split of the answers is part of the reveal: without it the host reads "0 of 0"
+        if(r.state==='ANSWER_REVEAL'){const d=await call(ctx,'gm_r72_distribution',{p_run:run,p_q:r.q});if(d.response)return d.response;dist=d.data;}
+        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,dist)),channel:await channelFor(ctx.env,run,'host')},200);
       }
       case 'admin-live-act':return await act(b,userId,cid,ctx);
       case 'admin-live-report':{
@@ -390,7 +392,7 @@ function meFrom(view,m,now){
   let streak=0;for(let i=revealed?q:q-1;i>=0;i--){const a=answers.find(x=>x.q===i);if(a?.correct)streak++;else break;}
   return {joined:true,removed:!!m.player.removed,name:m.player.name,avatar:m.player.avatar,
     score:(s?Number(s.score):0)-(revealed?0:cur?.points??0),
-    rank:view.competition!=='none'&&(done||st==='LEADERBOARD')?Number(m.rank):null,
+    rank:view.competition!=='none'&&(done||st==='LEADERBOARD'||st==='ANSWER_REVEAL')?Number(m.rank):null,
     answeredCurrent:cur?cur.choice:null,last:last?{correct:last.correct,points:last.points}:revealed&&lastQ>=0?{correct:false,points:0}:null,
     streak,achievements:done?achievementsLite(answers,view.question?.total??answers.length):[],award:done?(m.award??null):null,correctCount:s?Number(s.correct):0};
 }

@@ -21,6 +21,7 @@ import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, S
 import { LogoMark, WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
+import { safeLocal } from '../../lib/safeStorage'
 import { QuizTeaserCard } from '../../features/quiz/Teaser' // GiveMitz Live
 import { Stage } from '../../features/quiz/ui'
 import { quizForCode } from '../../api/quiz'
@@ -480,9 +481,9 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     if (!c.goal || !s) return
     const reached = [25, 50, 75, 100].filter((m) => pct >= m).pop() ?? 0
     const k = `givemitz:ms:${c.id}`
-    const seen = Number(localStorage.getItem(k) || 0)
+    const seen = Number(safeLocal().getItem(k) || 0)
     if (lastMs.current !== null && reached > (peek ? lastMs.current : seen)) { setFire((f) => f + 1); toast(`אבן דרך! הגענו ל-${reached}% מהיעד`) }
-    if (!peek) localStorage.setItem(k, String(reached))
+    if (!peek) try { safeLocal().setItem(k, String(reached)) } catch { /* full storage */ }
     lastMs.current = reached
   }, [pct, c, s, toast])
 

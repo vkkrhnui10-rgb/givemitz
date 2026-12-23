@@ -181,10 +181,12 @@ export interface QuizRun {
   fx?: { k: Fx; at: number }
   /** the host as players see them; media is separate from the game and never blocks it */
   host: { name: string; avatar: string; /** the line callers dial */ phone?: string }
-  media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
+  media: Media
   /** while a question is open: how many answered and the latest few (names only, never which answer). Optional: the server adds it later. */
   answered?: { n: number; recent: { name: string; avatar: string }[] }
 }
+/** n: which broadcast this is. It grows every time the host goes on air, so a listener knows to leave an older one. */
+export interface Media { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean; n?: number }
 
 export const ACTIVE: RunState[] = ['LOBBY', 'STARTING', 'QUESTION_INTRO', 'QUESTION_OPEN', 'QUESTION_LOCKED', 'LEADERBOARD', 'ANSWER_REVEAL', 'PAUSED', 'PODIUM']
 export const STATE_LABEL: Record<RunState, string> = {
@@ -356,8 +358,11 @@ export function reduce(run: QuizRun, a: HostAction, now: number): QuizRun {
     case 'lock': r.locked = a.locked; r.version = run.version + 1; return r
     case 'media':
       if (!['mic', 'camera', 'none'].includes(a.mode)) fail('BAD_INPUT', 'מצב שידור לא מוכר.')
-      r.media = { mode: a.mode, live: a.mode !== 'none' && a.live, micOn: a.micOn }; r.version = run.version + 1
+    {
+      const live = a.mode !== 'none' && a.live
+      r.media = { mode: a.mode, live, micOn: a.micOn, n: (run.media.n ?? 0) + (live && !run.media.live ? 1 : 0) }; r.version = run.version + 1
       return r
+    }
     case 'cancel': return to('CANCELLED')
     case 'pause':
       if (st === 'PAUSED' || st === 'LOBBY') fail('BAD_STATE', 'אי אפשר להשהות עכשיו.')
@@ -367,7 +372,12 @@ export function reduce(run: QuizRun, a: HostAction, now: number): QuizRun {
     case 'resume': {
       if (st !== 'PAUSED' || !r.pausedFrom) fail('BAD_STATE', 'החידון לא בהשהיה.')
       const back = r.pausedFrom as RunState
-      if (back === 'QUESTION_OPEN') { r.endsAt = now + Math.max(r.pausedRemainingMs ?? 0, 3000) }
+      if (back === 'QUESTION_OPEN') {
+        const left = r.pausedRemainingMs ?? 0
+        // the pause is not thinking time: the answer clock goes on from where it stopped
+        if (r.openedAt !== null && r.endsAt !== null) r.openedAt = now - Math.max(r.endsAt - r.openedAt - left, 0)
+        r.endsAt = now + Math.max(left, 3000)
+      }
       r.pausedFrom = null; r.pausedRemainingMs = null
       return to(back)
     }
@@ -461,7 +471,7 @@ export const BOARD_ROWS = 5
 export const LOBBY_SAMPLE = 24
 export const RECENT_NAMES = 12, ALL_ROWS = 100
 
-export interface PublicQuestion { index: number; total: number; kind: QuestionKind; text: string; emoji?: string; image?: QuestionImage; timeSec: number; points: PointsKind; options: QOption[] | null }
+export interface PublicQuestion { index: number; total: number; kind: QuestionKind; text: string; emoji?: string; image?: QuestionImage; timeSec: number; points: PointsKind; options: QOption[] | null; /** cancelled by the host */ voided?: true }
 export interface PublicView {
   runId: string; title: string; code: string; theme: Theme; competition: Competition; practice: boolean
   state: RunState; version: number; serverNow: number; openedAt: number | null; endsAt: number | null; pausedFrom: RunState | null; locked: boolean
@@ -474,7 +484,7 @@ export interface PublicView {
   teams: TeamStanding[] | null
   autoAdvanceSec: number
   host: { name: string; avatar: string; phone?: string }
-  media: { mode: 'mic' | 'camera' | 'none'; live: boolean; micOn: boolean }
+  media: Media
   /** while a question is open: how many answered and the latest few (names only, never which answer). Optional: the server adds it later. */
   answered?: { n: number; recent: { name: string; avatar: string }[] }
   /** emoji reactions of the last few seconds (fixed emoji set, newest last). Optional: the server adds it later. */
@@ -522,7 +532,7 @@ export function publicView(run: QuizRun, now: number, agg: Agg = aggregate(run, 
     fx: run.fx && now - run.fx.at < FX_SHOW_MS ? run.fx : undefined,
     reactions: st !== 'LOBBY' ? [] : (run.reactions ?? []).filter((x) => now - x.at < REACT_SHOW_MS).slice(-12).map((x) => { const pl = run.players.find((y) => y.id === x.pid); return { e: x.e, name: pl?.name ?? '', avatar: pl?.avatar ?? '', at: x.at } }).filter((x) => x.name),
     answered: st === 'QUESTION_OPEN' ? { n: agg.answeredNow, recent: run.answers.filter((a) => a.q === run.q).slice(-RECENT_NAMES).map((a) => { const pl = run.players.find((x) => x.id === a.playerId); return { name: pl?.name ?? '', avatar: pl?.avatar ?? '' } }).filter((x) => x.name) } : undefined,
-    question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, image: q.image, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null } : null,
+    question: showQ && q ? { index: run.q, total: run.questions.length, kind: q.kind, text: q.text, emoji: q.emoji, image: q.image, timeSec: q.timeSec, points: q.points, options: withOptions ? q.options : st === 'QUESTION_INTRO' && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null, ...(q.voided ? { voided: true as const } : {}) } : null,
     reveal: st === 'ANSWER_REVEAL' && q ? { correct: q.correct, dist: agg.dist ?? emptyDist(q), explanation: q.explanation, voided: !!q.voided } : null,
     board,
     all: st === 'COMPLETED' && run.settings.competition !== 'none' ? agg.standings.filter((x) => x.score > 0).slice(0, ALL_ROWS).map((x) => ({ name: x.name, score: x.score, rank: x.rank })) : undefined,
@@ -564,7 +574,8 @@ export function myView(run: QuizRun, playerId: string, now: number, m: MineAgg =
     joined: true, removed: m.player.removed, name: m.player.name, avatar: m.player.avatar,
     // the running total excludes the question still being answered, so nothing leaks before the reveal
     score: score - (revealed ? 0 : cur && valid(cur.q) ? cur.points : 0),
-    rank: run.settings.competition !== 'none' && (done || st === 'LEADERBOARD') ? m.rank : null,
+    // already with the result: the board comes a moment later, and nobody has to ask again
+    rank: run.settings.competition !== 'none' && (done || st === 'LEADERBOARD' || st === 'ANSWER_REVEAL') ? m.rank : null,
     answeredCurrent: cur ? cur.choice : null,
     last: last ? { correct: last.correct, points: last.points } : revealed && lastQ >= 0 ? { correct: false, points: 0 } : null,
     streak,

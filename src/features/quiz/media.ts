@@ -49,18 +49,34 @@ export async function listDevices(): Promise<{ mics: MediaDeviceInfo[]; cams: Me
   return { mics: all.filter((d) => d.kind === 'audioinput'), cams: all.filter((d) => d.kind === 'videoinput') }
 }
 
+/** A connection that failed, or that is silent for longer than a short hiccup. */
+function onFall(pc: RTCPeerConnection, fell: () => void) {
+  let t: ReturnType<typeof setTimeout> | undefined
+  pc.addEventListener('connectionstatechange', () => {
+    clearTimeout(t)
+    if (pc.connectionState === 'failed') fell()
+    else if (pc.connectionState === 'disconnected') t = setTimeout(() => { if (pc.connectionState !== 'connected') fell() }, 5000)
+  })
+}
+
 /** The host side: capture, test locally (level meter), publish to the SFU, mute/unmute without renegotiating. */
 export class HostMedia {
   stream: MediaStream | null = null
   private pc: RTCPeerConnection | null = null
   private m: { level: () => number; stop: () => void } | null = null
   live = false
+  /** the connection fell while on air (the microphone itself is still open) */
+  onLost: () => void = () => {}
+  private turn = 0
   async capture(mode: Exclude<MediaMode, 'none'>, micId?: string, camId?: string): Promise<MediaStream> {
     this.release()
+    const mine = ++this.turn
     const s = await navigator.mediaDevices.getUserMedia({
       audio: { deviceId: micId ? { exact: micId } : undefined, channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: mode === 'camera' ? { deviceId: camId ? { exact: camId } : undefined, width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 15 } } : false,
     })
+    // the page was left, or another test started, while the browser was asking: this microphone must not stay open
+    if (mine !== this.turn) { s.getTracks().forEach((t) => t.stop()); throw new Error('gone') }
     this.stream = s; this.m = meter(s)
     return s
   }
@@ -78,11 +94,12 @@ export class HostMedia {
     await pc.setLocalDescription({ type: 'offer', sdp: tuneOpus(offer.sdp ?? '') })
     for (const { t, tr } of ts) tracks.push({ mid: tr.mid ?? '', trackName: t.kind, kind: t.kind as 'audio' | 'video' })
     const { answerSdp } = await server.publish(pc.localDescription?.sdp ?? '', tracks)
+    if (this.pc !== pc) throw new Error('gone')
     await pc.setRemoteDescription({ type: 'answer', sdp: answerSdp })
     this.live = true
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') this.live = false }
+    onFall(pc, () => { if (this.pc === pc && this.live) { this.live = false; this.onLost() } })
   }
-  async stop(server?: MediaServer) { this.live = false; this.pc?.close(); this.pc = null; this.release(); await server?.stop().catch(() => {}) }
+  async stop(server?: MediaServer) { this.turn++; this.live = false; this.pc?.close(); this.pc = null; this.release(); await server?.stop().catch(() => {}) }
   private release() { this.m?.stop(); this.m = null; this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null }
 }
 
@@ -101,9 +118,9 @@ export class ListenerMedia {
   async start(server: MediaServer, withVideo: boolean): Promise<void> {
     this.stop()
     this.state = 'connecting'; this.onChange()
+    let started: RTCPeerConnection | null = null
     try {
-      const pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle' })
-      this.pc = pc
+      const pc = started = this.pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle' })
       const remote = new MediaStream()
       pc.ontrack = (e) => {
         remote.addTrack(e.track)
@@ -111,21 +128,23 @@ export class ListenerMedia {
         if (e.track.kind === 'video') { this.video = new MediaStream([e.track]); this.onChange() }
       }
       const r = await server.listen(withVideo)
+      if (this.pc !== pc) return
       this.session = r.sessionId; this.mids = r.mids
       if (!r.offerSdp) throw new Error('host-not-live')
       await pc.setRemoteDescription({ type: 'offer', sdp: r.offerSdp })
       const ans = await pc.createAnswer()
       await pc.setLocalDescription(ans)
       await server.answer(r.sessionId, pc.localDescription?.sdp ?? '')
+      if (this.pc !== pc) return
       // the connection can already be up when the server's answer returns, so the state is read once and then followed
-      const follow = () => {
-        if (this.pc !== pc) return
-        const s = pc.connectionState === 'connected' ? 'on' : pc.connectionState === 'failed' ? 'failed' : null
-        if (s && s !== this.state) { this.state = s; this.onChange() }
-      }
-      pc.onconnectionstatechange = follow
-      follow()
-    } catch (e) { this.state = 'failed'; this.onChange(); throw e }
+      const say = (s: 'on' | 'failed') => { if (this.pc === pc && s !== this.state) { this.state = s; this.onChange() } }
+      const follow = () => { if (pc.connectionState === 'connected') say('on') }
+      pc.addEventListener('connectionstatechange', follow); onFall(pc, () => say('failed'))
+      follow(); if (pc.connectionState === 'failed') say('failed')
+    } catch (e) {
+      if (started && this.pc !== started) return // stopped meanwhile: not a failure
+      this.state = 'failed'; this.onChange(); throw e
+    }
   }
   /** Hiding the video closes its track at the SFU, so the bytes stop, not just the picture. */
   async hideVideo(server: MediaServer) {
@@ -153,4 +172,28 @@ export class ListenerMedia {
     if (this.el) this.el.srcObject = null
     this.video = null; this.state = 'off'; sound.hostLevel(0)
   }
+}
+
+const listenDelay = (n: number) => Math.min(3000 * 2 ** n, 60_000) * (1 + Math.random() * 0.4)
+/**
+ * Keeps one listener connected for as long as the host is on air: a phone that changed networks or slept comes back by itself, a
+ * little slower each time. Returns the function that ends it.
+ */
+export function keepListening(m: Pick<ListenerMedia, 'start' | 'stop' | 'state' | 'onChange'>, server: MediaServer, withVideo: () => boolean, changed: () => void, delay = listenDelay): () => void {
+  let stop = false, tries = 0, off = false, t: ReturnType<typeof setTimeout> | null = null
+  const go = () => {
+    if (t) clearTimeout(t)
+    t = null
+    void m.start(server, withVideo()).catch((e) => { if ((e as { code?: string }).code === 'MEDIA_OFF') { off = true; if (t) clearTimeout(t) } })
+  }
+  m.onChange = () => {
+    if (stop) return
+    changed()
+    if (m.state === 'on') tries = 0
+    if (m.state === 'failed' && !t && !off) t = setTimeout(go, delay(tries++))
+  }
+  const back = () => { if (!document.hidden && m.state === 'failed' && !off) go() }
+  document.addEventListener('visibilitychange', back); window.addEventListener('online', back)
+  go()
+  return () => { stop = true; if (t) clearTimeout(t); document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); m.stop() }
 }
