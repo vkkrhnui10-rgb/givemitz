@@ -75,7 +75,7 @@ async function wallet(cid: string, pid: string, s: DemoShop): Promise<ShopView['
 }
 
 /** Downscale a picture for the demo store (it lives in this browser's storage). */
-async function demoPicture(file: File): Promise<string> {
+export async function demoPicture(file: File): Promise<string> {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size < 1 || file.size > 12 * 1024 * 1024) throw new RejectedError('INVALID_IMAGE')
   if (typeof createImageBitmap === 'function') {
     try {

@@ -23,6 +23,7 @@ export type Route =
   | { name: 'accessibility' }
   | { name: 'schools' }
   | { name: 'purchases' } // ws-commerce
+  | { name: 'account' }
   | { name: 'audience'; slug: string } // ws-commerce: /for/<slug> landing pages
   | { name: 'notfound' }
   // ---- ws-generator ----
@@ -74,6 +75,7 @@ export function parse(hash: string): Route {
     case 'new': return { name: 'generator' }
     case 'pack': return b ? { name: 'pack', id: b } : { name: 'notfound' }
     case 'duplicate': return b ? { name: 'duplicate', id: b } : { name: 'notfound' }
+    case 'account': return { name: 'account' }
     case 'purchases': return { name: 'purchases' } // ws-commerce
     case 'for': return b && AUDIENCE_SLUG.test(b) ? { name: 'audience', slug: b } : { name: 'notfound' } // ws-commerce
     case 'teach': return b ? { name: 'teach', id: b } : { name: 'notfound' } // ws-schools

@@ -207,3 +207,9 @@
 .qo__nums { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); align-items: end; margin-top: 8px; }
 .qo__tg { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line-2); }
 .qo__sub { display: block; margin-top: 16px; }
+.qe__pic { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
+.qe__pic img { max-width: min(100%, 300px); max-height: 170px; border-radius: var(--r-md); object-fit: contain; background: rgb(var(--white-rgb) / .1); }
+.qe__pic > div { display: grid; gap: 8px; flex: 1 1 220px; max-width: 360px; color: var(--white); font-size: var(--fs-sm); }
+.qe__pic label { display: grid; gap: 4px; } .qe__pic input { width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--r-md); background: var(--white); color: var(--ink-deep); font: inherit; font-size: 16px; }
+.qe__picacts { display: flex; flex-wrap: wrap; gap: 8px; } .qe__picacts button { min-height: 44px; padding: 4px 14px; border: 1.5px solid rgb(var(--white-rgb) / .4); border-radius: var(--r-pill); background: none; color: var(--white); font: inherit; cursor: pointer; }
+.qe__emo:disabled, .qe__picacts button:disabled { opacity: .7; cursor: default; }

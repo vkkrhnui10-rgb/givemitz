@@ -39,6 +39,8 @@ export function QuizEditor({ qa, c, draft, onClose, onPlay }: { qa: QuizApi; c: 
   const [save, setSave] = useState<Save>(draft.id ? 'saved' : 'new')
   const [playing, setPlaying] = useState<'' | 'live' | 'practice'>('')
   const [emojiFor, setEmojiFor] = useState<'' | 'quiz' | 'question'>('')
+  const [sending, setSending] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const i = Math.min(at, d.questions.length - 1)
   const q = d.questions[i]
@@ -53,6 +55,13 @@ export function QuizEditor({ qa, c, draft, onClose, onPlay }: { qa: QuizApi; c: 
   }, [])
   const set = useCallback((p: Partial<Draft>, key = Object.keys(p).join()) => change((x) => ({ ...x, ...p }), key), [change])
   const setQ = (fn: (x: Question) => Question, key = '') => { const id = q.id; change((x) => ({ ...x, questions: x.questions.map((y) => (y.id === id ? fn(y) : y)) }), key && `${id}:${key}`) }
+  const upload = async (f: File | undefined) => {
+    if (!f || !qa.uploadImage) return
+    const id = q.id // the picture belongs to the question it was picked for, also after moving on
+    setSending(true)
+    try { const url = await qa.uploadImage(c.id, f); change((x) => ({ ...x, questions: x.questions.map((y) => (y.id === id ? { ...y, image: { url, alt: '' } } : y)) })) }
+    catch (e) { toast(quizErr(e), 'err') } finally { setSending(false); if (file.current) file.current.value = '' }
+  }
   const undo = () => { last.current.k = ''; setH((x) => x.past.length ? { past: x.past.slice(0, -1), now: x.past[x.past.length - 1], next: [x.now, ...x.next] } : x) }
   const redo = () => { last.current.k = ''; setH((x) => x.next.length ? { past: [...x.past, x.now], now: x.next[0], next: x.next.slice(1) } : x) }
 
@@ -250,6 +259,8 @@ export function QuizEditor({ qa, c, draft, onClose, onPlay }: { qa: QuizApi; c: 
             <div className="qe__meta">
               <span className="qz-pill num">{i + 1}/{d.questions.length}</span>
               <button type="button" className="qe__emo" aria-expanded={emojiFor === 'question'} onClick={() => setEmojiFor(emojiFor === 'question' ? '' : 'question')}>{q.emoji ? <span className="qe__emobig">{q.emoji}</span> : '+ סמל'}</button>
+              {qa.images && !q.image && <button type="button" className="qe__emo" disabled={sending} onClick={() => file.current?.click()}>{sending ? 'מעלים…' : '+ תמונה'}</button>}
+              {qa.images && <input ref={file} type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label="תמונה לשאלה" onChange={(e) => void upload(e.target.files?.[0])} />}
               <Menu label="פעולות על השאלה" className="qe__qmenu" items={[
                 { label: 'שכפול', icon: <Copy />, run: duplicate },
                 { label: 'להקדים', icon: <ChevronRight />, disabled: i === 0, run: () => move(i, i - 1) },
@@ -258,6 +269,15 @@ export function QuizEditor({ qa, c, draft, onClose, onPlay }: { qa: QuizApi; c: 
                 { label: 'מחיקת השאלה', icon: <Trash2 />, danger: true, run: remove },
               ]} />
             </div>
+            {q.image && (
+              <div className="qe__pic">
+                <img src={q.image.url} alt={q.image.alt} />
+                <div>
+                  <label><span>מה רואים בתמונה?</span><input value={q.image.alt} maxLength={120} placeholder="למי שלא רואה את המסך" onChange={(e) => setQ((x) => ({ ...x, image: x.image && { ...x.image, alt: e.target.value } }), 'alt')} /></label>
+                  <span className="qe__picacts"><button type="button" disabled={sending} onClick={() => file.current?.click()}>{sending ? 'מעלים…' : 'החלפה'}</button><button type="button" onClick={() => setQ((x) => ({ ...x, image: undefined }))}>הסרת התמונה</button></span>
+                </div>
+              </div>
+            )}
             {emojiFor === 'question' && <EmojiPick onPick={(e) => { setQ((x) => ({ ...x, emoji: e || undefined })); setEmojiFor('') }} />}
             <Grow id="qe-q" className="qe__q" label={`שאלה ${i + 1}`} value={q.text} max={LIMITS.question} placeholder="כתבו כאן את השאלה" onChange={(v) => setQ((x) => ({ ...x, text: v }), 'text')} onKeyDown={(e) => enterFrom(e, -1)} onPaste={(e) => pasteInto(e, -1)} />
             <div className={`qe__opts${q.kind === 'truefalse' ? ' is-tf' : ''}`} role="group" aria-label="תשובות">

@@ -202,6 +202,16 @@ export const demoAdapter: GiveMitzApi = {
   },
   media: { upload: (_cid, _kind, file) => new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(new Error('read')); r.readAsDataURL(file) }) },
   watchPublic: (slug, listener) => watchDemo(slug, listener),
+  account: (() => {
+    // the demo keeps the request in this browser only; nothing is ever deleted by it
+    const K = 'givemitz:demo:account-deletion'
+    const view = () => { const d = load(); let due: string | null = null; try { due = localStorage.getItem(K) } catch { /* private window */ } return { pending: !!due, cancellable: !!due, dueAt: due, blocker: null, campaigns: d.campaigns.length, participants: 0 } }
+    return {
+      async deletion() { await wait(); return view() },
+      async requestDeletion() { await wait(); try { localStorage.setItem(K, new Date(Date.now() + 14 * 864e5).toISOString()) } catch { /* private window */ } return view() },
+      async cancelDeletion() { await wait(); try { localStorage.removeItem(K) } catch { /* private window */ } return view() },
+    }
+  })(),
   auth: {
     async current() { return load().account },
     async signInWithGoogle() { await wait(); const d = load(); d.account = { id: 'me', name: 'מנהל הדגמה', email: 'demo@givemitz.app' }; save(d); return d.account },

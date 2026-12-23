@@ -1,6 +1,6 @@
 /** The show: stage, answers, reveal, race and podium. Used by the big screen and by the phones; every word is also readable without any motion. */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
-import type { PublicView, QOption, Theme } from './engine'
+import type { PublicView, QOption, QuestionImage, Theme } from './engine'
 import { Avatar, avatarColor } from './avatars'
 import { CountUp, SHAPE_NAME } from './ui'
 import { beatDelay, podiumActs, raceNews, raceRows, revealPlan } from './beat'
@@ -140,6 +140,12 @@ export function Names({ fresh }: { fresh: Fan[] }) {
     if (add.length) setUp((l) => [...l.filter((x) => !add.some((y) => y.k % PLACES === x.k % PLACES)), ...add])
   }, [fresh])
   return <ul className="qs-names" aria-hidden="true">{up.map((x) => <li key={x.k} style={{ '--at': (x.k % PLACES) + 1, '--k': x.wait } as CSSProperties}><b>{x.name}</b></li>)}</ul>
+}
+
+/** The picture of a question. If it does not load, its description stays (the question can still be read and answered). */
+export function Picture({ image }: { image: QuestionImage }) {
+  const [bad, setBad] = useState(false)
+  return bad ? (image.alt ? <p className="qs-note">{image.alt}</p> : null) : <img className="qs-ask__p" src={image.url} alt={image.alt} decoding="async" onError={() => setBad(true)} />
 }
 
 /** The board of the question before this one, so a race can start from where everybody stood. */

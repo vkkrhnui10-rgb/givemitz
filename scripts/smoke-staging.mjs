@@ -22,7 +22,7 @@ import path from 'node:path'
 
 /** Hash routes that load without data of a specific campaign. Routes behind a sign-in show their sign-in screen. */
 export const ROUTES = ['', 'start', 'branches', 'login', 'campaigns', 'dashboard', 'help', 'control', 'pricing', 'terms', 'privacy',
-  'accessibility', 'schools', 'new', 'purchases', 'for/communities', 'city', 'city-join', 'q', 'not-a-page']
+  'accessibility', 'schools', 'new', 'purchases', 'account', 'for/communities', 'city', 'city-join', 'q', 'not-a-page']
 /** Routes of one campaign (SMOKE_CAMPAIGN). */
 export const campaignRoutes = (slug) => [`c/${slug}`, `c/${slug}/tv`]
 

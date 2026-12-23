@@ -20,7 +20,7 @@ import { isRetryable, quizErr } from './text'
 import { downloadCard } from './card'
 import { fit } from './beat'
 import { RAIN } from './stagefx'
-import { CountIn, Finish, finishMs, lookOf, QuestionCard, Race, Shape, Show, still, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
+import { CountIn, Finish, finishMs, lookOf, Picture, QuestionCard, Race, Shape, Show, still, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
 
 /** The usual quiz is remote: everyone at home, and the phone plays everything. In a hall the big screen plays, and the phone is a light in the crowd. */
 type Place = 'hall' | 'home'
@@ -261,7 +261,7 @@ function Phase({ view, mine, offset, pending, onSend, me, avatar, gone, done, ri
       {view.state === 'QUESTION_INTRO' && <QuestionCard key={q.index} index={q.index} total={q.total} double={q.points === 'double'} />}
       <div className="qs-ask">
         <div className="qs-ask__meta"><span className="qs-pill num" dir="ltr">{q.index + 1} / {q.total}</span>{q.points === 'double' && <span className="qs-pill is-x2">ניקוד כפול</span>}{view.state === 'QUESTION_OPEN' && <b key={low ? sec : 'n'} className={`num qs-sec${low ? ' is-low' : ''}`} role="timer" aria-label={`נותרו ${sec} שניות`}>{sec}</b>}</div>
-        {q.emoji && <span className="qs-ask__e" aria-hidden="true">{q.emoji}</span>}
+        {q.image ? <Picture image={q.image} /> : q.emoji && <span className="qs-ask__e" aria-hidden="true">{q.emoji}</span>}
         <h1 data-fit={fit(q.text)}>{q.text}</h1>
       </div>
       {q.options ? (

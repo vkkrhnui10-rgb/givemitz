@@ -5,7 +5,7 @@
  */
 import type { MediaServer } from '../../features/quiz/media'
 import type { HostAction, HostView, MyView, PublicView, Quiz, RunReport } from '../../features/quiz/engine'
-import type { Channel, CodeLookup, PlayerState, QuizApi, QuizDraft, QuizTeaser, RunSummary } from '../quiz'
+import type { Channel, CodeLookup, PhoneLine, PlayerState, QuizApi, QuizDraft, QuizTeaser, RunSummary } from '../quiz'
 import { ForbiddenError, RateLimitedError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 
 type J = Record<string, any>
@@ -19,6 +19,8 @@ export interface LiveQuizDeps {
   transport(body: J): Promise<{ status: number; data: any; retryAfterMs?: number }>
   findProfile(campaignId: string, profileId: string): { runId: string; profileId: string; deviceToken: string } | null
   hostName(): string
+  /** public campaign media; absent when this build did not accept it */
+  uploadImage?(campaignId: string, file: File): Promise<{ url: string }>
 }
 
 function pErr(res: { status: number; data: any; retryAfterMs?: number }): Error {
@@ -33,6 +35,8 @@ function pErr(res: { status: number; data: any; retryAfterMs?: number }): Error 
 const oErr = (e: unknown): never => { if (e instanceof RejectedError && e.code === 'MODULE_LOCKED') throw new UnavailableError('MODULE_NOT_CONNECTED'); throw e }
 const view = (v: unknown): PublicView => { if (!isObj(v) || typeof v.version !== 'number' || typeof v.state !== 'string') bad(); return v as PublicView }
 const channel = (c: unknown): Channel | null => (isObj(c) && typeof c.topic === 'string' && typeof c.token === 'string' && typeof c.url === 'string' ? (c as Channel) : null)
+
+const phone = (p: unknown): PhoneLine | null => (isObj(p) && typeof p.number === 'string' ? { number: p.number, enabled: p.enabled === true, callers: Number(p.callers) || 0 } : null)
 
 export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
   const own = (kind: 'read' | 'write', cid: string, action: string, body: J) => d.owner(kind, cid, action, body).catch(oErr)
@@ -58,8 +62,10 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
   const toDraft = (q: QuizDraft): J => ({ ...(q.id ? { id: q.id, version: q.version } : {}), title: q.title, description: q.description, cover_emoji: q.coverEmoji, scheduled_at: q.scheduledAt, settings: q.settings, questions: q.questions })
   return {
     mode: 'live',
-    async list(cid) { need(cid); const x = await own('read', cid, 'admin-live-list', {}); if (!Array.isArray(x?.quizzes)) bad(); return { quizzes: x.quizzes as Quiz[], runs: x.runs as RunSummary[] } },
+    async list(cid) { need(cid); const x = await own('read', cid, 'admin-live-list', {}); if (!Array.isArray(x?.quizzes)) bad(); return { quizzes: x.quizzes as Quiz[], runs: x.runs as RunSummary[], phone: phone(x.phone) } },
+    async setPhone(cid, enabled) { need(cid); return phone((await own('write', cid, 'admin-live-phone', { enabled }))?.phone) ?? bad() },
     async save(cid, q) { need(cid); return (await own('write', cid, 'admin-live-save', { quiz: toDraft(q) })) as Quiz },
+    ...(d.uploadImage ? { uploadImage: async (cid: string, file: File) => { need(cid); return (await d.uploadImage!(cid, file)).url } } : {}),
     async archive(cid, qid) { need(cid, qid); await own('write', cid, 'admin-live-archive', { quiz_id: qid }) },
     async duplicate(cid, qid) { need(cid, qid); return (await own('write', cid, 'admin-live-duplicate', { quiz_id: qid })) as Quiz },
     async startRun(cid, qid, practice) {

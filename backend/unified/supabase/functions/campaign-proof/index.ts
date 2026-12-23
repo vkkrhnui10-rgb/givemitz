@@ -15,7 +15,7 @@ Deno.serve(async req=>{
  // R59 retention sweep: server-to-server only (scheduler with a private key, no browser origin). Deletes proofs whose
  // retention ended (30 days after the run, delete-on-reject, unattached uploads), object first, verified 404, then DELETED.
  if(req.headers.get('x-proof-action')==='retention'){
-  if(req.method!=='POST'||!retentionKeyOk(req.headers.get('x-retention-key'),env('GIVEMITZ_PROOF_RETENTION_KEY')))return fail('FORBIDDEN',403);
+  if(req.method!=='POST'||!retentionKeyOk(req.headers.get('x-retention-key'),env('GIVEMITZ_PROOF_RETENTION_KEY')||env('GIVEMITZ_SNAPSHOT_JOB_SECRET')))return fail('FORBIDDEN',403);
   const rcfg=config(env);if(!rcfg||!env('SUPABASE_URL')||!env('SUPABASE_SERVICE_ROLE_KEY'))return fail('PROOF_NOT_CONFIGURED',503);
   let deleted=0,failed=0,more=false;
   try{

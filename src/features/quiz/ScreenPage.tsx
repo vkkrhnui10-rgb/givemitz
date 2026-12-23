@@ -15,7 +15,7 @@ import { quizErr } from './text'
 import { ReactionRain } from './Reactions'
 import { fit } from './beat'
 import { RAIN } from './stagefx'
-import { CountIn, Crowd, Finish, lookOf, Names, QuestionCard, Race, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
+import { CountIn, Crowd, Finish, lookOf, Names, Picture, QuestionCard, Race, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
 
 export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode }) {
   const qa = quizForCode(code)
@@ -91,7 +91,7 @@ function Scene({ v, offset, gone, done, prev }: { v: PublicView; offset: number;
       <h1>{v.title}</h1>
       <div className="qs-join">
         <Qr text={url} size={260} />
-        <div><small>סורקים, או נכנסים ל-<bdi dir="ltr">{host}/#/q</bdi> עם הקוד</small><b className="num" dir="ltr">{v.code.slice(0, 3)} {v.code.slice(3)}</b><span className="qs-join__n"><b className="num" key={v.players}>{v.players}</b> {v.players === 1 ? 'משתתף בחדר' : 'משתתפים בחדר'}</span></div>
+        <div><small>סורקים, או נכנסים ל-<bdi dir="ltr">{host}/#/q</bdi> עם הקוד</small>{v.host?.phone && <small>בלי אינטרנט? מתקשרים ל-<bdi className="num" dir="ltr">{v.host.phone}</bdi> ומקישים את הקוד</small>}<b className="num" dir="ltr">{v.code.slice(0, 3)} {v.code.slice(3)}</b><span className="qs-join__n"><b className="num" key={v.players}>{v.players}</b> {v.players === 1 ? 'משתתף בחדר' : 'משתתפים בחדר'}</span></div>
       </div>
       <Crowd fans={v.lobby} />
     </main>
@@ -114,7 +114,7 @@ function Scene({ v, offset, gone, done, prev }: { v: PublicView; offset: number;
       {ask && <QuestionCard key={q.index} index={q.index} total={q.total} double={q.points === 'double'} />}
       <div className="qs-ask">
         <div className="qs-ask__meta"><span className="qs-pill num" dir="ltr">{q.index + 1} / {q.total}</span>{q.points === 'double' && <span className="qs-pill is-x2">ניקוד כפול</span>}{q.kind === 'multi' && <span className="qs-pill">כמה תשובות נכונות</span>}</div>
-        {q.emoji && <span className="qs-ask__e" aria-hidden="true">{q.emoji}</span>}
+        {q.image ? <Picture image={q.image} /> : q.emoji && <span className="qs-ask__e" aria-hidden="true">{q.emoji}</span>}
         <h1 data-fit={fit(q.text)}>{q.text}</h1>
       </div>
       {v.state === 'QUESTION_OPEN' && (

@@ -38,3 +38,6 @@
 .qt__about > summary { cursor: pointer; padding: 14px 18px; font-weight: var(--fw-head); min-height: 44px; }
 .qt__about[open] > summary { border-bottom: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .qt__begin button { transition: none; } }
+
+.qt__phone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; border-radius: var(--r-md); background: var(--paper); }
+.qt__phone > div { flex: 1 1 260px; display: grid; gap: 4px; } .qt__phone h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; } .qt__phone h3 svg { width: 18px; height: 18px; } .qt__phone p { margin: 0; line-height: 1.5; color: var(--text-2); }

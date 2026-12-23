@@ -27,6 +27,7 @@ import { createLiveBoxes } from './boxes' // ws-boxes
 import { createLiveExtras } from './extras' // R73/R74/R75
 import { createLiveRaffleDraws } from './raffleDraws' // R29/R36/R79
 import { createLiveOperatorView } from './operatorView' // R82
+import { createLiveAccount } from '../account' // R102
 import { createLiveQuiz } from './quiz' // GiveMitz Live (R72)
 import { createLiveGenerator } from './generator' // ---- ws-generator ----
 import { createLiveOps } from './ops' // ws-ops
@@ -130,6 +131,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   })
   const needUuid = (id: string) => { if (!UUID.test(id)) throw new RejectedError('INVALID_ID') }
   // R54 modules: owner writes go through the same scoped runtime and error mapping; participant calls use the report transport.
+  // public pictures (shop prizes, quiz questions): the campaign-media route, cover kind; the campaign cover is not changed
+  const pictures = (cfg.accepted?.publicMedia ? { uploadImage: (id: string, file: File) => run('write', async () => { needUuid(id); let blob: Blob; try { blob = await prepareCampaignMedia(file, 'cover') } catch (e) { throw new RejectedError((e as Error).message === 'REQUEST_TOO_LARGE' ? 'IMAGE_TOO_LARGE' : 'INVALID_IMAGE') } const requestId = crypto.randomUUID(); const res = await uploadCampaignMedia({ supabaseUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, getAccessToken: async () => (await deps.session.read())?.accessToken ?? null, campaignId: id, kind: 'cover', file: blob, requestId, fetcher: fetchImpl }); return { requestId, url: res.public_url } }) } : {})
   const modules = createLiveModules({
     owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)),
     // The owner reward shop lives on campaign-workspace (shop-*), behind the runtime's rewardShop gate.
@@ -140,7 +143,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     findProfile: (id, pid) => creds.findProfile(id, pid, local),
     local,
     // ---- ws-shop: prize pictures through the public campaign-media route (cover kind; the campaign cover is not changed) ----
-    ...(cfg.accepted?.publicMedia ? { uploadImage: (id: string, file: File) => run('write', async () => { needUuid(id); let blob: Blob; try { blob = await prepareCampaignMedia(file, 'cover') } catch (e) { throw new RejectedError((e as Error).message === 'REQUEST_TOO_LARGE' ? 'IMAGE_TOO_LARGE' : 'INVALID_IMAGE') } const requestId = crypto.randomUUID(); const res = await uploadCampaignMedia({ supabaseUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, getAccessToken: async () => (await deps.session.read())?.accessToken ?? null, campaignId: id, kind: 'cover', file: blob, requestId, fetcher: fetchImpl }); return { requestId, url: res.public_url } }) } : {}),
+    ...pictures,
   })
   // ws-boxes (R56): same scoped runtime / transport / credentials as the modules above.
   const boxes = createLiveBoxes({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local), local })
@@ -149,7 +152,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   const extras = createLiveExtras({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local) })
 
   // GiveMitz Live (R72): same scoped runtime / transport / credentials.
-  const quiz = createLiveQuiz({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local), hostName: () => '' })
+  const quiz = createLiveQuiz({ owner: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.campaign(action, body)), transport: (body) => transport(body), findProfile: (id, pid) => creds.findProfile(id, pid, local), hostName: () => '', ...pictures })
 
   // ws-ops (R58): analytics / automations / organization through the same scoped runtime and error mapping.
   const ops = createLiveOps({
@@ -245,6 +248,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     modules,
     boxes, // ws-boxes
     extras, // R73/R74/R75
+    account: createLiveAccount((kind, action, body) => run(kind, async () => (await acct()).api.campaign(action, body ?? {}))),
     operatorView: cfg.accepted?.operatorView ? createLiveOperatorView({ control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)), workspace: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.workspace(action, body)) }) : undefined, // R82
     raffleDraws: cfg.accepted?.raffleDraws ? createLiveRaffleDraws({ workspace: (kind, id, action, body) => run(kind, async () => (await scopeFor(id)).api.workspace(action, body)), control: (kind, action, body) => run(kind, async () => (await acct()).api.control(action, body)) }) : undefined,
     quiz, // GiveMitz Live (R72)

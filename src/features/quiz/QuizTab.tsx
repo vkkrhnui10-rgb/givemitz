@@ -3,8 +3,8 @@
  * A quiz is a template; every start makes a run with its own frozen questions and its own results.
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Bot, ClipboardPaste, Copy, Library, Pencil, Play, Plus, Search, Smartphone, Trash2 } from 'lucide-react'
-import { quizFor, type RunSummary } from '../../api/quiz'
+import { Bot, ClipboardPaste, Copy, Library, Pencil, Phone, Play, Plus, Search, Smartphone, Trash2 } from 'lucide-react'
+import { quizFor, type CampaignQuizzes, type RunSummary } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { go, link } from '../../lib/router'
 import { Badge, Banner, Btn, DemoBadge, Skel, useToast } from '../../components/ui/kit'
@@ -25,7 +25,7 @@ import './tab.css'
 export function QuizTab({ c }: { c: Campaign }) {
   const qa = quizFor(c)
   const toast = useToast()
-  const [data, setData] = useState<{ quizzes: Quiz[]; runs: RunSummary[] } | null>(null)
+  const [data, setData] = useState<CampaignQuizzes | null>(null)
   const [err, setErr] = useState('')
   const [edit, setEdit] = useState<Draft | null>(null)
   const [rep, setRep] = useState<RunSummary | null>(null)
@@ -113,6 +113,14 @@ export function QuizTab({ c }: { c: Campaign }) {
           </ul>
           {!shown.length && <p className="qt__none">אין חידון בשם הזה.</p>}
         </>
+      )}
+      {data?.phone && qa.setPhone && (
+        <section className="qt__phone" aria-labelledby="qt-phone">
+          <div><h3 id="qt-phone"><Phone aria-hidden="true" /> השתתפות בשיחת טלפון</h3>
+            <p>{data.phone.enabled ? <>מי שאין לו אינטרנט מתקשר ל-<b className="num" dir="ltr">{data.phone.number}</b>, מקיש את קוד המשחק ועונה במקשים.</> : 'למי שאין אינטרנט: מתקשרים, שומעים את השאלות ועונים במקשים. כל מתקשר נספר כמשתתף בקמפיין.'}</p>
+            {data.phone.callers > 0 && <small className="num">{data.phone.callers} הצטרפו עד עכשיו בטלפון</small>}</div>
+          <Btn variant={data.phone.enabled ? 'ghost' : 'dark'} busy={busy === 'phone'} onClick={() => void run('phone', async () => { const phone = await qa.setPhone!(c.id, !data.phone!.enabled); setData((x) => x && { ...x, phone }) })}>{data.phone.enabled ? 'כיבוי' : 'הפעלה'}</Btn>
+        </section>
       )}
       {past.length > 0 && (
         <section className="qt__past" aria-label="משחקים קודמים">

@@ -664,6 +664,7 @@ function publicView(run, now, agg = aggregate(run, now)) {
 			kind: q.kind,
 			text: q.text,
 			emoji: q.emoji,
+			image: q.image,
 			timeSec: q.timeSec,
 			points: q.points,
 			options: withOptions ? q.options : st === "QUESTION_INTRO" && (run.shown ?? 0) > 0 && q?.options ? q.options.slice(0, run.shown) : null

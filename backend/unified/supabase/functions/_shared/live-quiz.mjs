@@ -22,7 +22,14 @@ const ms=t=>t==null?null:typeof t==='number'?t:Date.parse(t);
 
 // ---------------------------------------------------------------- input validation (shape; content problems are E.quizProblems)
 const KINDS=['single','truefalse','multi'],POINTS=['standard','double','none'];
-export function quizInput(x){
+// A question's picture is only ever a file of THIS campaign on our own media origin (campaign-media uploads it; nothing else can be shown).
+export function imageInput(x,media){
+  if(!isObj(x)||!str(x.alt,120)||typeof x.url!=='string'||x.url.length>512||!media?.origin||!media.campaign)bad();
+  const m=x.url.startsWith(media.origin+'/')?/^\/campaigns\/([0-9a-f-]{36})\/cover-([0-9a-f-]{36})\.png$/.exec(x.url.slice(media.origin.length)):null;
+  if(!m||m[1]!==media.campaign||!id(m[2]))bad();
+  return {url:x.url,alt:x.alt.trim()};
+}
+export function quizInput(x,media=null){
   if(!isObj(x))bad();
   if(!str(x.title,80)||!x.title.trim()||!str(x.description??'',300)||!str(x.cover_emoji??'🎯',8))bad();
   if(x.scheduled_at!=null&&!Number.isFinite(Date.parse(x.scheduled_at)))bad();
@@ -46,7 +53,7 @@ export function quizInput(x){
     if(!Array.isArray(q.correct)||q.correct.length>6||!q.correct.every(c=>options.some(o=>o.id===c)))bad();
     if(q.explanation!=null&&!str(q.explanation,E.LIMITS.explanation))bad();
     if(q.emoji!=null&&!str(q.emoji,8))bad();
-    return {id:q.id,kind:q.kind,text:q.text,options,correct:[...new Set(q.correct)],timeSec:q.timeSec,points:q.points,...(q.explanation?{explanation:q.explanation}:{}),...(q.emoji?{emoji:q.emoji}:{})};
+    return {id:q.id,kind:q.kind,text:q.text,options,correct:[...new Set(q.correct)],timeSec:q.timeSec,points:q.points,...(q.explanation?{explanation:q.explanation}:{}),...(q.emoji?{emoji:q.emoji}:{}),...(q.image!=null?{image:imageInput(q.image,media)}:{})};
   });
   if(new Set(questions.map(q=>q.id)).size!==questions.length)bad();
   return {...(id(x.id)?{id:id(x.id),version:int(x.version,1,1e9)?x.version:bad()}:{}),title:x.title.trim(),description:(x.description??'').trim(),cover_emoji:x.cover_emoji||'🎯',scheduled_at:x.scheduled_at??null,settings,questions};
@@ -149,6 +156,15 @@ function sfu(env,fetchImpl=fetch){
 const sdpOk=s=>typeof s==='string'&&s.length>20&&s.length<20000&&s.startsWith('v=0');
 
 // ---------------------------------------------------------------- owner / host
+/** The phone line callers dial (R103). Null until the owner of the system connected one: then no screen mentions a phone. */
+export const phoneLine=env=>{const n=env('GIVEMITZ_PHONE_NUMBER');return env('GIVEMITZ_PHONE_ENABLED')==='true'&&typeof n==='string'&&/^[0-9*+-]{3,20}$/.test(n)?n:null;};
+/** Set/read a campaign's phone switch. Null when there is no line or R103 is not applied. */
+async function phoneOf(ctx,userId,cid,enabled=null){
+  const number=phoneLine(ctx.env);if(!number)return null;
+  const {data,error}=await ctx.rpc('gm_r103_phone_setting',{p_user:userId,p_campaign:cid,p_enabled:enabled});
+  if(error){if(error.code==='PGRST202')return null;throw error;}
+  return {number,enabled:data?.enabled===true,callers:Number(data?.callers??0)};
+}
 export async function adminLiveRoute(b,userId,ctx){
   if(typeof b.action!=='string'||!b.action.startsWith('admin-live-'))return null;
   const cid=id(b.campaign_id);
@@ -157,10 +173,15 @@ export async function adminLiveRoute(b,userId,ctx){
     switch(b.action){
       case 'admin-live-list':{
         const {data,response}=await call(ctx,'gm_r72_quiz_list',{p_user:userId,p_campaign:cid});if(response)return response;
-        return ctx.respond({quizzes:(data.quizzes??[]).map(quizOut),runs:(data.runs??[]).map(r=>({runId:r.run_id,quizId:r.quiz_id,title:r.title,code:r.code,state:r.state,practice:r.practice,createdAt:r.created_at,players:Number(r.players)}))},200);
+        return ctx.respond({quizzes:(data.quizzes??[]).map(quizOut),runs:(data.runs??[]).map(r=>({runId:r.run_id,quizId:r.quiz_id,title:r.title,code:r.code,state:r.state,practice:r.practice,createdAt:r.created_at,players:Number(r.players)})),phone:await phoneOf(ctx,userId,cid)},200);
+      }
+      case 'admin-live-phone':{
+        if(typeof b.enabled!=='boolean')bad();
+        const phone=await phoneOf(ctx,userId,cid,b.enabled);
+        return phone?ctx.respond({phone},200):ctx.respond({code:'MODULE_LOCKED'},409);
       }
       case 'admin-live-save':{
-        const q=quizInput(b.quiz);
+        const q=quizInput(b.quiz,{origin:ctx.env('GIVEMITZ_R2_PUBLIC_ORIGIN'),campaign:cid});
         const {data,response}=await call(ctx,'gm_r72_quiz_save',{p_user:userId,p_campaign:cid,p_quiz:q});if(response)return response;
         return ctx.respond(quizOut(data),200);
       }
@@ -173,7 +194,7 @@ export async function adminLiveRoute(b,userId,ctx){
         const z=id(b.quiz_id);if(!z)bad();
         const g=await call(ctx,'gm_r72_quiz_get',{p_user:userId,p_campaign:cid,p_quiz:z});if(g.response)return g.response;
         const src=quizOut(g.data);
-        const copy=quizInput({title:(src.title+' (עותק)').slice(0,80),description:src.description,cover_emoji:src.coverEmoji,scheduled_at:null,settings:src.settings,questions:src.questions});
+        const copy=quizInput({title:(src.title+' (עותק)').slice(0,80),description:src.description,cover_emoji:src.coverEmoji,scheduled_at:null,settings:src.settings,questions:src.questions},{origin:ctx.env('GIVEMITZ_R2_PUBLIC_ORIGIN'),campaign:cid});
         const {data,response}=await call(ctx,'gm_r72_quiz_save',{p_user:userId,p_campaign:cid,p_quiz:copy});if(response)return response;
         return ctx.respond(quizOut(data),200);
       }
@@ -185,6 +206,7 @@ export async function adminLiveRoute(b,userId,ctx){
         if(probs.length)return ctx.respond({code:'INVALID_QUIZ',problems:probs.slice(0,5)},409);
         const runSeed=crypto.randomUUID(); // the shuffle seed; the run id itself is made by the database
         const host={name:str(b.host_name,40)&&b.host_name.trim()?b.host_name.trim():'המנחה',avatar:typeof b.host_avatar==='string'&&/^[a-z]{3,8}\.[0-7]\.[0-7]$/.test(b.host_avatar)?b.host_avatar:'star.4.1'};
+        const phone=await phoneOf(ctx,userId,cid);if(phone?.enabled)host.phone=phone.number; // the lobby shows it beside the code
         const {data,response}=await call(ctx,'gm_r72_run_start',{p_user:userId,p_campaign:cid,p_quiz:z,p_quiz_version:quiz.version,p_practice:b.practice,
           p_questions:E.freezeQuestions(quiz,runSeed),p_settings:quiz.settings,p_host:host});
         if(response)return response;
@@ -345,7 +367,7 @@ export async function participantLiveRoute(b,ctx){
     throw e;
   }
 }
-function playerState(d){
+export function playerState(d){
   const now=Number(d.now);
   const view=freshPublic(d.public,{now,players:Number(d.players),lobby:d.lobby});
   if(!view)return {view:null,me:null};

@@ -12,7 +12,9 @@ import type { MediaServer } from '../features/quiz/media'
 import type { HostAction, HostView, MyView, PublicView, Quiz, RunReport, RunState } from '../features/quiz/engine'
 
 export interface RunSummary { runId: string; quizId: string; title: string; code: string; state: RunState; practice: boolean; createdAt: string; players: number }
-export interface CampaignQuizzes { quizzes: Quiz[]; runs: RunSummary[] }
+/** the line callers dial, when the operator connected one (R103) */
+export interface PhoneLine { number: string; enabled: boolean; callers: number }
+export interface CampaignQuizzes { quizzes: Quiz[]; runs: RunSummary[]; phone?: PhoneLine | null }
 /** What the campaign page shows a participant: upcoming quizzes and the one running now. No questions. */
 export interface QuizTeaser { quizId: string; title: string; coverEmoji: string; scheduledAt: string | null; live: { code: string; state: RunState; players: number } | null; lastResult: { runId: string; title: string } | null }
 export interface CodeLookup { campaignId: string; slug: string; runId: string; title: string; state: RunState; demo: boolean }
@@ -29,6 +31,12 @@ export interface QuizApi {
   list(campaignId: string): Promise<CampaignQuizzes>
   save(campaignId: string, q: QuizDraft): Promise<Quiz>
   archive(campaignId: string, quizId: string): Promise<void>
+  /** allow joining by phone call in this campaign (only where `list` returned a phone line) */
+  setPhone?(campaignId: string, enabled: boolean): Promise<PhoneLine>
+  /** a picture for a question. Null when this build has no public media storage: the editor then offers none. */
+  uploadImage?(campaignId: string, file: File): Promise<string>
+  /** false: `uploadImage` is not connected in this build */
+  images?: boolean
   duplicate(campaignId: string, quizId: string): Promise<Quiz>
   startRun(campaignId: string, quizId: string, practice: boolean): Promise<{ runId: string; code: string }>
   host(campaignId: string, runId: string): Promise<{ view: HostView; channel: Channel | null }>
@@ -58,8 +66,8 @@ export const demoMediaServer: MediaServer = { publish: notHere, listen: notHere,
 
 export const liveQuizAccepted = () => liveAccepted('quizLive')
 
-const METHODS = ['list', 'save', 'archive', 'duplicate', 'startRun', 'host', 'act', 'report', 'lookup', 'screen', 'teasers', 'join', 'state', 'answer', 'react', 'renew'] as const
-const demoQuizLazy: QuizApi = lazyApi<QuizApi>(() => import('./demoQuiz').then((m) => m.demoQuiz), METHODS, { mode: 'demo', hostMedia: () => demoMediaServer, listenMedia: () => demoMediaServer })
+const METHODS = ['list', 'save', 'archive', 'duplicate', 'startRun', 'host', 'act', 'report', 'lookup', 'screen', 'teasers', 'join', 'state', 'answer', 'react', 'renew', 'uploadImage', 'setPhone'] as const
+const demoQuizLazy: QuizApi = lazyApi<QuizApi>(() => import('./demoQuiz').then((m) => m.demoQuiz), METHODS, { mode: 'demo', images: true, hostMedia: () => demoMediaServer, listenMedia: () => demoMediaServer })
 
 /** The quiz API for this campaign, or null when the live build has not accepted the quiz server yet. */
 export function quizFor(c: Pick<Campaign, 'demo'> | null | undefined): QuizApi | null {
@@ -77,7 +85,7 @@ export function quizForCode(code: string): QuizApi | null {
 
 export function routedQuiz(ready: Promise<{ quiz?: QuizApi }>): QuizApi {
   const b = async () => { const x = (await ready).quiz; if (!x) throw new UnavailableError('MODULE_NOT_CONNECTED'); return x }
-  const out: Record<string, unknown> = { mode: 'live' }
+  const out: Record<string, unknown> = { mode: 'live', images: liveAccepted('publicMedia') }
   for (const k of METHODS) out[k] = async (...a: unknown[]) => ((await b())[k] as (...x: unknown[]) => unknown)(...a)
   const lazyServer = (pick: (q: QuizApi) => MediaServer): MediaServer => ({
     publish: async (o, t) => pick(await b()).publish(o, t), listen: async (v) => pick(await b()).listen(v), answer: async (s, a) => pick(await b()).answer(s, a),

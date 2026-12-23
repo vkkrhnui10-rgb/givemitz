@@ -17,6 +17,15 @@ test('quizInput keeps only known fields and refuses bad shapes',()=>{
     {...Q,settings:{...S,campaign:{...S.campaign,cap:9999}}},{...Q,questions:[{...Q.questions[0],correct:['o9']}]},{...Q,settings:{...S,theme:'neon'}}])
     assert.throws(()=>quizInput(bad));
 });
+test('a question picture: only this campaign\'s own media file, on our own origin',()=>{
+  const m={origin:'https://media.example.com',campaign:CID},f='33333333-3333-4333-8333-333333333333',ok=`https://media.example.com/campaigns/${CID}/cover-${f}.png`;
+  const q=(image)=>({...Q,questions:[{...Q.questions[0],image}]});
+  assert.deepEqual(quizInput(q({url:ok,alt:' הכותל ',extra:1}),m).questions[0].image,{url:ok,alt:'הכותל'});
+  assert.equal(quizInput(Q,m).questions[0].image,undefined);
+  for(const bad of [{url:'https://evil.example/x.png',alt:''},{url:ok.replace(CID,U),alt:''},{url:ok+'?x=1',alt:''},{url:'data:image/png;base64,AA',alt:''},{url:ok.replace('.com/','.com.evil.io/'),alt:''},{url:ok,alt:'x'.repeat(121)},{url:ok},'x'])
+    assert.throws(()=>quizInput(q(bad),m));
+  assert.throws(()=>quizInput(q({url:ok,alt:''}),{origin:undefined,campaign:CID})); // no media storage configured: no pictures
+});
 test('fails closed: R72 not applied → MODULE_LOCKED, never a crash',async()=>{
   const r=await adminLiveRoute({action:'admin-live-list',campaign_id:CID},U,ctx(async()=>({data:null,error:{code:'PGRST202'}})));
   assert.deepEqual(r,{status:409,body:{code:'MODULE_LOCKED'}});

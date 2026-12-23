@@ -1,0 +1,6 @@
+.acc { min-height: 100dvh; }
+.acc__in { display: grid; gap: 18px; max-width: 680px; padding-block: 28px 64px; }
+.acc__in h1 { margin: 0; font-size: var(--fs-h2); }
+.acc__who { display: grid; gap: 12px; margin: 0; } .acc__who div { display: flex; flex-wrap: wrap; gap: 4px 16px; } .acc__who dt { min-width: 64px; color: var(--text-2); } .acc__who dd { margin: 0; font-weight: var(--fw-ui); overflow-wrap: anywhere; }
+.acc__del { display: grid; justify-items: start; gap: 12px; } .acc__del h2 { margin: 0; font-size: var(--fs-h3); } .acc__del p { margin: 0; color: var(--text-2); line-height: 1.5; }
+.acc__list { display: grid; gap: 8px; margin: 0 0 16px; padding-inline-start: 20px; line-height: 1.5; }
