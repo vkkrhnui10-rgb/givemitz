@@ -1,7 +1,7 @@
 /** The show: stage, answers, reveal, race and podium. Used by the big screen and by the phones; every word is also readable without any motion. */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import type { PublicView, QOption, Theme } from './engine'
-import { Avatar, avatarColor, type Mood } from './avatars'
+import { Avatar, avatarColor } from './avatars'
 import { CountUp, SHAPE_NAME } from './ui'
 import { beatDelay, podiumActs, raceNews, raceRows, revealPlan } from './beat'
 import { RAIN, StageFx, type Look } from './stagefx'
@@ -14,6 +14,27 @@ const nf = (n: number) => n.toLocaleString('he-IL')
 
 const Fx = createContext<RefObject<StageFx | null>>({ current: null })
 export const useFx = () => useContext(Fx)
+
+/**
+ * The frame around the question is the time that is left: read on every frame from the same clock as the number (endsAt and
+ * the server offset), and drawn along the edge itself, so half the time is half the way round on a tall phone and on a wide
+ * screen alike. It is information, not decoration, so it also runs where animations are switched off.
+ */
+function Fuse({ endsAt, totalMs, offset }: { endsAt: number; totalMs: number; offset: number }) {
+  const bar = useRef<SVGRectElement>(null)
+  useLayoutEffect(() => {
+    const total = Math.max(totalMs, endsAt - (Date.now() + offset), 1)
+    let raf = 0
+    const draw = () => {
+      const left = Math.max(endsAt - (Date.now() + offset), 0), el = bar.current
+      if (el) { el.style.strokeDashoffset = String(100 * (1 - left / total)); el.dataset.t = left <= 5000 ? 'low' : left > total / 2 ? 'full' : 'mid' }
+      if (left > 0) raf = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => cancelAnimationFrame(raf)
+  }, [endsAt, totalMs, offset])
+  return <svg className="qs-fuse" aria-hidden="true"><rect className="qs-fuse__track" width="100%" height="100%" /><rect ref={bar} width="100%" height="100%" pathLength={100} /></svg>
+}
 
 /** Stage frame, lights and the fuse. While a question is open the frame itself burns down: the whole hall sees how much time is left. */
 export function Show({ theme, phase, look, offset = 0, fuse, className = '', style, children }: { theme: Theme; phase: string; look: Look; offset?: number; fuse?: { endsAt: number; totalMs: number } | null; className?: string; style?: CSSProperties; children: ReactNode }) {
@@ -32,17 +53,11 @@ export function Show({ theme, phase, look, offset = 0, fuse, className = '', sty
   useEffect(() => { if (fx.current) fx.current.offset = offset; sound.clock(offset) }, [offset])
   // one shared beat for every pulsing thing on every device (set once per clock measurement, so nothing jumps while playing)
   const bd = useMemo(() => `${beatDelay(offset)}ms`, [offset])
-  const burn = useMemo(() => {
-    if (!fuse) return null
-    const left = Math.max(fuse.endsAt - (Date.now() + offset), 0), total = Math.max(fuse.totalMs, left)
-    return { animationDuration: `${total}ms`, animationDelay: `${left - total}ms` }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fuse?.endsAt, fuse?.totalMs])
   return (
     <Fx value={fx}>
       <div className={`qz-stage qs ${className}`} data-theme={theme} data-phase={phase} data-look={look} dir="rtl" style={{ '--bd': bd, ...style } as CSSProperties}>
         <canvas ref={cv} className="qs-lights" aria-hidden="true" />
-        {burn && <span key={fuse!.endsAt} className="qs-fuse" style={burn} aria-hidden="true" />}
+        {fuse && <Fuse {...fuse} offset={offset} />}
         {children}
       </div>
     </Fx>
@@ -106,13 +121,25 @@ export function QuestionCard({ index, total, double }: { index: number; total: n
 
 export interface Fan { name: string; avatar: string }
 /** The players' characters, standing on the stage floor and moving on the beat. */
-export function Crowd({ fans, names, mood = 'calm', lit }: { fans: Fan[]; names?: boolean; mood?: Mood; lit?: Set<string> }) {
-  const n = fans.length, size = n <= 8 ? 'l' : n <= 14 ? 'm' : 's'
+export function Crowd({ fans }: { fans: Fan[] }) {
+  const n = fans.length, size = n <= 7 ? 'l' : n <= 14 ? 'm' : 's'
   return (
-    <ul className={`qs-crowd is-${size}${names ? '' : ' no-names'}`} data-mood={mood} aria-label="מי כאן">
-      {fans.map((p, i) => <li key={p.name + p.avatar} className={lit?.has(p.name) ? 'is-lit' : ''} style={{ '--k': i % 4 } as CSSProperties}><span><Avatar a={p.avatar} size={100} mood={mood !== 'calm' ? mood : lit?.has(p.name) ? 'happy' : 'calm'} /></span><b>{p.name}</b></li>)}
+    <ul className={`qs-crowd is-${size}`} aria-label="מי כאן">
+      {fans.map((p, i) => <li key={p.name + p.avatar} style={{ '--k': i % 4 } as CSSProperties}><span><Avatar a={p.avatar} size={100} /></span><b>{p.name}</b></li>)}
     </ul>
   )
+}
+
+/** Whoever answered: the name comes up once and leaves. Four places, so in a big crowd the names take turns. (The count beside the clock says it to a screen reader.) */
+const PLACES = 4
+export function Names({ fresh }: { fresh: Fan[] }) {
+  const seen = useRef(new Set<string>())
+  const [up, setUp] = useState<{ k: number; name: string; wait: number }[]>([])
+  useEffect(() => {
+    const add = fresh.filter((p) => !seen.current.has(p.name)).map((p, wait) => { seen.current.add(p.name); return { k: seen.current.size, name: p.name, wait } })
+    if (add.length) setUp((l) => [...l.filter((x) => !add.some((y) => y.k % PLACES === x.k % PLACES)), ...add])
+  }, [fresh])
+  return <ul className="qs-names" aria-hidden="true">{up.map((x) => <li key={x.k} style={{ '--at': (x.k % PLACES) + 1, '--k': x.wait } as CSSProperties}><b>{x.name}</b></li>)}</ul>
 }
 
 /** The board of the question before this one, so a race can start from where everybody stood. */

@@ -1,6 +1,6 @@
 /**
  * FINISH_REPORT P2: the home hero showed the real campaign page in an iframe on first paint, so the home screen downloaded
- * and ran the whole campaign page a second time. Now the phone shows the built-in picture of the page, and the real page
+ * and ran the whole campaign page a second time. Now the phone shows a still picture of the page, and the real page
  * opens in the iframe only when the visitor asks for it.
  */
 import { act } from 'react'
@@ -25,7 +25,7 @@ describe('home hero phone', () => {
     root = createRoot(host)
     act(() => root!.render(<Hero />))
     expect(host.querySelector('iframe')).toBeNull()
-    expect(host.querySelector('.phone__scroll')).not.toBeNull()
+    expect(host.querySelector('.phone__page')).not.toBeNull()
     const open = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('לנסות את דף הקמפיין'))
     expect(open, 'a button opens the real page').toBeTruthy()
     act(() => open!.click())

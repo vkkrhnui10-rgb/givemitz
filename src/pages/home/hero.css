@@ -70,24 +70,6 @@
 .phone__screen { position: relative; height: 660px; border-radius: 44px; overflow: hidden; background: var(--paper); }
 .phone__notch { position: absolute; top: 10px; left: 50%; translate: -50% 0; width: 96px; height: 28px; border-radius: var(--r-lg); background: var(--ink-deep); z-index: 3; }
 
-.pc__banner { position: relative; padding: 16px 16px 16px; background: var(--ink); color: var(--white); text-align: start; }
-.pc__banner-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.pc__org { font-size: 12px; font-weight: var(--fw-meta); color: var(--muted-on-ink); }
-.pc__title { font-size: 27px; font-weight: var(--fw-head); letter-spacing: -.01em; line-height: 1.1; margin: 6px 0 14px; }
-.pc__banner .cd__cell { background: rgb(var(--white-rgb) / .09); }
-.pc__banner .cd__v { font-size: 19px; }
-.pc__body { display: grid; gap: 10px; padding: 12px; text-align: start; }
-.pc__card { padding: 13px 14px; border-radius: var(--r); background: var(--white); box-shadow: 0 0 0 1px var(--line-2); }
-.pc__card .goal__v { font-size: 16px; }
-.pc__h { font-size: 12px; font-weight: var(--fw-ui); color: var(--muted); margin-bottom: 10px; }
-.pc__feed { min-height: 56px; }
-.pc__feed .feed__item { box-shadow: 0 1px 2px rgb(var(--ink-rgb) / .06), 0 6px 14px -8px rgb(var(--ink-rgb) / .2); }
-.pc__feed-empty { justify-content: center; color: var(--muted); font-size: 13px; height: 56px; }
-.pc__tab { position: absolute; inset: auto 0 0; padding: 12px 14px 20px; background: linear-gradient(to top, var(--paper) 70%, transparent); }
-.pc__report { display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: var(--r-xs); background: var(--spark); color: var(--text); font-weight: var(--fw-ui); font-size: 15px; }
-.pc__report svg { width: 18px; height: 18px; stroke-width: 3; }
-.pc__try { width: 100%; border: 0; font-family: inherit; cursor: pointer; }
-.pc__try:focus-visible { outline: 3px solid var(--ink-deep); outline-offset: 2px; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1200px) {
@@ -126,22 +108,7 @@
   mask-image: linear-gradient(to bottom, #000 25%, transparent);
 }
 
-/* phone: goal strip (progress-first, like a real campaign page) */
-.pc__goal { padding: 48px 16px 0; background: var(--white); text-align: center; }
-.pc__goal-k { font-size: 13px; font-weight: var(--fw-ui); color: var(--text-2); }
-.pc__goal-v { display: grid; justify-items: center; margin-top: 2px; line-height: 1.05; }
-.pc__goal-v b { font-size: 40px; font-weight: var(--fw-head); letter-spacing: -.02em; color: var(--text); }
-.pc__goal-v span { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.pc__goal-row { margin-top: 8px; }
-.pc__goal-pill { display: inline-block; padding: 4px 12px; border-radius: var(--r-pill); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: 12px; font-weight: var(--fw-ui); color: var(--text); }
-.pc__goal-bar { position: relative; height: 22px; margin: 12px -16px 0; background: var(--paper); }
-.pc__goal-bar span { position: absolute; inset: 0 0 0 auto; background: var(--spark); transition: width .8s var(--ease-out); }
-.pc__goal-bar em { position: absolute; inset-block: 0; inset-inline-start: 10px; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: var(--fw-head); color: var(--on-color); }
 
-.pc__banner > * { position: relative; z-index: 1; }
-.pc__banner .pc__cover { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
-.pc__banner::before { content: ''; position: absolute; inset: 0; z-index: 1; background: rgb(var(--ink-deep-rgb) / .72); }
-.pc__banner > :not(.pc__cover) { z-index: 2; }
 
 .hero__tile .hero__g { font-family: var(--font-logo); font-size: .8em; line-height: 1; padding-bottom: .1em; color: var(--c); }
 
@@ -189,30 +156,7 @@
 .phone__sig i:nth-child(1) { height: 4px; } .phone__sig i:nth-child(2) { height: 6px; } .phone__sig i:nth-child(3) { height: 8px; } .phone__sig i:nth-child(4) { height: 11px; }
 .phone__home { position: absolute; z-index: 5; bottom: 6px; left: 50%; translate: -50% 0; width: 110px; height: 4px; border-radius: var(--r-2xs); background: var(--ink-deep); opacity: .85; }
 .phone__glare { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(115deg, rgb(var(--white-rgb) / .14) 0, rgb(var(--white-rgb) / 0) 28%); }
-.phone__scroll { animation: phscroll 14s ease-in-out 2.5s infinite alternate; will-change: transform; }
-@keyframes phscroll { to { transform: translateY(-150px); } }
-.pc__goal { padding: 46px 16px 0; }
-.pc__goal-v b { font-size: 44px; }
-.pc__goal-bar { height: 26px; margin-top: 10px; }
-.pc__goal-bar span { background: linear-gradient(90deg, var(--spark), var(--spark-bright)); }
-.pc__goal-bar em { font-size: 12.5px; }
-.pc__goal-bar u { position: absolute; inset-block: 0; inset-inline-end: 10px; display: grid; place-items: center; text-decoration: none; font-size: 11px; font-weight: 600; color: var(--muted); }
-.pc__banner::before { background: linear-gradient(to top, rgb(var(--ink-deep-rgb) / .88), rgb(var(--ink-deep-rgb) / .42)); }
-.pc__title { font-size: 28px; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
-.pc__h--tasks { margin: 4px 2px 0; }
-.pc__tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding-bottom: 96px; }
-.pc__tile { display: grid; gap: 4px; padding: 12px; border-radius: var(--r); background: var(--white); box-shadow: 0 0 0 1px var(--line-2), 0 8px 18px -12px rgb(var(--ink-rgb) / .3); border-top: 4px solid var(--c); }
-.pc__tile b { font-size: 24px; line-height: 1; color: var(--on-color); }
-.pc__tile span { font-size: 12.5px; line-height: 1.3; color: var(--text-2); min-height: 32px; }
-.pc__tile em { font-style: normal; text-align: center; padding: 6px 0; border-radius: var(--r-xs); background: var(--c); color: var(--on-color); font-size: 12.5px; font-weight: 700; }
-.pc__pop { position: absolute; z-index: 5; inset: 44px 10px auto; min-height: 0; pointer-events: none; animation: popin .5s var(--ease-out); }
-.pc__pop:empty { display: none; }
-.pc__pop .feed__item { background: rgb(var(--white-rgb) / .96); backdrop-filter: blur(6px); box-shadow: 0 10px 24px -10px rgb(var(--ink-deep-rgb) / .45); }
-@keyframes popin { from { opacity: 0; translate: 0 -10px; } }
-@media (prefers-reduced-motion: reduce) { .phone__scroll { animation: none; } .pc__pop { animation: none; } }
 .phone__status { inset: 0 0 auto; height: 44px; padding: 14px 26px 0; background: var(--white); }
-.pc__pop { inset: auto 10px 76px; }
-.pc__tiles { padding-bottom: 110px; }
 
 
 /* mobile hero: start-aligned copy, tiles ride next to the title */
@@ -248,3 +192,14 @@
 }
 
 .phone__live { position: absolute; inset: 34px 0 0 0; width: 100%; height: calc(100% - 34px); border: 0; background: var(--paper); }
+
+/* the phone holds a still picture of the real page. Only a deed comes up on it, stays a moment and leaves. */
+.phone__page { position: absolute; inset: 44px 0 0; width: 100%; height: calc(100% - 44px); object-fit: cover; object-position: 50% 0; }
+.phone__deed { position: absolute; z-index: 5; inset: auto 12px 96px; display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 14px; border-radius: var(--r); background: var(--white); box-shadow: 0 10px 24px -8px rgb(var(--ink-deep-rgb) / .5); font-size: 13.5px; text-align: start; animation: deed-up 3.6s var(--ease-out) both; }
+.phone__deed b { flex: none; } .phone__deed span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.phone__deed em { flex: none; padding: 2px 9px; border-radius: var(--r-pill); background: var(--spark-soft); color: var(--spark-ink); font-style: normal; font-weight: var(--fw-head); direction: ltr; }
+@keyframes deed-up { 0% { opacity: 0; transform: translateY(18px) scale(.94); } 10%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+.phone__try { position: absolute; z-index: 5; inset: auto 14px 20px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border: 0; border-radius: var(--r-md); background: var(--spark); color: var(--text); font: inherit; font-size: 16px; font-weight: var(--fw-ui); cursor: pointer; }
+.phone__try svg { width: 20px; height: 20px; }
+.phone__try:focus-visible { outline: 3px solid var(--ink-deep); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .phone__deed { animation: none; } }

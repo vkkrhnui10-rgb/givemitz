@@ -17,7 +17,7 @@ import { boxInputError } from '../src/api/boxes'
 import { ruleInputError } from '../src/api/ops'
 
 const H = vi.hoisted(() => ({ view: null as any }))
-vi.mock('../src/features/live/usePublicView', () => ({ usePublicView: () => ({ view: H.view, retry: () => {} }) }))
+vi.mock('../src/features/live/usePublicView', () => ({ usePublicView: () => ({ view: H.view, retry: () => {}, refresh: () => {} }) }))
 
 let root: Root | null = null
 const tick = (ms = 60) => act(() => new Promise((r) => setTimeout(r, ms)))

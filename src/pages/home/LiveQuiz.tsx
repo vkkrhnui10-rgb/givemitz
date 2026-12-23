@@ -1,16 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { go, link } from '../../lib/router'
 import { Button } from '../../components/ui/Button'
 import { useToast } from '../../components/ui/kit'
+import { useInView } from '../../components/ui/useInView'
+// Real pictures of the quiz itself (the big screen and a player's phone at the same moment, example names).
+// Retake: play a practice with /#/qtv/<code> at 1280x800 and /#/q/<code> at 390x800.
+import tv1 from '../../assets/img/quiz/tv-1.webp'
+import tv2 from '../../assets/img/quiz/tv-2.webp'
+import tv3 from '../../assets/img/quiz/tv-3.webp'
+import tv4 from '../../assets/img/quiz/tv-4.webp'
+import ph1 from '../../assets/img/quiz/ph-1.webp'
+import ph2 from '../../assets/img/quiz/ph-2.webp'
+import ph3 from '../../assets/img/quiz/ph-3.webp'
+import ph4 from '../../assets/img/quiz/ph-4.webp'
 import './livequiz.css'
 
-const ANSWERS: [string, string, number][] = [['▲', '36', 24], ['◆', '44', 71], ['●', '8', 5], ['■', '28', 0]]
-const POINTS = ['כל אחד בטלפון שלו, מהבית או באירוע מול מסך גדול.', 'מדביקים שאלות מכל מקום, או בוחרים חידון מוכן.', 'הנקודות נכנסות ישר לדירוג של הקמפיין.']
+const STEPS = [
+  { t: 'נכנסים לחדר', d: 'סורקים או מקישים קוד, ורואים מי כבר כאן.', tv: tv1, ph: ph1, alt: 'חדר הכניסה: קוד, ברקוד והדמויות של מי שנכנס' },
+  { t: 'עונים על הזמן', d: 'השאלה על המסך, התשובות בטלפון.', tv: tv2, ph: ph2, alt: 'שאלה פתוחה עם שעון וארבע תשובות, על המסך ובטלפון' },
+  { t: 'רואים מי צדק', d: 'התשובה נחשפת, וכל אחד רואה כמה הרוויח.', tv: tv3, ph: ph3, alt: 'התשובה הנכונה על המסך, ו"נכון!" עם נקודות בטלפון' },
+  { t: 'הנקודות בקמפיין', d: 'מי שהוביל בחידון מקדם את הקבוצה שלו בקמפיין.', tv: tv4, ph: ph4, alt: 'טבלת המובילים בחידון, ולוח הקבוצות בדף הקמפיין' },
+]
 
-/** The live quiz, shown as it looks on the big screen, with a real demo one tap away (the demo runs in this browser only). */
+/** The live quiz as a part of a campaign: four real moments, one after the other, and a real demo one tap away. */
 export function LiveQuiz() {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const { ref, inView } = useInView<HTMLDivElement>()
+  const [k, setK] = useState(0)
+  const [held, setHeld] = useState(false) // once somebody picks a moment it stays there
+  useEffect(() => {
+    if (!inView || held || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = setTimeout(() => setK((n) => (n + 1) % STEPS.length), 4200)
+    return () => clearTimeout(t)
+  }, [k, inView, held])
   const play = async () => {
     if (busy) return
     setBusy(true)
@@ -23,20 +46,23 @@ export function LiveQuiz() {
     <section className="lq" id="quiz" aria-labelledby="lq-title">
       <div className="container lq__in">
         <div className="lq__txt">
-          <span className="lq__new rv">חדש</span>
-          <h2 id="lq-title" className="h2 rv">חידון חי <b>שכולם משחקים בו, גם מהבית</b></h2>
-          <ul className="rv">{POINTS.map((p) => <li key={p}>{p}</li>)}</ul>
+          <span className="lq__new rv">חדש בתוך כל קמפיין</span>
+          <h2 id="lq-title" className="h2 rv">חידון חי <b>שמוסיף נקודות לקמפיין</b></h2>
+          <p className="lq__lead rv">באמצע הקמפיין פותחים חידון. כולם משחקים יחד מהטלפון, מהבית או מול מסך גדול באירוע.</p>
+          <ol className="lq__steps rv">
+            {STEPS.map((s, i) => (
+              <li key={s.t}><button type="button" aria-pressed={k === i} onClick={() => { setK(i); setHeld(true) }}><i className="num" aria-hidden="true">{i + 1}</i><span><b>{s.t}</b><small>{s.d}</small></span></button></li>
+            ))}
+          </ol>
           <div className="lq__btns rv">
             <Button size="lg" onClick={() => void play()}>לנסות להנחות חידון</Button>
             <a href="#/q">יש לי קוד משחק</a>
           </div>
           <small className="rv">חידון לדוגמה עם משתתפים מדומים. פועל בדפדפן שלכם בלבד.</small>
         </div>
-        <div className="lq__tv rv" aria-hidden="true">
-          <div className="lq__bar"><i /></div>
-          <span className="lq__n num">3/7</span>
-          <p>כמה נרות מדליקים בכל ימי החנוכה, כולל השמש?</p>
-          <div className="lq__opts">{ANSWERS.map(([s, t, pct], i) => <span key={t} className={i === 1 ? 'is-ok' : ''} style={{ ['--c' as string]: `var(--qz-a${i + 1})`, ['--p' as string]: `${pct}%` }}><i>{s}</i>{t}</span>)}</div>
+        <div className="lq__show rv" ref={ref}>
+          <div className="lq__tv">{STEPS.map((s, i) => <img key={i} src={s.tv} alt={i === k ? s.alt : ''} aria-hidden={i !== k} className={i === k ? 'is-on' : undefined} width={1280} height={800} loading="lazy" decoding="async" />)}</div>
+          <div className="lq__ph" aria-hidden="true">{STEPS.map((s, i) => <img key={i} src={s.ph} alt="" className={i === k ? 'is-on' : undefined} width={390} height={800} loading="lazy" decoding="async" />)}</div>
         </div>
       </div>
     </section>

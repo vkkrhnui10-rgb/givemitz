@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const H = vi.hoisted(() => ({ view: null as any }))
-vi.mock('../src/features/live/usePublicView', () => ({ usePublicView: () => ({ view: H.view, retry: () => {} }) }))
+vi.mock('../src/features/live/usePublicView', () => ({ usePublicView: () => ({ view: H.view, retry: () => {}, refresh: () => {} }) }))
 
 let root: Root | null = null
 const tick = (ms = 60) => act(() => new Promise((r) => setTimeout(r, ms)))

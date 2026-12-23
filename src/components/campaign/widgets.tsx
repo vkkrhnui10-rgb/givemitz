@@ -1,7 +1,4 @@
-import { useEffect, useState } from 'react'
 import { NameAvatar } from '../../features/quiz/avatars'
-import type { ActivityEvent, Group, Participant } from '../../domain/campaign'
-import type { SimGroupRow } from '../../features/simulation/useCampaignSimulation'
 import './campaign.css'
 
 export const groupVar = (c: string) => `var(--${c})`
@@ -10,7 +7,8 @@ const fmt = new Intl.NumberFormat('he-IL')
 export const n = (v: number) => fmt.format(v)
 
 /* ---------------- leaderboard ---------------- */
-export function Leaderboard({ rows, rowH = 52, lastGroup, compact = false }: { rows: SimGroupRow[]; rowH?: number; lastGroup?: string | null; compact?: boolean }) {
+interface GroupRow { id: string; name: string; color: string; points: number; rank: number; delta: number }
+export function Leaderboard({ rows, rowH = 52, lastGroup, compact = false }: { rows: GroupRow[]; rowH?: number; lastGroup?: string | null; compact?: boolean }) {
   const max = Math.max(...rows.map((r) => r.points), 1)
   return (
     <ol className={`lb ${compact ? 'lb--compact' : ''}`} style={{ height: rows.length * rowH }} aria-label="דירוג קבוצות">
@@ -36,62 +34,11 @@ export function Leaderboard({ rows, rowH = 52, lastGroup, compact = false }: { r
   )
 }
 
-/* ---------------- countdown ---------------- */
-export function useCountdown(startSeconds: number, active = true) {
-  const [s, setS] = useState(startSeconds)
-  useEffect(() => {
-    if (!active) return
-    const id = window.setInterval(() => setS((v) => (v > 0 ? v - 1 : startSeconds)), 1000)
-    return () => window.clearInterval(id)
-  }, [active, startSeconds])
-  return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), sec: s % 60 }
-}
-
-export function Countdown({ startSeconds = 12 * 86400 + 8 * 3600 + 41 * 60, tone = 'ink', active = true }: { startSeconds?: number; tone?: 'ink' | 'light'; active?: boolean }) {
-  const t = useCountdown(startSeconds, active)
-  const cells: [number, string][] = [
-    [t.d, 'ימים'],
-    [t.h, 'שעות'],
-    [t.m, 'דקות'],
-    [t.sec, 'שניות'],
-  ]
-  return (
-    <div className={`cd cd--${tone}`} role="timer" aria-label="זמן שנותר לקמפיין">
-      {cells.map(([v, l]) => (
-        <span key={l} className="cd__cell">
-          <span className="cd__v num">{String(v).padStart(2, '0')}</span>
-          <span className="cd__l">{l}</span>
-        </span>
-      ))}
-    </div>
-  )
-}
-
-/* ---------------- goal progress ---------------- */
-
-/* ---------------- avatar + feed ---------------- */
+/* ---------------- avatar ---------------- */
 export function Avatar({ name, color, size = 34 }: { name: string; color: string; size?: number }) {
   return (
     <span className="av" style={{ width: size, height: size, ['--c' as string]: groupVar(color), fontSize: size * 0.42 }} aria-hidden="true">
       <NameAvatar name={name} size={size} />
     </span>
-  )
-}
-
-export function FeedItem({ ev, participant, group }: { ev: ActivityEvent; participant?: Participant; group?: Group }) {
-  if (!participant || !group) return null
-  return (
-    <li className={`feed__item ${ev.kind === 'surprise' ? 'is-surprise' : ''}`}>
-      <Avatar name={participant.displayName} color={group.color} />
-      <span className="feed__txt">
-        <span className="feed__who">
-          {participant.displayName} <span className="feed__grp">· {group.name}</span>
-        </span>
-        <span className="feed__what">{ev.taskTitle}</span>
-      </span>
-      <span className="feed__pts num" style={{ ['--c' as string]: groupVar(group.color) }}>
-        +{ev.points}
-      </span>
-    </li>
   )
 }

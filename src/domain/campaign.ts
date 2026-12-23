@@ -42,15 +42,3 @@ export interface CampaignDraft {
   status: CampaignStatus
 }
 
-/** A single thing that happened in a campaign (real or simulated). */
-export interface ActivityEvent {
-  id: string
-  participantId: string
-  groupId: string
-  taskTitle: string
-  points: number
-  at: number
-  kind: 'task' | 'surprise' | 'milestone'
-  /** true for anything produced by the simulation — never mixed with real data */
-  simulated: boolean
-}

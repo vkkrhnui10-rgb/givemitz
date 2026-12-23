@@ -157,7 +157,10 @@
 @keyframes ui-sheet { from { transform: translateY(100%); } }
 
 /* ---------- skeleton ---------- */
-.ui-skel { display: block; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--line-2) 0%, color-mix(in srgb, var(--line-2) 30%, var(--white)) 50%, var(--line-2) 100%); background-size: 200% 100%; animation: ui-shimmer 1.3s linear infinite; }
+.ui-skel { display: block; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--line-2) 0%, color-mix(in srgb, var(--line-2) 30%, var(--white)) 50%, var(--line-2) 100%); background-size: 200% 100%; animation: ui-shimmer 1.3s linear infinite, ui-late .25s ease-out .3s both; }
+/* a wait shorter than a third of a second shows nothing at all: grey boxes that flash and vanish look like a glitch */
+@keyframes ui-late { from { opacity: 0; } }
+.is-waiting .ui-card { animation: ui-late .25s ease-out .3s both; }
 @keyframes ui-shimmer { to { background-position: -200% 0; } }
 
 /* ---------- empty / state screens ---------- */

@@ -10,7 +10,7 @@ import type { Campaign, Snapshot, Task } from '../src/domain/app'
 import { withModules, DEMO_CAPS, type ModuleCaps } from '../src/domain/modules'
 
 const H = vi.hoisted(() => ({ view: null as any }))
-vi.mock('../src/features/live/usePublicView', () => ({ usePublicView: () => ({ view: H.view, retry: () => {} }) }))
+vi.mock('../src/features/live/usePublicView', () => ({ usePublicView: () => ({ view: H.view, retry: () => {}, refresh: () => {} }) }))
 
 const CID = '00000000-0000-4000-8000-0000000000c1'
 const T1 = '00000000-0000-4000-8000-0000000000a1'

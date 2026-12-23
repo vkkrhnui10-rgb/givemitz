@@ -11,7 +11,7 @@ import { LOBBY, planBursts } from '../src/pages/screen/lobby'
 const H = vi.hoisted(() => ({ view: null as any, set: null as null | ((v: any) => void) }))
 vi.mock('../src/features/live/usePublicView', async () => {
   const React = await import('react')
-  return { usePublicView: () => { const [v, s] = React.useState(H.view); H.set = s; return { view: v, retry: () => {} } } }
+  return { usePublicView: () => { const [v, s] = React.useState(H.view); H.set = s; return { view: v, retry: () => {}, refresh: () => {} } } }
 })
 
 const CID = '00000000-0000-4000-8000-0000000000c1'

@@ -48,7 +48,3 @@ export const demoTasks: TaskTemplate[] = [
   { id: 't7', title: 'מכתב תודה לצוות בית החולים', points: 15, activity: 'good-deeds' },
   { id: 't8', title: 'אתגר: 7 ימים ברצף', points: 40, activity: 'tasks' },
 ]
-
-/** Starting scores so the demo opens mid-campaign, not at zero. */
-export const demoSeedScores: Record<string, number> = { g1: 1180, g2: 1240, g3: 1090, g4: 960 }
-export const demoSeedCompleted = 1248

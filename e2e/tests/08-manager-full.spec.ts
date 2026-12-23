@@ -4,7 +4,7 @@ import { activate, createCampaign, joinAndReport, PARTICIPANT, skipTour } from '
 
 /**
  * מסלול מנהל מלא במצב הדגמה: אשף, הפעלה, משימה חדשה (הוספה, כיבוי והדלקה), אישור דיווח, הגרלה,
- * ותוספות: כיבוי ב"פועלות אצלי", החזרה מ"להוסיף".
+ * ותוספות: כיבוי ב"פועלות אצלי", החזרה מ"כל התוספות".
  */
 const TASK = 'משימת בדיקה חדשה'
 // B6: למתג יש שם אחד, "המשימה <שם>", והמצב נשמע רק מ-aria-checked
@@ -81,9 +81,9 @@ test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוס
   await expect.poll(() => activeCount(page)).toBe(before - 1)
   await expect(page.getByRole('region', { name: 'תוספות שפועלות בקמפיין' }).getByRole('switch', { name: 'רצף יומי פעיל' })).toHaveCount(0)
 
-  // "להוסיף": מוצאים את הרצף בחיפוש ומפעילים שוב
-  await page.getByRole('tab', { name: 'להוסיף' }).click()
-  await expect(page.getByRole('tab', { name: 'להוסיף' })).toHaveAttribute('aria-selected', 'true')
+  // "כל התוספות": מוצאים את הרצף בחיפוש ומפעילים שוב
+  await page.getByRole('tab', { name: 'כל התוספות' }).click()
+  await expect(page.getByRole('tab', { name: 'כל התוספות' })).toHaveAttribute('aria-selected', 'true')
   await checkPage(page, health, 'דשבורד: תוספות להוסיף (הגרלות)')
   await page.getByRole('searchbox', { name: 'חיפוש יכולת' }).fill('רצף')
   const add = page.getByRole('switch', { name: /^רצף יומי/ }).first()
