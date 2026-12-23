@@ -5,10 +5,10 @@
  * Anything not connected or not accepted for this deployment throws UnavailableError. It never falls back to demo data.
  */
 import { createProductRuntime, type AccountScope, type CampaignScope, type FlushResult, type ParticipantScope, type ProductRuntime } from 'gm/integration/product-runtime.mjs'
-import { snapshotFinishState } from 'gm/integration/public-snapshot-client.mjs'
 import { createReportTransport } from 'gm/integration/report-batch-client.mjs'
 import { withReadRetry } from './retry' // ws-infra
 import { thriftyFetch } from './thriftyFetch'
+import { createPublicWatch, type PublicWatch } from './publicWatch'
 import { prepareCampaignMedia, uploadCampaignMedia } from 'gm/integration/campaign-media-client.mjs'
 import type { LiveConfig } from '../../config/live'
 import type { Campaign, CampaignState, FeatureId, Profile, Report, Snapshot, Task } from '../../domain/app'
@@ -18,7 +18,7 @@ import { ROLE_PERMS } from '../../domain/team'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 import * as creds from './credentials'
 import { validGoal } from '../../lib/goal'
-import { campaignFromAdmin, canonical, doubleHourFrom, draftFromInput, featureModule, featuresFromModules, fromSnapshotV2, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
+import { campaignFromAdmin, canonical, doubleHourFrom, draftFromInput, featureModule, featuresFromModules, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
 import { createLiveStudio } from './studio'
 import { createLiveBilling } from './billing'
@@ -55,6 +55,8 @@ export interface LiveDeps {
   now?: () => number
   /** ws-infra: back-off before each retry of a failed idempotent read (default 400 ms, 1200 ms; [] = no retry) */
   readRetryDelays?: readonly number[]
+  /** the public page's shared subscription, when the page already opened one (src/api/index.ts) */
+  publicWatch?: PublicWatch
 }
 
 type Kind = 'read' | 'write'
@@ -86,6 +88,7 @@ async function sha256(s: string) {
 
 export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } {
   const fetchImpl = thriftyFetch(deps.fetchImpl ?? globalThis.fetch.bind(globalThis))
+  const publicWatch = deps.publicWatch ?? createPublicWatch(cfg.projectUrl, fetchImpl)
   const local = deps.local ?? localStorage
   const tab = deps.tab ?? sessionStorage
   const runtime: ProductRuntime = createProductRuntime({
@@ -210,15 +213,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   }
 
   function watchPublic(slug: string, listener: (v: PublicView) => void) {
-    if (!/^[a-z0-9-]{6,100}$/.test(slug)) { listener({ status: 'unavailable', code: 'NOT_AVAILABLE' }); return () => {} }
-    return runtime.subscribePublic(slug, (s) => {
-      if (s.status === 'loading') return listener({ status: 'loading' })
-      if (s.status !== 'ready') return listener({ status: 'unavailable', code: s.code ?? 'TEMPORARY' })
-      const { campaign, snapshot, features } = fromSnapshotV2(s.data)
-      slugOf.set(campaign.id, campaign.slug)
-      const fin = snapshotFinishState(s.data)
-      listener({ status: 'ready', campaign, snapshot, features, generatedAt: snapshot.generatedAt, delayed: fin.delayed, provisional: fin.resultsProvisional })
-    })
+    return publicWatch.watch(slug, (v) => { if (v.status === 'ready') slugOf.set(v.campaign.id, v.campaign.slug); listener(v) })
   }
 
   function participantFor(campaignId: string, p: creds.StoredProfile): ParticipantScope {

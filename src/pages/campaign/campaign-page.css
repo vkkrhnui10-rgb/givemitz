@@ -7,11 +7,9 @@
 /* P4: the page is laid out but hidden until its fonts and the city badge are in (SETTLE_CAP_MS at most); the skeleton covers it meanwhile, so nothing visible moves */
 .cp-settle.is-settling { visibility: hidden; }
 .cp-wait { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--paper); }
-.cp-wait__m { color: var(--ink); animation: ui-late .3s ease-out .35s both, cp-breathe 1.6s ease-in-out .7s infinite; }
 .cp-settle:not(.is-settling) { animation: cp-enter .28s ease-out; }
-@keyframes cp-breathe { 50% { transform: scale(1.04); } }
 @keyframes cp-enter { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .cp-wait__m, .cp-settle:not(.is-settling) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cp-settle:not(.is-settling) { animation: none; } }
 .cp .container { position: relative; }
 
 /* ---------- hero ---------- */

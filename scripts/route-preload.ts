@@ -36,3 +36,18 @@ export function preloadMap(bundle: PreloadBundle, pages: Record<string, RegExp> 
   }
   return out
 }
+
+/**
+ * The text faces each route shows on its first screen, so they arrive with the CSS instead of after it: the text is
+ * drawn once, in its own font, and nothing re-wraps (this was the home hero's 0.15 layout shift). The name
+ * GiveMitz is on both pages, so the one Latin file it needs is here too.
+ */
+export const ROUTE_FONTS: Record<string, string[]> = {
+  home: ['light', 'regular', 'semibold', 'bold', 'bold-latin'],
+  campaign: ['regular', 'medium', 'semibold', 'bold', 'extrabold', 'condensedbold', 'condensedblack', 'regular-latin'],
+  group: ['regular', 'semibold', 'bold', 'condensedblack'],
+}
+export function fontPreloads(files: string[], routes: Record<string, string[]> = ROUTE_FONTS): Record<string, string[]> {
+  const face = (n: string) => files.find((f) => new RegExp(`(^|/)polin-${n.includes('-') ? n : `${n}-hebrew`}\\.[\\w.-]+\\.woff2$`).test(f))
+  return Object.fromEntries(Object.entries(routes).map(([k, names]) => [k, names.map(face).filter((f): f is string => !!f)]))
+}

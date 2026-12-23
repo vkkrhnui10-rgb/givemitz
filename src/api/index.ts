@@ -24,13 +24,31 @@ import { routedCity } from './city' // ws-city
 import { routedMcpDrafts } from './mcpDrafts' // ws-mcp
 
 const DEMO_ID = 'demo'
+/** A promise whose work starts with its first `then`, so passing it around costs nothing. */
+const lazyPromise = <T>(load: () => Promise<T>): Promise<T> => ({
+  then: (ok, no) => load().then(ok, no), catch: (no) => load().catch(no), finally: (f) => load().finally(f), [Symbol.toStringTag]: 'Promise',
+} as Promise<T>)
+/** One load for everybody; a failed one is forgotten, so the next caller tries again (a phone that lost its connection for a moment). */
+const once = <T>(work: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= work().catch((e) => { p = null; throw e })) }
+const startsLater = (l: Location) => !l.search && (/^\/c\/[a-z0-9-]+\/?$/.test(l.pathname) || /^#\/c\/[a-z0-9-]+$/.test(l.hash) || (l.pathname === '/' && /^(#\/?)?$/.test(l.hash)))
 type Live = GiveMitzApi
 
 /** Same facts the live adapter reports, known synchronously from the deployment config. */
 export const liveCapabilities = (cfg: LiveConfig): GiveMitzApi['capabilities'] => ({ enrollment: !!cfg.turnstileSiteKey, reporting: true, checkout: !!cfg.accepted?.billing, autoApproval: !!cfg.accepted?.autoApproval, featureToggles: true, media: !!cfg.accepted?.publicMedia, results: !!cfg.accepted?.results, team: true })
 
 function routed(cfg: LiveConfig): GiveMitzApi {
-  const ready: Promise<Live> = import('./live/boot').then((m) => m.boot(cfg))
+  // The live layer (sign-in, organiser and participant calls: 90 KB) starts loading right away, except on the two pages most
+  // people open first. The home page asks for it when it is done; a campaign page needs only its public data (a few KB,
+  // publicWatch) to be on the screen, and the first thing that wants more brings the rest. `?code=` is a sign-in returning.
+  const pub = lazyPromise(once(() => import('./live/publicWatch').then((m) => m.createPublicWatch(cfg.projectUrl))))
+  const load = once(async () => { const [m, watch] = await Promise.all([import('./live/boot'), pub]); return m.boot(cfg, watch) as Live })
+  const ready = lazyPromise(load)
+  const first = startsLater(location) ? (location.hash.startsWith('#/c/') || location.pathname.startsWith('/c/') ? 1200 : 2500) : null
+  if (first === null) load().catch(() => {})
+  else {
+    const warm = () => window.setTimeout(() => { load().catch(() => {}) }, first)
+    if (document.readyState === 'complete') warm(); else addEventListener('load', warm, { once: true })
+  }
   const pick = async (id: string): Promise<GiveMitzApi> => (id === DEMO_ID ? demoAdapter : ready)
   return {
     mode: 'live',
@@ -58,7 +76,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       if (slug === DEMO_ID) return demoAdapter.watchPublic(slug, listener)
       let stop: (() => void) | null = null, gone = false
       listener({ status: 'loading' })
-      ready.then((a) => { if (!gone) stop = a.watchPublic(slug, listener) }, () => { if (!gone) listener({ status: 'unavailable', code: 'TEMPORARY' }) })
+      pub.then((w) => { if (!gone) stop = w.watch(slug, listener) }, () => { if (!gone) listener({ status: 'unavailable', code: 'TEMPORARY' }) })
       return () => { gone = true; stop?.() }
     },
     reports: {
