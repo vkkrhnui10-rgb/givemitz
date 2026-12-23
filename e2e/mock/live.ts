@@ -166,7 +166,7 @@ export async function mockLive(page: Page, s: MockState = newState()) {
       s.unmocked.push(name); return json(route, 404, { code: 'NOT_MOCKED' })
     }
     if (url.pathname.startsWith('/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/')) {
-      return url.pathname.endsWith(`/${STAFF.slug}.json`) ? json(route, 200, snapshot()) : json(route, 404, { error: 'not found' })
+      return url.pathname.endsWith(`/${STAFF.slug}.json`) ? json(route, 200, snapshot()) : json(route, 400, { statusCode: '404', error: 'not_found', message: 'Object not found', code: 'NoSuchKey' }) // כך עונה Supabase Storage באמת
     }
     const action = String(body.action ?? '')
     const [st, out] = url.pathname === '/functions/v1/campaign-api' ? campaignApi(s, action, body)

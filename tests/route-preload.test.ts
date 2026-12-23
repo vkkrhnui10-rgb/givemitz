@@ -57,4 +57,13 @@ describe('the first screen gets its fonts and data early', () => {
     expect(await (await withEarly(real, early({ at: Date.now() - 60_000 }))('https://x.supabase.co/a.json')).text()).toBe('net')
     expect(await (await withEarly(real, early({ res: Promise.resolve(null) }))('https://x.supabase.co/a.json')).text()).toBe('net')
   })
+  it('a missing file at Supabase Storage (400 with statusCode 404 in the body) is a 404: the link is not valid, not a fault', async () => {
+    const { storage404 } = await import('../src/api/live/publicWatch')
+    const say = (status: number, body: string) => storage404((async () => new Response(body, { status })) as unknown as typeof fetch)('https://x/a.json')
+    expect((await say(400, '{"statusCode":"404","error":"not_found","message":"Object not found","code":"NoSuchKey"}')).status).toBe(404)
+    expect((await say(400, '{"statusCode":"400","error":"InvalidRequest"}')).status).toBe(400)
+    expect((await say(400, '<html>')).status).toBe(400)
+    const ok = await say(200, '{"version":2}')
+    expect([ok.status, await ok.text()]).toEqual([200, '{"version":2}'])
+  })
 })
