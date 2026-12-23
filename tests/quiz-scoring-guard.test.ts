@@ -285,7 +285,7 @@ describe('what the screen and each phone show', () => {
     expect(myView(board(), 'p5', 10)).toMatchObject({ score: 1000, rank: 1, last: { correct: true, points: 900 }, streak: 2, correctCount: 2 })
     expect(myView(board(), 'p0', 10)).toMatchObject({ score: 600, rank: 2, last: { correct: false, points: 0 }, streak: 0 })
     expect(myView(board(), 'p6', 10)).toMatchObject({ score: 0, last: { correct: false, points: 0 } }) // no answer = shown as not right
-    expect(myView(board({ state: 'ANSWER_REVEAL' }), 'p5', 10).rank).toBeNull()
+    expect(myView(board({ state: 'QUESTION_LOCKED', endsAt: 2 }), 'p5', 10).rank).toBeNull()
     expect(myView(board({ state: 'QUESTION_INTRO', q: 1 }), 'p6', 10).last).toEqual({ correct: false, points: 0 })
     expect(myView(board({}, { competition: 'none' }), 'p5', 10).rank).toBeNull()
     const end = myView(board({ state: 'COMPLETED' }), 'p5', 10)
