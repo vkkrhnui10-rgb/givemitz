@@ -8,6 +8,7 @@ import type { Campaign, Task } from '../../domain/app'
 import { clockText, flashState, quizChoices, type FlashState } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { errorText } from '../../lib/errors'
+import { clockAt } from '../../lib/localDay'
 import { RejectedError, UnavailableError } from '../../api/contracts'
 import { Banner, Btn, DemoBadge, Modal, num, useToast } from '../ui/kit'
 import './modules.css'
@@ -49,7 +50,7 @@ export function ProofBadge({ task }: { task: Task }) {
 /** Flash task chip: opens soon / countdown / closed. Renders nothing for a normal task. */
 export function FlashTag({ state }: { state: FlashState }) {
   if (state.kind === 'none') return null
-  if (state.kind === 'soon') return <span className="md-flash is-soon"><Zap aria-hidden="true" /> משימת בזק · נפתחת ב-<span className="num">{new Date(state.startsAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</span></span>
+  if (state.kind === 'soon') return <span className="md-flash is-soon"><Zap aria-hidden="true" /> משימת בזק · נפתחת ב-<span className="num">{clockAt(state.startsAt)}</span></span>
   if (state.kind === 'closed') return <span className="md-flash is-closed"><Timer aria-hidden="true" /> משימת הבזק נסגרה</span>
   return (
     <span className={`md-flash${state.left < 5 * 60_000 ? ' is-last' : ''}`} role="timer" aria-label={`משימת בזק: נשארו ${Math.ceil(state.left / 60_000)} דקות`}>

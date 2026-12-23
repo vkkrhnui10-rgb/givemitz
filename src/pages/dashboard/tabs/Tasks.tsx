@@ -10,6 +10,7 @@ import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, a
 import { fmtDate, useDash } from '../ctx'
 import { TaskModuleTags, TaskModulesModal, hasTaskModules } from '../parts/TaskModules'
 import { proofAccepted } from '../../../api/live/proof'
+import { fromInputTime, inputTime } from '../../../lib/localDay'
 // ---- ws-participant ----
 import { ProofViewer, RuleSummary, TaskRulesEditor, useOwnerRules } from '../../../features/participant/OwnerCards'
 import type { OwnerMissionRule } from '../../../api/participantKit'
@@ -134,7 +135,7 @@ function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSave
           <Field label="נקודות">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Number(e.target.value)) })} />}</Field>
           <Field label="כרטיסי הגרלה לדיווח" hint="0 = המשימה לא נותנת כרטיסים">{(id, h) => <input id={id} aria-describedby={h} className="ui-input num" type="number" min={0} max={20} value={t.tickets ?? (dash.c.demo ? 1 : 0)} onChange={(e) => set({ tickets: Math.max(0, Math.min(20, Math.round(Number(e.target.value) || 0))) })} />}</Field>
         </div>
-        <Field label="נפתחת בתאריך (לא חובה)" hint="ריק = זמינה מיד">{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" value={t.scheduledFrom?.slice(0, 16) ?? ''} onChange={(e) => set({ scheduledFrom: e.target.value ? new Date(e.target.value).toISOString() : undefined })} />}</Field>
+        <Field label="נפתחת בתאריך (לא חובה)" hint="ריק = זמינה מיד">{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" value={inputTime(t.scheduledFrom)} onChange={(e) => set({ scheduledFrom: fromInputTime(e.target.value) || undefined })} />}</Field>
         <div className="ui-field"><span className="ui-field__label">כמה פעמים אפשר לדווח</span><Seg label="תדירות" value={t.repeat} onChange={(v) => set({ repeat: v, dailyLimit: v === 'daily' ? t.dailyLimit ?? 1 : undefined })} items={[{ id: 'once', label: REPEAT.once }, { id: 'daily', label: 'כל יום' }, { id: 'unlimited', label: REPEAT.unlimited }]} /></div>
         {t.repeat === 'daily' && <Field label="מכסה יומית למשתתף">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={50} value={t.dailyLimit ?? 1} onChange={(e) => set({ dailyLimit: Math.max(1, Number(e.target.value)) })} />}</Field>}
         {capsFor(dash.c.id).autoApproval && !(hasProof(t) && !proofEditable(dash.c))

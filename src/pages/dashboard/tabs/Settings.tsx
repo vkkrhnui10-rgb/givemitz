@@ -13,6 +13,7 @@ import { Badge, Btn, Field, Modal, Seg, SubTabs, Toggle, num, useToast } from '.
 import { link } from '../../../lib/router'
 import { buildSeo, googlePreview, TITLE_MAX, DESC_MAX, SUFFIX } from '../../../lib/seo'
 import { slugify } from '../../../lib/slug'
+import { fromInputTime, inputTime } from '../../../lib/localDay'
 import { fmtDate, useDash } from '../ctx'
 import { TeamPanel } from '../parts/TeamPanel'
 import { LevelBoxes } from '../../../features/boxes' // ws-boxes
@@ -160,7 +161,7 @@ function Rules({ d, set }: P) {
         <Seg<Competition> label="סוג תחרות" value={d.competition} onChange={(v) => set({ competition: v })} items={[{ id: 'none', label: 'בלי תחרות' }, { id: 'group', label: 'בין קבוצות' }, { id: 'personal', label: 'אישית' }, { id: 'both', label: 'שתיהן' }]} />
       </div>
       <div className="ui-grid-2">
-        <Field label="מועד התחלה" hint={c.entitlement.activatedAt ? 'הקמפיין כבר הופעל' : undefined}>{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" disabled={!!c.entitlement.activatedAt} value={d.startsAt.slice(0, 16)} onChange={(e) => e.target.value && set({ startsAt: new Date(e.target.value).toISOString() })} />}</Field>
+        <Field label="מועד התחלה" hint={c.entitlement.activatedAt ? 'הקמפיין כבר הופעל' : undefined}>{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" disabled={!!c.entitlement.activatedAt} value={inputTime(d.startsAt)} onChange={(e) => { const v = fromInputTime(e.target.value); if (v) set({ startsAt: v }) }} />}</Field>
         <Field label="משך הפעילות" hint={`בחבילה: עד ${hoursLabel(max)}`}>{(id, h) => <select id={id} aria-describedby={h} className="ui-input ui-select" value={d.durationHours} onChange={(e) => set({ durationHours: Number(e.target.value) })}>{opts.map((o) => <option key={o} value={o}>{hoursLabel(o)}</option>)}</select>}</Field>
       </div>
       <LevelsEditor d={d} set={set} />
