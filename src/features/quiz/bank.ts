@@ -1,6 +1,7 @@
 /** The ready-quiz library: original questions written for GiveMitz, each with an age group, a level and a topic, so an owner can pick comfortably. */
 import { Q, TF, S, SAMPLES, type Sample } from './samples'
 import { MORE } from './bank-more'
+import { TORAH } from './bank-torah'
 
 export type Age = 'kids' | 'teens' | 'adults' | 'all'
 export type Level = 'easy' | 'medium' | 'hard'
@@ -237,5 +238,5 @@ const extra: BankItem[] = [
 
 export const BANK: BankItem[] = [
   ...SAMPLES.map((s) => ({ id: s.id, label: s.label, ...(meta[s.id] ?? { topic: 'כללי', age: 'all' as Age, level: 'easy' as Level }), quiz: s.quiz })),
-  ...extra, ...MORE,
+  ...extra, ...MORE, ...TORAH,
 ]
