@@ -71,6 +71,9 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
   await b.page.waitForTimeout(4_000)
   const seen = [...await toasts(b.page).allInnerTexts(), ...await b.page.getByRole('dialog').allInnerTexts()].join(' | ').replace(/\s+/g, ' ').slice(0, 300)
   note('old-device-after-restore', seen || '(שום הודעה)')
+  // ההודעה אומרת מה קרה ומה לעשות (ולא "רק בעלי הקמפיין יכולים")
+  expect(seen).toContain('הפרופיל הזה כבר לא פעיל במכשיר הזה')
+  expect(seen).not.toContain('בעלי הקמפיין')
   await closeDone(b.page)
   const afterOld = (await submissionsOf(prof.id)).length
   note('old-device-report-counted', String(afterOld - before))
