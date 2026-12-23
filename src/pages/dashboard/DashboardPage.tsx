@@ -33,6 +33,7 @@ const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Fe
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
 import { useBackRefresh } from './backRefresh'
+import { useOwnerSnapshot } from './ownerSnapshot'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 /** One list of destinations: the desktop side menu, the tablet tabs and the phone bar are all built from it. */
@@ -77,7 +78,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const staff = useAsync(() => (api.mode === 'live' && ownerMissing ? api.team.mine().catch(() => []) : Promise.resolve([])), [id, ownerMissing])
   const staffOf = !!staff.data?.some((x) => x.id === id)
   const reports = useAsync(() => api.reports.list(id), [id])
-  const snap = useAsync(() => api.snapshot(id), [id])
+  const snap = useOwnerSnapshot(api.snapshot, id, camp.data)
   const people = useAsync(() => api.participants(id), [id])
   useBackRefresh([reports.reload, people.reload, snap.reload])
   const [up, setUp] = useState<UpgradeReason | null>(null)

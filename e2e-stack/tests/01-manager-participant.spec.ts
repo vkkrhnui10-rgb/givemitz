@@ -41,7 +41,10 @@ test('מנהל חדש ומשתתף בטלפון אחר: הרשמה, אשף, הש
   // "נקודות מאושרות" בדשבורד נקראות מתמונת המצב הציבורית: היא מתפרסמת מחדש כל 90 שניות ונשמרת בדפדפן עד 90 שניות,
   // ולכן אחרי אישור המספר יכול לחכות כשלוש דקות (ממצא בדוח).
   // לכן מרעננים עד שהן מגיעות, כמו מנהל אמיתי
-  await expect.poll(async () => { await page.reload(); await skipTour(page); return page.getByText(/40\s*נקודות מאושרות/).waitFor({ timeout: 5_000 }).then(() => true, () => false) }, { timeout: 240_000, intervals: [5_000] }).toBe(true)
+  const t0 = Date.now()
+  const shown = await expect.poll(async () => { await page.reload(); await skipTour(page); return page.getByText(/40\s*נקודות מאושרות/).waitFor({ timeout: 5_000 }).then(() => true, () => false) }, { timeout: 240_000, intervals: [5_000] }).toBe(true).then(() => true, () => false)
+  console.log(`[note] ${test.info().project.name} approved-points-on-dashboard: ${shown ? `אחרי ${Math.round((Date.now() - t0) / 1000)} שניות` : 'לא הופיעו'}; ${(await page.getByRole('region', { name: 'נתונים מרכזיים' }).innerText().catch(() => '')).replace(/\s+/g, ' ')}`)
+  expect(shown, '40 נקודות מאושרות בדשבורד').toBe(true)
 
   // 4. הנקודות אצל כולם: המשתתף (בלי רענון ידני, בתוך זמן סביר), ואורח שלישי
   await expect(taskCard(phone.page, 'שעת התנדבות')).not.toContainText('ממתין לאישור', { timeout: 60_000 })
