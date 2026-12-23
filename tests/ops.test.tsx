@@ -265,7 +265,7 @@ describe('screens', { timeout: 30000 }, () => {
   it('automations: a live campaign on a deployment without the center shows that it is not connected (no controls)', async () => {
     const { AutomationsView } = await import('../src/features/ops/AutomationsView')
     await dash(() => <AutomationsView />, { ...camp(), id: '00000000-0000-4000-8000-0000000000c9', demo: false } as Campaign)
-    expect(text()).toContain('עוד לא מחובר')
+    expect(text()).toContain('עוד לא זמין')
     expect(button('אוטומציה חדשה')).toBeUndefined()
   })
 })

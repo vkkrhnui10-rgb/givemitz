@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
-import { preloadMap, type PreloadBundle } from './scripts/route-preload.ts'
+import { fontPreloads, preloadMap, type PreloadBundle } from './scripts/route-preload.ts'
 import { brandFonts } from './scripts/brand-fonts.ts' // ws-brand
 import { pwa } from './scripts/pwa-plugin.ts' // ws-participant
 import { marketingPages } from './scripts/marketing-pages.ts' // ws-commerce: /for/<slug> landing pages
@@ -74,7 +74,7 @@ const preferWebp = (): Plugin => {
  * URLs are taken relative to the entry script, so /c/<slug> pages served by campaign-seo (which makes the
  * entry src absolute) preload the same files instead of /c/assets/... 404s.
  */
-const routePreload = (): Plugin => ({
+const routePreload = (supabase: string | null): Plugin => ({
   name: 'route-preload',
   apply: 'build',
   transformIndexHtml: {
@@ -84,13 +84,22 @@ const routePreload = (): Plugin => ({
       if (!Object.values(bundle).some((c) => c.type === 'chunk' && c.isEntry)) return html
       // scripts/route-preload.ts: a page is found by the chunk that holds it, also when it shares that chunk (P1)
       const map = preloadMap(bundle)
+      // a live build: the page's public data code is asked for by the entry itself, one round trip later. The campaign pages fetch
+      // it with the rest, and open the connection to the data host meanwhile.
+      const live = supabase ? preloadMap(bundle, { watch: /\/src\/api\/live\/publicWatch\.ts$/ }).watch : null
+      for (const k of ['campaign', 'group'] as const) if (map[k] && live) map[k] = { js: [...new Set([...map[k].js, ...live.js])], css: map[k].css }
+      const fonts = fontPreloads(Object.keys(bundle))
       const cover = Object.keys(bundle).find((f) => /(^|\/)ariel-photo-[\w-]+\.(webp|jpe?g)$/.test(f) && !/ariel-photo-560-/.test(f))
       const script = `(function(){var r=(${ROUTE_KEY_JS})(location.hash,location.pathname),k=r[0];`
+        // the campaign's public data is asked for right here, before any code has arrived (src/api/live/publicWatch.ts picks it up)
+        + (supabase ? `if((k==='campaign'||k==='group')&&r[1]!=='demo'&&/^[a-z0-9-]{6,100}$/.test(r[1])&&window.fetch){var U=${JSON.stringify(supabase + '/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/')}+r[1]+'.json';window.gmEarly={url:U,at:Date.now(),res:fetch(U,{credentials:'omit',redirect:'error'}).catch(function(){return null})}}` : '')
         + `var M=${JSON.stringify(map)}[k];if(!M)return;var S=document.querySelector('script[type="module"][src]'),D=S?S.src.replace(/[^/]*$/,''):'./assets/';function L(x,f,a){var l=document.createElement('link');l.rel=x;l.href=D+f.replace(/^assets\\//,'');if(a)l.as=a;if(x==='modulepreload')l.crossOrigin='';document.head.appendChild(l);return l}`
+        + `var F=${JSON.stringify(fonts)}[k]||[];F.forEach(function(f){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='';if(k!=='home')l.setAttribute('fetchpriority','low');l.href=D+f.replace(/^assets\\//,'');document.head.appendChild(l)});`
         + `M.css.forEach(function(f){L('preload',f,'style')});M.js.forEach(function(f){L('modulepreload',f)});`
         + (cover ? `if(k==='campaign'&&r[1]==='demo')L('preload',${JSON.stringify(cover)},'image').setAttribute('fetchpriority','high');` : '')
         + `})()`
-      return html.replace('</head>', `    <script>${script}</script>\n  </head>`)
+      const connect = supabase ? `    <link rel="preconnect" href="${supabase}" crossorigin>\n` : ''
+      return html.replace('</head>', `${connect}    <script>${script}</script>\n  </head>`)
     },
   },
 })
@@ -132,7 +141,7 @@ export default defineConfig(({ mode }) => {
   const origin = ((o) => { try { const u = new URL(o ?? ''); return u.protocol === 'https:' && u.pathname === '/' && !u.search && !u.hash ? u.origin : null } catch { return null } })(loadEnv(mode, process.cwd(), 'VITE_').VITE_GM_PUBLIC_ORIGIN)
   return {
     base: './',
-    plugins: [brandFonts(), preferWebp(), react(), routePreload(), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
+    plugins: [brandFonts(), preferWebp(), react(), routePreload(supabaseOrigin(env.VITE_GM_SUPABASE_URL)), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
     publicDir: PUBLIC_FONT ? false : 'public',
     resolve: {
       alias: [

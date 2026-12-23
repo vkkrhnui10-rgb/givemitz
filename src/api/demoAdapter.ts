@@ -20,6 +20,7 @@ import { proxy } from './routedCommerce' // ws-commerce: demo commerce/admin loa
 import type { AdminApi, CommerceApi } from './commerceTypes'
 import { demoHiddenTaskIds, demoTaskUnlocked } from './demoHiddenTasks' // ws-fixes: hidden bonus tasks in the demo
 import { exampleData } from './demoExample'
+import { todaysChallenge } from '../domain/modules'
 const demoCommerceModule = () => import('./demoCommerce')
 
 const KEY = 'givemitz:db:v1'
@@ -184,7 +185,7 @@ export const demoAdapter: GiveMitzApi = {
   mode: 'demo',
   capabilities: { enrollment: true, reporting: true, checkout: true, autoApproval: true, featureToggles: true, media: true, results: true, team: true },
   team: demoTeam(),
-  studio: lazyApi<StudioApi>(() => import('./demoStudio').then((m) => m.createDemoStudio({ get: (id) => demoAdapter.campaigns.get(id), snap: (id) => demoAdapter.snapshot(id) })),
+  studio: lazyApi<StudioApi>(() => import('./demoStudio').then((m) => m.createDemoStudio({ get: (id) => demoAdapter.campaigns.get(id), snap: (id) => demoAdapter.snapshot(id), reports: (id) => demoAdapter.reports.list(id) })),
     ['options', 'draft', 'message', 'list', 'get', 'save', 'remove', 'brand', 'saveBrand', 'fonts', 'history', 'historyGet'], { features: () => ({ proSave: true }) }),
   generator: lazyApi<GeneratorApi>(() => import('./demoGenerator').then((m) => m.createDemoGenerator(() => demoAdapter)), // ---- ws-generator ----
     ['capabilities', 'readPlan', 'savePlan', 'listTemplates', 'getTemplate', 'saveTemplate', 'deleteTemplate', 'templateFromCampaign', 'duplicatePreview', 'duplicate', 'aiDraft', 'aiAssist'], { mode: 'demo' }),
@@ -241,7 +242,7 @@ export const demoAdapter: GiveMitzApi = {
         const from = Math.min(a.getTime(), Date.parse(credit.activateBy))
         c.entitlement = { plan: credit.plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: a.toISOString(), expiresAt: new Date(from + hours * 36e5).toISOString() }
       } else if (state === 'active' && !c.entitlement.activatedAt) {
-        const a = new Date(); c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + c.entitlement.hours * 36e5).toISOString() }
+        const a = new Date(); c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + Math.min(c.entitlement.hours, c.durationHours || c.entitlement.hours) * 36e5).toISOString() } // as the server: the earlier of the chosen length and the plan
       }
       c.state = state; save(d); return settle(c)
     },
@@ -279,7 +280,10 @@ export const demoAdapter: GiveMitzApi = {
       const photo = demoProofs.has(c.id, r.id)
       if (task?.proof === 'required' && !photo) throw new RejectedError('PROOF_REQUIRED')
       // Same rule as the server (R33/R49): a report SENT inside a double hour is worth x2.
-      const dh = c.doubleHour, x2 = !!dh && r.createdAt >= Date.parse(dh.startsAt) && r.createdAt < Date.parse(dh.endsAt)
+      const dh = c.doubleHour, inHour = !!dh && r.createdAt >= Date.parse(dh.startsAt) && r.createdAt < Date.parse(dh.endsAt)
+      // ... and so is today's challenge (R54). Together they are still x2
+      const daily = todaysChallenge(c, { demoOn: !!d.features[c.id]?.find((f) => f.id === 'daily-challenge')?.enabled, now: r.createdAt })
+      const x2 = inHour || daily?.task.id === r.taskId
       const rep: Report = { ...r, points: x2 ? r.points * 2 : r.points, status: task?.approval === 'manual' || photo ? 'pending' : 'approved', ...(photo ? { hasProof: true } : {}) }
       d.reports.push(rep); save(d); return rep
     },
@@ -295,7 +299,7 @@ export const demoAdapter: GiveMitzApi = {
     const term = q?.trim() ?? ''
     return (d.profiles[campaignId] ?? []).filter((p) => !term || p.name.includes(term)).map((p) => {
       const rs = d.reports.filter((r) => r.campaignId === campaignId && r.profileId === p.id)
-      return { profileId: p.id, name: p.name, groupId: p.groupId, reports: rs.length, approvedPoints: rs.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0), lastAt: rs.length ? Math.max(...rs.map((r) => r.createdAt)) : undefined }
+      return { profileId: p.id, name: p.name, groupId: p.groupId, reports: rs.filter((r) => r.status === 'approved' && r.taskId !== 'bonus').length, approvedPoints: rs.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0), lastAt: rs.length ? Math.max(...rs.map((r) => r.createdAt)) : undefined }
     }) satisfies ParticipantRow[]
   },
   profiles: {

@@ -135,7 +135,7 @@ const RULES: Rule[] = [
   } },
   { id: 'approval', test: /אישור (ידני|אוטומטי)|בלי אישור|ללא אישור/, run: (b, t) => {
     const mode = /ידני/.test(t) ? 'manual' : 'auto'
-    return { b: { ...b, tasks: b.tasks.map((x) => (x.kind === 'quiz' ? x : { ...x, approval: mode })) }, change: mode === 'manual' ? 'כל הדיווחים מחכים לאישור הצוות.' : 'כל הדיווחים נספרים מיד (חוץ מחידון, שנבדק בשרת).' }
+    return { b: { ...b, tasks: b.tasks.map((x) => (x.kind === 'quiz' ? x : { ...x, approval: mode })) }, change: mode === 'manual' ? 'כל הדיווחים מחכים לאישור הצוות.' : 'כל הדיווחים נספרים מיד (חוץ מחידון, שבו רק תשובה נכונה נספרת).' }
   } },
   { id: 'goal', test: /יעד|מטרה/, run: (b, t) => {
     if (/בלי יעד|ללא יעד/.test(t)) return { b: { ...b, goal: null }, change: 'בלי יעד משותף.' }

@@ -2,7 +2,7 @@
 // FINISH_REPORT P1: the campaign route had no preload ("campaign":null in index.html), because CampaignPage shares its
 // chunk with GroupPage and that chunk has no facadeModuleId.
 import { describe, expect, it } from 'vitest'
-import { preloadMap, type PreloadBundle } from '../scripts/route-preload'
+import { fontPreloads, preloadMap, ROUTE_FONTS, type PreloadBundle } from '../scripts/route-preload'
 
 const css = (...f: string[]) => ({ importedCss: new Set(f) })
 const bundle: PreloadBundle = {
@@ -28,5 +28,33 @@ describe('route preload map', () => {
     const m = preloadMap(bundle, { home: /HomePage\.tsx$/, missing: /Nope\.tsx$/ })
     expect(m.home!.js).not.toContain('assets/vendor-b.js')
     expect(m.missing).toBeNull()
+  })
+})
+
+describe('the first screen gets its fonts and data early', () => {
+  it('finds the text faces by name, Hebrew unless the Latin file is named, and skips what the build does not have', () => {
+    const files = ['assets/polin-bold-hebrew.163a9a166b-Dr4Dqfha.woff2', 'assets/polin-condensedbold-hebrew.49-x.woff2', 'assets/polin-regular-latin.44-y.woff2', 'assets/heebo-hebrew-a.woff2']
+    expect(fontPreloads(files, { a: ['bold', 'regular-latin', 'light'] })).toEqual({ a: ['assets/polin-bold-hebrew.163a9a166b-Dr4Dqfha.woff2', 'assets/polin-regular-latin.44-y.woff2'] })
+    expect(Object.keys(ROUTE_FONTS)).toEqual(['home', 'campaign', 'group'])
+  })
+  it('a character lives in one font file only, and digits, space and punctuation are with the Hebrew letters', async () => {
+    const { SUBSETS } = await import('../scripts/brand-fonts')
+    const has = (k: 'hebrew' | 'latin', ch: string) => SUBSETS[k].some(([a, b]) => ch.codePointAt(0)! >= a && ch.codePointAt(0)! <= b)
+    for (let c = 0; c < 0x2200; c++) { const ch = String.fromCodePoint(c); expect(has('hebrew', ch) && has('latin', ch), c.toString(16)).toBe(false) }
+    for (const ch of '0123456789 ,.:;!?()"\'%+-–…“”₪את·×') expect(has('hebrew', ch), ch).toBe(true)
+    for (const ch of 'GiveMitzé') expect(has('latin', ch), ch).toBe(true)
+  })
+  it('the answer index.html already asked for is used once; another file, an old answer or a failed one goes to the network', async () => {
+    const { withEarly } = await import('../src/api/live/publicWatch')
+    let net = 0
+    const real = (async () => { net++; return new Response('net') }) as unknown as typeof fetch
+    const early = (over = {}) => ({ gmEarly: { url: 'https://x.supabase.co/a.json', at: Date.now(), res: Promise.resolve(new Response('early')), ...over } as never })
+    const box = early(), f = withEarly(real, box)
+    expect(await (await f('https://x.supabase.co/b.json')).text()).toBe('net')
+    expect(await (await f(new URL('https://x.supabase.co/a.json'))).text()).toBe('early')
+    expect(await (await f('https://x.supabase.co/a.json')).text()).toBe('net')
+    expect(net).toBe(2)
+    expect(await (await withEarly(real, early({ at: Date.now() - 60_000 }))('https://x.supabase.co/a.json')).text()).toBe('net')
+    expect(await (await withEarly(real, early({ res: Promise.resolve(null) }))('https://x.supabase.co/a.json')).text()).toBe('net')
   })
 })

@@ -513,7 +513,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   /* ---------- several layers, copy and paste ---------- */
   const doCopy = (ids: string[]) => {
     const c = copyOf(docRef.current, ids)
-    if (!c.layers.length) { toast('מספרים מהשרת לא מעתיקים. אפשר להעתיק כל רכיב אחר.', 'info'); return }
+    if (!c.layers.length) { toast('מספרים מהקמפיין לא מעתיקים. אפשר להעתיק כל רכיב אחר.', 'info'); return }
     clip.current = c
     toast(c.layers.length > 1 ? `הועתקו ${c.layers.length} רכיבים` : 'הרכיב הועתק', 'info')
   }
@@ -832,7 +832,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <div className="cv-field__top"><label htmlFor="cv-name">שם העיצוב</label></div>
             <input id="cv-name" className="ui-input" value={meta.name} maxLength={100} onChange={(e) => setMeta((m) => ({ ...m, name: e.target.value }))} />
           </div>
-          <p className="cv-hint">סוג הפלייר: {TYPE_LABEL[doc.base.type]}. העיצוב פרטי לכם, ונשמר בשרת עם גרסאות.{proSave ? '' : ' כרגע השרת שומר את חלקי התבנית. טקסט חופשי, צורות, מדבקות, תמונות וסיבוב נכנסים לשיתוף, ויישמרו בשרת אחרי שהשמירה המתקדמת תופעל.'}</p>
+          <p className="cv-hint">סוג הפלייר: {TYPE_LABEL[doc.base.type]}. העיצוב פרטי לכם, ונשמר עם גרסאות קודמות.{proSave ? '' : ' כרגע נשמרים חלקי התבנית. טקסט חופשי, צורות, מדבקות, תמונות וסיבוב נכנסים לשיתוף, ויישמרו אחרי שהשמירה המתקדמת תופעל.'}</p>
           <div className="cv-row">
             <Btn variant="dark" busy={saving} onClick={save}><Check /> שמירה</Btn>
             {meta.version > 0 && <Btn variant="danger" onClick={() => setDelOpen(true)}><Trash2 /> מחיקת העיצוב</Btn>}
@@ -964,12 +964,12 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         </nav>
       )}
 
-      <Modal open={leave} onClose={() => setLeave(false)} title="לצאת בלי לשמור?" sub="השינויים האחרונים לא נשמרו בשרת."
+      <Modal open={leave} onClose={() => setLeave(false)} title="לצאת בלי לשמור?" sub="השינויים האחרונים לא נשמרו."
         foot={<><Btn variant="ghost" onClick={() => { setLeave(false); clearAutosave(c.id, meta.id); onClose() }}>יציאה בלי שמירה</Btn><Btn variant="dark" busy={saving} onClick={async () => { await save(); setLeave(false) }}>שמירה</Btn></>} />
       <Modal open={delOpen} onClose={() => setDelOpen(false)} title="למחוק את העיצוב?" sub={`"${meta.name}" יימחק לגמרי, כולל הגרסאות הקודמות שלו.`}
         foot={<><Btn variant="ghost" onClick={() => setDelOpen(false)}>ביטול</Btn><Btn variant="danger" busy={saving} onClick={remove}><Trash2 /> מחיקה</Btn></>} />
       <Modal open={baseOnly} onClose={() => setBaseOnly(false)} title="לשמור את חלקי התבנית?" width={520}
-        sub="השרת שומר כרגע את חלקי התבנית: הטקסטים, המספרים, הצבעים, הגופנים והמקומות שלהם. טקסט חופשי, צורות, מדבקות, תמונות, סיבוב ואפקטים יישמרו אחרי שהשמירה המתקדמת תופעל."
+        sub="כרגע נשמרים חלקי התבנית: הטקסטים, המספרים, הצבעים, הגופנים והמקומות שלהם. טקסט חופשי, צורות, מדבקות, תמונות, סיבוב ואפקטים יישמרו אחרי שהשמירה המתקדמת תופעל."
         foot={<><Btn variant="ghost" onClick={() => setBaseOnly(false)}>ביטול</Btn><Btn variant="dark" busy={saving} onClick={async () => { setBaseOnly(false); await doSave(true) }}>לשמור את חלקי התבנית</Btn></>}>
         <p className="cv-hint">שיתוף והורדה כוללים את כל מה שרואים עכשיו, כך שאפשר לשתף את הפלייר המלא כבר עכשיו.</p>
       </Modal>
@@ -1121,7 +1121,7 @@ function FontsPanel({ fonts, doc, onPick }: { fonts: StudioFont[]; doc: ProDoc; 
 function FactsBox({ draft, err, onRefresh }: { draft: FlyerDraft | null; err: string | null; onRefresh: () => void }) {
   return (
     <div className="cv-facts">
-      <div className="cv-facts__h"><b>מספרים מהשרת</b><button type="button" className="ui-link" onClick={onRefresh}><RefreshCw aria-hidden="true" /> רענון</button></div>
+      <div className="cv-facts__h"><b>מספרים מהקמפיין</b><button type="button" className="ui-link" onClick={onRefresh}><RefreshCw aria-hidden="true" /> רענון</button></div>
       {!draft && !err && <><Skel h={40} /><Skel h={40} /></>}
       {draft && (draft.metrics.length
         ? <ul>{draft.metrics.map((m, i) => <li key={i}><b className="num" dir="ltr">{m.value}</b><span>{m.label}</span></li>)}</ul>
@@ -1161,7 +1161,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
         ? <ImageBox label="לוגו" value={doc.base.logo} onPick={onImage} onClear={() => set({ visible: false })} />
         : <label className="cv-upload"><ImagePlus aria-hidden="true" /><span><b>החלפת התמונה</b><small>אותו מקום ואותו גודל, תמונה אחרת.</small></span><input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = '' }} /></label>)}
       {tool === 'font' && l.kind === 'text' && <>
-        {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהשרת, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}
+        {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהקמפיין, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}
         <h3 className="cv-h">הגופן של הטקסט הזה</h3>
         <Seg label="גופן" items={[{ id: 'brand', label: 'גופן הטקסטים' }, { id: 'number', label: 'גופן המספרים' }]} value={l.font} onChange={(font) => set({ font })} />
         <label className="cv-field"><span className="cv-h">{l.font === 'brand' ? 'גופן הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</span>

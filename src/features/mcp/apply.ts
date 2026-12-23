@@ -26,8 +26,8 @@ export const messagesOf = (d: McpDraft): { type: string; label?: string; text: s
 
 /** Can this draft be applied in this deployment? (Never show a working control the server does not provide.) */
 export function applyAvailable(d: McpDraft, campaign: Pick<Campaign, 'id' | 'demo'> | null): string | null {
-  if (d.kind === 'automations' && !opsFor(campaign)?.automations) return 'מרכז האוטומציות לא זמין בשרת הזה. אפשר לקרוא את ההצעה ולהוסיף ידנית.'
-  if (d.kind === 'boxes' && !boxesFor(campaign)) return 'תיבות ההפתעה לא זמינות בשרת הזה.'
+  if (d.kind === 'automations' && !opsFor(campaign)?.automations) return 'מרכז האוטומציות לא זמין כרגע. אפשר לקרוא את ההצעה ולהוסיף ידנית.'
+  if (d.kind === 'boxes' && !boxesFor(campaign)) return 'קופסאות ההפתעה לא זמינות כרגע.'
   return null
 }
 

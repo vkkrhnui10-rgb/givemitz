@@ -34,7 +34,7 @@ export function CityJoinPage({ code: initial }: { code?: string }) {
     city.preview(entered).then((data) => { setPv({ data, loading: false }); const first = data.campaigns.find((x) => !x.inCity); if (first) { setCampaignId(first.id); setName(first.name.slice(0, 60)) } }, (error) => setPv({ error, loading: false }))
   }, [entered, !!acc.data])
 
-  if (!city) return <StateScreen icon={<Landmark />} color="sky" title="מבצע עירוני עוד לא מחובר בשרת הזה" actions={<Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn>}>כשהעדכון יופעל, אפשר יהיה להצטרף כאן עם הקוד.</StateScreen>
+  if (!city) return <StateScreen icon={<Landmark />} color="sky" title="מבצע עירוני עוד לא זמין" actions={<Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn>}>כשהעדכון יופעל, אפשר יהיה להצטרף כאן עם הקוד.</StateScreen>
   if (!acc.loading && !acc.data) return <StateScreen icon={<KeyRound />} color="sky" title="צריך להתחבר" actions={<Btn variant="dark" href="#/login">התחברות</Btn>}>רק הבעלים של קמפיין יכולים לצרף אותו למבצע עירוני. התחברו עם החשבון של הקמפיין, ואז פתחו שוב את הקישור.</StateScreen>
 
   const p = pv.data

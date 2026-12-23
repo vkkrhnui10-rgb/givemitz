@@ -253,3 +253,5 @@
 .wz__org--city small { flex-basis: 100%; }
 .wz__org--city .st__tile { display: grid; place-items: center; font-size: 22px; background: var(--sky-soft); }
 .wz__org--city small { font-weight: normal; font-size: 13px; color: var(--muted); line-height: 1.35; }
+/* phone: the address gets its own row, so the part the person can edit is never cut off */
+@media (max-width: 480px) { .st__link { flex-wrap: wrap; padding: 10px 12px; } .st__link label { flex: 1 1 100%; flex-wrap: wrap; } .st__link label input { flex: 1 1 150px; } .st__link button { width: 100%; justify-content: center; } }

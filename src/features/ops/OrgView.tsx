@@ -25,7 +25,7 @@ export function OrgView() {
   const toast = useToast()
   const load = () => { if (!org) return; setSt((s) => ({ ...s, loading: true })); org.overview().then((data) => setSt({ data, loading: false }), (error) => setSt({ error, loading: false })) }
   useEffect(load, [c.id])
-  if (!org) return <Empty icon={<Building2 />} title="תצוגת הארגון עוד לא מחוברת בשרת הזה">כשהעדכון יופעל, תראו כאן את כל הקמפיינים שלכם יחד, תחרות בין סניפים ויעד משותף.</Empty>
+  if (!org) return <Empty icon={<Building2 />} title="תצוגת הארגון עוד לא זמינה">כשהעדכון יופעל, תראו כאן את כל הקמפיינים שלכם יחד, תחרות בין סניפים ויעד משותף.</Empty>
   if (st.loading && !st.data) return <div className="ui-stack" aria-busy="true" aria-label="טוען"><Skel h={120} /><Skel h={200} /></div>
   if (st.error || !st.data) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>{errorText(st.error)}</Empty>
   const o = st.data
@@ -34,7 +34,7 @@ export function OrgView() {
   const sum = (k: 'participants' | 'reports' | 'approved' | 'points') => o.campaigns.reduce((s, x) => s + (x.totals?.[k] ?? 0), 0)
   return (
     <div className="ui-stack op">
-      {o.demo && <Banner tone="demo">הדגמה: הקמפיינים בדפדפן הזה. בגרסה החיה רואים כאן את כל הקמפיינים של החשבון.</Banner>}
+      {o.demo && <Banner tone="demo">הדגמה: כאן רואים את כל הקמפיינים של הארגון במקום אחד.</Banner>}
       <section className="ui-card">
         <div className="ui-card__head">
           <div><h3 className="ui-card__title"><Building2 size={18} /> {o.name ?? 'הארגון שלי'}</h3><p className="ui-card__sub"><span className="num">{o.campaigns.length}</span> קמפיינים · רק אתם רואים את התצוגה הזו</p></div>

@@ -47,7 +47,7 @@ export function TaskModulesModal({ task, onClose }: { task: Task; onClose: () =>
   // a refresh that fails after a successful save must not read as a failed save
   const reload = async () => { try { const fresh = await api.campaigns.get(c.id); if (fresh) setC(fresh) } catch { /* the next load refreshes */ } }
   return (
-    <Modal open onClose={onClose} title={`אפשרויות מיוחדות: ${task.title}`} sub="שינוי כאן נשמר מיד בשרת, בנפרד מעריכת המשימה." width={560} foot={<Btn variant="ghost" onClick={onClose}>סגירה</Btn>}>
+    <Modal open onClose={onClose} title={`אפשרויות מיוחדות: ${task.title}`} sub="שינוי כאן נשמר מיד, בנפרד מעריכת המשימה." width={560} foot={<Btn variant="ghost" onClick={onClose}>סגירה</Btn>}>
       <div className="ui-stack">
         {c.demo && <p className="md-demo-note"><DemoBadge /> בהדגמה הכל נשמר בדפדפן הזה בלבד.</p>}
         {caps?.flashTasks ? <FlashSection task={task} onSaved={reload} /> : <section className="tm"><h3><Zap size={17} /> משימת בזק</h3><Badge>בקרוב</Badge></section>}

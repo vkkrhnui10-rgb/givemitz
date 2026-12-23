@@ -19,7 +19,7 @@ export function CityUnitPanel() {
   const st = useAsync(() => (city ? city.status(c.id) : Promise.resolve(null)), [c.id, !!city])
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
-  if (!city) return <Empty icon={<Landmark />} title="מבצע עירוני עוד לא מחובר בשרת הזה">כשהעדכון יופעל, הקמפיין יוכל להצטרף למבצע של העיר, באישור שלכם.</Empty>
+  if (!city) return <Empty icon={<Landmark />} title="מבצע עירוני עוד לא זמין">כשהעדכון יופעל, הקמפיין יוכל להצטרף למבצע של העיר, באישור שלכם.</Empty>
   if (st.loading && st.data === undefined) return <div className="ui-stack" aria-busy="true" aria-label="טוען"><Skel h={120} /></div>
   if (st.error) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={st.reload}>לנסות שוב</Btn>}>{cityErrorText(st.error)}</Empty>
   const m = st.data

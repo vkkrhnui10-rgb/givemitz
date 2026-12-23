@@ -72,7 +72,7 @@ export const PRESETS: Preset[] = [
       { kind: 'good-deed', title: 'מעשה חסד', points: 10, repeat: 'unlimited' },
       { kind: 'volunteer', title: 'שעת התנדבות', points: 40, repeat: 'unlimited', approval: 'manual' },
       { kind: 'good-deed', title: 'ביקור או טלפון למישהו בודד', points: 20, repeat: 'daily', dailyLimit: 1, approval: 'manual' },
-      { kind: 'custom', title: 'האתגר של היום', points: 30, repeat: 'daily', dailyLimit: 1, special: true, description: 'משימה קטנה שמתחלפת בכל יום' },
+      { kind: 'custom', title: 'להפתיע מישהו לטובה', points: 30, repeat: 'daily', dailyLimit: 1, special: true, description: 'מחמאה, פתק או עזרה קטנה למי שלא מצפה' },
     ],
     tip: 'בלי תחרות, מה שמניע הוא היעד הנראה לעין והחגיגות באבני הדרך. כדאי להכריז על כל 25% בקבוצת הוואטסאפ.',
   },

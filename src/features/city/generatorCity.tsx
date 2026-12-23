@@ -39,7 +39,7 @@ export function CityDraftCard({ templateId }: { templateId?: string }) {
       </dl>
       <p className="ui-muted">{fairnessLine(d)}</p>
       <ol className="cty-gen__steps"><li>שומרים את הקמפיין הזה כתבנית ומשתפים אותו עם בתי הספר או הסניפים.</li><li>פותחים את המבצע העירוני ושולחים לכל יחידה קוד הצטרפות.</li><li>כל יחידה מצטרפת באישור הבעלים שלה, ומופיעה בלוח העירוני ובמסך הגדול.</li></ol>
-      {available ? <Btn variant="dark" onClick={open}>פתיחת המבצע העירוני עם ההגדרות האלה</Btn> : <p className="ui-muted">מבצע עירוני עוד לא מחובר בשרת הזה.</p>}
+      {available ? <Btn variant="dark" onClick={open}>פתיחת המבצע העירוני עם ההגדרות האלה</Btn> : <p className="ui-muted">מבצע עירוני עוד לא זמין.</p>}
     </section>
   )
 }

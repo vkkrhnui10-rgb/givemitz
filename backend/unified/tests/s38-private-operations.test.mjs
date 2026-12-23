@@ -56,3 +56,11 @@ test('W5 S5 participant progress is field-allowlisted; goal fields only when SQL
  const a=ctx({data:{score:12,entries:0,impact:5,approved:2,pending:1,goal_enabled:true,goal:40,secret:'x'}});const ra=await a.run('participant-progress',run,{noAuth:true});assert.equal(ra.status,200);assert.deepEqual(await ra.json(),{progress:{score:12,entries:0,impact:5,approved:2,pending:1,goal_enabled:true,goal:40}});
  const b=ctx({data:{score:1,entries:0,impact:0,approved:0,pending:0}});assert.deepEqual(await (await b.run('participant-progress',run,{noAuth:true})).json(),{progress:{score:1,entries:0,impact:0,approved:0,pending:0}});
  const c=ctx({data:{score:'1',entries:0,impact:0,approved:0,pending:0}});assert.equal((await c.run('participant-progress',run,{noAuth:true})).status,503);});
+test('history of a run carries the whole score in the same request; without a run, or when the score is refused, the list still answers',async()=>{
+ const h=ctx({data:{reports:[],next_cursor:null,score:745,entries:3}}),run='99999999-9999-4999-8999-999999999999';
+ const r=await h.run('participant-report-history',{campaign_id:campaign,run_id:run,profile_id:profile,device_token:token},{noAuth:true});
+ assert.deepEqual(await r.json(),{reports:[],next_cursor:null,points_total:745});
+ assert.deepEqual(h.calls.map(x=>x.name),['gm_participant_report_history','gm_participant_progress']);assert.equal(h.calls[1].args.p_run,run);
+ const old=await h.run('participant-report-history',{campaign_id:campaign,profile_id:profile,device_token:token},{noAuth:true});
+ assert.deepEqual(await old.json(),{reports:[],next_cursor:null});assert.equal(h.calls.length,3);
+});

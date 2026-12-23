@@ -27,11 +27,16 @@ const OUT = FONTS + '.generated/'
 const FONTS_CSS = ROOT + 'src/styles/fonts.css'
 export const BRAND_MARKER = '/* @brand-fonts */'
 
-/** Code point ranges. Hebrew file first, Latin file second; the browser downloads a file only when a page uses its range. */
+/**
+ * Code point ranges. Hebrew file first, Latin file second; the browser downloads a file only when a page uses its range.
+ * The Hebrew file also holds the digits, the space and the common punctuation: every Hebrew sentence has them, and when
+ * they were in the Latin file each weight on a page cost a second file (15 KB) for a comma. The Latin file is now only
+ * for pages that really show Latin letters in that weight. The ranges never overlap, so each character has one home.
+ */
 type Range = [number, number]
-const SUBSETS: Record<'hebrew' | 'latin', Range[]> = {
-  hebrew: [[0x0590, 0x05ff], [0x200c, 0x2010], [0x20aa, 0x20aa], [0x25cc, 0x25cc], [0xfb1d, 0xfb4f]],
-  latin: [[0x0000, 0x00ff], [0x0131, 0x0131], [0x0152, 0x0153], [0x02c6, 0x02c6], [0x02dc, 0x02dc], [0x2011, 0x206f], [0x20ac, 0x20ac], [0x2122, 0x2122], [0x2190, 0x2199], [0x2212, 0x2212]],
+export const SUBSETS: Record<'hebrew' | 'latin', Range[]> = {
+  hebrew: [[0x0020, 0x0040], [0x005b, 0x0060], [0x007b, 0x007e], [0x00a0, 0x00a0], [0x00ab, 0x00ab], [0x00b7, 0x00b7], [0x00bb, 0x00bb], [0x00d7, 0x00d7], [0x0590, 0x05ff], [0x200c, 0x203a], [0x20aa, 0x20aa], [0x2212, 0x2212], [0x25cc, 0x25cc], [0xfb1d, 0xfb4f]],
+  latin: [[0x0000, 0x001f], [0x0041, 0x005a], [0x0061, 0x007a], [0x007f, 0x009f], [0x00a1, 0x00aa], [0x00ac, 0x00b6], [0x00b8, 0x00ba], [0x00bc, 0x00d6], [0x00d8, 0x00ff], [0x0131, 0x0131], [0x0152, 0x0153], [0x02c6, 0x02c6], [0x02dc, 0x02dc], [0x203b, 0x206f], [0x20ac, 0x20ac], [0x2122, 0x2122]],
 }
 /** Bingo is the logo face only: the Latin letters, digits and the dot of "givemitz." (no Hebrew in the font). */
 const LOGO_RANGE: Range[] = [[0x0020, 0x007e]]

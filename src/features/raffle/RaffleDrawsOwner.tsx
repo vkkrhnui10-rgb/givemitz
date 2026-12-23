@@ -13,7 +13,7 @@ import { Badge, Banner, Btn, Modal, Skel, Toggle, useToast } from '../../compone
 import { errorText } from '../../lib/errors'
 import { buildRules, campaignDays, displayRules, hasPlan, parseRules, planProblems, type RafflePlan } from '../../domain/rafflePlan'
 
-const DEFAULT_INTRO = 'הגרלה בין משתתפי הקמפיין. כל כרטיס הוא סיכוי אחד. ההגרלה נעשית בשרת, פעם אחת לכל יום ופעם אחת בסוף הקמפיין, והזוכים מקבלים הודעה מהמארגנים.'
+const DEFAULT_INTRO = 'הגרלה בין משתתפי הקמפיין. כל כרטיס הוא סיכוי אחד. ההגרלה נעשית פעם אחת לכל יום ופעם אחת בסוף הקמפיין, והזוכים מקבלים הודעה מהמארגנים.'
 const toList = (s: string) => s.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean)
 const israelDay = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t)
 const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' })
@@ -38,7 +38,7 @@ export function RaffleDrawsOwner({ c, r, save }: { c: Campaign; r: RaffleDrawsAp
           {rev?.approval ? <Badge tone="spark"><ShieldCheck size={12} /> התקנון אושר</Badge> : rev && hasPlan(parseRules(rev.rules)) ? <Badge><Clock3 size={12} /> ממתין לאישור</Badge> : null}
         </div>
         <h3>הגרלה יומית והגרלה סופית</h3>
-        {err ? (err instanceof UnavailableError ? <p className="ft__note">ההגרלה עוד לא פתוחה בשרת הזה.</p> : <><p className="ft__note">{errorText(err)}</p><Btn size="sm" variant="ghost" onClick={load}>לנסות שוב</Btn></>)
+        {err ? (err instanceof UnavailableError ? <p className="ft__note">ההגרלה עוד לא פתוחה בקמפיין הזה.</p> : <><p className="ft__note">{errorText(err)}</p><Btn size="sm" variant="ghost" onClick={load}>לנסות שוב</Btn></>)
           : !rev ? <Skel h={120} />
           : rev.approval ? (prelaunch || !c.runId ? <Approved rev={rev} c={c} /> : <Draws c={c} r={r} rev={rev} />)
           : prelaunch && !rev.hasRun ? <PlanEditor c={c} rev={rev} save={save} />
@@ -165,7 +165,7 @@ function Draws({ c, r, rev }: { c: Campaign; r: RaffleDrawsApi; rev: RaffleRevie
       )}
       <Modal open={!!ask} onClose={() => !busy && setAsk(null)} title={ask ? `לבצע את ${ask.label}?` : ''} width={420}
         foot={<><Btn variant="ghost" disabled={busy} onClick={() => setAsk(null)}>ביטול</Btn><Btn variant="dark" busy={busy} onClick={draw}>כן, להגריל</Btn></>}>
-        <p>השרת מגריל את הזוכים מתוך כל הכרטיסים, פעם אחת בלבד. אי אפשר לבטל או להגריל שוב, והתוצאה נשמרת עם קבלה.</p>
+        <p>המערכת מגרילה את הזוכים מתוך כל הכרטיסים, פעם אחת בלבד. אי אפשר לבטל או להגריל שוב, והתוצאה נשמרת עם קבלה.</p>
       </Modal>
     </div>
   )

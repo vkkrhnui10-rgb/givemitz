@@ -24,7 +24,7 @@ export function PlanCards({ current, value, onPick, compact, prices }: { current
           <Tag key={p.id} type={Tag === 'button' ? 'button' : undefined} className={`plan ${p.id === 'regular' ? 'plan--hot' : ''}`} aria-pressed={Tag === 'button' ? sel : undefined} onClick={Tag === 'button' ? () => onPick!(p.id) : undefined}>
             <div className="plan__head">
               <b>{p.name}</b>
-              {isCur ? <Badge tone="ink">החבילה הנוכחית</Badge> : p.id === 'regular' ? <Badge tone="sun">הכי נבחרת</Badge> : null}
+              {isCur ? <Badge tone="ink">החבילה הנוכחית</Badge> : p.id === 'regular' ? <Badge tone="sun">מומלצת לסניף</Badge> : null}
             </div>
             <p className="plan__price">
               {prices?.[p.id] && prices[p.id]!.list > prices[p.id]!.amount && <s className="plan__was num">{ils(prices[p.id]!.list)}</s>}

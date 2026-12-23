@@ -2,7 +2,8 @@
  * Demo studio: the same contract as the live studio, local to this browser and built from the demo campaign's
  * own (marked) numbers. Saved flyers live in localStorage under the campaign id. Never used for a live campaign.
  */
-import type { Campaign, Snapshot } from '../domain/app'
+import type { Campaign, Report, Snapshot } from '../domain/app'
+import { localDay } from '../lib/localDay'
 import type { StudioDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta, StudioHistoryApi, StudioRevision } from '../domain/studio'
 import { HISTORY_KEEP } from '../domain/studio'
 import { validateDocument } from 'gm/studio/editor-model.mjs'
@@ -68,16 +69,17 @@ const HEAD: Record<MessageType, string> = {
   teaser: 'משהו טוב מתחיל בקרוב', launch: 'יוצאים לדרך!', encourage: 'ממשיכים ביחד', 'daily-summary': 'מה עשינו היום', achievement: 'תראו כמה כבר עשינו',
   countdown: 'הזמן כמעט נגמר', goal: 'מתקרבים ליעד', participants: 'כל כך הרבה הצטרפו', thanks: 'תודה לכולם!', 'final-results': 'זה מה שעשינו ביחד',
 }
-function metrics(c: Campaign, s: Snapshot, t: MessageType) {
+function metrics(c: Campaign, s: Snapshot, t: MessageType, today: { points: number; reports: number }) {
   const end = Date.parse(c.startsAt) + c.durationHours * 36e5
   if (t === 'countdown') { const h = Math.max(0, Math.floor((end - Date.now()) / 36e5)); return [{ value: String(h), label: h === 1 ? 'שעה לסיום (בקירוב)' : 'שעות לסיום (בקירוב)' }] }
   if (t === 'goal' && c.goal) { const v = s.goalValue ?? s.approvedReports; return [{ value: `${Math.floor((v / c.goal.target) * 100)}%`, label: 'מהיעד' }, { value: `${fmt(v)} מתוך ${fmt(c.goal.target)}`, label: c.goal.label }] }
   if (t === 'participants') return [{ value: fmt(s.participants), label: 'משתתפים רשומים' }]
-  if (['daily-summary', 'achievement', 'final-results', 'thanks'].includes(t)) return [{ value: fmt(s.approvedPoints), label: 'נקודות מאושרות' }, { value: fmt(s.approvedReports), label: 'מעשים טובים שאושרו' }, { value: fmt(s.participants), label: 'משתתפים' }]
+  if (t === 'daily-summary') return [{ value: fmt(today.points), label: 'נקודות מאושרות היום' }, { value: fmt(today.reports), label: 'מעשים טובים שאושרו היום' }]
+  if (['achievement', 'final-results', 'thanks'].includes(t)) return [{ value: fmt(s.approvedPoints), label: 'נקודות מאושרות' }, { value: fmt(s.approvedReports), label: 'מעשים טובים שאושרו' }, { value: fmt(s.participants), label: 'משתתפים' }]
   return []
 }
 
-export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | null>; snap: (id: string) => Promise<Snapshot> }): StudioApi & StudioHistoryApi {
+export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | null>; snap: (id: string) => Promise<Snapshot>; reports?: (id: string) => Promise<Report[]> }): StudioApi & StudioHistoryApi {
   const facts = async (cid: string): Promise<[Campaign, Snapshot]> => {
     if (!online()) throw new NetworkError()
     await wait()
@@ -85,18 +87,20 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
     if (!c) throw new RejectedError('STUDIO_NOT_FOUND')
     return [c, s]
   }
+  // "what we did today" shows today's numbers only (Israel time), as the server does
+  const todayOf = async (cid: string) => { const day = localDay(Date.now()); const l = (await src.reports?.(cid) ?? []).filter((r) => r.status === 'approved' && localDay(r.createdAt) === day); return { points: l.reduce((a, r) => a + r.points, 0), reports: l.length } }
   return {
     async options(cid) { const [c] = await facts(cid); return { ...types(c), groupScoped: false } },
     async draft(cid, type) {
       const [c, s] = await facts(cid)
       if (!types(c).flyer.includes(type)) throw new RejectedError('MESSAGE_UNAVAILABLE')
-      const d: FlyerDraft = { type, title: c.name, headline: HEAD[type], metrics: metrics(c, s, type), groupScoped: false, provisional: false, asOf: new Date().toISOString() }
+      const d: FlyerDraft = { type, title: c.name, headline: HEAD[type], metrics: metrics(c, s, type, await todayOf(cid)), groupScoped: false, provisional: false, asOf: new Date().toISOString() }
       return d
     },
     async message(cid, type, o) {
       const [c, s] = await facts(cid)
       if (!types(c).message.includes(type)) throw new RejectedError('MESSAGE_UNAVAILABLE')
-      const m = metrics(c, s, type)
+      const m = metrics(c, s, type, await todayOf(cid))
       const head = HEAD[type] + (o.emoji ? ' 🙌' : '')
       const greet = o.tone === 'formal' ? 'שלום לכולם,' : o.tone === 'energetic' ? 'היי חברים!!' : 'היי לכולם,'
       const lines = [`*${head}*`, c.name]

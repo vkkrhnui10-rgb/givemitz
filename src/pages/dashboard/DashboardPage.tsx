@@ -98,7 +98,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   if (camp.error || !c) {
     // A team member opening the owner dashboard link is sent to the team view, which the server scopes for them.
     if (staffOf) return <StateScreen icon={<SearchX />} color="sky" title="אתם בצוות של הקמפיין הזה" actions={<Btn variant="dark" href={`#/staff/${id}`}>לתצוגת הצוות</Btn>}>הדשבורד המלא פתוח רק לבעלים. בתצוגת הצוות רואים את הנתונים ומאשרים דיווחים לפי ההרשאות שקיבלתם.</StateScreen>
-    if (camp.error) return <StateScreen alert icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להגיע לשרת. בדקו את החיבור ונסו שוב.</StateScreen>
+    if (camp.error) return <StateScreen alert icon={<RefreshCw />} color="coral" title="משהו השתבש בטעינה" actions={<Btn variant="dark" onClick={camp.reload}>לנסות שוב</Btn>}>לא הצלחנו להתחבר. בדקו את האינטרנט ונסו שוב.</StateScreen>
     return <StateScreen icon={<SearchX />} title="הקמפיין לא נמצא" actions={<Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn>}>ייתכן שהקישור שגוי, או שהקמפיין שייך לחשבון אחר.</StateScreen>
   }
 
@@ -119,6 +119,9 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
 
   const hl = hoursLeft(c)
+  // a two-day campaign is not "about to end" the minute it starts: the reminder waits for its last third (and never before two days)
+  const { activatedAt: ranFrom, expiresAt: ranTo } = c.entitlement
+  const nagUnder = ranFrom && ranTo ? Math.min(48, (Date.parse(ranTo) - Date.parse(ranFrom)) / 36e5 / 3) : 48
   const participants = Math.max(people.data?.length ?? 0, isExample(c) ? snap.data?.participants ?? 0 : 0)
   const max = c.entitlement.maxParticipants
   const credit = c.entitlement.paidPending
@@ -180,7 +183,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {isExample(c) && tab === 'overview' && <Banner tone="demo">זה קמפיין לדוגמה: המשתתפים והדיווחים בו לדוגמה. אפשר לנסות הכול, לאשר, לתת בונוס ולשנות, בלי שזה משפיע על משהו אמיתי.</Banner>}
             {credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלה</Btn>}><b>חבילת {planById(credit.plan).name} שולמה.</b> אפשר להפעיל מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות מתחילים רק מההפעלה.</Banner>}
             {(c.state === 'ready' || c.state === 'draft') && !credit && tab !== 'overview' && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלת הקמפיין</Btn>}><b>הקמפיין מוכן.</b> הזכאות ({planById(c.entitlement.plan).name}) מתחילה לרוץ רק מרגע ההפעלה.</Banner>}
-            {c.state === 'active' && hl !== null && hl < 48 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b>{timeLeft(hl)}</b>. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
+            {c.state === 'active' && hl !== null && hl < nagUnder && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b>{timeLeft(hl)}</b>. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
             {c.state === 'results' && !credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setUp('expired')}>רכישת תקופה נוספת</Btn>}><b>הזכאות הסתיימה.</b> הקמפיין מוצג כתוצאות. כל הנתונים שמורים, ואפשר להחזיר אותו לפעילות.</Banner>}
             {c.state === 'cancelled' && <Banner tone="danger">הקמפיין בוטל. הדף הציבורי מציג הודעה שהקמפיין לא פעיל.</Banner>}
             {c.state === 'active' && !isExample(c) && participants >= max && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('limit')}>שדרוג</Btn>}>הגעתם ל-<span className="num">{max}</span> משתתפים, המקסימום בחבילה. משתתפים חדשים לא יוכלו להצטרף עד שדרוג.</Banner>}

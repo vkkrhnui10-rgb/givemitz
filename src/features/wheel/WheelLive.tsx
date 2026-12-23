@@ -61,7 +61,7 @@ export function WheelLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
       <article className={`ui-card ft wh-own${st?.enabled ? ' is-on' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }}>
         <div className="ft__top"><span className="ft__ico" aria-hidden="true"><Dices /></span>{st && draft && !err && <Toggle checked={st.enabled} disabled={busy} label="גלגל המזל פעיל בדף הקמפיין" onChange={toggle} />}</div>
         <h3>סיבוב יומי לכל משתתף</h3>
-        <p>כל משתתף מסובב פעם ביום ויכול לזכות בנקודות קטנות או במילה טובה. השרת בוחר את התוצאה, לכל משבצת אותו סיכוי, והנקודות נכנסות פעם אחת.</p>
+        <p>כל משתתף מסובב פעם ביום ויכול לזכות בנקודות קטנות או במילה טובה. התוצאה אקראית, לכל משבצת אותו סיכוי, והנקודות נכנסות פעם אחת.</p>
         {err ? <p className="ft__note">{err}</p> : !st || !draft ? <p className="ft__note">טוען…</p> : (
           <>
             <details><summary>עריכת המשבצות ({draft.length})</summary>

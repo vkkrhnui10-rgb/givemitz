@@ -13,10 +13,10 @@
 .cty__small { font-size: var(--fs-sm); margin: 0; }
 .cty__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cty__acts, .cty__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
-.cty__row .ui-field { flex: 1 1 220px; margin: 0; }
+.cty__row .ui-field { flex: 1 1 290px; margin: 0; }
 .cty__two { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .cty__num { max-width: 160px; }
-.cty__code { letter-spacing: .08em; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.cty__code { letter-spacing: .04em; font-variant-numeric: tabular-nums; text-transform: uppercase; }
 .cty__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .cty__cc { padding: 0; }
 .cty__ccl { display: grid; gap: 6px; padding: var(--card-pad); color: inherit; text-decoration: none; border-radius: inherit; min-height: 44px; }

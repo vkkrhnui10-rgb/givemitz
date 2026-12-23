@@ -70,7 +70,7 @@ const catalogView = (s: DemoShop): OwnerShopCatalog => ({ enabled: s.enabled, ve
 async function wallet(cid: string, pid: string, s: DemoShop): Promise<ShopView['wallet']> {
   const earned = (await demoAdapter.reports.forProfile(cid, pid)).filter((r) => r.status === 'approved').reduce((n, r) => n + r.points, 0)
   const spent = s.orders.filter((o) => o.profileId === pid && o.state !== 'CANCELLED').reduce((n, o) => n + o.points, 0)
-  const pool = earned + DEMO_SHOP_BONUS
+  const pool = earned + (cid === 'demo' ? DEMO_SHOP_BONUS : 0) // a campaign the visitor made starts from zero, like a real one
   return { earned, spent, available: Math.max(0, pool - spent), deficit: Math.max(0, spent - pool) }
 }
 
@@ -146,7 +146,7 @@ export async function demoShopView(cid: string, pid: string): Promise<ShopView> 
   const [c, s] = await Promise.all([campaign(cid), shopOf(cid)])
   const items = s.enabled ? s.items.filter((i) => i.active).map((i) => { const v = itemView(s, i); return { id: v.id, name: v.name, description: v.description, points: v.points, available: v.available, version: v.version, stock: v.stock, perProfileLimit: v.perProfileLimit, category: v.category ?? null, ...(v.imageUrl ? { imageUrl: v.imageUrl } : {}) } }) : []
   const orders = s.orders.filter((o) => o.profileId === pid).sort((a, b) => b.at.localeCompare(a.at)).map(({ id, itemId, itemName, points, state, at }) => ({ id, itemId, itemName, points, state, at }))
-  return { enabled: s.enabled, canBuy: s.enabled && c.state === 'active', wallet: await wallet(cid, pid, s), items, orders, demoBonus: DEMO_SHOP_BONUS }
+  return { enabled: s.enabled, canBuy: s.enabled && c.state === 'active', wallet: await wallet(cid, pid, s), items, orders, demoBonus: cid === 'demo' ? DEMO_SHOP_BONUS : 0 }
 }
 
 export async function demoShopBuy(cid: string, pid: string, item: { id: string; version: number }): Promise<ShopReceipt> {

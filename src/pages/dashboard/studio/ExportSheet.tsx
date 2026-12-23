@@ -71,7 +71,7 @@ export function ExportSheet({ doc, name, fonts, onClose }: { doc: ProDoc; name: 
       <div ref={box} className="sd-exp__box">
         <header className="sd-exp__top">
           <IconBtn label="סגירה" onClick={onClose}><X /></IconBtn>
-          <div><h2 id="sd-exp-h">לפני ששולחים</h2><p>{draft ? `המספרים נקראו עכשיו מהשרת, נכון לשעה ${timeHe(draft.asOf)}.` : 'קוראים את המספרים העדכניים…'}</p></div>
+          <div><h2 id="sd-exp-h">לפני ששולחים</h2><p>{draft ? `המספרים עודכנו עכשיו, נכון לשעה ${timeHe(draft.asOf)}.` : 'קוראים את המספרים העדכניים…'}</p></div>
         </header>
         <div className="sd-exp__pic">
           {err && <Banner tone="danger">{err}</Banner>}

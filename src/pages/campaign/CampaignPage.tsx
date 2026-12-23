@@ -15,10 +15,10 @@ import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, useNow } 
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
-import { flashState, modulesOf, todaysChallenge } from '../../domain/modules'
+import { flashState, modulesOf, taskDone, todaysChallenge } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
-import { WordMark } from '../../components/ui/Logo'
+import { LogoMark, WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
 import { QuizTeaserCard } from '../../features/quiz/Teaser' // GiveMitz Live
@@ -139,7 +139,7 @@ function useSettle(id: string | null, demo: boolean | undefined) {
 function PageWait() {
   return (
     <div className="cp-wait" role="status" aria-busy="true" aria-label="טוען את הקמפיין">
-      <span className="cp-wait__m" aria-hidden="true"><WordMark /></span>
+      <span className="cp-wait__m" aria-hidden="true"><LogoMark /></span>
       <p className="sr-only">טוען את הקמפיין…</p>{/* C4: the status region above has words to say */}
     </div>
   )
@@ -311,7 +311,7 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
       </div>
       <ol className="sb__list">
         {sorted.map((r, i) => (
-          <li key={r.id} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: Math.max(0.03, r.points / max), ['--i' as string]: i }}>
+          <li key={r.id} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: r.points ? Math.max(0.03, r.points / max) : 0, ['--i' as string]: i }}>
             <span className="sb__pos num">{i + 1}</span>
             <span className="sb__name"><a className="sb__link" href={link.group(slug, r.id)}>{r.name}</a>{i === 0 && r.points > 0 && <><Crown className="sb__crown" role="img" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
             <span className="sb__bar" aria-hidden="true"><i /></span>
@@ -457,6 +457,20 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const [moment, setMoment] = useState(false) // a preview of something that happens (a group overtakes, a milestone): it happens
   const s = useMemo(() => (snap.data && !c.demo ? withMine(snap.data, me.mine, me.active, titleOf) : snap.data && moment ? withMoment(snap.data, peek, c) : snap.data), [snap.data, c.demo, mineKey, me.active, c.tasks, moment]) // eslint-disable-line react-hooks/exhaustive-deps
   const stream = useFeedStream(s?.feed, REFRESH_MS)
+  // Mine that waits: when a new shared snapshot arrives and may have settled it, ask once, so "ממתין" turns into points by
+  // itself. A person with nothing waiting never asks. (An automatic task settles by the next snapshot; a manual one only when
+  // something was approved, and then at most once in five minutes.)
+  const waits = useRef({ at: 0, approved: -1 })
+  useEffect(() => {
+    if (c.demo || !snap.data || !me.active) return
+    const { generatedAt, approvedReports } = snap.data
+    const grew = approvedReports !== waits.current.approved; waits.current.approved = approvedReports
+    const open = me.mine.filter((r) => r.status === 'pending' && r.createdAt < generatedAt && Date.now() - r.createdAt < 6 * 3600_000)
+    const auto = open.some((r) => c.tasks.find((t) => t.id === r.taskId)?.approval === 'auto')
+    if (!open.length || !(auto || (grew && Date.now() - waits.current.at > 5 * 60_000))) return
+    waits.current.at = Date.now()
+    void me.refresh()
+  }, [snap.data?.generatedAt]) // eslint-disable-line react-hooks/exhaustive-deps
   const newLead = useLeadChange(s?.groups)
   const pct = c.goal && s ? Math.min(100, Math.floor(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
   const lastMs = useRef<number | null>(null)
@@ -474,7 +488,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   useEffect(() => {
     if (!newLead || !on('group-alerts')) return
     const g = c.groups.find((x) => x.id === newLead.id)
-    if (g) toast(`🔥 ${g.name} עקפה ועלתה למקום הראשון!`)
+    if (g) toast(`🔥 מקום ראשון: ${g.name}!`)
   }, [newLead]) // eslint-disable-line react-hooks/exhaustive-deps
   const lastHour = !!ends && live && ends.s > 0 && ends.s <= 3600
   useEffect(() => {
@@ -492,12 +506,12 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     // A refusal is final and shown as such (with the server's reason), never as "sent" or "not sure".
     if (r.status === 'failed') { toast(r.reason ?? 'הדיווח לא התקבל.', 'err'); return }
     if (r.status === 'rejected') { toast(errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
-    setBurst({ id: task.id, t: r.status === 'approved' ? `+${task.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
+    setBurst({ id: task.id, t: r.status === 'approved' ? `+${r.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
     // The first report of the day gets the full celebration. After that one deed is one small step: the button itself
     // answers and a short line says what happened, so a person who reports ten times does not get ten windows.
     const first = firstToday(`${c.id}:${r.profileId}`)
     if (first || r.status === 'queued') setDone({ r, task })
-    else toast(r.status === 'approved' ? `נספר! +${task.points} נקודות` : me.live && task.approval === 'auto' ? 'הדיווח נקלט. הנקודות יופיעו בעדכון הקרוב.' : 'הדיווח נשלח לאישור המארגנים')
+    else toast(r.status === 'approved' ? `נספר! +${r.points} נקודות` : me.live && task.approval === 'auto' ? 'הדיווח נקלט. הנקודות יופיעו בעדכון הקרוב.' : 'הדיווח נשלח לאישור המארגנים')
     if (first && r.status === 'approved') setFire((f) => f + 1)
     if (r.status === 'approved' || r.status === 'pending') snap.reload()
     void rules.refresh()
@@ -530,6 +544,12 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     try { if (navigator.share) { await navigator.share({ title: c.name, url }); return } } catch { return }
     try { await navigator.clipboard.writeText(url); toast('הקישור הועתק') } catch { toast('לא הצלחנו להעתיק', 'err') }
   }
+  const shareResults = async () => {
+    const url = link.shareUrl(c.slug), v = s ? s.goalValue ?? s.approvedReports : 0
+    const text = v > 0 ? `${c.name}: עשינו יחד ${num(v)} ${c.goal?.label ?? 'מעשים טובים'}!` : c.name
+    try { if (navigator.share) { await navigator.share({ title: c.name, text, url }); return } } catch { return }
+    try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('הטקסט והקישור הועתקו') } catch { toast('לא הצלחנו להעתיק', 'err') }
+  }
   const toTasks = () => document.getElementById('cp-tasks')?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
 
   const groupRows = useMemo(() => {
@@ -560,6 +580,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   })
   const reportable = tasks.filter((t) => flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
   const mods = modulesFor(c)
+  const did = (t: Task) => (t.quiz || !me.active ? null : taskDone(t, me.mine, now))
   const answered = (t: Task) => (t.quiz && me.active && mods ? mods.quizAnswered(c.id, me.active.id, t.id) : null)
   const shopOn = shopOffered(c, modulesOf(c)?.rewardShop) // ws-shop: live = the server's switch; demo = the labelled demo store
   const group = (id?: string) => c.groups.find((g) => g.id === id)
@@ -568,7 +589,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const compete = showGroups || showPeople
   const prizes = on('prizes') ? c.prizes ?? [] : []
 
-  if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} />
+  if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} me={me} prizes={prizes} onShare={shareResults} />
   // a phone that scanned a quiz QR and has no profile yet: a clean quiz screen with only the join card (not the whole campaign page)
   if (quizCode && !me.active) return (
     <QuizJoin c={c} code={quizCode}>
@@ -632,7 +653,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           {isExample ? (
             <Banner tone="demo"><b>קמפיין לדוגמה.</b> השמות, הדירוגים והפעילות בעמוד הזה להמחשה בלבד. דיווחים שתשלחו כאן נשמרים רק בדפדפן שלכם.</Banner>
           ) : api.mode === 'demo' ? (
-            <Banner tone="demo">מצב הדגמה: עדיין אין שרת מחובר, ולכן הנתונים נשמרים רק בדפדפן הזה.</Banner>
+            <Banner tone="demo">מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה.</Banner>
           ) : null}
           {!live && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
           {live && <DoubleHourBanner w={c.doubleHour} />}
@@ -640,7 +661,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
             <div className="cp__ann" data-peek="announcements"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
           )}
 
-          {daily && <div data-peek="daily-challenge"><DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} /></div>}
+          {daily && <div data-peek="daily-challenge"><DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} done={!!did(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} /></div>}
 
           <section aria-labelledby="cp-tasks" className="cp__sec">
             <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button data-peek="surprise-button" className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
@@ -650,7 +671,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                 const m = TASK_META[t.kind]
                 const fl = flashState(t, now)
                 const shut = fl.kind === 'soon' || fl.kind === 'closed'
-                const ans = answered(t)
+                const ans = answered(t), fin = did(t)
                 const verb = ans ? 'ענית' : 'לענות'
                 return (
                   <article key={t.id} data-peek={fl.kind === 'open' ? 'flash' : t.quiz ? 'quiz' : undefined} className={`cp__task${t.special ? ' is-special' : ''}${fl.kind === 'open' ? ' is-flash' : ''}${shut ? ' is-closed' : ''}`} style={{ ['--c' as string]: `var(--${m.color})`, ['--i' as string]: i }}>
@@ -675,7 +696,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                     </div>
                     {t.quiz
                       ? <button className="cp__do cp__do--quiz" disabled={!live || shut || !!ans} onClick={() => doReport(t.id)} aria-label={`${verb}: ${t.title}`}><Lightbulb size={18} strokeWidth={2.6} /> {verb}</button>
-                      : <button className="cp__do" disabled={!live || shut || ruleBlocks(rules.byTask[t.id])} onClick={() => doReport(t.id)} aria-label={`עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> עשיתי!</button>}
+                      : <button className="cp__do" disabled={!live || shut || !!fin || ruleBlocks(rules.byTask[t.id])} onClick={() => doReport(t.id)} aria-label={fin === 'today' ? `נעשה להיום: ${t.title}. מחר אפשר שוב` : fin ? `נעשה: ${t.title}` : `עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> {fin === 'today' ? 'נעשה להיום' : fin ? 'נעשה' : 'עשיתי!'}</button>}
                     {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )
@@ -685,7 +706,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
 
           {prizes.length > 0 && <div data-peek="prizes"><Prizes prizes={prizes} /></div>}
           <QuizTeaserCard c={c} />
-          {shopOn && <ShopEntry c={c} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
+          {shopOn && <ShopEntry c={c} earned={me.approved} profileId={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} />}
 
         </div>
 
@@ -756,7 +777,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       <Modal open={quick} onClose={() => setQuick(false)} title="על מה מדווחים?" sub={me.active ? `מדווח/ת: ${me.active.name}` : 'אחרי הבחירה נשאל רק איך קוראים לך.'} width={460}>
         <ul className="cp__qlist">
           {boxes?.bonus.map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>🗝️ {t.title}</b><small>משימת בונוס מקופסה · רק לך</small></span><em className="num">+{t.points}</em></button></li>)}{/* ws-glue */}
-          {reportable.filter((t) => !answered(t) && !ruleBlocks(rules.byTask[t.id])).map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.quiz ? 'חידון · תשובה אחת' : t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}{t.proof === 'required' ? ' · דורש תמונה' : ''}</small></span><em className="num">+{t.points}</em></button></li>)}
+          {reportable.filter((t) => !answered(t) && !did(t) && !ruleBlocks(rules.byTask[t.id])).map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.quiz ? 'חידון · תשובה אחת' : t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}{t.proof === 'required' ? ' · דורש תמונה' : ''}</small></span><em className="num">+{t.points}</em></button></li>)}
         </ul>
       </Modal>
 
@@ -767,7 +788,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
 
       <Modal open={!!done} onClose={() => setDone(null)}
         title={done?.r.status === 'approved' ? 'כל הכבוד! 🎉' : done?.r.status === 'queued' ? (me.live ? 'לא בטוח שהדיווח נקלט' : 'נשמר, נשלח כשתחזור הרשת') : 'הדיווח נשלח'}
-        sub={done && (done.r.status === 'approved' ? <>"{done.task.title}" אושר, ו-<b className="num">+{done.task.points}</b> נקודות נוספו לך{group(me.active?.groupId) ? ` ולקבוצת ${group(me.active?.groupId)!.name}` : ''}.</>
+        sub={done && (done.r.status === 'approved' ? <>"{done.task.title}" אושר, ו-<b className="num">+{done.r.points}</b> נקודות נוספו לך{group(me.active?.groupId) ? ` ולקבוצת ${group(me.active?.groupId)!.name}` : ''}.</>
           : done.r.status === 'queued' ? (me.live ? 'אולי החיבור נפל באמצע. לחצו "נסו שוב": זה בטוח, אותו דיווח לא ייספר פעמיים.' : 'אין כרגע חיבור לאינטרנט. הדיווח שמור במכשיר וישלח אוטומטית. הנקודות ייספרו אחרי שהוא יאושר.')
           : me.live && done.task.approval === 'auto' ? 'הדיווח נקלט ומאושר אוטומטית. הנקודות יופיעו בדף בעדכון הקרוב.'
           : 'המארגנים יאשרו את הדיווח בקרוב. עד אז הנקודות מסומנות כממתינות ולא נספרות בדירוג.')}
@@ -1033,28 +1054,71 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
   return <Modal open={open} onClose={onClose} title={made ? 'הפרופיל מוכן' : title} sub={made ? undefined : sub} width={460}>{body}</Modal>
 }
 
-function Results({ c, s, groupRows }: { c: Campaign; s?: Snapshot; groupRows: { id: string; name: string; color: string; points: number; rank: number; delta: number }[] }) {
-  const winner = [...groupRows].sort((a, b) => b.points - a.points)[0]
+/** The last page of a campaign: what we did together, who led, and what I did. All from the results already on the page. */
+function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Snapshot; groupRows: { id: string; name: string; color: string; points: number; rank: number; delta: number }[]; me: ReturnType<typeof useParticipant>; prizes: NonNullable<Campaign['prizes']>; onShare: () => void }) {
+  const [cert, setCert] = useState(false)
+  const [fire, setFire] = useState(0)
+  useEffect(() => { // the celebration belongs to the first visit; afterwards the page is calm
+    const k = `givemitz:results:${c.id}`
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch { return }
+    const t = setTimeout(() => setFire(1), 500)
+    return () => clearTimeout(t)
+  }, [c.id])
+  const byGroup = c.competition === 'group' || c.competition === 'both', byPerson = c.competition === 'personal' || c.competition === 'both'
+  const best = Math.max(0, ...groupRows.map((g) => g.points))
+  const winners = byGroup && best > 0 ? groupRows.filter((g) => g.points === best) : []
+  const deeds = s ? s.goalValue ?? s.approvedReports : null
+  const hit = !!c.goal && deeds !== null && deeds >= c.goal.target
+  const people = byPerson && s ? s.people.filter((p) => p.points > 0) : []
+  const groupOf = (id?: string) => c.groups.find((g) => g.id === id)
+  const mine = me.active && me.approved > 0 ? me.active : null
+  const myGroup = groupOf(mine?.groupId)
+  const lvl = normalizeLevels(c.levels).reduce((k, l) => (me.approved >= l.at ? l : k))
   return (
-    <div className={`cp ${tplClass(c.template)}`}>
-      <header className="cp__hero">
+    <AvatarsOn.Provider value={false}>
+    <div className={`cp cp--results ${tplClass(c.template)}`}>
+      <Confetti fire={fire} />
+      <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         <div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
         <div className="container cp__heroin">
           <div className="cp__top"><a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a></div>
-          <div className="cp__title"><span className="cp__live"><Flag size={14} /> הקמפיין הסתיים</span><h1>{c.name}</h1><p>תודה לכל מי שלקח חלק. הנה מה שעשינו יחד.</p></div>
+          <div className="cp__arena">
+            <span className="cp__live"><Flag size={14} /> הקמפיין הסתיים</span>
+            <h1>{c.name}</h1>
+            <p className="res__big"><b className="num">{deeds === null ? '–' : <CountNum value={deeds} ms={1600} />}</b><span>{c.goal?.label ?? 'מעשים טובים'} שעשינו יחד</span></p>
+            {hit && <p className="res__hit"><Trophy size={18} aria-hidden="true" /> הגענו ליעד של <span className="num">{num(c.goal!.target)}</span>!</p>}
+            <p className="cp__desc">תודה לכל מי שלקח חלק. כל אחד מכם הזיז את זה.</p>
+            <div className="cp__ctas"><button className="cp__go" onClick={onShare}><Share2 size={19} /> לשתף את התוצאות</button></div>
+          </div>
         </div>
       </header>
       <main className="container cp__grid cp__grid--results">
-        <section className="ui-card cp__resnums">
-          <div><b className="num">{s ? num(s.goalValue ?? s.approvedReports) : '–'}</b><span>{c.goal?.label ?? 'מעשים טובים'}</span></div>
-          <div><b className="num">{s ? num(s.participants) : '–'}</b><span>משתתפים</span></div>
+        {mine && (
+          <section className="ui-card res__me" aria-labelledby="res-me" style={{ ['--c' as string]: `var(--${myGroup?.color ?? mine.color})` }}>
+            <div><small>החלק שלך</small><h2 id="res-me">{mine.name}</h2>{myGroup && <span>{myGroup.name}</span>}</div>
+            <p><b className="num"><CountNum value={me.approved} /></b> נקודות של מעשים טובים</p>
+            <Btn variant="dark" onClick={() => setCert(true)}><ScrollText /> התעודה שלי</Btn>
+          </section>
+        )}
+        {winners.length > 0 && (
+          <section className="ui-card cp__fame"><Trophy /><div><small>{winners.length > 1 ? 'תיקו במקום הראשון' : 'הקבוצה המנצחת'}</small><b>{winners.map((w) => w.name).join(' · ')}</b><span><span className="num">{num(best)}</span> נקודות</span></div></section>
+        )}
+        {people.length > 0 && <Leaders people={people} groupOf={groupOf} podium />}
+        {byGroup && groupRows.length > 1 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>הדירוג הסופי</h2><Leaderboard rows={groupRows} /></section>}
+        <section className="ui-card cp__resnums" aria-label="במספרים">
+          <div><b className="num">{s ? num(s.participants) : '–'}</b><span>{s?.participants === 1 ? 'משתתף' : 'משתתפים'}</span></div>
+          <div><b className="num">{s ? num(s.approvedReports) : '–'}</b><span>{s?.approvedReports === 1 ? 'משימה שהושלמה' : 'משימות שהושלמו'}</span></div>
           <div><b className="num">{s ? num(s.approvedPoints) : '–'}</b><span>נקודות</span></div>
         </section>
-        {winner && winner.points > 0 && <section className="ui-card cp__fame"><Trophy /><div><small>הקבוצה המנצחת</small><b>{winner.name}</b><span><span className="num">{num(winner.points)}</span> נקודות</span></div></section>}
-        {groupRows.length > 0 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>הדירוג הסופי</h2><Leaderboard rows={groupRows} /></section>}
-        <Banner tone="info">הדיווח סגור. אם תרצו להמשיך, המארגנים יכולים לפתוח תקופה נוספת, והקישור יישאר אותו קישור.</Banner>
+        {prizes.length > 0 && <Prizes prizes={prizes} />}
+        <p className="res__end">הדיווח סגור. אם המארגנים יפתחו תקופה נוספת, היא תהיה באותו קישור.</p>
       </main>
+      <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
+      <Modal open={cert} onClose={() => setCert(false)} title="התעודה שלי" sub="אפשר להוריד, להדפיס או לשלוח למשפחה." width={620}>
+        {cert && mine && <Certificate data={{ name: mine.name, campaign: c.name, points: me.approved, level: lvl.name, levelIcon: lvl.icon, group: myGroup?.name, example: c.demo }} fileName={`תעודה - ${mine.name}`} />}
+      </Modal>
     </div>
+    </AvatarsOn.Provider>
   )
 }
 

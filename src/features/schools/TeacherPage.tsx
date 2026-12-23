@@ -23,7 +23,7 @@ const REASONS = ['השתתפות פעילה', 'עזרה לחבר', 'הגשה מ�
 export function TeacherPage({ id }: { id: string }) {
   const demo = !isLiveBuild || id === 'demo'
   const sch = schoolsFor({ demo })
-  if (!sch) return <StateScreen icon={<ShieldAlert />} color="sun" title="מסך המורה עוד לא מחובר" actions={<Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn>}>האפשרות הזאת תיפתח כשבית הספר יופעל בשרת.</StateScreen>
+  if (!sch) return <StateScreen icon={<ShieldAlert />} color="sun" title="מסך המורה עוד לא פתוח" actions={<Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn>}>האפשרות הזאת עוד לא פתוחה.</StateScreen>
   return <Teacher id={id} sch={sch} demo={demo} />
 }
 
@@ -86,7 +86,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
   if (ros.error) {
     const locked = ros.error instanceof UnavailableError
     const failed = locked ? null : loadFailTitle(ros.error) // C3: a network or server error is not "no access"
-    return <StateScreen alert icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={locked ? 'מסך המורה עוד לא מחובר' : failed ?? 'אין גישה לכיתה'} actions={<><Btn variant="dark" onClick={ros.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{schoolErrorText(ros.error)}</StateScreen>
+    return <StateScreen alert icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={locked ? 'מסך המורה עוד לא פתוח' : failed ?? 'אין גישה לכיתה'} actions={<><Btn variant="dark" onClick={ros.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{schoolErrorText(ros.error)}</StateScreen>
   }
   const task = r?.tasks.find((t) => t.id === taskId) ?? null
   const students = r?.students ?? []

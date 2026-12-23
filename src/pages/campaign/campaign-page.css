@@ -7,11 +7,9 @@
 /* P4: the page is laid out but hidden until its fonts and the city badge are in (SETTLE_CAP_MS at most); the skeleton covers it meanwhile, so nothing visible moves */
 .cp-settle.is-settling { visibility: hidden; }
 .cp-wait { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--paper); }
-.cp-wait__m { color: var(--ink); animation: ui-late .3s ease-out .35s both, cp-breathe 1.6s ease-in-out .7s infinite; } .cp-wait__m svg { width: 150px; height: auto; }
 .cp-settle:not(.is-settling) { animation: cp-enter .28s ease-out; }
-@keyframes cp-breathe { 50% { transform: scale(1.04); } }
 @keyframes cp-enter { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .cp-wait__m, .cp-settle:not(.is-settling) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cp-settle:not(.is-settling) { animation: none; } }
 .cp .container { position: relative; }
 
 /* ---------- hero ---------- */
@@ -367,7 +365,6 @@
   .cp__daily { flex-wrap: wrap; }
   .cp__dailybtn { width: 100%; }
   .cp__badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cp__resnums { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .cp__dock { position: fixed; inset: auto 12px 12px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-lg); background: var(--sf); border: 1px solid var(--card-bd); box-shadow: 0 12px 40px rgba(0,0,0,.22); animation: cp-rise .5s var(--ease-out) .6s backwards; }
   .cp__dock button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border: 0; border-radius: var(--r); background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: var(--fw-head); cursor: pointer; }
   .cp__dockme { padding-inline: 10px 6px; font-size: 13px; color: var(--tx); white-space: nowrap; }
@@ -839,3 +836,20 @@ html:has(.cp__dock) { scroll-padding-bottom: 100px; }
 }
 /* a short message sits above the report button, never on it */
 @media (max-width: 760px) { body:has(.cp__dock):not(:has(.ui-modal)) .ui-toasts { inset-block-end: calc(92px + env(safe-area-inset-bottom)); } }
+/* a slot whose add-on is off takes no room (three empty slots left a hole above "מה קורה עכשיו") */
+.cp__col > div:empty { display: none; }
+
+/* ---------- the results page ---------- */
+.res__big { display: grid; justify-items: center; margin: 6px 0 0; }
+.res__big b { font-size: clamp(76px, 15vw, 168px); line-height: .95; font-weight: var(--disp-w); letter-spacing: var(--disp-ls); color: var(--accent); }
+.res__big span:last-child { font-size: clamp(19px, 2.2vw, 27px); font-weight: var(--fw-head); color: var(--hero-fg); text-wrap: balance; }
+.res__hit { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: var(--r-pill); background: var(--sun); color: var(--on-color); font-weight: var(--fw-head); }
+/* here the number is the hero, not the name */
+.cp--results .cp__arena h1 { font-size: clamp(34px, 5vw, 64px); }
+.cp--results .cp__decor { opacity: .4; }
+.res__me { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; border-inline-start: 6px solid var(--c); }
+.res__me > div { flex: 1 1 160px; display: grid; gap: 2px; min-width: 0; }
+.res__me h2 { font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
+.res__me small, .res__me > div span, .res__me p { font-size: 15px; color: var(--tx2); }
+.res__me p b { display: block; font-size: 40px; line-height: 1; color: var(--tx); }
+.res__end { text-align: center; font-size: 15px; color: var(--tx2); text-wrap: balance; }

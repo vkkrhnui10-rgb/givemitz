@@ -4,7 +4,7 @@ import { brand } from '../../config/brand'
 import './advanced.css'
 
 const items = [
-  { t: 'הגרלות', i: Gift, c: 'coral', tag: 'בקרוב' },
+  { t: 'הגרלות', i: Gift, c: 'coral' },
   { t: 'תחרות שבטים', i: Trophy, c: 'sun' },
   { t: 'משימות בזק', i: Zap, c: 'spark' },
   { t: 'חידות ושאלות', i: HelpCircle, c: 'sky' },
@@ -12,7 +12,7 @@ const items = [
   { t: 'מסך גדול לאירוע', i: Tv, c: 'coral', tag: 'חדש' },
   { t: 'צוות ומדריכי קבוצות', i: Users, c: 'spark', tag: 'חדש' },
   { t: 'אישור דיווחים', i: CheckCheck, c: 'sky' },
-  { t: 'הודעות ותזכורות', i: BellRing, c: 'coral', tag: 'בקרוב' },
+  { t: 'הודעות מוכנות לוואטסאפ', i: BellRing, c: 'coral' },
   { t: 'עיצוב אישי', i: Palette, c: 'sun' },
   { t: 'לוח זמנים וספירה לאחור', i: CalendarDays, c: 'spark' },
   { t: 'ייצוא לאקסל', i: Download, c: 'sky' },

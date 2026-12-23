@@ -25,7 +25,7 @@ export function Leaderboard({ rows, rowH = 52, lastGroup, compact = false }: { r
               <span className="lb__pts num">{n(r.points)}</span>
             </span>
             <span className="lb__track">
-              <span className="lb__bar" style={{ transform: `scaleX(${Math.max(0.06, r.points / max)})` }} />
+              <span className="lb__bar" style={{ transform: `scaleX(${r.points ? Math.max(0.06, r.points / max) : 0})` }} />
             </span>
           </span>
         </li>

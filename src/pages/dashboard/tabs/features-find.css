@@ -1,4 +1,4 @@
-.ft__find { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 8px 0; background: var(--bg, var(--white)); }
+.ft__find { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 8px 0; background: var(--paper); }
 .ft__jump { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .ft__jump button { flex: none; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 
@@ -22,5 +22,6 @@
 .ft__star { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; padding: 2px 9px; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 12px; font-weight: var(--fw-head); line-height: 1.5; vertical-align: 2px; white-space: nowrap; }
 .ft__star svg { fill: currentColor; }
 .ft__starline { display: flex; align-items: center; gap: 8px; margin: 0; } .ft__starline .ft__star { margin: 0; }
-.ft__starred { display: grid; justify-items: start; gap: 8px; } .ft__starred > :not(.ft__star) { width: 100%; } .ft__starred > .ft__star { margin: 0; }
+/* the star of a big add-on sits on its heading line, at the far end */
+.ft__starred { position: relative; } .ft__starred > .ft__star { position: absolute; inset-inline-end: 0; top: 6px; margin: 0; }
 .ft__t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }

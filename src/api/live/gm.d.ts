@@ -30,7 +30,7 @@ declare module 'gm/integration/product-runtime.mjs' {
     enqueue(r: { missionId: string; requestId: string; quantity: number; answers: Record<string, unknown> }, options?: Record<string, unknown>): string
     flush(): Promise<FlushResult[]>
     acknowledge(requestId: string): void
-    history(o?: { cursor?: string | null; limit?: number }): Promise<{ reports: any[]; next_cursor: string | null }>
+    history(o?: { cursor?: string | null; limit?: number }): Promise<{ reports: any[]; next_cursor: string | null; points_total?: number }>
     status(): { pending: number; terminal: number; busy: boolean; closed: boolean }
     close(): void
     invalidate(): void
@@ -50,6 +50,8 @@ declare module 'gm/integration/product-runtime.mjs' {
   }): ProductRuntime
 }
 declare module 'gm/integration/public-snapshot-client.mjs' {
+  export type PublicSnapshotState = { status: 'loading' | 'ready' | 'unavailable'; code?: string; data: any }
+  export function createPublicSnapshotClient(o: { projectUrl: string; fetchImpl?: typeof fetch }): { subscribe(slug: string, listener: (s: PublicSnapshotState) => void): () => void; dispose(): void }
   export function snapshotFinishState(data: unknown, now?: number): { phase: string; ageMs: number | null; delayed: boolean; resultsProvisional: boolean }
 }
 declare module 'gm/integration/report-batch-client.mjs' {

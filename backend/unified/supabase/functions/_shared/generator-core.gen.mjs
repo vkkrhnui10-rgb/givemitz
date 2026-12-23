@@ -1744,7 +1744,7 @@ function makeTasks(i, a, topics, comp, groupWord, days) {
 				...q,
 				options: [...q.options]
 			},
-			description: "בוחרים תשובה אחת. הבדיקה נעשית בשרת."
+			description: "בוחרים תשובה אחת."
 		});
 	}
 	if (i.features.flash) specials.push({
@@ -1894,10 +1894,10 @@ function finish(bp, o = {}) {
 function notesFor(b) {
 	const n = ["התוכן נבנה מתבניות, בלי בינה מלאכותית. כדאי לעבור על כל סעיף ולהתאים."];
 	if (b.days > 3) n.push(`קמפיין חינמי רץ עד 3 ימים. ל${daysLabel(b.days)} מפעילים חבילה בתשלום בדשבורד; הטיוטה נשמרת עם כל התוכן.`);
-	if (b.tasks.some((t) => t.quiz)) n.push("התשובה הנכונה לחידון נשמרת בשרת ואינה מוצגת למשתתפים.");
+	if (b.tasks.some((t) => t.quiz)) n.push("התשובה הנכונה לחידון שמורה ולא מוצגת למשתתפים.");
 	if (b.tasks.some((t) => t.flash)) n.push("משימת בזק נקבעת לשעה מסוימת. אפשר לשנות את השעה בדשבורד.");
 	if (b.doubleHours.length) n.push("שעות הכפל נשמרות לפני ההפעלה בלבד, ומתפרסמות למשתתפים מראש.");
-	if (b.boxes) n.push("תיבות ההפתעה: בשמירה נוצרת קופסה אמיתית בכל דרגה מתוכננת (תוכן קבוע, בלי הגרלה) כשהיכולת זמינה בשרת; אחרת הן נשמרות כתוכנית.");
+	if (b.boxes) n.push("תיבות ההפתעה: בשמירה נוצרת קופסה אמיתית בכל דרגה מתוכננת (תוכן קבוע, בלי הגרלה) כשקופסאות ההפתעה זמינות; אחרת הן נשמרות כתוכנית.");
 	if (b.tasks.some((t) => t.topic === "remote-learning")) n.push("למידה מרחוק: אחרי השמירה, בדשבורד › משתתפים וקבוצות › בית ספר, מייבאים את רשימת התלמידים מאקסל ובוחרים לכל משימה מי מדווח: התלמידים, המורה או שניהם. אין חיבור לזום: הכל על בסיס אמון.");
 	if (b.occasion === "sick") n.push("שם החולה הוא מידע רגיש: מפרסמים רק בהסכמת המשפחה, ורק את מה שהיא ביקשה.");
 	if (b.occasion === "memorial") n.push("כדאי לתאם את נוסח ההנצחה עם המשפחה לפני השיתוף.");
@@ -2198,7 +2198,7 @@ function validate(bp) {
 			});
 			if (t.approval !== "manual") warnings.push({
 				path: `${p}.quiz`,
-				message: "חידון נבדק בשרת; אופן האישור שלו נקבע שם."
+				message: "בחידון תשובה נכונה מאושרת מיד, ולכן אין צורך לבחור אופן אישור."
 			});
 		}
 		if (t.flash && (t.flash.hours < 1 || t.flash.hours > LIMITS.flashHours || t.flash.startHour < 0 || t.flash.startHour > 23)) errors.push({

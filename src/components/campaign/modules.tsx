@@ -26,7 +26,7 @@ export function useNow(active: boolean, ms = 1000) {
 
 /** Module-specific refusals in plain Hebrew; everything else goes through the app's one error text. */
 export function moduleErrorText(e: unknown): string {
-  if (e instanceof UnavailableError && e.code === 'MODULE_NOT_CONNECTED') return 'האפשרות הזאת עוד לא פתוחה בשרת הזה.'
+  if (e instanceof UnavailableError && e.code === 'MODULE_NOT_CONNECTED') return 'האפשרות הזאת עוד לא פתוחה.'
   if (e instanceof RejectedError) {
     if ((e.code === 'INVALID_QUIZ' || e.code === 'INVALID_FLASH_WINDOW') && e.message && e.message !== e.code) return e.message
     if (e.code === 'INVALID_FLASH_WINDOW') return 'חלון הזמן לא תקין: הסיום צריך להיות בעתיד, אחרי ההתחלה, ועד 7 ימים.'
@@ -61,7 +61,7 @@ export function FlashTag({ state }: { state: FlashState }) {
 export { flashState }
 
 /** Daily challenge card on the public page: today's task, worth x2 once approved (server rule R54). */
-export function DailyChallengeCard({ task, demo, endsAt, now, live, onDo, kind }: { task: Task; demo: boolean; endsAt?: string; now: number; live: boolean; onDo: () => void; kind: 'report' | 'quiz' }) {
+export function DailyChallengeCard({ task, demo, endsAt, now, live, done, onDo, kind }: { /** done: this person already did it today */ done?: boolean; task: Task; demo: boolean; endsAt?: string; now: number; live: boolean; onDo: () => void; kind: 'report' | 'quiz' }) {
   const left = endsAt ? Date.parse(endsAt) - now : null
   return (
     <section className="cp__daily md-daily" aria-labelledby="cp-daily">
@@ -71,7 +71,7 @@ export function DailyChallengeCard({ task, demo, endsAt, now, live, onDo, kind }
         <b>{task.title}</b>
         <span><span className="md-x2 num">×2</span> היום כל דיווח שווה <span className="num">{num(task.points * 2)}</span> נקודות{task.approval === 'manual' ? ', אחרי אישור' : ''}{left !== null && left > 0 ? <> · מתחלף בעוד <span className="num">{clockText(left)}</span></> : null}</span>
       </div>
-      <button className="cp__dailybtn" disabled={!live} onClick={onDo}>{kind === 'quiz' ? 'לענות' : 'עשיתי!'}</button>
+      <button className="cp__dailybtn" disabled={!live || done} onClick={onDo}>{done ? 'נעשה להיום ✓' : kind === 'quiz' ? 'לענות' : 'עשיתי!'}</button>
     </section>
   )
 }
@@ -104,7 +104,7 @@ export function QuizSheet({ c, task, profileId, onClose, onDone }: { c: Campaign
   return (
     <Modal open={!!task} onClose={onClose} title={task ? task.title : ''} sub={shown ? undefined : 'תשובה אחת בלבד. גם תשובה לא נכונה סוגרת את החידון.'} width={460}
       foot={shown ? <Btn onClick={onClose}>סגירה</Btn> : <><Btn variant="ghost" onClick={onClose}>ביטול</Btn><Btn busy={busy} disabled={!pick || !m || !options.length} onClick={send}>שליחת התשובה</Btn></>}>
-      {c.demo && <p className="md-demo-note"><DemoBadge /> בהדגמה הבדיקה נעשית בדפדפן הזה. בקמפיין אמיתי השרת בודק.</p>}
+      {c.demo && <p className="md-demo-note"><DemoBadge /> זו הדגמה, והתשובה נבדקת רק כאן אצלכם.</p>}
       {shown ? (
         <div className={`md-quiz__res ${shown.correct ? 'is-ok' : 'is-no'}`} role="status">
           {shown.correct ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}

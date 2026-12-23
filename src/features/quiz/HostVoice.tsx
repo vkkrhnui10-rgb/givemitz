@@ -44,7 +44,7 @@ export function HostVoice({ qa, c, runId, v, act }: { qa: QuizApi; c: Campaign; 
           <label key={k}><input type="radio" name="qh-mode" checked={mode === k} disabled={state === 'live'} onChange={() => setMode(k)} /> {l}</label>
         ))}
       </div>
-      {mode === 'camera' && <p className="qh__muted">⭐ מצלמה היא תוספת פרימיום. אם היא לא כלולה בחשבון, השרת יחזיר אתכם למיקרופון בלבד.</p>}
+      {mode === 'camera' && <p className="qh__muted">⭐ מצלמה היא תוספת פרימיום. אם היא לא כלולה בחשבון, תחזרו לקול בלבד.</p>}
       {mode !== 'none' && (
         <>
           {devs.mics.length > 1 && <label className="qh__row">מיקרופון <select value={mic} onChange={(e) => setMic(e.target.value)}>{devs.mics.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || 'מיקרופון'}</option>)}</select></label>}

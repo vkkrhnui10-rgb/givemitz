@@ -101,3 +101,13 @@ export const quizChoices = (t: Task): string[] => (t.quiz && Array.isArray(t.qui
 export function withModules(c: Campaign, patch: Partial<CampaignModules>): Campaign {
   return Object.assign({}, c, { modules: { ...modulesOf(c), ...patch } })
 }
+
+/** This person already did all this task allows for now: 'once' for good, 'today' until tomorrow (Israel day, as the server).
+ *  A refused report leaves the button open; the server has the last word either way. */
+export function taskDone(t: Pick<Task, 'id' | 'repeat' | 'dailyLimit'>, mine: { taskId: string; status: string; createdAt: number }[], now = Date.now()): 'once' | 'today' | null {
+  if (t.repeat === 'unlimited') return null
+  const did = mine.filter((r) => r.taskId === t.id && r.status !== 'rejected' && r.status !== 'failed')
+  if (t.repeat === 'once') return did.length ? 'once' : null
+  const day = localDay(now)
+  return did.filter((r) => localDay(r.createdAt) === day).length >= (t.dailyLimit ?? 1) ? 'today' : null
+}

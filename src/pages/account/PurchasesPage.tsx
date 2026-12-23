@@ -23,7 +23,7 @@ export function PurchasesPage() {
   const c = api.commerce
   const acc = useAsync(() => api.auth.current(), [])
   useEffect(() => { document.title = 'רכישות ושירות · GiveMitz' }, [])
-  if (!c || !c.available()) return <StateScreen icon={<Store />} title="רכישות ושירות" actions={<><Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn><Btn variant="ghost" href={WA}>כתבו לנו בוואטסאפ</Btn></>}>עמוד הרכישות עוד לא פתוח בשרת הזה. מצב התשלום של כל קמפיין מופיע בקמפיין עצמו, ולכל שאלה על חיוב אנחנו בוואטסאפ.</StateScreen>
+  if (!c || !c.available()) return <StateScreen icon={<Store />} title="רכישות ושירות" actions={<><Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn><Btn variant="ghost" href={WA}>כתבו לנו בוואטסאפ</Btn></>}>עמוד הרכישות עוד לא פתוח. מצב התשלום של כל קמפיין מופיע בקמפיין עצמו, ולכל שאלה על חיוב אנחנו בוואטסאפ.</StateScreen>
   if (acc.loading) return <div className="pur" aria-busy="true" />
   if (!acc.data) return <StateScreen icon={<KeyRound />} color="sky" title="צריך להתחבר" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/purchases') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>התחברו עם החשבון שממנו קניתם, ונראה לכם את הרכישות.</StateScreen>
   return <Purchases />
@@ -65,7 +65,7 @@ function Purchases() {
       <main className="ui-page pur__main">
         <header className="ui-page-head pur__head"><div className="ui-page-head__t">
           <h1>רכישות ושירות</h1>
-          <p className="ui-page-head__sub">כל רכישה היא לקמפיין אחד ולתקופה אחת, בלי חידוש אוטומטי. המצב כאן מגיע מהשרת אחרי אישור חברת הסליקה.</p>
+          <p className="ui-page-head__sub">כל רכישה היא לקמפיין אחד ולתקופה אחת, בלי חידוש אוטומטי. המצב כאן מתעדכן אחרי אישור חברת הסליקה.</p>
         </div></header>
         {demo && <Banner tone="demo">זה עמוד הדגמה: הרכישות כאן נשמרות רק בדפדפן הזה, ושום דבר לא חויב.</Banner>}
 

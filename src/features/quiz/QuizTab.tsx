@@ -37,7 +37,7 @@ export function QuizTab({ c }: { c: Campaign }) {
   const [rescue, setRescue] = useState<Draft | null>(() => readBackup(c.id))
   const load = useCallback(() => { qa?.list(c.id).then((x) => { setData(x); setErr('') }, (e) => setErr(quizErr(e))) }, [qa, c.id])
   useEffect(load, [load])
-  if (!qa) return <Banner tone="info">חידונים חיים עוד לא מחוברים בשרת של הקמפיין הזה. אפשר לנסות אותם בקמפיין ההדגמה.</Banner>
+  if (!qa) return <Banner tone="info">חידונים חיים עוד לא פתוחים בקמפיין הזה. אפשר לנסות אותם בקמפיין ההדגמה.</Banner>
   const running = (id: string) => data?.runs.find((r) => r.quizId === id && ACTIVE.includes(r.state))
   // a room for real phones needs a running campaign on the server; a practice in this browser always works
   const closed = qa.mode === 'live' && c.state !== 'active'

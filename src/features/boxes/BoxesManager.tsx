@@ -110,9 +110,6 @@ function BoxList({ data, c, look, levels, onNew, onEdit }: { data: OwnerBoxes; c
           </li>
         ))}
       </ul>
-      <div className="bx-locks" aria-label="אפשרויות נעולות">
-        <span><b>🔒 נקודות לקבוצה בלבד</b> עוד לא קיימות במנוע הניקוד. נקודות למשתתף נספרות גם לקבוצה שלו.</span>
-      </div>
     </div>
   )
 }
@@ -187,7 +184,7 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
         <fieldset className="bx-mode"><legend>איך הקופסה נותנת</legend>
           <label className="bx-chip"><input type="radio" name="bx-mode" checked={x.mode !== 'draw'} onChange={() => set({ mode: 'all', weights: undefined })} /> כל מה שבפנים</label>
           <label className="bx-chip"><input type="radio" name="bx-mode" checked={x.mode === 'draw'} onChange={() => set({ mode: 'draw', weights: even(x.rewards.length) })} /> פרס אחד בהגרלה (לא יודעים מה יצא)</label>
-          {x.mode === 'draw' && <small className="ui-field__hint">ההגרלה נעשית בשרת ברגע שהקופסה ניתנת, והתוצאה נשמרת. סכום האחוזים: <b className={sum(x.weights) === 100 ? '' : 'bx-warn'}>{sum(x.weights)}%</b>. האחוזים מוצגים למשתתפים בגלוי. פרס נדיר: תנו לו אחוז נמוך (למשל 3%) והוא יופיע רק לפעמים, עם הבהוב מיוחד.</small>}
+          {x.mode === 'draw' && <small className="ui-field__hint">ההגרלה נעשית ברגע שהקופסה ניתנת, והתוצאה נשמרת. סכום האחוזים: <b className={sum(x.weights) === 100 ? '' : 'bx-warn'}>{sum(x.weights)}%</b>. האחוזים מוצגים למשתתפים בגלוי. פרס נדיר: תנו לו אחוז נמוך (למשל 3%) והוא יופיע רק לפעמים, עם הבהוב מיוחד.</small>}
         </fieldset>
 
         <fieldset className="bx-rw"><legend>{x.mode === 'draw' ? 'הפרסים שבהגרלה' : 'מה בקופסה (אפשר לשלב)'}</legend>
@@ -219,7 +216,7 @@ function BoxEditor({ c, api, look, levels, start, onDone }: { c: Campaign; api: 
           {x.trigger.kind === 'level' && <select className="ui-input ui-select" aria-label="איזו דרגה" value={x.trigger.value ?? 1} onChange={(e) => set({ trigger: { kind: 'level', value: Number(e.target.value) } })}>{levels.slice(1).map((l, i) => <option key={i + 1} value={i + 1}>{l.icon} {l.name} ({num(l.at)} נק׳)</option>)}</select>}
           {range && x.trigger.kind !== 'level' && <input className="ui-input num" type="number" min={range[0]} max={range[1]} aria-label="ערך התנאי" value={x.trigger.value ?? ''} onChange={(e) => set({ trigger: { ...x.trigger, value: Math.round(Number(e.target.value) || 0) } })} />}
           {x.trigger.kind === 'special_mission' && <select className="ui-input ui-select" aria-label="איזו משימה" value={x.trigger.missionId ?? ''} onChange={(e) => set({ trigger: { kind: 'special_mission', missionId: e.target.value } })}><option value="">בחרו משימה</option>{missions.map((t) => <option key={t.id} value={t.id}>{t.special ? '⭐ ' : ''}{t.title}</option>)}</select>}
-          <small className="ui-field__hint">הבדיקה נעשית רק בשרת, אחרי שדיווח אושר. נקודות שהגיעו מקופסה לא מזכות בקופסה נוספת. כל משתתף מקבל כל קופסה אוטומטית פעם אחת.</small>
+          <small className="ui-field__hint">הקופסה ניתנת רק אחרי שדיווח אושר. נקודות שהגיעו מקופסה לא מזכות בקופסה נוספת. כל משתתף מקבל כל קופסה אוטומטית פעם אחת.</small>
         </fieldset>
 
         <div className="bx-ed__row">
@@ -263,7 +260,7 @@ function GrantView({ c, api, data, onGranted }: { c: Campaign; api: BoxesApi; da
         </ul>
       )}
       <Btn variant="dark" busy={busy} disabled={!box || !who} onClick={give}>הענקת הקופסה</Btn>
-      <small className="ui-field__hint">התוכן נקבע ברגע ההענקה ונשמר. נקודות נכנסות דרך מנוע הניקוד הרגיל ומופיעות ביומן.</small>
+      <small className="ui-field__hint">התוכן נקבע ברגע ההענקה ונשמר. הנקודות נכנסות כמו כל נקודה אחרת ומופיעות ביומן.</small>
     </div>
   )
 }

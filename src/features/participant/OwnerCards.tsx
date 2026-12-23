@@ -55,7 +55,7 @@ export function AdvancedTasksCard({ c, onOpenTasks }: { c: Campaign; onOpenTasks
       <h3>משימות מתקדמות</h3>
       <p>משימה בכמה שלבים, משימה שנפתחת אחרי משימה אחרת, משימה קבוצתית עם יעד משותף, ואתגר אחד לכל הקמפיין.</p>
       {s === 'off'
-        ? <p className="ft__note">השרת של הקמפיין הזה עוד לא תומך בזה. אין צורך לעשות כלום.</p>
+        ? <p className="ft__note">האפשרות עוד לא פתוחה בקמפיין הזה. אין צורך לעשות כלום.</p>
         : s && typeof s === 'object' && <><p className="ft__note">{n ? `${n} משימות עם כללים מתקדמים.` : 'קמפיין בסיסי לא צריך את זה. מגדירים רק אם רוצים, בעריכת משימה ← "אפשרויות מתקדמות".'}</p>
           <Btn size="sm" variant="ghost" onClick={onOpenTasks}>לעריכת המשימות</Btn></>}
     </article>

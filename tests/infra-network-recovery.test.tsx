@@ -122,7 +122,7 @@ describe('switches roll back when the save fails', () => {
     expect(set).toHaveBeenCalledTimes(1)
     expect(sw().getAttribute('aria-checked')).toBe('true')
     expect(list.mock.calls.length).toBeGreaterThan(reads)
-    expect(text()).toContain('אין חיבור לשרת')
+    expect(text()).toContain('אין חיבור')
   })
 })
 

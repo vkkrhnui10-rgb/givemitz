@@ -29,7 +29,7 @@ export function AutomationsView() {
   const [view, setView] = useState<'list' | 'calendar'>('list')
   const load = () => { if (!au) return; setSt((s) => ({ ...s, loading: true })); au.read(c.id).then((data) => setSt({ data, loading: false }), (error) => setSt({ error, loading: false })) }
   useEffect(load, [c.id])
-  if (!au) return <Empty icon={<Wand2 />} title="מרכז האוטומציות עוד לא מחובר בשרת הזה">כשהעדכון יופעל, תוכלו לקבוע כאן מה קורה ומתי: באנר בתחילת הקמפיין, שעת כפל בערב, בונוס למצטרפים ועוד.</Empty>
+  if (!au) return <Empty icon={<Wand2 />} title="מרכז האוטומציות עוד לא זמין">כשהעדכון יופעל, תוכלו לקבוע כאן מה קורה ומתי: באנר בתחילת הקמפיין, שעת כפל בערב, בונוס למצטרפים ועוד.</Empty>
   if (st.loading && !st.data) return <div className="ui-stack" aria-busy="true" aria-label="טוען אוטומציות"><Skel h={90} /><Skel h={160} /></div>
   if (st.error || !st.data) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את האוטומציות" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>{errorText(st.error)}</Empty>
   const a = st.data
@@ -43,7 +43,7 @@ export function AutomationsView() {
   return (
     <div className="ui-stack op">
       {a.demo && <Banner tone="demo">הדגמה: האוטומציות נשמרות בדפדפן הזה ורצות כשלוחצים "הפעלה עכשיו".</Banner>}
-      {!a.demo && !schedulerOk && <Banner tone="info" action={<Btn size="sm" variant="dark" busy={busy === 'run'} onClick={() => act('run', () => au.runDue(c.id), 'הופעלו האוטומציות שהגיע זמנן')}>הפעלה עכשיו</Btn>}>התזמון האוטומטי בשרת עוד לא פועל. אוטומציות שהגיע זמנן ירוצו כשתלחצו "הפעלה עכשיו".</Banner>}
+      {!a.demo && !schedulerOk && <Banner tone="info" action={<Btn size="sm" variant="dark" busy={busy === 'run'} onClick={() => act('run', () => au.runDue(c.id), 'הופעלו האוטומציות שהגיע זמנן')}>הפעלה עכשיו</Btn>}>ההפעלה האוטומטית עוד לא פועלת. אוטומציות שהגיע זמנן ירוצו כשתלחצו "הפעלה עכשיו".</Banner>}
       <section className="ui-card op__auhead">
         <div>
           <h3 className="ui-card__title"><Wand2 size={18} /> אוטומציות</h3>

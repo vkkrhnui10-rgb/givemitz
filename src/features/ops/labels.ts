@@ -30,8 +30,8 @@ export const ACTION: Record<ActionKind, { t: string; d: string }> = {
 export const CODE: Record<string, string> = {
   DRAFT_READY: 'טיוטה מוכנה', BONUS_GRANTED: 'הבונוס ניתן', ALREADY_APPLIED: 'כבר ניתן', DOUBLE_HOUR_STARTED: 'שעת הכפל נפתחה', CHALLENGE_OPENED: 'האתגר הופעל',
   ALREADY_OPEN: 'כבר היה פתוח', TASK_OPENED: 'המשימה נפתחה', MESSAGE_PUBLISHED: 'פורסם בדף', MESSAGE_SAVED_HIDDEN: 'נשמר, אבל "הודעות מנהל" כבויות בדף',
-  CAMPAIGN_NOT_ACTIVE: 'דולג: הקמפיין לא פעיל', BOX_MODULE_ABSENT: 'דולג: מודול הקופסאות לא מחובר', BOX_GRANTED: 'הקופסה ניתנה', BOX_UNAVAILABLE: 'דולג: הקופסה לא זמינה (כבויה, מלאי או מכסה)', BOX_NOT_SET: 'דולג: לא נבחרה קופסה', CONFLICT: 'דולג: התנגש בכלל קיים (למשל כבר יש שעת כפל)',
-  NOT_ALLOWED: 'דולג: אין הרשאה', INVALID: 'דולג: נתונים לא תקינים', REFUSED: 'דולג: השרת סירב', LOCKED: 'דולג: נעול', TASK_MISSING: 'דולג: המשימה לא קיימת',
+  CAMPAIGN_NOT_ACTIVE: 'דולג: הקמפיין לא פעיל', BOX_MODULE_ABSENT: 'דולג: קופסאות ההפתעה לא זמינות', BOX_GRANTED: 'הקופסה ניתנה', BOX_UNAVAILABLE: 'דולג: הקופסה לא זמינה (כבויה, מלאי או מכסה)', BOX_NOT_SET: 'דולג: לא נבחרה קופסה', CONFLICT: 'דולג: התנגש בכלל קיים (למשל כבר יש שעת כפל)',
+  NOT_ALLOWED: 'דולג: אין הרשאה', INVALID: 'דולג: נתונים לא תקינים', REFUSED: 'דולג: הפעולה לא אושרה', LOCKED: 'דולג: נעול', TASK_MISSING: 'דולג: המשימה לא קיימת',
   TEXT_INVALID: 'דולג: הטקסט לא תקין', OWNER_UNAVAILABLE: 'דולג: חשבון הבעלים לא זמין', NO_RUN: 'דולג: הקמפיין לא הופעל', ACTION_FAILED: 'נכשל, ננסה שוב', WATCH_FAILED: 'בדיקה נכשלה',
   PROCESS_ERROR: 'נכשל', UNKNOWN_ACTION: 'דולג',
 }
