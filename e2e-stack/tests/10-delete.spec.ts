@@ -83,6 +83,15 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
   await a.page.reload()
   await a.page.waitForTimeout(3_000)
   note('removed-participant-phone', (await a.page.locator('body').innerText()).includes(token) ? 'השם עדיין מוצג בטלפון שלו (שמור במכשיר)' : 'השם לא מוצג')
+  // ואם הוא מנסה לדווח: הדיווח לא נספר, ומה הוא רואה
+  const reportBtn = a.page.getByRole('button', { name: 'עשיתי! דיווח על מעשה חסד' })
+  if (await reportBtn.isVisible().catch(() => false)) {
+    await reportBtn.click()
+    await a.page.waitForTimeout(4_000)
+    note('removed-participant-report', [...await toasts(a.page).allInnerTexts(), ...await a.page.getByRole('dialog').allInnerTexts()].join(' | ').replace(/\s+/g, ' ').slice(0, 240) || '(שום הודעה)')
+    await closeDone(a.page)
+  }
+  expect((await submissionsOf(prof.id)).length, 'דיווח של משתתף שהוסר לא נרשם').toBe(1)
 })
 
 test('מחיקת חשבון: בקשה עם 14 ימי חרטה, וביטול', async ({ page }) => {
