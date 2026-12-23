@@ -69,17 +69,20 @@ button.qs-tile:active:not(:disabled) { transform: translateY(6px); box-shadow: 0
 .qs-in__bar { display: block; height: clamp(10px, 1.5vh, 16px); border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .16); overflow: hidden; }
 .qs-in__bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(270deg, var(--spark), var(--qz-glow)); transform: scaleX(var(--w)); transform-origin: right; transition: transform .5s var(--ease-out); animation: qs-glow .6s var(--ease-out); }
 @keyframes qs-glow { 30% { filter: brightness(1.7); } }
-.qs .qs-names { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; min-height: clamp(48px, 8vh, 76px); }
-.qs-names li { grid-column: var(--at); grid-row: 1; justify-self: center; align-self: center; max-width: 100%; opacity: 0; animation: qs-say 2.4s var(--ms) var(--ease-out) both; }
-.qs-names b { display: block; overflow: hidden; padding: 6px 20px; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); box-shadow: 0 4px 0 var(--c); font-size: clamp(17px, 1.8vw, 30px); font-weight: var(--fw-head); text-overflow: ellipsis; white-space: nowrap; }
-/* up, a moment to be read, and into the bar */
-@keyframes qs-say { 0% { opacity: 0; transform: translateY(40px) scale(.5); } 11% { opacity: 1; transform: translateY(-8px) scale(1.1) rotate(-2deg); } 18%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-64px) scale(.25); } }
+.qs-q { position: relative; } .qs-q > :not(.qs-names) { position: relative; z-index: 1; }
+.qs .qs-names { position: absolute; inset: 0; z-index: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.qs-names li { position: absolute; bottom: 12px; display: flex; align-items: center; gap: .5em; max-width: 15%; padding: .28em .9em .28em .4em; border-radius: var(--r-pill); background: rgb(var(--ink-deep-rgb) / .72); color: var(--white); font-size: clamp(17px, 1.65vw, 28px); opacity: 0; animation: qs-say 3.1s var(--ms) linear both; will-change: transform; }
+.qs-names i { flex: none; width: 1.15em; height: 1.15em; border-radius: 50%; background: var(--c); }
+.qs-names b { overflow: hidden; font-weight: var(--fw-head); text-overflow: ellipsis; white-space: nowrap; }
+/* jumps in, stands for a blink, rises by the height of the stage and melts away */
+@keyframes qs-say { 0% { opacity: 0; transform: translateY(30px) scale(.4); } 6% { opacity: 1; transform: translateY(-10px) scale(1.18); } 11%, 16% { opacity: 1; transform: none; animation-timing-function: linear; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--up)); } }
+@keyframes qs-still { 0%, 100% { opacity: 0; } 10%, 90% { opacity: 1; } }
 /* what to do now, in words */
 .qs-press { display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin: 0; font-weight: var(--fw-head); }
 .qs-press > span { display: inline-block; animation: qs-tap 1s ease-in-out infinite; }
 @keyframes qs-tap { 50% { transform: translateY(-7px) scale(1.12); } }
 .qs-in .qs-press { min-height: clamp(48px, 8vh, 76px); font-size: clamp(20px, 2.4vw, 42px); animation: qs-land .4s var(--ease-out) both; }
-.qs-in .qs-press.is-all { position: absolute; inset: auto 0 0; background: none; color: var(--qz-glow); } .qs-in.is-all .qs-names { visibility: hidden; }
+.qs-in .qs-press.is-all { color: var(--qz-glow); }
 /* who was right */
 .qs-right { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 12px; margin: 0; padding: 12px 0 0; list-style: none; }
 .qs-right li { position: relative; max-width: 260px; padding: 5px 20px; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); font-size: clamp(16px, 1.7vw, 28px); animation: qs-land .45s calc(.25s + var(--k) * 110ms) cubic-bezier(.2, 1.7, .4, 1) both; }
@@ -293,11 +296,11 @@ button.qs-tile:active:not(:disabled) { transform: translateY(6px); box-shadow: 0
 @media (max-width: 350px) { .qs-phone .qs-ask h1 { font-size: 28px; } .qs-phone .qs-ask h1[data-fit='l'] { font-size: 23px; } .qs-tiles.is-touch .qs-tile { font-size: 18px; } }
 /* a "big screen" opened on a phone still works */
 @media (max-width: 700px) { .qs-tv { height: auto; min-height: 100dvh; } .qs-tv .qs-tiles { grid-template-columns: 1fr !important; } .qs-join { flex-direction: column; padding: 16px 20px; } .qs-tv .qs-ask h1 { font-size: 34px !important; } .qs-tv .qs-race { --h: 76px; } .qs-tv .qs-crowd.no-names { flex-wrap: wrap; } }
-@media (max-width: 700px) { .qs .qs-names { display: flex; flex-wrap: wrap; justify-content: center; } .qs-all ol { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } }
-@media (prefers-reduced-motion: reduce) { .qs-names li { opacity: 1; animation: none; } .qs-press > span, .qs-in__bar i { animation: none; } .av-eyes { animation: none; } .qs-card { display: none; } .qs-tile.is-hit { transform: none; } }
+@media (max-width: 700px) { .qs-names li { max-width: 46%; } .qs-all ol { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } }
+@media (prefers-reduced-motion: reduce) { .qs-names li { animation-name: qs-still; } .qs-press > span, .qs-in__bar i { animation: none; } .av-eyes { animation: none; } .qs-card { display: none; } .qs-tile.is-hit { transform: none; } }
 /* a low, wide window (a laptop browser that is not full screen): everything steps down together, so the clock never touches the question */
 @media (min-width: 701px) and (max-height: 640px) {
-  .qs .qs-in { gap: 4px; padding-bottom: 8px; } .qs .qs-names, .qs-in .qs-press { min-height: 40px; } .qs-names b { padding: 3px 16px; font-size: 18px; } .qs-in .qs-press { font-size: 20px; } .qs-right { padding-bottom: 8px; } .qs-right li { padding-block: 2px; font-size: 17px; }
+  .qs .qs-in { gap: 4px; padding-bottom: 8px; } .qs-in .qs-press { min-height: 40px; } .qs-in .qs-press { font-size: 20px; } .qs-right { padding-bottom: 8px; } .qs-right li { padding-block: 2px; font-size: 17px; }
   .qs-tv .qs-top { padding-top: 16px; }
   .qs-tv > main { padding-bottom: 14px; }
   .qs-tv .qs-q { gap: 8px; }

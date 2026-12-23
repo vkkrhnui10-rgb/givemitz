@@ -20,8 +20,12 @@ test('שאלה פתוחה: בלי דמויות, ושם של מי שענה עול
   await expect(tv.locator('.qs-in')).toBeVisible({ timeout: 20_000 })
   await expect(tv.locator('.qs-names li').first()).toBeAttached({ timeout: 20_000 })
   await expect(tv.locator('.qs-crowd')).toHaveCount(0)
-  // שישה מקומות: שם חדש מחליף את הישן, והפס מתמלא
-  expect(await tv.locator('.qs-names li').count()).toBeLessThanOrEqual(12)
+  // השם עולה: אחרי רגע הוא גבוה יותר, ואחר כך הוא נעלם מהמסך
+  const name = tv.locator('.qs-names li').first(), who = await name.innerText()
+  const y = () => name.evaluate((x) => x.getBoundingClientRect().top)
+  const from = await y()
+  await expect.poll(y, { timeout: 3000, intervals: [100] }).toBeLessThan(from - 80)
+  await expect(tv.locator('.qs-names li').filter({ hasText: who })).toHaveCount(0, { timeout: 6000 })
   await expect(tv.locator('.qs-press').filter({ hasText: 'עונים עכשיו' })).toHaveCount(0)
   // בחשיפה: השמות של מי שצדק
   await expect(tv.locator('.qs-tile.is-hit')).toBeVisible({ timeout: 45_000 })
