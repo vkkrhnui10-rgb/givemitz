@@ -4,6 +4,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../src/components/ui/kit'
 import { KindDefaults } from '../src/pages/control/KindDefaults'
+import { SensitiveProvider } from '../src/pages/control/admin/Sensitive'
+import { api } from '../src/api'
+import { mapError } from '../src/api/live/liveAdapter'
 import { createLiveOperatorView, mapKindDefaults } from '../src/api/live/operatorView'
 import { RejectedError, UncertainError } from '../src/api/contracts'
 
@@ -37,6 +40,28 @@ describe('recommended add-ons per kind (R84)', () => {
     await act(async () => { save.click() }); await flush()
     const call = control.mock.calls.find((c) => c[1] === 'kind-defaults-set')!
     expect(call[2]).toEqual({ kind: 'school', addons: ['achievements', 'daily-challenge', 'streak'] })
+  })
+  it('R105: a save without a fresh second factor asks for the code and sends the same save again', async () => {
+    let fresh = false
+    const reauth = vi.fn(async () => { fresh = true }), before = Object.getOwnPropertyDescriptor(api.admin!, 'reauth')
+    Object.defineProperty(api.admin!, 'reauth', { value: reauth, configurable: true })
+    const control = vi.fn(async (_k: string, action: string, body: Record<string, unknown>) => {
+      if (action === 'kind-defaults') return rows
+      if (!fresh) throw mapError({ status: 403, code: 'REAUTH_REQUIRED' }, 'write')
+      return { kind: body.kind, addons: body.addons, changed: true }
+    })
+    const h = await mount(<SensitiveProvider><KindDefaults x={createLiveOperatorView({ control, workspace: noWs })} /></SensitiveProvider>)
+    const school = h.querySelector('[aria-labelledby="kd-school"]') as HTMLElement
+    await act(async () => { ([...school.querySelectorAll('.ui-chip')].find((b) => b.textContent?.startsWith('רצף יומי')) as HTMLButtonElement).click() })
+    await act(async () => { ([...school.querySelectorAll('button')].find((b) => b.textContent === 'שמירה') as HTMLButtonElement).click() }); await flush()
+    const code = document.querySelector('.ctl__code') as HTMLInputElement
+    expect(code).toBeTruthy(); expect(document.body.textContent).not.toContain('נשמר. חל')
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(code, '123456'); code.dispatchEvent(new Event('input', { bubbles: true })) })
+    await act(async () => { (document.getElementById('ctl-reauth') as HTMLFormElement).requestSubmit() }); await flush()
+    expect(reauth).toHaveBeenCalledWith('123456')
+    const saves = control.mock.calls.filter((c) => c[1] === 'kind-defaults-set')
+    expect(saves).toHaveLength(2); expect(saves[1]).toEqual(saves[0]); expect(document.body.textContent).toContain('נשמר. חל')
+    if (before) Object.defineProperty(api.admin!, 'reauth', before); else delete (api.admin as unknown as Record<string, unknown>).reauth
   })
   it('stops at six add-ons: the rest are disabled until one is removed', async () => {
     const six = { rows: [{ kind: 'school', addons: ['achievements', 'streak', 'milestones', 'goals', 'prizes', 'raffle'], updated_at: null }] }

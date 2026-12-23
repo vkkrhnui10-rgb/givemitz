@@ -4,19 +4,20 @@ import { Banner, Btn, Skel, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import { useAsync } from '../../lib/useAsync'
 import type { KindDefault, OperatorViewApi } from '../../api/operatorView'
+import { useSensitive } from './admin/Sensitive'
 import { ADDON_CHOICES, KIND_LABEL, KIND_ORDER, MAX_RECOMMENDED } from '../../features/addons/kinds'
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 
 function KindCard({ row, x, onSaved }: { row: KindDefault; x: OperatorViewApi; onSaved: (k: KindDefault) => void }) {
-  const toast = useToast()
+  const toast = useToast(); const sensitive = useSensitive()
   const [pick, setPick] = useState<string[]>(row.addons)
   const [busy, setBusy] = useState(false)
   const dirty = !same(pick, row.addons), full = pick.length >= MAX_RECOMMENDED
   const flip = (id: string) => setPick((p) => (p.includes(id) ? p.filter((y) => y !== id) : p.length >= MAX_RECOMMENDED ? p : [...p, id]))
   const save = async () => {
     setBusy(true)
-    try { const r = await x.setKindDefaults(row.kind, pick); onSaved({ ...row, addons: r.addons }); setPick(r.addons); toast(r.changed ? 'נשמר. חל על קמפיינים חדשים' : 'לא היה שינוי', 'ok') }
+    try { let r!: { addons: string[]; changed: boolean }; if (!(await sensitive(async () => { r = await x.setKindDefaults(row.kind, pick) }))) return; onSaved({ ...row, addons: r.addons }); setPick(r.addons); toast(r.changed ? 'נשמר. חל על קמפיינים חדשים' : 'לא היה שינוי', 'ok') }
     catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
   }
   return (

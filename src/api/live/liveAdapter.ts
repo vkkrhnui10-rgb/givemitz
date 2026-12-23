@@ -72,6 +72,8 @@ export function mapError(e: unknown, kind: Kind): Error {
   if (x?.name === 'AbortError' || x?.name === 'TimeoutError' || x instanceof TypeError) return kind === 'write' ? new UncertainError() : new NetworkError()
   if (x?.code === 'FEATURE_NOT_ACCEPTED') return new UnavailableError('FEATURE_NOT_ACCEPTED')
   if (x?.code === 'UNAUTHENTICATED' || x?.code === 'SESSION_CHANGED' || x?.status === 401) return new ForbiddenError()
+  // the operator's second factor is missing or older than 10 minutes: the control pages ask for the code and send again
+  if (x?.status === 403 && (x.code === 'REAUTH_REQUIRED' || x.code === 'MFA_REQUIRED')) return new RejectedError(x.code)
   if (x?.status === 403) return new ForbiddenError()
   if (typeof x?.status === 'number' && x.status >= 500) return kind === 'write' ? new UncertainError(x.code ?? 'UNAVAILABLE') : new NetworkError()
   if (typeof x?.status === 'number' && x.status >= 400) return new RejectedError(x.code ?? 'REJECTED', x.message)

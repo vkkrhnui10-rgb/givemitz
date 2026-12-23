@@ -7,11 +7,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { ShieldCheck, Trophy } from 'lucide-react'
 import type { RaffleDrawsApi, RaffleReview } from '../../api/raffleDraws'
 import { Badge, Banner, Btn, Skel, useToast } from '../../components/ui/kit'
+import { useSensitive } from './admin/Sensitive'
 import { errorText } from '../../lib/errors'
 import { approvalOf, hasPlan, parseRules, planProblems } from '../../domain/rafflePlan'
 
 export function RaffleReviewSection({ id, r }: { id: string; r: RaffleDrawsApi }) {
-  const toast = useToast()
+  const toast = useToast(); const sensitive = useSensitive()
   const [rev, setRev] = useState<RaffleReview | null>(null)
   const [err, setErr] = useState<unknown>(null)
   const [ok, setOk] = useState(false)
@@ -30,9 +31,10 @@ export function RaffleReviewSection({ id, r }: { id: string; r: RaffleDrawsApi }
   ].filter(Boolean) as string[]
   const a = approvalOf(plan)
   const approve = async () => {
-    if (!rev.rules) return
+    const rules = rev.rules
+    if (!rules) return
     setBusy(true)
-    try { setRev(await r.operatorApprove(id, { rules: rev.rules, ...a })); toast('ההגרלה אושרה והתקנון ננעל', 'ok'); setOk(false) }
+    try { if (!(await sensitive(async () => { setRev(await r.operatorApprove(id, { rules, ...a })) }))) return; toast('ההגרלה אושרה והתקנון ננעל', 'ok'); setOk(false) }
     catch (e) { toast(errorText(e), 'err'); load() } finally { setBusy(false) }
   }
   return (
