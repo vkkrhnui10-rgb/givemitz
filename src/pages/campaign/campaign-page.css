@@ -324,6 +324,10 @@
 .cp__arena .cp__ctas { justify-content: center; margin-top: 10px; }
 @keyframes cp-slam { 0% { opacity: 0; transform: scale(1.18); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: scale(1); } }
 
+/* narrow phones: one line in the header and on the main button */
+.cp__brand, .cp__me { white-space: nowrap; }
+@media (max-width: 360px) { .cp__me { padding-inline: 12px; font-size: 14px; } .cp__arena .cp__go { padding-inline: 12px; font-size: 15.5px; white-space: nowrap; } }
+
 /* the clock */
 .clk { position: relative; display: grid; justify-items: center; gap: 12px; width: min(720px, 100%); margin-top: 18px; padding: 18px clamp(14px, 3vw, 28px) 16px; border-radius: calc(var(--tpl-r) + 10px); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 92%, var(--ink-deep) 0%), color-mix(in srgb, var(--accent) 70%, var(--coral))); color: var(--on-accent); box-shadow: 0 18px 50px color-mix(in srgb, var(--accent) 35%, transparent); overflow: hidden; }
 .clk::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px); pointer-events: none; }

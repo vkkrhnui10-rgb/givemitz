@@ -12,6 +12,7 @@ import { usePublicView } from '../../features/live/usePublicView'
 import type { Campaign, Snapshot } from '../../domain/app'
 import { ProfileSheet } from './CampaignPage'
 import './campaign-page.css'
+import './themes.css'
 import './group-page.css'
 
 const REFRESH_MS = api.mode === 'live' ? 90_000 : 30_000

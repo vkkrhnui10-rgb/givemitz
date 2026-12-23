@@ -19,7 +19,7 @@ functions() {
   echo "${map%,}}" > functions.json; }
 case "${1:-}" in
 start)
-  [ -d "$GM_LOAD_DIR/data" ] || bash "$ROOT/scripts/load/db.sh" start
+  bash "$ROOT/scripts/stack/db-up.sh"
   export PGHOST=127.0.0.1 PGPORT=$GM_LOAD_PORT PGUSER=postgres PGDATABASE=gm_chain
   psql -Xq -v ON_ERROR_STOP=1 -f "$ROOT/scripts/stack/supabase-shape.sql"
   grep -q "$GM_STACK_HOST" /etc/hosts || echo "127.0.0.1 $GM_STACK_HOST challenges.cloudflare.com" >> /etc/hosts
