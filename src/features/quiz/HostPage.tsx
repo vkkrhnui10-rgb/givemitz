@@ -256,6 +256,9 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             <>
               <h2 className="sr-only">{v.state === 'PAUSED' ? 'החידון מושהה' : v.state === 'PODIUM' ? 'הפודיום על המסך' : q ? `${STATE_LABEL[v.state] ?? ''}: ${q.text}` : 'מתחילים'}</h2>
               <Mirror code={v.code} sound={hear} />
+              {/* the picture above is not read aloud: the clock, the count and the answer are said here */}
+              {v.state === 'QUESTION_OPEN' && <div className="sr-only"><span role="timer">{Math.ceil(remaining / 1000)} שניות</span><span>{v.answeredNow} מתוך {v.players} ענו</span></div>}
+              {q?.options && v.reveal && !v.reveal.voided && <p className="sr-only">התשובה הנכונה: {q.options.filter((o) => v.reveal!.correct.includes(o.id)).map((o) => o.text).join(', ')}. צדקו {v.reveal.dist.correct} מתוך {v.reveal.dist.eligible}.</p>}
               <div className="qh__cue">
                 <button type="button" className="qh__snd" aria-pressed={hear} title={where === 'far' ? 'עם אוזניות, כדי שהמוזיקה לא תיכנס למיקרופון' : undefined} onClick={() => setHear(!hear)}>{hear ? '🔇 להשתיק אצלי' : where === 'far' ? '🎧 לשמוע את המוזיקה' : '🔈 לשמוע את המוזיקה'}</button>
                 {v.state === 'PAUSED' && <p>החידון מושהה. השעון עצר, והתשובות שנשלחו שמורות.</p>}
