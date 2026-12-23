@@ -31,8 +31,8 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   await freshDashboard(page, made.dashboard)
   await page.getByRole('button', { name: `אישור הדיווח של ${nameA}` }).click()
   await page.getByRole('button', { name: `אישור הדיווח של ${nameB}` }).click()
-  // בלי רענון: הדשבורד קורא שוב את המספרים אחרי אישור (תוקן כאן, F-1b-04). הדפדפן שומר את קובץ המצב עד 90 שניות
-  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 150_000 })
+  // בלי רענון: הדשבורד קורא שוב את המספרים אחרי אישור (תוקן כאן, F-1b-04). ובחלון הזה לא משתמש בעותק של הדפדפן
+  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 60_000 })
 
   // ייצוא המשתתפים: הקובץ מכיל את שני השמות ואת הנקודות
   await page.goto(`${made.dashboard}/people`)
@@ -45,6 +45,7 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
 
   // סיום הקמפיין מההגדרות, עם הקלדת השם לאישור
   await page.goto(`${made.dashboard}/settings`)
+  await page.getByRole('tablist', { name: 'הגדרות' }).getByRole('tab', { name: 'פרסום וחבילה' }).click()
   await page.getByRole('button', { name: 'סיום', exact: true }).click()
   const end = page.getByRole('dialog', { name: 'לסיים את הקמפיין?' })
   await end.getByRole('textbox', { name: 'שם הקמפיין לאישור' }).fill(made.name)
@@ -109,7 +110,7 @@ test('08b: דיווח חדש מופיע בדשבורד פתוח בלי רענו�
 /**
  * 08c: אחרי שהמנהלת מאשרת דיווח, הנקודות המאושרות בדשבורד מתעדכנות בלי רענון.
  * F-1b-04 (תוקן כאן): הדף ביקש את תמונת המצב מיד אחרי האישור, לפני שהשרת פרסם את החדשה, ולא ביקש שוב, כך שנשאר 0.
- * הדפדפן שומר את קובץ המצב עד 90 שניות, ולכן הדף קורא שוב אחרי 3, 30 ו-95 שניות.
+ * עכשיו הדף קורא שוב אחרי 2.5, 8 ו-30 שניות, ובחלון הזה מבקש את הקובץ מהשרת ולא את העותק שהדפדפן שומר 90 שניות.
  */
 test('08c: אחרי אישור, הנקודות בדשבורד מתעדכנות בלי רענון', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
@@ -126,5 +127,5 @@ test('08c: אחרי אישור, הנקודות בדשבורד מתעדכנות �
   await expect(page.getByRole('button', { name: '0 ממתינים לאישור' })).toBeVisible({ timeout: 20_000 })
   // האישור נשמר בשרת
   await expect.poll(async () => (await sql<{ status: string }>(`select s.status from submissions s join campaigns c on c.id = s.campaign_id where c.slug = $1`, [made.slug]))[0]?.status, { timeout: 20_000 }).toBe('APPROVED')
-  await expect(page.getByText(/40\s*נקודות מאושרות/)).toBeVisible({ timeout: 150_000 })
+  await expect(page.getByText(/40\s*נקודות מאושרות/)).toBeVisible({ timeout: 45_000 })
 })

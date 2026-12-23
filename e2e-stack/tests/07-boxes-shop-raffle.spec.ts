@@ -13,9 +13,11 @@ async function features(page: Page, dashboard: string) {
   // אותה כתובת: טעינה מחדש, כדי שהנתונים יגיעו מהשרת ולא מהזיכרון של הדף
   if (page.url().endsWith(`${dashboard}/features`)) await page.reload(); else await page.goto(`${dashboard}/features`)
   await skipTour(page)
+  // הלשונית נפתחת ב"כל התוספות" ועוברת ל"פועלות אצלי" כשהרשימה מגיעה מהשרת: מחכים לרשימה ואז בוחרים
+  await page.getByRole('tab', { name: /^פועלות אצלי \(\d+\)$/ }).waitFor()
   const all = page.getByRole('tab', { name: 'כל התוספות' })
-  await all.waitFor()
   if ((await all.getAttribute('aria-selected')) !== 'true') await all.click()
+  await expect(all).toHaveAttribute('aria-selected', 'true')
 }
 
 /** פתיחת קופסה אצל המשתתף: לוחצים עד שהיא נפתחת, ועוברים על מה שיצא עד הסיכום */
@@ -73,8 +75,8 @@ test('קופסאות, חנות פרסים, כרטיסים והגרלה סופי�
   await freshDashboard(page, made.dashboard)
   await page.getByRole('button', { name: `אישור הדיווח של ${nameA}` }).click()
   await page.getByRole('button', { name: `אישור הדיווח של ${nameB}` }).click()
-  // בלי רענון: הדשבורד קורא שוב את המספרים אחרי אישור (תוקן כאן, F-1b-04). הדפדפן שומר את קובץ המצב עד 90 שניות
-  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 150_000 })
+  // בלי רענון: הדשבורד קורא שוב את המספרים אחרי אישור (תוקן כאן, F-1b-04). ובחלון הזה לא משתמש בעותק של הדפדפן
+  await expect(page.getByText(/80\s*נקודות מאושרות/)).toBeVisible({ timeout: 60_000 })
 
   // קופסת הפתעה: 50 נקודות ופרס פיזי, ניתנת ידנית למשתתף א
   const boxTitle = `אוצר ${uniq().slice(0, 4)}`

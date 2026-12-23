@@ -18,10 +18,10 @@ export function useQuietRefresh(reads: (() => void)[], everyMs: number, on = tru
 
 /**
  * The same read again a few times after a write whose result the server publishes a moment later
- * (the public snapshot after an approval): the first read right after the write may still be the old one, and the
- * snapshot file is kept by the browser for up to 90 s (cache-control from snapshot-publisher), hence the last read.
+ * (the public snapshot after an approval): the first read right after the write may still be the old one. The caller also
+ * asks the snapshot reads to skip the browser's 90 s copy for a while (api/live/snapshotFreshness).
  */
-export function readAgainSoon(read: (() => void) | undefined, afterMs: number[] = [3000, 30_000, 95_000]) {
+export function readAgainSoon(read: (() => void) | undefined, afterMs: number[] = [2500, 8000, 30_000]) {
   if (!read) return
   for (const ms of afterMs) setTimeout(read, ms)
 }

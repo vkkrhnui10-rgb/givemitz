@@ -62,12 +62,27 @@ describe('useQuietRefresh and readAgainSoon', () => {
     await act(async () => { vi.advanceTimersByTime(120_000) })
     expect(a).toHaveBeenCalledTimes(2)
   })
-  it('reads again after a write until past the 90 s the browser keeps the snapshot', () => {
+  it('reads again a few times after a write', () => {
     const r = vi.fn()
     readAgainSoon(r)
-    vi.advanceTimersByTime(2999); expect(r).toHaveBeenCalledTimes(0)
+    vi.advanceTimersByTime(2499); expect(r).toHaveBeenCalledTimes(0)
     vi.advanceTimersByTime(1); expect(r).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(95_000); expect(r).toHaveBeenCalledTimes(3)
+    vi.advanceTimersByTime(30_000); expect(r).toHaveBeenCalledTimes(3)
     expect(() => readAgainSoon(undefined)).not.toThrow()
+  })
+})
+
+describe('snapshot reads after an organiser write skip the browser copy for a while', () => {
+  it('asks the server again (no-cache) inside the window, and uses the normal cache outside it', async () => {
+    const { revalidateSnapshots, revalidating } = await import('../src/api/live/snapshotFreshness')
+    const seen: (RequestCache | undefined)[] = []
+    let t = 1_000_000
+    const net = revalidating(async (_i, init) => { seen.push(init?.cache); return new Response('{}') }, () => t)
+    await net('https://x.supabase.co/a.json', { cache: 'default' })
+    revalidateSnapshots(120_000, t)
+    await net('https://x.supabase.co/a.json', { cache: 'default' })
+    t += 120_001
+    await net('https://x.supabase.co/a.json', { cache: 'default' })
+    expect(seen).toEqual(['default', 'no-cache', 'default'])
   })
 })
