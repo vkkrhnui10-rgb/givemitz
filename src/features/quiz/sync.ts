@@ -26,7 +26,7 @@ export interface LiveReaction { e: string; avatar: string; at: number }
 export interface SyncOptions {
   /** what the page already has: then nothing is read on starting */
   first?: Seen
-  /** the projector keeps reading while a question is open (the "answered X/Y" count is not pushed per answer) */
+  /** the projector keeps reading in the lobby and while a question is open (who joined and "answered X/Y" are not pushed one by one) */
   keepPolling?: boolean
   /** after a push: in how many ms this page must read its own part, or null when the push said it all */
   readAfter?: (v: PublicView) => number | null
@@ -74,7 +74,7 @@ export function startSync(ch: Channel | null, fetchNow: () => Promise<Seen | nul
   const note = (v: Seen | null) => { if (v && (!seen || v.version >= seen.version)) { if (v.version !== seen?.version) since = Date.now(); seen = v } }
   const plan = () => {
     if (fails) return at(spread(Math.min(1500 * 2 ** (fails - 1), fails > 15 ? 60_000 : 15_000), 0.4))
-    if (pushed && !(opts.keepPolling && seen?.state === 'QUESTION_OPEN')) return at(spread(safetyDelay(seen?.state ?? null, seen?.endsAt ? seen.endsAt - now() : 0), 0.3))
+    if (pushed && !(opts.keepPolling && (seen?.state === 'QUESTION_OPEN' || seen?.state === 'LOBBY'))) return at(spread(safetyDelay(seen?.state ?? null, seen?.endsAt ? seen.endsAt - now() : 0), 0.3))
     at(spread(pollDelay(seen?.state ?? null, document.hidden, Date.now() - since), 0.3))
   }
   const run = async () => {
