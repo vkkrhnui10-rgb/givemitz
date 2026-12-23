@@ -97,10 +97,10 @@ export function SubTabs<T extends string>({ items, value, onChange, label }: { i
   )
 }
 
-export function Seg<T extends string>({ items, value, onChange, label }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string }) {
+export function Seg<T extends string>({ items, value, onChange, label, disabled }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; disabled?: boolean }) {
   return (
     <div className="ui-seg" role="group" aria-label={label}>
-      {items.map((t) => <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}>{t.label}</button>)}
+      {items.map((t) => <button key={t.id} type="button" aria-pressed={value === t.id} disabled={disabled} onClick={() => onChange(t.id)}>{t.label}</button>)}
     </div>
   )
 }

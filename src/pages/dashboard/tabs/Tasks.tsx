@@ -1,5 +1,5 @@
 import { analyticsSoon } from '../../../features/ops/useAnalytics'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText, reasonText, decideText } from '../../../lib/errors'
@@ -28,6 +28,12 @@ const STATUS: Record<ReportStatus, { l: string; t: 'neutral' | 'spark' | 'sun' |
 
 export function TasksTab() {
   const [sub, setSub] = useState<'tasks' | 'reports' | 'history'>(() => (new URLSearchParams(window.location.hash.split('?')[1]).get('v') === 'reports' ? 'reports' : 'tasks'))
+  // the bell and the overview lead here also when this tab is already open
+  useEffect(() => {
+    const on = () => { if (new URLSearchParams(window.location.hash.split('?')[1]).get('v') === 'reports') setSub('reports') }
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
   const { reports } = useDash()
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   return (
@@ -166,6 +172,7 @@ function Reports() {
   const all = reports.data ?? []
   const rows = useMemo(() => all.filter((r) => (f === 'all' || r.status === f) && (!q || r.profileName.includes(q) || (c.tasks.find((t) => t.id === r.taskId)?.title ?? '').includes(q))), [all, f, q, c.tasks])
   const count = (s: string) => all.filter((r) => s === 'all' || r.status === s).length
+  const decided = all.length - count('pending') // a live campaign loads the 50 latest reports: beyond that there is no total to show
   const pendRows = rows.filter((r) => r.status === 'pending')
   const allSel = pendRows.length > 0 && pendRows.every((r) => sel.includes(r.id))
   const decide = async (ids: string[], d: 'approved' | 'rejected', why?: string) => {
@@ -183,7 +190,7 @@ function Reports() {
   return (
     <section className="ui-card">
       <div className="rp__bar">
-        <Seg label="סינון לפי מצב" value={f} onChange={(v) => { setF(v); setSel([]) }} items={[{ id: 'pending', label: `ממתינים (${count('pending')})` }, { id: 'approved', label: `אושרו (${count('approved')})` }, { id: 'rejected', label: `נדחו (${count('rejected')})` }, { id: 'all', label: 'הכול' }]} />
+        <Seg label="סינון לפי מצב" value={f} onChange={(v) => { setF(v); setSel([]) }} items={[{ id: 'pending', label: `ממתינים (${count('pending')})` }, { id: 'approved', label: decided < 50 ? `אושרו (${count('approved')})` : 'אושרו' }, { id: 'rejected', label: decided < 50 ? `נדחו (${count('rejected')})` : 'נדחו' }, { id: 'all', label: 'הכול' }]} />
         <label className="rp__search"><Search aria-hidden="true" /><input className="ui-input" type="search" placeholder="חיפוש לפי שם או משימה" value={q} onChange={(e) => setQ(e.target.value)} aria-label="חיפוש דיווחים" /></label>
       </div>
       {/* on a phone the table head, with its "select all" box, is out of sight */}

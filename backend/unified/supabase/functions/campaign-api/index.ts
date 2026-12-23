@@ -367,7 +367,9 @@ Deno.serve(async req=>{
       if(error)throw error;
       if(!data||data.profile_id!==profile||!uuid(data.run_id)||typeof data.alias!=='string')
         throw new Error('Invalid DB recovery acknowledgment');
-      return respond({profile_id:profile,run_id:data.run_id,alias:data.alias,
+      // the group comes back with the profile; without it the points of the next report would look like nobody's
+      const {data:own}=await api.from('participant_profiles').select('group_id').eq('id',profile).maybeSingle();
+      return respond({profile_id:profile,run_id:data.run_id,alias:data.alias,group_id:uuid(own?.group_id)||null,
         device_token:nextToken,recovery_key:`${profile}.${nextRecovery}`},200,origin);
     }
     if(b.action==='submit-report'){

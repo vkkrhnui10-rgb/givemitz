@@ -425,6 +425,8 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const [done, setDone] = useState<{ r: Report; task: Task } | null>(null)
   const [fire, setFire] = useState(0)
   const [surprise, setSurprise] = useState(false)
+  const [ticket, setTicket] = useState<null | 'new' | 'had'>(null)
+  const [ticketBusy, setTicketBusy] = useState(false)
   const [quick, setQuick] = useState(false)
   const heroGo = useInView<HTMLButtonElement>()
   const [burst, setBurst] = useState<{ id: string; t: string; k: number } | null>(null)
@@ -510,6 +512,14 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     if (first && r.status === 'approved') setFire((f) => f + 1)
     if (r.status === 'approved' || r.status === 'pending') snap.reload()
     void rules.refresh()
+  }
+  // live: the daily surprise is a ticket for the raffle (one a day, given by the server); the demo shows only the small kind act
+  const openSurprise = async () => {
+    if (c.demo || !api.profiles.surprise) { setSurprise(true); return }
+    if (!me.active) { setSheet(me.profiles.length ? 'pick' : 'new'); return }
+    setTicketBusy(true)
+    try { const x = await api.profiles.surprise(c.id, me.active.id); setTicket(x.fresh ? 'new' : 'had'); setSurprise(true); if (x.fresh) setFire((f) => f + 1) }
+    catch (e) { toast(errorText(e), 'err') } finally { setTicketBusy(false) }
   }
   const doReport = async (taskId: string) => {
     if (!live) return
@@ -649,6 +659,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           ) : api.mode === 'demo' ? (
             <Banner tone="demo">מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה.</Banner>
           ) : null}
+          {me.moved && me.active && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setSheet('restore')}>להזין קוד שחזור</Btn>}><b>הפרופיל של {me.active.name} פתוח עכשיו במכשיר אחר.</b> כדי להמשיך מכאן, הזינו את קוד השחזור שמופיע שם, באזור האישי.</Banner>}
           {!live && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
           {live && <DoubleHourBanner w={c.doubleHour} />}
           {c.announcement && on('announcements') && (
@@ -658,7 +669,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           {daily && <div data-peek="daily-challenge"><DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} done={!!did(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} /></div>}
 
           <section aria-labelledby="cp-tasks" className="cp__sec">
-            <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button data-peek="surprise-button" className="cp__surp" onClick={() => setSurprise(true)}><Gift size={17} /> הפתעה יומית</button>}</div>
+            <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button data-peek="surprise-button" className="cp__surp" disabled={ticketBusy} onClick={() => { void openSurprise() }}><Gift size={17} /> הפתעה יומית</button>}</div>
             <div className="cp__tasks">
               {tasks.map((t, i) => {
                 const last = me.mine.find((r) => r.taskId === t.id)
@@ -790,7 +801,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           ? <><Btn variant="ghost" onClick={() => setDone(null)}>אחר כך</Btn><Btn onClick={() => { setDone(null); void me.retry() }}><RefreshCw /> נסו שוב עכשיו</Btn></>
           : <Btn onClick={() => setDone(null)}>מעולה</Btn>} width={440} />
 
-      <Modal open={surprise} onClose={() => setSurprise(false)} title="ההפתעה של היום" sub={surpriseOfDay()} foot={<Btn onClick={() => setSurprise(false)}>אני על זה</Btn>} width={440} />
+      <Modal open={surprise} onClose={() => setSurprise(false)} title={ticket === 'new' ? 'קיבלת כרטיס להגרלה! 🎟️' : ticket === 'had' ? 'הכרטיס של היום כבר אצלך 🎟️' : 'ההפתעה של היום'} sub={ticket ? `מחר מחכה לך כרטיס נוסף. ${surpriseOfDay()}` : surpriseOfDay()} foot={<Btn onClick={() => setSurprise(false)}>אני על זה</Btn>} width={440} />
     </div>
     </AvatarsOn.Provider>
   )
@@ -798,8 +809,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
 
 /**
  * ws-participant: the daily surprise is a small kind act for the day, the SAME for everyone on the same day (by the
- * calendar day, never random, no points, no prize). Live campaigns cannot turn it on (the server keeps that module
- * locked with the raffles), so it appears only where the campaign has it on (the demo).
+ * calendar day, never random). In a live campaign with an approved raffle the same button also gives the day's ticket.
  */
 const SURPRISES = [
   'התקשרו היום למישהו שלא דיברתם איתו מזמן ותגידו לו מילה טובה.',
