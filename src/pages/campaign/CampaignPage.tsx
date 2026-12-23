@@ -40,6 +40,7 @@ import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
+import { useInView } from '../../components/ui/useInView'
 import './campaign-page.css'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
 import { demoHiddenTaskIds } from '../../api/demoHiddenTasks' // ws-fixes: demo bonus tasks stay hidden
@@ -432,6 +433,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const [fire, setFire] = useState(0)
   const [surprise, setSurprise] = useState(false)
   const [quick, setQuick] = useState(false)
+  const heroGo = useInView<HTMLButtonElement>()
   const [burst, setBurst] = useState<{ id: string; t: string; k: number } | null>(null)
   const [quiz, setQuiz] = useState<Task | null>(null)
   const [proofTask, setProofTask] = useState<Task | null>(null)
@@ -624,7 +626,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
             <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />{/* ws-city */}
             {ends ? <Clock ends={ends} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
             <div className="cp__ctas">
-              <button className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
+              <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
               <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>
             </div>
           </div>
@@ -768,7 +770,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
 
       {live && tasks.length > 0 && (
-        <div className="cp__dock">
+        <div className={`cp__dock${!me.active && heroGo.inView ? ' is-off' : ''}`}>{/* never two big buttons one above the other: it comes when the first one leaves the screen */}
           <button onClick={() => setQuick(true)}><Sparkles size={19} /> {compete ? 'דיווח וצבירת נקודות' : 'דיווח על מעשה טוב'}</button>
           {me.active && <span className="cp__dockme"><b className="num">{num(me.approved)}</b> נק׳{me.waiting > 0 && <> · <span className="num">{me.waiting}</span> ממתינות</>}</span>}
         </div>

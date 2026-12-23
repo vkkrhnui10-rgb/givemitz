@@ -131,10 +131,16 @@ test('דף הקמפיין: הודעה חיה לא מסתירה פוקוס מקל
 test('דף הקמפיין: בטלפון ההודעה החיה יושבת בתחתית, מעל כפתור הדיווח, ולא באמצע המסך', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/#/c/demo')
+  // כל עוד הכפתור הראשי על המסך, אין כפתור שני מתחתיו. הוא מגיע כשהראשון יוצא מהמסך.
+  const bar = page.locator('.cp__dock')
+  await expect(page.locator('.cp__ctas .cp__go')).toBeInViewport()
+  await expect(bar).toBeHidden()
+  await page.evaluate(() => window.scrollTo(0, 1200))
+  await expect(bar).toBeVisible()
   const pop = page.locator('.pop__in')
   await expect(pop).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(800)
-  const p = (await pop.boundingBox())!, dock = (await page.locator('.cp__dock').boundingBox())!, view = page.viewportSize()!
+  const p = (await pop.boundingBox())!, dock = (await bar.boundingBox())!, view = page.viewportSize()!
   // קורא המסך: אותו אזור חי, מנומס
   await expect(page.locator('.pops[role="status"][aria-live="polite"]')).toHaveCount(1)
   if (view.width > 640) return // במחשב היא נשארת בצד
