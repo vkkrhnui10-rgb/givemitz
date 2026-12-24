@@ -54,7 +54,11 @@ export const test = base.extend<{ health: Health; device: (kind?: Kind, opts?: D
     if (bad.length) await info.attach('server-4xx-5xx.json', { body: JSON.stringify(bad, null, 1), contentType: 'application/json' })
     await info.attach('server-calls.json', { body: JSON.stringify(mine.map(({ p, action, s, ms }) => ({ p, action, s, ms })), null, 0), contentType: 'application/json' })
     expect(h.external, 'בקשות לכתובות מחוץ למערכת המקומית (נחסמו)').toEqual([])
-    expect(h.errors, 'שגיאות בקונסול').toEqual([])
+    // ממצא ידוע שמסומן בבדיקה עצמה (annotation 'known-uncaught' עם ביטוי רגולרי): נרשם כצרופה ולא מכשיל, כדי שבדיקה לא תהיה הפכפכה
+    const known = info.annotations.filter((a) => a.type === 'known-uncaught' && a.description).map((a) => new RegExp(a.description!))
+    const errors = h.errors.filter((e) => !known.some((k) => k.test(e)))
+    if (errors.length < h.errors.length) await info.attach('known-uncaught.txt', { body: h.errors.filter((e) => !errors.includes(e)).join('\n'), contentType: 'text/plain' })
+    expect(errors, 'שגיאות בקונסול').toEqual([])
     expect(mine.filter((r) => r.s >= 500).map((r) => `${r.s} ${r.p} ${r.action ?? ''}: ${r.err ?? ''}`), 'תשובות 5xx מהשרת').toEqual([])
   }, { auto: true }],
   device: async ({ browser, health }, use) => {

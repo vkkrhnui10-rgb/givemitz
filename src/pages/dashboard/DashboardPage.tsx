@@ -17,6 +17,8 @@ import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScre
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
+import { useQuietRefresh } from '../../lib/useQuietRefresh'
+import { revalidateSnapshots } from '../../api/live/snapshotFreshness'
 import { Ctx, hoursLeft, isExample } from './ctx'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
@@ -32,7 +34,6 @@ const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ 
 const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
-import { useBackRefresh } from './backRefresh'
 import { useOwnerSnapshot } from './ownerSnapshot'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
@@ -80,7 +81,8 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const reports = useAsync(() => api.reports.list(id), [id])
   const snap = useOwnerSnapshot(api.snapshot, id, camp.data)
   const people = useAsync(() => api.participants(id), [id])
-  useBackRefresh([reports.reload, people.reload, snap.reload])
+  // an open dashboard stays current (also when the manager comes back to the tab): new reports waiting for approval and the published numbers, every 30 s while visible
+  useQuietRefresh([reports.refresh, people.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 30_000)
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareG, setShareG] = useState('')

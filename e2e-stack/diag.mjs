@@ -6,7 +6,7 @@ const root = new URL('.', import.meta.url).pathname
 const res = existsSync(join(root, 'results.json')) ? JSON.parse(readFileSync(join(root, 'results.json'))) : { suites: [] }
 const walk = (s, f) => { for (const c of s.suites ?? []) walk(c, f); for (const sp of s.specs ?? []) for (const t of sp.tests) f(sp, t) }
 walk(res, (sp, t) => {
-  const last = t.results.at(-1); if (!last || last.status === 'passed' || last.status === 'skipped') return
+  const last = t.results.at(-1); if (!last || last.status === 'passed' || last.status === 'skipped' || t.status === 'expected') return
   console.log(`\n===== FAILED: ${sp.title} [${t.projectName}]`)
   for (const a of last.attachments ?? []) {
     if (a.name === 'server-4xx-5xx.json' && a.body) console.log('--- server 4xx/5xx:\n' + Buffer.from(a.body, 'base64').toString().slice(0, 6000))
