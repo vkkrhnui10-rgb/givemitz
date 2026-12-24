@@ -31,8 +31,3 @@ test('91: דף שנפתח לפני ההפעלה מציג את הקמפיין ז�
   await expect(live).toBeVisible({ timeout: 30_000 })
   expect(inTime, 'הדף שנפתח מוקדם מציג את הקמפיין תוך 20 שניות מהפרסום').toBe(true)
 })
-    .finally(() => console.log(`[note] 91: הדף הפתוח ${Date.now() - t0 < 20_000 ? 'התעדכן' : 'לא התעדכן'} תוך ${Math.round((Date.now() - t0) / 1000)} שניות מהפרסום`))
-  // ורענון ידני כן עובד (כדי שיהיה ברור שהבעיה היא רק ההמתנה)
-  await phone.page.reload()
-  await expect(phone.page.getByRole('heading', { name: made.name, level: 1 })).toBeVisible()
-})
