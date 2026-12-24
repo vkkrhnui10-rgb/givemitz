@@ -11,7 +11,6 @@ import '../home/closing.css'
 import './branches.css'
 
 const DEMO = '#/c/demo'
-const WA = 'https://wa.me/972527926282'
 
 const occasions = [
   { i: Shield, c: 'var(--sky)', t: 'בתקופות מלחמה וחירום', d: 'מחברים את החניכים לעשייה למען עם ישראל, מעודדים תפילה, לימוד תורה ומעשים טובים, גם כשאין אפשרות להיפגש בסניף.' },
@@ -259,7 +258,7 @@ export function BranchesPage() {
               </div>
               <div className="brfinal__act">
                 <Button href={brand.startHref} variant="dark" size="lg" icon={<ArrowLeft />}>הקימו מבצע לסניף שלכם</Button>
-                <a className="brfinal__wa" href={WA} target="_blank" rel="noopener noreferrer">רוצים להתייעץ לפני שמתחילים? דברו איתנו בוואטסאפ</a>
+                <a className="brfinal__wa" href={brand.waHref} target="_blank" rel="noopener noreferrer">רוצים להתייעץ לפני שמתחילים? דברו איתנו בוואטסאפ</a>
               </div>
             </div>
           </div>
