@@ -293,7 +293,7 @@
   .cp__grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .cp { padding-bottom: 96px; }
+  .cp { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   .cp__heroin { gap: 22px; }
   .cp__title h1 { font-size: clamp(40px, 12vw, 56px); }
   .cp__cd span { min-width: 0; flex: 1; }
@@ -303,7 +303,7 @@
   .cp__daily { flex-wrap: wrap; }
   .cp__dailybtn { width: 100%; }
   .cp__badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cp__dock { position: fixed; inset: auto 12px 12px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-lg); background: var(--sf); border: 1px solid var(--card-bd); box-shadow: 0 12px 40px rgba(0,0,0,.22); animation: cp-rise .5s var(--ease-out) .6s backwards; }
+  .cp__dock { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-lg); background: var(--sf); border: 1px solid var(--card-bd); box-shadow: 0 12px 40px rgba(0,0,0,.22); animation: cp-rise .5s var(--ease-out) .6s backwards; }
   .cp__dock button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border: 0; border-radius: var(--r); background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: var(--fw-head); cursor: pointer; }
   .cp__dockme { padding-inline: 10px 6px; font-size: 13px; color: var(--tx); white-space: nowrap; }
   .cp__dockme b { font-size: 18px; color: var(--tx); }
@@ -466,7 +466,7 @@
 .cp:has(.gs) .cp__hero { padding-top: 22px; }
 
 /* ===== live pops: compact stack on the right, newest at the bottom ===== */
-.pops { position: fixed; z-index: 45; right: 20px; left: auto; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; width: min(226px, calc(100vw - 24px)); pointer-events: none; }
+.pops { position: fixed; z-index: 45; right: calc(20px + env(safe-area-inset-right)); left: auto; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; width: min(226px, calc(100vw - 24px)); pointer-events: none; }
 /* ws-unity: the live pops never sit over an open sheet (they used to float above its scrim) */
 body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 /* keyboard users: while something has keyboard focus (other than a pop's own close button), the pops step out of sight so they never
@@ -494,11 +494,11 @@ body:has(:focus-visible:not(.pop__x)) .pop { pointer-events: none; }
 /* the floating report bar covers the bottom of the page: focus that moves with the keyboard stops above it */
 .cp__dock { transition: opacity .2s, transform .25s var(--ease-out), visibility .25s; }
 .cp__dock.is-off { opacity: 0; visibility: hidden; transform: translateY(16px); }
-html:has(.cp__dock) { scroll-padding-bottom: 100px; }
+html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
 
 /* ===== floating report button on desktop too ===== */
 @media (min-width: 641px) {
-  .cp__dock { position: fixed; bottom: 22px; inset-inline-end: 20px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 7px; border-radius: var(--r-lg); background: var(--sf); border: 1px solid var(--card-bd); box-shadow: 0 14px 40px rgba(0,0,0,.22); animation: cp-rise .5s var(--ease-out) .8s backwards; }
+  .cp__dock { position: fixed; bottom: calc(22px + env(safe-area-inset-bottom)); left: calc(20px + env(safe-area-inset-left)); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 7px; border-radius: var(--r-lg); background: var(--sf); border: 1px solid var(--card-bd); box-shadow: 0 14px 40px rgba(0,0,0,.22); animation: cp-rise .5s var(--ease-out) .8s backwards; }
   .cp__dock button { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding-inline: 22px; border: 0; border-radius: var(--r); background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: var(--fw-head); cursor: pointer; transition: transform .15s; }
   .cp__dock button:hover { transform: translateY(-1px); }
   .cp__dockme { padding-inline: 8px 12px; font-size: 13px; color: var(--tx); white-space: nowrap; }
@@ -674,7 +674,7 @@ html:has(.cp__dock) { scroll-padding-bottom: 100px; }
 .pod__av svg.pod__medal--3 { color: var(--medal-3); fill: color-mix(in srgb, var(--medal-3) 55%, var(--white)); }
 
 /* owner's "how does it look" preview (?peek=<feature>) */
-.cp__peek { position: fixed; inset-inline: 0; bottom: 14px; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, calc(100% - 24px)); margin-inline: auto; padding: 10px 12px 10px 16px; border-radius: var(--r-lg); background: var(--ink); color: var(--white); box-shadow: var(--sh-3); animation: cp-peek-in .35s var(--ease-out) both; }
+.cp__peek { position: fixed; inset-inline: 0; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: min(720px, calc(100% - 24px)); margin-inline: auto; padding: 10px 12px 10px 16px; border-radius: var(--r-lg); background: var(--ink); color: var(--white); box-shadow: var(--sh-3); animation: cp-peek-in .35s var(--ease-out) both; }
 .cp__peek > span { min-width: 0; }
 .is-peek { position: relative; border-radius: var(--r-lg); outline: 4px solid var(--sun); outline-offset: 6px; animation: cp-peek-ring 1.4s ease-in-out 3; }
 @keyframes cp-peek-ring { 50% { outline-color: color-mix(in srgb, var(--sun) 30%, transparent); outline-offset: 12px; } }
