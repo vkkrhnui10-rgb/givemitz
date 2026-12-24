@@ -39,6 +39,7 @@ async function teacherJoins(p: Page, url: string, email: string) {
   await expect(p.getByRole('heading', { name: 'הזמנה לצוות של קמפיין' })).toBeVisible()
   await p.getByRole('button', { name: 'התחברות' }).click()
   await p.getByRole('link', { name: 'פותחים קמפיין בחינם' }).click()
+  await expect(p.getByRole('heading', { name: 'פותחים קמפיין בכמה דקות' })).toBeVisible()
   await p.getByRole('textbox', { name: 'אימייל' }).fill(email)
   await p.getByLabel('סיסמה').fill(`pw-${randomUUID()}`)
   await p.getByRole('button', { name: 'המשך', exact: true }).click()

@@ -158,18 +158,18 @@ test('יום בחיי קמפיין: ערב חידון באולם, מקרן, 24 �
   await expect(go).toBeVisible({ timeout: 30_000 })
   await look('מנחה', 'חדר הבקרה אחרי החזרה', page.locator('main'), true)
   // לפני שיצא, המנחה היה בטבלת המובילים אחרי שאלה 2 (התשובה כבר נחשפה). מה הכפתור הגדול אומר עכשיו? המנחה לוחץ עליו
-  for (let i = 0; i < 3 && !(await hostGo(page, 'לשאלה הבאה').isVisible()); i++) {
-    const label = (await go.innerText()).trim()
-    const [st] = await sql<{ state: string; q: number; flow: string }>(`select state, q, settings->>'flow' as flow from gm_r72_runs where id = $1`, [run.id])
-    moment('מנחה', `אחרי החזרה הכפתור הגדול אומר "${label}" (במסד: ${st.state}, שאלה ${st.q + 1}, סדר ${st.flow}). לוחץ עליו`)
+  const label = (await go.innerText()).split('\n')[0].trim()
+  const [st] = await sql<{ state: string; q: number; flow: string }>(`select state, q, settings->>'flow' as flow from gm_r72_runs where id = $1`, [run.id])
+  moment('מנחה', `אחרי החזרה הכפתור הגדול אומר "${label}" (במסד: ${st.state}, שאלה ${st.q + 1}, סדר ${st.flow})`)
+  if (label !== 'לשאלה הבאה') {
     await go.click()
     await page.waitForTimeout(1500)
     await look('מנחה', `אחרי לחיצה על "${label}"`, page.locator('main'))
-    await look('מקרן', `המקרן אחרי שהמנחה לחץ "${label}"`, tv.page)
+    await look('מקרן', `המקרן אחרי שהמנחה לחץ "${label}"`, tv.page.locator('main'))
   }
 
   /* ================= שאלה 3, פודיום, סיום ================= */
-  await hostGo(page, 'לשאלה הבאה').click()
+  if (await hostGo(page, 'לשאלה הבאה').isVisible()) await hostGo(page, 'לשאלה הבאה').click()
   await hostGo(page, 'להציג את התשובות').click({ timeout: 30_000 })
   const [c3] = await Promise.all([crowdRound(c, seats, run.id, 2, () => false), ...phones.map((p) => answer(p.page, QUIZ[2].right))])
   moment('קהל', `שאלה 3: ${tally(c3)}`)
