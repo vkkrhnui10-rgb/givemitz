@@ -71,7 +71,8 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
   await shot(p1.page, 'participant-2-profile')
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = p1.page.getByRole('dialog', { name: 'הפרופיל מוכן' })
-  await expect(ready.getByText(/^[A-Za-z0-9.-]{6,}$/)).toBeVisible({ timeout: 30_000 })
+  // the card as a participant first sees it: the long code is kept with one tap ("העתקת הקוד" / "לשלוח לעצמי"), shown only on request
+  await expect(ready.getByRole('button', { name: 'להציג את הקוד' })).toBeVisible({ timeout: 30_000 })
   await shot(p1.page, 'participant-3-code')
   await ready.getByRole('button', { name: 'המשך' }).click()
   await closeDone(p1.page)
