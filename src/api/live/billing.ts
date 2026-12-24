@@ -62,7 +62,7 @@ export function createLiveBilling(o: {
     })
     let data: any
     try { data = await res.json() } catch { throw Object.assign(new Error('UNAVAILABLE'), { status: 503, code: 'UNAVAILABLE' }) }
-    if (res.status === 409) throw new RejectedError('CHECKOUT_CONFLICT')
+    if (res.status === 409) throw new RejectedError(data?.code === 'RAFFLE_DATES' ? 'RAFFLE_DATES' : 'CHECKOUT_CONFLICT')
     if (res.status === 400) throw new RejectedError('CHECKOUT_INVALID')
     if (!res.ok) throw Object.assign(new Error(String(data?.error ?? 'REJECTED')), { status: res.status, code: typeof data?.code === 'string' ? data.code : undefined })
     return data
@@ -112,11 +112,11 @@ export function createLiveBilling(o: {
         }
       }
       const by = typeof r.activate_by === 'string' && Number.isFinite(Date.parse(r.activate_by)) ? new Date(r.activate_by).toISOString() : undefined
-      return { orderId: r.order_id, state: r.state, activated: r.activated === true, plan: r.plan_code === 'extended' ? 'extended' : 'regular', amountAgorot: agorot(r.amount_agorot) || 0, ...(by && !r.activated ? { activateBy: by } : {}) }
+      return { orderId: r.order_id, state: r.state, activated: r.activated === true, plan: r.plan_code === 'extended' ? 'extended' : 'regular', amountAgorot: agorot(r.amount_agorot) || 0, ...(by && !r.activated ? { activateBy: by } : {}), ...(r.refund_due === true ? { refundDue: true } : {}) }
     },
 
-    /** Start a paid campaign from a verified purchase that waits for activation (campaign-api "activate-paid"). */
-    async activate(campaignId: string, orderId: string): Promise<void> {
+    /** Start a paid campaign from a verified purchase that waits for activation (campaign-api "activate-paid"). `days` absent = the whole period. */
+    async activate(campaignId: string, orderId: string, days?: number): Promise<void> {
       if (!o.cfg.accepted?.billing) throw new UnavailableError('PAID_ACTIVATION_NOT_ACCEPTED')
       if (!UUID.test(campaignId) || !UUID.test(orderId)) throw new RejectedError('INVALID_ID')
       const token = await o.readToken()
@@ -124,10 +124,11 @@ export function createLiveBilling(o: {
       const res = await o.fetchImpl(new URL('/functions/v1/campaign-api', o.cfg.projectUrl).href, {
         method: 'POST', redirect: 'error', cache: 'no-store', credentials: 'omit',
         headers: { authorization: `Bearer ${token}`, apikey: o.cfg.publishableKey, 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'activate-paid', campaign_id: campaignId, order_id: orderId }), signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ action: 'activate-paid', campaign_id: campaignId, order_id: orderId, ...(days ? { days } : {}) }), signal: AbortSignal.timeout(20000),
       })
       let data: any
       try { data = await res.json() } catch { throw Object.assign(new Error('UNAVAILABLE'), { status: 503, code: 'UNAVAILABLE' }) }
+      if (res.status === 409 && ['RAFFLE_DATES', 'REFUND_DUE'].includes(data?.code)) throw new RejectedError(data.code)
       if (res.status === 409 || res.status === 400) throw new RejectedError('PAID_WINDOW_CLOSED')
       if (!res.ok) throw Object.assign(new Error(String(data?.error ?? 'REJECTED')), { status: res.status, code: typeof data?.code === 'string' ? data.code : undefined })
       if (!data?.entitlement) throw new UnavailableError('CHECKOUT_BAD_ANSWER')

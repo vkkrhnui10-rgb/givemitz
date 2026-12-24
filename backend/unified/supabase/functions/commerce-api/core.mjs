@@ -42,7 +42,7 @@ export function purchaseRow(x,growHosts){
  return {order_id:x.order_id,campaign_id:x.campaign_id,campaign_name:String(x.campaign_name??''),plan_code:x.plan_code==='extended'?'extended':'regular',kind:x.kind==='UPGRADE'?'UPGRADE':'FULL',
   list_price_agorot:n(x.list_price_agorot),discount_basis_points:n(x.discount_basis_points),amount_agorot:n(x.amount_agorot),
   state:['PENDING','VERIFIED','REFUNDED','CANCELLED'].includes(x.state)?x.state:'PENDING',created_at:s(x.created_at),verified_at:s(x.verified_at),
-  redeemed:x.redeemed===true,redemption_kind:s(x.redemption_kind),applied_at:s(x.applied_at),deadline_at:s(x.deadline_at),activate_by:s(x.activate_by),late_until:s(x.late_until),
+  redeemed:x.redeemed===true,redemption_kind:s(x.redemption_kind),applied_at:s(x.applied_at),deadline_at:s(x.deadline_at),activate_by:s(x.activate_by),late_until:s(x.late_until),refund_due:x.refund_due===true,
   pay_url:safeHttps(x.pay_url,growHosts),cancellable:x.cancellable===true,
   request:x.request&&uuid(x.request.id)?{id:x.request.id,kind:String(x.request.kind),status:String(x.request.status)}:null};
 }

@@ -67,7 +67,7 @@ export function purchaseFrom(x: any): Purchase | null {
   return {
     orderId: x.order_id, campaignId: x.campaign_id, campaignName: String(x.campaign_name ?? ''), plan: x.plan_code === 'extended' ? 'extended' : 'regular', kind: x.kind === 'UPGRADE' ? 'UPGRADE' : 'FULL',
     listAgorot: n(x.list_price_agorot), discountPercent: bp / 100, amountAgorot: n(x.amount_agorot), state: x.state, createdAt: String(x.created_at ?? ''), verifiedAt: str(x.verified_at),
-    redeemed: x.redeemed === true, redemptionKind: str(x.redemption_kind), deadlineAt: str(x.deadline_at), activateBy: str(x.activate_by), lateUntil: str(x.late_until),
+    redeemed: x.redeemed === true, redemptionKind: str(x.redemption_kind), deadlineAt: str(x.deadline_at), activateBy: str(x.activate_by), lateUntil: str(x.late_until), ...(x.refund_due === true ? { refundDue: true } : {}),
     payUrl: str(x.pay_url)?.startsWith('https://') ? x.pay_url : undefined, cancellable: x.cancellable === true,
     request: x.request && UUID.test(x.request.id ?? '') && KINDS.includes(x.request.kind) && SSTATES.includes(x.request.status) ? { id: x.request.id, kind: x.request.kind, status: x.request.status } : undefined,
   }
