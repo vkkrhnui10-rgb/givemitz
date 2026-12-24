@@ -26,6 +26,8 @@ import { asIfPaid, closeCrowd, crowdCampaign, enrollKid, inWaves, passDays, repo
 test.use({ actionTimeout: 30_000, navigationTimeout: 60_000 })
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => {
+  // בדיקה שמסומנת test.fail: היכן בדיוק נכשלה, כדי לוודא שזו התקלה המתועדת ולא צעד שבור בדרך
+  if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 4).join(' | ') : 'עבר!'}`)
   await closeCrowd()
   await dumpTracked(info.status !== info.expectedStatus, serverLog)
 })
