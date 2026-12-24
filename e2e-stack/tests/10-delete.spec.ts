@@ -15,14 +15,13 @@ test('מחיקת משתתף: השם נעלם מדף הקמפיין, מהדשבו
   await activate(page, made.dashboard)
   // ברירת המחדל: בלי שמות בדף הציבורי. המקרה הקשה הוא מנהל שבחר להציג שמות מלאים, ולכן בודקים אותו
   await showFullNames(page, made.dashboard)
-  // "כל אחד מתחרה על מקומו" באשף לא מדליק לבד את הדירוג האישי בדף (ממצא). המנהל מדליק "היכל תהילה" בתוספות
+  // "כל אחד מתחרה על מקומו" באשף מדליק לבד את "היכל תהילה" (R110)
   await page.goto(`${made.dashboard}/features`)
   await page.reload()
   await skipTour(page)
   const all = page.getByRole('button', { name: 'לכל התוספות' })
   if (await all.isVisible().catch(() => false)) await all.click()
   const hall = page.getByRole('switch', { name: 'היכל תהילה' }).first()
-  await hall.click()
   await expect(hall).toHaveAttribute('aria-checked', 'true')
 
   const token = uniq()

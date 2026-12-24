@@ -51,7 +51,7 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   const end = page.getByRole('dialog').last()
   await end.getByRole('textbox').fill(made.name)
   await end.getByRole('button', { name: /סיום|לסיים/ }).last().click()
-  await expect.poll(async () => (await sql<{ over: boolean }>(`select r.ends_at <= now() over from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug]))[0]?.over, { timeout: 20_000 }).toBe(true)
+  await expect.poll(async () => (await sql<{ done: boolean }>(`select r.ends_at <= now() as done from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug]))[0]?.done, { timeout: 20_000 }).toBe(true)
 
   // אישור וחתימה של התוצאות, וייצוא התוצאות המאושרות
   await freshDashboard(page, made.dashboard)
