@@ -46,7 +46,7 @@ async function goalFacts(c: CrowdCampaign) {
 
 /** מה כתוב על היעד בדף (הטקסט של האזור שמכיל "מתוך") */
 async function goalOnPage(p: Page) {
-  const t = await p.locator('main').innerText().catch(() => '')
+  const t = await p.locator('body').innerText().catch(() => '')
   return t.split('\n').map((l) => l.trim()).filter((l) => /\d[\d,]*\s*מתוך\s*\d|יעד/.test(l)).slice(0, 4).join(' | ') || '(אין בדף שורה של יעד, "X מתוך Y")'
 }
 

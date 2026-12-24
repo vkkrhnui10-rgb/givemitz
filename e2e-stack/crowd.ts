@@ -86,6 +86,11 @@ export async function passDays(c: CrowdCampaign, n: number) {
     update participations set created_at = created_at - ${i} where campaign_id = ${cid};
     update participant_profiles set created_at = created_at - ${i} where campaign_id = ${cid};
     update gm_daily_surprise_claims set campaign_day = campaign_day - ${n} where campaign_id = ${cid};
+    -- בית ספר (מועמד R63): הסימונים של המורה נשמרים גם לפי יום. אם הטבלה קיימת, גם הם זזים
+    do $$ begin if to_regclass('public.gm_r63_marks') is not null then
+      execute format('update public.gm_r63_marks set day = day - %s, marked_at = marked_at - make_interval(days => %s), undone_at = undone_at - make_interval(days => %s) where campaign_id = %L', ${n}, ${n}, ${n}, ${cid});
+      execute format('update public.gm_r63_bonuses set day = day - %s where campaign_id = %L', ${n}, ${cid});
+    end if; end $$;
     set local session_replication_role = replica;
     update score_ledger set created_at = created_at - ${i} where campaign_id = ${cid};
     update gm_score_adjustments set created_at = created_at - ${i} where campaign_id = ${cid};

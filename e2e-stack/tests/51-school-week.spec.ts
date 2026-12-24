@@ -259,6 +259,15 @@ test('יום בחיי קמפיין: בית ספר, שתי כיתות, שתי מ�
   await noa.d.page.getByRole('link', { name: 'לקמפיין' }).click()
   await expect(noa.d.page.getByText('נועה כהן').first()).toBeVisible({ timeout: 30_000 })
   await look('נועה', 'דף הקמפיין אחרי הסימון של המורה', noa.d.page.locator('main'), true)
+  // בכרטיס של השיעור יש "עשיתי!", אף שהמשימה בסימון מורה. נועה לוחצת: מה היא רואה?
+  await attempt('נועה', `לוחצת "עשיתי!" על "${TASK_TEACHER}" (המשימה בסימון מורה)`, noa.d.page, async () => {
+    await noa.d.page.getByRole('button', { name: `עשיתי! דיווח על ${TASK_TEACHER}` }).click()
+    await noa.d.page.waitForTimeout(2500)
+    moment('נועה', `אחרי הלחיצה: חלון "${(await noa.d.page.getByRole('dialog').first().innerText().catch(() => '(אין)')).replace(/\s+/g, ' ').slice(0, 200)}"; הודעות: ${(await toasts(noa.d.page).allInnerTexts()).join(' | ') || '(אין)'}`)
+    await look('נועה', `אחרי "עשיתי!" על ${TASK_TEACHER}`, noa.d.page, true)
+    const close = noa.d.page.getByRole('dialog').getByRole('button', { name: /^(מעולה|אחר כך|סגירה)$/ }).first()
+    if (await close.isVisible().catch(() => false)) await close.click()
+  })
   moment('מערכת', `הנקודות לפי כיתה: ${await classTotals(c)}`)
 
   // המנהלת: מה רואים בדשבורד ב"נוכחות לפי כיתה"?
