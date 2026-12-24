@@ -8,8 +8,9 @@ import type { ModulesApi } from './modules'
 import { ownerShopOf, type OwnerShopApi } from './ownerShop'
 import { readQuizDone } from './moduleKeys'
 import { UnavailableError } from './contracts'
+import { safeLocal } from '../lib/safeStorage'
 
-export function routedModules(ready: Promise<{ modules?: ModulesApi }>, local: () => Storage = () => localStorage): ModulesApi & OwnerShopApi {
+export function routedModules(ready: Promise<{ modules?: ModulesApi }>, local: () => Storage = safeLocal): ModulesApi & OwnerShopApi {
   const m = async () => { const x = (await ready).modules; if (!x) throw new UnavailableError('MODULE_NOT_CONNECTED'); return x }
   const shop = async () => { const x = ownerShopOf(await m()); if (!x) throw new UnavailableError('MODULE_NOT_CONNECTED'); return x }
   return {

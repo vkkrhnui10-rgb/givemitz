@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ForbiddenError, NetworkError, RejectedError, UncertainError } from '../../api'
+import { changeOutbox, readOutbox, watchOutbox } from './outbox'
 import { errorText } from '../../lib/errors'
 import { findProfile, forgetProfile, readStore, writeStore } from '../../api/live/credentials'
 import { LIVE } from '../../config/live'
@@ -20,7 +21,6 @@ type Store = { profiles: Profile[]; activeId?: string }
 /** Reason code of a report refused because the profile is no longer on this device (see errors.ts). */
 export const PROFILE_GONE = 'PROFILE_NOT_ON_DEVICE'
 const pkey = (cid: string) => `givemitz:device:${cid}`
-const okey = (cid: string) => `givemitz:outbox:${cid}`
 const read = <T,>(k: string, f: T): T => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : f } catch { return f } }
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* ignore */ } }
 
@@ -36,20 +36,21 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   const cid = c?.id ?? ''
   const live = !!c && !c.demo
   const [store, setStore] = useState<Store>(() => (guest ? { profiles: [guest], activeId: guest.id } : readProfiles(cid, live)))
-  const [outbox, setOutbox] = useState<Report[]>(() => read(okey(cid), []))
+  const [outbox, setOutbox] = useState<Report[]>(() => readOutbox(cid))
+  const editOutbox = useCallback((fn: (l: Report[]) => Report[]) => setOutbox(changeOutbox(cid, fn)), [cid])
   const [server, setServer] = useState<Report[]>([])
   const [total, setTotal] = useState<number | null>(null) // the server's own number; the list holds only the latest reports
   const flushing = useRef(false)
 
-  useEffect(() => { if (cid && !guest) { setStore(readProfiles(cid, live)); setOutbox(read(okey(cid), [])) } }, [cid, live])
+  useEffect(() => { if (cid && !guest) { setStore(readProfiles(cid, live)); setOutbox(readOutbox(cid)) } }, [cid, live])
+  useEffect(() => (cid ? watchOutbox(cid, setOutbox) : undefined), [cid])
   useEffect(() => {
     if (!cid || guest) return
     if (!live) { write(pkey(cid), store); return }
     // Live: only the active choice is written here; credentials are written by the adapter on enroll/recover.
     const s = readStore(cid)
-    if (s.activeId !== store.activeId) writeStore(cid, { ...s, activeId: store.activeId })
+    if (s.activeId !== store.activeId) try { writeStore(cid, { ...s, activeId: store.activeId }) } catch { /* full storage: the choice holds on this page */ }
   }, [cid, live, store])
-  useEffect(() => { if (cid) write(okey(cid), outbox) }, [cid, outbox])
 
   const active = store.profiles.find((p) => p.id === store.activeId)
 
@@ -69,7 +70,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   // Live: a profile's unresolved report must settle before another profile reports (the runtime enforces it).
   // Switching is an explicit action, so it is the moment to retry that profile's unsent reports (same ids).
   const switchTo = async (id: string): Promise<boolean> => {
-    const open = read<Report[]>(okey(cid), []).filter((r) => r.profileId === store.activeId && r.status !== 'failed')
+    const open = readOutbox(cid).filter((r) => r.profileId === store.activeId && r.status !== 'failed')
     if (live && store.activeId && store.activeId !== id && open.length) {
       let unknown = false
       for (const r of open) if ((await send(r)) === null) unknown = true
@@ -90,13 +91,13 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   }
 
   const send = useCallback(async (r: Report) => {
-    setOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: 'sending' } : x)))
+    editOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: 'sending' } : x)))
     try {
       const sent = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points })
       // The server refuses the profile itself (FORBIDDEN): this device's entry was replaced by a recovery on another device,
       // or the organisers removed the profile. Say that, not the organiser text "only campaign owners can".
       const saved = sent.status === 'rejected' && sent.reason === 'FORBIDDEN' ? { ...sent, reason: PROFILE_GONE } : sent
-      setOutbox((o) => o.filter((x) => x.id !== r.id))
+      editOutbox((o) => o.filter((x) => x.id !== r.id))
       setServer((s) => [...s.filter((x) => x.id !== saved.id), saved])
       if (saved.status === 'approved') setTotal((t) => (t === null ? t : t + saved.points))
       return saved
@@ -105,10 +106,10 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
       const unsure = e instanceof NetworkError || e instanceof UncertainError
       const gone = e instanceof ForbiddenError || (e instanceof RejectedError && e.code === 'FORBIDDEN')
       const reason = unsure ? undefined : errorText(gone ? new RejectedError(PROFILE_GONE) : e)
-      setOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: unsure ? 'queued' : 'failed', reason } : x)))
+      editOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: unsure ? 'queued' : 'failed', reason } : x)))
       return unsure ? null : { ...r, status: 'failed' as const, reason }
     }
-  }, [])
+  }, [editOutbox])
 
   /** `o.id`: a fixed report id (a retry after an unsure photo upload reuses it). `o.before`: runs first with that id
    *  (the private photo upload); if it throws, nothing is queued and the error goes back to the caller. */
@@ -120,12 +121,12 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     if (!task) return null
     const r: Report = { id: o?.id ?? crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: task.points, status: navigator.onLine ? 'sending' : 'queued' }
     if (o?.before) await o.before(r.id)
-    setOutbox((q) => [...q, r])
+    editOutbox((q) => [...q.filter((x) => x.id !== r.id), r])
     if (!navigator.onLine) return r
     const saved = await send(r)
     // In live, the runtime's flush already carried earlier unsent reports (same ids) with this one.
     // Settle them now so the "not sent yet" banner does not linger for reports that landed.
-    if (saved && saved.status !== 'failed' && live) for (const q of read<Report[]>(okey(cid), [])) if (q.id !== r.id && (q.status === 'queued' || q.status === 'sending')) await send(q)
+    if (saved && saved.status !== 'failed' && live) for (const q of readOutbox(cid)) if (q.id !== r.id && (q.status === 'queued' || q.status === 'sending')) await send(q)
     return saved ?? { ...r, status: 'queued' as const }
   }
 
@@ -133,7 +134,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   const flush = useCallback(async () => {
     if (flushing.current) return
     flushing.current = true
-    try { for (const r of read<Report[]>(okey(cid), [])) if (r.status === 'queued' || r.status === 'sending') await send(r) }
+    try { for (const r of readOutbox(cid)) if (r.status === 'queued' || r.status === 'sending') await send(r) }
     finally { flushing.current = false }
   }, [cid, send])
   // Offline queue: replay unsent reports when the connection returns (and on load), each with its ORIGINAL id. The server

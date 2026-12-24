@@ -30,13 +30,21 @@ class Sound {
   private offset = 0
   private mood: Theme = 'classic'
   private ends: { at: number; total: number } | null = null
+  private subs = new Set<() => void>()
+  /** tells when sound starts or stops being heard. A call or a locked phone stops it, and the screen must know. */
+  watch = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f) } }
+  isOn = () => this.on
+  private wake = () => { const c = this.ctx; if (c && c.state !== 'running' && !document.hidden) c.resume().catch(() => {}) }
 
   /** Call from a tap. Returns false where Web Audio is missing (the game works silently). */
   unlock(): boolean {
-    if (this.ctx) { void this.ctx.resume(); return true }
+    if (this.ctx) { this.wake(); return true }
     const C = (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
     if (!C) return false
     const ctx = (this.ctx = new C())
+    ctx.onstatechange = () => this.subs.forEach((f) => f())
+    // back from a call or from sleep: by itself where the phone allows it, or else with the next touch
+    document.addEventListener('visibilitychange', this.wake); document.addEventListener('pointerdown', this.wake, true)
     const glue = ctx.createDynamicsCompressor()
     glue.threshold.value = -14; glue.ratio.value = 4; glue.attack.value = 0.004; glue.release.value = 0.16
     glue.connect(ctx.destination)
@@ -51,9 +59,10 @@ class Sound {
     return true
   }
   get on() { return !!this.ctx && this.ctx.state === 'running' }
-  apply(m: Mix) {
+  /** keep = false: this screen only (the big screen never plays the host's voice, and that is not the player's choice) */
+  apply(m: Mix, keep = true) {
     const silent = this.mix.music === 0
-    this.mix = m; writeMix(m)
+    this.mix = m; if (keep) writeMix(m)
     const t = this.ctx?.currentTime ?? 0
     this.music?.gain.setTargetAtTime(m.music * 2.2, t, 0.05)
     this.fx?.gain.setTargetAtTime(m.fx * 0.9, t, 0.05)

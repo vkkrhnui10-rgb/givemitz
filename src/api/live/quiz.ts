@@ -58,6 +58,7 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
   }
   // M1: the server binds each listening session to this player with a signed handle; answer/close send it back
   const mediaHandles = new Map<string, string>()
+  const codes = new Map<string, { at: number; found: CodeLookup }>()
   const state = (x: J): PlayerState => ({ view: view(x.view), me: x.me as MyView, channel: channel(x.channel) })
   const toDraft = (q: QuizDraft): J => ({ ...(q.id ? { id: q.id, version: q.version } : {}), title: q.title, description: q.description, cover_emoji: q.coverEmoji, scheduled_at: q.scheduledAt, settings: q.settings, questions: q.questions })
   return {
@@ -77,8 +78,14 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
     async host(cid, rid) { need(cid, rid); const x = await own('read', cid, 'admin-live-host', { run_id: rid }); return { view: view(x.view) as HostView, channel: channel(x.channel) } },
     async act(cid, rid, a: HostAction, expected, requestId) { need(cid, rid, requestId); return view(await own('write', cid, 'admin-live-act', { run_id: rid, a, expected, request_id: requestId })) as HostView },
     async report(cid, rid) { need(cid, rid); return (await own('read', cid, 'admin-live-report', { run_id: rid })) as RunReport },
-    async lookup(code): Promise<CodeLookup | null> { const x = await pub({ action: 'public-live-lookup', code }); return x && UUID.test(x.runId) ? (x as CodeLookup) : null },
-    async screen(code) { const x = await pub({ action: 'public-live-screen', code }); if (!x) throw new RejectedError('NOT_FOUND'); return { view: view(x.view), channel: null } },
+    async lookup(code): Promise<CodeLookup | null> { 
+      // joining asks for the same code on the code screen, in the game and in the campaign's join: one call answers them all
+      const old = codes.get(code); if (old && Date.now() - old.at < 120_000) return old.found
+      const x = await pub({ action: 'public-live-lookup', code })
+      if (!x || !UUID.test(x.runId)) return null
+      codes.set(code, { at: Date.now(), found: x as CodeLookup }); return x as CodeLookup
+    },
+    async screen(code) { const x = await pub({ action: 'public-live-screen', code }); if (!x) throw new RejectedError('NOT_FOUND'); return { view: view(x.view), channel: channel(x.channel) } },
     async teasers(cid): Promise<QuizTeaser[]> { need(cid); const x = await pub({ action: 'public-live-teasers', campaign_id: cid }); return Array.isArray(x) ? x : [] },
     async join(cid, pid, rid, avatar) { return state(await part(cid, pid, rid, 'participant-live-join', { avatar })) },
     async state(cid, pid, rid) { const x = await part(cid, pid, rid, 'participant-live-state'); return state({ ...x, channel: null }) },

@@ -45,6 +45,12 @@ export function autoStep(v: V, pace: Pace): { a: HostAction; ms: number } | null
 /** The step a timer belongs to. People joining raise the version, and must not start the wait again. */
 export const stepKey = (v: V, pace: Pace) => [pace, v.state, v.question?.index ?? '', v.intro?.shown ?? '', v.state === 'QUESTION_OPEN' ? !!autoStep(v, pace) : ''].join('|')
 
+/** A press while the last step is still on its way. It is kept only where it cannot jump over something nobody saw yet: the next answer, or on from a question that is closing. */
+export const mayQueue = (v: Pick<HostView, 'state' | 'intro'>) => v.state === 'QUESTION_OPEN' || (v.state === 'QUESTION_INTRO' && !!v.intro && v.intro.shown + 1 < v.intro.total)
+/** The second half of a double tap, after the step already went through. */
+export const mayRush = (v: Pick<HostView, 'state' | 'intro'>) => v.state === 'QUESTION_LOCKED' || (v.state === 'QUESTION_INTRO' && !!v.intro && v.intro.shown > 0 && v.intro.shown < v.intro.total)
+export const DOUBLE_TAP_MS = 350
+
 /** What the big button does now, in the host's words. seen = the states this question already went through. */
 export function nextLabel(v: Pick<HostView, 'state' | 'intro' | 'next' | 'competition' | 'practice'>, pace: Pace, seen: ReadonlySet<string>): string {
   const after = v.next ? 'לשאלה הבאה' : 'לפודיום'

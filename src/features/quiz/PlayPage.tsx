@@ -3,20 +3,25 @@
  * active profile for that campaign. A device without a profile goes through the campaign's own join flow first
  * (#/c/<slug>?quiz=<code>), which keeps every join rule of the campaign, and comes back here by itself.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { api } from '../../api'
+import { RateLimitedError, RejectedError } from '../../api/contracts'
 import { avatarKey, quizForCode, type CodeLookup, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { useParticipant } from '../participant/useParticipant'
 import { ReactionBar } from './Reactions'
 import { link } from '../../lib/router'
+import { useWakeLock } from '../../lib/useWakeLock'
+import { useAnswer, type Pending } from './answer'
+import { useServerClock } from './clock'
+import { answeredNow, mineOf, needsMine, readSpread, resultNow, type Mine } from './mine'
 import type { MyView, PublicView } from './engine'
 import { ACCESSORIES, ACC_LABEL, Avatar, KINDS, KIND_LABEL, PALETTE, avatarString, parseAvatar, randomAvatar, validAvatar } from './avatars'
 import { phaseOf, CountUp, HostBadge, Paused, TeamsBoard, useRemaining } from './ui'
-import { clockOffset, startSync } from './sync'
+import { startSync, untilItWorks } from './sync'
 import { sound, type Mix } from './sound'
-import { ListenerMedia } from './media'
-import { isRetryable, quizErr } from './text'
+import { keepListening, ListenerMedia } from './media'
+import { quizErr } from './text'
 import { downloadCard } from './card'
 import { fit } from './beat'
 import { RAIN } from './stagefx'
@@ -26,26 +31,28 @@ import { CountIn, Finish, finishMs, lookOf, Picture, QuestionCard, Race, Shape, 
 type Place = 'hall' | 'home'
 const PLACE = 'givemitz:quiz:place'
 const readPlace = (): Place => { try { return localStorage.getItem(PLACE) === 'hall' ? 'hall' : 'home' } catch { return 'home' } }
-type Pending = { q: number; choice: string[]; status: 'sending' | 'waiting' | 'ok' | 'late' | 'error'; msg?: string }
 
 export function PlayPage({ code }: { code: string }) {
   const qa = quizForCode(code)
   const [look, setLook] = useState<CodeLookup | null | undefined>(undefined)
   const [name, setName] = useState('')
   const [err, setErr] = useState('')
+  const again = useRef<() => void>(() => {})
   useEffect(() => {
     if (!qa) { setLook(null); return }
     let live = true
-    qa.lookup(code).then(async (l) => {
-      if (!live) return
+    const first = untilItWorks(() => qa.lookup(code), async (l) => {
       setLook(l)
       // only the campaign's name comes from its public page: a game never waits for that page or stops because of it
       if (l) { const c = await api.campaigns.bySlug(l.slug).catch(() => null); if (live && c) setName(c.name) }
-    }, (e) => live && (setErr(quizErr(e)), setLook(null)))
-    return () => { live = false }
+    }, (e, final) => { setErr(quizErr(e)); if (final) setLook(null) }, (e) => e instanceof RejectedError && !(e instanceof RateLimitedError))
+    again.current = first.now
+    return () => { live = false; first.stop() }
   }, [qa, code])
   const camp = useMemo(() => (look ? { id: look.campaignId, slug: look.slug, name, demo: look.demo } : null), [look, name])
-  if (look === undefined) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid" aria-busy="true"><h1 className="sr-only">חידון</h1><p className="qs-note" role="status">מתחברים לחידון…</p></main></Show>
+  if (look === undefined) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid" aria-busy="true"><h1 className="sr-only">חידון</h1>{err
+    ? <div><p className="qs-note" role="status">החיבור חלש כרגע. ממשיכים לנסות, ואפשר גם ללחוץ.</p><p><button type="button" className="qs-btn" onClick={() => again.current()}>לנסות שוב</button></p></div>
+    : <p className="qs-note" role="status">מתחברים לחידון…</p>}</main></Show>
   if (!qa || !look || !camp) return (
     <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid"><div><h1 className="qs-big">😕 החידון לא נמצא</h1><p className="qs-note">{err || 'בדקו את הקוד או את הקישור, או שהחידון כבר נסגר.'}</p><p><a className="qs-btn is-ghost" href="#/">לדף הבית</a></p></div></main></Show>
   )
@@ -58,63 +65,72 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   const [avatar, setAvatar] = useState(() => { try { const a = localStorage.getItem(avatarKey(camp.id)) ?? ''; return validAvatar(a) ? a : randomAvatar() } catch { return randomAvatar() } })
   const [joined, setJoined] = useState(false)
   const [view, setView] = useState<PublicView | null>(null)
-  const [mine, setMine] = useState<MyView | null>(null)
-  const [offset, setOffset] = useState(0)
+  /** my numbers, together with the question they belong to (mine.ts) */
+  const [mine, setMine] = useState<Mine | null>(null)
+  const { offset, sample, now } = useServerClock()
   const [joinErr, setJoinErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState<Pending | null>(null)
-  const [soundOn, setSoundOn] = useState(sound.on)
+  const soundOn = useSyncExternalStore(sound.watch, sound.isOn)
   const [place, setPlace] = useState<Place>(readPlace)
-  /** the state my own numbers belong to: after a push they arrive a moment later, and old numbers must never be shown as the new result */
-  const [mineAt, setMineAt] = useState('')
-  const ver = useRef(0)
+  /** the host took me out: said once, and nothing is asked any more */
+  const [out, setOut] = useState(false)
+  const have = useRef<{ view: PublicView | null; mine: Mine | null; alive: boolean }>({ view: null, mine: null, alive: true })
 
   // no profile on this device for the campaign: the campaign's own join flow, then back here
   useEffect(() => { if (!pid) location.hash = `${link.campaign(camp.slug)}?quiz=${code}` }, [pid, camp.slug, code])
 
   const take = useCallback((v: PublicView, m?: MyView) => {
-    if (v.version < ver.current) return
-    ver.current = v.version
-    setView(v); setOffset((o) => { const n = clockOffset(v.serverNow); return Math.abs(n - o) > 120 ? n : o })
-    if (m) { setMine(m); setMineAt(`${v.state}:${v.question?.index ?? -1}`) }
-  }, [])
+    const h = have.current
+    if (h.view && v.version < h.view.version) return
+    h.view = v; setView(v); sample(v.serverNow)
+    if (m) { h.mine = mineOf(v, m); setMine(h.mine); if (m.removed) setOut(true) }
+  }, [sample])
   const fetchNow = useCallback(async () => {
     if (!pid) return null
     const s = await qa.state(camp.id, pid, look.runId)
     take(s.view, s.me)
-    return s.view.state
+    return have.current.view
   }, [qa, camp.id, pid, look.runId, take])
 
   const join = async () => {
     if (!pid) return
     sound.unlock()
     try { localStorage.setItem(PLACE, place) } catch { /* ignore */ }
-    sound.apply({ ...sound.mix, music: place === 'home' ? sound.mix.music || 0.5 : 0, fx: place === 'home' ? Math.max(sound.mix.fx, 0.5) : 0.4 })
-    setTimeout(() => { setSoundOn(sound.on); sound.play('join') }, 60)
+    // a voice that was left at zero (this browser also played the big screen) would hide the host
+    sound.apply({ ...sound.mix, voice: sound.mix.voice || 1, music: place === 'home' ? sound.mix.music || 0.5 : 0, fx: place === 'home' ? Math.max(sound.mix.fx, 0.5) : 0.4 })
+    setTimeout(() => sound.play('join'), 60)
     setBusy(true); setJoinErr('')
     try {
       try { localStorage.setItem(avatarKey(camp.id), avatar) } catch { /* ignore */ }
       const s = await qa.join(camp.id, pid, look.runId, avatar)
+      if (!have.current.alive) return // the page was left meanwhile
       take(s.view, s.me); setJoined(true)
       syncRef.current?.stop()
-      syncRef.current = startSync(s.channel, fetchNow, (v) => {
-        take(v)
-        // personal numbers only when they change (after a reveal/board), spread over ~1.5 s so 500 phones do not read at once
-        if (['ANSWER_REVEAL', 'LEADERBOARD', 'PODIUM', 'QUESTION_INTRO', 'COMPLETED'].includes(v.state)) setTimeout(() => { void fetchNow() }, Math.random() * 1500)
-      }, { renew: qa.renew ? () => qa.renew!(camp.id, pid, look.runId) : undefined })
+      let players = s.view.players, check = false
+      syncRef.current = startSync(s.channel, async () => { const v = await fetchNow(); check = false; return v }, take, {
+        first: s.view, now, renew: qa.renew ? () => qa.renew!(camp.id, pid, look.runId) : undefined,
+        readAfter: (v) => {
+          if (v.players < players) check = true // somebody was taken out, maybe me
+          players = v.players
+          if (needsMine(v, have.current.mine)) return Math.random() * readSpread(v.state)
+          return check ? Math.random() * 3000 : null
+        },
+      })
     } catch (e) { setJoinErr(quizErr(e)) } finally { setBusy(false) }
   }
   const syncRef = useRef<ReturnType<typeof startSync> | null>(null)
   // live reactions (R76): the bar appears once the reactions topic is joined (demo: always)
   const [rxOn, setRxOn] = useState(false)
   useEffect(() => { const iv = setInterval(() => setRxOn(!!syncRef.current?.canReact()), 1500); return () => clearInterval(iv) }, [])
-  useEffect(() => () => { syncRef.current?.stop(); sound.stopAll() }, [])
+  useEffect(() => { const h = have.current; h.alive = true; return () => { h.alive = false; syncRef.current?.stop(); sound.stopAll() } }, [])
+  useEffect(() => { if (out) { syncRef.current?.stop(); sound.stopAll() } }, [out])
 
-  useEffect(() => { if (view?.state === 'QUESTION_INTRO') setPending(null) }, [view?.state, view?.question?.index])
+  const ended = view?.state === 'COMPLETED' || view?.state === 'CANCELLED'
+  useWakeLock(joined && !ended && !out)
   const solo = place === 'home'
   const { gone, done: beats } = useReveal(view, (k) => { if (solo) sound.play('out', k) })
-  const fresh = !!view && mineAt === `${view.state}:${view.question?.index ?? -1}`
-  const done = beats && fresh
+  const result = view ? resultNow(mine, view) : null
+  const done = beats && !!result
   useShowSound(view, soundOn, done, solo)
   const prev = usePrevBoard(view)
 
@@ -122,41 +138,26 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   const media = useRef<ListenerMedia | null>(null)
   const [mState, setMState] = useState<'off' | 'connecting' | 'on' | 'failed'>('off')
   const [showVideo, setShowVideo] = useState(true)
+  const wantVideo = useRef(showVideo); wantVideo.current = showVideo
   const [, force] = useState(0)
-  const hostLive = !!view && view.media.live && view.media.mode !== 'none' && joined && soundOn
+  // by whether sound was ever allowed, not by whether it is heard this second: a short call must not cut the connection
+  const hostLive = !!view && view.media.live && view.media.mode !== 'none' && joined && !ended && !out && !!sound.ctx
   useEffect(() => {
-    if (!hostLive || !pid) { media.current?.stop(); setMState('off'); return }
+    if (!hostLive || !pid) { setMState('off'); return }
     const m = (media.current ??= new ListenerMedia())
-    m.onChange = () => { setMState(m.state); force((x) => x + 1) }
-    let tries = 0, stop = false
-    const go = () => m.start(qa.listenMedia(camp.id, pid, look.runId), view!.media.mode === 'camera' && showVideo).catch(() => { if (!stop && tries++ < 4) setTimeout(go, 1500 * 2 ** tries + Math.random() * 1000) })
-    go()
-    return () => { stop = true; m.stop() }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hostLive, view?.media.mode, pid])
+    return keepListening(m, qa.listenMedia(camp.id, pid, look.runId), () => have.current.view?.media.mode === 'camera' && wantVideo.current, () => { setMState(m.state); force((x) => x + 1) })
+  }, [hostLive, view?.media.mode, view?.media.n, pid, qa, camp.id, look.runId])
   const [level, setLevel] = useState(0)
   useEffect(() => { if (mState !== 'on') return; const t = setInterval(() => setLevel(media.current?.level() ?? 0), 120); return () => clearInterval(t) }, [mState])
 
-  const send = async (choice: string[], q: number) => {
-    if (!pid || pending?.q === q && pending.status !== 'error' && pending.status !== 'waiting') return
-    sound.play('tap')
-    const req = crypto.randomUUID()
-    setPending({ q, choice, status: 'sending' })
-    for (let attempt = 0; attempt < 5; attempt++) {
-      try { await qa.answer(camp.id, pid, look.runId, q, choice, req); setPending({ q, choice, status: 'ok' }); return }
-      catch (e) {
-        if (!isRetryable(e)) { setPending({ q, choice, status: /CLOSED/.test(String((e as { code?: string }).code)) ? 'late' : 'error', msg: quizErr(e) }); return }
-        setPending({ q, choice, status: 'waiting' })
-        await new Promise((r) => setTimeout(r, 600 * 2 ** attempt + Math.random() * 400))
-      }
-    }
-    setPending({ q, choice, status: 'error', msg: 'לא הצלחנו לשלוח. בדקו את החיבור.' })
-  }
+  const { pending, send } = useAnswer(view, (q, choice, request) => qa.answer(camp.id, pid!, look.runId, q, choice, request), () => have.current.view, fetchNow, () => setOut(true))
 
+  if (out) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid" role="status"><div><h1 className="qs-big">יצאתם מהחידון</h1><p className="qs-note">אי אפשר להמשיך לשחק בחידון הזה. הקמפיין עדיין פתוח לכם.</p><p><a className="qs-btn" href={link.campaign(camp.slug)}>חזרה לקמפיין</a></p></div></main></Show>
   if (!pid) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid"><h1 className="sr-only">הצטרפות לחידון</h1><p className="qs-note" role="status">מעבירים להצטרפות לקמפיין…</p></main></Show>
   if (!joined || !view) return <AvatarPick name={me.active?.name ?? ''} title={look.title} avatar={avatar} setAvatar={setAvatar} place={place} setPlace={setPlace} onJoin={join} busy={busy} err={joinErr} demo={look.demo} campaignName={camp.name} />
 
-  const right = view.reveal && !view.reveal.voided && done ? !!mine?.last?.correct : null
+  const me0 = result ?? mine?.me ?? null
+  const right = view.reveal && !view.reveal.voided && done ? !!result?.last?.correct : null
   const over = view.state === 'PODIUM' || view.state === 'COMPLETED'
   return (
     <Show theme={view.theme} phase={phaseOf(view.state)} look={lookOf(view, done, right)} offset={offset} className={`qs-phone${over ? ' is-over' : ''}`} fuse={view.state === 'QUESTION_OPEN' && view.endsAt ? { endsAt: view.endsAt, totalMs: (view.question?.timeSec ?? 20) * 1000 } : null}>
@@ -164,13 +165,13 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
         <b className="qs-top__t">{view.title}</b>
         {view.media.mode !== 'none' && <HostBadge name={view.host.name} avatar={view.host.avatar} level={level} mic={view.media.live && view.media.micOn ? 'on' : 'off'} />}
         {look.demo && <span className="qs-pill is-demo">הדגמה</span>}
-        {!soundOn ? <button className="qs-pill is-call" onClick={() => { sound.unlock(); setTimeout(() => setSoundOn(sound.on), 60) }}>🔈 הפעלת קול</button> : <MixBar />}
+        {!soundOn ? <button className="qs-pill is-call" onClick={() => { sound.unlock(); force((x) => x + 1) }}>🔈 הפעלת קול</button> : <MixBar />}
       </header>
       {mState === 'failed' && view.media.live && <p className="qs-note" role="status">השידור של המנחה מתחבר מחדש. החידון ממשיך כרגיל.</p>}
       {media.current?.video && showVideo && <VideoTile stream={media.current.video} onHide={() => { setShowVideo(false); void media.current?.hideVideo(qa.listenMedia(camp.id, pid, look.runId)) }} />}
-      <Phase view={view} mine={mine} offset={offset} pending={pending} onSend={send} me={me.active?.name ?? ''} avatar={avatar} gone={gone} done={done} right={right} prev={prev} solo={solo}
+      <Phase view={view} mine={me0} held={answeredNow(mine, view)} offset={offset} pending={pending} onSend={(c, q) => { if (send(c, q)) sound.play('tap') }} me={me.active?.name ?? ''} avatar={avatar} gone={gone} done={done} right={right} prev={prev} solo={solo}
         reactions={(qa.react || rxOn) && view.state === 'LOBBY' ? <ReactionBar onSend={async (e) => { sound.play('tap'); if (qa.react) return qa.react(camp.id, pid, look.runId, e); syncRef.current?.react(e, avatar) }} /> : null} />
-      {over && mine && <Summary view={view} mine={mine} back={link.campaign(camp.slug)} campaignName={camp.name} />}
+      {over && me0 && <Summary view={view} mine={me0} back={link.campaign(camp.slug)} campaignName={camp.name} />}
     </Show>
   )
 }
@@ -181,15 +182,15 @@ function VideoTile({ stream, onHide }: { stream: MediaStream; onHide: () => void
   return <div className="qz-video"><video ref={ref} autoPlay playsInline muted /><button className="qz-pill" style={{ position: 'absolute', top: 6, insetInlineEnd: 6 }} onClick={onHide}>הסתרה</button></div>
 }
 
-function Phase({ view, mine, offset, pending, onSend, me, avatar, gone, done, right, prev, solo, reactions }: { view: PublicView; mine: MyView | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string; avatar: string; gone: Set<string>; done: boolean; right: boolean | null; prev: PublicView['board']; solo: boolean; reactions: ReactNode }) {
+function Phase({ view, mine, held, offset, pending, onSend, me, avatar, gone, done, right, prev, solo, reactions }: { view: PublicView; mine: MyView | null; held: string[] | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string; avatar: string; gone: Set<string>; done: boolean; right: boolean | null; prev: PublicView['board']; solo: boolean; reactions: ReactNode }) {
   const fx = useFx()
   const remaining = useRemaining(view.endsAt, offset)
   const [multi, setMulti] = useState<string[]>([])
   const q = view.question
   useEffect(() => setMulti([]), [q?.index])
-  // a failed send gives the tiles back, so the player can try again
-  const sent = pending && pending.q === q?.index && pending.status !== 'error' ? pending.choice : null
-  const answered = sent ?? mine?.answeredCurrent ?? null
+  // a failed send gives the tiles back, so the player can try again. After the reveal only what was really received counts.
+  const sent = pending && pending.status !== 'error' && !(view.reveal && pending.status !== 'ok') ? pending.choice : null
+  const answered = (view.reveal ? held ?? sent : sent ?? held) ?? null
   const sec = Math.ceil(remaining / 1000), low = view.state === 'QUESTION_OPEN' && remaining > 0 && remaining <= 5000
   useEffect(() => { if (low && !answered) { if (solo) sound.play('tick'); navigator.vibrate?.(12) } }, [low, sec]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -230,13 +231,13 @@ function Phase({ view, mine, offset, pending, onSend, me, avatar, gone, done, ri
   const rev = view.reveal
   // answered: the whole phone becomes the answer's colour and breathes on the beat. In a dark hall the audience turns into the results screen.
   if ((view.state === 'QUESTION_OPEN' || view.state === 'QUESTION_LOCKED') && answered?.length && q.options) {
-    const picks = q.options.map((o, i) => ({ o, i })).filter((x) => answered.includes(x.o.id)), st = pending?.q === q.index ? pending.status : 'ok'
+    const picks = q.options.map((o, i) => ({ o, i })).filter((x) => answered.includes(x.o.id)), st = pending?.status ?? 'ok'
     return (
       <main className={`qs-mid qs-lock c${picks[0].i + 1}`}>
         <h1 className="sr-only">{q.text}</h1>
         <div className="qs-lock__shape"><Shape i={picks[0].i} /><span className="qs-hero"><Avatar a={avatar} size={100} mood={low ? 'wow' : 'calm'} /></span></div>
         <p className="qs-lock__t">{picks.map((x) => x.o.text).join(' · ')}</p>
-        <p className="qs-lock__s" role="status" aria-live="polite">{st === 'sending' ? 'שולחים…' : st === 'waiting' ? 'אין חיבור כרגע. מנסים שוב…' : st === 'late' ? pending?.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר. מיד תהיה תשובה' : 'התשובה נקלטה!'}</p>
+        <p className="qs-lock__s" role="status" aria-live="polite">{st === 'sending' ? 'שולחים…' : st === 'waiting' || st === 'held' && view.state === 'QUESTION_OPEN' ? 'אין חיבור כרגע. מנסים שוב…' : st === 'late' ? pending?.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר. מיד תהיה תשובה' : 'התשובה נקלטה!'}</p>
       </main>
     )
   }
@@ -270,7 +271,7 @@ function Phase({ view, mine, offset, pending, onSend, me, avatar, gone, done, ri
         </div>
       ) : null}
       {q.kind === 'multi' && view.state === 'QUESTION_OPEN' && <button className="qs-btn" disabled={!multi.length || !open} onClick={() => onSend(multi, q.index)}>{multi.length ? `שליחה (${multi.length})` : 'אפשר לבחור כמה תשובות'}</button>}
-      <p className="qs-note" role="status" aria-live="polite">{pending?.q === q.index && pending.status === 'error' ? pending.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר' : view.state === 'QUESTION_INTRO' ? 'מקשיבים לשאלה. מיד עונים!' : open && q.kind !== 'multi' ? <span className="qs-press"><span aria-hidden="true">👆</span> לוחצים על התשובה!</span> : ''}</p>
+      <p className="qs-note" role="status" aria-live="polite">{pending?.status === 'error' ? pending.msg : view.state === 'QUESTION_LOCKED' ? 'הזמן נגמר' : view.state === 'QUESTION_INTRO' ? 'מקשיבים לשאלה. מיד עונים!' : open && q.kind !== 'multi' ? <span className="qs-press"><span aria-hidden="true">👆</span> לוחצים על התשובה!</span> : ''}</p>
     </main>
   )
 }
