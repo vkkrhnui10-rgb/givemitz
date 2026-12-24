@@ -166,8 +166,9 @@ describe('coverage and error codes, read from the source', () => {
       .map((p) => path.join(ROOT, p)).flatMap((p) => (statSync(p).isDirectory() ? walk(p) : [p]))
     const server = literals(walk(path.join(ROOT, 'backend/unified/supabase/functions')))
     const shared = [...literals(appClient)].filter((x) => server.has(x) && !NOT_ACTIONS.has(x))
+    // participant-achievements, participant-private-rank: only in the list of reads that may travel together
     // raffle-client's admin-raffle-* are the pre-R79 owner draw screens: the app imports only approveRaffle from it
-    const missing = shared.filter((x) => !exercised.has(x) && !['admin-raffle-draw', 'admin-raffle-status', 'participant-daily-surprise-claim'].includes(x))
+    const missing = shared.filter((x) => !exercised.has(x) && !['admin-raffle-draw', 'admin-raffle-status', 'participant-daily-surprise-claim', 'participant-achievements', 'participant-private-rank'].includes(x))
     expect(missing).toEqual([])
   })
 

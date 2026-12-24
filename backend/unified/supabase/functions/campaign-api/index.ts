@@ -255,7 +255,22 @@ function transientDbFailure(e:unknown){
     'PGRST000','PGRST001','PGRST002','PGRST003','PGRST504'].includes(code);
 }
 
-Deno.serve(async req=>{
+// One page of a participant asks for several small private reads in the same moment. They arrive together (one function call
+// instead of six) and each one still passes through the whole route by itself: its own checks, credential and rate limit.
+const BUNDLED=new Set(['participant-achievements','participant-private-rank','participant-progress','participant-report-history','participant-boxes','participant-missions',
+  'participant-tehillim-state','participant-tickets','participant-wheel-state','participant-shop-view','public-tehillim','public-live-teasers']);
+async function readBundle(req:Request,b:Record<string,unknown>,origin:string){
+  const calls=b.calls;
+  if(!Array.isArray(calls)||calls.length<2||calls.length>12||calls.some(c=>!c||typeof c!=='object'||Array.isArray(c)||!BUNDLED.has(String(c.action))))return respond({error:'Invalid read bundle'},400,origin);
+  const headers=new Headers(req.headers);headers.delete('content-length');headers.delete('authorization');
+  const results=await Promise.all(calls.map(async c=>{
+    const r=await route(new Request(req.url,{method:'POST',headers,body:JSON.stringify(c)}));
+    return {status:r.status,retry:r.headers.get('retry-after'),body:await r.text()};
+  }));
+  return respond({results},200,origin);
+}
+
+const route=async(req:Request):Promise<Response>=>{
   const origin=req.headers.get('origin')||'';
   // During configuration outages, never reflect an untrusted Origin.
   // Preserve the existing 503 backend-unavailable contract for callers.
@@ -278,6 +293,7 @@ Deno.serve(async req=>{
     // every action except a quiz save keeps the 16 KB bound (checked on the actual bytes, not the header)
     if(new TextEncoder().encode(raw).length>MAX_REQUEST_BYTES&&b?.action!=='admin-live-save')return respond({error:'Request too large'},413,origin);
     if(!b||typeof b!=='object'||Array.isArray(b))return respond({error:'Invalid object'},400,origin);
+    if(b.action==='read-bundle')return await readBundle(req,b,origin);
     // ---- ws-infra (R62): participant/public routes are limited per network and per credential before any other work.
     const rl=abuseGuard&&typeof campaignApiRoute==='function'?campaignApiRoute(b):null;
     if(rl){const limited=await abuseGuard!.check(req,rl.route,rl.cred);if(limited)return tooMany(limited,origin);
@@ -1224,4 +1240,5 @@ Deno.serve(async req=>{
     const {status,code}=failure(e);
     return respond({error:ERROR_MESSAGES[code],code},status,origin);
   }
-});
+};
+Deno.serve(route);
