@@ -92,7 +92,9 @@
   .scr__foot { grid-template-columns: 1fr; justify-items: stretch; }
   .scr__recent { flex-direction: column; }
   .scr__end { justify-items: start; }
-  .scr__join { border-radius: var(--r); padding: 14px; gap: 14px; }
+  .scr__join { border-radius: var(--r); padding: 14px; gap: 14px; grid-template-columns: minmax(96px, min(180px, 38%)) 1fr; } /* design review 5: at 768 the code grew to 280 px beside 10 px text in a mostly empty card */
+  .scr__join b { font-size: 18px; }
+  .scr__join span { font-size: 13px; }
   .scr__clock span { min-width: 56px; padding: 8px; border-radius: var(--r-sm); }
   .scr__spotcard { min-width: 0; max-width: 90vw; padding: 28px 24px; border-radius: var(--r-lg); }
   .scr__pct { height: 44px; min-width: 56px; }

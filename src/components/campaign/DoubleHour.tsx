@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Zap } from 'lucide-react'
+import { clockAt } from '../../lib/localDay'
 import './double-hour.css'
 
 export type Window = { startsAt: string; endsAt: string }
@@ -12,7 +13,8 @@ export function useNow(ms = 1000, on = true) {
   useEffect(() => { if (!on) return; const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t) }, [ms, on])
   return now
 }
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false })
+/** the campaign's clock (Israel time), not the device's zone */
+export const clock = (iso: string) => clockAt(iso)
 export function left(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60)
   return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`

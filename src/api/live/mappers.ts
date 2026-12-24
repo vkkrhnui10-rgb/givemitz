@@ -216,7 +216,7 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
     approvedReports: num(totals.approved_reports),
     goalValue: typeof totals.goal_impact === 'number' ? totals.goal_impact : undefined,
     groups: rawGroups.map((g) => ({ id: str(g.id), points: num(g.points) })),
-    people: (Array.isArray(d.people) ? (d.people as J[]) : []).map((p) => ({ name: str(p.name), groupId: str(p.group_id) || undefined, points: num(p.points) })),
+    people: (Array.isArray(d.people) ? (d.people as J[]) : []).map((p) => ({ name: str(p.name), groupId: str(p.group_id) || undefined, points: num(p.points) })).sort((a, b) => b.points - a.points), // the server groups them by group
     feed: (Array.isArray(d.feed) ? (d.feed as J[]) : []).map((f, i) => ({ id: `${str(f.minute)}:${i}`, name: str(f.name) || 'משתתף/ת', groupId: str(f.group_id) || undefined, task: str(f.mission), points: num(f.points), at: Date.parse(str(f.minute)) })),
     demo: false,
   }

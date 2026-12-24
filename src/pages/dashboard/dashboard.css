@@ -108,6 +108,7 @@
 .rp__when { white-space: nowrap; color: var(--muted); font-size: 14px; }
 .rp__why { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
 .rp__act { white-space: nowrap; }
+.rp__table input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--spark-ink); cursor: pointer; } /* design system: checkbox 20px with the brand tick (was 13px) */
 .rp__act button { display: inline-grid; margin-inline-start: 6px; width: 40px; height: 40px; }
 .hs { list-style: none; margin: 0; padding: 0; display: grid; }
 .hs li { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line-2); font-size: 15px; }
@@ -123,6 +124,15 @@
   .tk__ord { grid-area: ord; display: flex; gap: 6px; align-self: center; }
   .tk__ord .ui-icon-btn { width: 40px; height: 38px; }
   .tk__end { grid-area: end; justify-self: end; width: auto; }
+}
+/* 320: move up/down and switch + actions did not fit one row and the switch covered the "move down" button (design review 5).
+   Narrow phones wrap instead: icon + text, then the two button groups, the second one on its own line only when needed. */
+@media (max-width: 380px) {
+  .tk li { display: flex; flex-wrap: wrap; align-items: center; }
+  .tk li > .kind-ico, .tk li > :nth-child(2) { order: 0; align-self: flex-start; }
+  .tk__t { order: 1; flex: 1 1 calc(100% - 52px); }
+  .tk__ord { order: 2; }
+  .tk__end { order: 3; margin-inline-start: auto; }
 }
 
 /* ===== People ===== */
@@ -147,6 +157,9 @@
 .gr li .ui-icon-btn:disabled { opacity: .3; cursor: not-allowed; }
 .gr__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); }
 @media (max-width: 560px) { .gr li { grid-template-columns: minmax(0, 1fr) auto; } .gr__sw { grid-column: 1 / -1; } .gr__n { display: none; } .pp__acc { grid-template-columns: 1fr; } }
+/* design review 5: touch screens get bigger targets for the group colours (22 px) and the approve/reject buttons on the overview (38 px) */
+@media (max-width: 560px) { .gr__sw { gap: 10px; } .gr__sw button { width: 32px; height: 32px; } }
+@media (pointer: coarse) { .ov__yes, .ov__no { width: 44px; height: 44px; } }
 
 /* ===== Features ===== */
 .ft__lead { font-size: 16px; color: var(--text-2); }
@@ -201,7 +214,7 @@
 .st2__slug span { color: var(--muted); white-space: nowrap; }
 .st2__slug input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-weight: var(--fw-ui); color: var(--ink); }
 .st2__danger { display: grid; gap: 14px; border-color: color-mix(in srgb, var(--coral) 40%, var(--line)); }
-.st2__save { position: fixed; inset-inline: 0; bottom: 16px; z-index: 30; width: min(560px, calc(100% - 24px)); margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: var(--r); background: var(--ink); color: var(--white); box-shadow: var(--sh-3); animation: dsh-up .3s var(--ease-out); }
+.st2__save { position: fixed; inset-inline: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; width: min(560px, calc(100% - 24px)); margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: var(--r); background: var(--ink); color: var(--white); box-shadow: var(--sh-3); animation: dsh-up .3s var(--ease-out); }
 .st2__save > span { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: auto; font-size: 15px; font-weight: var(--fw-ui); }
 .st2__save .ui-btn--ghost { background: transparent; color: var(--white); border-color: rgba(255,255,255,.35); }
 @keyframes dsh-up { from { opacity: 0; transform: translateY(20px); } }
@@ -242,7 +255,7 @@
 .dsh__bnav { display: none; }
 @media (max-width: 760px) {
   .dsh__tabs { display: none; }
-  .dsh { padding-bottom: 110px; }
+  .dsh { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   /* the bottom bar covers the page's last 70px or so: focus that moves with the keyboard stops above it */
   html:has(.dsh__bnav) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   body:has(.dsh__bnav):not(:has(.ui-modal)) .ui-toasts { inset-block-end: calc(86px + env(safe-area-inset-bottom)); }
@@ -253,7 +266,7 @@
   .dsh__bnav a[aria-current='page'], .dsh__bnav .is-on { color: var(--ink); }
   .dsh__bnav a[aria-current='page'] span, .dsh__bnav .is-on span { background: var(--spark-soft); color: var(--spark-ink); }
   .dsh__bnav i { position: absolute; top: -3px; inset-inline-end: 0; min-width: 18px; height: 18px; padding-inline: 4px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: 11px; font-style: normal; line-height: 18px; text-align: center; }
-  .st2__save { bottom: 84px; }
+  .st2__save { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .rp__bulk { top: 70px; }
 }
 .dsh__more { display: grid; gap: 4px; }
@@ -485,6 +498,10 @@
   .rp__table.is-wait td:nth-child(6) { display: none; }
   .rp__table tr.is-sel { border-color: var(--spark); background: var(--spark-soft); }
   .rp__table tr.is-sel td { background: transparent; }
+}
+/* 320: approve/reject took a column on every row and left the task title one word per line (design review 5). On narrow phones they move to the last row. */
+@media (max-width: 380px) {
+  .rp__table.is-wait tr { grid-template-areas: 'sel who who who' 'sel task task task' 'sel pts when act'; }
 }
 
 /* phone and tablet: what needs the manager's hand (status, approvals, quick actions) comes before the charts */

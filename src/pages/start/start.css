@@ -149,8 +149,6 @@
 .wz__sideh { font-size: 14px; font-weight: var(--fw-ui); color: var(--muted); }
 .wz__pvbtn { display: none; align-items: center; justify-content: center; gap: 8px; height: 44px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: var(--fw-ui); color: var(--text-2); cursor: pointer; }
 .wz__foot { display: grid; gap: 6px; margin-top: 26px; }
-.wz__fs { margin: 0; padding: 0; border: 0; min-width: 0; }
-.wz__fs legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: var(--fw-ui); color: var(--text); }
 .wz__orgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .wz__org { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--white); font: inherit; font-size: 15.5px; font-weight: var(--fw-head); color: var(--ink); text-align: start; cursor: pointer; transition: border-color .2s, background .2s, transform .35s var(--ease-out); }
 .wz__org .st__tile { width: 42px; height: 42px; border-radius: var(--r-sm); }
@@ -192,7 +190,6 @@
 .wz__sum dl div { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; font-size: 14.5px; }
 .wz__sum dt { color: var(--muted); }
 .wz__sum dd { margin: 0; color: var(--ink); font-weight: var(--fw-ui); }
-.wz__link { border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wz__done-acts { display: grid; gap: 10px; width: 100%; margin: 16px 0 14px; justify-items: center; }
 .st__done .ui-banner { width: 100%; text-align: start; margin-top: 8px; }
 @media (max-width: 1000px) {

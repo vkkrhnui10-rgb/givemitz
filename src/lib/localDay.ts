@@ -93,3 +93,34 @@ export function addDay(day: string, n: number): string {
 
 /** Whole days since 2000-01-01 for a day (stable index for "of the day" rotations). */
 export const dayNumber = (day: string) => { const [y, m, d] = day.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2000, 0, 1)) / 864e5) }
+
+/**
+ * An instant → the value of an `<input type="datetime-local">` ('YYYY-MM-DDTHH:mm') on the campaign's clock (Israel time).
+ * Why: `iso.slice(0, 16)` is the UTC wall clock, so a start at 00:00 Israel showed as 22:00 of the day before, and a time the
+ * owner had just typed jumped back by two or three hours (part 9 of task 5); a date-only start ('YYYY-MM-DD') showed an
+ * empty field. '' for no value.
+ */
+export function inputTime(v: string | number | Date | null | undefined, tz: string = CAMPAIGN_TZ): string {
+  if (v == null || v === '') return ''
+  if (typeof v === 'string' && isDay(v)) return `${v}T00:00` // a picked day (requested_start_date) starts at 00:00 there
+  const t = v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(v)
+  if (!Number.isFinite(t)) return ''
+  const w = wall(t, tz)
+  return `${pad(w.y, 4)}-${pad(w.m)}-${pad(w.d)}T${pad(w.h)}:${pad(w.mi)}`
+}
+
+/** The value of a datetime-local input, read on the campaign's clock → an ISO instant. '' when empty or invalid. */
+export function fromInputTime(v: string | null | undefined, tz: string = CAMPAIGN_TZ): string {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(v ?? '')
+  if (!m || !isDay(m[1]) || +m[2] > 23 || +m[3] > 59) return ''
+  return zonedTime(m[1], +m[2], +m[3], tz).toISOString()
+}
+
+/** Time of day 'HH:mm' of an instant on the campaign's clock, whatever the device's zone (a screen PC set to UTC showed
+ *  "ends at 18:00" for 20:00). '' for an invalid value. */
+export function clockAt(v: string | number | Date, tz: string = CAMPAIGN_TZ): string {
+  const t = v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(v)
+  if (!Number.isFinite(t)) return ''
+  const w = wall(t, tz)
+  return `${pad(w.h)}:${pad(w.mi)}`
+}

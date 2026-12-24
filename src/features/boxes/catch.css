@@ -12,7 +12,7 @@
 [dir='rtl'] .cg__fruit { animation-name: cg-fly-rtl; }
 @keyframes cg-fly-rtl { from { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-40vw, 22px) rotate(-180deg); } to { transform: translate(calc(-100vw + 140px), 0) rotate(-360deg); } }
 @media (prefers-reduced-motion: reduce) { .cg__btn, .cg__fruit { animation: none; } .cg__fruit { inset-inline-start: calc(50% - 36px); } }
-.cg-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+.cg-modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: var(--scrim); }
 .cg-modal__box { width: min(440px, 100%); max-height: 90dvh; overflow: auto; padding: 20px; border-radius: var(--r-lg); background: var(--paper); color: var(--ink); box-shadow: var(--sh-3); }
 .cg-modal__box h3 { margin: 0 0 8px; }
 .cg-modal__lead, .cg-modal__note { font-size: var(--fs-sm); color: var(--ink-2); margin: 0 0 10px; }

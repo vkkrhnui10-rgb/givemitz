@@ -116,8 +116,8 @@ describe(`campaign days (runtime TZ=${ZONE})`, () => {
     const c = (await api.campaigns.get(CAMPAIGN))!
     expect(c.startsAt).toBe('2027-03-26')
     // The same day picked again (as Israel midnight) is no change: the old UTC slice read it as 25.3 and moved the start.
-    await api.campaigns.update(CAMPAIGN, { name: 'קמפיין', startsAt: zonedTime('2027-03-26').toISOString() })
-    expect(sent.at(-1)!.patch).toEqual({ name: 'קמפיין' })
+    await api.campaigns.update(CAMPAIGN, { name: 'שם חדש', startsAt: zonedTime('2027-03-26').toISOString() })
+    expect(sent.at(-1)!.patch).toEqual({ name: 'שם חדש' })
     await api.campaigns.update(CAMPAIGN, { startsAt: zonedTime('2027-03-27').toISOString() })
     expect(sent.at(-1)!.patch).toEqual({ start_mode: '2027-03-27' })
     // 13.12 is today in Israel at 00:30 → "now".

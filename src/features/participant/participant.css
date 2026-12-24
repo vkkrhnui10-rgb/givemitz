@@ -54,3 +54,8 @@
 .ow-rules__req input { accent-color: var(--spark-ink); }
 @media (max-width: 420px) { .pa__acts { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pa__mini i { transition: none; } }
+/* design review 5: a long group name ("הדף של …") kept the button on one line and pushed the whole sheet sideways; it wraps now */
+.pa__acts .ui-btn { height: auto; min-height: var(--h); padding-block: 10px; white-space: normal; line-height: 1.3; text-align: center; }
+/* design review 5: at 320 the fourth tab ("עוד": restore code, alerts) sat outside the bar with no sign that it is there; the four tabs share the width */
+.pa > .ui-subtabs { display: flex; }
+.pa > .ui-subtabs button { flex: 1 1 auto; padding-inline: 8px; }

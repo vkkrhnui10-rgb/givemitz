@@ -23,7 +23,7 @@ export function Pricing() {
               <p className="prc__price"><b>{planPriceLabel(prices, p.id)}</b>{p.price ? <small>לקמפיין</small> : null}</p>
               <p className="prc__meta">{p.participants ? `עד ${p.participants} משתתפים` : 'מספר משתתפים לפי צורך'} · {hoursLabel(p.hours)}</p>
               <ul>{p.perks.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul>
-              <a className={`prc__cta ${p.id === 'free' ? 'is-main' : ''}`} href={p.id === 'org' ? 'https://wa.me/972527926282' : brand.startHref} target={p.id === 'org' ? '_blank' : undefined} rel={p.id === 'org' ? 'noopener noreferrer' : undefined}>
+              <a className={`prc__cta ${p.id === 'free' ? 'is-main' : ''}`} href={p.id === 'org' ? brand.waHref : brand.startHref} target={p.id === 'org' ? '_blank' : undefined} rel={p.id === 'org' ? 'noopener noreferrer' : undefined}>
                 {p.id === 'free' ? 'פתחו קמפיין בחינם' : p.id === 'org' ? 'דברו איתנו' : 'מתחילים בחינם, משדרגים מתי שרוצים'}
               </a>
             </li>

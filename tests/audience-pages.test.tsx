@@ -9,7 +9,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AUDIENCES, CAPABILITIES } from '../src/content/audiences'
-import { audienceHead, audienceShell, clean as mClean, clip as mClip, pagesSitemap } from '../src/lib/marketingSeo'
+import { audienceHead, audienceShell, clean as mClean, clip as mClip, homeHeadHtml, pagesSitemap, withHomeHead } from '../src/lib/marketingSeo'
 import { clean, clip } from '../src/lib/seo'
 import { parse } from '../src/lib/router'
 
@@ -77,8 +77,35 @@ describe('page metadata', () => {
   it('the build helpers apply the same title/description rules as the campaign SEO', () => {
     for (const s of ['קמפיין — עם מקף ארוך', 'x'.repeat(200), 'מילה '.repeat(40)]) { expect(mClean(s)).toBe(clean(s)); expect(mClip(s, 60)).toBe(clip(s, 60)); expect(mClip(s, 155)).toBe(clip(s, 155)) }
   })
+  it('home page (part 12): share preview and canonical only with the approved origin, taken out again in the landing pages', () => {
+    const shell = readFileSync(join(__dirname, '../index.html'), 'utf8')
+    expect(homeHeadHtml(shell, null)).toBe('')
+    expect(withHomeHead(shell, null)).toBe(shell)
+    const home = withHomeHead(shell, 'https://givemitz.co.il/')
+    const title = /<title>([^<]*)<\/title>/.exec(shell)![1]
+    expect(home).toContain('<link rel="canonical" href="https://givemitz.co.il/">')
+    expect(home).toContain('<meta property="og:image" content="https://givemitz.co.il/og/home.png">')
+    expect(home).toContain(`<meta property="og:title" content="${title}">`)
+    expect(home).toContain('<meta name="twitter:card" content="summary_large_image">')
+    const desc = /property="og:description" content="([^"]*)"/.exec(home)![1]
+    expect(desc.length).toBeGreaterThan(50)
+    expect(desc.length).toBeLessThanOrEqual(155)
+    expect(home.match(/property="og:title"/g)).toHaveLength(1)
+    // a landing page built from this index.html has its own tags only, never the home page's
+    const page = audienceShell(home, audienceHead(a, 'https://givemitz.co.il'))
+    expect(page.match(/property="og:title"/g)).toHaveLength(1)
+    expect(page.match(/rel="canonical"/g)).toHaveLength(1)
+    expect(page).not.toContain('/og/home.png')
+    expect(page).not.toContain('gm:home-head')
+  })
+  it('index.html: title ≤ 60, description ≤ 155, and no install links that break on /for/ pages (the build adds ./ ones)', () => {
+    const shell = readFileSync(join(__dirname, '../index.html'), 'utf8')
+    expect(/<title>([^<]*)<\/title>/.exec(shell)![1].length).toBeLessThanOrEqual(60)
+    expect(/name="description"\s+content="([^"]*)"/.exec(shell)![1].length).toBeLessThanOrEqual(155)
+    expect(shell).not.toMatch(/href="(?!\.\/|\/|https?:)[^"]*\.(webmanifest|png)"/)
+  })
   it('every page has an original social image committed (1200x630 PNG)', () => {
-    for (const x of AUDIENCES) {
+    for (const x of [...AUDIENCES, { slug: 'home' }]) {
       const p = join(__dirname, `../src/assets/og/${x.slug}.png`)
       expect(existsSync(p), x.slug).toBe(true)
       const b = readFileSync(p)
