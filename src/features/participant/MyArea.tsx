@@ -18,7 +18,7 @@ import { link } from '../../lib/router'
 import { useOnClock } from '../../lib/useOnClock'
 import { ParticipantSlot } from './slots'
 import { markAllRead, notesOf, notesOptIn, setNotesOptIn } from './notes'
-import { useInstall } from './pwa'
+import { installHint, useInstall } from './pwa'
 import type { useParticipant } from './useParticipant'
 import './participant.css'
 
@@ -204,7 +204,7 @@ function More({ c, me, onSwitch, onNew, onShare }: { c: Campaign; me: Me; onSwit
       {state !== 'installed' && state !== 'none' && (
         <section aria-label="התקנה"><h3 className="ui-h3 pa__h"><Download size={17} aria-hidden="true" /> אפליקציה במסך הבית</h3>
           {state === 'prompt' ? <Btn variant="ghost" onClick={() => { void install() }}>הוספה למסך הבית</Btn>
-            : <p className="ui-fine">באייפון: לוחצים על "שיתוף" ואז "הוספה למסך הבית".</p>}
+            : <p className="ui-fine">{installHint()}</p>}
         </section>
       )}
     </div>

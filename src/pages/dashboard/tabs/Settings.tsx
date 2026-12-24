@@ -46,7 +46,9 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
     // the iframe gets no focus event of its own here: the page window loses focus to the frame instead
     const check = () => setTimeout(() => setPvFocus(!!frame.current && document.activeElement === frame.current), 0)
     window.addEventListener('blur', check); window.addEventListener('focus', check); document.addEventListener('focusin', check)
-    return () => { window.removeEventListener('blur', check); window.removeEventListener('focus', check); document.removeEventListener('focusin', check) }
+    // Firefox (at least under test) moves the focus into the frame without any of these events reaching the page (task 5 part 2): look a few times a second
+    const look = setInterval(check, 250)
+    return () => { clearInterval(look); window.removeEventListener('blur', check); window.removeEventListener('focus', check); document.removeEventListener('focusin', check) }
   }, [])
   // the design preview follows what is being typed or picked, before saving
   useEffect(() => {

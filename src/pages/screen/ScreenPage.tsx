@@ -12,6 +12,7 @@ import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
 import { LogoMark } from '../../components/ui/Logo'
 import { StateScreen, Btn, num } from '../../components/ui/kit'
 import { link } from '../../lib/router'
+import { canFullScreen } from '../../lib/fullscreen'
 import { api } from '../../api'
 import { boardName, privacyOf } from '../../domain/modules'
 import { useLobby } from './lobby'
@@ -70,7 +71,8 @@ export function ScreenPage({ slug }: { slug: string }) {
   if (!c || !s) return <StateScreen icon={<Expand />} title="אין מה להציג" actions={<Btn onClick={retry}>לנסות שוב</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת.</StateScreen>
 
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {})
-  const fullBtn = <button type="button" className="scr__fs" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>
+  // iPhone Safari has no full screen for pages (only for video): no button that does nothing there
+  const fullBtn = canFullScreen() && <button type="button" className="scr__fs" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>
   if (mode === 'finale') return <Suspense fallback={<div className="scr" aria-busy="true" />}><Finale campaign={c} snapshot={s} provisional={ready.provisional} idle={idle} onExit={() => setForced('results')}>{fullBtn}</Finale></Suspense>
 
   const top = Math.max(1, ...groups.map((g) => g.points))

@@ -17,6 +17,10 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
   await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
   await who.getByRole('button', { name: 'אלונים' }).click()
+  // בדפדפנים איטיים יותר הכפתור נשאר כבוי לפעמים: אומרים מה יש בשדה ואיזו קבוצה מסומנת, במקום לחכות עד סוף הזמן
+  await expect(who.getByRole('button', { name: 'יצירת פרופיל' })).toBeEnabled({ timeout: 20_000 }).catch(async (e) => {
+    throw new Error(`"יצירת פרופיל" נשאר כבוי. השם בשדה: "${await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).inputValue().catch(() => '?')}", "אלונים" לחוץ: ${await who.getByRole('button', { name: 'אלונים' }).getAttribute('aria-pressed').catch(() => '?')}\n${e}`)
+  })
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
   const codeEl = ready.getByText(/^[A-Z0-9]{6}$/)

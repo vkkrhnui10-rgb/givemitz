@@ -6,9 +6,13 @@ import { PERMISSIONS_POLICY } from '../../scripts/security-headers'
  * הממסר בנוי משני חיבורי WebRTC רגילים, אז הקוד שלנו (media.ts) רץ בלי שום שינוי. הדף מוגש עם כותרת ההרשאות של האתר האמיתי.
  * זה לא בודק את Cloudflare עצמו.
  */
-test.use({ launchOptions: { ...(process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {}), args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }, permissions: ['microphone'] })
+// מיקרופון מדומה יש רק בכרום (דגלי הפעלה). ב-WebKit של Playwright אין, ובפיירפוקס ההעדפות של זרם מדומה נתנו עוצמה 0 גם לפני
+// המיקרופון שלנו (שתי ריצות CI בחלק 2 של משימה 5), כלומר אין שם צליל לבדוק. בשני המנועים האלה הבדיקה לא רצה: לא נבדק.
+const ENGINE = process.env.E2E_BROWSER ?? 'chromium'
+if (ENGINE === 'chromium') test.use({ launchOptions: { ...(process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {}), args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }, permissions: ['microphone'] })
 test('המיקרופון של המנחה נשמע אצל המאזין, והשתקה משתיקה', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'אותו קוד בכל רוחב')
+  test.skip(ENGINE !== 'chromium', `אין מיקרופון מדומה שמשמיע צליל ב-${ENGINE} של Playwright`)
   await page.route('**/voice-check', (r) => r.fulfill({ contentType: 'text/html', headers: { 'permissions-policy': PERMISSIONS_POLICY }, body: '<!doctype html><title>x</title>' }))
   await page.goto('/voice-check')
   const out = await page.evaluate(async () => {
