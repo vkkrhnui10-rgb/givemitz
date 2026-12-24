@@ -101,6 +101,9 @@ export function RewardShopManager() {
     return () => { live = false }
   }, [shop, c.id, loadOrders, tick])
 
+  // orders keep coming while this screen is open: the delivery tab reads them again when opened
+  const pick = (t: Tab) => { setTab(t); if (t === 'deliver') void loadOrders() }
+
   if (!shop) return <Banner tone="info"><Store size={14} /> חנות הפרסים עוד לא פתוחה. היא תופיע כאן כשתהיה מוכנה.</Banner>
 
   const toggle = async (on: boolean) => {
@@ -166,7 +169,7 @@ export function RewardShopManager() {
             <div className="tm__acts"><Btn size="sm" variant="soft" onClick={() => setPreview(true)} disabled={!cat.items.some((i) => i.active)}><Eye /> תצוגה כמשתתף</Btn></div>
           </section>
 
-          <SubTabs<Tab> label="חנות הפרסים" value={tab} onChange={setTab} items={[
+          <SubTabs<Tab> label="חנות הפרסים" value={tab} onChange={pick} items={[
             { id: 'items', label: `פרסים (${cat.items.length})` },
             { id: 'deliver', label: orders ? `למסירה (${waiting.length})` : 'למסירה' },
             { id: 'history', label: 'היסטוריה' },

@@ -19,6 +19,8 @@ import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
 import { Ctx, canBuy, canExtend, fmtDate, hoursLeft, isExample } from './ctx'
 import { ExtendModal, PaidDays, dayCount } from './parts/RunLength'
+import { useQuietRefresh } from '../../lib/useQuietRefresh'
+import { revalidateSnapshots } from '../../api/live/snapshotFreshness'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
 import { TasksTab } from './tabs/Tasks'
@@ -33,6 +35,7 @@ const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ 
 const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
+import { useOwnerSnapshot } from './ownerSnapshot'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 /** One list of destinations: the desktop side menu, the tablet tabs and the phone bar are all built from it. */
@@ -77,8 +80,11 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const staff = useAsync(() => (api.mode === 'live' && ownerMissing ? api.team.mine().catch(() => []) : Promise.resolve([])), [id, ownerMissing])
   const staffOf = !!staff.data?.some((x) => x.id === id)
   const reports = useAsync(() => api.reports.list(id), [id])
-  const snap = useAsync(() => api.snapshot(id), [id])
+  const snap = useOwnerSnapshot(api.snapshot, id, camp.data)
   const people = useAsync(() => api.participants(id), [id])
+  // an open dashboard stays current: new reports and the published numbers, once a minute and on coming back to the tab. Only while
+  // the campaign runs, since each round is a call to the server.
+  useQuietRefresh([reports.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 60_000, api.mode === 'live' && camp.data?.state === 'active')
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [ext, setExt] = useState(false)
   const [goDays, setGoDays] = useState<number | null>(null)
@@ -93,16 +99,6 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
   useFocusAboveBar('.dsh__bnav')
-  // new reports arrive while the page is open: looked for every two minutes, only while someone is looking, and on coming back
-  const running = c?.state === 'active' && !c.demo && api.mode === 'live'
-  useEffect(() => {
-    if (!running) return
-    let last = Date.now()
-    const look = () => { if (document.hidden || Date.now() - last < 115_000) return; last = Date.now(); reports.reload(); snap.reload() }
-    const t = setInterval(look, 120_000)
-    document.addEventListener('visibilitychange', look)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look) }
-  }, [running]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])

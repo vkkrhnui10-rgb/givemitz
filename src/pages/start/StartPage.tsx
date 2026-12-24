@@ -6,6 +6,7 @@ import { PRESETS, type Preset } from '../../domain/presets'
 import { COLORS, ORG_LABEL } from '../../domain/app'
 import { api, UncertainError } from '../../api'
 import { errorText } from '../../lib/errors'
+import { afterLogin, clearAfterLogin } from '../../lib/afterLogin'
 import { planById } from '../../config/plans'
 import { AppBar, TASK_META } from '../../components/app/common'
 import { Badge, Banner, Btn, Confetti, copyText, useToast, waHref } from '../../components/ui/kit'
@@ -215,6 +216,9 @@ export function StartPage() {
                   const a = await api.auth.signUpWithEmail(email, pw)
                   if (!a) { setVerifySent(email); return }
                 } else await api.auth.signInWithEmail(email, pw)
+                // came here from an invite (or another flow) that asked to sign in first: go back there, not into the wizard
+                const back = afterLogin()
+                if (back) { clearAfterLogin(); window.location.hash = back; return }
                 setAuthed(true); setStep(1)
               } catch (x) { toast(errorText(x), 'err') }
             }}>

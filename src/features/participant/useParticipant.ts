@@ -8,7 +8,7 @@
  * explicit "נסו שוב" (the server dedupes by request id, so a replay never doubles a report or its points).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, capsFor, ForbiddenError, NetworkError, UncertainError } from '../../api'
+import { api, capsFor, ForbiddenError, NetworkError, RejectedError, UncertainError } from '../../api'
 import { changeOutbox, readOutbox, watchOutbox } from './outbox'
 import { errorText } from '../../lib/errors'
 import { findProfile, forgetProfile, readStore, writeStore } from '../../api/live/credentials'
@@ -18,6 +18,8 @@ import { COLORS } from '../../domain/app'
 import { randomCode } from '../../lib/slug'
 
 type Store = { profiles: Profile[]; activeId?: string }
+/** Reason code of a report refused because the profile is no longer on this device (see errors.ts). */
+export const PROFILE_GONE = 'PROFILE_MOVED'
 const pkey = (cid: string) => `givemitz:device:${cid}`
 const read = <T,>(k: string, f: T): T => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : f } catch { return f } }
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* ignore */ } }
@@ -105,7 +107,9 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     } catch (e) {
       // Unknown outcome: keep the SAME id for an explicit retry. A refusal is final and is shown as such.
       const unsure = e instanceof NetworkError || e instanceof UncertainError
-      const reason = unsure ? undefined : errorText(e)
+      const gone = e instanceof ForbiddenError || (e instanceof RejectedError && e.code === 'FORBIDDEN')
+      if (gone) setMoved(true)
+      const reason = unsure ? undefined : errorText(gone ? new RejectedError(PROFILE_GONE) : e)
       editOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: unsure ? 'queued' : 'failed', reason } : x)))
       return unsure ? null : { ...r, status: 'failed' as const, reason }
     }

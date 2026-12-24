@@ -11,6 +11,8 @@ import { KindIcon } from '../../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Modal, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
 import { link } from '../../../lib/router'
 import { canBuy, canExtend, creditState, packageOpen, fmtDate, hoursLeft, isExample, useDash } from '../ctx'
+import { readAgainSoon } from '../../../lib/useQuietRefresh'
+import { revalidateSnapshots } from '../../../api/live/snapshotFreshness'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
 import { analyticsSoon, useAnalytics } from '../../../features/ops/useAnalytics'
 import { ResultsCertify } from '../parts/ResultsCertify'
@@ -45,7 +47,8 @@ export function Overview({ participants, onActivate }: { participants: number; o
       const m = decideText(res, d)
       toast(d === 'approved' && res.done.length === ids.length ? 'הדיווח אושר והנקודות נספרו' : m.text, m.tone)
     } catch (e) { toast(errorText(e)) }
-    reports.reload(); snap.reload(); people.reload(); analyticsSoon(c.id); setBusyIds([])
+    // the numbers come from a snapshot the server republishes a moment after the approval: read it again until it has caught up
+    revalidateSnapshots(); reports.reload(); snap.reload(); readAgainSoon(snap.refresh); people.reload(); analyticsSoon(c.id); setBusyIds([])
   }
   const pct = c.goal && s ? Math.min(100, Math.round(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
   const hl = hoursLeft(c)

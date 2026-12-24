@@ -6,6 +6,7 @@
 import { createPublicSnapshotClient, snapshotFinishState } from 'gm/integration/public-snapshot-client.mjs'
 import type { PublicView } from '../contracts'
 import { fromSnapshotV2 } from './mappers'
+import { revalidating } from './snapshotFreshness'
 
 export interface PublicWatch {
   watch(slug: string, listener: (v: PublicView) => void): () => void
@@ -41,7 +42,7 @@ export function storage404(net: typeof fetch): typeof fetch {
 }
 
 export function createPublicWatch(projectUrl: string, fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis)): PublicWatch {
-  const client = createPublicSnapshotClient({ projectUrl, fetchImpl: storage404(withEarly(fetchImpl)) })
+  const client = createPublicSnapshotClient({ projectUrl, fetchImpl: storage404(withEarly(revalidating(fetchImpl))) })
   return {
     watch(slug, listener) {
       if (!/^[a-z0-9-]{6,100}$/.test(slug)) { listener({ status: 'unavailable', code: 'NOT_AVAILABLE' }); return () => {} }
