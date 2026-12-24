@@ -78,12 +78,14 @@ async function markClass(who: string, p: Page, absent: string[]) {
   moment(who, `"כולם נכחו" והורדה של ${absent.length} שלא נכחו: ${Math.round((Date.now() - t0) / 1000)} שניות. הודעה: "${said}". במונה: "${count}"`)
 }
 
+/** סימוני המורה: דיווחים מאושרים מהשעות האחרונות לפי כיתה, ושורות הסימון (gm_r63_marks) לפי יום והאם זיכו בנקודות */
 async function marksToday(c: CrowdCampaign) {
-  const r = await sql<{ cls: string; claimed: boolean; n: number }>(`select g.name as cls, (pa.profile_id is not null) as claimed, count(s.id)::int as n
+  const r = await sql<{ cls: string; n: number }>(`select g.name as cls, count(s.id)::int as n
     from submissions s join missions m on m.id = s.mission_id join participant_profiles p on p.id = s.profile_id left join campaign_groups g on g.id = p.group_id
-    left join participations pa on pa.profile_id = p.id and pa.run_id = $2
-    where s.campaign_id = $1 and m.title = $3 and s.status = 'APPROVED' and s.created_at > now() - interval '12 hours' group by 1, 2 order by 1, 2`, [c.cid, c.run, TASK_TEACHER])
-  return r.map((x) => `${x.cls} ${x.claimed ? 'נכנסו' : 'לא נכנסו'}: ${x.n}`).join(', ') || '(אין)'
+    where s.campaign_id = $1 and m.title = $2 and s.status = 'APPROVED' and s.created_at > now() - interval '12 hours' group by 1 order by 1`, [c.cid, TASK_TEACHER])
+  const m = await sql<{ day: string; awarded: boolean; undone: boolean; n: number }>(`select day::text, awarded, undone_at is not null as undone, count(*)::int as n
+    from gm_r63_marks where campaign_id = $1 group by 1, 2, 3 order by 1, 2, 3`, [c.cid]).catch(() => [])
+  return `דיווחים מאושרים מהשעות האחרונות: ${r.map((x) => `${x.cls} ${x.n}`).join(', ') || '(אין)'}; שורות סימון: ${m.map((x) => `${x.day}${x.awarded ? ' זיכה' : ' לא זיכה'}${x.undone ? ' בוטל' : ''} ${x.n}`).join(', ') || '(אין)'}`
 }
 
 async function classTotals(c: CrowdCampaign) {
@@ -265,6 +267,10 @@ test('יום בחיי קמפיין: בית ספר, שתי כיתות, שתי מ�
     await noa.d.page.waitForTimeout(2500)
     moment('נועה', `אחרי הלחיצה: חלון "${(await noa.d.page.getByRole('dialog').first().innerText().catch(() => '(אין)')).replace(/\s+/g, ' ').slice(0, 200)}"; הודעות: ${(await toasts(noa.d.page).allInnerTexts()).join(' | ') || '(אין)'}`)
     await look('נועה', `אחרי "עשיתי!" על ${TASK_TEACHER}`, noa.d.page, true)
+    const mine = await sql<{ status: string; n: number }>(`select s.status, count(*)::int as n from submissions s join missions m on m.id = s.mission_id
+      join participant_profiles p on p.id = s.profile_id where p.campaign_id = $1 and p.alias = 'נועה כהן' and m.title = $2 group by 1`, [c.cid, TASK_TEACHER])
+    moment('מערכת', `הדיווחים של נועה כהן על "${TASK_TEACHER}" במסד: ${mine.map((x) => `${x.status} ${x.n}`).join(', ')}`)
+    await look('נועה', `הכרטיס "${TASK_TEACHER}" אחרי הלחיצה`, noa.d.page.getByRole('article').filter({ has: noa.d.page.getByRole('heading', { name: TASK_TEACHER }) }).first())
     const close = noa.d.page.getByRole('dialog').getByRole('button', { name: /^(מעולה|אחר כך|סגירה)$/ }).first()
     if (await close.isVisible().catch(() => false)) await close.click()
   })

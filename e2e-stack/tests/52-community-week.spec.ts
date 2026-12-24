@@ -47,7 +47,7 @@ async function goalFacts(c: CrowdCampaign) {
 /** מה כתוב על היעד בדף (הטקסט של האזור שמכיל "מתוך") */
 async function goalOnPage(p: Page) {
   const t = await p.locator('body').innerText().catch(() => '')
-  return t.split('\n').map((l) => l.trim()).filter((l) => /\d[\d,]*\s*מתוך\s*\d|יעד/.test(l)).slice(0, 4).join(' | ') || '(אין בדף שורה של יעד, "X מתוך Y")'
+  return t.split('\n').map((l) => l.trim()).filter((l) => /\d[\d,]*\s*מתוך\s*\d|הושג עד כה|מהיעד/.test(l)).slice(0, 4).join(' | ') || '(אין בדף שורה של התקדמות ליעד)'
 }
 
 test('יום בחיי קמפיין: קהילה, מבוגרים ומשפחות, יעד משותף, כמה ימים', async ({ page, device, serverLog }, info) => {
@@ -135,7 +135,7 @@ test('יום בחיי קמפיין: קהילה, מבוגרים ומשפחות, �
   await look('סבא משה', 'כרטיס "פרק תהילים" אחרי 5 דיווחים', moshe.page.getByRole('article').filter({ has: moshe.page.getByRole('heading', { name: CHAPTER }) }).first())
   // מבצע תהילים בדף (אם הודלק): פרק לקריאה ו"קראתי"
   await attempt('סבא משה', 'מבצע תהילים: מקבל פרק וקורא', moshe.page, async () => {
-    const th = moshe.page.getByRole('region', { name: /תהילים/ }).or(moshe.page.locator('[data-peek="tehillim"]')).first()
+    const th = moshe.page.getByRole('region', { name: '📖 מבצע תהילים' })
     await th.scrollIntoViewIfNeeded()
     await look('סבא משה', 'מבצע תהילים בדף', th, true)
     const take = th.getByRole('button', { name: /פרק|לקבל|קריאה/ }).first()
