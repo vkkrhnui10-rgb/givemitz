@@ -11,6 +11,7 @@
  * - Enrollment keys (R35) live in sessionStorage only until the server acknowledged the enrollment.
  */
 import type { Color } from '../../domain/app'
+import { safeLocal, safeTab } from '../../lib/safeStorage'
 
 export interface StoredProfile { profileId: string; runId: string; deviceToken: string; recoveryKey: string; name: string; groupId?: string; color: Color }
 interface Store { v: 1; profiles: StoredProfile[]; activeId?: string }
@@ -23,7 +24,7 @@ function valid(p: unknown): p is StoredProfile {
   return !!x && UUID.test(x.profileId) && UUID.test(x.runId) && /^[0-9a-f]{64}$/i.test(x.deviceToken) && typeof x.recoveryKey === 'string' && typeof x.name === 'string'
 }
 
-export function readStore(campaignId: string, ls: Storage = localStorage): Store {
+export function readStore(campaignId: string, ls: Storage = safeLocal()): Store {
   try {
     const raw = JSON.parse(ls.getItem(key(campaignId)) ?? 'null')
     if (raw?.v === 1 && Array.isArray(raw.profiles)) {
@@ -33,18 +34,18 @@ export function readStore(campaignId: string, ls: Storage = localStorage): Store
   } catch { /* corrupted entry: ignore, never guess */ }
   return { v: 1, profiles: [] }
 }
-export function writeStore(campaignId: string, s: Store, ls: Storage = localStorage) {
+export function writeStore(campaignId: string, s: Store, ls: Storage = safeLocal()) {
   if (!s.profiles.length) ls.removeItem(key(campaignId))
   else ls.setItem(key(campaignId), JSON.stringify(s))
 }
-export function saveProfile(campaignId: string, p: StoredProfile, ls: Storage = localStorage) {
+export function saveProfile(campaignId: string, p: StoredProfile, ls: Storage = safeLocal()) {
   const s = readStore(campaignId, ls)
   writeStore(campaignId, { v: 1, profiles: [...s.profiles.filter((x) => x.profileId !== p.profileId), p], activeId: p.profileId }, ls)
 }
-export function findProfile(campaignId: string, profileId: string, ls: Storage = localStorage) {
+export function findProfile(campaignId: string, profileId: string, ls: Storage = safeLocal()) {
   return readStore(campaignId, ls).profiles.find((p) => p.profileId === profileId.toLowerCase()) ?? null
 }
-export function forgetProfile(campaignId: string, profileId: string, ls: Storage = localStorage) {
+export function forgetProfile(campaignId: string, profileId: string, ls: Storage = safeLocal()) {
   const s = readStore(campaignId, ls)
   writeStore(campaignId, { v: 1, profiles: s.profiles.filter((p) => p.profileId !== profileId), activeId: s.activeId === profileId ? undefined : s.activeId }, ls)
 }
@@ -55,14 +56,14 @@ export function newEnrollmentKey(): string {
 }
 const ekey = (campaignId: string) => `gm:live:enroll:v1:${campaignId.toLowerCase()}`
 /** The pending enrollment for this tab, if the previous attempt's outcome is unknown. */
-export function pendingEnrollment(campaignId: string, ss: Storage = sessionStorage): { key: string; alias: string; groupId: string | null; at: number } | null {
+export function pendingEnrollment(campaignId: string, ss: Storage = safeTab()): { key: string; alias: string; groupId: string | null; at: number } | null {
   try {
     const x = JSON.parse(ss.getItem(ekey(campaignId)) ?? 'null')
     // The server replay window is one hour; after that the key cannot return credentials.
     return x && /^[0-9a-f]{64}$/.test(x.key) && Date.now() - x.at < 55 * 60_000 ? x : null
   } catch { return null }
 }
-export function rememberEnrollment(campaignId: string, v: { key: string; alias: string; groupId: string | null }, ss: Storage = sessionStorage) {
+export function rememberEnrollment(campaignId: string, v: { key: string; alias: string; groupId: string | null }, ss: Storage = safeTab()) {
   ss.setItem(ekey(campaignId), JSON.stringify({ ...v, at: Date.now() }))
 }
-export function clearEnrollment(campaignId: string, ss: Storage = sessionStorage) { ss.removeItem(ekey(campaignId)) }
+export function clearEnrollment(campaignId: string, ss: Storage = safeTab()) { ss.removeItem(ekey(campaignId)) }

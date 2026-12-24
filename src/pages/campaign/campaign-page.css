@@ -221,6 +221,7 @@
 .cp__resnums b { font-size: clamp(30px, 4vw, 44px); color: var(--tx); line-height: 1.1; }
 .cp__resnums span { font-size: 14px; color: var(--tx2); }
 .cp .lb__name, .cp .lb__pts { color: var(--tx); }
+.cp .lb__rank { background: var(--sf2); color: var(--tx); }
 .cp .lb__track { background: var(--sf2); }
 
 /* modals stay light (system UI) */

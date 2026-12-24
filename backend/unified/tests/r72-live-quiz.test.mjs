@@ -67,5 +67,24 @@ test('rate limits: per-credential buckets for live play, wide per-network bucket
   assert.equal(campaignApiRoute({action:'participant-live-answer',device_token:'a'.repeat(64)}).route,'livea');
   assert.equal(campaignApiRoute({action:'participant-live-state',device_token:'a'.repeat(64)}).route,'live');
   assert.equal(campaignApiRoute({action:'public-live-lookup'}).route,'lookup');
+  assert.ok(RULES.lookup.ip[0]>=1500); // 500 phones in one hall, a few codes each
   assert.ok(RULES.live.ip[0]>=10000&&RULES.live.cred[0]<=200);
+});
+
+const RUN={id:CID,quiz_id:CID,campaign_id:CID,title:'ח',practice:false,code:'123456',settings:S,questions:Q.questions,state:'ANSWER_REVEAL',version:7,q:0,opened_at:null,ends_at:null,paused_from:null,paused_remaining_ms:null,locked:false,state_at:null,host:{},media:{mode:'none',live:false,micOn:false},shown:0,fx:null};
+test('the control room reads the split of the answers with the reveal, and only then',async()=>{
+  const asked=[];const load=run=>ctx(async n=>{asked.push(n);return {data:n==='gm_r72_distribution'?{counts:{o1:1},answered:1,correct:1,wrong:0,noAnswer:0,eligible:1}:{run,now:1000,players:[{id:U,name:'ד',avatar:'star.4.1'}],answered_now:1,standings:[]}};});
+  const read=run=>adminLiveRoute({action:'admin-live-host',campaign_id:CID,run_id:CID},U,load(run));
+  assert.equal((await read(RUN)).body.view.reveal.dist.correct,1);
+  asked.length=0;await read({...RUN,state:'QUESTION_LOCKED'});assert.deepEqual(asked,['gm_r72_host_load']);
+});
+test('a player gets the rank together with the result, and a pause does not cost speed points',async()=>{
+  const pub={state:'ANSWER_REVEAL',version:7,competition:'solo',question:{index:0,total:1}};
+  const c=ctx(async()=>({data:{now:1000,players:1,public:pub,me:{player:{name:'ד',avatar:'star.4.1',removed:false},standing:{score:900,correct:1},rank:3,answers:[{q:0,choice:['o1'],correct:true,points:900}]}}}));
+  const r=await participantLiveRoute({action:'participant-live-state',campaign_id:CID,run_id:CID,profile_id:CID,live_run_id:CID,device_token:'a'.repeat(64)},c);
+  assert.equal(r.body.me.rank,3);assert.equal(r.body.me.last.points,900);
+  const at=t=>new Date(t).toISOString();let core;
+  await adminLiveRoute({action:'admin-live-act',campaign_id:CID,run_id:CID,request_id:U,expected:7,a:{t:'resume'}},U,ctx(async(n,a)=>{if(n==='gm_r72_commit'){core=a.p_core;return {data:8};}
+    return {data:{run:{...RUN,state:'PAUSED',paused_from:'QUESTION_OPEN',paused_remaining_ms:18000,opened_at:at(1000),ends_at:at(21000)},now:63000,players:[],answered_now:0,standings:[]}};}));
+  assert.equal(core.opened_at,61000);assert.equal(core.ends_at,81000);
 });

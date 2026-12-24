@@ -8,6 +8,7 @@
 .scr__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(110% 80% at 80% 0%, color-mix(in srgb, var(--accent) 30%, var(--hero-bg)), var(--hero-bg) 62%); }
 .scr__bg img { position: absolute; max-width: none; left: -4%; right: auto; top: -4%; width: 108%; height: 108%; object-fit: cover; filter: saturate(1.05) brightness(.62); animation: scr-pan 40s ease-in-out infinite alternate; }
 .scr__bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--hero-bg) 55%, transparent) 0%, color-mix(in srgb, var(--hero-bg) 25%, transparent) 40%, color-mix(in srgb, var(--hero-bg) 88%, transparent) 100%); }
+.scr.tpl-happy .scr__bg img, .scr.tpl-blank .scr__bg img { opacity: .26; filter: saturate(.7) brightness(1.05); } /* light designs: the photo steps back so the dark numbers stay clear */
 .scr__glow { position: absolute; border-radius: 50%; filter: blur(8vw); opacity: .55; animation: scr-float 18s ease-in-out infinite alternate; }
 .scr__glow--a { width: 38vw; height: 38vw; right: -8vw; top: -12vw; background: var(--accent); }
 .scr__glow--b { width: 30vw; height: 30vw; left: -6vw; bottom: -10vw; background: color-mix(in srgb, var(--accent) 40%, var(--sun)); animation-delay: -7s; opacity: .35; }
@@ -54,6 +55,7 @@
 .scr__recent b { font-size: clamp(13px, calc(1.15 * var(--u)), 30px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scr__recent small { font-size: clamp(11px, calc(0.9 * var(--u)), 22px); color: var(--hero-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scr__recent em { font-style: normal; font-weight: 800; color: var(--accent); font-size: clamp(14px, calc(1.2 * var(--u)), 32px); }
+.scr.tpl-happy .scr__recent em, .scr.tpl-blank .scr__recent em { color: var(--hero-fg); }
 @keyframes scr-in { from { opacity: 0; transform: translateY(14px); } }
 .scr__end { display: grid; justify-items: end; gap: 1.6vh; }
 .scr__clock { display: flex; gap: calc(0.6 * var(--u)); }

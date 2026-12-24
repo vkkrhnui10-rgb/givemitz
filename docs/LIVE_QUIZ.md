@@ -64,11 +64,38 @@ An open question whose time is up is effectively LOCKED without any message.
 * Every state change pushes the public view ONCE on a private topic `quiz:<run>` (`realtime.send` inside the commit).
   Readable only with a 4-hour token for that run (claim `quiz_run`), minted by campaign-api; nobody can send on it.
 * The public view is computed at commit time and stored, so every read is one row.
-* Without the realtime secret the same view is polled (2.5 s while a question is open, 5 s in the lobby, ×3 in a hidden
-  tab, with jitter).
+* A phone reads for itself only what a push cannot carry: its own result. Which question a number belongs to is decided in one place
+  (`src/features/quiz/mine.ts`), and so is whether to read again.
+* Without the realtime secret, or while the connection is down, the same view is polled. A hidden tab asks three times less, a game
+  that was left standing asks less and less, and a finished game is never asked about again.
 
-Messages per quiz with push: about 5 state changes per question. 20 questions × 5 × 500 players ≈ 50,000 deliveries.
-Personal numbers are read once per reveal, spread over 1.5 s: 500 × 20 = 10,000 Edge calls, plus 10,000 answers.
+Calls to the server per player (rules in `sync.ts`; checked in `tests/quiz-sync.test.ts`). "A minute" is while the state lasts, tab visible:
+
+| State | With push | Without push, a minute |
+|---|---|---|
+| Joining | 2 (join, and one read after connecting) | 1 |
+| Lobby | under 1 a minute | about 10 |
+| Question being read, answers coming up | 0 | about 26 |
+| Question open | 0, and 1 for the answer | about 17, and 1 for the answer |
+| Time is up | 0 | about 26 |
+| Reveal | 1, spread over 1.5 s | about 17 |
+| Leaderboard | 0 (the rank came with the result) | about 17 |
+| Paused | 1 in two minutes | about 9 |
+| Podium | 1, spread over 4 s | about 5 |
+| Finished or cancelled | 1 last read (finished only), then none and the connection closes | none |
+
+With push, a state that stands still for more than a minute adds one safety read a minute. A new token is asked for every 14 minutes. When the
+host takes somebody out, every phone reads once (spread over 3 s), because only a read tells a player that it was them.
+With a `campaign-api` from before this change the rank comes only with the leaderboard, so there are two reads per question, not one.
+
+500 players, 20 questions, push on: 10,000 reads of results + 10,000 answers + about 2,500 for joining, podium and end. It was about 70,000
+reads: every answer option that the host brought up made every phone read. These are counts from the rules, not a measured bill.
+Pushes: about 9 state changes per question with four answers (one for each answer that comes up) × 20 × 500 = 90,000 deliveries.
+
+* The clock of a phone is the largest offset measured, because a message can only be late (`clock.ts`). It is measured again after a sleep.
+* A pause is not thinking time: on resuming, the answer clock goes on from where it stopped. An answer that was on its way when the host
+  paused is kept on the phone and sent by itself when the question goes on.
+* The big screen gets the pushes too (a listen-only token), and polls only while a question is open, for the "answered" count.
 
 Supabase limits (checked 14.12.2026, https://supabase.com/docs/guides/realtime/limits):
 
@@ -134,7 +161,8 @@ Not measured yet: Supabase Edge cold starts and network, Supabase Free CPU, real
 
 ## 8. Not done yet (honest list)
 
-* The real Cloudflare SFU (our own code is checked end to end in the browser with a stand-in relay, `e2e/tests/21-host-voice.spec.ts`), bitrate adaptation tuning, host reconnect policy (auto-pause after N seconds).
+* The real Cloudflare SFU (our own code is checked end to end in the browser with a stand-in relay, `e2e/tests/21-host-voice.spec.ts`), bitrate adaptation tuning.
+  Host and listeners reconnect by themselves (`HostVoice.tsx`, `keepListening`), checked with pretend connections only. The game does not pause when the host's voice falls.
 * Hand-over of hosting to a sub-host from the UI (the server already lets an active campaign manager host).
 * Excel (.xlsx) import (CSV works; Excel "save as CSV"). Pictures in questions (emoji only).
 * Plans, quotas and usage metering for quizzes and media; platform-admin view of quiz usage and cost.
@@ -169,6 +197,8 @@ Front end only: same API, same server steps.
 * **Pace** (`pace.ts`): smart (default; one tap opens a question, it closes when everybody answered), automatic, manual. The host's page sends the
   same `next`/`close` steps the button sends, so there is no server timer: if the host's page is closed, the quiz waits for the host.
   Starting, resuming and finishing (campaign points) are always the host's tap.
+  A double tap is one step. A press while the last step is on its way is kept (one) only where nothing can be skipped: the next answer, or on from a
+  question that is closing. Anything else the host confirms (taking somebody out, cancelling a question, the voice) is done even if the game moved on meanwhile.
 * **Control room** (`HostPage.tsx`): one button that says what is next, on a phone too. Sound effects (`fx`) are now shown on live quizzes as well
   (needs R76 and the 22.12 campaign-api deploy; both are on staging).
 * **From afar or at an event** (owner, 22.12): the usual quiz is remote, everyone at home on a phone hearing the host, so that is the default for
