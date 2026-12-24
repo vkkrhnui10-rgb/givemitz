@@ -2,6 +2,7 @@
  * Big screen for events (projector / TV): built only from the public snapshot that the campaign page already reads
  * (one shared subscription, no extra reads, no private data). Numbers are approved points; provisional is labelled.
  */
+import { emptyClasses } from '../../domain/app'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Expand, Shrink } from 'lucide-react'
 import { usePublicView } from '../../features/live/usePublicView'
@@ -50,7 +51,7 @@ export function ScreenPage({ slug }: { slug: string }) {
   const c = ready?.campaign, s = ready?.snapshot
   const groups = useMemo(() => {
     if (!c || !s) return []
-    return c.groups.map((g) => ({ ...g, points: s.groups.find((x) => x.id === g.id)?.points ?? 0 })).sort((a, b) => b.points - a.points)
+    return c.groups.filter((g) => !emptyClasses(c, s).has(g.id)).map((g) => ({ ...g, points: s.groups.find((x) => x.id === g.id)?.points ?? 0 })).sort((a, b) => b.points - a.points)
   }, [c, s])
   const lead = useLeadChange(s?.groups)
   // Two moods. "opening" is for the launch event: the room fills up, so a burst of "N joined" is shown and the count is the hero.

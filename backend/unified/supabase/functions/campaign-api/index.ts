@@ -177,6 +177,8 @@ function failure(e:unknown):{status:number;code:string}{
   const message=typeof e==='object'&&e!==null&&'message' in e?String((e as {message:unknown}).message):'';
   // Exact trusted SQLSTATE/message pairs, never exposing database error text.
   if(sqlstate==='P0001'&&message==='GIVEMITZ_REPORT_RATE_LIMIT')return {status:429,code:'RATE_LIMITED'};
+  // F-03: text the database cannot keep (a NUL, half an emoji) is a bad request, not an outage: nobody should send it again
+  if(['22P05','22021','PGRST102'].includes(sqlstate))return {status:400,code:'INVALID_INPUT'};
   if(['P2101','P2102'].includes(sqlstate))return {status:409,code:'DAILY_LIMIT_REACHED'};
   if(sqlstate==='P2103')return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
   if(sqlstate==='P2201'||(['40001','GM409'].includes(sqlstate)&&message==='Mission changed by another editor'))return {status:409,code:'VERSION_CONFLICT'};

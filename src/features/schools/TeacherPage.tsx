@@ -33,8 +33,8 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
   const [groupId, setGroupId] = useState<string | null>(null)
   const info = useAsync(async () => {
     // B5: the staff view first: it answers owners and staff alike (one read), the owner read only if it fails
-    try { const o = await api.team.overview(id); return { name: o.name, slug: o.slug } } catch { /* fall back to the owner record */ }
-    try { const c = await api.campaigns.get(id); if (c) return { name: c.name, slug: c.slug } } catch { /* neither */ }
+    try { const o = await api.team.overview(id); return { name: o.name, slug: o.slug, pending: o.permissions.includes('review') ? o.pending : 0 } } catch { /* fall back to the owner record */ }
+    try { const c = await api.campaigns.get(id); if (c) return { name: c.name, slug: c.slug, pending: 0 } } catch { /* neither */ }
     return null
   }, [id])
   const ros = useAsync(() => sch.roster(id, groupId), [id, groupId])
@@ -128,6 +128,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
           {!online && <span className="sch__off" role="status"><WifiOff aria-hidden="true" /> אין חיבור. הסימונים נשמרים כאן ויישלחו כשיחזור.</span>}
         </header>
 
+        {!!info.data?.pending && <Banner tone="warn" action={<Btn size="sm" variant="dark" href={`#/staff/${id}`}>למעבר ולאישור</Btn>}>{info.data.pending === 1 ? 'הגשה אחת מחכה לאישור שלכם.' : <><span className="num">{num(info.data.pending)}</span> הגשות מחכות לאישור שלכם.</>}</Banner>}
         {r && r.classes.length > 1 && (
           <label className="ui-field sch__class"><span className="ui-field__label">כיתה</span>
             <select className="ui-input ui-select" value={groupId ?? ''} onChange={(e) => setGroupId(e.target.value || null)}>

@@ -6,7 +6,7 @@ import { api, capsFor, RejectedError, UncertainError, type PublicView } from '..
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
 import { usePublicView } from '../../features/live/usePublicView'
-import { normalizeLevels } from '../../domain/app'
+import { emptyClasses, normalizeLevels } from '../../domain/app'
 import type { Campaign, FeatureId, Profile, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
@@ -307,7 +307,7 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
       <ol className="sb__list">
         {sorted.map((r, i) => (
           <li key={r.id} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: r.points ? Math.max(0.03, r.points / max) : 0, ['--i' as string]: i }}>
-            <span className="sb__pos num">{i + 1}</span>
+            <span className="sb__pos num">{sorted[0].points > 0 ? sorted.findIndex((x) => x.points === r.points) + 1 : <span aria-hidden="true">·</span>}</span>
             <span className="sb__name"><a className="sb__link" href={link.group(slug, r.id)}>{r.name}</a>{i === 0 && r.points > 0 && <><Crown className="sb__crown" role="img" aria-label="במקום הראשון" /><Flame className="sb__flame" aria-hidden="true" /></>}</span>
             <span className="sb__bar" aria-hidden="true"><i /></span>
             <b className="sb__pts num"><CountNum value={r.points} /><small> נק׳</small></b>
@@ -514,7 +514,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     if (!r) return
     // A refusal is final and shown as such (with the server's reason), never as "sent" or "not sure".
     if (r.status === 'failed') { toast(r.reason ?? 'הדיווח לא התקבל.', 'err'); return }
-    if (r.status === 'rejected') { toast(errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
+    if (r.status === 'rejected') { toast(r.reason === 'CAMPAIGN_NOT_ACTIVE' && live ? 'המשימה הזאת לא פתוחה לדיווח עכשיו. אולי המורה או המארגנים מסמנים אותה בעצמם.' : errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
     setBurst({ id: task.id, t: r.status === 'approved' ? `+${r.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
     // The first report of the day gets the full celebration. After that one deed is one small step: the button itself
     // answers and a short line says what happened, so a person who reports ten times does not get ten windows.
@@ -588,7 +588,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const groupRows = useMemo(() => {
     if (!s) return []
     const sorted = [...s.groups].sort((a, b) => b.points - a.points)
-    return c.groups.map((g) => ({ id: g.id, name: g.name, color: g.color, points: s.groups.find((x) => x.id === g.id)?.points ?? 0, rank: sorted.findIndex((x) => x.id === g.id), delta: 0 }))
+    return c.groups.filter((g) => !emptyClasses(c, s).has(g.id)).map((g) => ({ id: g.id, name: g.name, color: g.color, points: s.groups.find((x) => x.id === g.id)?.points ?? 0, rank: sorted.findIndex((x) => x.id === g.id), delta: 0 }))
   }, [s, c.groups])
   // the participant's own reports that are not decided yet: shown at once, only to them
   const mineOpen = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && (r.status === 'queued' || r.status === 'sending' || r.status === 'pending') && Date.now() - r.createdAt < 6 * 3600_000).slice(0, 3) : []
