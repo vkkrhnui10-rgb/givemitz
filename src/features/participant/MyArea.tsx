@@ -11,10 +11,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Award, Bell, BellOff, Check, Copy, Download, Flame, History, KeyRound, ListChecks, Lock, Share2, Sparkles, Trophy, Users, WifiOff } from 'lucide-react'
 import type { Campaign, Report, ReportStatus, Task } from '../../domain/app'
 import { normalizeLevels } from '../../domain/app'
-import { Badge, Banner, Btn, Empty, Modal, SubTabs, Toggle, ago, num, useOnline, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Empty, Modal, SubTabs, Toggle, Ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { participantKitFor, lockText, progressOf, type MissionProgress, type Standing } from '../../api/participantKit'
 import { reasonText } from '../../lib/errors'
 import { link } from '../../lib/router'
+import { useOnClock } from '../../lib/useOnClock'
 import { ParticipantSlot } from './slots'
 import { markAllRead, notesOf, notesOptIn, setNotesOptIn } from './notes'
 import { installHint, useInstall } from './pwa'
@@ -125,7 +126,9 @@ function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standin
 }
 
 function Tasks({ c, rules, answered, live, onReport }: { c: Campaign; rules: Record<string, MissionProgress>; answered: (t: Task) => boolean; live: boolean; onReport: (id: string) => void }) {
-  const g = useMemo(() => groupTasks(c.tasks, rules, Date.now(), answered), [c.tasks, rules, answered])
+  // a task that opens or closes while the area is open moves to its place by itself
+  const open = useOnClock(() => { const now = Date.now(); return c.tasks.map((t) => (t.availableUntil && now >= Date.parse(t.availableUntil) ? 2 : t.scheduledFrom && now < Date.parse(t.scheduledFrom) ? 0 : 1)).join('') })
+  const g = useMemo(() => groupTasks(c.tasks, rules, Date.now(), answered), [c.tasks, rules, answered, open]) // eslint-disable-line react-hooks/exhaustive-deps
   const title = (id: string) => c.tasks.find((t) => t.id === id)?.title ?? ''
   const row = (t: Task, act: boolean) => {
     const p = rules[t.id], pr = p && progressOf(p), why = lockText(p, title)
@@ -158,7 +161,7 @@ function HistoryTab({ c, mine, retry }: { c: Campaign; mine: Report[]; retry: ()
       <ul className="pa__list">
         {mine.map((r) => (
           <li key={r.id}>
-            <span><b>{c.tasks.find((t) => t.id === r.taskId)?.title ?? r.taskTitle ?? 'משימה'}</b><small>{ago(r.createdAt)}{r.reason ? ` · ${reasonText(r.reason)}` : ''}</small></span>
+            <span><b>{c.tasks.find((t) => t.id === r.taskId)?.title ?? r.taskTitle ?? 'משימה'}</b><small><Ago ts={r.createdAt} />{r.reason ? ` · ${reasonText(r.reason)}` : ''}</small></span>
             <span className="pa__hs"><span className="num" style={{ opacity: r.status === 'approved' ? 1 : 0.5 }}>+{r.points}</span><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></span>
           </li>
         ))}
@@ -196,7 +199,7 @@ function More({ c, me, onSwitch, onNew, onShare }: { c: Campaign; me: Me; onSwit
       <section aria-label="התראות"><h3 className="ui-h3 pa__h">{optIn ? <Bell size={17} aria-hidden="true" /> : <BellOff size={17} aria-hidden="true" />} התראות</h3>
         <div className="pa__row"><span>חלונית קצרה כשהקבוצה שלך או כל הקמפיין משלימים משימה משותפת. רק בתוך האתר, בלי הודעות לטלפון.</span>
           <Toggle checked={optIn} label="התראות בתוך האתר" onChange={(v) => { setOptIn(v); setNotesOptIn(c.id, v) }} /></div>
-        {notes.length > 0 && <ul className="pa__list">{notes.slice(0, 8).map((n) => <li key={n.key} className={n.read ? '' : 'is-new'}><span><b>{n.text}</b><small>{ago(n.at)}</small></span></li>)}</ul>}
+        {notes.length > 0 && <ul className="pa__list">{notes.slice(0, 8).map((n) => <li key={n.key} className={n.read ? '' : 'is-new'}><span><b>{n.text}</b><small><Ago ts={n.at} /></small></span></li>)}</ul>}
       </section>
       {state !== 'installed' && state !== 'none' && (
         <section aria-label="התקנה"><h3 className="ui-h3 pa__h"><Download size={17} aria-hidden="true" /> אפליקציה במסך הבית</h3>

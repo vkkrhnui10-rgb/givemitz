@@ -12,18 +12,18 @@ import { AppBar } from '../../components/app/common'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, StateScreen, useToast, BackLink } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
+import { brand } from '../../config/brand'
 import { REFUND_POLICY } from '../../config/refundPolicy'
 import { commerceErrorText } from '../../features/commerce/errors'
 import { KIND_HE, PLAN_HE, STATUS_HE, day, dayTime, ils } from '../../features/commerce/format'
 import './purchases.css'
 
-const WA = 'https://wa.me/972527926282'
 
 export function PurchasesPage() {
   const c = api.commerce
   const acc = useAsync(() => api.auth.current(), [])
   useEffect(() => { document.title = 'רכישות ושירות · GiveMitz' }, [])
-  if (!c || !c.available()) return <StateScreen icon={<Store />} title="רכישות ושירות" actions={<><Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn><Btn variant="ghost" href={WA}>כתבו לנו בוואטסאפ</Btn></>}>עמוד הרכישות עוד לא פתוח. מצב התשלום של כל קמפיין מופיע בקמפיין עצמו, ולכל שאלה על חיוב אנחנו בוואטסאפ.</StateScreen>
+  if (!c || !c.available()) return <StateScreen icon={<Store />} title="רכישות ושירות" actions={<><Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn><Btn variant="ghost" href={brand.waHref}>כתבו לנו בוואטסאפ</Btn></>}>עמוד הרכישות עוד לא פתוח. מצב התשלום של כל קמפיין מופיע בקמפיין עצמו, ולכל שאלה על חיוב אנחנו בוואטסאפ.</StateScreen>
   if (acc.loading) return <div className="pur" aria-busy="true" />
   if (!acc.data) return <StateScreen icon={<KeyRound />} color="sky" title="צריך להתחבר" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/purchases') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>התחברו עם החשבון שממנו קניתם, ונראה לכם את הרכישות.</StateScreen>
   return <Purchases />

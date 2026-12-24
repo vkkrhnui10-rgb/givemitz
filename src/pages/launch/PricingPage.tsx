@@ -6,7 +6,6 @@ import { brand } from '../../config/brand'
 import { Pricing } from '../home/Pricing'
 import { LaunchShell } from './LaunchShell'
 
-const WA = 'https://wa.me/972527926282'
 
 /** Everything every plan includes: the plans differ only in how many people and for how long. */
 const included = ['כל סוגי המשימות, וגם משימות משלכם', 'דף קמפיין מעוצב עם קישור ו־QR', 'קבוצות, תחרות ויעד משותף', 'אישור דיווחים לפני שהנקודות נספרות', 'מסך גדול לאירוע', 'מנהלים שותפים ומדריך לכל קבוצה', 'ייצוא משתתפים לאקסל', 'הסתרת שמות או הצגת ראשי תיבות']
@@ -106,7 +105,7 @@ export function PricingPage() {
             </div>
             <div className="brfinal__act">
               <Button href={brand.startHref} variant="dark" size="lg">פתחו קמפיין בחינם</Button>
-              <a className="brfinal__wa" href={WA} target="_blank" rel="noopener noreferrer">צריכים מסלול ארגוני? דברו איתנו בוואטסאפ</a>
+              <a className="brfinal__wa" href={brand.waHref} target="_blank" rel="noopener noreferrer">צריכים מסלול ארגוני? דברו איתנו בוואטסאפ</a>
             </div>
           </div>
         </div>

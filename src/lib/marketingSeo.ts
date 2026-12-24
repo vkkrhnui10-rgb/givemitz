@@ -51,9 +51,36 @@ export function headHtml(h: MarketingHead): string {
   ].join('\n    ')
 }
 
+/**
+ * Home page share preview and canonical (part 12). Only with the approved origin, like the landing pages: an absolute
+ * og:image and canonical need the real address. The block sits between markers so a page that reuses index.html as its
+ * shell (the landing pages here, campaign-seo on the server) can take it out before adding its own tags.
+ */
+export const HOME_HEAD_RE = /\s*<!-- gm:home-head -->[\s\S]*?<!-- \/gm:home-head -->/
+export function homeHeadHtml(shell: string, origin: string | null): string {
+  if (!origin) return ''
+  const o = origin.replace(/\/+$/, '')
+  const title = clean((/<title>([\s\S]*?)<\/title>/i.exec(shell)?.[1] ?? 'GiveMitz'))
+  const description = clean(/<meta\s+name="description"\s+content="([^"]*)"/i.exec(shell)?.[1] ?? '')
+  return [
+    '<!-- gm:home-head -->',
+    `<link rel="canonical" href="${esc(o)}/">`,
+    '<meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:site_name" content="GiveMitz">',
+    `<meta property="og:url" content="${esc(o)}/"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">`,
+    `<meta property="og:image" content="${esc(o)}/og/home.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}">`,
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<!-- /gm:home-head -->',
+  ].join('\n    ')
+}
+export const withHomeHead = (shell: string, origin: string | null) => {
+  const block = homeHeadHtml(shell, origin)
+  return block ? shell.replace(/<\/head>/i, `    ${block}\n  </head>`) : shell
+}
+
 /** The SPA shell with this page's head, served from /for/<slug>/ (two levels down: relative asset paths go up twice). */
 export function audienceShell(shell: string, h: MarketingHead): string {
   return shell
+    .replace(HOME_HEAD_RE, '')
     .replace(/<title>[\s\S]*?<\/title>/i, '')
     .replace(/<meta\s+name="description"[\s\S]*?\/?>/i, '')
     .replace(/(\s(?:href|src)=")\.\//g, '$1../../')

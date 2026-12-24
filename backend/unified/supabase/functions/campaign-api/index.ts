@@ -179,7 +179,7 @@ function failure(e:unknown):{status:number;code:string}{
   if(sqlstate==='P0001'&&message==='GIVEMITZ_REPORT_RATE_LIMIT')return {status:429,code:'RATE_LIMITED'};
   if(['P2101','P2102'].includes(sqlstate))return {status:409,code:'DAILY_LIMIT_REACHED'};
   if(sqlstate==='P2103')return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
-  if(sqlstate==='P2201'||(sqlstate==='40001'&&message==='Mission changed by another editor'))return {status:409,code:'VERSION_CONFLICT'};
+  if(sqlstate==='P2201'||(['40001','GM409'].includes(sqlstate)&&message==='Mission changed by another editor'))return {status:409,code:'VERSION_CONFLICT'};
   if(sqlstate==='P2301')return {status:409,code:'CAMPAIGN_LOCKED'};
   if(sqlstate==='P2302')return {status:409,code:'MODULE_LOCKED'};
   if(sqlstate==='P2606')return {status:409,code:'RUN_OVER'};
@@ -197,7 +197,7 @@ function failure(e:unknown):{status:number;code:string}{
   if(sqlstate==='42501')return {status:403,code:'FORBIDDEN'};
   if(sqlstate==='23505')return {status:409,code:message==='Idempotency key reused with different payload'?'IDEMPOTENCY_CONFLICT':'VERSION_CONFLICT'};
   if(transientDbFailure(e))return {status:503,code:'UNAVAILABLE'};
-  if(['23514','22023','22P02','23502','22003','22007','P0001'].includes(sqlstate))return {status:400,code:'INVALID_INPUT'};
+  if(['23514','22023','22P02','22P05','22021','23502','22003','22007','P0001'].includes(sqlstate))return {status:400,code:'INVALID_INPUT'};
   if(!sqlstate&&message==='Unauthorized')return {status:401,code:'UNAUTHENTICATED'};
   if(!sqlstate&&['Enrollment challenge required','Enrollment challenge rejected','Enrollment challenge hostname mismatch'].includes(message))return {status:403,code:'CHALLENGE_FAILED'};
   if(e instanceof SyntaxError||(!sqlstate&&message==='Invalid report request'))return {status:400,code:'INVALID_INPUT'};
@@ -250,12 +250,28 @@ function transientDbFailure(e:unknown){
   // PostgREST pool/connection/gateway and PostgreSQL timeout/lock conditions
   // must never be shown as client validation failures. An offline outbox retries
   // the SAME idempotency key instead of discarding a potentially committed report.
-  return ['40001','40P01','53300','53400','55P03','57014','57P01','57P02','57P03',
+  // GM409 = our own "changed meanwhile" (R109); the ones with a clear answer were already mapped above
+  return ['40001','GM409','40P01','53300','53400','55P03','57014','57P01','57P02','57P03',
     '08000','08001','08003','08004','08006','08007','08P01',
     'PGRST000','PGRST001','PGRST002','PGRST003','PGRST504'].includes(code);
 }
 
-Deno.serve(async req=>{
+// One page of a participant asks for several small private reads in the same moment. They arrive together (one function call
+// instead of six) and each one still passes through the whole route by itself: its own checks, credential and rate limit.
+const BUNDLED=new Set(['participant-achievements','participant-private-rank','participant-progress','participant-report-history','participant-boxes','participant-missions',
+  'participant-tehillim-state','participant-tickets','participant-wheel-state','participant-shop-view','public-tehillim','public-live-teasers']);
+async function readBundle(req:Request,b:Record<string,unknown>,origin:string){
+  const calls=b.calls;
+  if(!Array.isArray(calls)||calls.length<2||calls.length>12||calls.some(c=>!c||typeof c!=='object'||Array.isArray(c)||!BUNDLED.has(String(c.action))))return respond({error:'Invalid read bundle'},400,origin);
+  const headers=new Headers(req.headers);headers.delete('content-length');headers.delete('authorization');
+  const results=await Promise.all(calls.map(async c=>{
+    const r=await route(new Request(req.url,{method:'POST',headers,body:JSON.stringify(c)}));
+    return {status:r.status,retry:r.headers.get('retry-after'),body:await r.text()};
+  }));
+  return respond({results},200,origin);
+}
+
+const route=async(req:Request):Promise<Response>=>{
   const origin=req.headers.get('origin')||'';
   // During configuration outages, never reflect an untrusted Origin.
   // Preserve the existing 503 backend-unavailable contract for callers.
@@ -278,6 +294,7 @@ Deno.serve(async req=>{
     // every action except a quiz save keeps the 16 KB bound (checked on the actual bytes, not the header)
     if(new TextEncoder().encode(raw).length>MAX_REQUEST_BYTES&&b?.action!=='admin-live-save')return respond({error:'Request too large'},413,origin);
     if(!b||typeof b!=='object'||Array.isArray(b))return respond({error:'Invalid object'},400,origin);
+    if(b.action==='read-bundle')return await readBundle(req,b,origin);
     // ---- ws-infra (R62): participant/public routes are limited per network and per credential before any other work.
     const rl=abuseGuard&&typeof campaignApiRoute==='function'?campaignApiRoute(b):null;
     if(rl){const limited=await abuseGuard!.check(req,rl.route,rl.cred);if(limited)return tooMany(limited,origin);
@@ -367,7 +384,9 @@ Deno.serve(async req=>{
       if(error)throw error;
       if(!data||data.profile_id!==profile||!uuid(data.run_id)||typeof data.alias!=='string')
         throw new Error('Invalid DB recovery acknowledgment');
-      return respond({profile_id:profile,run_id:data.run_id,alias:data.alias,
+      // the group comes back with the profile; without it the points of the next report would look like nobody's
+      const {data:own}=await api.from('participant_profiles').select('group_id').eq('id',profile).maybeSingle();
+      return respond({profile_id:profile,run_id:data.run_id,alias:data.alias,group_id:uuid(own?.group_id)||null,
         device_token:nextToken,recovery_key:`${profile}.${nextRecovery}`},200,origin);
     }
     if(b.action==='submit-report'){
@@ -1222,4 +1241,5 @@ Deno.serve(async req=>{
     const {status,code}=failure(e);
     return respond({error:ERROR_MESSAGES[code],code},status,origin);
   }
-});
+};
+Deno.serve(route);

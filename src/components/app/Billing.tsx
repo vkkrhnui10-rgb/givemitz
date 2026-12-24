@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, Check, CircleAlert, CreditCard, Loader2, Lock, PartyPopper } from 'lucide-react'
 import type { Campaign, PlanId } from '../../domain/app'
 import { api, capsFor, type PriceQuote } from '../../api'
+import { brand } from '../../config/brand'
 import { errorText } from '../../lib/errors'
 import { PLANS, hoursLabel, planById, priceLabel } from '../../config/plans'
 import { Badge, Banner, Btn, Confetti, Field, Modal } from '../ui/kit'
@@ -33,7 +34,7 @@ export function PlanCards({ current, value, onPick, compact, prices }: { current
             <p className="plan__blurb">{p.blurb}</p>
             {!compact && <ul className="plan__perks">{p.perks.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul>}
             {compact && <p className="plan__meta">{p.participants ? <>עד <span className="num">{p.participants}</span> משתתפים</> : 'לפי צורך'} · {hoursLabel(p.hours)}</p>}
-            {p.id === 'org' && onPick && <a className="plan__contact" href="https://wa.me/972527926282" target="_blank" rel="noopener noreferrer">דברו איתנו</a>}
+            {p.id === 'org' && onPick && <a className="plan__contact" href={brand.waHref} target="_blank" rel="noopener noreferrer">דברו איתנו</a>}
           </Tag>
         )
       })}
@@ -42,7 +43,7 @@ export function PlanCards({ current, value, onPick, compact, prices }: { current
 }
 
 type Phase = 'pick' | 'details' | 'paying' | 'ok' | 'failed'
-const WA = 'https://wa.me/972527926282'
+const WA = brand.waHref
 const BUYER_KEY = 'gm:buyer:v1'
 
 /** Upgrade or buy another period for ONE campaign. Link and data never change. */

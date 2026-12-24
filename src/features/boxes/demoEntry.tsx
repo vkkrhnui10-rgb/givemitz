@@ -4,6 +4,7 @@
  */
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import './demo-entry.css'
 
 const Opener = lazy(() => import('./DemoBox'))
 export const DEMO_BOX_LABEL = 'פתחו תיבת הפתעה לדוגמה'
@@ -15,7 +16,7 @@ export function DemoBoxEntry({ children }: { children: (open: () => void) => Rea
   return (
     <span className="bx-demo-entry" onPointerEnter={warm} onFocus={warm}>
       {children(() => { warm(); setOn(true) })}
-      {on && typeof document !== 'undefined' && createPortal(<Suspense fallback={<div className="bx-op bx-op--loading bx-op--hero" role="status">טוענים…</div>}><Opener onClose={() => setOn(false)} /></Suspense>, document.body)}
+      {on && typeof document !== 'undefined' && createPortal(<Suspense fallback={<div className="bx-wait" role="status">טוענים…</div>}><Opener onClose={() => setOn(false)} /></Suspense>, document.body)}
     </span>
   )
 }
