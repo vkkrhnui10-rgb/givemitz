@@ -295,7 +295,7 @@ export function BoxOpener({ api, campaignId, profileId, box, look, onClose, onOp
             </ul>
             <div className="bx-op__nav">
               {items.length > 1 && <span className="bx-op__left">{left > 0 ? <>נשארו <b className="num">{left}</b></> : 'זה האחרון'}</span>}
-              <Btn {...withRef(nextBtn)} className="bx-op__next" onClick={press}>{items.length === 1 ? 'יופי, תודה!' : left > 0 ? 'הבא' : 'לכל מה שבקופסה'}</Btn>
+              <Btn {...withRef(nextBtn)} className="bx-op__next" onClick={items.length === 1 ? onClose : press}>{items.length === 1 ? 'יופי, תודה!' : left > 0 ? 'הבא' : 'לכל מה שבקופסה'}</Btn>
             </div>
             {hintNext && <small className="bx-op__hint" aria-hidden="true">הקישו להמשך</small>}
           </div>
@@ -326,7 +326,7 @@ function CountUp({ to, instant }: { to: number; instant?: boolean }) {
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
   }, [to, quick])
-  return <span className={`num ${v === to ? 'is-pop' : ''}`}>+{v.toLocaleString('he-IL')}</span>
+  return <span dir="ltr" className={`num ${v === to ? 'is-pop' : ''}`}>+{v.toLocaleString('he-IL')}</span>
 }
 
 /** `rare` (the gift's reward screen, a prize or a code): a gold frame and a "פרס נדיר" tag, as on the canvas card; `hold`: the

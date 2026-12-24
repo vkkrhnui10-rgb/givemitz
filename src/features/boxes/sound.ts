@@ -5,6 +5,7 @@
  *
  * - Sound starts OFF until the participant turns it on; the choice is remembered on this device.
  * - Nothing loads and no AudioContext exists before a user gesture (`armAudio()` from a tap, a click or the sound toggle).
+ *   A browser that still blocks the sound (autoplay rules, Safari after a call) leaves it silent; nothing throws.
  *   The files load lazily on the first armed call (Opus/WebM where the browser plays it, AAC/M4A otherwise, e.g. Safari).
  * - A sound asked for while its file is still loading plays if it arrives within 250 ms, otherwise it is dropped (no late cues).
  * - Reduced motion: quieter, and only the sounds that carry meaning (CALM_SFX).
@@ -52,7 +53,9 @@ function audio(): AudioContext | null {
       lim.threshold.value = -3; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.15
       m.connect(lim).connect(ctx.destination); master = m
     }
-    if (ctx.state === 'suspended') void ctx.resume()
+    // Safari refuses resume() outside a tap (the promise rejects with NotAllowedError), and after a phone call or Siri
+    // it reports 'interrupted'. Ask again on every call (taps included) and swallow the refusal: the box just stays quiet.
+    if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => { /* blocked until a tap: stay quiet */ })
     return ctx
   } catch { return null }
 }

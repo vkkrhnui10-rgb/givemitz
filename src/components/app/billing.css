@@ -2,7 +2,7 @@
 .plan { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1.5px solid var(--line); border-radius: var(--r-lg); background: var(--white); font: inherit; color: var(--text); text-align: start; min-width: 0; }
 button.plan { cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
 button.plan:hover { border-color: var(--ink-3); transform: translateY(-2px); }
-button.plan:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
+button.plan:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .plan[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--spark) 35%, transparent); }
 .plan--hot { background: linear-gradient(180deg, var(--sun-soft), var(--white) 60%); }
 .plan__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

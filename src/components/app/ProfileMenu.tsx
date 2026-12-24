@@ -1,5 +1,7 @@
-/** "הפרופיל שלי": the manager's own avatar (an animal, never a letter) opening a short menu with everything personal. */
-import { useEffect, useRef, useState } from 'react'
+/** "הפרופיל שלי": the manager's own avatar (an animal, never a letter) opening a short menu with everything personal.
+ *  A disclosure of plain links (not an ARIA menu: Tab moves through it like any list of links). Escape closes it and
+ *  gives focus back to the avatar, so a keyboard user is never left inside a menu that hangs open. */
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { FolderOpen, LifeBuoy, LogOut, ShoppingBag, UserRound } from 'lucide-react'
 import { api } from '../../api'
 import { Avatar, KINDS, KIND_LABEL, avatarString, nameAvatar, parseAvatar, validAvatar } from '../../features/quiz/avatars'
@@ -17,24 +19,30 @@ export function ProfileMenu({ name, email }: { name: string; email?: string }) {
     document.addEventListener('click', close)
     return () => document.removeEventListener('click', close)
   }, [])
+  const onKey = (e: KeyboardEvent<HTMLDetailsElement>) => {
+    if (e.key !== 'Escape' || !ref.current?.open) return
+    e.preventDefault()
+    ref.current.open = false
+    ref.current.querySelector('summary')?.focus()
+  }
   const choose = (k: (typeof KINDS)[number]) => {
     const v = avatarString(k, parseAvatar(av).color, parseAvatar(av).acc)
     setAv(v); try { localStorage.setItem(KEY, v) } catch { /* ignore */ }
   }
   return (
-    <details className="pm" ref={ref} onToggle={() => setPick(false)}>
+    <details className="pm" ref={ref} onToggle={() => setPick(false)} onKeyDown={onKey}>
       <summary aria-label={`הפרופיל שלי: ${name}`} title="הפרופיל שלי"><Avatar a={av} size={42} /></summary>
-      <div className="pm__menu" role="menu">
+      <div className="pm__menu">
         <div className="pm__who">
           <button type="button" className="pm__av" onClick={() => setPick((p) => !p)} aria-label="החלפת הדמות שלי" aria-expanded={pick}><Avatar a={av} size={56} /><small>החלפה</small></button>
           <div><b>{name}</b>{email && <small dir="ltr">{email}</small>}</div>
         </div>
         {pick && <div className="pm__pick" role="group" aria-label="בחירת דמות">{KINDS.map((k) => <button key={k} type="button" aria-label={KIND_LABEL[k]} aria-pressed={parseAvatar(av).kind === k} onClick={() => choose(k)}><Avatar a={avatarString(k, parseAvatar(av).color, 0)} size={34} /></button>)}</div>}
-        <a role="menuitem" href="#/campaigns"><FolderOpen /> הקמפיינים שלי</a>
-        {api.commerce?.available() && <a role="menuitem" href="#/purchases"><ShoppingBag /> רכישות וחשבוניות</a>}
-        <a role="menuitem" href="#/account"><UserRound /> החשבון שלי</a>
-        <a role="menuitem" href="#/help"><LifeBuoy /> מרכז הדרכה</a>
-        <button type="button" role="menuitem" onClick={async () => { await api.auth.signOut(); window.location.hash = '#' }}><LogOut /> התנתקות</button>
+        <a href="#/campaigns"><FolderOpen /> הקמפיינים שלי</a>
+        {api.commerce?.available() && <a href="#/purchases"><ShoppingBag /> רכישות וחשבוניות</a>}
+        <a href="#/account"><UserRound /> החשבון שלי</a>
+        <a href="#/help"><LifeBuoy /> מרכז הדרכה</a>
+        <button type="button" onClick={async () => { await api.auth.signOut(); window.location.hash = '#' }}><LogOut /> התנתקות</button>
       </div>
     </details>
   )

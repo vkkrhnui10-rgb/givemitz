@@ -20,6 +20,7 @@
 .sch__task.is-on { border-color: var(--spark-ink); background: var(--spark-soft); box-shadow: inset 0 0 0 1px var(--spark-ink); }
 .sch__task:focus-visible, .sch__mark:focus-visible, .sch__gift:focus-visible, .sch__chip:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 
+.sch-invite { overflow-wrap: anywhere; }
 .sch__bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--paper); padding-block: 8px; }
 .sch__count { font-size: var(--fs-lead); }
 .sch__count small { font-size: var(--fs-sm); color: var(--muted); }

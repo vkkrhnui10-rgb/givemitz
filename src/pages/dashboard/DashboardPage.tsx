@@ -11,16 +11,17 @@ import { STATE_LABEL } from '../../domain/app'
 import { planById } from '../../config/plans'
 import { AppBar } from '../../components/app/common'
 import { WordMark } from '../../components/ui/Logo'
+import { SkipLink } from '../../components/ui/a11y'
 import { Tour } from '../../components/app/Tour'
 import { UpgradeModal } from '../../components/app/Billing'
 import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScreen, Tabs, copyText, num, useOnline, useToast, waHref, LoadingNote } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
-import { useQuietRefresh } from '../../lib/useQuietRefresh'
-import { revalidateSnapshots } from '../../api/live/snapshotFreshness'
 import { Ctx, canBuy, canExtend, fmtDate, hoursLeft, isExample } from './ctx'
 import { ExtendModal, PaidDays, dayCount } from './parts/RunLength'
+import { useQuietRefresh } from '../../lib/useQuietRefresh'
+import { revalidateSnapshots } from '../../api/live/snapshotFreshness'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
 import { TasksTab } from './tabs/Tasks'
@@ -82,8 +83,9 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const reports = useAsync(() => api.reports.list(id), [id])
   const snap = useOwnerSnapshot(api.snapshot, id, camp.data)
   const people = useAsync(() => api.participants(id), [id])
-  // an open dashboard stays current (also when the manager comes back to the tab): new reports waiting for approval and the published numbers, every 30 s while visible
-  useQuietRefresh([reports.refresh, people.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 30_000)
+  // an open dashboard stays current: new reports and the published numbers, once a minute and on coming back to the tab. Only while
+  // the campaign runs, since each round is a call to the server.
+  useQuietRefresh([reports.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 60_000, api.mode === 'live' && camp.data?.state === 'active')
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [ext, setExt] = useState(false)
   const [goDays, setGoDays] = useState<number | null>(null)
@@ -98,16 +100,6 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
   useFocusAboveBar('.dsh__bnav')
-  // new reports arrive while the page is open: looked for every two minutes, only while someone is looking, and on coming back
-  const running = c?.state === 'active' && !c.demo && api.mode === 'live'
-  useEffect(() => {
-    if (!running) return
-    let last = Date.now()
-    const look = () => { if (document.hidden || Date.now() - last < 115_000) return; last = Date.now(); reports.reload(); snap.reload() }
-    const t = setInterval(look, 120_000)
-    document.addEventListener('visibilitychange', look)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look) }
-  }, [running]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
@@ -155,6 +147,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   return (
     <Ctx.Provider value={ctx}><AvatarsOn.Provider value={true}>
       <div className="dsh">
+        <SkipLink />
         <aside className="dsh__side" aria-label="תפריט ניהול">
           <a href="#/campaigns" className="dsh__slogo" aria-label="GiveMitz, הקמפיינים שלי"><WordMark /></a>
           <div className="dsh__scamp">
@@ -174,7 +167,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           </div>
         </aside>
         <div className="dsh__body">
-        <AppBar home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
+        <AppBar skip={false} home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
           <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
           <Btn size="sm" variant="ghost" href={link.campaign(c.slug)} aria-label="צפייה בדף הקמפיין"><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
           <span data-tour="share"><Btn size="sm" variant="primary" onClick={ctx.share} aria-label="שיתוף"><Share2 /> <span className="dsh__hide-xs">שיתוף</span></Btn></span>

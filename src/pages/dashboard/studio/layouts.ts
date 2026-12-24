@@ -21,11 +21,11 @@ export const LAYOUT_LABEL: Record<LayoutId, { t: string; d: string }> = {
   giant: { t: 'מספר ענק', d: 'כמו מודעת סיכום: מספר שממלא את הפלייר' },
 }
 
-type Box = [x: number, y: number, w: number, h: number, size: number, align?: 'left' | 'center' | 'right']
+export type Box = [x: number, y: number, w: number, h: number, size: number, align?: 'left' | 'center' | 'right']
 /** Square coordinates (0..1). Taller formats keep the same relative places, which is how the renderer reads them. */
 const P: Record<LayoutId, Record<LayerId, Box>> = {
   classic: {
-    title: [0.5, 0.155, 0.62, 0.064, 54], headline: [0.5, 0.26, 0.86, 0.13, 100], value: [0.5, 0.48, 0.88, 0.25, 240],
+    title: [0.5, 0.135, 0.62, 0.064, 54], headline: [0.5, 0.268, 0.86, 0.13, 100], value: [0.5, 0.48, 0.88, 0.25, 240],
     unit: [0.5, 0.65, 0.85, 0.085, 65], second: [0.5, 0.755, 0.82, 0.065, 49], third: [0.5, 0.83, 0.82, 0.065, 49],
     footer: [0.5, 0.93, 0.88, 0.07, 46], badge: [0.83, 0.07, 0.24, 0.055, 35], logo: [0.14, 0.075, 0.17, 0.1, 40],
   },
@@ -35,9 +35,9 @@ const P: Record<LayoutId, Record<LayerId, Box>> = {
     footer: [0.5, 0.935, 0.88, 0.055, 40], badge: [0.83, 0.07, 0.24, 0.055, 34], logo: [0.14, 0.075, 0.17, 0.1, 40],
   },
   side: {
-    title: [0.53, 0.14, 0.84, 0.06, 46, 'right'], headline: [0.53, 0.29, 0.84, 0.17, 104, 'right'], value: [0.53, 0.52, 0.84, 0.24, 250, 'right'],
-    unit: [0.53, 0.68, 0.84, 0.08, 64, 'right'], second: [0.53, 0.77, 0.84, 0.055, 44, 'right'], third: [0.53, 0.83, 0.84, 0.05, 40, 'right'],
-    footer: [0.64, 0.93, 0.62, 0.055, 40, 'right'], badge: [0.17, 0.93, 0.26, 0.055, 32], logo: [0.14, 0.08, 0.17, 0.1, 40],
+    title: [0.5, 0.14, 0.82, 0.06, 46, 'right'], headline: [0.5, 0.29, 0.82, 0.17, 104, 'right'], value: [0.5, 0.52, 0.82, 0.24, 250, 'right'],
+    unit: [0.5, 0.68, 0.82, 0.08, 64, 'right'], second: [0.5, 0.77, 0.82, 0.055, 44, 'right'], third: [0.5, 0.83, 0.82, 0.05, 40, 'right'],
+    footer: [0.6, 0.93, 0.62, 0.055, 40, 'right'], badge: [0.17, 0.93, 0.26, 0.055, 32], logo: [0.14, 0.08, 0.17, 0.1, 40],
   },
   headline: {
     title: [0.5, 0.89, 0.7, 0.05, 40], headline: [0.5, 0.22, 0.88, 0.2, 120], value: [0.5, 0.5, 0.88, 0.26, 260],
@@ -50,7 +50,7 @@ const P: Record<LayoutId, Record<LayerId, Box>> = {
     footer: [0.5, 0.935, 0.88, 0.055, 40], badge: [0.84, 0.065, 0.22, 0.05, 30], logo: [0.13, 0.065, 0.16, 0.09, 40],
   },
   poster: {
-    title: [0.5, 0.07, 0.6, 0.05, 38], headline: [0.5, 0.26, 0.92, 0.3, 150], value: [0.5, 0.57, 0.88, 0.18, 200],
+    title: [0.5, 0.07, 0.6, 0.05, 38], headline: [0.5, 0.29, 0.92, 0.28, 140], value: [0.5, 0.57, 0.88, 0.18, 200],
     unit: [0.5, 0.7, 0.85, 0.07, 58], second: [0.5, 0.785, 0.82, 0.05, 40], third: [0.5, 0.845, 0.82, 0.045, 36],
     footer: [0.5, 0.935, 0.8, 0.05, 36], badge: [0.17, 0.07, 0.24, 0.05, 30], logo: [0.86, 0.07, 0.16, 0.09, 40],
   },
@@ -65,15 +65,22 @@ const P: Record<LayoutId, Record<LayerId, Box>> = {
     footer: [0.5, 0.962, 0.88, 0.035, 28], badge: [0.83, 0.075, 0.24, 0.05, 30], logo: [0.14, 0.075, 0.17, 0.1, 40],
   },
   giant: {
-    title: [0.5, 0.165, 0.62, 0.05, 40], headline: [0.5, 0.265, 0.9, 0.13, 120], value: [0.5, 0.5, 0.94, 0.26, 360],
+    title: [0.5, 0.165, 0.62, 0.05, 40], headline: [0.5, 0.285, 0.9, 0.13, 116], value: [0.5, 0.5, 0.94, 0.26, 360],
     unit: [0.5, 0.69, 0.88, 0.085, 84], second: [0.5, 0.815, 0.8, 0.05, 40], third: [0.5, 0.875, 0.8, 0.045, 36],
     footer: [0.5, 0.95, 0.8, 0.04, 34], badge: [0.83, 0.07, 0.24, 0.05, 30], logo: [0.5, 0.075, 0.2, 0.1, 40],
   },
 }
 
-/** Move every layer to the layout's place. Colours, visibility and weight stay as the person set them. */
-export function applyLayout(d: FlyerDoc, id: LayoutId): FlyerDoc {
-  const p = P[id]
+/** Without a number (an opening or an encouragement flyer) the message itself takes the empty middle. A photo layout keeps its place for the picture. */
+export function wordsOnly(id: LayoutId): Partial<Record<LayerId, Box>> {
+  if (id === 'photo') return {}
+  const align = P[id].headline[5]
+  return { title: [0.5, 0.17, 0.82, 0.06, 50, align], headline: [0.5, 0.47, 0.84, 0.36, 170, align] }
+}
+
+/** Move every layer to the layout's place. Colours, visibility and weight stay as the person set them. `number`: false = this flyer has no number. */
+export function applyLayout(d: FlyerDoc, id: LayoutId, number = true, over: Partial<Record<LayerId, Box>> = {}): FlyerDoc {
+  const p = { ...P[id], ...(number ? {} : wordsOnly(id)), ...over }
   return validateDocument({ ...d, layers: d.layers.map((l) => { const [x, y, w, h, size, align = 'center'] = p[l.id]; return normalizeLayer({ ...l, x, y, w, h, size, align }) }) }) as FlyerDoc
 }
 
@@ -88,7 +95,7 @@ export function layoutOf(d: FlyerDoc): LayoutId {
 }
 
 export interface Template { look: StudioTheme; layout: LayoutId }
-export const templateDoc = (d: FlyerDoc, t: Template) => applyLayout(applyLook(d, t.look), t.layout)
+export const templateDoc = (d: FlyerDoc, t: Template, number = true) => applyLayout(applyLook(d, t.look), t.layout, number)
 
 /** The looks in the order the templates sheet shows them (the campaign's own look first). */
 export function lookOrder(first: StudioTheme): StudioTheme[] {

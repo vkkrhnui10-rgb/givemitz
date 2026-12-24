@@ -29,7 +29,7 @@
 .mx__cc { display: grid; gap: 14px; padding: 14px; align-content: start; min-width: 0; }
 .mx__cover { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 120px; padding: 14px 16px; border-radius: var(--r); background: var(--hero-bg); color: var(--hero-fg); text-decoration: none; transition: transform .25s var(--ease-out); }
 .mx__cover:hover { transform: translateY(-2px); }
-.mx__cover:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
+.mx__cover:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .mx__cover b { font-size: 21px; font-weight: var(--fw-head); line-height: 1.2; }
 .mx__state { display: flex; gap: 6px; flex-wrap: wrap; }
 .mx__meta { display: grid; gap: 6px; margin: 0; padding-inline: 4px; font-size: 14.5px; color: var(--text-2); }

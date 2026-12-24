@@ -71,7 +71,7 @@ export function MyBoxesPanel({ c, profileId, points, onMission }: { c: Campaign;
           <span className="bx-next__ico" aria-hidden="true">{DESIGN_ICON[next.design]}</span>
           <div className="bx-next__txt">
             <b>הקופסה הבאה: {next.title}</b>
-            <small>{next.kind === 'level' && next.level !== null && levels[next.level] ? <>בדרגת {levels[next.level].name} {levels[next.level].icon} · </> : null}<span className="num">{data.ownPoints.toLocaleString('he-IL')}</span> / <span className="num">{next.at.toLocaleString('he-IL')}</span> נקודות</small>
+            <small>{next.kind === 'level' && next.level !== null && levels[next.level] ? <>בדרגת {levels[next.level].name} {levels[next.level].icon} · </> : null}<span className="num">{data.ownPoints.toLocaleString('he-IL')}</span> / <span className="num">{next.at.toLocaleString('he-IL')}</span> נקודות{next.at > data.ownPoints && (points ?? 0) >= next.at ? ' ממשימות (נקודות מקופסאות לא נספרות כאן)' : ''}</small>
             <div className="bx-next__bar" role="progressbar" aria-label="התקדמות לקופסה הבאה" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((data.ownPoints / Math.max(1, next.at)) * 100))}><i style={{ transform: `scaleX(${Math.min(1, Math.max(0.02, data.ownPoints / Math.max(1, next.at)))})` }} /></div>
           </div>
         </div>

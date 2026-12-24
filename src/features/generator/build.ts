@@ -7,7 +7,7 @@ import type { Audience, Blueprint, BlueprintTask, BoxPlan, DayPlan, Intent, Topi
 import { CHALLENGES, COLOR_CYCLE, LEVEL_SETS, OCCASIONS, OCCASION_TASKS, QUIZZES, TOPIC_GOAL_LABEL, TOPIC_LABEL, TOPIC_TASKS, groupNames, levelSetFor, type CatalogTask } from './catalog'
 import { holidayWindow } from './calendar'
 import { addDays, clip, daysBetween } from './hebrew'
-import { buildCertificate, buildFlyers, buildMessages, buildRules, daysLabel, groupsPlural, listHe } from './messages'
+import { buildCertificate, buildFlyers, buildMessages, buildRules, daysLabel, fixedLength, groupsPlural, listHe } from './messages'
 
 export const MAX_TASKS = 12
 
@@ -124,10 +124,11 @@ export function buildBlueprint(i: Intent, today: string, opts: { source?: Bluepr
   const people = grp ? groups.length * 10 : 30
   const perDay = goalLabel.includes('תהילים') ? 10 : goalLabel.includes('שעות') ? 1 : 3
   const goal = { label: clip(goalLabel, 60), target: i.goalTarget ?? nice(people * days * perDay) }
-  const name = clip(i.name ?? (i.occasion === 'memorial' && i.memorialName ? `לזכר ${i.memorialName}` : i.occasion !== 'none' ? om.nameIdea : `${TOPIC_LABEL[topics[0]]}: ${daysLabel(days)} של עשייה`), 40)
+  const name = clip(i.name ?? (i.occasion === 'memorial' && i.memorialName ? `לזכר ${i.memorialName}` : i.occasion !== 'none' ? om.nameIdea : fixedLength(days) ? `${TOPIC_LABEL[topics[0]]}: ${daysLabel(days)} של עשייה` : `${TOPIC_LABEL[topics[0]]}: עושים טוב יחד`), 40)
+  const span = fixedLength(days) ? `${daysLabel(days)} של ` : '' // a longer plan starts with the free 3 days (see fixedLength)
   const description = clip(quietOcc(i.occasion)
-    ? `${daysLabel(days)} של ${listHe(topics.map((x) => TOPIC_LABEL[x]))}, יחד ליעד משותף.`
-    : `${daysLabel(days)} של ${listHe(topics.map((x) => TOPIC_LABEL[x]))}${grp ? `, בתחרות בין ${groupsPlural(groupWord)}` : competition === 'personal' ? ', עם טבלת מובילים אישית' : ', יחד ליעד משותף'}.${i.features.prize ? ` ${i.features.prize}.` : ''}`, 600)
+    ? `${span}${listHe(topics.map((x) => TOPIC_LABEL[x]))}, יחד ליעד משותף.`
+    : `${span}${listHe(topics.map((x) => TOPIC_LABEL[x]))}${grp ? `, בתחרות בין ${groupsPlural(groupWord)}` : competition === 'personal' ? ', עם טבלת מובילים אישית' : ', יחד ליעד משותף'}.${i.features.prize ? ` ${i.features.prize}.` : ''}`, 600)
   const prizes = i.features.prize ? [{ title: clip(i.features.prize, 90), desc: 'יוענק בטקס הסיום. הפרס נקבע מראש, בלי הגרלה.' }] : []
   const reporting: Blueprint['reporting'] = (() => {
     const m = tasks.some((t) => t.approval === 'manual'), au = tasks.some((t) => t.approval === 'auto')
@@ -161,7 +162,7 @@ export function finish(bp: Blueprint, o: { surprise?: boolean; festive?: boolean
 
 export function notesFor(b: Blueprint): string[] {
   const n: string[] = ['התוכן נבנה מתבניות, בלי בינה מלאכותית. כדאי לעבור על כל סעיף ולהתאים.']
-  if (b.days > 3) n.push(`קמפיין חינמי רץ עד 3 ימים. ל${daysLabel(b.days)} מפעילים חבילה בתשלום בדשבורד; הטיוטה נשמרת עם כל התוכן.`)
+  if (b.days > 3) n.push(`התוכנית היא ל${daysLabel(b.days)}, והחלק החינמי הוא 3 הימים הראשונים. כדי להמשיך מעבר להם מפעילים חבילה בתשלום בדשבורד. הטקסטים למשתתפים לא מבטיחים מספר ימים, אז הם נכונים בשני המקרים.`)
   if (b.tasks.some((t) => t.quiz)) n.push('התשובה הנכונה לחידון שמורה ולא מוצגת למשתתפים.')
   if (b.tasks.some((t) => t.flash)) n.push('משימת בזק נקבעת לשעה מסוימת. אפשר לשנות את השעה בדשבורד.')
   if (b.doubleHours.length) n.push('שעות הכפל נשמרות לפני ההפעלה בלבד, ומתפרסמות למשתתפים מראש.')

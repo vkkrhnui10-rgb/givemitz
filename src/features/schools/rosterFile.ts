@@ -168,7 +168,13 @@ export interface PreviewRow { line: number; className: string; name: string; num
 export interface RosterPreview { rows: PreviewRow[]; ok: PreviewRow[]; bad: PreviewRow[]; classes: { name: string; count: number }[]; dropped: string[]; ignored: string[]; tooMany: boolean; hasNumber: boolean }
 const clean = (s: unknown) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
 
-export function buildPreview(t: Table, m: Mapping): RosterPreview {
+/** "ד", "כיתה ד׳" and "כתה ד'" are one class; "ד1" and "ד׳ 1" too. */
+export const classKey = (s: string) => clean(s).toLowerCase().replace(/["'׳״`.\-_]/g, '').replace(/^(כיתה|כתה|כיתת|class)\s+/, '').replace(/\s+/g, '')
+
+/** `existing`: the campaign's classes. A class in the file that is written a little differently takes the existing name, so it is not created twice. */
+export function buildPreview(t: Table, m: Mapping, existing: string[] = []): RosterPreview {
+  const known = new Map<string, string>()
+  for (const g of existing) { const k = classKey(g); if (k && !known.has(k)) known.set(k, g) }
   const head = m.header ? t[0] : []
   const body = (m.header ? t.slice(1) : t)
   const col = (r: Role) => m.roles.indexOf(r)
@@ -179,6 +185,7 @@ export function buildPreview(t: Table, m: Mapping): RosterPreview {
     let cls = iC >= 0 ? clean(r[iC]) : ''
     const grade = iG >= 0 ? clean(r[iG]) : ''
     if (grade && (!cls || /^\d{1,2}$/.test(cls))) cls = (grade + cls).trim()
+    if (cls && !existing.includes(cls)) { const k = classKey(cls); cls = known.get(k) ?? cls; if (k && !known.has(k)) known.set(k, cls) }
     const number = iNum >= 0 ? clean(r[iNum]).replace(/\D/g, '') || null : null
     let problem: Problem | null = null
     if (!name) problem = 'NO_NAME'

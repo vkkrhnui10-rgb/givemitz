@@ -1483,6 +1483,10 @@ const LINK = "[קישור לקמפיין]";
 const listHe = (xs) => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ו${xs[xs.length - 1]}`;
 const daysWord = (n) => n === 1 ? "יום אחד" : n === 2 ? "יומיים" : n === 7 ? "שבוע" : n === 8 ? "שמונה ימים" : n === 14 ? "שבועיים" : n === 30 ? "חודש" : `${n} ימים`;
 const daysLabel = daysWord;
+/** A new campaign runs up to 3 days for free; a longer one continues only with a package. */
+const FREE_DAYS = 3;
+/** Participants read the length as a promise, so a plan longer than the free part names no number of days: the page's own clock says when it ends. */
+const fixedLength = (days) => days <= 3;
 const plural = (word) => ({
 	"שבט": "השבטים",
 	"כיתה": "הכיתות",
@@ -1508,7 +1512,7 @@ function buildRules(bp) {
 	const grp = bp.competition === "group" || bp.competition === "both";
 	const add = (x) => lines.push(`${lines.length + 1}. ${x}`);
 	add(`מטרת הקמפיין: ${(bp.description || bp.name).replace(/[.\s]+$/, "")}.`);
-	add(`משך: ${daysWord(bp.days)}${bp.startDate ? `, החל מ-${bp.startDate.split("-").reverse().join(".")}` : ""}.`);
+	add(`משך: ${fixedLength(bp.days) ? daysWord(bp.days) : "עד מועד הסיום שמופיע בדף הקמפיין"}${bp.startDate ? `, החל מ-${bp.startDate.split("-").reverse().join(".")}` : ""}.`);
 	add("דיווח: כל משתתף מדווח בעצמו, רק על מה שעשה באמת. דיווח לא נכון נמחק.");
 	const manual = bp.tasks.some((t) => t.approval === "manual"), auto = bp.tasks.some((t) => t.approval === "auto");
 	add(`אישור: ${manual && auto ? "חלק מהמשימות נספרות מיד, וחלק נספרות רק אחרי אישור של צוות הקמפיין" : manual ? "כל דיווח נספר רק אחרי אישור של צוות הקמפיין" : "דיווחים נספרים מיד. צוות הקמפיין רשאי לבטל דיווח שגוי"}.`);
@@ -1532,7 +1536,7 @@ function buildMessages(bp) {
 	const opening = quiet(bp) ? `${bp.name}\n${bp.description}\nמצטרפים בקישור: ${LINK}\nכל פרק, כל לימוד וכל מעשה טוב נספרים. תודה לכל מי שמצטרף.` : `${om.emoji} ${bp.name} יוצא לדרך!\n${bp.description}\nמצטרפים בקישור: ${LINK}\nמדווחים כל יום, צוברים נקודות${bp.levels.length ? " ועולים בדרגות" : ""}. בהצלחה!`;
 	const daily = Array.from({ length: Math.min(bp.days, 31) }, (_, k) => {
 		const d = bp.daily.find((x) => x.day === k + 1);
-		const parts = [quiet(bp) ? `יום ${k + 1}` : `${e("☀️ ")}יום ${k + 1} מתוך ${bp.days}`];
+		const parts = [quiet(bp) ? `יום ${k + 1}` : `${e("☀️ ")}יום ${k + 1}${fixedLength(bp.days) ? ` מתוך ${bp.days}` : ""}`];
 		if (d?.challenge) parts.push(`האתגר של היום: ${d.challenge}`);
 		if (d?.surprise) parts.push(`${e("🎁 ")}${d.surprise}`);
 		if (d?.flash) parts.push(`${e("⚡ ")}${d.flash}`);
@@ -1572,7 +1576,7 @@ function buildFlyers(bp, festive = false) {
 		type: "launch",
 		day: 1,
 		headline: `${spark}${bp.name}`,
-		sub: `${daysWord(bp.days)} של עשייה${bp.competition === "group" || bp.competition === "both" ? ` · ${bp.groups.length} ${plural(bp.groupWord).slice(1)}` : ""}`,
+		sub: `${fixedLength(bp.days) ? `${daysWord(bp.days)} של עשייה` : "עושים טוב יחד"}${bp.competition === "group" || bp.competition === "both" ? ` · ${bp.groups.length} ${plural(bp.groupWord).slice(1)}` : ""}`,
 		badge: quiet(bp) ? "מצטרפים" : "יוצאים לדרך!",
 		palette: pal,
 		mood
@@ -1823,8 +1827,9 @@ function buildBlueprint(i, today, opts = {}) {
 		label: clip(goalLabel, 60),
 		target: i.goalTarget ?? nice(people * days * perDay)
 	};
-	const name = clip(i.name ?? (i.occasion === "memorial" && i.memorialName ? `לזכר ${i.memorialName}` : i.occasion !== "none" ? om.nameIdea : `${TOPIC_LABEL[topics[0]]}: ${daysLabel(days)} של עשייה`), 40);
-	const description = clip(quietOcc(i.occasion) ? `${daysLabel(days)} של ${listHe(topics.map((x) => TOPIC_LABEL[x]))}, יחד ליעד משותף.` : `${daysLabel(days)} של ${listHe(topics.map((x) => TOPIC_LABEL[x]))}${grp ? `, בתחרות בין ${groupsPlural(groupWord)}` : competition === "personal" ? ", עם טבלת מובילים אישית" : ", יחד ליעד משותף"}.${i.features.prize ? ` ${i.features.prize}.` : ""}`, 600);
+	const name = clip(i.name ?? (i.occasion === "memorial" && i.memorialName ? `לזכר ${i.memorialName}` : i.occasion !== "none" ? om.nameIdea : fixedLength(days) ? `${TOPIC_LABEL[topics[0]]}: ${daysLabel(days)} של עשייה` : `${TOPIC_LABEL[topics[0]]}: עושים טוב יחד`), 40);
+	const span = fixedLength(days) ? `${daysLabel(days)} של ` : "";
+	const description = clip(quietOcc(i.occasion) ? `${span}${listHe(topics.map((x) => TOPIC_LABEL[x]))}, יחד ליעד משותף.` : `${span}${listHe(topics.map((x) => TOPIC_LABEL[x]))}${grp ? `, בתחרות בין ${groupsPlural(groupWord)}` : competition === "personal" ? ", עם טבלת מובילים אישית" : ", יחד ליעד משותף"}.${i.features.prize ? ` ${i.features.prize}.` : ""}`, 600);
 	const prizes = i.features.prize ? [{
 		title: clip(i.features.prize, 90),
 		desc: "יוענק בטקס הסיום. הפרס נקבע מראש, בלי הגרלה."
@@ -1893,7 +1898,7 @@ function finish(bp, o = {}) {
 }
 function notesFor(b) {
 	const n = ["התוכן נבנה מתבניות, בלי בינה מלאכותית. כדאי לעבור על כל סעיף ולהתאים."];
-	if (b.days > 3) n.push(`קמפיין חינמי רץ עד 3 ימים. ל${daysLabel(b.days)} מפעילים חבילה בתשלום בדשבורד; הטיוטה נשמרת עם כל התוכן.`);
+	if (b.days > 3) n.push(`התוכנית היא ל${daysLabel(b.days)}, והחלק החינמי הוא 3 הימים הראשונים. כדי להמשיך מעבר להם מפעילים חבילה בתשלום בדשבורד. הטקסטים למשתתפים לא מבטיחים מספר ימים, אז הם נכונים בשני המקרים.`);
 	if (b.tasks.some((t) => t.quiz)) n.push("התשובה הנכונה לחידון שמורה ולא מוצגת למשתתפים.");
 	if (b.tasks.some((t) => t.flash)) n.push("משימת בזק נקבעת לשעה מסוימת. אפשר לשנות את השעה בדשבורד.");
 	if (b.doubleHours.length) n.push("שעות הכפל נשמרות לפני ההפעלה בלבד, ומתפרסמות למשתתפים מראש.");
