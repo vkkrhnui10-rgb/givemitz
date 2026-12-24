@@ -6,9 +6,13 @@ import { PERMISSIONS_POLICY } from '../../scripts/security-headers'
  * הממסר בנוי משני חיבורי WebRTC רגילים, אז הקוד שלנו (media.ts) רץ בלי שום שינוי. הדף מוגש עם כותרת ההרשאות של האתר האמיתי.
  * זה לא בודק את Cloudflare עצמו.
  */
-test.use({ launchOptions: { ...(process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {}), args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }, permissions: ['microphone'] })
+// מיקרופון מדומה: בכרום בדגלי הפעלה, בפיירפוקס בהעדפות. ל-WebKit של Playwright אין מיקרופון מדומה, ולכן שם הבדיקה לא רצה (לא נבדק).
+const ENGINE = process.env.E2E_BROWSER ?? 'chromium'
+if (ENGINE === 'firefox') test.use({ launchOptions: { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.autoplay.default': 0, 'media.autoplay.block-webaudio': false } } })
+else if (ENGINE === 'chromium') test.use({ launchOptions: { ...(process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH } : {}), args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] }, permissions: ['microphone'] })
 test('המיקרופון של המנחה נשמע אצל המאזין, והשתקה משתיקה', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'אותו קוד בכל רוחב')
+  test.skip(ENGINE === 'webkit', 'אין מיקרופון מדומה ב-WebKit של Playwright')
   await page.route('**/voice-check', (r) => r.fulfill({ contentType: 'text/html', headers: { 'permissions-policy': PERMISSIONS_POLICY }, body: '<!doctype html><title>x</title>' }))
   await page.goto('/voice-check')
   const out = await page.evaluate(async () => {

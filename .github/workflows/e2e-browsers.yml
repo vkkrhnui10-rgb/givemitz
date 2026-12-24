@@ -1,0 +1,100 @@
+# בדיקות ה-e2e של גרסת ההדגמה (e2e/) על מנועים נוספים: WebKit (אייפון) ו-Firefox.
+# ci.yml מריץ את אותן בדיקות על כרום בלבד בכל בקשת מיזוג; כאן רצים שאר המנועים, ידנית, כדי לא לשלש את זמן ה-CI.
+# בלי שום סוד ובלי גישה לשרת אמיתי: אותה גרסת הדגמה, וכל בקשה מחוץ ל-localhost נחסמת (e2e/fixtures.ts).
+name: e2e בדפדפנים נוספים (הדגמה)
+
+on:
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: 'מנועים, ברשימת JSON: ["webkit","firefox"] (אפשר גם "chromium")'
+        default: '["webkit","firefox"]'
+      grep:
+        description: 'רק בדיקות שהשם שלהן מכיל (ריק: הכול)'
+        default: ''
+  push: # TEMP-5-2: הוכחה לבקשת המיזוג של חלק 2; נמחק לפני הסיום
+    branches: ['duet/5-2']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e ב-${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ${{ fromJSON(inputs.engines || '["webkit","firefox"]') }}
+    env:
+      E2E_BROWSER: ${{ matrix.engine }}
+      # WebKit ו-Firefox איטיים יותר במכונת CI: שני עובדים במקום שלושה, כדי שבדיקות של תזמון יימדדו על מכונה לא חנוקה
+      E2E_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+
+      - name: תלויות ודפדפן
+        run: |
+          npm ci
+          npm --prefix e2e ci
+          cd e2e && npx playwright install --with-deps ${{ matrix.engine }}
+
+      - name: בדיקות e2e ונגישות (320, 390, 768, 1440)
+        run: cd e2e && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }} ${{ github.event_name == 'push' && '--retries=1' || '' }} # TEMP-5-2: retries רק באבחון, כדי להבדיל בין הפכפך לשבור
+
+      - name: אבחון כשיש כישלון (מה היה על המסך, בתוך היומן)
+        if: failure()
+        run: |
+          for f in e2e/test-results/*/error-context.md; do [ -f "$f" ] || continue; echo "=== $f"; head -c 6000 "$f"; echo; done || true
+
+      - name: שמירת התוצאות כשיש כישלון
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.engine }}
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # TEMP-5-2: צילומי השוואה בשלושת המנועים, ליומן. נמחק לפני הסיום.
+  shots:
+    if: github.event_name == 'push'
+    name: צילומים ב-${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    env:
+      E2E_BROWSER: ${{ matrix.engine }}
+      GM_ENGINE_SHOTS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+      - run: |
+          npm ci
+          npm --prefix e2e ci
+          cd e2e && npx playwright install --with-deps ${{ matrix.engine }}
+      - run: cd e2e && npx playwright test tests/zz-engine-shots.spec.ts --reporter=line

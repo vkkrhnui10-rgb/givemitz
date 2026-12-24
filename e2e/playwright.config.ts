@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 import { LIVE_PORT, MOCK_KEY, MOCK_PROJECT } from './mock/live'
 import type { Opts } from './fixtures'
 
@@ -15,6 +15,19 @@ const PORT = Number(process.env.E2E_PORT ?? 5199)
 const BASE = `http://localhost:${PORT}`
 
 const FULL = /(0[789]|1[24])-.*\.spec\.ts$/
+
+/**
+ * מנוע הדפדפן: E2E_BROWSER=webkit (אייפון) או firefox. ברירת המחדל, וזה מה שרץ על כל בקשת מיזוג, היא chromium.
+ * שמות הפרויקטים זהים בכל מנוע (phone, desktop, w320, w768), כדי שכל בדיקה תתנהג אותו דבר; רק המנוע משתנה.
+ * ב-webkit הטלפונים מקבלים את פרטי האייפון של Playwright (זהות הדפדפן, מגע, צפיפות פיקסלים), באותו גודל מסך כמו בכרום,
+ * כדי שהבדל יעיד על המנוע ולא על גודל אחר. ל-firefox אין מצב "נייד" ב-Playwright, אז שם רק הרוחב והמגע.
+ * ריצה של שלושת המנועים: .github/workflows/e2e-browsers.yml (ידנית).
+ */
+const BROWSER = (process.env.E2E_BROWSER ?? 'chromium') as 'chromium' | 'webkit' | 'firefox'
+const phone = (width: number, height: number, dsf: number) => BROWSER === 'webkit'
+  ? { ...devices[width < 360 ? 'iPhone SE' : 'iPhone 13'], viewport: { width, height } }
+  : { viewport: { width, height }, deviceScaleFactor: dsf, isMobile: BROWSER !== 'firefox', hasTouch: true }
+const desktop = BROWSER === 'webkit' ? devices['Desktop Safari'] : BROWSER === 'firefox' ? devices['Desktop Firefox'] : {}
 
 export default defineConfig<Opts>({
   testDir: './tests',
@@ -35,16 +48,16 @@ export default defineConfig<Opts>({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     serviceWorkers: 'block',
-    browserName: 'chromium',
+    browserName: BROWSER,
     // כרום מותקן במקום אחר (למשל בסביבה בלי הורדות של Playwright): E2E_CHROMIUM_PATH=/path/to/chrome
-    launchOptions: process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH, args: ['--no-sandbox'] } : {},
+    launchOptions: BROWSER === 'chromium' && process.env.E2E_CHROMIUM_PATH ? { executablePath: process.env.E2E_CHROMIUM_PATH, args: ['--no-sandbox'] } : {},
   },
   projects: [
-    { name: 'phone', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } },
+    { name: 'phone', use: phone(390, 844, 3) },
+    { name: 'desktop', use: { ...desktop, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } },
     // גלישה לצדדים בלבד, במסלולים המלאים
-    { name: 'w320', testMatch: FULL, use: { viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, overflowOnly: true } },
-    { name: 'w768', testMatch: FULL, use: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, overflowOnly: true } },
+    { name: 'w320', testMatch: FULL, use: { ...phone(320, 640, 2), overflowOnly: true } },
+    { name: 'w768', testMatch: FULL, use: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: BROWSER !== 'firefox', hasTouch: true, overflowOnly: true } },
   ],
   webServer: [{
     command: `npm run dev -- --port ${PORT} --strictPort`,

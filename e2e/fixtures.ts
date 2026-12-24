@@ -26,6 +26,9 @@ export const test = base.extend<{ health: Health } & Opts>({
       // הדפדפן עצמו רושם "Failed to load resource" על כל תשובת שגיאה מהשרת המדומה (403 מכוון, 500 בבדיקות התקלות).
       // זו לא שגיאה של האפליקציה. שגיאה אמיתית (console.error של הקוד או חריגה) עדיין מכשילה.
       if (loc.url?.startsWith(`https://${MOCK_HOST}/`) && m.text().startsWith('Failed to load resource')) return
+      // אותה הודעה של הדפדפן בפיירפוקס, כשבקשה לשרת המדומה לא הגיעה בכלל (בדיקות "בלי רשת"): "CORS request did not succeed"
+      // פירושו שאין תשובה, לא חסימה של מדיניות. הודעת CORS אחרת (למשל כותרת חסרה) עדיין מכשילה.
+      if (m.text().includes(`resource at https://${MOCK_HOST}/`) && m.text().includes('(Reason: CORS request did not succeed)')) return
       h.errors.push(`${m.text()}${loc.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
     })
     page.on('pageerror', (e) => h.errors.push(`uncaught: ${e.message}`))

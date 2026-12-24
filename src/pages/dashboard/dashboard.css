@@ -421,7 +421,8 @@
 /* focus inside the preview: the frame shows a ring. The focus is in the frame's own document, so :focus never matches the
    iframe and Settings.tsx sets .is-focus. The phone frame clips anything outside it, so the ring sits inside (the frame is
    scaled by .728: 3.5px draws as about 2.5px) */
-.st2__phone iframe.is-focus { outline: 3.5px solid var(--focus); outline-offset: -5px; }
+/* and where the browser reports the frame element itself as focused, :focus marks it too (task 5 part 2, Firefox) */
+.st2__phone iframe.is-focus, .st2__phone iframe:focus { outline: 3.5px solid var(--focus); outline-offset: -5px; }
 .st2__pvn { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 /* R49 double hour */
 .ov__dhrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
