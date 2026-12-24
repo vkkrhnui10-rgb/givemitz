@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect } from './fixtures'
-import { NAME_BOX, skipTour } from './flows'
+import { skipTour, NAME_FIELD } from './flows'
 
 /* ---------- חידון חי (מסע 6) ---------- */
 
@@ -39,7 +39,7 @@ export const hostGo = (page: Page, label: string | RegExp) => page.getByRole('bu
 export async function joinQuiz(page: Page, code: string, who: string) {
   await page.goto(`/#/q/${code}`)
   const card = page.getByRole('region', { name: 'נכנסים לחידון! 🎮' })
-  await card.getByRole('textbox', { name: NAME_BOX }).fill(who)
+  await card.getByRole('textbox', { name: NAME_FIELD }).fill(who)
   await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
   // אמור להופיע כרטיס "הפרופיל מוכן" עם קוד השחזור ו"המשך". היום הדף קופץ ישר למסך הדמות (ממצא, בדיקה 06b),
   // ולכן כאן ממשיכים בכל אחת מהשתיים, כדי שהמסע עצמו ייבדק
