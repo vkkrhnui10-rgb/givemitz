@@ -109,3 +109,8 @@
 .show__more { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: clamp(32px, 4vw, 52px); text-align: center; }
 .show__more p { margin: 0; font-size: clamp(20px, 2.4vw, 26px); font-weight: var(--fw-ui); color: var(--ink); }
 .show__more small { font-size: 14px; color: var(--text-2); }
+
+/* part 12: one real campaign only. It is a picture of a past campaign, not a link: no lift on hover. */
+.show__grid--one { grid-template-columns: minmax(0, 560px); justify-content: center; }
+.scard--static:hover { transform: none; box-shadow: 0 0 0 1px var(--ink); }
+@media (max-width: 640px) { .show__grid.show__grid--one .scard { flex-basis: 100%; } }
