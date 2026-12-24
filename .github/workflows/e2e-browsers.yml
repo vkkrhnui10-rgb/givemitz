@@ -51,7 +51,7 @@ jobs:
           cd e2e && npx playwright install --with-deps ${{ matrix.engine }}
 
       - name: בדיקות e2e ונגישות (320, 390, 768, 1440)
-        run: cd e2e && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }} ${{ github.event_name == 'push' && '--retries=1' || '' }} # TEMP-5-2: retries רק באבחון, כדי להבדיל בין הפכפך לשבור
+        run: cd e2e && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
 
       - name: אבחון כשיש כישלון (מה היה על המסך, בתוך היומן)
         if: failure()
@@ -68,31 +68,3 @@ jobs:
             e2e/test-results/
           if-no-files-found: ignore
           retention-days: 14
-
-  # TEMP-5-2: מדידות השוואה בשלושת המנועים, ליומן. נמחק לפני הסיום.
-  shots:
-    if: github.event_name == 'push'
-    name: צילומים ב-${{ matrix.engine }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit, firefox]
-    env:
-      E2E_BROWSER: ${{ matrix.engine }}
-      GM_ENGINE_SHOTS: '1'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            e2e/package-lock.json
-      - run: |
-          npm ci
-          npm --prefix e2e ci
-          cd e2e && npx playwright install --with-deps ${{ matrix.engine }}
-      - run: cd e2e && npx playwright test tests/zz-engine-shots.spec.ts --reporter=line
