@@ -18,7 +18,7 @@ on:
         description: 'רק בדיקות שהשם שלהן מכיל (ריק: הכול)'
         default: ''
       engines:
-        description: 'ג׳וב נפרד לכל מנוע, ברשימת JSON, למשל ["webkit","firefox"] (ריק: ג׳וב אחד לפי "דפדפנים")'
+        description: 'ג׳וב נפרד לכל מנוע, ברשימת JSON, למשל ["webkit","firefox"] עם רוחבים 320,390,1440 (ריק: ג׳וב אחד לפי "דפדפנים")'
         default: ''
   schedule:
     - cron: '30 1 * * *'
@@ -41,10 +41,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: ${{ fromJSON(inputs.engines || '["webkit","firefox"]') }} # TEMP-5-2: ברירת המחדל הקבועה היא '[""]'
+        engine: ${{ fromJSON(inputs.engines || '[""]') }}
     env:
       GM_BROWSERS: ${{ matrix.engine || inputs.browsers || vars.GM_STACK_BROWSERS || 'chromium' }}
-      GM_WIDTHS: ${{ inputs.widths || '320,390,1440' }} # TEMP-5-2: ברירת המחדל הקבועה היא '390,1440'
+      GM_WIDTHS: ${{ inputs.widths || '390,1440' }}
       DENO: /opt/gmtools/deno
       POSTGREST: /opt/gmtools/postgrest
     steps:
