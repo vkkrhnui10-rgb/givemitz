@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, HOST, type Device } from '../fixtures'
-import { activate, joinAndReport, skipTour, taskCard, wizard } from '../flows'
+import { activate, joinAndReport, skipTour, taskCard, wizard, NAME_FIELD } from '../flows'
 import { closeDone } from '../flows-1a'
 import { dumpTracked, freshDashboard, hostGo, joinQuiz, markStart, openQuizRoom, track } from '../flows-1b'
 
@@ -66,7 +66,7 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
   await shot(p1.page, 'participant-1-campaign')
   await p1.page.getByRole('button', { name: 'עשיתי! דיווח על שעת התנדבות' }).click()
   const who = p1.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill('נועה')
+  await who.getByRole('textbox', { name: NAME_FIELD }).fill('נועה')
   await who.getByRole('button', { name: 'שבט א', exact: true }).click()
   await shot(p1.page, 'participant-2-profile')
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
