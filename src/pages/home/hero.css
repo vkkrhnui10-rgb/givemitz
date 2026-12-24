@@ -87,7 +87,10 @@
   .hero__lead { font-size: 16px; }
   .hero__lead { margin-top: 22px; }
   .hero__ctas { width: 100%; flex-wrap: nowrap; gap: 8px; margin-top: 28px; }
-  .hero__ctas .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px 8px; font-size: 14.5px; white-space: nowrap; }
+  /* enlarged letter/word spacing (WCAG 1.4.12): the column stays the screen's width, and a button label that no longer
+     fits wraps onto a second line instead of widening the whole hero past the screen edge */
+  .hero__copy { grid-template-columns: minmax(0, 1fr); }
+  .hero__ctas .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px 8px; font-size: 14.5px; white-space: normal; height: auto; min-height: var(--h); padding-block: 8px; line-height: 1.2; text-align: center; }
   .hero__stage { height: 540px; margin-top: 40px; }
   .hero__arc { height: 220px; }
   .phone { scale: .86; transform-origin: top center; }

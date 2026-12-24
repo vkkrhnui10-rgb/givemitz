@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SkipLink } from '../src/components/ui/a11y'
 import { ProfileMenu } from '../src/components/app/ProfileMenu'
 import { ShirtEntrance } from '../src/pages/branches/ShirtEntrance'
+import { parse } from '../src/lib/router'
 
 let root: Root | null = null
 let host: HTMLElement
@@ -30,6 +31,9 @@ async function mount(node: React.ReactNode) {
 }
 
 describe('דילוג לתוכן', () => {
+  it('קישור רגיל ל-#main היה פותח את דף הבית (לכן בדפי השיווק "דילוג לתוכן" שלח לדף הבית)', () => {
+    expect(parse('#main')).toEqual({ name: 'home' })
+  })
   it('מעביר את הפוקוס לתוכן בלי לשנות את הכתובת, גם כשל-main אין id', async () => {
     window.location.hash = '#/pricing'
     await mount(<><SkipLink /><main><h1>מחירים</h1></main></>)

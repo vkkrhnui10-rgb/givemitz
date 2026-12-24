@@ -289,3 +289,19 @@ test('אשף: הפוקוס עובר לכותרת של כל צעד', async ({ pag
   }
   await expect(page.getByRole('heading', { level: 1, name: 'איך קוראים לו?' })).toBeFocused()
 })
+
+/** "עשיתי!" אחרי שחלון הכניסה נפתח ונסגר ב-Escape: חלון ההצטרפות נפתח (בסריקה במחשב הלחיצה הראשונה לא פתחה כלום). */
+test('דף הקמפיין: "עשיתי!" עובד אחרי שחלון הכניסה נסגר ב-Escape', async ({ page }) => {
+  await page.goto('/#/c/demo')
+  const enter = page.getByRole('banner').getByRole('button', { name: 'כניסה למשתתפים' })
+  await enter.focus(); await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').last()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const doIt = page.getByRole('button', { name: /^עשיתי! דיווח על / }).first()
+  await doIt.click()
+  const who = page.getByRole('dialog', { name: 'מי משתתף?' })
+  const ok = await who.isVisible({ timeout: 8000 }).catch(() => false)
+  console.log(`DIAG do-it-after-escape ${test.info().project.name}: ${ok ? 'נפתח' : 'לא נפתח'} (${await doIt.getAttribute('aria-label')})`)
+  expect(ok).toBe(true)
+})
