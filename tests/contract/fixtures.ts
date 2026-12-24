@@ -65,6 +65,7 @@ export const FIXTURES: Record<string, unknown | ((a: A) => unknown)> = {
   // ---- reports and participants (s41) ----
   gm_submit_batch: (a) => a.p_reports.map((r: A) => ({ client_request_id: r.client_request_id, status: 'accepted', submission_id: S })),
   gm_participant_report_history: () => ({ reports: [{ submission_id: S, client_request_id: U(40), mission_id: M, mission_title: 'פרק תהילים', quantity: 1, status: 'APPROVED', points: 5, reason: null, created_at: NOW, decided_at: NOW }], next_cursor: null }),
+  gm_admin_submission_queue: (a) => ({ campaign_id: a.p_campaign, submissions: [{ id: S, mission_title: 'פרק תהילים', participant_alias: 'דני', group_id: G, quantity: 1, status: 'PENDING', points: 5, reason: null, created_at: NOW }], has_more: false, next_cursor: null }),
   gm_s42_queue: () => [{ id: S, mission_title: 'פרק תהילים', participant_alias: 'דני', group_id: G, quantity: 2, status: 'PENDING', created_at: NOW, has_proof: false }],
   gm_approve_batch: (a) => a.p_submission_ids.map((id: string) => ({ submission_id: lc(id), result: 'APPROVED' })),
   gm_reject_submissions_batch: (a) => a.p_submission_ids.map((id: string) => ({ submission_id: lc(id), result: 'REJECTED' })),

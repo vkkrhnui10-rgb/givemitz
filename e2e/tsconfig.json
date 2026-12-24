@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "noUnusedLocals": true
   },
-  "include": ["*.ts", "tests/**/*.ts", "screens/**/*.ts"]
+  "include": ["*.ts", "tests/**/*.ts", "screens/**/*.ts", "review/**/*.ts"]
 }

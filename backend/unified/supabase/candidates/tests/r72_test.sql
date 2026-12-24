@@ -31,7 +31,7 @@ BEGIN
  IF jsonb_array_length(public.gm_r72_quiz_list(M,c)->'quizzes')<>1 THEN RAISE EXCEPTION 'co-manager list'; END IF;
  -- a stale version is refused
  ok:=false; BEGIN PERFORM public.gm_r72_quiz_save(O,c,jsonb_build_object('id',qid,'version',7,'title','x','settings','{}'::jsonb,'questions',qs));
- EXCEPTION WHEN serialization_failure THEN ok:=true; END; IF NOT ok THEN RAISE EXCEPTION 'stale version saved'; END IF;
+ EXCEPTION WHEN SQLSTATE 'GM409' THEN ok:=true; END; IF NOT ok THEN RAISE EXCEPTION 'stale version saved'; END IF;
 
  -- runs: bad question list and strangers refused; the co-manager hosts
  ok:=false; BEGIN PERFORM public.gm_r72_run_start(M,c,qid,1,false,'[]','{}','{}'); EXCEPTION WHEN invalid_parameter_value THEN ok:=true; END; IF NOT ok THEN RAISE EXCEPTION 'bad questions started'; END IF;

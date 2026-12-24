@@ -1,0 +1,4 @@
+.bx-demo-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bx-demo-entry__note { font-size: var(--fs-xs); opacity: .8; }
+/* the moment before the opening itself has loaded */
+.bx-wait { position: fixed; inset: 0; z-index: var(--z-modal, 1000); display: grid; place-items: center; background: var(--box-night); color: var(--white); font-weight: var(--fw-ui); }

@@ -1,0 +1,44 @@
+{
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test backend/unified/tests/r29-daily-raffles.test.mjs backend/unified/tests/r33-bonus.test.mjs backend/unified/tests/r34-raffle-sample.test.mjs backend/unified/tests/r36-final-raffles.test.mjs backend/unified/tests/r37-raffle-eligibility.test.mjs backend/unified/tests/r79-raffle-review.test.mjs backend/unified/tests/s42-workspace-edge.test.mjs backend/unified/tests/s42-workspace.test.mjs backend/unified/tests/s13-raffle-receipt-mutants.test.mjs"
+  },
+  "coverageAnalysis": "off",
+  "concurrency": 2,
+  "mutate": [
+    "backend/unified/supabase/functions/_shared/raffle-sample.mjs",
+    "backend/unified/supabase/functions/_shared/raffle-awards.mjs",
+    "backend/unified/supabase/functions/_shared/final-ticket-wallet.mjs",
+    "backend/unified/supabase/functions/_shared/bonus-windows.mjs",
+    "backend/unified/supabase/functions/campaign-workspace/daily-raffle.mjs",
+    "backend/unified/supabase/functions/campaign-workspace/final-raffle.mjs",
+    "backend/unified/supabase/functions/campaign-workspace/raffle-review.mjs"
+  ],
+  "reporters": [
+    "clear-text",
+    "json",
+    "progress"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutation/raffle-server.json"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 75,
+    "break": null
+  },
+  "timeoutMS": 15000,
+  "tsconfigFile": "stryker/no-tsconfig.json",
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [
+    "e2e",
+    "e2e-stack",
+    "loadtest",
+    "shots",
+    "mockup",
+    "docs",
+    "backend/unified/evidence",
+    "dist*",
+    "reports"
+  ]
+}

@@ -75,7 +75,7 @@ export function mapError(e: unknown, kind: Kind): Error {
   if (x?.code === 'UNAUTHENTICATED' || x?.code === 'SESSION_CHANGED' || x?.status === 401) return new ForbiddenError()
   // the operator's second factor is missing or older than 10 minutes: the control pages ask for the code and send again
   if (x?.status === 403 && (x.code === 'REAUTH_REQUIRED' || x.code === 'MFA_REQUIRED')) return new RejectedError(x.code)
-  if (x?.status === 403) return new ForbiddenError()
+  if (x?.status === 403 || x?.message === 'FORBIDDEN') return new ForbiddenError()
   if (typeof x?.status === 'number' && x.status >= 500) return kind === 'write' ? new UncertainError(x.code ?? 'UNAVAILABLE') : new NetworkError()
   if (typeof x?.status === 'number' && x.status >= 400) return new RejectedError(x.code ?? 'REJECTED', x.message)
   if (x?.code === 'SCOPE_CLOSED') return new RejectedError('SCOPE_CLOSED')
@@ -83,6 +83,11 @@ export function mapError(e: unknown, kind: Kind): Error {
   if (x?.code === 'REPORT_UNCONFIRMED' || x?.message === 'REPORT_UNCONFIRMED') return new UncertainError('REPORT_UNCONFIRMED')
   return kind === 'write' ? new UncertainError() : new NetworkError()
 }
+
+/** settings the owner can take off: an empty value here means "remove it", in the others it means "not sent" */
+const CLEARED = { goal: 1, coverUrl: 1, logoUrl: 1 }
+/** how many of the latest reports the organiser's lists show */
+const LATEST = 50
 
 async function sha256(s: string) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
@@ -100,7 +105,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
     confirmExport: async () => false,
     // Only features accepted for THIS deployment open a runtime gate; everything else stays closed.
-    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop, /* ws-participant F1 */ proofMode: !!cfg.accepted?.privateProof, /* real raffle draws */ raffleDraws: !!cfg.accepted?.raffleDraws, dailyRaffles: !!cfg.accepted?.raffleDraws, finalRaffles: !!cfg.accepted?.raffleDraws },
+    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop, /* ws-participant F1 */ proofMode: !!cfg.accepted?.privateProof, /* real raffle draws */ raffleDraws: !!cfg.accepted?.raffleDraws, dailySurpriseClaim: !!cfg.accepted?.raffleDraws, dailyRaffles: !!cfg.accepted?.raffleDraws, finalRaffles: !!cfg.accepted?.raffleDraws },
   })
   const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
 
@@ -346,7 +351,10 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const same = (k: string, v: unknown) => JSON.stringify(v ?? null) === JSON.stringify((c as unknown as Record<string, unknown>)[k] ?? null)
         for (const [k, v] of Object.entries(patch)) {
           if (k === 'rules' || k === 'announcement' || k === 'prizes') { if (!same(k, v)) (story as Record<string, unknown>)[k] = v; continue }
-          if (v === undefined) continue
+          if (v === undefined && !(k in CLEARED && c[k as keyof typeof CLEARED])) continue
+          // the settings screen sends the whole form: only what really changed is written (after the launch the server refuses the goal
+          // and the competition even when they are the same), and an empty field that was never set is no change
+          if (same(k, v) || (v === '' && !(c as unknown as Record<string, unknown>)[k])) continue
           if (k === 'groups') { if (!same(k, v)) p.groups = (v as Campaign['groups']).filter((g) => g.name.trim()).map((g) => ({ ...(UUID.test(g.id) ? { id: g.id } : {}), name: g.name.trim().slice(0, 80), color: g.color })); continue }
           if (k === 'durationHours') { if (!same(k, v)) p.duration_days = Math.max(1, Math.min(30, Math.ceil(Number(v) / 24))); continue }
           if (k === 'startsAt') { const day = localDay(String(v)); if (day && day !== localDay(c.startsAt)) p.start_mode = day <= localDay() ? 'now' : day; continue }
@@ -378,7 +386,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           else if (k === 'coverUrl' || k === 'logoUrl') {
             if (same(k, v)) continue
             // Only a URL the media service returned is storable; the server validates object, campaign and slot again.
-            if (typeof v === 'string' && v.startsWith('https://')) p[k === 'coverUrl' ? 'cover_url' : 'logo_url'] = v
+            if (v === undefined || (typeof v === 'string' && v.startsWith('https://'))) p[k === 'coverUrl' ? 'cover_url' : 'logo_url'] = v ?? null
             else unsupported.push(k)
           }
           else if (k === 'goal') { const g = v as Campaign['goal']; p.goal_unit = g?.label ?? null; p.goal_amount = g?.target ?? null }
@@ -468,7 +476,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     },
 
     async snapshot(campaignId): Promise<Snapshot> {
-      const c = ownerCache.get(campaignId)?.campaign
+      // the dashboard asks for the numbers and for the campaign at the same time: the first one here waits for the address
+      const c = ownerCache.get(campaignId)?.campaign ?? (slugOf.has(campaignId) || !UUID.test(campaignId) ? undefined : await loadOwner(campaignId).catch(() => undefined))
       if (c && (c.state === 'draft' || c.state === 'ready')) {
         // Nothing is public before launch; zero is the true value, not a placeholder.
         return { campaignId, generatedAt: Date.now(), participants: 0, approvedPoints: 0, approvedReports: 0, groups: c.groups.map((g) => ({ id: g.id, points: 0 })), people: [], feed: [], demo: false }
@@ -487,7 +496,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (!p) throw new ForbiddenError()
         needUuid(r.id)
         const key = r.id.toLowerCase()
-        const toReport = (out: FlushResult): Report => ({ ...r, status: out.status === 'accepted' ? 'pending' : 'rejected', reason: out.status === 'rejected' ? out.code : undefined })
+        const toReport = (out: FlushResult): Report => ({ ...r, status: out.status === 'accepted' ? 'pending' : 'rejected', reason: out.status === 'rejected' ? (['FORBIDDEN', 'UNAUTHORIZED'].includes(out.code ?? '') ? 'PROFILE_MOVED' : out.code) : undefined })
         // Already settled by an earlier flush that carried this report along with another one.
         const earlier = settled.get(key)
         if (earlier) { settled.delete(key); return toReport(earlier) }
@@ -525,6 +534,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       list: (campaignId) => run('read', async () => {
         // Pending queue pages of 50 (server cursor: created_at + id), bounded to 4 pages per explicit view.
         const sc = await scopeFor(campaignId)
+        // the 50 latest of every state, for the history and the "approved" and "refused" lists (one more read, together)
+        const latest = sc.api.campaign('admin-submission-queue', { status: 'ALL', limit: LATEST }).then((r) => (Array.isArray(r?.queue?.submissions) ? (r.queue.submissions as Record<string, unknown>[]) : []), () => [])
         const rows: Record<string, unknown>[] = []
         for (let page = 0; page < 4; page++) {
           const last = rows[rows.length - 1]
@@ -536,12 +547,16 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         // The queue projection carries the mission title only; the owner's mission list gives id and points (display only).
         // Mission ids/points come from the owner mission list; wait for it if the dashboard is loading it in parallel.
         const tasks = (ownerCache.get(campaignId)?.campaign ?? (await loadOwner(campaignId).catch(() => null)))?.tasks ?? []
+        const seen = new Set(rows.map((x) => String(x.id)))
+        rows.push(...(await latest).filter((x) => !seen.has(String(x.id))))
+        rows.sort((x, y) => Date.parse(String(y.created_at)) - Date.parse(String(x.created_at)))
         return rows.map((x: Record<string, unknown>): Report => {
           const t = tasks.filter((m) => m.title === String(x.mission_title ?? ''))
-          const one = t.length === 1 ? t[0] : undefined
+          const one = tasks.find((m) => m.id === x.mission_id) ?? (t.length === 1 ? t[0] : undefined)
           return {
             id: String(x.id), campaignId, taskId: one?.id ?? '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
-            createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: one?.points ?? 0,
+            createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: typeof x.points === 'number' ? x.points : one?.points ?? 0,
+            ...(typeof x.reason === 'string' && x.reason ? { reason: x.reason } : {}),
             ...(x.has_proof === true ? { hasProof: true } : {}), // ws-participant: R3 queue flag (metadata only)
           }
         })
@@ -637,6 +652,13 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (!x || typeof x.already_applied !== 'boolean' || !Number.isSafeInteger(x.current_points)) throw new UncertainError()
         tab.removeItem(k)
         return { points: x.current_points, replayed: x.already_applied }
+      }),
+      // the daily surprise is one ticket for the raffle a day (server: gm_claim_daily_surprise)
+      surprise: (campaignId, profileId) => run('write', async () => {
+        const p = creds.findProfile(campaignId, profileId, local)
+        if (!p) throw new ForbiddenError()
+        const x = await participantFor(campaignId, p).claimDailyTicket({ confirmed: true })
+        return { fresh: x.claimed }
       }),
       // R48: private personal goal on the server. Until the server reports goal_enabled, the goal stays in this browser.
       async goal(campaignId, profileId) {

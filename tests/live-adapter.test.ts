@@ -3,7 +3,7 @@
  * This is NOT database, Edge, Turnstile or browser acceptance. It proves the web side keeps the contracts:
  * idempotent create, enrollment key handling, report UUID retry, honest unavailability, no demo fallback.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { readLiveConfig } from '../src/config/live'
 import { liveCapabilities } from '../src/api'
 import { createLiveAdapter, mapError } from '../src/api/live/liveAdapter'
@@ -865,5 +865,45 @@ describe('organizer bonus / correction (existing server correction path)', () =>
     expect(sent[1].body).toMatchObject({ run_id: RUN, profile_id: PROFILE, delta: 50, reason: 'הגיע ראשון לפעולה', campaign_id: CAMPAIGN })
     await h.api.profiles.adjust(CAMPAIGN, PROFILE, 50, 'הגיע ראשון לפעולה')
     expect(ids[2]).not.toBe(ids[0])
+  })
+})
+
+describe('what the walk on the real server found (23.12.2026)', () => {
+  const owner = { 'get-admin-campaign': () => json({ campaign: record({ status: 'FREE_ACTIVE', competition: 'group' }) }), 'admin-mission-catalog': () => json(catalog) }
+  it('the settings screen sends the whole form: only what changed is written, and an empty field that was never set is no change', async () => {
+    const h = harness({ ...owner, 'admin-update-campaign': () => json({ campaign: record() }) })
+    const c = (await h.api.campaigns.get(CAMPAIGN))!
+    await h.api.campaigns.update(CAMPAIGN, { ...c, name: 'שם חדש', description: c.description, goal: c.goal, competition: c.competition, seoTitle: '', seoDescription: '', slug: c.slug } as any)
+    expect(h.calls.filter((x) => x.body?.action === 'admin-update-campaign').map((x) => x.body!.patch)).toEqual([{ name: 'שם חדש' }])
+  })
+  it('taking the shared goal off is written, not silently ignored', async () => {
+    const h = harness({ ...owner, 'admin-update-campaign': () => json({ campaign: record() }) })
+    await h.api.campaigns.get(CAMPAIGN)
+    await h.api.campaigns.update(CAMPAIGN, { goal: undefined })
+    expect(h.calls.at(-3)?.body?.patch ?? h.calls.find((x) => x.body?.action === 'admin-update-campaign')!.body!.patch).toEqual({ goal_unit: null, goal_amount: null })
+  })
+  it('the public podium is by points, whatever the order the server sent', () => {
+    const people = [{ name: 'א', group_id: U(20), points: 60 }, { name: 'ב', group_id: U(20), points: 10 }, { name: 'ג', group_id: U(21), points: 165 }]
+    const v = fromSnapshotV2({ version: 2, slug: 's', generated_at: new Date().toISOString(), campaign: { id: CAMPAIGN, name: 'ק', starts_at: new Date().toISOString(), ends_at: new Date().toISOString() }, totals: {}, groups: [], missions: [], people, modules: {} } as any)
+    expect(v!.snapshot.people.map((p) => p.points)).toEqual([165, 60, 10])
+  })
+  it('history asks for the run, so the total with boxes and bonuses comes back; a dead device key is told apart from a lost connection', async () => {
+    let ok = true
+    const h = harness({
+      'enroll-participant': () => json({ profile_id: PROFILE, run_id: RUN, device_token: TOKEN, recovery_key: `${PROFILE}.${TOKEN}` }, 201),
+      'participant-report-history': () => (ok ? json({ reports: [], next_cursor: null, points_total: 240 }) : json({ error: 'x' }, 403)),
+    })
+    await h.api.profiles.register(CAMPAIGN, { id: 'n', name: 'רותי', color: 'sky', restoreCode: '' } as any, { challenge: 'c'.repeat(30) })
+    expect((await h.api.reports.forProfile(CAMPAIGN, PROFILE)).total).toBe(240)
+    expect(h.calls.at(-1)!.body!.run_id).toBe(RUN)
+    ok = false
+    vi.useFakeTimers({ now: Date.now() + 120_000, toFake: ['Date'] }); onTestFinished(() => { vi.useRealTimers() }) // past the short memory of repeated reads
+    await expect(h.api.reports.forProfile(CAMPAIGN, PROFILE)).rejects.toBeInstanceOf(ForbiddenError)
+  })
+  it('every module of the live adapter can be reached through the entry the screens use', async () => {
+    const { readFileSync } = await import('node:fs')
+    const top = (f: string) => { const s = readFileSync(f, 'utf8'); return new Set([...s.slice(s.indexOf("mode: 'live'")).matchAll(/^    (?:\.\.\.routed)?([a-zA-Z]+)(?::|\()/gm)].map((m) => m[1].toLowerCase())) }
+    const routed = top('src/api/index.ts'), missing = [...top('src/api/live/liveAdapter.ts')].filter((k) => !routed.has(k) && !['admin', 'dispose', 'notifysession'].includes(k)) // admin travels with commerce
+    expect(missing).toEqual([])
   })
 })

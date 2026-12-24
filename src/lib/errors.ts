@@ -19,6 +19,9 @@ const REJECTED: Record<string, string> = {
   SLUG_TAKEN: 'הכתובת הזאת כבר תפוסה. בחרו כתובת אחרת.',
   INVITE_UNAVAILABLE: 'ההזמנה פגה, בוטלה או נשלחה למייל אחר. בקשו מהמארגנים הזמנה חדשה.',
   SLUG_LOCKED: 'אי אפשר לשנות את הכתובת אחרי שהקמפיין יצא לדרך.',
+  CAMPAIGN_LOCKED: 'את ההגדרה הזאת קובעים לפני שהקמפיין יוצא לדרך. עכשיו כבר אי אפשר לשנות אותה.',
+  PAYMENT_REQUIRED: 'בחינם אפשר להפעיל קמפיין אחד. כדי להפעיל עוד אחד בוחרים חבילה. מה שבניתם נשאר שמור.',
+  PROFILE_MOVED: 'הפרופיל פתוח עכשיו במכשיר אחר. כדי לדווח מכאן, הזינו את קוד השחזור שלו.',
   CAPACITY_FULL: 'הקמפיין מלא. אפשר לבקש מהמארגנים להרחיב את המסלול.',
   DAILY_LIMIT_REACHED: 'הגעתם למכסה היומית של המשימה הזאת. מחר אפשר שוב!',
   CAMPAIGN_NOT_ACTIVE: 'הקמפיין לא פעיל כרגע, אז אי אפשר לדווח.',
@@ -130,7 +133,6 @@ export function reasonText(reason?: string): string | undefined {
 }
 
 // A participant's report refused for the profile itself (recovered on another device, or removed by the organisers).
-REJECTED.PROFILE_NOT_ON_DEVICE = 'הפרופיל הזה כבר לא פעיל במכשיר הזה. אולי נכנסתם איתו ממכשיר אחר, או שהמארגנים הסירו אותו. כדי להמשיך מכאן, היכנסו שוב עם קוד השחזור האחרון שקיבלתם.'
 
 // ---- ws-generator (R57 plan / templates / duplication) ----
 Object.assign(REJECTED, {
