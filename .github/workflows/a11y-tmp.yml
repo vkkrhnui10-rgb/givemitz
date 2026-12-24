@@ -1,0 +1,26 @@
+# זמני (משימה 5 חלק 3): מריץ רק את בדיקת הנגישות העמוקה בכל דחיפה לענף. יימחק לפני ה-PR.
+name: a11y-tmp
+on:
+  push:
+    branches: ['duet/5-3']
+permissions:
+  contents: read
+concurrency:
+  group: a11y-tmp-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  deep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+      - run: npm ci && npm --prefix e2e ci && cd e2e && npx playwright install --with-deps chromium
+      - name: deep a11y
+        run: cd e2e && E2E_WORKERS=4 npx playwright test tests/30-a11y-deep.spec.ts ${{ vars.A11Y_GREP || '' }} --reporter=line
