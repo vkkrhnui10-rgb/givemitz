@@ -19,7 +19,7 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
   test.setTimeout(420_000)
   // F-1b-02: כשטלפון או המנחה בלי רשת ומגיעה דחיפה, הדף זורק דחייה שלא נתפסה (UNCERTAIN). לא נראה למשתמש; מתועד בדוח
-  test.info().annotations.push({ type: 'known-uncaught', description: '^uncaught: UNCERTAIN$' })
+  test.info().annotations.push({ type: 'known-uncaught', description: '^uncaught: (Error: )?UNCERTAIN$' }) // ספארי מוסיף "Error: " להודעה
   track('מנחה', page)
   await signUp(page)
   const made = await wizard(page)

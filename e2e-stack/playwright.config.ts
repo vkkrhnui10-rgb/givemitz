@@ -15,6 +15,13 @@ const shape = (w: number) => w >= 1000
   ? { viewport: { width: w, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false }
   : { viewport: { width: w, height: w < 360 ? 640 : 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const engine = { chromium: devices['Desktop Chrome'], webkit: devices['Desktop Safari'], firefox: devices['Desktop Firefox'] } as const
+// אייפון: ב-webkit הטלפונים מקבלים את פרטי האייפון (זהות הדפדפן, מגע, צפיפות), באותו גודל מסך כמו בשאר המנועים
+const iphone = (w: number) => devices[w < 360 ? 'iPhone SE' : 'iPhone 13']
+const use = (b: string, w: number) => {
+  if (b === 'firefox') return { ...engine.firefox, ...shape(w), isMobile: false } // אין מצב "נייד" בפיירפוקס של Playwright
+  if (b === 'webkit' && w < 1000) return { ...iphone(w), ...shape(w), deviceScaleFactor: iphone(w).deviceScaleFactor }
+  return { ...engine[b as keyof typeof engine], ...shape(w) }
+}
 
 export default defineConfig({
   testDir: './tests',
@@ -37,6 +44,6 @@ export default defineConfig({
   },
   projects: browsers.flatMap((b) => widths.map((w) => ({
     name: `${b}-${w}`,
-    use: { ...engine[b as keyof typeof engine], browserName: b as 'chromium' | 'webkit' | 'firefox', ...(b === 'firefox' ? { ...shape(w), isMobile: false } : shape(w)) },
+    use: { ...use(b, w), browserName: b as 'chromium' | 'webkit' | 'firefox' },
   }))),
 })

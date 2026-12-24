@@ -1,4 +1,4 @@
-import { test as base, expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { test as base, devices, expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import pg from 'pg'
 
 /**
@@ -19,17 +19,34 @@ type LogRow = { t?: number; ms?: number; p: string; action?: string; s: number; 
 
 const healthOf = new WeakMap<Page, Health>()
 
+/**
+ * הבדיקה עצמה ניתקה את הרשת (context.setOffline): עד 5 שניות אחרי שהיא חוזרת, בקשות שנכשלו עוד נרשמות.
+ * כרום רושם אותן כ-"Failed to load resource" (מסונן למטה). פיירפוקס וספארי רושמים את אותו כישלון רשת בניסוח של CORS:
+ * "CORS request did not succeed" (פיירפוקס) ו-"due to access control checks" (ספארי, לפעמים כחריגה). רק בזמן ניתוק שהבדיקה
+ * יצרה, ורק לשער המקומי, הן לא נחשבות שגיאה; אותן הודעות כשהרשת מחוברת (CORS אמיתי שבור) עדיין מכשילות.
+ */
+const cutUntil = new WeakMap<BrowserContext, number>()
+function trackOffline(context: BrowserContext) {
+  if (cutUntil.has(context)) return
+  cutUntil.set(context, 0)
+  const set = context.setOffline.bind(context)
+  context.setOffline = async (offline: boolean) => { cutUntil.set(context, offline ? Infinity : Date.now() + 5000); return set(offline) }
+}
+const networkCut = (context: BrowserContext, text: string) => Date.now() < (cutUntil.get(context) ?? 0) && text.includes(HOST)
+  && (text.includes('(Reason: CORS request did not succeed)') || text.includes('due to access control checks'))
+
 function watch(context: BrowserContext, page: Page, h: Health) {
   healthOf.set(page, h)
+  trackOffline(context)
   page.on('console', (m) => {
     if (m.type() !== 'error') return
     const text = m.text(), loc = m.location()
     // הדפדפן רושם "Failed to load resource" על כל תשובה שאינה 2xx (למשל 401 כשאין התחברות). השער רושם אותן, וה-5xx מכשילות בנפרד.
     if (text.startsWith('Failed to load resource')) return
+    if (networkCut(context, text)) return
     h.errors.push(`${text}${loc.url ? ` (${loc.url}:${loc.lineNumber})` : ''}`)
   })
-  page.on('pageerror', (e) => h.errors.push(`uncaught: ${e.message}`))
-  void context
+  page.on('pageerror', (e) => { if (!networkCut(context, e.message)) h.errors.push(`uncaught: ${e.message}`) })
 }
 
 async function guard(context: BrowserContext, h: Health) {
@@ -74,7 +91,10 @@ export const test = base.extend<{ health: Health; device: (kind?: Kind, opts?: D
 
 /** "מכשיר" נוסף: הקשר דפדפן נפרד לגמרי (עוגיות, אחסון), עם אותה שמירה על שגיאות. השגיאות שלו נכנסות לאותה רשימה. */
 export async function newDevice(browser: Browser, kind: Kind, h: Health, opts: DeviceOpts = {}): Promise<Device> {
-  const context = await browser.newContext({ ...(kind === 'phone' ? PHONE : DESKTOP), ...(browser.browserType().name() === 'firefox' ? { isMobile: false } : {}), ignoreHTTPSErrors: true, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', serviceWorkers: opts.serviceWorkers ?? 'block', baseURL: 'https://localhost' })
+  const engine = browser.browserType().name()
+  // מכשיר נוסף באותו מנוע: ב-webkit טלפון הוא אייפון (זהות הדפדפן), בפיירפוקס אין מצב "נייד"
+  const shape = kind === 'phone' ? { ...(engine === 'webkit' ? { userAgent: devices['iPhone 13'].userAgent } : {}), ...PHONE } : DESKTOP
+  const context = await browser.newContext({ ...shape, ...(engine === 'firefox' ? { isMobile: false } : {}), ignoreHTTPSErrors: true, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', serviceWorkers: opts.serviceWorkers ?? 'block', baseURL: 'https://localhost' })
   await guard(context, h)
   const page = await context.newPage()
   watch(context, page, h)
