@@ -70,8 +70,9 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   const [results] = await Promise.all([page.waitForEvent('download'), cert.getByRole('button', { name: 'ייצוא התוצאות המאושרות' }).click()])
   const rcsv = await text(results)
   expect(rcsv).toContain('נקודות מאושרות')
-  expect(rcsv).toMatch(/סה"כ נקודות מאושרות"?,"?80/)
-  expect(rcsv).toMatch(/משתתפים"?,"?2/)
+  const lines = rcsv.split(/\r?\n/)
+  expect(lines).toContain('"סה""כ נקודות מאושרות",80') // CSV: מרכאות בתוך תא מוכפלות
+  expect(lines).toContain('משתתפים,2')
 
   // המשתתף: דף התוצאות, החלק שלו, ותעודה שיורדת כתמונה
   // דף הקמפיין עובר לתוצאות כשהשרת מפרסם את תמונת המצב של הסוף (עד 90 שניות)
