@@ -8,6 +8,7 @@ import { CalendarDays, Clock, Copy, Pause, Play, Plus, RefreshCw, Trash2, Wand2,
 import type { Campaign } from '../../domain/app'
 import { opsFor, ruleInputError, OWNER_ONLY_ACTIONS, PARTICIPANT_ACTIONS, PARTICIPANT_TRIGGERS, PLACEHOLDERS, type ActionKind, type Automations, type RuleInput, type TriggerKind } from '../../api/ops'
 import { Badge, Banner, Btn, DemoBadge, Empty, IconBtn, Modal, Seg, Skel, copyText, useToast } from '../../components/ui/kit'
+import { api } from '../../api'
 import { errorText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { useDash } from '../../pages/dashboard/ctx'
@@ -72,7 +73,7 @@ export function AutomationsView() {
                   <div className="op__rule">
                     <b>{r.name}</b>{!r.active && <Badge>מושהה</Badge>}
                     <p>{describe(r, c.tasks, c.levels ?? [])}</p>
-                    <small className="ui-muted">{r.firedCount ? `רצה ${r.firedCount} פעמים · אחרונה ${when(r.lastFiredAt!)}` : 'עוד לא רצה'}</small>
+                    <small className="ui-muted">{r.firedCount ? `${r.firedCount === 1 ? 'רצה פעם אחת' : `רצה ${r.firedCount} פעמים`} · אחרונה ${when(r.lastFiredAt!)}` : startPassed(c, r) ? 'לא תרוץ: הקמפיין כבר התחיל' : 'עוד לא רצה'}</small>
                   </div>
                   {mine && <span className="op__acts">
                     {r.trigger === 'special_event' && r.active && <Btn size="sm" variant="soft" busy={busy === `f${r.id}`} onClick={() => act(`f${r.id}`, () => au.fire(c.id, r.id, crypto.randomUUID()), 'בוצע')}><Zap /> עכשיו</Btn>}
@@ -195,6 +196,24 @@ const ACTIONS = Object.keys(ACTION) as ActionKind[]
 const DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש']
 const localInput = (iso?: unknown) => { const t = typeof iso === 'string' ? Date.parse(iso) : Date.now() + 36e5; const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16) }
 
+/** "When the campaign starts" is over in a campaign that already started: such a rule is saved but never runs. */
+export function startPassed(c: Pick<Campaign, 'demo' | 'state' | 'startsAt'>, r: Pick<RuleInput, 'trigger' | 'triggerParams'>, now = Date.now()): boolean {
+  if (c.demo || r.trigger !== 'campaign_start' || c.state === 'draft' || c.state === 'ready') return false
+  return !(Date.parse(c.startsAt) + Number(r.triggerParams?.after_minutes ?? 0) * 6e4 > now)
+}
+
+/** A banner shows only while the "messages from the organizer" add-on is on. null = not known (then nothing is claimed). */
+function useMessagesOn(id: string, ask: boolean): [boolean | null, () => Promise<void>] {
+  const [on, setOn] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!ask) return
+    let live = true
+    api.features.list(id).then((l) => live && setOn(!!l.find((f) => f.id === 'announcements')?.enabled), () => live && setOn(null))
+    return () => { live = false }
+  }, [id, ask])
+  return [on, async () => { setOn((await api.features.set(id, 'announcements', true)).enabled) }]
+}
+
 export function RuleEditor({ c, a, init, onClose, onSaved }: { c: Campaign; a: Automations; init: Partial<RuleInput>; onClose: () => void; onSaved: () => void }) {
   const toast = useToast()
   const au = opsFor(c)?.automations
@@ -208,6 +227,7 @@ export function RuleEditor({ c, a, init, onClose, onSaved }: { c: Campaign; a: A
   const ap = (k: string, v: unknown) => setR({ ...r, actionParams: { ...r.actionParams, [k]: v } })
   const setTrigger = (t: TriggerKind) => { const p = PARTICIPANT_TRIGGERS.includes(t); const okAction = PARTICIPANT_ACTIONS.includes(r.action) === p; setR({ ...r, trigger: t, triggerParams: t === 'specific_day' ? { weekdays: [4], time: '20:00' } : t === 'goal_reached' ? { percent: 50 } : t === 'level_reached' ? { level: 1 } : t === 'activity_drop' ? { percent: 50 } : t === 'specific_time' ? { at: new Date(Date.now() + 864e5).toISOString() } : {}, ...(okAction ? {} : { action: p ? 'grant_bonus' : 'show_banner', actionParams: p ? { points: 5 } : { hours: 24 } }) }) }
   const err = ruleInputError({ ...r, name: r.name || 'x' })
+  const [messagesOn, turnMessagesOn] = useMessagesOn(c.id, r.action === 'show_banner')
   const nameErr = tried && !r.name.trim() ? 'תנו שם' : null
   const save = async () => {
     setTried(true)
@@ -231,6 +251,7 @@ export function RuleEditor({ c, a, init, onClose, onSaved }: { c: Campaign; a: A
             {triggers.map((t) => <option key={t} value={t}>{TRIGGER[t].t}</option>)}
           </select>
           <p className="ui-field__hint">{TRIGGER[r.trigger].d}</p>
+          {startPassed(c, r) && <Banner tone="warn">הקמפיין כבר התחיל, ולכן האוטומציה הזאת לא תרוץ. בחרו זמן אחר, למשל תאריך ושעה.</Banner>}
           {r.trigger === 'campaign_start' && <label className="ui-field"><span className="ui-field__label">כמה זמן אחרי ההתחלה (שעות)</span><input className="ui-input num" type="number" min={0} max={168} value={Number(r.triggerParams.after_minutes ?? 0) / 60} onChange={(e) => tp('after_minutes', Math.round(Number(e.target.value) * 60))} /></label>}
           {r.trigger === 'campaign_end' && <label className="ui-field"><span className="ui-field__label">כמה זמן לפני הסוף (שעות)</span><input className="ui-input num" type="number" min={0} max={168} value={Number(r.triggerParams.before_minutes ?? 0) / 60} onChange={(e) => tp('before_minutes', Math.round(Number(e.target.value) * 60))} /></label>}
           {r.trigger === 'specific_time' && <label className="ui-field"><span className="ui-field__label">תאריך ושעה</span><input className="ui-input" type="datetime-local" value={localInput(r.triggerParams.at)} onChange={(e) => tp('at', new Date(e.target.value).toISOString())} /></label>}
@@ -249,6 +270,7 @@ export function RuleEditor({ c, a, init, onClose, onSaved }: { c: Campaign; a: A
           </select>
           <p className="ui-field__hint">{ACTION[r.action].d}</p>
           {(r.action === 'show_banner' || r.action === 'publish_message') && textField('text', 220)}
+          {r.action === 'show_banner' && messagesOn === false && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => { turnMessagesOn().then(() => toast('הודעות המנהל פועלות'), (x) => toast(errorText(x), 'err')) }}>להפעיל</Btn>}>הבאנר מופיע רק כשהתוספת "הודעות מנהל" פועלת. כרגע היא כבויה.</Banner>}
           {r.action === 'show_banner' && <label className="ui-field"><span className="ui-field__label">כמה שעות להציג</span><input className="ui-input num" type="number" min={1} max={72} value={Number(r.actionParams.hours ?? 24)} onChange={(e) => ap('hours', Number(e.target.value))} /></label>}
           {r.action === 'grant_box' && <BoxPick c={c} value={String(r.actionParams.box_id ?? '')} onChange={(id) => ap('box_id', id)} />}
           {r.action === 'grant_bonus' && <label className="ui-field"><span className="ui-field__label">נקודות (1 עד 500)</span><input className="ui-input num" type="number" min={1} max={500} value={Number(r.actionParams.points ?? 5)} onChange={(e) => ap('points', Number(e.target.value))} /></label>}

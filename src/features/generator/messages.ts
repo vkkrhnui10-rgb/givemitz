@@ -13,6 +13,10 @@ export const LINK = '[קישור לקמפיין]'
 export const listHe = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ו${xs[xs.length - 1]}`)
 const daysWord = (n: number) => (n === 1 ? 'יום אחד' : n === 2 ? 'יומיים' : n === 7 ? 'שבוע' : n === 8 ? 'שמונה ימים' : n === 14 ? 'שבועיים' : n === 30 ? 'חודש' : `${n} ימים`)
 export const daysLabel = daysWord
+/** A new campaign runs up to 3 days for free; a longer one continues only with a package. */
+export const FREE_DAYS = 3
+/** Participants read the length as a promise, so a plan longer than the free part names no number of days: the page's own clock says when it ends. */
+export const fixedLength = (days: number) => days <= FREE_DAYS
 const plural = (word: string) => ({ 'שבט': 'השבטים', 'כיתה': 'הכיתות', 'קבוצה': 'הקבוצות', 'צוות': 'הצוותים', 'פלוגה': 'הפלוגות', 'משפחה': 'המשפחות', 'חברותא': 'החברותות', 'שכבה': 'השכבות' } as Record<string, string>)[word] ?? 'הקבוצות'
 export const groupsPlural = plural
 const quiet = (bp: Blueprint) => bp.occasion === 'memorial' || bp.occasion === 'sick' || bp.occasion === 'emergency'
@@ -23,7 +27,7 @@ export function buildRules(bp: Blueprint): string {
   const grp = bp.competition === 'group' || bp.competition === 'both'
   const add = (x: string) => lines.push(`${lines.length + 1}. ${x}`)
   add(`מטרת הקמפיין: ${(bp.description || bp.name).replace(/[.\s]+$/, '')}.`)
-  add(`משך: ${daysWord(bp.days)}${bp.startDate ? `, החל מ-${bp.startDate.split('-').reverse().join('.')}` : ''}.`)
+  add(`משך: ${fixedLength(bp.days) ? daysWord(bp.days) : 'עד מועד הסיום שמופיע בדף הקמפיין'}${bp.startDate ? `, החל מ-${bp.startDate.split('-').reverse().join('.')}` : ''}.`)
   add('דיווח: כל משתתף מדווח בעצמו, רק על מה שעשה באמת. דיווח לא נכון נמחק.')
   const manual = bp.tasks.some((t) => t.approval === 'manual'), auto = bp.tasks.some((t) => t.approval === 'auto')
   add(`אישור: ${manual && auto ? 'חלק מהמשימות נספרות מיד, וחלק נספרות רק אחרי אישור של צוות הקמפיין' : manual ? 'כל דיווח נספר רק אחרי אישור של צוות הקמפיין' : 'דיווחים נספרים מיד. צוות הקמפיין רשאי לבטל דיווח שגוי'}.`)
@@ -50,7 +54,7 @@ export function buildMessages(bp: Blueprint): MessagePack {
     : `${om.emoji} ${bp.name} יוצא לדרך!\n${bp.description}\nמצטרפים בקישור: ${LINK}\nמדווחים כל יום, צוברים נקודות${bp.levels.length ? ' ועולים בדרגות' : ''}. בהצלחה!`
   const daily = Array.from({ length: Math.min(bp.days, 31) }, (_, k) => {
     const d = bp.daily.find((x) => x.day === k + 1)
-    const parts = [quiet(bp) ? `יום ${k + 1}` : `${e('☀️ ')}יום ${k + 1} מתוך ${bp.days}`]
+    const parts = [quiet(bp) ? `יום ${k + 1}` : `${e('☀️ ')}יום ${k + 1}${fixedLength(bp.days) ? ` מתוך ${bp.days}` : ''}`]
     if (d?.challenge) parts.push(`האתגר של היום: ${d.challenge}`)
     if (d?.surprise) parts.push(`${e('🎁 ')}${d.surprise}`)
     if (d?.flash) parts.push(`${e('⚡ ')}${d.flash}`)
@@ -75,7 +79,7 @@ export function buildFlyers(bp: Blueprint, festive = false): FlyerBrief[] {
   const pal = festive ? { ...bp.palette, accent: bp.palette.accent } : bp.palette
   const spark = festive && !quiet(bp) ? '✨ ' : ''
   const out: FlyerBrief[] = [
-    { kind: 'opening', type: 'launch' as FlyerType, day: 1, headline: `${spark}${bp.name}`, sub: `${daysWord(bp.days)} של עשייה${bp.competition === 'group' || bp.competition === 'both' ? ` · ${bp.groups.length} ${plural(bp.groupWord).slice(1)}` : ''}`, badge: quiet(bp) ? 'מצטרפים' : 'יוצאים לדרך!', palette: pal, mood },
+    { kind: 'opening', type: 'launch' as FlyerType, day: 1, headline: `${spark}${bp.name}`, sub: `${fixedLength(bp.days) ? `${daysWord(bp.days)} של עשייה` : 'עושים טוב יחד'}${bp.competition === 'group' || bp.competition === 'both' ? ` · ${bp.groups.length} ${plural(bp.groupWord).slice(1)}` : ''}`, badge: quiet(bp) ? 'מצטרפים' : 'יוצאים לדרך!', palette: pal, mood },
   ]
   if (bp.days >= 3) out.push({ kind: 'mid', type: 'encourage' as FlyerType, day: mid, headline: quiet(bp) ? 'ממשיכים יחד' : `${spark}חצי הדרך!`, sub: bp.goal ? `כבר בדרך ל-${bp.goal.target.toLocaleString('he-IL')} ${bp.goal.label}` : 'כל דיווח מקרב', badge: quiet(bp) ? 'תודה' : 'ממשיכים בכל הכוח', palette: pal, mood })
   out.push({ kind: 'closing', type: 'thanks' as FlyerType, day: bp.days, headline: quiet(bp) ? 'תודה לכל המשתתפים' : `${spark}תודה! עשינו את זה`, sub: bp.name, badge: quiet(bp) ? 'יחד' : 'כל הכבוד', palette: pal, mood })

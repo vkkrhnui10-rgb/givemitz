@@ -15,7 +15,7 @@ import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, useNow } 
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
-import { flashState, modulesOf, taskDone, todaysChallenge } from '../../domain/modules'
+import { flashState, modulesOf, privacyOf, taskDone, todaysChallenge } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { LogoMark, WordMark } from '../../components/ui/Logo'
@@ -44,6 +44,7 @@ import goodDayLogo from '../../assets/img/good-day-logo.png'
 import { hasScene, Scene } from './Scene'
 import { useInView } from '../../components/ui/useInView'
 import './campaign-page.css'
+import { CatchSlot } from '../../features/boxes'
 import { BoxesTeaser, useParticipantBoxes } from '../../features/glue/participantBoxes' // ws-glue: one boxes UI (personal-area slot + teaser)
 import { demoHiddenTaskIds } from '../../api/demoHiddenTasks' // ws-fixes: demo bonus tasks stay hidden
 import { CityBadge } from '../../features/city/CityBadge' // ws-city: "part of the city campaign" (public CDN badge)
@@ -320,12 +321,14 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
   )
 }
 
-function Leaders({ people, groupOf, podium }: { people: Snapshot['people']; groupOf: (id?: string) => { color: string; name: string } | undefined; podium: boolean }) {
+function Leaders({ people, groupOf, podium, named }: { named: boolean; people: Snapshot['people']; groupOf: (id?: string) => { color: string; name: string } | undefined; podium: boolean }) {
   const usePod = podium && people.length >= 3
   return (
     <section className="sb sb--people" aria-labelledby="ld-t">
       <div className="sb__head"><h2 id="ld-t"><Star /> המובילים</h2></div>
-      {people.length === 0 ? <Empty icon={<Users />} title="המקום הראשון עוד פנוי">הדיווח המאושר הראשון שם אותך כאן.</Empty> : (
+      {people.length === 0 ? (named
+        ? <Empty icon={<Users />} title="המקום הראשון עוד פנוי">הדיווח המאושר הראשון שם אותך כאן.</Empty>
+        : <Empty icon={<Users />} title="בקמפיין הזה לא מציגים שמות">כך בחרו המארגנים. הנקודות של כולם נספרות, ואת הנקודות שלך רואים כאן בדף אחרי הכניסה.</Empty>) : (
         <>
           {usePod && <Podium people={people} groupOf={groupOf} />}
           <ol className="cp__people">
@@ -367,6 +370,12 @@ function Rules({ c, tasks }: { c: Campaign; tasks: Task[] }) {
 
 function Clock({ ends, compete }: { ends: NonNullable<ReturnType<typeof useEndsIn>>; compete: boolean }) {
   const final = ends.s < 86400
+  if (ends.s === 0) return ( // reached zero while the page is open: no more "every point counts"
+    <div className="clk is-over" role="status">
+      <span className="clk__lbl"><Timer size={18} /> הזמן נגמר</span>
+      <span className="clk__msg">תודה לכל מי שהשתתף! אי אפשר לדווח יותר. התוצאות יופיעו כאן בקרוב.</span>
+    </div>
+  )
   return (
     <div className={`clk ${final ? 'is-final' : ''}`} role="timer" aria-label="זמן שנותר">
       <span className="clk__lbl"><Timer size={18} /> {compete ? 'הזמן שנותר לתחרות' : 'הזמן שנותר למבצע'}</span>
@@ -443,7 +452,8 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   // on, highlighted, only on their own screen (nothing is saved or switched on).
   useCampaignManifest(c.slug, c.name)
   const on = (id: FeatureId) => id === peek || !!feats.data?.find((f) => f.id === id && f.enabled)
-  const live = c.state === 'active'
+  const over = c.state === 'active' && !!ends && ends.s === 0 // the time ran out and the shared snapshot has not moved to the results yet
+  const live = c.state === 'active' && !over
   const isExample = c.id === 'demo'
 
 
@@ -512,6 +522,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     void rules.refresh()
   }
   const doReport = async (taskId: string) => {
+    if (over) { setQuick(false); toast('הזמן של הקמפיין נגמר, ואי אפשר לדווח יותר.', 'err'); return }
     if (!live) return
     setQuick(false)
     if (!me.active) { setPendingTask(taskId); setSheet(me.profiles.length ? 'pick' : 'new'); return }
@@ -545,6 +556,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     try { if (navigator.share) { await navigator.share({ title: c.name, text, url }); return } } catch { return }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('הטקסט והקישור הועתקו') } catch { toast('לא הצלחנו להעתיק', 'err') }
   }
+  const toBoard = () => document.querySelector('.cp__board')?.scrollIntoView({ block: 'start' })
   const toTasks = () => document.getElementById('cp-tasks')?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
 
   const groupRows = useMemo(() => {
@@ -611,14 +623,14 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           <div className="cp__arena">
             {c.template === 'goodday' && <GoodDayStamp />}
             {c.logoUrl && <img className="cp__logo" src={c.logoUrl} alt="" />}
-            <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> {compete ? 'התחרות בעיצומה' : 'המבצע פעיל'}</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
+            <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> {compete ? 'התחרות בעיצומה' : 'המבצע פעיל'}</> : over ? <><Flag size={14} /> הזמן נגמר</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
             <p className="cp__welcome">ברוכים הבאים</p>
             <h1>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
             <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />{/* ws-city */}
             {ends ? <Clock ends={ends} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
             <div className="cp__ctas">
-              <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
+              <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? setQuick(true) : over ? toBoard() : toTasks())}><Sparkles size={19} /> {over ? 'למצב בסוף הקמפיין' : me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
               <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>
             </div>
           </div>
@@ -627,7 +639,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
 
       <section className="container cp__board" aria-label="מצב הקמפיין">
         {showGroups && s && <div data-peek="group-alerts"><Scoreboard slug={c.slug} rows={groupRows} updated={s.generatedAt} newLead={on('group-alerts') ? newLead : null} /></div>}
-        {showPeople && s && <div data-peek="hall-of-fame avatars"><Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} /></div>}
+        {showPeople && s && <div data-peek="hall-of-fame avatars"><Leaders people={s.people} groupOf={group} podium={on('hall-of-fame')} named={privacyOf(c) !== 'hidden'} /></div>}
         {!compete && c.goal && (
           <section className="sb sb--goal">
             <GoalRing value={s ? s.goalValue ?? s.approvedReports : 0} max={c.goal.target} label={c.goal.label} ms={on('milestones')} />
@@ -640,6 +652,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
 
       {me.active && <div className="container cp__mewrap" data-peek="goals streak achievements"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
       {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => setArea(true)} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}
+      {me.active && live && boxes && !area && <div className="container"><CatchSlot c={c} profileId={me.active.id} /></div>}{/* the daily catch is a race: it is on the page itself. One reader at a time: the personal area takes over while it is open */}
       <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
 
       <main className="container cp__grid">
@@ -649,7 +662,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           ) : api.mode === 'demo' ? (
             <Banner tone="demo">מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה.</Banner>
           ) : null}
-          {!live && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
+          {!live && !over && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
           {live && <DoubleHourBanner w={c.doubleHour} />}
           {c.announcement && on('announcements') && (
             <div className="cp__ann" data-peek="announcements"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
@@ -685,7 +698,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                     )}
                     <p>{t.description ?? m.hint}</p>
                     <div className="cp__taskfoot">
-                      <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? `עד ${t.dailyLimit ?? 1} ביום` : 'כמה שרוצים'}{t.approval === 'manual' && ' · באישור'}</small>
+                      <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? ((t.dailyLimit ?? 1) > 1 ? `עד ${t.dailyLimit} ביום` : 'פעם ביום') : 'כמה שרוצים'}{t.approval === 'manual' && !t.quiz && ' · באישור'}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
                     {t.quiz
@@ -768,7 +781,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
         </div>
       )}
 
-      <Modal open={quick} onClose={() => setQuick(false)} title="על מה מדווחים?" sub={me.active ? `מדווח/ת: ${me.active.name}` : 'אחרי הבחירה נשאל רק איך קוראים לך.'} width={460}>
+      <Modal open={quick && live} onClose={() => setQuick(false)} title="על מה מדווחים?" sub={me.active ? `מדווח/ת: ${me.active.name}` : 'אחרי הבחירה נשאל רק איך קוראים לך.'} width={460}>
         <ul className="cp__qlist">
           {boxes?.bonus.map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>🗝️ {t.title}</b><small>משימת בונוס מקופסה · רק לך</small></span><em className="num">+{t.points}</em></button></li>)}{/* ws-glue */}
           {reportable.filter((t) => !answered(t) && !did(t) && !ruleBlocks(rules.byTask[t.id])).map((t) => <li key={t.id}><button onClick={() => doReport(t.id)}><KindIcon kind={t.kind} size={38} /><span><b>{t.title}</b><small>{t.quiz ? 'חידון · תשובה אחת' : t.approval === 'manual' ? 'באישור מארגן' : 'נספר מיד'}{t.proof === 'required' ? ' · דורש תמונה' : ''}</small></span><em className="num">+{t.points}</em></button></li>)}
@@ -952,7 +965,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
           <ul className="ui-list">
             {me.mine.map((r) => (
               <li key={r.id}>
-                <span className="ui-ellipsis" style={{ flex: 1 }}><b>{c.tasks.find((t) => t.id === r.taskId)?.title}</b><br /><small className="ui-muted">{ago(r.createdAt)}{r.reason && ` · ${reasonText(r.reason)}`}</small></span>
+                <span className="ui-ellipsis" style={{ flex: 1 }}><b>{c.tasks.find((t) => t.id === r.taskId)?.title ?? r.taskTitle ?? 'משימה'}</b><br /><small className="ui-muted">{ago(r.createdAt)}{r.reason && ` · ${reasonText(r.reason)}`}</small></span>
                 <span className="num" style={{ fontWeight: 700, opacity: r.status === 'approved' ? 1 : 0.45 }}>+{r.points}</span>
                 <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
               </li>
@@ -963,6 +976,13 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
     </section>
   )
 }
+
+/** What really happens with the name, by the campaign's own privacy setting. */
+const NAME_HINT = {
+  full: 'השם יופיע בדף הקמפיין, בדירוג ובפעילות. אין צורך בשם מלא.',
+  initials: 'בדף הקמפיין תופיע רק האות הראשונה. המארגנים רואים את השם שכתבת.',
+  hidden: 'השם לא מוצג בדף הקמפיין. רק המארגנים רואים אותו.',
+} as const
 
 export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixedGroup, quiz, inline }: { inline?: boolean; quiz?: boolean; fixedGroup?: string; open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
   const toast = useToast()
@@ -1012,7 +1032,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           }
           finally { setBusy(false); if (live) setNonce((n) => n + 1) }
         }}>
-          <label className="ui-field"><span className="ui-field__label">שם שיוצג בקמפיין</span><input className="ui-input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={24} placeholder="למשל: יוסי כ. או משפחת לוי" autoComplete="nickname" /></label>
+          <label className="ui-field"><span className="ui-field__label">{privacyOf(c) === 'hidden' ? 'השם שלך' : 'שם שיוצג בקמפיין'}</span><input className="ui-input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={24} placeholder="למשל: יוסי כ. או משפחת לוי" autoComplete="nickname" /></label>
           {c.groups.length > 0 && !fixedGroup && (
             <fieldset className="wz__fs"><legend>לאיזו קבוצה?</legend>
               <div className="cp__gpick">
@@ -1024,7 +1044,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           {!joinable && <Banner tone="warn">ההצטרפות לקמפיין הזה עוד לא פתוחה. נסו שוב מאוחר יותר.</Banner>}
           {err && <Banner tone="danger">{err}</Banner>}
           <Btn type="submit" size="lg" block busy={busy} disabled={!joinable || name.trim().length < 2 || (c.groups.length > 0 && !gid) || (live && !human)}>{quiz ? 'נכנסים לחידון 🎮' : 'יצירת פרופיל'}</Btn>
-          <p className="ui-field__hint">השם יופיע בדירוג ובפעילות. אין צורך בשם מלא.</p>
+          <p className="ui-field__hint">{NAME_HINT[privacyOf(c)]}</p>
           {me.profiles.length > 0 && <button type="button" className="wz__link" onClick={() => setMode('pick')}>חזרה לבחירת פרופיל</button>}
           <button type="button" className="wz__link" onClick={() => setMode('restore')}>יש לי קוד שחזור</button>
         </form>
@@ -1100,7 +1120,7 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
         {winners.length > 0 && (
           <section className="ui-card cp__fame"><Trophy /><div><small>{winners.length > 1 ? 'תיקו במקום הראשון' : 'הקבוצה המנצחת'}</small><b>{winners.map((w) => w.name).join(' · ')}</b><span><span className="num">{num(best)}</span> נקודות</span></div></section>
         )}
-        {people.length > 0 && <Leaders people={people} groupOf={groupOf} podium />}
+        {people.length > 0 && <Leaders people={people} groupOf={groupOf} podium named />}
         {!quiet && byGroup && groupRows.length > 1 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>הדירוג הסופי</h2><Leaderboard rows={groupRows} /></section>}
         {!quiet && <section className="ui-card cp__resnums" aria-label="במספרים">
           <div><b className="num">{s ? num(s.participants) : '–'}</b><span>{s?.participants === 1 ? 'משתתף' : 'משתתפים'}</span></div>

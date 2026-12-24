@@ -114,6 +114,14 @@
 .scr--open .scr__foot { padding-bottom: 1.5vh; }
 .scr__dh { margin-top: 1.6vh; max-width: min(1100px, 92vw); margin-inline: auto; }
 .scr__dh:empty { display: none; }
+/* a double hour adds a row: the title, the number and the gaps give it room, so nothing climbs over the banner or the code */
+.scr:has(.dh--big) { gap: 1vh; padding-block: 3vh; }
+.scr:has(.dh--big) h1 { font-size: clamp(32px, calc(4 * var(--u)), 110px); }
+.scr:has(.dh--big) .scr__stage { gap: 2.6vh; }
+.scr:has(.dh--big) .scr__big > b { font-size: clamp(70px, calc(9 * var(--u)), 260px); }
+.scr__dh .dh--big { padding: 1.2vh calc(1.4 * var(--u)); }
+.scr__dh .dh--big .dh__ico { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); min-width: 44px; min-height: 44px; }
+.scr__dh .dh--big .dh__txt b { font-size: clamp(22px, calc(2 * var(--u)), 56px); }
 
 /* anonymous arrival (name privacy hidden, or a join the snapshot has no name for): a tile with no name */
 .scr__wall li.is-anon { display: grid; place-items: center; min-width: calc(4.2 * var(--u)); padding-inline: calc(1 * var(--u)); }

@@ -98,6 +98,7 @@
 .sd-hist { position: fixed; inset: 0; z-index: 220; display: flex; align-items: flex-end; background: var(--scrim); }
 .sd-hist__box { display: grid; grid-template-rows: auto 1fr auto; width: 100%; max-height: 88dvh; background: var(--white); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--sh-3); overflow: hidden; }
 .sd-hist__top { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) var(--sp-2); }
+.sd-hist__top > .ui-icon-btn { flex: none; }
 .sd-hist__top h2 { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-h3); font-weight: var(--fw-head); }
 .sd-hist__top h2 svg { width: 20px; height: 20px; flex: none; }
 .sd-hist__top p { margin: var(--sp-1) 0 0; font-size: var(--fs-xs); color: var(--muted); overflow-wrap: anywhere; }

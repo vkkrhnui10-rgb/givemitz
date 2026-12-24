@@ -42,5 +42,5 @@ test('קוד משחק: טעות נענית במקום, וקוד נכון נכנ�
   await expect(page.getByRole('alert')).toContainText('לא מצאנו')
   await field.fill(`${code.slice(0, 3)} ${code.slice(3)}`)
   await field.press('Enter')
-  await expect(page.getByRole('textbox', { name: /שם שיוצג/ })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('textbox', { name: /שם שיוצג|השם שלך/ })).toBeVisible({ timeout: 15_000 })
 })

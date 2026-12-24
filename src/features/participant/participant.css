@@ -31,6 +31,8 @@
 .pa__list li.is-new { border-color: var(--spark); box-shadow: inset 4px 0 0 var(--spark); }
 .pa__hs { display: flex; gap: 8px; align-items: center; }
 .pa__frac { font-weight: var(--fw-head); font-size: 14px; color: var(--text-2); }
+.pa__bar.me__bar { margin-top: 0; background: var(--line-2); }
+.pa__bar.me__bar i { background: var(--spark); box-shadow: none; }
 .pa__mini { display: block; height: 6px; margin-top: 4px; border-radius: var(--r-pill); background: var(--line-2); overflow: hidden; }
 .pa__mini i { display: block; height: 100%; border-radius: inherit; background: var(--spark); transform-origin: right; transition: transform .6s var(--ease-out); }
 .pa__acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

@@ -16,6 +16,7 @@
 .gn__prompt { min-height: 120px; resize: vertical; line-height: 1.55; }
 .gn__prompt:focus, .gn-form :is(input, select, textarea):focus, .gn-follow input:focus, .gn-list :is(input, select):focus, .gn-task-ed :is(input, select):focus, .gn-row > input:focus { outline: 0; border-color: var(--spark-ink); box-shadow: var(--ring); }
 .gn__go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.gn-row > label.gn-check { display: flex; gap: 10px; }
 .gn-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font-size: 15px; line-height: 1.45; cursor: pointer; }
 .gn-check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--spark-ink); }
 .gn-meta { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.5; }

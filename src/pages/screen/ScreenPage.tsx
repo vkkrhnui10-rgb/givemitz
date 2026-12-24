@@ -78,6 +78,7 @@ export function ScreenPage({ slug }: { slug: string }) {
   const p = goal ? Math.min(1, goal.value / Math.max(1, goal.max)) : 0
   const endsIso = c.entitlement.expiresAt
   const left = endsIso ? Math.max(0, Math.floor((Date.parse(endsIso) - now) / 1000)) : null
+  const over = left === 0 || c.state === 'results'
   const showGroups = groups.length > 1 && (c.competition === 'group' || c.competition === 'both')
   const joinUrl = link.shareUrl(c.slug)
   const opening = mode === 'opening'
@@ -95,9 +96,9 @@ export function ScreenPage({ slug }: { slug: string }) {
       </div>
 
       <header className="scr__top">
-        <p className="scr__kick"><i className="scr__live" />{ready.provisional ? 'תוצאות זמניות · מתעדכן אוטומטית' : 'עכשיו בקמפיין'}{s.demo && ' · לדוגמה'}</p>
+        <p className="scr__kick"><i className="scr__live" />{over ? 'הקמפיין הסתיים' : ready.provisional ? 'תוצאות זמניות · מתעדכן אוטומטית' : 'עכשיו בקמפיין'}{s.demo && ' · לדוגמה'}</p>
         <h1>{c.name}</h1>
-        {!opening && <div className="scr__dh"><DoubleHourBanner w={c.doubleHour} big /></div>}
+        {!opening && !over && <div className="scr__dh"><DoubleHourBanner w={c.doubleHour} big /></div>}
       </header>
 
       <main className="scr__stage" aria-label="התקדמות הקמפיין">
@@ -139,7 +140,7 @@ export function ScreenPage({ slug }: { slug: string }) {
       <footer className="scr__foot">
         <div className="scr__join">
           <Qr value={joinUrl} label={`קוד QR לדף הקמפיין ${c.name}`} download={false} />
-          <p><b>{c.state === 'active' || c.state === 'ready' ? 'סרקו והצטרפו' : 'סרקו לתוצאות המלאות'}</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
+          <p><b>{!over && (c.state === 'active' || c.state === 'ready') ? 'סרקו והצטרפו' : 'סרקו לתוצאות המלאות'}</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
         </div>
         {!opening && people.length > 0 ? (
           <ol className="scr__recent" aria-label="המובילים">
@@ -154,7 +155,7 @@ export function ScreenPage({ slug }: { slug: string }) {
                 <span><b className="num">{pad(Math.floor((left % 86400) / 3600))}</b><small>שעות</small></span>
                 <span><b className="num">{pad(Math.floor((left % 3600) / 60))}</b><small>דקות</small></span>
                 <span><b className="num">{pad(left % 60)}</b><small>שניות</small></span>
-              </> : <span className="scr__over">הזמן נגמר. התוצאות זמניות עד אישור המארגנים.</span>}
+              </> : <span className="scr__over">הזמן נגמר. תודה לכל מי שהשתתף!</span>}
             </div>
           )}
           <LogoMark tone="light" className="scr__brand" />
