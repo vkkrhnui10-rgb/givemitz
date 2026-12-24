@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { expect, HOST, sql, test } from './fixtures'
-import { skipTour } from './flows'
+import { readCode, skipTour } from './flows'
 
 /** עזרים למסעות 3, 4, 5 ו-10 (חלק 1א). בלי page.route ובלי mock: רק לחיצות על המסך וקריאה מהמסד המקומי. */
 
@@ -53,9 +53,7 @@ export async function restoreWith(page: Page, code: string): Promise<{ next?: st
   const err = dlg.getByRole('alert')
   await expect(ready.or(err).first()).toBeVisible({ timeout: 30_000 })
   if (await err.isVisible().catch(() => false)) return { error: (await err.innerText()).trim() }
-  await ready.getByRole('button', { name: 'להציג את הקוד' }).click({ timeout: 30_000 })
-  const codeEl = ready.getByText(/^[A-Za-z0-9.-]{6,}$/)
-  const next = (await codeEl.innerText()).trim()
+  const next = await readCode(ready)
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
   return { next }

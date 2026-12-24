@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect } from './fixtures'
 
 /** שמות ייחודיים לכל ריצה, כדי שבדיקות שרצות במקביל לא יראו זו את זו. */
@@ -59,6 +59,19 @@ export async function activate(page: Page, dashboard: string) {
   await expect(page.getByRole('button', { name: 'הפעלת הקמפיין' })).toHaveCount(0)
 }
 
+/**
+ * קוד השחזור מתוך "הפרופיל מוכן". בהדגמה הקוד הוא 6 תווים ומוצג. בשרת האמיתי הוא ארוך, ומאז claude/integration 031cc92
+ * הוא נשמר בלחיצה ("העתקת הקוד", "לשלוח לעצמי") ומוצג רק אחרי "להציג את הקוד", כמו שמשתמש היה עושה.
+ */
+export async function readCode(ready: Locator, timeout = 30_000): Promise<string> {
+  const show = ready.getByRole('button', { name: 'להציג את הקוד' })
+  const text = ready.getByText(/^[A-Za-z0-9.-]{6,}$/)
+  await expect(show.or(text).first()).toBeVisible({ timeout })
+  if (await show.isVisible()) await show.click()
+  await expect(text).toBeVisible()
+  return (await text.innerText()).trim()
+}
+
 /** משתתף חדש: "עשיתי!" על משימה, פרופיל, קוד שחזור. מחזיר את הקוד. */
 export async function joinAndReport(page: Page, campaign: string, task: string, who: string, group?: string): Promise<string> {
   await page.goto(campaign)
@@ -68,11 +81,7 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   if (group) await dlg.getByRole('button', { name: group, exact: true }).click()
   await dlg.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
-  // בהדגמה הקוד הוא 6 תווים. בשרת האמיתי הוא ארוך (ממצא בדוח), ולכן כל רצף בלי רווחים
-  await ready.getByRole('button', { name: 'להציג את הקוד' }).click({ timeout: 30_000 })
-  const codeEl = ready.getByText(/^[A-Za-z0-9.-]{6,}$/)
-  await expect(codeEl).toBeVisible({ timeout: 30_000 })
-  const code = (await codeEl.innerText()).trim()
+  const code = await readCode(ready)
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
   return code

@@ -18,7 +18,6 @@ const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).
  */
 test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תוצאות וייצוא, דף תוצאות ותעודה', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
-  test.skip(!process.env.CI, 'מזיז את סוף הריצה במסד: רק במסד הזמני של GitHub Actions')
   test.setTimeout(360_000)
   track('מנהל', page)
   await signUp(page)

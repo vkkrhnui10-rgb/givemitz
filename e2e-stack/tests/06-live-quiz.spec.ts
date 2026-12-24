@@ -1,9 +1,8 @@
 import { test, expect, sql, type Device } from '../fixtures'
-import { activate, signUp, uniq, wizard } from '../flows'
+import { activate, readCode, signUp, uniq, wizard } from '../flows'
 import { QUIZ, answer, dumpTracked, enterRoom, markStart, hostGo, joinQuiz, openQuizRoom, track } from '../flows-1b'
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => {
-  if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
   await dumpTracked(info.status !== info.expectedStatus, serverLog)
 })
 
@@ -112,7 +111,6 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
  */
 test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישור החידון', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
-  test.fail(true, 'F-1b-01: בהצטרפות דרך קישור חידון קוד השחזור לא מוצג (CampaignPage מעביר לחידון ברגע שיש פרופיל)')
   await signUp(page)
   const made = await wizard(page)
   await activate(page, made.dashboard)
@@ -123,5 +121,7 @@ test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישו
   await card.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(`שחקן ${uniq().slice(0, 4)}`)
   await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
   const ready = phone.page.getByRole('region', { name: 'הפרופיל מוכן' })
-  await expect(ready.getByText(/^[A-Za-z0-9.-]{6,}$/)).toBeVisible({ timeout: 20_000 })
+  // only this check is the known finding: the host, the room and the join above must work
+  test.fail(true, 'F-1b-01: בהצטרפות דרך קישור חידון קוד השחזור לא מוצג (CampaignPage מעביר לחידון ברגע שיש פרופיל)')
+  await readCode(ready, 20_000)
 })

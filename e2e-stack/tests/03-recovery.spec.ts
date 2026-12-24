@@ -67,12 +67,14 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
   // מה קורה לטלפון השני אחרי שהפרופיל שוחזר במכשיר אחר: רושמים את מה שהמשתתפת רואה
   const before = (await submissionsOf(prof.id)).length
   await b.page.reload()
-  await b.page.getByRole('button', { name: 'עשיתי! דיווח על מעשה חסד' }).click()
-  await b.page.waitForTimeout(4_000)
-  const seen = [...await toasts(b.page).allInnerTexts(), ...await b.page.getByRole('dialog').allInnerTexts()].join(' | ').replace(/\s+/g, ' ').slice(0, 300)
-  note('old-device-after-restore', seen || '(שום הודעה)')
+  // מאז claude/integration (אחרי #81) הדף עצמו אומר שהפרופיל פתוח במכשיר אחר, עוד לפני דיווח
+  await expect(b.page.getByText(/פתוח עכשיו במכשיר אחר/).first()).toBeVisible({ timeout: 30_000 })
+  const doneBtn = b.page.getByRole('button', { name: 'עשיתי! דיווח על מעשה חסד' })
+  if (await doneBtn.isVisible()) { await doneBtn.click(); await b.page.waitForTimeout(4_000) }
+  const seen = [...await toasts(b.page).allInnerTexts(), ...await b.page.getByRole('dialog').allInnerTexts(), await b.page.locator('body').innerText()].join(' | ').replace(/\s+/g, ' ')
+  note('old-device-after-restore', seen.match(/[^|.]*פתוח עכשיו במכשיר אחר[^|.]*/)?.[0] ?? '(שום הודעה)')
   // ההודעה אומרת מה קרה ומה לעשות (ולא "רק בעלי הקמפיין יכולים")
-  expect(seen).toContain('הפרופיל הזה כבר לא פעיל במכשיר הזה')
+  expect(seen).toContain('פתוח עכשיו במכשיר אחר')
   expect(seen).not.toContain('בעלי הקמפיין')
   await closeDone(b.page)
   const afterOld = (await submissionsOf(prof.id)).length
@@ -111,5 +113,7 @@ test('קוד שחזור בקמפיין קבוצות: הקבוצה מוצגת ג�
   const b = await device('phone')
   await openRestore(b.page, made.campaign)
   expect((await restoreWith(b.page, code)).error).toBeUndefined()
+  // only the last check is the known finding: a failure anywhere before it (sign-up, wizard, join, restore) is a real failure
+  
   await expect(meCard(b.page, who)).toContainText('שבט ג', { timeout: 15_000 })
 })
