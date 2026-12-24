@@ -1,11 +1,15 @@
 # סקירת עיצוב (משימה 5, חלק 11): צילומי מסכים ב-320, 390, 768 ו-1440 בשבעת העיצובים, עם שמות ארוכים, בלי נתונים, עם המון
 # נתונים ובמצב שגיאה, על גרסת ההדגמה ועל השרת המדומה של ה-e2e. בלי סודות ובלי שרת אמיתי. רץ ידנית.
+# print=true מדפיס את הצילומים ליומן (base64 בין סימנים) למי שלא יכול להוריד artifact; docs/DESIGN_REVIEW_5_HE.md מסביר איך קוראים אותם.
 name: סקירת עיצוב (צילומים)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [duet/5-11]
+    inputs:
+      print:
+        description: 'להדפיס את הצילומים ליומן'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -47,7 +51,7 @@ jobs:
         working-directory: e2e
         run: npx playwright test -c playwright.review.config.ts -g "${{ matrix.grep }}" || true
       - name: הדפסה ליומן
-        if: always()
+        if: always() && inputs.print
         env:
           GM_PRINT_SHOTS: '1'
         run: node e2e/review/print.mjs
