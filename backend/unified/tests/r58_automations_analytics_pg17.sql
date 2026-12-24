@@ -149,7 +149,7 @@ BEGIN
  r:=public.gm_r58_rule_save(mg,c,'save','{"name":"מנהל: באנר","trigger":"special_event","action":"show_banner","action_params":{"text":"כבר {משתתפים} משתתפים!","hours":2}}');
  IF r->>'version'<>'1' OR r->>'action'<>'show_banner' THEN RAISE EXCEPTION 'manager banner %',r; END IF;
  INSERT INTO t58 VALUES ('rule_banner',(r->>'id')::uuid);
- BEGIN PERFORM public.gm_r58_rule_save(o,c,'save',jsonb_build_object('id',r->>'id','version',0,'name','y','trigger','special_event','action','show_banner','action_params',jsonb_build_object('text','y'))); RAISE EXCEPTION 'stale version'; EXCEPTION WHEN SQLSTATE '40001' THEN NULL; END;
+ BEGIN PERFORM public.gm_r58_rule_save(o,c,'save',jsonb_build_object('id',r->>'id','version',0,'name','y','trigger','special_event','action','show_banner','action_params',jsonb_build_object('text','y'))); RAISE EXCEPTION 'stale version'; EXCEPTION WHEN SQLSTATE 'GM409' THEN NULL; END;
 END $$;
 
 -- ---------------------------------------------------------------- 4. participant joined / task completed / level reached -> bonus, exactly once

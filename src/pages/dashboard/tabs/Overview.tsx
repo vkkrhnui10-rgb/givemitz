@@ -93,7 +93,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
         <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--spark)' }}><span className="ov__sti" aria-hidden="true"><Sparkles /></span>{s ? <span className="ui-stat__v num">{num(s.approvedReports)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">מעשים טובים שבוצעו</span></div>
         <button className={`ui-card ui-stat ov__st ov__pend ${pend.length ? 'is-hot' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }} onClick={() => go('tasks?v=reports')} data-tour="pending">
           <span className="ov__sti" aria-hidden="true"><Inbox /></span>
-          <span className="ui-stat__v num">{reports.loading ? '–' : pend.length}</span><span className="ui-stat__l">ממתינים לאישור <ChevronLeft size={14} /></span>
+          <span className="ui-stat__v num">{reports.loading && !reports.data ? '–' : pend.length}</span><span className="ui-stat__l">ממתינים לאישור <ChevronLeft size={14} /></span>
         </button>
       </section>
 
@@ -115,7 +115,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
 
           <section className="ui-card">
             <div className="ui-card__head"><h2 className="ui-card__title"><Inbox size={18} /> מחכים לאישור שלכם</h2>{pend.length > 1 && <Btn size="sm" variant="soft" busy={busyIds.length > 1} onClick={() => decide(pend.slice(0, 5).map((r) => r.id), 'approved')}>לאשר {Math.min(5, pend.length)}</Btn>}</div>
-            {reports.loading ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : pend.length === 0 ? (
+            {reports.loading && !reports.data ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : pend.length === 0 ? (
               <Empty icon={<Check />} title="אין דיווחים שמחכים">משימות עם אישור ידני יופיעו כאן. משימות אוטומטיות נספרות מיד.</Empty>
             ) : (
               <ul className="ui-list">

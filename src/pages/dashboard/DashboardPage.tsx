@@ -4,7 +4,7 @@ import { AvatarsOn } from '../../features/quiz/avatars' // the manager always se
 import { ProfileMenu } from '../../components/app/ProfileMenu'
 import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, Gamepad2, HelpCircle, LayoutGrid, ListChecks, Lock, MoreHorizontal, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
 import { useAddons } from '../../features/addons/addons'
-import { api } from '../../api'
+import { api, RejectedError } from '../../api'
 import { errorText } from '../../lib/errors'
 import type { Campaign } from '../../domain/app'
 import { STATE_LABEL } from '../../domain/app'
@@ -98,6 +98,16 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
   useFocusAboveBar('.dsh__bnav')
+  // new reports arrive while the page is open: looked for every two minutes, only while someone is looking, and on coming back
+  const running = c?.state === 'active' && !c.demo && api.mode === 'live'
+  useEffect(() => {
+    if (!running) return
+    let last = Date.now()
+    const look = () => { if (document.hidden || Date.now() - last < 115_000) return; last = Date.now(); reports.reload(); snap.reload() }
+    const t = setInterval(look, 120_000)
+    document.addEventListener('visibilitychange', look)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look) }
+  }, [running]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
@@ -140,7 +150,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   // an approved raffle fixed the dates of a campaign that already runs: the package only adds places
   const keepsDates = !!c.entitlement.datesFixed && c.state === 'active'
   // Owner's rule (13.12, R69): a paid purchase never expires; it activates whenever the organiser likes.
-  const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active', credit && !keepsDates ? { days } : undefined)); toast('הקמפיין פעיל! 🎉') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false); setConfirmGo(false) } }
+  const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active', credit && !keepsDates ? { days } : undefined)); toast('הקמפיין פעיל! 🎉') } catch (x) { toast(errorText(x), 'err'); if (x instanceof RejectedError && x.code === 'PAYMENT_REQUIRED') setUp('upgrade') } finally { setBusy(false); setConfirmGo(false) } }
 
   return (
     <Ctx.Provider value={ctx}><AvatarsOn.Provider value={true}>

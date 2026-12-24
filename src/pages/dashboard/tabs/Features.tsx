@@ -162,7 +162,7 @@ export function FeaturesTab() {
               // daily-challenge / flash / quiz: available only when the server's capabilities say so (demo: the demo set)
               const capOk = id === 'daily-challenge' ? caps?.dailyChallenge === true : id === 'flash' ? caps?.flashTasks === true : id === 'quiz' ? caps?.quiz === true : null
               const f = id === 'daily-challenge' && liveDaily ? { id, enabled: modulesOf(c)?.dailyChallengeOn === true } : f0
-              const soon = capOk === false ? !locked : f0?.available === false && !locked
+              const soon = capOk === null ? f0?.available === false && !locked : !capOk && !locked
               const perTask = PER_TASK.includes(id) && capOk === true
               // ws-participant: 'bonus' is not a module: the personal bonus is the server's audited correction (People tab).
               // 'surprise-button' in a live campaign: the server keeps that module locked with the raffles (it is a raffle ticket).

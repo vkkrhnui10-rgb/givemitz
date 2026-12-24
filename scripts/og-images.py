@@ -3,7 +3,7 @@
 ws-commerce, package 3: original social images (1200x630 PNG) for the audience landing pages.
 Reads slug / ogTitle / ogLine / accent from src/content/audiences.ts and draws each card with Heebo (SIL OFL 1.1, the
 project's licensed font, from node_modules/@fontsource-variable/heebo). No photos, no third-party artwork: shapes and
-text only. Output: src/assets/og/<slug>.png (copied to /og/ by scripts/marketing-pages.ts at build time).
+text only. Output: src/assets/og/<slug>.png and home.png (copied to /og/ by scripts/marketing-pages.ts at build time).
 Needs: Pillow with raqm (Hebrew shaping), fontTools + brotli (to read the woff2 font). Run: python3 scripts/og-images.py
 """
 import io
@@ -87,6 +87,10 @@ def main():
         print(f'{slug}.png', (OUT / f'{slug}.png').stat().st_size, 'bytes')
     if n == 0:
         sys.exit('no audience pages found in src/content/audiences.ts')
+    # The home page (part 12): the product's own tagline, as in the description of index.html.
+    im = card('לא מגייסים כסף.', 'עושים טוב.', 'spark').quantize(colors=96, method=Image.Quantize.MEDIANCUT)
+    im.save(OUT / 'home.png', optimize=True)
+    print('home.png', (OUT / 'home.png').stat().st_size, 'bytes')
 
 
 if __name__ == '__main__':

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { GoogleMark } from '../../components/ui/Logo'
 import { ArrowLeft, BookOpen, Compass, Mail, MessageCircle } from 'lucide-react'
+import { brand } from '../../config/brand'
 import { api } from '../../api'
 import { AppBar } from '../../components/app/common'
 import { Banner, Btn, StateScreen } from '../../components/ui/kit'
@@ -99,7 +100,7 @@ export function HelpPage({ guide }: { guide?: string } = {}) {
         {!open && faq.length > 0 && <><h2 className="mx__h2">שאלות נפוצות</h2><div className="mx__qs">{faq.map((h) => <details key={h.t} className="ui-card"><summary>{h.t}</summary><p>{h.d}</p></details>)}</div></>}
         <div className="ui-grid-3">
           <a className="ui-card mx__ch" href="#/start"><BookOpen /><b>מדריך התחלה</b><span>חמש דקות מאפס לקמפיין</span></a>
-          <a className="ui-card mx__ch" href="https://wa.me/972527926282" target="_blank" rel="noopener noreferrer"><MessageCircle /><b>WhatsApp</b><span>מענה בשעות הפעילות</span></a>
+          <a className="ui-card mx__ch" href={brand.waHref} target="_blank" rel="noopener noreferrer"><MessageCircle /><b>WhatsApp</b><span>מענה בשעות הפעילות</span></a>
           <a className="ui-card mx__ch" href="mailto:hello@givemitz.app"><Mail /><b>אימייל</b><span>hello@givemitz.app</span></a>
         </div>
       </main>

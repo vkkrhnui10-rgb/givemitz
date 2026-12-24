@@ -5,7 +5,7 @@ const alias = [{ find: /^gm\//, replacement: fileURLToPath(new URL('./src/vendor
 // Date code is checked in two fixed zones on every `npm test` (review 12.12 19:30): Israel and UTC. Each project sets TZ
 // and its setup file refuses to run unless the runtime really is in that zone, so these runs cannot silently fall back
 // to the machine's zone. The generator schema test runs in both zones (it caught the "one day back" bug).
-const TZ_FILES = ['tests/date-tz/**/*.test.ts', 'tests/generator-schema.test.ts']
+const TZ_FILES = ['tests/date-tz/**/*.test.ts', 'tests/date-tz/**/*.test.tsx', 'tests/generator-schema.test.ts']
 const tzProject = (name: string, tz: string) => ({
   resolve: { alias },
   test: {

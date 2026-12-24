@@ -45,6 +45,9 @@ for (const f of files) {
   if (clsEl) out.push(`מקור הזזת התוכן (CLS): \`${clsEl.replace(/\s+/g, ' ').slice(0, 160)}\``, '')
   if (blocking.length) out.push(`חוסמי רינדור: ${blocking.join(', ')}`, '')
   for (const [k, label] of [['seo', 'SEO'], ['a11y', 'נגישות'], ['bp', 'שיטות עבודה']]) if (fails[k].length) out.push(`בדיקות ${label} שנכשלו: ${fails[k].join(', ')}`, '')
+  // שגיאות הקונסול עצמן, כי את הדוח המלא לא תמיד אפשר להוריד
+  const consoleErr = (a['errors-in-console']?.details?.items ?? []).slice(0, 5).map((i) => `${i.source ?? ''}: ${String(i.description ?? '').slice(0, 160)}${i.sourceLocation?.url ? ` (${String(i.sourceLocation.url).split('/').slice(-2).join('/')})` : ''}`)
+  if (consoleErr.length) out.push('שגיאות בקונסול:', '', ...consoleErr.map((e) => `- ${e.replace(/\s+/g, ' ')}`), '')
   if (opps.length || insights.length) {
     out.push('צווארי בקבוק:', '')
     for (const o of opps) out.push(`- ${o.title}: חיסכון משוער ${Math.round(o.details.overallSavingsMs)}ms`)
