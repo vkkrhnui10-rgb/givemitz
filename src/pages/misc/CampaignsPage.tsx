@@ -37,6 +37,19 @@ export function CampaignsPage() {
   const rows = useMemo(() => (list.data ?? []).filter((c) => inFilter(f, c.state)), [list.data, f])
   const count = (x: Filter) => (list.data ?? []).filter((c) => inFilter(x, c.state)).length
 
+  // round 2 ("יום בחיי קמפיין"): a counselor who only joined someone else's campaign opened this page and saw "עוד אין
+  // קמפיינים" with a big "פתיחת קמפיין", while the campaign they came for sat at the bottom, below the fold on a phone.
+  // Without campaigns of their own, the campaigns they are on the team of come first, and the empty card is not shown.
+  const staffFirst = !list.loading && !list.error && (list.data?.length ?? 0) === 0 && !!staff.data?.length
+  const team = !!staff.data?.length && (
+    <section className="mx__team" aria-labelledby="mx-team">
+      <h2 id="mx-team">קמפיינים שאני בצוות שלהם</h2>
+      <ul>{staff.data.map((s) => (
+        <li key={s.id} className="ui-card"><div><b>{s.name}</b> <Badge tone="sky">{ROLE_LABEL[s.role].t}</Badge></div><Btn size="sm" variant="dark" href={`#/staff/${s.id}`}>פתיחה</Btn></li>
+      ))}</ul>
+    </section>
+  )
+
   if (!acc.loading && !acc.data) {
     return <StateScreen icon={<LayoutDashboard />} color="sky" title="צריך להתחבר" actions={<><Btn variant="dark" href="#/login">התחברות</Btn><Btn variant="ghost" href="#/start">פתיחת קמפיין חדש</Btn></>}>הקמפיינים שלכם שמורים בחשבון. התחברו כדי לראות ולנהל אותם.</StateScreen>
   }
@@ -63,11 +76,12 @@ export function CampaignsPage() {
           { id: 'ended', label: `הסתיימו (${count('ended')})` },
         ]} />}
 
+        {staffFirst && team}
         {list.error ? (
           <div className="ui-card"><Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את הקמפיינים" action={<Btn variant="dark" onClick={list.reload}>לנסות שוב</Btn>}>בדקו את החיבור לאינטרנט ונסו שוב.</Empty></div>
         ) : list.loading ? (
           <div className="mx__grid is-waiting" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="ui-card mx__cc"><Skel h={96} r={14} /><Skel w="70%" h={20} /><Skel w="40%" /></div>)}</div>
-        ) : rows.length === 0 ? (
+        ) : rows.length === 0 ? (staffFirst ? null :
           <div className="ui-card"><Empty icon={<FolderOpen />} title={f === 'all' ? 'עוד אין קמפיינים' : 'אין כאן קמפיינים'} action={<Btn variant="dark" href="#/start"><Plus /> פתיחת קמפיין</Btn>}>{f === 'all' ? 'חמש שאלות קצרות, ויש לכם קמפיין עם קישור לשיתוף.' : 'נסו סינון אחר, או פתחו קמפיין חדש.'}</Empty></div>
         ) : (
           <ul className={`mx__grid${rows.length === 1 ? ' mx__grid--one' : ''}`}>
@@ -107,14 +121,7 @@ export function CampaignsPage() {
           </ul>
         )}
         {acc.data && <Suspense fallback={null}><ClaudeDrafts /></Suspense>}{/* ws-mcp: new-campaign drafts from Claude, after the user's own campaigns */}
-        {!!staff.data?.length && (
-          <section className="mx__team" aria-labelledby="mx-team">
-            <h2 id="mx-team">קמפיינים שאני בצוות שלהם</h2>
-            <ul>{staff.data.map((s) => (
-              <li key={s.id} className="ui-card"><div><b>{s.name}</b> <Badge tone="sky">{ROLE_LABEL[s.role].t}</Badge></div><Btn size="sm" variant="dark" href={`#/staff/${s.id}`}>פתיחה</Btn></li>
-            ))}</ul>
-          </section>
-        )}
+        {!staffFirst && team}
         {api.mode === 'demo' && <p className="mx__fine">מצב הדגמה: הנתונים נשמרים בדפדפן הזה בלבד.</p>}
       </main>
     </div>
