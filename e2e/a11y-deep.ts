@@ -18,7 +18,14 @@ export type Sev = 'high' | 'medium' | 'low' | 'info'
 export type Row = { where: string; check: string; sev: Sev; detail: string }
 
 /** ממצאים ידועים בקבצים שאסור לנו לערוך כאן (נרשמו בדוח docs/A11Y_REPORT_HE.md עם הצעת תיקון). */
-export const KNOWN: { check: string; where: RegExp; detail: RegExp; why: string }[] = []
+export const KNOWN: { check: string; where: RegExp; detail: RegExp; why: string }[] = [
+  { check: 'focus-not-visible', where: /^חידון: העורך$/, detail: /^אין סימון פוקוס נראה: textarea "תשובה \d/, why: 'src/features/quiz (חסום): שדות התשובות בעורך מבטלים את מסגרת הפוקוס. להוסיף :focus-visible עם var(--focus)' },
+  { check: 'focus-invisible', where: /^חידון: חדר הבקרה/, detail: /input "qh-(pace|where)"/, why: 'src/features/quiz/HostPage.tsx (חסום): כפתורי הבחירה שקופים, ואין סימון על התווית. label:has(input:focus-visible) עם מסגרת' },
+  { check: 'focus-obscured', where: /^חידון: חדר הבקרה/, detail: /qh__go/, why: 'src/features/quiz (חסום): הכפתור הגדול הדביק בתחתית מסתיר שדה בפוקוס בטלפון. scroll-padding-bottom בגובה הכפתור' },
+  { check: 'axe:button-name', where: /^חידון: חדר הבקרה/, detail: /qh__tool/, why: 'src/features/quiz/HostPage.tsx (חסום): בטלפון הטקסט של כפתורי הכלים מוסתר ונשאר רק סמל. aria-label לכל כפתור' },
+  { check: 'no-accessible-name', where: /^חידון: חדר הבקרה/, detail: /^button בלי שם נגיש/, why: 'אותו כפתור כלים בחדר הבקרה (למעלה)' },
+  { check: 'axe:color-contrast', where: /^מנהל: דשבורד\/settings$/, detail: /iframe \| \.pop__/, why: 'src/pages/campaign (חסום): ההודעה הקופצת בתצוגה המקדימה של דף הקמפיין נמדדה פעם אחת באמצע הופעה הדרגתית. בדף הקמפיין עצמו הסריקה נקייה' },
+]
 
 const known = (r: Row) => KNOWN.some((k) => k.check === r.check && k.where.test(r.where) && k.detail.test(r.detail))
 

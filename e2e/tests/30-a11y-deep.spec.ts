@@ -212,7 +212,7 @@ test('חידון חי בהתנסות: מנחה, מסך ושחקן', async ({ pag
     if (!asked && i >= 1) {
       asked = true
       await page.waitForTimeout(600)
-      rows.push(...await audit(page, `חידון: חדר הבקרה בזמן שאלה (${label.slice(0, 16)})`, { keys: true, zoom: true, motion: false, aria: true }))
+      rows.push(...await audit(page, `חידון: חדר הבקרה בזמן שאלה (${label.replace(/\s+/g, " ").slice(0, 16)})`, { keys: true, zoom: true, motion: false, aria: true }))
       if (code) {
         const tv = await page.context().newPage()
         await tv.goto(`/#/qtv/${code}`)
