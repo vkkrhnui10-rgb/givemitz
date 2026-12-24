@@ -74,7 +74,7 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   await page.goto(campaign)
   await page.getByRole('button', { name: `עשיתי! דיווח על ${task}` }).click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
-  const name = who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' })
+  const name = who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ })
   await name.fill(PARTICIPANT)
   if (group) await who.getByRole('button', { name: group, exact: true }).click()
   const create = who.getByRole('button', { name: 'יצירת פרופיל' })

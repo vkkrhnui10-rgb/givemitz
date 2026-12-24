@@ -216,7 +216,7 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
           {c.state === 'active' && (c.entitlement.datesFixed
             ? <p className="ui-field__hint">יש בקמפיין הגרלה שאושרה, ולכן הוא מסתיים בתאריך שנקבע ואי אפשר לסיים אותו קודם.</p>
             : <div className="st2__row"><div><b>סיום הקמפיין עכשיו</b><small>הדף יעבור לתצוגת תוצאות והנתונים נשמרים. אפשר להמשיך אותו כל עוד החבילה בתוקף.</small></div><Btn variant="ghost" onClick={() => setEnd('results')}>סיום</Btn></div>)}
-          <div className="st2__row"><div><b>ביטול הקמפיין</b><small>הדף יציג שהקמפיין בוטל. אין החזר על זכאות שנוצלה.</small></div><Btn variant="danger" onClick={() => setEnd('cancelled')}><Trash2 /> ביטול</Btn></div>
+          <div className="st2__row"><div><b>ביטול הקמפיין</b><small>הקישור לקמפיין יפסיק לעבוד. אין החזר על זכאות שנוצלה.</small></div><Btn variant="danger" onClick={() => setEnd('cancelled')}><Trash2 /> ביטול</Btn></div>
         </section>
       )}
 

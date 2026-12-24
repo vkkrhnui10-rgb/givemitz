@@ -98,8 +98,9 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
       const sent = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points })
       // a task that needs nobody's approval is approved by the server in the same moment (R39)
       const auto = live && sent.status === 'pending' && capsFor(cid).autoApproval && c?.tasks.find((t) => t.id === r.taskId)?.approval === 'auto'
-      const saved: Report = auto ? { ...sent, status: 'approved' } : sent
-      if (saved.reason === 'PROFILE_MOVED') setMoved(true)
+      // the server refuses the profile itself: it was recovered on another device, or removed
+      const saved: Report = auto ? { ...sent, status: 'approved' } : sent.reason === 'FORBIDDEN' ? { ...sent, reason: PROFILE_GONE } : sent
+      if (saved.reason === PROFILE_GONE) setMoved(true)
       editOutbox((o) => o.filter((x) => x.id !== r.id))
       setServer((s) => [...s.filter((x) => x.id !== saved.id), saved])
       if (saved.status === 'approved') setTotal((t) => (t === null ? t : t + saved.points))

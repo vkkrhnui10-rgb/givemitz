@@ -24,6 +24,11 @@ export function MyBoxesSlot(props: { c: Campaign; profileId?: string; points?: n
   return <Suspense fallback={null}><CatchCardL c={props.c} profileId={props.profileId} /><Panel {...props} /></Suspense>
 }
 
+/** The daily catch on the campaign page itself (the personal area shows it too, while it is open). */
+export function CatchSlot({ c, profileId }: { c: Campaign; profileId: string }) {
+  return boxesFor(c) ? <Suspense fallback={null}><CatchCardL c={c} profileId={profileId} /></Suspense> : null
+}
+
 /** Owner card (Features tab): opens the boxes manager. Shows "not connected" honestly when the server has no boxes yet. */
 export function BoxesFeatureCard({ c }: { c: Campaign }) {
   const api = boxesFor(c)
@@ -108,7 +113,7 @@ export function CatchFeatureCard({ c }: { c: Campaign }) {
         <div className="ft__top"><span className="ft__ico" aria-hidden="true"><Target /></span>{c.demo ? <DemoBadge /> : !api && <Badge><Clock3 size={12} /> בקרוב</Badge>}</div>
         <h3>מי יהיה הראשון?</h3>
         <p>פעם ביום, בשעה אקראית בטווח שתבחרו, מופיע על מסך המשתתפים כפתור גדול או פרי עף. הראשון שלוחץ (או חותך) זוכה בקופסת הפתעה. מי שלא היה בזמן מנסה שוב מחר. זה מעודד להיכנס לקמפיין כל יום.</p>
-        <p className="ft__note">איך זה עובד: בוחרים סגנון (כפתור או פרי), טווח שעות וקופסה לזוכה. אחרי שמישהו תפס, הסבב נסגר.</p>
+        <p className="ft__note">איך זה עובד: בוחרים סגנון (כפתור או פרי), טווח שעות וקופסה לזוכה. אחרי שמישהו תפס, הסבב נסגר. הכפתור מופיע בדף הקמפיין, אצל מי שנכנס עם שם והדף פתוח אצלו.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <Btn size="sm" variant="ghost" onClick={() => setSim(true)}><Play /> הדמיה (כפתור ופרי)</Btn>
           <Btn size="sm" variant="ghost" disabled={!api} onClick={() => setSettings(true)}>הגדרות</Btn>

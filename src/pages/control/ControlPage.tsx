@@ -17,7 +17,7 @@ import { CampaignView } from './CampaignView'
 import { KindDefaults } from './KindDefaults'
 import { operatorView } from '../../api/operatorView'
 import { SensitiveProvider, useSensitive } from './admin/Sensitive' // ws-commerce
-import { addDay, localDay } from '../../lib/localDay'
+import { addDay, dayEndIso, localDay } from '../../lib/localDay'
 import { operatorRaffle } from '../../api/raffleDraws'
 import { RaffleReviewSection } from './RaffleReview'
 
@@ -228,7 +228,7 @@ function Campaigns({ onView }: { onView?: (id: string, name?: string) => void } 
       {!list.data ? <><Skel h={44} /><Skel h={44} /></> : !list.data.length ? <Empty icon={<LayoutGrid />} title="אין קמפיינים">עוד לא נפתחו קמפיינים.</Empty> : (
         <ul className="ctl__list">
           {list.data.map((c) => (
-            <li key={c.id}><div><b>{c.name}</b><small>{STATUS_HE[c.status] ?? c.status} · {PLAN_HE[c.plan] ?? c.plan} · {new Date(c.createdAt).toLocaleDateString('he-IL')}</small></div><Btn size="sm" variant="ghost" onClick={() => setOpen(c.id)}>פרטים</Btn></li>
+            <li key={c.id}><div><b>{c.name}</b><small>{STATUS_HE[c.status] ?? c.status} {c.plan ? ` · ${PLAN_HE[c.plan] ?? c.plan}` : ''} · {new Date(c.createdAt).toLocaleDateString('he-IL')}</small></div><Btn size="sm" variant="ghost" onClick={() => setOpen(c.id)}>פרטים</Btn></li>
           ))}
         </ul>
       )}
@@ -263,7 +263,7 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
         <div className="ui-stack">
           <dl className="ctl__dl">
             <div><dt>מצב</dt><dd>{STATUS_HE[c.status] ?? c.status}</dd></div>
-            <div><dt>חבילה</dt><dd>{PLAN_HE[c.plan] ?? c.plan}</dd></div>
+            <div><dt>חבילה</dt><dd>{c.plan ? PLAN_HE[c.plan] ?? c.plan : 'עוד לא נבחרה'}</dd></div>
             <div><dt>מסתיים</dt><dd>{c.endsAt ? new Date(c.endsAt).toLocaleString('he-IL') : '–'}</dd></div>
             <div><dt>זכאות עד</dt><dd>{c.deadlineAt ? new Date(c.deadlineAt).toLocaleString('he-IL') : '–'}</dd></div>
             <div><dt>מקומות</dt><dd className="num">{c.capacity ? num(c.capacity) : '–'}</dd></div>
@@ -328,7 +328,7 @@ function Discounts({ id }: { id: string }) {
   const save = async () => {
     if (!f) return
     setBusy(true)
-    try { if (!(await sensitive(() => api.control.saveDiscount(id, { code: f.code, percent: f.percent, expiresAt: f.expiresAt || undefined, version: cur?.version ?? 0, reason: f.reason })))) return; toast(f.percent ? 'ההנחה נשמרה' : 'ההנחה הוסרה', 'ok'); setF(null); list.reload() }
+    try { if (!(await sensitive(() => api.control.saveDiscount(id, { code: f.code, percent: f.percent, expiresAt: dayEndIso(f.expiresAt) || undefined, version: cur?.version ?? 0, reason: f.reason })))) return; toast(f.percent ? 'ההנחה נשמרה' : 'ההנחה הוסרה', 'ok'); setF(null); list.reload() }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   return (

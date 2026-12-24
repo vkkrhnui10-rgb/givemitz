@@ -7,6 +7,8 @@ import { localDay } from '../../lib/localDay'
  * (same validation, same idempotent create). Copied: tasks (points, repeat, approval), groups, goal, look, description.
  * Not copied: participants, reports/points, team, images, features, dates, plan. Fresh ids everywhere.
  */
+/** The server takes up to 12 tasks when a campaign is created; the rest are added later in the dashboard. */
+export const CLONE_TASKS = 12
 export function cloneToDraft(c: Campaign): Draft {
   return {
     orgKind: c.orgKind,
@@ -14,7 +16,7 @@ export function cloneToDraft(c: Campaign): Draft {
     template: c.template,
     description: c.description ?? '',
     // Schedules belong to the old dates, so they are dropped (the task opens with the campaign).
-    tasks: c.tasks.filter((t) => t.active).slice(0, 30).map((t, i) => ({ ...t, id: `t${i + 1}`, scheduledFrom: undefined })),
+    tasks: c.tasks.filter((t) => t.active).slice(0, CLONE_TASKS).map((t, i) => ({ ...t, id: `t${i + 1}`, scheduledFrom: undefined })),
     goalOn: !!c.goal,
     goalLabel: c.goal?.label ?? 'מעשים טובים',
     goalTarget: c.goal?.target ?? 1000,
@@ -25,6 +27,8 @@ export function cloneToDraft(c: Campaign): Draft {
     plan: 'free',
     durationHours: Math.min(c.durationHours || 72, 72),
     cloneOf: c.name,
+    cloneLeft: Math.max(0, c.tasks.filter((t) => t.active).length - CLONE_TASKS),
+    cloneQuiz: c.tasks.filter((t) => t.active).slice(0, CLONE_TASKS).some((t) => t.quiz),
   }
 }
 

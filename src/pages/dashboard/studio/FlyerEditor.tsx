@@ -533,7 +533,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const copyStyle = (l: ProLayer) => { setStyleClip(styleOf(l)); setAddMode(false); if (!wide) setSheet(false) }
 
   /* ---------- templates, palette, size ---------- */
-  const applyTemplate = (t: Template) => { const d = docRef.current; commit(recompose(d, applyLayout(applyLook(d.base, t.look), t.layout), has)) }
+  const applyTemplate = (t: Template) => { const d = docRef.current; commit(recompose(d, applyLayout(applyLook(d.base, t.look), t.layout, !!has.value), has)) }
   const setPalette = (p: Partial<FlyerDoc['palette']>, key?: string) => {
     const d = docRef.current, palette = { ...d.base.palette, ...p }
     commit({ ...d, base: { ...d.base, palette, layers: d.base.layers.map((l) => ({ ...l, color: l.id === 'value' || l.id === 'badge' ? palette.accent : textColor(palette.bg) })) } }, key)
@@ -993,7 +993,7 @@ const thumbOf = (b: (typeof BACKDROPS)[number]) => { let u = thumbCache.get(b.id
 
 /* ---------- panels ---------- */
 type ThumbArgs = { doc: ProDoc; facts: Record<string, unknown>; res: ProResources; has: Has }
-const tplDoc = (d: ProDoc, t: Template, has: Has) => recompose(d, applyLayout(applyLook(d.base, t.look), t.layout), has)
+const tplDoc = (d: ProDoc, t: Template, has: Has) => recompose(d, applyLayout(applyLook(d.base, t.look), t.layout, !!has.value), has)
 function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, onReady, pinned, canPin, canEdit, pinning, onPin }: ThumbArgs & {
   campaignLook: StudioTheme; onPick: (t: Template) => void; onReady: (r: Ready) => void; pinned: boolean; canPin: boolean; canEdit: boolean; pinning: boolean; onPin: () => void
 }) {

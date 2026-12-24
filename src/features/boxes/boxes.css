@@ -37,7 +37,7 @@
 .bx-op__hint { color: var(--bx-on-2); font-size: var(--fs-xs); font-weight: var(--fw-meta); }
 .bx-op__caption { margin: 0 0 4px; font-size: 16px; font-weight: var(--fw-ui); text-align: center; color: var(--bx-on); }
 .bx-op__err { margin: 0; padding: 8px 12px; border-radius: var(--r-sm); background: var(--coral-soft); color: var(--danger-deep); }
-.bx-op__done { margin: 10px 0 6px; min-width: 200px; }
+.bx-op__done { flex: none; margin: 10px 0 6px; min-width: 200px; }
 /* reward cards: the GiveMitz card (white surface, --r, hairline, soft low shadow, the inks) */
 .bx-op__cards { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; width: 100%; }
 .bx-rc { --d: calc(var(--i, 0) * 70ms); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: start; padding: 12px 14px;

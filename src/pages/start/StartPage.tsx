@@ -35,6 +35,9 @@ export type Draft = {
   description?: string
   /** Set when the draft was cloned from an existing campaign (name of the source). */
   cloneOf?: string
+  /** tasks of the original beyond the 12 a new campaign takes, and whether a copied task was a quiz (its question is not copied) */
+  cloneLeft?: number
+  cloneQuiz?: boolean
 }
 
 type Focus = 'learn' | 'chesed' | 'tehillim' | 'mixed' | 'goodday'
@@ -284,12 +287,14 @@ export function StartPage() {
                     <div className="wz__made" aria-label="מה הועתק">
                       <p className="wz__madeh">עותק של "{d.cloneOf}": מה הועתק</p>
                       <ul>
-                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם הניקוד ואופן האישור</li>
+                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם הניקוד ואופן האישור{!!d.cloneLeft && ' (הראשונות ברשימה)'}</li>
                         {needGroups && <li><Check size={16} strokeWidth={3} /> {named.length} קבוצות</li>}
                         {d.goalOn && <li><Check size={16} strokeWidth={3} /> יעד: {d.goalTarget.toLocaleString('he-IL')} {d.goalLabel}</li>}
                         <li><Check size={16} strokeWidth={3} /> עיצוב ותיאור</li>
                       </ul>
-                      <p className="wz__ptip"><b>לא מועתק:</b> משתתפים, דיווחים וניקוד, צוות, תמונות, פיצ'רים, תאריכים וחבילה. הקמפיין החדש נפתח כטיוטה חינמית.</p>
+                      {!!d.cloneLeft && <p className="wz__ptip"><b>{d.cloneLeft === 1 ? 'משימה אחת לא הועתקה.' : `${d.cloneLeft} משימות לא הועתקו.`}</b> אפשר לפתוח קמפיין עם עד 12 משימות. את השאר מוסיפים אחר כך בלשונית "משימות".</p>}
+                      {d.cloneQuiz && <p className="wz__ptip"><b>חידונים:</b> השאלה והתשובות לא מועתקות. כותבים אותן מחדש בעריכת המשימה, אחרי הפתיחה.</p>}
+                      <p className="wz__ptip"><b>לא מועתק:</b> משתתפים, דיווחים וניקוד, צוות, תמונות, תוספות, שלבים ותנאים של משימות, תאריכים וחבילה. הקמפיין החדש נפתח כטיוטה חינמית.</p>
                       <button type="button" className="wz__link" onClick={() => { setD(initial()); setStep(authed ? 1 : 0) }}>להתחיל מאפס במקום</button>
                     </div>
                   )}

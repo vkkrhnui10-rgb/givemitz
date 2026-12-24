@@ -10,10 +10,10 @@ import { api, type AdminCoupon, type AdminIncident, type AdminSupport, type Exce
 import { useAsync } from '../../../lib/useAsync'
 import { Badge, Banner, Btn, Empty, Modal, Seg, Skel, num, useToast } from '../../../components/ui/kit'
 import { commerceErrorText } from '../../../features/commerce/errors'
-import { KIND_HE, PLAN_HE, STATUS_HE, day, dayTime, ils } from '../../../features/commerce/format'
+import { KIND_HE, PLAN_HE, campaignsN, participantsN, STATUS_HE, day, dayTime, ils } from '../../../features/commerce/format'
 import { useSensitive } from './Sensitive'
 import './admin.css'
-import { addDay, localDay } from '../../../lib/localDay'
+import { addDay, dayEndIso, localDay } from '../../../lib/localDay'
 
 export type AdminTabId = 'status' | 'customers' | 'purchases' | 'support' | 'anomalies' | 'offers' | 'system' | 'audit'
 export const ADMIN_TABS: { id: AdminTabId; label: string }[] = [
@@ -21,7 +21,7 @@ export const ADMIN_TABS: { id: AdminTabId; label: string }[] = [
   { id: 'anomalies', label: 'חריגות' }, { id: 'offers', label: 'הטבות ומחירים' }, { id: 'system', label: 'מערכת' }, { id: 'audit', label: 'יומן' },
 ]
 const A = () => api.admin!
-const CAMPAIGN_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (בתשלום)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
+const CAMPAIGN_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (חבילה)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
 const ORDER_HE: Record<string, string> = { PENDING: 'ממתין לתשלום', VERIFIED: 'שולם', REFUNDED: 'הוחזר', CANCELLED: 'בוטל' }
 const REASON_HE: Record<ExceptionReason, string> = { PLAN_NOT_APPLIED: 'שולם אחרי שכבר אי אפשר היה להשתמש', ORDER_NOT_PAYABLE: 'שולם על הזמנה שבוטלה', DUPLICATE_PAYMENT: 'תשלום כפול', AMOUNT_MISMATCH: 'סכום שונה מההזמנה', LINK_MISMATCH: 'קישור תשלום לא תואם', ORDER_UNKNOWN: 'הזמנה לא מוכרת' }
 const SEV_HE: Record<Severity, string> = { minor: 'קלה', major: 'משמעותית', critical: 'קריטית' }
@@ -115,7 +115,7 @@ function CustomersTab() {
       </form>
       {!page.data ? <><Skel h={44} /><Skel h={44} /></> : !page.data.items.length ? <Empty icon={<Building2 />} title="לא נמצאו לקוחות" /> : (
         <ul className="ctl__list">{page.data.items.map((c) => (
-          <li key={c.organizationId}><div><b>{c.name || 'ללא שם'}</b><small dir="ltr" className="adm__ltr">{c.email ?? ''}</small><small>{num(c.campaigns)} קמפיינים · {num(c.live)} פעילים · שולם {ils(c.paidAgorot)}{c.openRequests ? ` · ${num(c.openRequests)} פניות פתוחות` : ''}{c.agreementPercent ? ` · הסכם ${c.agreementPercent}%` : ''}</small></div>
+          <li key={c.organizationId}><div><b>{c.name || 'ללא שם'}</b><small dir="ltr" className="adm__ltr">{c.email ?? ''}</small><small>{campaignsN(c.campaigns)} · {num(c.live)} פעילים · שולם {ils(c.paidAgorot)}{c.openRequests ? ` · ${num(c.openRequests)} פניות פתוחות` : ''}{c.agreementPercent ? ` · הסכם ${c.agreementPercent}%` : ''}</small></div>
             {c.suspended && <Badge tone="coral">מושעה</Badge>}<Btn size="sm" variant="ghost" onClick={() => setOpen(c.organizationId)}>פרטים</Btn></li>))}</ul>
       )}
       <div className="ctl__pager"><Btn size="sm" variant="ghost" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>הקודמים</Btn><Btn size="sm" variant="ghost" disabled={page.data?.next == null} onClick={() => page.data?.next != null && setOffset(page.data.next)}>הבאים</Btn></div>
@@ -132,7 +132,7 @@ export function CustomerModal({ id, onClose, onCampaign }: { id: string; onClose
   const save = async () => {
     if (!ag || !c) return
     setBusy(true)
-    try { if (await sensitive(() => A().saveAgreement({ organizationId: id, version: c.agreement?.version ?? 0, ...ag }))) { toast('ההסכם נשמר', 'ok'); setAg(null); d.reload() } } catch (x) { toast(commerceErrorText(x), 'err') } finally { setBusy(false) }
+    try { if (await sensitive(() => A().saveAgreement({ organizationId: id, version: c.agreement?.version ?? 0, ...ag, expiresAt: dayEndIso(ag.expiresAt) }))) { toast('ההסכם נשמר', 'ok'); setAg(null); d.reload() } } catch (x) { toast(commerceErrorText(x), 'err') } finally { setBusy(false) }
   }
   return (
     <Modal open onClose={onClose} title={c?.name || 'לקוח'} width={640}>
@@ -146,7 +146,7 @@ export function CustomerModal({ id, onClose, onCampaign }: { id: string; onClose
             <div><dt>מצב</dt><dd>{c.suspended ? 'מושעה' : 'פעיל'}</dd></div>
           </dl>
           <b>קמפיינים</b>
-          {!c.campaignsList.length ? <small className="ui-muted">אין קמפיינים.</small> : <ul className="ctl__list">{c.campaignsList.map((x) => <li key={x.id}><div><b>{x.name}</b><small>{CAMPAIGN_HE[x.status] ?? x.status} · {PLAN_HE[x.plan] ?? x.plan} · {num(x.participants)} משתתפים</small></div>{onCampaign && <Btn size="sm" variant="ghost" onClick={() => onCampaign(x.id)}>פרטים</Btn>}</li>)}</ul>}
+          {!c.campaignsList.length ? <small className="ui-muted">אין קמפיינים.</small> : <ul className="ctl__list">{c.campaignsList.map((x) => <li key={x.id}><div><b>{x.name}</b><small>{CAMPAIGN_HE[x.status] ?? x.status} · {x.plan ? `${PLAN_HE[x.plan] ?? x.plan} · ` : ''}{participantsN(x.participants)}</small></div>{onCampaign && <Btn size="sm" variant="ghost" onClick={() => onCampaign(x.id)}>פרטים</Btn>}</li>)}</ul>}
           <b>רכישות</b>
           {!c.orders.length ? <small className="ui-muted">אין רכישות.</small> : <ul className="ctl__list">{c.orders.map((o) => <li key={o.orderId}><div><b>{PLAN_HE[o.plan] ?? o.plan}{o.kind === 'UPGRADE' ? ' (שדרוג)' : ''} · <span className="num">{ils(o.amountAgorot)}</span></b><small>{ORDER_HE[o.state]}{o.state === 'VERIFIED' ? (o.redeemed ? ' והופעל' : ', לא הופעל') : ''} · {day(o.createdAt)}</small></div></li>)}</ul>}
           {c.requests.length > 0 && <><b>פניות</b><ul className="ctl__list">{c.requests.map((r) => <li key={r.id}><div><b>{KIND_HE[r.kind]}</b><small>{STATUS_HE[r.status]} · {day(r.createdAt)}</small></div></li>)}</ul></>}
@@ -276,7 +276,7 @@ function AnomaliesTab() {
     <section className="ui-card ui-stack" aria-labelledby="adm-ano">
       <h2 id="adm-ano" className="ui-card__title">חריגות שימוש</h2>
       {d.paymentExceptions > 0 && <Banner tone="warn">{num(d.paymentExceptions)} תשלומים מחכים לטיפול בלשונית רכישות.</Banner>}
-      {d.suspendedWithLive > 0 && <Banner tone="warn">{num(d.suspendedWithLive)} קמפיינים פעילים של חשבונות מושעים.</Banner>}
+      {d.suspendedWithLive > 0 && <Banner tone="warn">{d.suspendedWithLive === 1 ? 'קמפיין פעיל אחד' : `${num(d.suspendedWithLive)} קמפיינים פעילים`} של חשבונות מושעים.</Banner>}
       <div className="adm__grid">{rows.map(([t, hint, items]) => (
         <div key={t} className="adm__box"><b>{t} <Badge tone={items.length ? 'sun' : 'neutral'}>{num(items.length)}</Badge></b><small className="ui-muted">{hint}</small>{items.length ? <ul>{items.map((i) => <li key={i} className="num">{i}</li>)}</ul> : <small>אין.</small>}</div>
       ))}</div>
@@ -297,7 +297,7 @@ function OffersTab() {
   const saveCoupon = async () => {
     if (!cp) return
     setBusy(true)
-    try { if (await sensitive(() => A().saveCoupon({ id: cp.id, version: cp.version, code: cp.code, percent: cp.percent ?? 10, appliesTo: cp.appliesTo ?? ['regular', 'extended'], maxRedemptions: cp.maxRedemptions ?? 10, expiresAt: cp.expiresAt ?? '', active: cp.active ?? true, reason: cp.reason }))) { toast('הקוד נשמר', 'ok'); setCp(null); cps.reload(); ent.reload() } } catch (x) { toast(commerceErrorText(x), 'err') } finally { setBusy(false) }
+    try { if (await sensitive(() => A().saveCoupon({ id: cp.id, version: cp.version, code: cp.code, percent: cp.percent ?? 10, appliesTo: cp.appliesTo ?? ['regular', 'extended'], maxRedemptions: cp.maxRedemptions ?? 10, expiresAt: dayEndIso(cp.expiresAt), active: cp.active ?? true, reason: cp.reason }))) { toast('הקוד נשמר', 'ok'); setCp(null); cps.reload(); ent.reload() } } catch (x) { toast(commerceErrorText(x), 'err') } finally { setBusy(false) }
   }
   const savePrice = async () => {
     if (!pr) return
@@ -406,7 +406,7 @@ function AuditTab() {
   const [before, setBefore] = useState<string | undefined>()
   const a = useAsync(() => A().audit(before), [before])
   if (a.error) return <Load err={a.error} reload={a.reload} />
-  const ACT_HE: Record<string, string> = { 'customer.viewed': 'צפייה בפרטי לקוח', 'price.changed': 'שינוי מחיר', 'discount.changed': 'שינוי הנחה', 'campaign.granted': 'הענקת חבילה', 'account.suspension_changed': 'השעיה', 'coupon.saved': 'קוד הטבה', 'agreement.saved': 'הסכם ארגוני', 'incident.saved': 'תקלה', 'support.updated': 'טיפול בפנייה', 'payment_exception.resolved': 'טיפול בתשלום חריג' }
+  const ACT_HE: Record<string, string> = { 'customer.viewed': 'צפייה בפרטי לקוח', 'price.changed': 'שינוי מחיר', 'discount.changed': 'שינוי הנחה', 'campaign.granted': 'הענקת חבילה', 'account.suspension_changed': 'השעיה', 'coupon.saved': 'קוד הטבה', 'agreement.saved': 'הסכם ארגוני', 'incident.saved': 'תקלה', 'support.updated': 'טיפול בפנייה', 'payment_exception.resolved': 'טיפול בתשלום חריג', 'raffle.reviewed': 'בדיקת תקנון הגרלה', 'campaign.viewed': 'צפייה בקמפיין', 'campaign.extended': 'הארכת קמפיין' }
   return (
     <section className="ui-card ui-stack" aria-labelledby="adm-aud">
       <h2 id="adm-aud" className="ui-card__title">יומן ביקורת</h2>
