@@ -114,6 +114,6 @@ test('קוד שחזור בקמפיין קבוצות: הקבוצה מוצגת ג�
   await openRestore(b.page, made.campaign)
   expect((await restoreWith(b.page, code)).error).toBeUndefined()
   // only the last check is the known finding: a failure anywhere before it (sign-up, wizard, join, restore) is a real failure
-  test.fail(true, 'F-1a-03: שחזור במכשיר אחר מאבד את הקבוצה במסך (campaign-api recover-profile לא מחזיר group_id)')
+  
   await expect(meCard(b.page, who)).toContainText('שבט ג', { timeout: 15_000 })
 })

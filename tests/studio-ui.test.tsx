@@ -104,6 +104,8 @@ describe('studio tab', () => {
     const tabs = el.querySelectorAll<HTMLButtonElement>('[role="tab"]')
     await act(async () => { tabs[1].click() }); await tick(1500)
     await tick(1500)
+    expect(el.querySelector('.sd-wa__pv b')).toBeTruthy() // first as WhatsApp shows it
+    await act(async () => { btn(el.querySelector('.sd-msg')!, 'עריכה').click() }); await tick(50)
     if (!el.querySelector('.sd-wa textarea')) console.log('MSG', el.querySelector('.sd')?.textContent?.slice(0, 600))
     expect(el.querySelector('.sd-wa textarea')).toBeTruthy()
     // WhatsApp marks: bold wraps the words, and the preview shows them bold

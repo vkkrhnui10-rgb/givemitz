@@ -500,7 +500,7 @@ test('50b: הסרת משתתף מפנה את המקום שלו בחבילה', as
   test.skip(process.env.GM_DAY_SIM !== '1', 'חלק מהסימולציה: רק כש-GM_DAY_SIM=1')
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
   test.skip(!process.env.CI, 'כותב למסד (רכישה): רק במסד הזמני של GitHub Actions')
-  test.fail(true, 'F-DAY-01: המקום נספר לפי participations, שנשארת אחרי ההסרה (gm_enroll). הצעה למסד בדוח')
+  // F-DAY-01 (נמצא כאן): המקום נספר לפי participations גם אחרי הסרה. מועמד R111 באינטגרציה מתקן, והמערכת המקומית מריצה אותו
   test.setTimeout(240_000)
   await signUp(page)
   const made = await wizard(page, { mode: /קבוצות מתחרות/ })
