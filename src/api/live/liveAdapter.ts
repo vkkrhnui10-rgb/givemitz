@@ -422,17 +422,31 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return loadOwner(id)
         }
       }),
-      setState: (id, state: CampaignState) => run('write', async () => {
+      setState: (id, state: CampaignState, opts) => run('write', async () => {
         needUuid(id)
         const sc = await scopeFor(id)
         const c = ownerCache.get(id)?.campaign ?? (await loadOwner(id))
         if (state === 'active') {
           // A paid purchase waits for the organiser: activating starts its 30 days now (server checks the window).
-          if (c.entitlement.paidPending) await billing.activate(id, c.entitlement.paidPending.orderId)
+          if (c.entitlement.paidPending) await billing.activate(id, c.entitlement.paidPending.orderId, opts?.days)
           else if (c.entitlement.plan !== 'free') throw new UnavailableError('PAID_ACTIVATION_NOT_ACCEPTED')
           else await sc.api.campaign('activate-free')
         } else if (state === 'cancelled') await sc.api.campaign('cancel-public-campaign')
-        else throw new UnavailableError('STATE_CHANGE_NOT_SUPPORTED')
+        else if (state === 'results') {
+          // R107. An older server (no route: 400, no function: MODULE_LOCKED) cannot end a campaign by hand.
+          try { await sc.api.campaign('end-campaign') }
+          catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError && ['INVALID_INPUT', 'MODULE_LOCKED'].includes(m.code) ? new UnavailableError('STATE_CHANGE_NOT_SUPPORTED') : m }
+        } else throw new UnavailableError('STATE_CHANGE_NOT_SUPPORTED')
+        return loadOwner(id)
+      }),
+      extend: (id, endsAt) => run('write', async () => {
+        needUuid(id)
+        const end = Date.parse(endsAt)
+        if (!Number.isFinite(end)) throw new RejectedError('EXTEND_NOT_NOW')
+        const sc = await scopeFor(id)
+        const c = ownerCache.get(id)?.campaign ?? (await loadOwner(id))
+        try { await sc.api.campaign(c.entitlement.plan === 'free' ? 'extend-free' : 'extend-paid', { new_end: new Date(end).toISOString() }) }
+        catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError && m.code !== 'RAFFLE_DATES' ? new RejectedError('EXTEND_NOT_NOW') : m }
         return loadOwner(id)
       }),
       // R49: "שעת כפל". Until the server has it (old Edge: unsupported action; new Edge without SQL: MODULE_LOCKED) it is unavailable.

@@ -232,19 +232,25 @@ export const demoAdapter: GiveMitzApi = {
       d.campaigns.unshift(c); d.features[c.id] = DEFAULT_FEATURES.map((f) => ({ ...f })); d.profiles[c.id] = []; save(d); return c
     },
     async update(id, patch) { await wait(300); const d = load(); const i = d.campaigns.findIndex((c) => c.id === id); d.campaigns[i] = { ...d.campaigns[i], ...patch, id }; save(d); return settle(d.campaigns[i]) },
-    async setState(id, state: CampaignState) {
+    async setState(id, state: CampaignState, opts) {
       await wait(400); const d = load(); const c = d.campaigns.find((x) => x.id === id)!
       const credit = c.entitlement.paidPending
       if (state === 'active' && credit) {
-        // Owner's rule (Dec 10): activating after the 30-day window still works, but the days count from the window's end.
+        // Owner's rule (R69, R107): whenever they like; the whole period, or the days they chose, from the activation.
         const p = planById(credit.plan), a = new Date(), hours = p.hours ?? 720
-        if (a.getTime() >= Date.parse(credit.activateBy) + 30 * 864e5) throw new RejectedError('PAID_WINDOW_CLOSED')
-        const from = Math.min(a.getTime(), Date.parse(credit.activateBy))
-        c.entitlement = { plan: credit.plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: a.toISOString(), expiresAt: new Date(from + hours * 36e5).toISOString() }
+        const from = Math.max(a.getTime(), Date.parse(c.entitlement.plan !== 'free' ? c.entitlement.deadlineAt ?? '' : '') || 0), last = from + hours * 36e5
+        c.entitlement = { plan: credit.plan, maxParticipants: p.participants ?? 1000, hours, activatedAt: a.toISOString(), expiresAt: new Date(opts?.days ? Math.min(last, a.getTime() + opts.days * 864e5) : last).toISOString(), deadlineAt: new Date(last).toISOString() }
       } else if (state === 'active' && !c.entitlement.activatedAt) {
-        const a = new Date(); c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), expiresAt: new Date(a.getTime() + Math.min(c.entitlement.hours, c.durationHours || c.entitlement.hours) * 36e5).toISOString() } // as the server: the earlier of the chosen length and the plan
+        const a = new Date(); c.entitlement = { ...c.entitlement, activatedAt: a.toISOString(), deadlineAt: new Date(a.getTime() + c.entitlement.hours * 36e5).toISOString(), expiresAt: new Date(a.getTime() + Math.min(c.entitlement.hours, c.durationHours || c.entitlement.hours) * 36e5).toISOString() } // as the server: the earlier of the chosen length and the plan
       }
+      if (state === 'results' && c.state === 'active') c.entitlement = { ...c.entitlement, expiresAt: new Date().toISOString() }
       c.state = state; save(d); return settle(c)
+    },
+    async extend(id, endsAt) {
+      await wait(400); const d = load(); const c = d.campaigns.find((x) => x.id === id)!
+      const e = c.entitlement, end = Date.parse(endsAt)
+      if (!e.deadlineAt || !(end > now()) || end > Date.parse(e.deadlineAt) || end <= Date.parse(e.expiresAt ?? '')) throw new RejectedError('EXTEND_NOT_NOW')
+      c.entitlement = { ...e, expiresAt: new Date(end).toISOString() }; c.state = 'active'; save(d); return settle(c)
     },
     // Demo simulation of R49: one window at a time, one hour, at most 5 per campaign.
     async doubleHour(id, op) {
@@ -363,13 +369,13 @@ export const demoAdapter: GiveMitzApi = {
       const d = load(); const c = d.campaigns.find((x) => x.id === campaignId)!; const p = planById(plan)
       const hours = p.hours ?? 720
       const e = c.entitlement
-      const runningPaid = c.state === 'active' && e.plan !== 'free' && !!e.activatedAt && (!e.expiresAt || Date.parse(e.expiresAt) > now())
+      const runningPaid = opts.upgrade || c.state === 'active' && e.plan !== 'free' && !!e.activatedAt && (!e.expiresAt || Date.parse(e.expiresAt) > now())
       if (runningPaid) {
         // Renewal or upgrade of a running paid period applies at once: an upgrade keeps the end, a renewal adds 30 days to it.
-        const end = opts.upgrade ? e.expiresAt : new Date(Math.max(now(), Date.parse(e.expiresAt ?? '') || now()) + hours * 36e5).toISOString()
-        c.entitlement = { ...e, plan, maxParticipants: p.participants ?? 1000, expiresAt: end }
+        const end = new Date(Math.max(now(), Date.parse(e.deadlineAt ?? e.expiresAt ?? '') || now()) + hours * 36e5).toISOString()
+        c.entitlement = { ...e, plan, maxParticipants: p.participants ?? 1000, ...(opts.upgrade ? {} : { expiresAt: end, deadlineAt: end }) }
       } else {
-        // Owner's rule: after paying there are 30 days to activate whenever they choose; the paid days count from activation.
+        // Owner's rule: after paying they activate whenever they choose; the paid days count from activation.
         c.entitlement = { ...e, paidPending: { orderId: crypto.randomUUID(), plan, activateBy: new Date(now() + 30 * 864e5).toISOString() } }
         if (c.state === 'draft') c.state = 'ready'
       }
