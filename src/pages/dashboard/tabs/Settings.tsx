@@ -21,6 +21,18 @@ type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'comp
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, seoTitle: c.seoTitle ?? '', seoDescription: c.seoDescription ?? '', levels: c.levels, personalGoal: c.personalGoal })
 const TPL: TemplateId[] = TEMPLATES
 
+/**
+ * Firefox gives the page no blur/focusin when Tab moves into the preview frame (task 5 part 2: the ring was missing there).
+ * The frame shows this campaign's own page, same origin, so its own window says when it gets and loses the focus.
+ * Returns false so the onLoad chain goes on.
+ */
+function watchFrameFocus(el: HTMLIFrameElement | null, set: (v: boolean) => void): false {
+  const w = (() => { try { return el?.contentWindow ?? null } catch { return null } })()
+  if (!w) return false
+  try { w.addEventListener('focus', () => set(true)); w.addEventListener('blur', () => set(false)) } catch { /* another origin: the page events above still work */ }
+  return false
+}
+
 export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
   const { c, save } = useDash()
   type Sub = 'design' | 'rules' | 'publish' | 'team'
@@ -68,7 +80,7 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
           <p className="st2__pvh">הדף האמיתי <a href={link.campaign(c.slug)}>לדף המלא</a></p>
           {c.state === 'active' || c.state === 'results' ? (
             <>
-              <div className="st2__phone"><iframe ref={frame} className={pvFocus ? 'is-focus' : undefined} onFocus={() => setPvFocus(true)} onBlur={() => setPvFocus(false)} onLoad={() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin)} key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
+              <div className="st2__phone"><iframe ref={frame} className={pvFocus ? 'is-focus' : undefined} onLoad={() => watchFrameFocus(frame.current, setPvFocus) || frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin)} key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
               <small className="st2__pvn">זה הדף כפי שהמשתתפים רואים אותו. מתעדכן תוך כדי העריכה.</small>
             </>
           ) : (

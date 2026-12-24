@@ -96,13 +96,7 @@ test('משתתף: הצטרפות, קוד שחזור ודיווח', async ({ page
   await page.keyboard.press('Escape')
   await expect(sent).toBeHidden()
 
-  // דיווח נוסף: חלון הדיווח (אם יש בו שדה טקסט, למשל הערה)
-  await page.getByRole('button', { name: /^עשיתי! דיווח על / }).first().click()
-  const dlg = page.getByRole('dialog').last()
-  await expect(dlg).toBeVisible()
-  verdict('חלון הדיווח', await typeable(page, dlg))
-  // ודף הקמפיין עצמו, עם הסרגל התחתון של המשתתף
-  await page.keyboard.press('Escape')
+  // דף הקמפיין עצמו אחרי ההצטרפות, עם הסרגל התחתון של המשתתף (דיווח נוסף נשלח בלי חלון, אז אין בו שדה)
   verdict('דף הקמפיין', await typeable(page, page.locator('body')))
 })
 

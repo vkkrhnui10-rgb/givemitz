@@ -2,17 +2,17 @@ import { test, expect } from '../fixtures'
 
 /**
  * חלק 2 של משימה 5, בכל מנוע (כרום, WebKit שהוא אייפון, Firefox):
- * - כפתור "אפליקציה": בדפדפן בלי חלון התקנה (אייפון, ספארי, פיירפוקס) מופיעה ההוראה שמתאימה לדפדפן הזה, ולא של כרום.
+ * - כפתור "להוסיף את הקמפיין למסך הבית": בדפדפן בלי חלון התקנה (אייפון, ספארי, פיירפוקס) מופיעה ההוראה שמתאימה לדפדפן הזה, ולא של כרום.
  * - סאונד: לפני מגע של המשתמש הדפדפן חוסם אותו; אסור שזה יזרוק שגיאה. אחרי מגע, קובצי הסאונד של הקופסאות נטענים
  *   ומתפענחים במנוע הזה (כל מנוע בוחר פורמט אחר), ושום דבר לא נשבר. גם הסאונד של החידון נבדק כאן בלי לגעת בקוד שלו.
  * שגיאה בקונסול או חריגה שלא נתפסה (גם הבטחה שנדחתה) מכשילה את הבדיקה (fixtures.ts).
  */
 const ENGINE = process.env.E2E_BROWSER ?? 'chromium'
 
-test('כפתור "אפליקציה": ההוראה של הדפדפן הזה', async ({ page }, info) => {
+test('כפתור "להוסיף למסך הבית": ההוראה של הדפדפן הזה', async ({ page }, info) => {
   test.skip(!['phone', 'desktop'].includes(info.project.name), 'טלפון ומחשב')
-  await page.goto('/#/campaigns')
-  await page.getByRole('button', { name: 'אפליקציה' }).click()
+  await page.goto('/#/c/demo')
+  await page.getByRole('button', { name: 'להוסיף את הקמפיין למסך הבית' }).click()
   const toast = page.locator('.ui-toast').last()
   // כרום עשוי להציע חלון התקנה משלו (beforeinstallprompt), ואז אין הודעה; ב-WebKit וב-Firefox אין חלון כזה, ולכן חייבת להופיע הוראה
   if (ENGINE === 'chromium' && !(await toast.isVisible({ timeout: 3000 }).catch(() => false))) return

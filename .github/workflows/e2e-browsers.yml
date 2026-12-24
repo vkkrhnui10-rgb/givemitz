@@ -71,7 +71,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # TEMP-5-2: צילומי השוואה בשלושת המנועים, ליומן. נמחק לפני הסיום.
+  # TEMP-5-2: מדידות השוואה בשלושת המנועים, ליומן. נמחק לפני הסיום.
   shots:
     if: github.event_name == 'push'
     name: צילומים ב-${{ matrix.engine }}
