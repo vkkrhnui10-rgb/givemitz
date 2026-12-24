@@ -99,8 +99,10 @@ export async function passDays(c: CrowdCampaign, n: number) {
  * ולכן כאן רק התוצאה של רכישה שאושרה: הריצה הקיימת עוברת למסלול בתשלום, כמו scripts/load/stack-lib.mjs. רק הקמפיין הזה.
  */
 export async function asIfPaid(c: CrowdCampaign, seats: number, days: number) {
+  // כמו gm_apply_verified_order בשדרוג של ריצה פעילה: אותה ריצה עוברת ל-LIVE, זכאות בתשלום ל-30 יום מעכשיו, והסוף לפי מה שבחרו
   await sql(`update campaigns set status = 'LIVE', plan_code = 'regular' where id = $1 and status = 'FREE_ACTIVE'`, [c.cid])
-  await sql(`update campaign_runs set mode = 'LIVE', participant_limit = $2, ends_at = starts_at + $3::interval, scheduled_end_at = starts_at + $3::interval where id = $1`,
-    [c.run, seats, `${days} days`])
+  await sql(`update campaign_runs set mode = 'LIVE', participant_limit = $2, entitlement_kind = 'PAID', entitlement_activated_at = now(),
+      entitlement_deadline_at = now() + interval '30 days', ends_at = starts_at + $3::interval, scheduled_end_at = starts_at + $3::interval, policy_version = 2
+    where id = $1`, [c.run, seats, `${days} days`])
   await sql(`update gm_public_snapshot_jobs set next_due_at = '-infinity', published_at = null where campaign_id = $1`, [c.cid])
 }

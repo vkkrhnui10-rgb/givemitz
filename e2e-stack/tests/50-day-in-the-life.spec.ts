@@ -99,6 +99,13 @@ async function tribeTotals(c: CrowdCampaign) {
   return `לפי ספר הנקודות: ${byLedger.map((x) => `${x.name} ${x.n}`).join(', ')}; לפי השבט הנוכחי של כל ילד: ${byNow.map((x) => `${x.name} ${x.n}`).join(', ')}`
 }
 
+/** כמה דיווחים מחכים לאישור בכל שבט (מי יאשר אותם?) */
+async function pendingByTribe(c: CrowdCampaign) {
+  const r = await sql<{ name: string; n: number }>(`select g.name, count(s.id)::int as n from campaign_groups g left join participant_profiles p on p.group_id = g.id
+    left join submissions s on s.profile_id = p.id and s.status = 'PENDING' where g.campaign_id = $1 group by g.name order by g.name`, [c.cid])
+  return r.map((x) => `${x.name} ${x.n}`).join(', ')
+}
+
 async function inviteGuide(page: Page, dashboard: string, email: string, group: string): Promise<string | null> {
   await page.goto(`${dashboard}/settings/team`)
   await page.reload()
@@ -149,11 +156,12 @@ async function guideApprovesAll(g: Page, max = 40) {
   return { clicks: n, seconds: Math.round((Date.now() - t0) / 1000) }
 }
 
-test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מדריכים, שבוע שלם', async ({ page, device }, info) => {
+test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מדריכים, שבוע שלם', async ({ page, device, serverLog }, info) => {
   test.skip(process.env.GM_DAY_SIM !== '1', 'סימולציה ארוכה: רק כש-GM_DAY_SIM=1')
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
   test.skip(!process.env.CI, 'כותב למסד (רכישה ושעון): רק במסד הזמני של GitHub Actions')
   test.setTimeout(45 * 60_000)
+  const T0 = Date.now()
 
   /* ================= יום 0, מוצאי שבת בבית: הרכזת פותחת קמפיין ================= */
   track('רכזת', page)
@@ -444,7 +452,11 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   const mayaP = track('מאיה (מדריכה חדשה, שבט האדמה)', await device('phone'))
   await acceptInvite(mayaP.page, mayaUrl!, maya)
   await look('מאיה', 'המסך של מדריכה שהצטרפה ביום 4', mayaP.page, true)
+  await queueReady(mayaP.page)
   moment('מאיה', `רואה ${await guideQueue(mayaP.page).count()} דיווחים שמחכים`)
+  moment('מערכת', `ממתינים לפי שבט לפני שמאיה מאשרת: ${await pendingByTribe(c)} (לשבט הרוח אין מדריך מאז שרון עבר)`)
+  const m1 = await guideApprovesAll(mayaP.page)
+  moment('מאיה', `אישרה את כל מה שחיכה: ${m1.clicks} לחיצות, ${m1.seconds} שניות`)
 
   /* ================= ימים 5-7: עוד פעילות, ואז סוף השבוע ================= */
   day = 5
@@ -466,8 +478,20 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   const pub = await publicFiles(page.request, slug)
   const v2 = JSON.parse(pub[`snapshots-v2/${slug}.json`] || '{}') as { groups?: { name: string; points: number }[] }
   moment('מערכת', `הנקודות לפי שבט בקובץ הציבורי (מה שכולם רואים): ${(v2.groups ?? []).map((g) => `${g.name} ${g.points}`).join(', ')}`)
+  const nums = JSON.parse(pub[`snapshots-v2/${slug}.json`] || '{}')
+  const db = await sql<{ approved: number; ledger: number; goal_unit: string }>(`select
+      (select count(*)::int from submissions where campaign_id = $1 and status = 'APPROVED') as approved,
+      (select count(*)::int from score_ledger where run_id = $2) as ledger, (select goal_unit from campaigns where id = $1) as goal_unit`, [c.cid, c.run])
+  moment('מערכת', `מספרי הסיכום: בקובץ הציבורי ${JSON.stringify(nums.totals ?? Object.fromEntries(Object.entries(nums).filter(([, v]) => typeof v === 'number')))}; במסד: ${JSON.stringify(db[0])}`)
+  moment('מערכת', `ממתינים לפי שבט בסוף השבוע: ${await pendingByTribe(c)}`)
+  const resultsText = await noa2.page.locator('body').innerText()
+  moment('נועה', `בדף התוצאות: ${resultsText.match(/\d[\d,]*\s*מעשים טובים[^\n]*/)?.[0] ?? '(אין מספר מעשים)'}; "הוסר" מופיע ${(resultsText.match(/הוסר/g) ?? []).length} פעמים`)
   await gil.page.reload()
   await look('גיל', 'המסך של המדריך בסוף השבוע', gil.page)
+  // כל הרגעים בשבוע שבהם מישהו קיבל סירוב מהשרת (4xx): מה, כמה פעמים, ובאיזו הודעה
+  const refusals = new Map<string, number>()
+  for (const r of await serverLog()) if ((r.t ?? 0) >= T0 && r.s >= 400 && r.s < 500 && r.p.startsWith('/functions')) { const k = `${r.s} ${r.action ?? r.p} ${(r.err ?? '').slice(0, 80)}`; refusals.set(k, (refusals.get(k) ?? 0) + 1) }
+  moment('מערכת', `סירובים מהשרת בשבוע: ${[...refusals].map(([k, n]) => `${k} ×${n}`).join(' | ') || '(אין)'}`)
 })
 
 /* ============ תקלות שהסימולציה הראתה, כל אחת בבדיקה קצרה שנכשלת היום (test.fail): היא תעבור כשיתקנו ============ */
