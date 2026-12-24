@@ -102,6 +102,14 @@ export function StartPage() {
   const [restored] = useState(() => !!localStorage.getItem(DRAFT_KEY))
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState<{ id: string; slug: string } | null>(null)
+  // Each step replaces the card (and the button just pressed), which would drop keyboard focus to the top of the page.
+  // Moving it to the new step's title lets a screen reader say the new question and Tab continue from there.
+  const shown = useRef(step)
+  useEffect(() => {
+    if (shown.current === step && !created) return
+    shown.current = step
+    document.getElementById(created ? 'wz-done' : 'wz-t')?.focus()
+  }, [step, created])
   const [fire, setFire] = useState(0)
   const [verifySent, setVerifySent] = useState<string | null>(null)
   // our own messages instead of the browser's bubble, so a screen reader hears what to fix (role=alert next to the field)
@@ -240,7 +248,7 @@ export function StartPage() {
                 <Banner tone="ok" action={<button className="wz__link" onClick={() => setD(initial())}>להתחיל מחדש</button>}>שמרנו את הטיוטה שלכם, אפשר להמשיך מאיפה שעצרתם.</Banner>
               )}
               <p className="st__step">{cheer[step - 1]} ✦</p>
-              <h1 id="wz-t">{titles[step - 1]}</h1>
+              <h1 id="wz-t" tabIndex={-1}>{titles[step - 1]}</h1>
               <p className="st__sub">{subs[step - 1]}</p>
 
               {step === 1 && <p className="wz__alt"><a href="#/new">או: כתבו במילים שלכם מה אתם רוצים, ונבנה לכם קמפיין מוכן</a></p>}
@@ -349,7 +357,7 @@ function Success({ id, initialSlug, name, plan, hours }: { id: string; initialSl
   return (
     <div className="st__card st__done">
       <span className="st__burst" aria-hidden="true"><Check size={34} strokeWidth={3.4} /></span>
-      <h1>הקמפיין שלכם מוכן!</h1>
+      <h1 id="wz-done" tabIndex={-1}>הקמפיין שלכם מוכן!</h1>
       <p className="st__sub">נשאר רק להפעיל אותו. אחר כך שולחים את הקישור, וכל מי שנכנס מתחיל להתמכר&nbsp;לעשות&nbsp;טוב.</p>
       <div className="st__summary">
         <p className="st__sname">{name.trim()}</p>

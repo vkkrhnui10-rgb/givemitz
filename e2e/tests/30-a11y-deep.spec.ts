@@ -47,9 +47,12 @@ test('משתתף: דף הקמפיין, חלונות, אחרי הצטרפות, ק
   await dlg(rows, page, 'משתתף: חלון בחירת משימה', page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }), page.getByRole('dialog', { name: 'על מה מדווחים?' }))
   await dlg(rows, page, 'משתתף: חלון הכניסה', page.getByRole('banner').getByRole('button', { name: 'כניסה למשתתפים' }), page.getByRole('dialog').last())
   // הצטרפות ודיווח
-  await page.getByRole('button', { name: /^עשיתי! דיווח על / }).first().click()
+  const doIt = page.getByRole('button', { name: /^עשיתי! דיווח על / }).first()
+  await doIt.click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
+  await expect(who).toBeVisible()
   rows.push(...await audit(page, 'משתתף: חלון יצירת פרופיל', { keys: false, motion: false }))
+  if (!(await who.isVisible())) await doIt.click() // החלון נסגר בהגדלה (נרשם כממצא): פותחים שוב כדי להמשיך
   await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
   const grp = who.getByRole('group').getByRole('button').first()
   if (await grp.isVisible().catch(() => false)) await grp.click()
@@ -57,7 +60,8 @@ test('משתתף: דף הקמפיין, חלונות, אחרי הצטרפות, ק
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
   await expect(ready).toBeVisible()
   rows.push(...await audit(page, 'משתתף: חלון קוד שחזור', { keys: false, motion: false }))
-  await ready.getByRole('button', { name: 'המשך' }).click()
+  if (!(await ready.isVisible())) rows.push({ where: 'משתתף: חלון קוד שחזור', check: 'flow', sev: 'info', detail: 'החלון נסגר בהגדלה, ההמשך מדולג' })
+  else await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
   await page.waitForTimeout(800)
   // הודעה על דיווח: חלון או הודעה קופצת, ושתיהן מוקראות
@@ -92,22 +96,22 @@ test('מנהל: האשף, כל לשוניות הדשבורד, חלונות וח�
     await skipTour(page)
     rows.push(...await audit(page, `מנהל: דשבורד${tab || '/סקירה'}`, { aria: tab === '' }))
   }
-  // תפריט הפרופיל: מקלדת
-  const pm = page.locator('summary[aria-label^="הפרופיל שלי"]').first()
+  // תפריט הפרופיל: נפתח ב-Enter, Tab נכנס לקישורים, Escape סוגר ומחזיר את הפוקוס לדמות
+  const pm = page.locator('summary[aria-label^="הפרופיל שלי"]').filter({ visible: true }).first()
   if (await pm.isVisible().catch(() => false)) {
     await pm.focus(); await page.keyboard.press('Enter')
-    const menu = page.getByRole('menu')
+    const menu = page.locator('.pm__menu').filter({ visible: true })
     const open = await menu.isVisible().catch(() => false)
-    await page.keyboard.press('ArrowDown')
-    const onItem = await page.evaluate(() => document.activeElement?.getAttribute('role') === 'menuitem')
+    await page.keyboard.press('Tab')
+    const inside = await menu.evaluate((m) => m.contains(document.activeElement)).catch(() => false)
     await page.keyboard.press('Escape')
     const closed = !(await menu.isVisible().catch(() => false))
     const back = await pm.evaluate((e) => e === document.activeElement)
-    rows.push({ where: 'מנהל: תפריט הפרופיל', check: 'menu-keys', sev: open && closed && back ? 'info' : 'medium', detail: `נפתח ב-Enter: ${open}; חץ למטה מגיע לפריט: ${onItem}; Escape סוגר: ${closed}; הפוקוס חוזר: ${back}` })
+    rows.push({ where: 'מנהל: תפריט הפרופיל', check: 'menu-keys', sev: open && inside && closed && back ? 'info' : 'high', detail: `נפתח ב-Enter: ${open}; Tab נכנס לקישורים: ${inside}; Escape סוגר: ${closed}; הפוקוס חוזר לדמות: ${back}` })
   }
-  await page.goto('/#/dashboard/demo/settings')
+  await page.goto('/#/dashboard/demo/settings/publish')
   await skipTour(page)
-  await dlg(rows, page, 'מנהל: חלון סיום קמפיין', page.getByRole('button', { name: /סיום/ }).first(), page.getByRole('dialog').last())
+  await dlg(rows, page, 'מנהל: חלון סיום קמפיין', page.getByRole('button', { name: 'סיום', exact: true }), page.getByRole('dialog').last())
   for (const [w, u] of [['הקמפיינים שלי', '/#/campaigns'], ['כתיבת קמפיין במילים', '/#/new'], ['החשבון שלי', '/#/account'], ['רכישות', '/#/purchases'], ['מבצע עירוני', '/#/city']] as const) {
     await page.goto(u)
     rows.push(...await audit(page, `מנהל: ${w}`))
@@ -238,4 +242,46 @@ test('מורה, מפעיל ומדריך', async ({ page, context }) => {
   const tickets = page.getByRole('region', { name: 'כרטיסי הגרלה לקבוצה שלי' })
   await dlg(rows, page, 'מדריך: חלון מתן כרטיסים', tickets.getByRole('button', { name: `לתת כרטיסים ל${STUDENTS[1]}` }), page.getByRole('dialog', { name: `כרטיסים ל${STUDENTS[1]}` }))
   emit(rows, 'staff-teacher-control')
+})
+
+/** "דילוג לתוכן": Tab ראשון מגיע לקישור, Enter מעביר את הפוקוס לתוכן הראשי ולא משנה את הכתובת (קישור רגיל ל-#main פותח בנתב את דף הבית). */
+test('דילוג לתוכן בכל מסגרת של האתר', async ({ page, health }) => {
+  test.setTimeout(240_000)
+  await createCampaign(page, health)
+  const screens: [string, string][] = [
+    ['מחירים', '/#/pricing'], ['הצהרת נגישות', '/#/accessibility'], ['קהל: סניפים', '/#/for/youth-branches'], ['סניפים', '/#/branches?noshirt'],
+    ['דף הבית', '/'], ['דשבורד', '/#/dashboard/demo/tasks'], ['הקמפיינים שלי', '/#/campaigns'], ['החשבון שלי', '/#/account'], ['מסך המורה', '/#/teach/demo'],
+  ]
+  const bad: string[] = []
+  for (const [w, u] of screens) {
+    await page.goto(u)
+    await skipTour(page).catch(() => {})
+    await page.waitForTimeout(400)
+    await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0) })
+    // מתחילים מראש המסמך: פוקוס על body ואז Tab
+    await page.evaluate(() => { document.body.setAttribute('tabindex', '-1'); document.body.focus(); document.body.removeAttribute('tabindex') })
+    await page.keyboard.press('Tab')
+    const first = await page.evaluate(() => (document.activeElement?.textContent ?? '').trim())
+    if (first !== 'דילוג לתוכן') { bad.push(`${w}: העצירה הראשונה היא "${first.slice(0, 30)}"`); continue }
+    const before = page.url()
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(300)
+    const st = await page.evaluate(() => ({ inMain: !!document.activeElement?.closest('main'), tag: document.activeElement?.tagName }))
+    if (page.url() !== before) bad.push(`${w}: הקישור שינה את הכתובת ל-${page.url().replace(/^https?:\/\/[^/]+/, '')}`)
+    else if (!st.inMain) bad.push(`${w}: אחרי Enter הפוקוס על ${st.tag}, לא בתוכן הראשי`)
+  }
+  expect(bad).toEqual([])
+})
+
+/** מעבר בין צעדי האשף: הפוקוס עובר לכותרת הצעד החדש, וקורא מסך מקריא את השאלה. */
+test('אשף: הפוקוס עובר לכותרת של כל צעד', async ({ page }) => {
+  await page.goto('/#/start')
+  await page.getByRole('textbox', { name: 'אימייל' }).fill('e2e@example.com')
+  await page.getByRole('textbox', { name: 'סיסמה' }).fill(`e2e-${Date.now()}-x9`)
+  await page.getByRole('button', { name: 'המשך', exact: true }).press('Enter')
+  for (const [h, pick] of [['למי הקמפיין?', 'תנועת נוער'], ['מה רוצים לעודד?', /חסד ומעשים טובים/], ['איך זה יתנהל?', /כולם יחד ליעד אחד/], ['כמה זמן?', /יומיים/]] as const) {
+    await expect(page.getByRole('heading', { level: 1, name: h })).toBeFocused()
+    await page.getByRole('button', { name: pick }).first().press('Enter')
+  }
+  await expect(page.getByRole('heading', { level: 1, name: 'איך קוראים לו?' })).toBeFocused()
 })

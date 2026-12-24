@@ -25,11 +25,15 @@ const known = (r: Row) => KNOWN.some((k) => k.check === r.check && k.where.test(
 export function emit(rows: Row[], name: string) {
   const info = test.info()
   const p = info.project.name
-  const uniq = [...new Map(rows.map((r) => [`${r.where}|${r.check}|${r.detail}`, r])).values()]
+  // גודל הטקסט הקבוע זהה בכל המסכים: שורה אחת לכל הבדיקה
+  const fixedText = rows.filter((r) => r.check === 'text-size-setting')
+  const rest = rows.filter((r) => r.check !== 'text-size-setting')
+  if (fixedText.length) rest.push({ where: `${new Set(fixedText.map((r) => r.where)).size} מסכים`, check: 'text-size-setting', sev: 'info', detail: fixedText[0].detail.replace(/\(חציון, \d+ רכיבים\)/, '') + ` (${fixedText.map((r) => r.where).slice(0, 3).join(', ')}…)` })
+  const uniq = [...new Map(rest.map((r) => [`${r.where}|${r.check}|${r.detail}`, r])).values()]
   const dir = join(info.project.outputDir, 'a11y-deep')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, `${p}-${name}.json`), JSON.stringify(uniq, null, 1))
-  console.log(`A11Y-BEGIN ${p} ${name} (${uniq.length})\n` + uniq.map((r) => `A11Y|${p}|${r.where}|${r.check}|${r.sev}${known(r) ? '(known)' : ''}|${r.detail.replace(/\s+/g, ' ').slice(0, 300)}`).join('\n') + '\nA11Y-END')
+  console.log(`A11Y-BEGIN ${p} ${name} (${uniq.length})\n` + uniq.map((r) => `A11Y|${p}|${r.where}|${r.check}|${r.sev}${known(r) ? '(known)' : ''}|${r.detail.replace(/\s+/g, ' ').slice(0, 600)}`).join('\n') + '\nA11Y-END')
   const blocking = uniq.filter((r) => r.sev === 'high' && !known(r)).map((r) => `${r.where}: ${r.check}: ${r.detail}`)
   expect.soft(blocking, `ממצאי נגישות חמורים (${name})`).toEqual([])
 }
@@ -131,6 +135,8 @@ const SPACING = '* { line-height: 1.5 !important; letter-spacing: 0.12em !import
 export async function zoom(page: Page, where: string): Promise<Row[]> {
   const rows: Row[] = []
   const vp = page.viewportSize()!
+  const dialogs = () => page.evaluate(() => [...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].filter((d) => (d as HTMLElement).offsetParent !== null || getComputedStyle(d).position === 'fixed').map((d) => d.getAttribute('aria-label') || d.getAttribute('aria-labelledby') || 'חלון'))
+  const openBefore = await dialogs()
   const base = await clips(page)
   const fresh = (now: Record<string, string>) => Object.entries(now).filter(([k]) => !(k in base)).map(([k, v]) => `${v} (${k})`)
   const steps: { w: number; h: number; label: string; wcag: string }[] = [
@@ -146,6 +152,9 @@ export async function zoom(page: Page, where: string): Promise<Row[]> {
       if (wide > 1) rows.push({ where, check: `reflow-${s.w}`, sev: 'medium', detail: `${s.label}: גלילה לצדדים של ${wide} פיקסלים (WCAG ${s.wcag})` })
       const lost = fresh(await clips(page))
       if (lost.length) rows.push({ where, check: `clip-${s.w}`, sev: lost.some((l) => l.startsWith('נחתך') || l.startsWith('מחוץ')) ? 'medium' : 'low', detail: `${s.label} (WCAG ${s.wcag}): ${lost.length} טקסטים: ${lost.slice(0, 4).join(' ; ')}` })
+      const nowOpen = await dialogs()
+      const gone = openBefore.filter((d) => !nowOpen.includes(d))
+      if (gone.length) rows.push({ where, check: `dialog-lost-${s.w}`, sev: 'high', detail: `${s.label}: החלון "${gone.join('", "')}" נסגר כשהמסך הוגדל` })
       const fc = await fixedCover(page)
       if (fc.ratio > 0.4) rows.push({ where, check: `fixed-${s.w}`, sev: fc.ratio > 0.6 ? 'medium' : 'low', detail: `${s.label}: פסים קבועים תופסים ${Math.round(fc.ratio * 100)}% מגובה המסך (${fc.what})` })
     }
@@ -153,6 +162,9 @@ export async function zoom(page: Page, where: string): Promise<Row[]> {
     await page.setViewportSize(vp)
     await page.waitForTimeout(300)
   }
+  const after = await dialogs()
+  const goneBack = openBefore.filter((d) => !after.includes(d))
+  if (goneBack.length && !rows.some((r) => r.check.startsWith('dialog-lost'))) rows.push({ where, check: 'dialog-lost', sev: 'high', detail: `החלון "${goneBack.join('", "')}" נסגר אחרי שינוי גודל המסך וחזרה` })
   // ריווח טקסט (WCAG 1.4.12) ברוחב הנוכחי
   const tag = await page.addStyleTag({ content: SPACING })
   await page.waitForTimeout(300)

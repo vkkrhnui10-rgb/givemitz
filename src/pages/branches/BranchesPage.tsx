@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { ArrowLeft, Coffee, Flag, Gift, HandHeart, HeartPulse, ListChecks, Medal, Plus, Puzzle, Sparkles, Sun, Target, Timer, Trophy, Shield } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Logo } from '../../components/ui/Logo'
+import { SkipLink } from '../../components/ui/a11y'
 import { useReveal } from '../../components/ui/useReveal'
 import { brand } from '../../config/brand'
 import { Footer } from '../home/Closing'
@@ -65,7 +66,7 @@ export function BranchesPage() {
   return (
     <>
       <ShirtEntrance />
-      <a href="#main" className="skip">דילוג לתוכן</a>
+      <SkipLink />
       <header className="brh">
         <div className="container brh__in">
           <Button href={brand.startHref} variant="dark" size="sm">הקימו מבצע</Button>

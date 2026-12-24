@@ -168,7 +168,9 @@
   .hero__title { gap: 0; }
   .hero__title b { display: block; font-size: clamp(34px, 10.6vw, 46px); line-height: 1.05; letter-spacing: -.015em; }
   .hero__line2 { justify-content: flex-start; margin-top: .2em; row-gap: 0; font-size: clamp(22px, 6.8vw, 29px); line-height: 1.15; }
-  .hero__nw { display: block; }
+  /* each phrase is its own line here; it may still wrap when the reader enlarges letter or word spacing (WCAG 1.4.12),
+     instead of pushing the whole title past the screen edge */
+  .hero__nw { display: block; white-space: normal; }
   .hero__tiles--d { display: none; }
   .hero__tiles--m { display: inline-flex; vertical-align: .16em; margin-inline-start: .26em; font-size: .84em; }
   .hero__tiles--m .hero__tile { box-shadow: 0 1px 2px rgb(var(--ink-rgb) / .06), 0 10px 18px -10px rgb(var(--ink-rgb) / .32); }
