@@ -66,7 +66,7 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   const ask = page.getByRole('dialog', { name: 'לאשר את התוצאות?' })
   await ask.getByRole('checkbox', { name: 'בדקתי את הנתונים' }).check()
   await ask.getByRole('button', { name: 'אישור וחתימה' }).click()
-  await expect(cert.getByText('מאושר')).toBeVisible({ timeout: 30_000 })
+  await expect(cert.getByText('מאושר', { exact: true })).toBeVisible({ timeout: 30_000 })
   const [results] = await Promise.all([page.waitForEvent('download'), cert.getByRole('button', { name: 'ייצוא התוצאות המאושרות' }).click()])
   const rcsv = await text(results)
   expect(rcsv).toContain('נקודות מאושרות')
