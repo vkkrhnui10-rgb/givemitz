@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, type Device } from '../fixtures'
-import { activate, joinAndReport, signUp, skipTour, taskCard, wizard } from '../flows'
+import { test, expect, HOST, type Device } from '../fixtures'
+import { activate, joinAndReport, skipTour, taskCard, wizard } from '../flows'
 import { closeDone } from '../flows-1a'
 import { dumpTracked, freshDashboard, hostGo, joinQuiz, markStart, openQuizRoom, track } from '../flows-1b'
 
@@ -33,11 +33,26 @@ async function shot(page: Page, name: string, opts: { full?: boolean; el?: Locat
 }
 const narrow = (page: Page) => page.setViewportSize({ width: 1280, height: 800 })
 
+/** הרשמה עם אימייל קבוע וקריא (הדשבורד מברך לפי החלק שלפני @), כדי שבצילום יופיע "שלום, dana" ולא מחרוזת אקראית. */
+async function signUpAs(page: Page, user: string) {
+  await page.goto('/#/start')
+  await page.getByRole('textbox', { name: 'אימייל' }).fill(`${user}@example.com`)
+  await page.getByLabel('סיסמה').fill(`pw-${crypto.randomUUID()}`)
+  await page.getByRole('button', { name: 'המשך', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'למי הקמפיין?' })).toBeVisible()
+  return { email: `${user}@example.com` }
+}
+
+/** הדף הציבורי נטען מקובץ שמתפרסם כמה שניות אחרי ההפעלה. מחכים לו כדי לצלם את הדף ולא את "הקישור לא תקין" (ראו 91-just-launched). */
+async function published(page: Page, slug: string) {
+  await expect.poll(async () => (await page.request.get(`https://${HOST}/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/${slug}.json`)).status(), { timeout: 30_000 }).toBe(200)
+}
+
 test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async ({ page, device }) => {
   test.setTimeout(360_000)
   track('מנהל', page)
   await narrow(page)
-  await signUp(page)
+  await signUpAs(page, 'dana')
   await shot(page, 'manager-1-wizard')
   const made = await wizard(page, { mode: /קבוצות מתחרות/, name: 'מבצע מעשים טובים' })
   await shot(page, 'manager-2-ready')
@@ -45,6 +60,7 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
 
   // משתתפת בטלפון: דף הקמפיין, יצירת פרופיל, קוד השחזור, הדיווח שמחכה לאישור
   const p1 = track('נועה', await device('phone'))
+  await published(p1.page, made.slug)
   await p1.page.goto(made.campaign)
   await expect(taskCard(p1.page, 'שעת התנדבות')).toBeVisible()
   await shot(p1.page, 'participant-1-campaign')
@@ -80,7 +96,7 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
   await expect(share).toBeHidden()
 
   // הזמנת מדריך לשבט א
-  const guideEmail = 'madrich.shevet.a@example.com'
+  const guideEmail = 'yoni@example.com'
   await page.goto(`${made.dashboard}/settings/team`)
   await skipTour(page)
   await page.getByRole('textbox', { name: 'כתובת מייל' }).fill(guideEmail)
@@ -127,8 +143,8 @@ test('מדריכים: מורה מסמנת בכיתה שלה', async ({ page, dev
   const teacher = track('מורה', await device('phone'))
   track('מנהלת', page)
   await narrow(page)
-  const t = await signUp(teacher.page)
-  await signUp(page)
+  const t = await signUpAs(teacher.page, 'michal')
+  await signUpAs(page, 'ruti')
   const made = await wizard(page, { org: 'בית ספר', goal: /משניות, דף יומי/, mode: /קבוצות מתחרות/, length: /יומיים/, name: 'אתגר הכיתות' })
   await activate(page, made.dashboard)
   const cid = made.dashboard.split('/').pop()!
@@ -197,7 +213,7 @@ test('מדריכים: מנחה חידון, מסך ושחקנים', async ({ page
   test.info().annotations.push({ type: 'known-uncaught', description: '^uncaught: UNCERTAIN$' })
   track('מנחה', page)
   await narrow(page)
-  await signUp(page)
+  await signUpAs(page, 'avi')
   const made = await wizard(page, { name: 'ערב חידון בקבוצה' })
   await activate(page, made.dashboard)
   await page.goto(`${made.dashboard}/quiz`)

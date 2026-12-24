@@ -83,7 +83,7 @@ jobs:
           certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n gm-local -i "$RUNNER_TEMP/gm-local-ca.pem"
 
       - name: המסעות
-        run: cd e2e-stack && GM_GUIDE_SHOTS=1 npx playwright test tests/90-guide-shots.spec.ts  # TEMP-GUIDE-SHOTS
+        run: cd e2e-stack && GM_GUIDE_SHOTS=1 npx playwright test tests/90-guide-shots.spec.ts tests/91-just-launched.spec.ts  # TEMP-GUIDE-SHOTS
 
       - name: TEMP-GUIDE-SHOTS הדפסת הצילומים
         if: always()
