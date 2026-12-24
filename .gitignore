@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# environment files stay on the machine that made them. Only these two are in git, and they hold public values only
+.env
+.env.*
+!.env.example
+!.env.staging
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
