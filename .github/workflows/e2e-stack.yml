@@ -41,8 +41,8 @@ jobs:
     env:
       GM_BROWSERS: ${{ inputs.browsers || vars.GM_STACK_BROWSERS || 'chromium' }}
       GM_WIDTHS: ${{ inputs.widths || '390,1440' }}
-      # הסימולציה "יום בחיי קמפיין" (tests/50) ארוכה: רק כשמבקשים, ובענף שלה
-      GM_DAY_SIM: ${{ inputs.day_sim || (github.ref_name == 'duet/5-r2-day' && '1') || '' }}
+      # הסימולציות "יום בחיי קמפיין" (tests/50-53) ארוכות: רק כשמבקשים, ובענפים שלהן
+      GM_DAY_SIM: ${{ inputs.day_sim || ((github.ref_name == 'duet/5-r2-day' || github.ref_name == 'duet/5-r2-more') && '1') || '' }}
       DENO: /opt/gmtools/deno
       POSTGREST: /opt/gmtools/postgrest
     steps:
@@ -88,7 +88,7 @@ jobs:
           certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n gm-local -i "$RUNNER_TEMP/gm-local-ca.pem"
 
       - name: המסעות
-        run: cd e2e-stack && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }} ${{ github.ref_name == 'duet/5-r2-day' && 'tests/50-day-in-the-life.spec.ts' || '' }}
+        run: cd e2e-stack && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }} ${{ github.ref_name == 'duet/5-r2-day' && 'tests/50-day-in-the-life.spec.ts' || '' }} ${{ github.ref_name == 'duet/5-r2-more' && 'tests/51-school-week.spec.ts tests/52-community-week.spec.ts tests/53-quiz-evening.spec.ts' || '' }}
 
       - name: סיכום
         if: always()

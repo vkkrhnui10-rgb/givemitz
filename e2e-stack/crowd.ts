@@ -106,3 +106,48 @@ export async function asIfPaid(c: CrowdCampaign, seats: number, days: number) {
     where id = $1`, [c.run, seats, `${days} days`])
   await sql(`update gm_public_snapshot_jobs set next_due_at = '-infinity', published_at = null where campaign_id = $1`, [c.cid])
 }
+
+/* ---------- בית ספר (בדיקה 51): תלמיד נכנס עם קוד הכיתה ובוחר את השם שלו, כמו src/features/schools/ClaimPage.tsx ---------- */
+
+/** מה רואה תלמיד שמקליד את קוד הכיתה: שם הכיתה והשמות שעוד לא נבחרו (או קוד השגיאה). */
+export async function classList(c: CrowdCampaign, code: string, ip: string): Promise<{ group: string; names: { id: string; alias: string }[] } | { error: string }> {
+  const r = await call('campaign-api', { action: 'participant-school-class', campaign_id: c.cid, class_code: code }, ip)
+  if (r.status !== 200) return { error: `${r.status} ${r.json?.code ?? ''}` }
+  return { group: String(r.json!.group_name ?? ''), names: r.json!.students as { id: string; alias: string }[] }
+}
+
+/** תלמיד בוחר את השם שלו מהרשימה. מחזיר את התלמיד כ-Kid (אפשר לדווח בשמו עם reportKid), או את קוד השגיאה. */
+export async function claimStudent(c: CrowdCampaign, code: string, alias: string, ip: string): Promise<Kid | { error: string }> {
+  const list = await classList(c, code, ip)
+  if ('error' in list) return list
+  const s = list.names.find((x) => x.alias === alias)
+  if (!s) return { error: 'NOT_IN_LIST' }
+  const r = await call('campaign-api', {
+    action: 'participant-school-claim', campaign_id: c.cid, class_code: code, profile_id: s.id,
+    claim_key: randomBytes(32).toString('hex'), challenge: `local-test-token-${Date.now()}`,
+  }, ip)
+  if (r.status !== 201 && r.status !== 200) return { error: `${r.status} ${r.json?.code ?? ''}` }
+  return { alias, group: list.group, profile: s.id, token: String(r.json!.device_token), ip }
+}
+
+/* ---------- חידון חי (בדיקה 53): שחקנים מהקהל, כמו src/features/quiz/PlayPage.tsx (src/api/live/quiz.ts) ---------- */
+
+const live = (c: CrowdCampaign, k: Kid, rid: string, action: string, extra: Record<string, unknown> = {}) =>
+  call('campaign-api', { action, campaign_id: c.cid, run_id: c.run, profile_id: k.profile, device_token: k.token, live_run_id: rid, ...extra }, k.ip)
+
+/** שחקן נכנס לחדר (אחרי שסרק את הקוד). מחזיר ok או את קוד השגיאה. */
+export async function quizJoin(c: CrowdCampaign, k: Kid, rid: string): Promise<string> {
+  const r = await live(c, k, rid, 'participant-live-join', { avatar: 'fox.1.1' })
+  return r.status === 200 ? 'ok' : `${r.status} ${r.json?.code ?? ''}`
+}
+
+/** שחקן קורא את המצב, ואם יש שאלה פתוחה עונה את התשובה שהטקסט שלה נבחר. מחזיר accepted, או מה שמנע תשובה. */
+export async function quizAnswer(c: CrowdCampaign, k: Kid, rid: string, text: string): Promise<string> {
+  const s = await live(c, k, rid, 'participant-live-state')
+  const v = s.json?.view
+  if (s.status !== 200 || v?.state !== 'QUESTION_OPEN' || !v.question) return `state ${s.status} ${v?.state ?? s.json?.code ?? ''}`
+  const opt = (v.question.options as { id: string; text: string }[] | undefined)?.find((o) => o.text === text)
+  if (!opt) return 'NO_OPTION'
+  const r = await live(c, k, rid, 'participant-live-answer', { q: v.question.index, choice: [opt.id] })
+  return r.status === 200 && r.json?.accepted ? 'accepted' : `${r.status} ${r.json?.code ?? ''}`
+}
