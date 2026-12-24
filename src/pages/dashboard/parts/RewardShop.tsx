@@ -101,8 +101,8 @@ export function RewardShopManager() {
     return () => { live = false }
   }, [shop, c.id, loadOrders, tick])
 
-  // orders keep coming while this screen is open: the delivery and history tabs read them again when opened
-  const pick = (t: Tab) => { setTab(t); if (t !== 'items') void loadOrders() }
+  // orders keep coming while this screen is open: the delivery tab reads them again when opened
+  const pick = (t: Tab) => { setTab(t); if (t === 'deliver') void loadOrders() }
 
   if (!shop) return <Banner tone="info"><Store size={14} /> חנות הפרסים עוד לא פתוחה. היא תופיע כאן כשתהיה מוכנה.</Banner>
 
