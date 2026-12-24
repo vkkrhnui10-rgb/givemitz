@@ -95,7 +95,7 @@ async function call(ctx,name,args){
   if(c==='PGRST202')return r('MODULE_LOCKED',409);
   if(c==='42501')return r(/Removed/.test(m)?'REMOVED':/Not player/.test(m)?'NOT_PLAYER':'FORBIDDEN',403);
   if(c==='P0002')return r('NOT_FOUND',404);
-  if(c==='40001')return r('VERSION',409);
+  if(c==='40001'||c==='GM409')return r('VERSION',409);
   if(c==='23505')return r('ALREADY_RUNNING',409);
   if(c==='22023')return r('BAD_INPUT',400);
   if(c==='23514')return r(/Closed/.test(m)?'CLOSED':/Locked/.test(m)?'LOCKED':/Late/.test(m)?'LATE':/Ended/.test(m)?'ENDED':/Quota/.test(m)?'QUOTA':/not active/.test(m)?'CAMPAIGN_INACTIVE':'BAD_STATE',409);

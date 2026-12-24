@@ -32,7 +32,7 @@ export function cityError(error){
  const known=CODES.find(([m])=>msg.startsWith(m));
  if(known)return [known[1]==='INVITE_UNAVAILABLE'?404:409,{code:known[1]}];
  if(code==='42501')return [403,{code:'FORBIDDEN'}];
- if(code==='40001')return [409,{code:'VERSION_CONFLICT'}];
+ if(code==='40001'||code==='GM409')return [409,{code:'VERSION_CONFLICT'}];
  if(code==='23505')return [409,{code:'ALREADY_IN_CITY'}];
  if(code==='23514')return [409,{code:'CONFLICT'}];
  if(['22023','22P02','22007','22008','22003'].includes(code))return [400,{code:'INVALID_INPUT'}];

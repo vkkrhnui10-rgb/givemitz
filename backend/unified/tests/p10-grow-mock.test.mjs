@@ -61,10 +61,11 @@ test('the Make message is signed the way grow-make-billing verifies it: HMAC-SHA
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-test('no server function raises SQLSTATE 40001 for a conflict that a retry cannot fix (P10-4)', { todo: 'server change: blocked files (candidates); see PR of part 10' }, () => {
+// Fixed by R109, which changes every function that did it (r109_test.sql checks the database itself). Here: no newer file brings it back.
+test('no server function raises SQLSTATE 40001 for a conflict that a retry cannot fix (P10-4)', () => {
   const sb = fileURLToPath(new URL('../supabase/', import.meta.url))
   const hits = []
-  for (const d of ['migrations', 'candidates']) for (const f of readdirSync(join(sb, d)).filter((x) => x.endsWith('.sql')))
+  for (const d of ['candidates']) for (const f of readdirSync(join(sb, d)).filter((x) => Number(/^r(\d+)_.*\.sql$/.exec(x)?.[1] ?? 0) > 109))
     for (const m of readFileSync(join(sb, d, f), 'utf8').matchAll(/RAISE EXCEPTION '([^']*)' USING errcode *= *'40001'/gi)) hits.push(`${f}: ${m[1]}`)
   assert.deepEqual(hits, [])
 })
