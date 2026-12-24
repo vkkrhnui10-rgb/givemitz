@@ -118,6 +118,8 @@
 .op__report table { width: 100%; border-collapse: collapse; }
 .op__report th, .op__report td { text-align: start; padding: 6px 8px; border-bottom: 1px solid var(--line-2); }
 .op__report footer { margin-top: 24px; color: var(--muted); font-size: 12.5px; }
+/* phone 320: the report's frame and cell padding left the four-column groups table wider than the screen (design review 5) */
+@media (max-width: 480px) { .op__report { padding: var(--sp-4); } .op__report th, .op__report td { padding: 6px 4px; } }
 @keyframes op-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .op__stack { animation: none; } .op__meter span { transition: none; } }
 @media print {

@@ -15,7 +15,7 @@ export default defineConfig({
   retries: 0,
   timeout: 300_000,
   workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 3,
-  use: { ...base.use, screenshot: 'off', trace: 'off' },
+  use: { ...base.use, screenshot: 'off', trace: 'off', actionTimeout: 15_000, navigationTimeout: 30_000 },
   projects: [
     { name: 'w320', use: { viewport: { width: 320, height: 640 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } },
     { name: 'w390', use: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } },

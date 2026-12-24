@@ -108,6 +108,7 @@
 .rp__when { white-space: nowrap; color: var(--muted); font-size: 14px; }
 .rp__why { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
 .rp__act { white-space: nowrap; }
+.rp__table input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--spark-ink); cursor: pointer; } /* design system: checkbox 20px with the brand tick (was 13px) */
 .rp__act button { display: inline-grid; margin-inline-start: 6px; width: 40px; height: 40px; }
 .hs { list-style: none; margin: 0; padding: 0; display: grid; }
 .hs li { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line-2); font-size: 15px; }
@@ -123,6 +124,15 @@
   .tk__ord { grid-area: ord; display: flex; gap: 6px; align-self: center; }
   .tk__ord .ui-icon-btn { width: 40px; height: 38px; }
   .tk__end { grid-area: end; justify-self: end; width: auto; }
+}
+/* 320: move up/down and switch + actions did not fit one row and the switch covered the "move down" button (design review 5).
+   Narrow phones wrap instead: icon + text, then the two button groups, the second one on its own line only when needed. */
+@media (max-width: 380px) {
+  .tk li { display: flex; flex-wrap: wrap; align-items: center; }
+  .tk li > .kind-ico, .tk li > :nth-child(2) { order: 0; align-self: flex-start; }
+  .tk__t { order: 1; flex: 1 1 calc(100% - 52px); }
+  .tk__ord { order: 2; }
+  .tk__end { order: 3; margin-inline-start: auto; }
 }
 
 /* ===== People ===== */
@@ -485,6 +495,10 @@
   .rp__table.is-wait td:nth-child(6) { display: none; }
   .rp__table tr.is-sel { border-color: var(--spark); background: var(--spark-soft); }
   .rp__table tr.is-sel td { background: transparent; }
+}
+/* 320: approve/reject took a column on every row and left the task title one word per line (design review 5). On narrow phones they move to the last row. */
+@media (max-width: 380px) {
+  .rp__table.is-wait tr { grid-template-areas: 'sel who who who' 'sel task task task' 'sel pts when act'; }
 }
 
 /* phone and tablet: what needs the manager's hand (status, approvals, quick actions) comes before the charts */
