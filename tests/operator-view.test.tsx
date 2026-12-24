@@ -13,7 +13,7 @@ const C = '11111111-1111-4111-8111-111111111111', O = '22222222-2222-4222-8222-2
 const raw = {
   campaign: { id: C, name: 'מבצע חנוכה', slug: 'hanukkah', status: 'FREE_ACTIVE', plan: 'free', kind: 'youth', timezone: 'Asia/Jerusalem', created_at: '2026-12-01T10:00:00Z', competition: 'group', name_privacy: 'initials', public_listing: true, goal_unit: null, goal_amount: null },
   organization: { id: O, name: 'סניף רעננה', created_at: '2026-11-01T10:00:00Z', suspended: false },
-  run: { mode: 'TRIAL', status: 'ACTIVE', starts_at: '2026-12-14T10:00:00Z', ends_at: '2026-12-22T10:00:00Z', limit: 80 },
+  run: { mode: 'TRIAL', status: 'ACTIVE', starts_at: '2026-12-14T10:00:00Z', ends_at: '2099-12-22T10:00:00Z', limit: 80 },
   counts: { participants: 41, pending: 3, approved: 120, rejected: 2, points: 5400, staff: { guide: 2 } },
   tasks: [{ title: 'הדלקת נרות', points: 10, tickets: 1, active: true, repeat: 'DAILY', verify: 'AUTO_TRUSTED', proof: 'NONE', special: false }],
   groups: [{ name: 'שבט א', participants: 20, points: 2600 }],

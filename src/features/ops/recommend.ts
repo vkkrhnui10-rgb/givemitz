@@ -8,7 +8,7 @@ export interface Recommendation { id: string; tone: 'warn' | 'info' | 'good'; ti
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
 const hh = (h: number) => `${String((h + 24) % 24).padStart(2, '0')}:00`
 
-export function recommend(a: Analytics, now = Date.now()): Recommendation[] {
+export function recommend(a: Analytics, now = Date.now(), notYet: ReadonlySet<string> = new Set()): Recommendation[] {
   if (!a.available) return []
   const out: Recommendation[] = []
   const t = a.totals
@@ -26,8 +26,8 @@ export function recommend(a: Analytics, now = Date.now()): Recommendation[] {
     const low = rates.sort((x, y) => x.r - y.r)[0]
     if (low.r < avg - 20) out.push({ id: `low-group-${low.g.id}`, tone: 'warn', title: `השתתפות נמוכה ב${low.g.name}`, text: `${low.r}% מהקבוצה דיווחו, לעומת ${Math.round(avg)}% בממוצע. אפשר לדבר עם המדריך או לתת לקבוצה אתגר משלה.`, action: 'people' })
   }
-  // 3. Tasks nobody reported
-  const never = a.tasks.filter((x) => x.active && x.reports === 0)
+  // 3. Tasks nobody reported (`notYet`: tasks that open later; nobody could)
+  const never = a.tasks.filter((x) => x.active && x.reports === 0 && !notYet.has(x.id))
   if (never.length && t.reports >= 10) out.push({ id: 'never-reported', tone: 'info', title: never.length === 1 ? `אף אחד לא דיווח על "${never[0].title}"` : `${never.length} משימות בלי אף דיווח`, text: 'אולי היא לא ברורה או קשה מדי. נסו לנסח מחדש, להוריד את הרף, או להבליט אותה כמשימה מיוחדת.', action: 'tasks' })
   // 4. Best hour to send a message (from the last weeks' reports by hour, campaign time)
   if (a.byHour && running) {

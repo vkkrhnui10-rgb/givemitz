@@ -18,10 +18,10 @@ import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScre
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
-import { useQuietRefresh } from '../../lib/useQuietRefresh'
-import { revalidateSnapshots } from '../../api/live/snapshotFreshness'
 import { Ctx, canBuy, canExtend, fmtDate, hoursLeft, isExample } from './ctx'
 import { ExtendModal, PaidDays, dayCount } from './parts/RunLength'
+import { useQuietRefresh } from '../../lib/useQuietRefresh'
+import { revalidateSnapshots } from '../../api/live/snapshotFreshness'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
 import { TasksTab } from './tabs/Tasks'
@@ -83,8 +83,9 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const reports = useAsync(() => api.reports.list(id), [id])
   const snap = useOwnerSnapshot(api.snapshot, id, camp.data)
   const people = useAsync(() => api.participants(id), [id])
-  // an open dashboard stays current (also when the manager comes back to the tab): new reports waiting for approval and the published numbers, every 30 s while visible
-  useQuietRefresh([reports.refresh, people.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 30_000)
+  // an open dashboard stays current: new reports and the published numbers, once a minute and on coming back to the tab. Only while
+  // the campaign runs, since each round is a call to the server.
+  useQuietRefresh([reports.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 60_000, api.mode === 'live' && camp.data?.state === 'active')
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [ext, setExt] = useState(false)
   const [goDays, setGoDays] = useState<number | null>(null)
@@ -99,16 +100,6 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
   useFocusAboveBar('.dsh__bnav')
-  // new reports arrive while the page is open: looked for every two minutes, only while someone is looking, and on coming back
-  const running = c?.state === 'active' && !c.demo && api.mode === 'live'
-  useEffect(() => {
-    if (!running) return
-    let last = Date.now()
-    const look = () => { if (document.hidden || Date.now() - last < 115_000) return; last = Date.now(); reports.reload(); snap.reload() }
-    const t = setInterval(look, 120_000)
-    document.addEventListener('visibilitychange', look)
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look) }
-  }, [running]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])

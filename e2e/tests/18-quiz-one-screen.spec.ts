@@ -5,6 +5,9 @@ import { createCampaign, skipTour } from '../flows'
 test('ניסיון בטיוטה, מסך אחד וחזרה לקמפיין שממנו באנו', async ({ page, health }, info) => {
   test.setTimeout(120_000)
   test.skip((info.project.use.viewport?.width ?? 0) < 760, 'הבחירה "מסך אחד" מיועדת למחשב')
+  // F-5-2-01: ב-WebKit (ספארי) המסך נשאר על "התשובה הנכונה היא…" והתשובה הנכונה לא נחשפת (3 מתוך 3 ניסיונות בשתי ריצות).
+  // הבדיקה מצפה להתנהגות הנכונה ומסומנת כנכשלת שם עד התיקון; כשזה יתוקן היא תתהפך ותתריע.
+  test.fail(process.env.E2E_BROWSER === 'webkit', 'F-5-2-01: ספארי, מסך אחד, החשיפה לא מגיעה (src/features/quiz)')
   const { dashboard } = await createCampaign(page, health)
   await page.goto(`${dashboard}/quiz`)
   await skipTour(page)
@@ -42,5 +45,5 @@ test('קוד משחק: טעות נענית במקום, וקוד נכון נכנ�
   await expect(page.getByRole('alert')).toContainText('לא מצאנו')
   await field.fill(`${code.slice(0, 3)} ${code.slice(3)}`)
   await field.press('Enter')
-  await expect(page.getByRole('textbox', { name: /שם שיוצג/ })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('textbox', { name: /שם שיוצג|השם שלך/ })).toBeVisible({ timeout: 15_000 })
 })

@@ -24,7 +24,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
   if (an.error || !a) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את הנתונים" action={<Btn variant="dark" onClick={an.reload}>לנסות שוב</Btn>}>{errorText(an.error)}</Empty>
   if (!a.available) return <Empty icon={<BarChart3 />} title="הנתונים יופיעו כשהקמפיין יתחיל">אחרי ההפעלה וההצטרפות הראשונה תראו כאן פעילות לפי יום ושעה, קבוצות, משימות ומשתתפים.</Empty>
   const t = a.totals
-  const recs = recommend(a)
+  const recs = recommend(a, Date.now(), new Set(c.tasks.filter((t) => t.scheduledFrom && Date.parse(t.scheduledFrom) > Date.now()).map((t) => t.id)))
   const name = (s: string) => `${c.name} - ${s}`
   return (
     <div className="ui-stack op">
