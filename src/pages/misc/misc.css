@@ -38,9 +38,8 @@
 .mx__meta dd { margin: 0; }
 .mx__acts { display: flex; align-items: center; gap: 6px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line-2); }
 /* design review 5: the card's width, not the screen's, decides. At 768 two cards sit side by side and the "more" button stuck out of
-   the card and the page (9 px sideways scroll); the compact row now follows the card, and the row may wrap as a last resort. */
+   the card and the page (9 px sideways scroll); the compact row now follows the card. */
 .mx__cc { container-type: inline-size; }
-.mx__acts { flex-wrap: wrap; }
 @container (max-width: 360px) { .mx__acts > .ui-btn { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; } .mx__acts > .ui-btn svg { display: none; } }
 .mx__more { position: relative; margin-inline-start: auto; }
 .mx__more summary { list-style: none; cursor: pointer; }

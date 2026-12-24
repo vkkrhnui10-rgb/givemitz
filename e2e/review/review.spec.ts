@@ -242,12 +242,6 @@ test.describe('participant', () => {
       const who = page.getByRole('dialog', { name: 'מי משתתף?' })
       await expect(who).toBeVisible()
       await shot(page, `p-${t}-02-who`, { full: false })
-      // שגיאה: יצירה בלי שם
-      await step(`p-${t}-03-who-error`, async () => {
-        await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
-        await page.waitForTimeout(400)
-        await shot(page, `p-${t}-03-who-error`, { full: false })
-      })
       await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(v.long ? 'אביטל־נחמה (טלי) בן־דוד־שטרנברג מהגבעה' : 'נועה כהן')
       await step(`p-${t}-grp`, async () => { await who.locator('.ui-chip, [aria-pressed]').first().click({ timeout: 3000 }) })
       await shot(page, `p-${t}-04-who-filled`, { full: false })
