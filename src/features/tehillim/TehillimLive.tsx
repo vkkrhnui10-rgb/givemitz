@@ -50,7 +50,7 @@ export function TehillimLiveCard({ c, x, pid, onNeedProfile }: { c: Campaign; x:
   return (
     <section className="cp__card th" aria-labelledby="cp-th">
       <div className="cp__cardh"><h2 id="cp-th">📖 מבצע תהילים</h2></div>
-      <p>משלימים ביחד ספר תהילים שלם. כל פעם מקבלים פרק אחר, כדי שלא יקראו אותו פרק פעמיים.</p>
+      <p>משלימים ביחד ספר תהילים שלם. כל פעם מקבלים פרק אחר, כדי שלא יקראו אותו פרק פעמיים.{c.goal && c.tasks.some((t) => t.kind === 'tehillim') ? ' הספר הזה נספר לבד. כדי שהפרק ייכנס גם ליעד ולנקודות, מדווחים עליו במשימות.' : ''}</p>
       <Stats s={s} />
       {!pid ? <div className="th__acts"><button type="button" className="ui-btn ui-btn--primary" onClick={onNeedProfile}>נכנסים עם השם ומקבלים פרק</button></div> : (
         <>

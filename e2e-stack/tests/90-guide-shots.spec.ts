@@ -196,6 +196,7 @@ test('מדריכים: מורה מסמנת בכיתה שלה', async ({ page, dev
   await names.getByRole('radio', { name: 'נועה כהן' }).check()
   await shot(kid.page, 'participant-6-class-code')
   await kid.page.getByRole('button', { name: 'זה אני' }).click()
+  await kid.page.getByRole('button', { name: 'כן, זה השם שלי' }).click()
   await expect(kid.page.getByRole('heading', { name: 'ברוכים הבאים, נועה כהן!' })).toBeVisible({ timeout: 30_000 })
 
   // המורה: מקבלת את ההזמנה ומסמנת

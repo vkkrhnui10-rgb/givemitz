@@ -91,7 +91,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
           <Progress value={participants} max={c.entitlement.maxParticipants} label="משתתפים מתוך המכסה" />
         </div>
         <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--sun)' }}><span className="ov__sti" aria-hidden="true"><Star /></span>{s ? <span className="ui-stat__v num">{num(s.approvedPoints)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">נקודות מאושרות</span></div>
-        <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--spark)' }}><span className="ov__sti" aria-hidden="true"><Sparkles /></span>{s ? <span className="ui-stat__v num">{num(s.approvedReports)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">מעשים טובים שבוצעו</span></div>
+        <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--spark)' }}><span className="ov__sti" aria-hidden="true"><Sparkles /></span>{s ? <span className="ui-stat__v num">{num(s.approvedReports)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">משימות שהושלמו</span></div>
         <button className={`ui-card ui-stat ov__st ov__pend ${pend.length ? 'is-hot' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }} onClick={() => go('tasks?v=reports')} data-tour="pending">
           <span className="ov__sti" aria-hidden="true"><Inbox /></span>
           <span className="ui-stat__v num">{reports.loading && !reports.data ? '–' : pend.length}</span><span className="ui-stat__l">ממתינים לאישור <ChevronLeft size={14} /></span>

@@ -94,3 +94,6 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
 }
 
 export const taskCard = (page: Page, task: string) => page.getByRole('article').filter({ has: page.getByRole('heading', { name: task }) })
+
+/** The join name field: its label depends on the privacy of the campaign. */
+export const NAME_BOX = /^(שם שיוצג בקמפיין|השם שלך)$/

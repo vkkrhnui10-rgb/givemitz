@@ -1,3 +1,4 @@
+import { KeepCode } from '../../features/participant/KeepCode'
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
@@ -990,22 +991,8 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
     </section>
   )
 }
-/** The live recovery code is long on purpose (it cannot be guessed), so nobody copies it by hand: it is kept with one tap. */
-function KeepCode({ code, who, campaign }: { code: string; who: string; campaign: string }) {
-  const toast = useToast()
-  const [open, setOpen] = useState(false)
-  const text = `קוד השחזור של ${who} בקמפיין "${campaign}":\n${code}\nהקוד סודי. שומרים אותו רק אצלכם.`
-  const copy = () => { void navigator.clipboard?.writeText(code).then(() => toast('קוד השחזור הועתק'), () => setOpen(true)) }
-  const keep = () => { if (navigator.share) navigator.share({ text }).catch(() => {}); else copy() }
-  return (
-    <div className="cp__keep">
-      <div><Btn variant="ghost" onClick={keep}>{typeof navigator.share === 'function' ? 'לשלוח לעצמי' : 'העתקת הקוד'}</Btn>{typeof navigator.share === 'function' && <Btn variant="ghost" onClick={copy}>העתקה</Btn>}</div>
-      <button type="button" className="wz__link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'להסתיר את הקוד' : 'להציג את הקוד'}</button>
-      {open && <p className="cp__code num cp__code--long" dir="ltr">{code}</p>}
-    </div>
-  )
-}
-
+/** For a child, not for the organiser: who to tell, and that waiting is fine. */
+const FULL_TEXT = 'אין כרגע מקום פנוי בקמפיין. ספרו למארגנים או למדריך שלכם, וכשיתפנה מקום תוכלו להצטרף מכאן.'
 
 /** What really happens with the name, by the campaign's own privacy setting. */
 const NAME_HINT = {
@@ -1057,7 +1044,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           e.preventDefault(); setBusy(true); setErr('')
           try { const p = await me.createProfile(name, gid, human ?? undefined); setName(''); setMade(p.restoreCode); toast(`ברוכים הבאים, ${p.name}!`) }
           catch (x) {
-            setErr((x as Error).message === 'limit' ? 'הקמפיין הגיע למספר המשתתפים המקסימלי. בקשו מהמארגנים להרחיב את החבילה.' : x instanceof UncertainError ? `לא בטוח שההצטרפות נקלטה. לחצו שוב על "${quiz ? 'נכנסים לחידון' : 'יצירת פרופיל'}": זה בטוח ולא ייצור פרופיל כפול.` : live ? errorText(x) : 'לא הצלחנו ליצור פרופיל. נסו שוב.')
+            setErr((x as Error).message === 'limit' ? FULL_TEXT : x instanceof UncertainError ? `לא בטוח שההצטרפות נקלטה. לחצו שוב על "${quiz ? 'נכנסים לחידון' : 'יצירת פרופיל'}": זה בטוח ולא ייצור פרופיל כפול.` : live ? x instanceof RejectedError && x.code === 'CAPACITY_FULL' ? FULL_TEXT : errorText(x) : 'לא הצלחנו ליצור פרופיל. נסו שוב.')
           }
           finally { setBusy(false); if (live) setNonce((n) => n + 1) }
         }}>
@@ -1132,6 +1119,7 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
             <span className="cp__live"><Flag size={14} /> הקמפיין הסתיים</span>
             <h1>{c.name}</h1>
             {!quiet && <p className="res__big"><b className="num">{deeds === null ? '–' : <CountNum value={deeds} ms={1600} />}</b><span>{c.goal?.label ?? 'מעשים טובים'} שעשינו יחד</span></p>}
+            {!quiet && !hit && c.goal && <p className="cp__desc">מתוך יעד של <span className="num">{num(c.goal.target)}</span> {c.goal.label}</p>}
             {hit && <p className="res__hit"><Trophy size={18} aria-hidden="true" /> הגענו ליעד של <span className="num">{num(c.goal!.target)}</span>!</p>}
             <p className="cp__desc">{quiet ? 'הקמפיין הסתיים לפני שנספרו בו משימות. המעשים הטובים ממשיכים גם בלי לדווח.' : 'תודה לכל מי שלקח חלק. כל אחד מכם הזיז את זה.'}</p>
             {!quiet && <div className="cp__ctas"><button className="cp__go" onClick={onShare}><Share2 size={19} /> לשתף את התוצאות</button></div>}
@@ -1142,7 +1130,7 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
         {mine && (
           <section className="ui-card res__me" aria-labelledby="res-me" style={{ ['--c' as string]: `var(--${myGroup?.color ?? mine.color})` }}>
             <div><small>החלק שלך</small><h2 id="res-me">{mine.name}</h2>{myGroup && <span>{myGroup.name}</span>}</div>
-            <p><b className="num"><CountNum value={me.approved} /></b> נקודות של מעשים טובים</p>
+            <p><b className="num"><CountNum value={me.approved} /></b> נקודות</p>
             <Btn variant="dark" onClick={() => setCert(true)}><ScrollText /> התעודה שלי</Btn>
           </section>
         )}

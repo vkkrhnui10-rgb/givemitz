@@ -65,7 +65,8 @@ export function nextLabel(v: Pick<HostView, 'state' | 'intro' | 'next' | 'compet
     case 'QUESTION_OPEN': return 'לסגור את השאלה'
     case 'QUESTION_LOCKED': return 'להמשיך'
     case 'ANSWER_REVEAL': return v.competition === 'none' || seen.has('LEADERBOARD') ? after : 'להמשיך'
-    case 'LEADERBOARD': return seen.has('ANSWER_REVEAL') ? after : 'לחשוף את התשובה'
+    // a host who came back in the middle did not see what was already shown: no promise, just on
+    case 'LEADERBOARD': return seen.has('ANSWER_REVEAL') ? after : seen.has('QUESTION_OPEN') || seen.has('QUESTION_LOCKED') ? 'לחשוף את התשובה' : 'להמשיך'
     case 'PODIUM': return v.practice ? 'לסיים' : 'לסיים ולשמור נקודות'
     default: return ''
   }

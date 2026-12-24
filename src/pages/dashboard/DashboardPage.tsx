@@ -64,6 +64,9 @@ const tourSteps = [
   { id: 'status', t: 'הפעלה וחבילה', d: 'הזכאות מתחילה רק כשמפעילים. מכאן גם משדרגים, בלי לשנות קישור ובלי לאבד נתונים.' },
 ]
 
+/** The name may only be the start of an email ("snif.haifa"): then a plain hello is nicer. */
+const helloName = (n?: string) => (n && !/[\d._@+-]/.test(n) ? `, ${n}` : '')
+
 export function DashboardPage({ id, tab, sub }: { id?: string; tab?: string; sub?: string }) {
   const acc = useAsync(() => api.auth.current(), [])
   if (acc.loading) return <ShellSkeleton />
@@ -176,7 +179,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
 
         <main className="container dsh__wrap" id="main">
           <div className="dsh__top">
-            <div><p className="dsh__hello">שלום{acc ? `, ${acc.name}` : ''} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
+            <div><p className="dsh__hello">שלום{helloName(acc?.name)} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
             <div className="dsh__topend">
               <button className="dsh__bell" aria-label={pending ? `${pending} דיווחים ממתינים` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
               <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>

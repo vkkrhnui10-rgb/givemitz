@@ -208,6 +208,7 @@ test('יום בחיי קמפיין: בית ספר, שתי כיתות, שתי מ�
     return { d, names, pick: async () => {
       await names.getByRole('radio', { name: pick, exact: true }).check()
       await d.page.getByRole('button', { name: 'זה אני' }).click()
+      await d.page.getByRole('button', { name: 'כן, זה השם שלי' }).click()
       await expect(d.page.getByRole('heading', { name: `ברוכים הבאים, ${pick}!` })).toBeVisible({ timeout: 30_000 })
     } }
   }
@@ -342,7 +343,7 @@ test('יום בחיי קמפיין: בית ספר, שתי כיתות, שתי מ�
   moment('מערכת', `סירובים מהשרת: ${refusals(await serverLog(), T0)}`)
 })
 
-/* ============ תקלה שהסימולציה הראתה, בבדיקה קצרה שנכשלת היום (test.fail) ============ */
+/* ============ תקלה שהסימולציה הראתה (F-SCH-01), ותוקנה ============ */
 
 test('51b: תלמידה שהחליפה טלפון יכולה לחזור לפרופיל שלה דרך קוד הכיתה', async ({ page, device }, info) => {
   test.skip(process.env.GM_DAY_SIM !== '1', 'חלק מהסימולציה: רק כש-GM_DAY_SIM=1')
@@ -382,10 +383,20 @@ test('51b: תלמידה שהחליפה טלפון יכולה לחזור לפרו
   const first = await enter()
   await first.page.getByRole('radio', { name: 'נועה כהן' }).check()
   await first.page.getByRole('button', { name: 'זה אני' }).click()
+  await first.page.getByRole('button', { name: 'כן, זה השם שלי' }).click()
   await expect(first.page.getByRole('heading', { name: 'ברוכים הבאים, נועה כהן!' })).toBeVisible({ timeout: 30_000 })
-  // טלפון חדש: אותו קוד כיתה. היום השם שלה כבר לא ברשימה, ואין לה קוד שחזור (בכניסה עם קוד כיתה הוא לא מוצג)
+  await expect(first.page.getByRole('button', { name: 'להציג את הקוד' })).toBeVisible() // הקוד מוצג גם בכניסה עם קוד כיתה
+  // טלפון חדש, בלי הקוד: השם כבר לא ברשימה, והמנהלת נותנת קישור חזרה אישי
   const second = await enter()
   await expect(second.page.getByRole('radio', { name: 'איתי לוי' })).toBeVisible({ timeout: 30_000 })
-  test.fail(true, 'F-SCH-01: מי שנכנס עם קוד כיתה ואיבד את הטלפון לא יכול לחזור: השם נעלם מהרשימה וקוד שחזור לא הוצג לו')
-  await expect(second.page.getByRole('radio', { name: 'נועה כהן' }).or(second.page.getByRole('button', { name: /נועה כהן/ })).first()).toBeVisible({ timeout: 5_000 })
+  await expect(second.page.getByRole('radio', { name: 'נועה כהן' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'משתתפים', exact: true }).click()
+  await page.getByRole('button', { name: /^ניהול נועה כהן/ }).click()
+  await page.getByRole('button', { name: 'קישור חזרה לטלפון חדש' }).click()
+  const wa = await page.getByRole('dialog').getByRole('link', { name: 'שליחה ב-WhatsApp' }).getAttribute('href', { timeout: 20_000 })
+  const back = /#\/claim\/\S+/.exec(decodeURIComponent(wa ?? ''))?.[0]
+  expect(back, 'קישור חזרה').toBeTruthy()
+  await second.page.goto(`/${back}`)
+  await second.page.reload()
+  await expect(second.page.getByRole('heading', { name: 'ברוכים הבאים, נועה כהן!' })).toBeVisible({ timeout: 30_000 })
 })

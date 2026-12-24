@@ -700,7 +700,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const r = await (await scopeFor(campaignId)).api.workspace('team-list')
         const role = (x: unknown): StaffRole => (x === 'manager' || x === 'guide' ? x : 'viewer')
         return {
-          staff: (r?.staff ?? []).map((s: Record<string, unknown>) => ({ userId: String(s.user_id), role: role(s.role), groupId: typeof s.group_id === 'string' ? s.group_id : undefined, permissions: Array.isArray(s.permissions) ? (s.permissions as string[]) : [], active: s.active !== false })),
+          staff: (r?.staff ?? []).map((s: Record<string, unknown>) => ({ userId: String(s.user_id), role: role(s.role), groupId: typeof s.group_id === 'string' ? s.group_id : undefined, permissions: Array.isArray(s.permissions) ? (s.permissions as string[]) : [], active: s.active !== false, ...(typeof s.email === 'string' && s.email ? { email: s.email } : {}) })),
           invites: (r?.invites ?? []).map((i: Record<string, unknown>) => ({ id: String(i.id), email: String(i.email), role: role(i.role), groupId: typeof i.group_id === 'string' ? i.group_id : undefined, expiresAt: String(i.expires_at) })),
         }
       }),

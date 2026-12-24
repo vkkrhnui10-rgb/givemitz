@@ -13,6 +13,7 @@ import { link } from '../../../lib/router'
 import { errorText } from '../../../lib/errors'
 import { RejectedError, type ParticipantRow } from '../../../api/contracts'
 import { schoolsFor } from '../../../api/schools' // ws-schools
+import { ReturnLink } from '../../../features/participant/ReturnLink'
 import { lazy, Suspense } from 'react' // ws-schools
 const SchoolPanel = lazy(() => import('../../../features/schools/SchoolPanel').then((m) => ({ default: m.SchoolPanel }))) // ws-schools
 
@@ -281,6 +282,7 @@ function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: Partici
             <select className="ui-input ui-select" value={groupNow} onChange={async (e) => { const v = e.target.value; setGid(v); await onAssign(row.profileId, v) }}>
               <option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
+            {row.approvedPoints > 0 && <span className="ui-field__hint">במעבר קבוצה, הנקודות שכבר נצברו נשארות בקבוצה הקודמת. מעכשיו הן נספרות לקבוצה החדשה.</span>}
           </label>
         )}
         {canBonus && <>
@@ -290,6 +292,7 @@ function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: Partici
         {sign === -1 && row && pts > row.approvedPoints && <p className="ui-field__hint">אי אפשר להוריד יותר מהנקודות שיש ({num(row.approvedPoints)}).</p>}
         {why.length > 0 && why.trim().length < 5 && <p className="ui-field__hint">כתבו סיבה של 5 תווים לפחות.</p>}
         </>}
+        {row && <ReturnLink key={row.profileId} c={c} who={{ id: row.profileId, name: row.name }} />}
         {remover && row && <div className="pp__rm">
           {!sure ? <Btn size="sm" variant="ghost" onClick={() => setSure(true)}><Trash2 /> הסרת המשתתף ומחיקת פרטיו</Btn> : (
             <div role="group" aria-label="אישור הסרה">

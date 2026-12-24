@@ -215,7 +215,7 @@ export interface ResultsView {
 }
 
 export type StaffRole = 'manager' | 'guide' | 'viewer'
-export interface StaffRow { userId: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
+export interface StaffRow { userId: string; /** R112: who it is (absent on an older server) */ email?: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
 export interface DecideResult { done: string[]; retry: string[]; skipped: string[] }
 export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
 export interface StaffOverview extends StaffCampaign { /** R81: the run the counts use (absent before R81 on the server) */ runId?: string; status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }

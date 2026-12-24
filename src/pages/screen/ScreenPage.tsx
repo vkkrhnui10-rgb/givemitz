@@ -108,7 +108,7 @@ export function ScreenPage({ slug }: { slug: string }) {
           <div className="scr__lobby">
             <ul className="scr__wall" aria-label="מי כבר הצטרף">
               {wall.map((w) => <li key={w.k} className={`${w.fresh ? 'is-new' : ''}${w.name ? '' : ' is-anon'}`}>{w.name ?? <span className="scr__anon" aria-hidden="true" />}</li>)}
-              {wall.length === 0 && <li className="scr__waiting">מחכים למצטרפים הראשונים…</li>}
+              {wall.length === 0 && s.participants === 0 && <li className="scr__waiting">מחכים למצטרפים הראשונים…</li>}
             </ul>
             <p className="scr__burst" aria-live="polite">{lobby.burst && <span key={lobby.burst.k}>{lobby.burst.n === 1 ? 'עוד משתתף/ת הצטרף/ה' : <><span className="num">+{lobby.burst.n}</span> הצטרפו עכשיו</>}</span>}</p>
           </div>
