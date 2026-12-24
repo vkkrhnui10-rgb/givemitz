@@ -383,11 +383,6 @@ test.describe('wizard', () => {
     await page.getByRole('button', { name: /יומיים/ }).click()
     await expect(page.getByRole('heading', { name: 'איך קוראים לו?' })).toBeVisible()
     await shot(page, 'wz-06-name')
-    await step('wz-06b-name-error', async () => {
-      await page.getByRole('button', { name: 'פתיחת הקמפיין' }).click()
-      await page.waitForTimeout(400)
-      await shot(page, 'wz-06b-name-error')
-    })
     await page.getByRole('textbox', { name: 'שם הקמפיין' }).fill(LONG.name)
     await shot(page, 'wz-06c-name-long')
     await page.getByRole('button', { name: 'פתיחת הקמפיין' }).click()
@@ -447,6 +442,7 @@ test.describe('quiz', () => {
       const nameBox = ph.getByRole('textbox', { name: /שם שיוצג/ })
       await expect(nameBox).toBeVisible({ timeout: 15_000 })
       await nameBox.fill('אביטל־נחמה (טלי) בן־דוד־שטרנברג')
+      await ph.getByRole('button', { name: 'אלונים' }).first().click()
       await shot(ph, 'q-04-phone-join', { full: false })
       await ph.getByRole('button', { name: /^(נכנסים|כניסה|הצטרפות|מצטרפים|יאללה)/ }).first().click()
       await ph.waitForTimeout(1500)
@@ -490,7 +486,7 @@ test.describe('errors', () => {
       await shot(page, `err-${name}-500`)
       // ואותו מסך כשהשרת תקין (לבסיס השוואה)
       s.fault = null
-      await page.goto(`${LIVE}/${hash}`)
+      await page.reload()
       await page.waitForTimeout(5000)
       await shot(page, `live-${name}`)
     })
