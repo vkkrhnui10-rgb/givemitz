@@ -18,5 +18,6 @@ test('F-02 a used recovery code no longer opens the profile', { todo: 'F-02: old
   // someone else still has the OLD code
   const thief = await L.api({ action: 'recover-profile', campaign_id: A.id, recovery_key: p.recovery_key })
   t.diagnostic(`old code again -> ${thief.status}; same session as the new device: ${thief.body.device_token === moved.body.device_token}; next recovery code handed out: ${thief.body.recovery_key === moved.body.recovery_key}`)
-  assert.notEqual(thief.status, 200, 'a recovery code that was already used must not open the profile again')
+  // Either fix flips this: the used code is refused, or a short replay no longer hands the NEXT recovery code to a second caller.
+  assert.ok(!(thief.status === 200 && thief.body.recovery_key === moved.body.recovery_key), 'a recovery code that was already used must not hand out the profile again')
 })

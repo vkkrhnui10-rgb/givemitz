@@ -125,12 +125,20 @@ test('task quiz (R54): one attempt under 10 parallel answers; the key is in no p
   const rs = await Promise.all(['אלף', 'בית', 'גימל', 'אלף', 'בית', 'גימל', 'אלף', 'בית', 'גימל', 'בית'].map((answer) => L.api({ action: 'participant-quiz-answer', ...L.cred(p), mission_id: q.id, client_request_id: randomUUID(), answer })))
   assert.equal(rs.filter((r) => r.status === 200).length, 1)
   assert.equal(await L.psql(`select count(*) from submissions where mission_id='${q.id}'`), '1')
-  await new Promise((r) => setTimeout(r, 4000))
-  for (const path of [`snapshots/${A.rec.slug}.json`, `snapshots-v2/${A.rec.slug}.json`]) {
-    const f = await L.req(`${L.GW}/storage/v1/object/public/givemitz-public-snapshots/${path}`, { method: 'GET' })
-    const m = f.body.missions?.find((x) => x.id === q.id)
-    if (m) { assert.equal(m.quiz, true); assert.ok(!('correct' in m) && !JSON.stringify(m).includes('"correct"'), path) }
+  // Wait until the public file really carries this quiz task (the publisher is asynchronous), so the check below is never empty.
+  const file = (path) => L.req(`${L.GW}/storage/v1/object/public/givemitz-public-snapshots/${path}`, { method: 'GET' })
+  let v2
+  for (let i = 0; i < 40; i++) {
+    v2 = await file(`snapshots-v2/${A.rec.slug}.json`)
+    if (v2.status === 200 && v2.body.missions?.some((x) => x.id === q.id)) break
+    await new Promise((r) => setTimeout(r, 500))
   }
+  const m = v2.body.missions?.find((x) => x.id === q.id)
+  assert.ok(m, 'the public v2 file lists the quiz task')
+  assert.equal(m.quiz, true)
+  assert.deepEqual(m.field_schema?.[0]?.options, ['אלף', 'בית', 'גימל'], 'the options are public, in the order the manager wrote them')
+  for (const f of [v2, await file(`snapshots/${A.rec.slug}.json`)])
+    if (f.status === 200) assert.ok(!/"(correct|answer_key|solution)"\s*:\s*["[]/.test(f.raw.toString()), 'no answer key in a public file')
 })
 
 test('live quiz: no answer before the reveal, one answer per question, no outsiders, no guide hosts', opts, async () => {

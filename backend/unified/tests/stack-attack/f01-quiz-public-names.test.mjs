@@ -1,7 +1,8 @@
 // F-01 (medium, privacy): a campaign set to "בלי שמות" (name_privacy hidden, the default for live campaigns) still shows
 // every child's full display name to ANY anonymous visitor through the live quiz projector endpoint.
 // Chain (no account, no participation): public snapshot v2 -> campaign.id -> public-live-teasers -> live code -> public-live-screen
-// -> view.lobby[].name (and board/all/answered.recent later) = the participants' full aliases.
+// -> view.lobby[].name, view.answered.recent[].name (open question) and view.board[].name (board, podium, and for 2 hours after
+// the end) = the participants' full aliases. The same happens with name_privacy 'initials' (verified by hand, not in this test).
 // The dashboard promises: "השם המלא לא נשלח לדף בכלל, ולכן אי אפשר לגלות אותו" (People.tsx, Access()).
 // Expected failure today (todo). It flips to passing when the public quiz view applies the campaign's name privacy.
 import test from 'node:test'
@@ -28,7 +29,24 @@ test('F-01 live quiz public screen hides names when the campaign hides names', {
   assert.match(code, /^[1-8]\d{5}$/)
   const screen = await L.api({ action: 'public-live-screen', code })
   assert.equal(screen.status, 200)
-  const leaked = kids.filter((k) => JSON.stringify(screen.body).includes(k.alias)).map((k) => k.alias)
   t.diagnostic(`anonymous projector view lobby: ${JSON.stringify(screen.body.view.lobby)}`)
+  // every public stage, so a fix of the lobby alone does not pass: lobby, who answered (open question), the board after it
+  const views = { lobby: screen.body }
+  assert.equal((await q.host('start')).status, 200)
+  for (let i = 0; i < 20 && views.answered === undefined; i++) {
+    const v = await L.api({ action: 'public-live-screen', code })
+    if (v.body.view?.state === 'QUESTION_OPEN') {
+      assert.equal((await L.api({ action: 'participant-live-answer', campaign_id: A.id, run_id: kids[0].run_id, profile_id: kids[0].profile_id, device_token: kids[0].device_token, live_run_id: q.runId, q: 0, choice: ['o2'] })).status, 200)
+      views.answered = (await L.api({ action: 'public-live-screen', code })).body
+    } else if ((await q.host('next')).status !== 200) await new Promise((r) => setTimeout(r, 500))
+  }
+  assert.equal((await q.host('close')).status, 200)
+  for (let i = 0; i < 3 && views.board === undefined; i++) {
+    assert.equal((await q.host('next')).status, 200)
+    const v = (await L.api({ action: 'public-live-screen', code })).body
+    if (v.view?.board?.length) views.board = v
+  }
+  assert.ok(views.answered && views.board, 'reached the open question and the board')
+  const leaked = Object.entries(views).flatMap(([stage, body]) => kids.filter((k) => JSON.stringify(body).includes(k.alias)).map((k) => `${stage}: ${k.alias}`))
   assert.deepEqual(leaked, [], 'an anonymous visitor must not get full names of a campaign that hides names')
 })
