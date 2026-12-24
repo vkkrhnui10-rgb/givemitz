@@ -101,7 +101,7 @@ BEGIN
  BEGIN PERFORM public.gm_r78_my_tickets(C,R,p,repeat('0',64)); RAISE EXCEPTION 'R97: wrong credential answered'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
  -- 3. the draw is untouched
- IF (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.gm_r37_raffle_entries(uuid,uuid,date,uuid[])'::regprocedure)<>'f116d8d14af1f480a3b2f0f9b1b81eed' THEN RAISE EXCEPTION 'R97: the pool function changed'; END IF;
+ IF (SELECT md5(prosrc) FROM pg_proc WHERE oid='public.gm_r37_raffle_entries(uuid,uuid,date,uuid[])'::regprocedure) NOT IN ('f116d8d14af1f480a3b2f0f9b1b81eed','443c57884466e67133c1ff235dd8159e') THEN RAISE EXCEPTION 'R97: the pool function changed'; END IF; -- R88, or R88 + R106 (no tickets of removed participants)
  IF (SELECT prosrc FROM pg_proc WHERE oid='public.gm_raffle_pick_entry(uuid,uuid,date,uuid[])'::regprocedure) LIKE '%gm_r97%' THEN RAISE EXCEPTION 'R97: the draw reads the cache'; END IF;
  IF EXISTS(SELECT 1 FROM pg_proc WHERE prosrc LIKE '%gm_r97_pool%' AND proname NOT IN ('gm_r78_my_tickets','gm_r97_pool')) THEN RAISE EXCEPTION 'R97: something else reads the cache'; END IF;
 

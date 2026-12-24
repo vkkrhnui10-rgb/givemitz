@@ -17,7 +17,8 @@ import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScre
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
-import { Ctx, hoursLeft, isExample } from './ctx'
+import { Ctx, canBuy, canExtend, fmtDate, hoursLeft, isExample } from './ctx'
+import { ExtendModal, PaidDays, dayCount } from './parts/RunLength'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
 import { TasksTab } from './tabs/Tasks'
@@ -79,6 +80,8 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const snap = useAsync(() => api.snapshot(id), [id])
   const people = useAsync(() => api.participants(id), [id])
   const [up, setUp] = useState<UpgradeReason | null>(null)
+  const [ext, setExt] = useState(false)
+  const [goDays, setGoDays] = useState<number | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareG, setShareG] = useState('')
   const [confirmGo, setConfirmGo] = useState(false)
@@ -116,7 +119,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const nav = NAV.filter((x) => x.id !== 'quiz' || quizOn || tab === 'quiz')
   const shareGroup = c.groups.find((g) => g.id === shareG)
   const url = link.shareUrl(c.slug, shareGroup?.id)
-  const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
+  const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, extend: () => setExt(true), share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
 
   const hl = hoursLeft(c)
   // a two-day campaign is not "about to end" the minute it starts: the reminder waits for its last third (and never before two days)
@@ -126,8 +129,13 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const max = c.entitlement.maxParticipants
   const credit = c.entitlement.paidPending
   const goPlan = credit ? planById(credit.plan) : null
+  const longer = canExtend(c)
+  // the length the owner chose in the settings, once it is longer than a free campaign can be; else all of the package
+  const days = goDays ?? (c.durationHours > 72 ? Math.min(30, Math.round(c.durationHours / 24)) : 30)
+  // an approved raffle fixed the dates of a campaign that already runs: the package only adds places
+  const keepsDates = !!c.entitlement.datesFixed && c.state === 'active'
   // Owner's rule (13.12, R69): a paid purchase never expires; it activates whenever the organiser likes.
-  const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active')); toast('הקמפיין פעיל! 🎉') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false); setConfirmGo(false) } }
+  const activate = async () => { setBusy(true); try { setC(await api.campaigns.setState(c.id, 'active', credit && !keepsDates ? { days } : undefined)); toast('הקמפיין פעיל! 🎉') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false); setConfirmGo(false) } }
 
   return (
     <Ctx.Provider value={ctx}><AvatarsOn.Provider value={true}>
@@ -183,8 +191,11 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {isExample(c) && tab === 'overview' && <Banner tone="demo">זה קמפיין לדוגמה: המשתתפים והדיווחים בו לדוגמה. אפשר לנסות הכול, לאשר, לתת בונוס ולשנות, בלי שזה משפיע על משהו אמיתי.</Banner>}
             {credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלה</Btn>}><b>חבילת {planById(credit.plan).name} שולמה.</b> אפשר להפעיל מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות מתחילים רק מההפעלה.</Banner>}
             {(c.state === 'ready' || c.state === 'draft') && !credit && tab !== 'overview' && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setConfirmGo(true)}>הפעלת הקמפיין</Btn>}><b>הקמפיין מוכן.</b> הזכאות ({planById(c.entitlement.plan).name}) מתחילה לרוץ רק מרגע ההפעלה.</Banner>}
-            {c.state === 'active' && hl !== null && hl < nagUnder && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b>{timeLeft(hl)}</b>. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
-            {c.state === 'results' && !credit && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setUp('expired')}>רכישת תקופה נוספת</Btn>}><b>הזכאות הסתיימה.</b> הקמפיין מוצג כתוצאות. כל הנתונים שמורים, ואפשר להחזיר אותו לפעילות.</Banner>}
+            {c.state === 'active' && longer && hl !== null && hl < nagUnder && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setExt(true)}>הארכה</Btn>}>הקמפיין מסתיים בעוד <b>{timeLeft(hl)}</b>. החבילה שלכם בתוקף עד {fmtDate(c.entitlement.deadlineAt)}, ואפשר להאריך בלי תשלום.</Banner>}
+            {c.state === 'active' && !longer && !c.entitlement.datesFixed && hl !== null && hl < nagUnder && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b>{timeLeft(hl)}</b>. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
+            {c.state === 'results' && !credit && longer && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setExt(true)}>להמשיך את הקמפיין</Btn>}><b>הקמפיין הסתיים, והחבילה שלכם עדיין בתוקף.</b> אפשר להמשיך אותו עד {fmtDate(c.entitlement.deadlineAt)}, בלי תשלום נוסף.</Banner>}
+            {c.state === 'results' && !credit && !longer && c.entitlement.datesFixed && <Banner tone="info"><b>הקמפיין הסתיים.</b> יש בו הגרלה שאושרה, ולכן התאריכים קבועים. לתקופה נוספת פותחים קמפיין חדש.</Banner>}
+            {c.state === 'results' && !credit && !longer && !c.entitlement.datesFixed && canBuy(c) && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setUp('expired')}>רכישת תקופה נוספת</Btn>}><b>הזכאות הסתיימה.</b> הקמפיין מוצג כתוצאות. כל הנתונים שמורים, ואפשר להחזיר אותו לפעילות.</Banner>}
             {c.state === 'cancelled' && <Banner tone="danger">הקמפיין בוטל. הדף הציבורי מציג הודעה שהקמפיין לא פעיל.</Banner>}
             {c.state === 'active' && !isExample(c) && participants >= max && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('limit')}>שדרוג</Btn>}>הגעתם ל-<span className="num">{max}</span> משתתפים, המקסימום בחבילה. משתתפים חדשים לא יוכלו להצטרף עד שדרוג.</Banner>}
             {c.state === 'active' && !isExample(c) && participants < max && participants >= max * 0.8 && <Banner tone="info" action={<Btn size="sm" variant="ghost" onClick={() => setUp('limit')}>לחבילות</Btn>}>עוד <span className="num">{max - participants}</span> מקומות פנויים בחבילה.</Banner>}
@@ -244,8 +255,11 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           </div>
         </Modal>
 
-        <Modal open={confirmGo} onClose={() => setConfirmGo(false)} title="להפעיל את הקמפיין?" sub={goPlan ? <><>מרגע ההפעלה מתחילים 30 ימי חבילת {goPlan.name}</>, עד <span className="num">{num(goPlan.participants ?? 0)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</> : <>מרגע ההפעלה מתחילה הזכאות: {c.entitlement.hours === 24 ? 'יום אחד' : c.entitlement.hours === 48 ? 'יומיים' : c.entitlement.hours % 24 === 0 ? `${c.entitlement.hours / 24} ימים` : `${c.entitlement.hours} שעות`}, עד <span className="num">{num(max)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</>}
-          foot={<><Btn variant="ghost" onClick={() => setConfirmGo(false)}>עוד לא</Btn><Btn variant="dark" busy={busy} onClick={activate}>כן, להפעיל</Btn></>} />
+        <Modal open={confirmGo} onClose={() => setConfirmGo(false)} title="להפעיל את הקמפיין?" sub={goPlan && keepsDates ? <>חבילת {goPlan.name} מוסיפה מקומות עכשיו, עד <span className="num">{num(goPlan.participants ?? 0)}</span> משתתפים. בגלל ההגרלה שאושרה, תאריך הסיום לא משתנה.</> : goPlan ? <>מרגע ההפעלה מתחילים 30 ימי חבילת {goPlan.name}, עד <span className="num">{num(goPlan.participants ?? 0)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</> : <>הקמפיין יימשך {dayCount(Math.max(1, Math.round(Math.min(c.durationHours || 72, 72) / 24)))}, עד <span className="num">{num(max)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</>}
+          foot={<><Btn variant="ghost" onClick={() => setConfirmGo(false)}>עוד לא</Btn><Btn variant="dark" busy={busy} onClick={activate}>כן, להפעיל</Btn></>}>
+          {credit && !keepsDates ? <PaidDays value={days} onChange={setGoDays} /> : null}
+        </Modal>
+        {ext && longer && <ExtendModal c={c} onClose={() => setExt(false)} onDone={setC} />}
 
         {up && <UpgradeModal open c={c} reason={up} onClose={() => setUp(null)} onDone={(x) => { setC(x); people.reload() }} />}
         {tour && <Tour steps={tourSteps} onClose={closeTour} />}

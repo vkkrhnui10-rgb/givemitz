@@ -108,13 +108,14 @@ function stateOf(p: Purchase) {
   if (p.state === 'CANCELLED') return { tone: 'neutral' as const, label: 'בוטלה', icon: CircleAlert }
   if (p.state === 'REFUNDED') return { tone: 'ink' as const, label: 'הוחזר', icon: CircleAlert }
   if (p.redeemed) return { tone: 'spark' as const, label: 'שולם והופעל', icon: BadgeCheck }
+  if (p.refundDue) return { tone: 'coral' as const, label: 'שולם, מחכה להחזר', icon: CircleAlert }
   return { tone: 'sky' as const, label: 'שולם, מחכה להפעלה', icon: BadgeCheck }
 }
 
 function PurchaseCard({ p, onAsk, onCancel }: { p: Purchase; onAsk: (k: ServiceKind) => void; onCancel: () => void }) {
   const s = stateOf(p)
   // a paid purchase never expires (owner's rule, 13.12.2026): it can be activated whenever the buyer likes
-  const waiting = !p.redeemed && p.state === 'VERIFIED'
+  const waiting = !p.redeemed && p.state === 'VERIFIED' && !p.refundDue
   return (
     <li className="ui-card pur__card">
       <div className="pur__top">
@@ -130,6 +131,7 @@ function PurchaseCard({ p, onAsk, onCancel }: { p: Purchase; onAsk: (k: ServiceK
       <div className="pur__state"><Badge tone={s.tone}>{s.label}</Badge>{p.request && <Badge tone="neutral">{KIND_HE[p.request.kind]}: {STATUS_HE[p.request.status]}</Badge>}</div>
       {p.state === 'PENDING' && <p className="pur__note">אם השלמתם את התשלום, האישור מגיע בדרך כלל תוך דקה. {p.cancellable ? 'אפשר גם לבטל את ההזמנה ולבחור מסלול אחר.' : 'ביטול אפשרי 15 דקות אחרי פתיחת ההזמנה.'}</p>}
       {waiting && <p className="pur__note">אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות נספרים מרגע ההפעלה.</p>}
+      {p.refundDue && p.state === 'VERIFIED' && <p className="pur__note">התשלום נקלט אחרי שהקמפיין כבר לא היה יכול להשתמש בחבילה. הוא מחכה להחזר, ואפשר כבר לרכוש חבילה אחרת.</p>}
       {p.redeemed && p.deadlineAt && <p className="pur__note">התקופה ששולמה בתוקף עד <b>{dayTime(p.deadlineAt)}</b>.</p>}
       {p.state === 'CANCELLED' && <p className="pur__note">על הזמנה שבוטלה לא מחייבים. אם בכל זאת ירד חיוב, פתחו בקשה ונבדוק.</p>}
       <div className="pur__acts">

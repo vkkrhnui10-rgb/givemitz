@@ -64,8 +64,13 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
 
   // Regular → extended while a paid period is running is priced by the server as an upgrade (difference only).
   const running = c.state === 'active' && !!c.entitlement.activatedAt && (!c.entitlement.expiresAt || Date.parse(c.entitlement.expiresAt) > openedAt)
+  // the difference is paid while the package is valid, also when the campaign itself ended before it
+  const inPackage = running || (c.state === 'results' && Date.parse(c.entitlement.deadlineAt ?? '') > openedAt)
   const runningPaid = running && cur !== 'free'
-  const upgrade = !renew && cur === 'regular' && plan === 'extended' && running
+  const upgrade = !renew && cur === 'regular' && plan === 'extended' && inPackage
+  // an approved raffle fixed the dates: a package can only add places to the free campaign that runs now, or be upgraded
+  const fixed = !!c.entitlement.datesFixed && !!c.entitlement.activatedAt
+  const noUse = fixed && !upgrade && !(running && cur === 'free')
   const q = quotes?.find((x) => x.code === (upgrade ? 'upgrade' : plan))
   const amountLabel = q ? ils(q.amountAgorot) : priceLabel(p)
   const prices = quotes ? Object.fromEntries(quotes.filter((x) => x.code !== 'upgrade').map((x) => [x.code, { amount: x.amountAgorot, list: x.listAgorot }])) : undefined
@@ -83,7 +88,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
     setPhase('paying'); setErr('')
     try {
       if (live) try { sessionStorage.setItem(BUYER_KEY, JSON.stringify(buyer)) } catch { /* ignore */ }
-      const r = await api.billing.checkout(c.id, plan, live ? { upgrade, buyer } : { outcome: simFail ? 'failed' : 'success' })
+      const r = await api.billing.checkout(c.id, plan, live ? { upgrade, buyer } : { upgrade, outcome: simFail ? 'failed' : 'success' })
       if (r.status === 'redirect') { window.location.assign(r.url); return }
       if (r.status === 'paid') { window.location.hash = `#/pay/${r.orderId}`; return }
       if (r.status === 'success') { setPhase('ok'); const fresh = await api.campaigns.get(c.id); if (fresh) onDone(fresh) }
@@ -101,7 +106,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
       : undefined
 
   const pickFoot = !live || canPay
-    ? <><Btn variant="ghost" onClick={close}>אחר כך</Btn><Btn variant="dark" onClick={() => (live ? setPhase('details') : pay())} disabled={plan === 'org' || plan === 'free' || (live && !q)}>{live ? <>המשך <span className="num">{amountLabel}</span></> : <><CreditCard /> לתשלום {amountLabel}</>}</Btn></>
+    ? <><Btn variant="ghost" onClick={close}>אחר כך</Btn><Btn variant="dark" onClick={() => (live ? setPhase('details') : pay())} disabled={plan === 'org' || plan === 'free' || noUse || (live && !q)}>{live ? <>המשך <span className="num">{amountLabel}</span></> : <><CreditCard /> לתשלום {amountLabel}</>}</Btn></>
     : <><Btn variant="ghost" onClick={close}>סגירה</Btn><Btn variant="dark" href={WA}>דברו איתנו על שדרוג</Btn></>
 
   return (
@@ -118,12 +123,13 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
         <div className="ui-stack">
           {live && !canPay && <Banner tone="info">התשלום המקוון עוד לא פתוח. בינתיים משדרגים דרכנו בוואטסאפ, והקישור והנתונים של הקמפיין נשארים כמו שהם.</Banner>}
           {quoteErr && <Banner tone="danger">{quoteErr}</Banner>}
+          {noUse && <Banner tone="info">יש בקמפיין הגרלה שאושרה, ולכן התאריכים שלו קבועים ואי אפשר להוסיף לו תקופה. לתקופה נוספת פותחים קמפיין חדש.</Banner>}
           <PlanCards compact current={renew ? undefined : cur} value={plan} prices={prices} onPick={(id) => id !== 'free' && setPlan(id)} />
           {upgrade && q && <p className="bill__note">משדרגים באמצע תקופה, אז משלמים רק את ההפרש: <b className="num">{ils(q.amountAgorot)}</b>. סיום התקופה לא משתנה.</p>}
           {q && q.discountPercent > 0 && <p className="bill__note">יש לקמפיין הזה הנחה של <b className="num">{q.discountPercent}%</b>. המחיר שמופיע כבר כולל אותה.</p>}
           <ul className="bill__facts">
             <li><Check /> תשלום חד־פעמי לקמפיין הזה בלבד. בלי חידוש אוטומטי.</li>
-            <li><Check /> {runningPaid ? (upgrade ? 'החבילה מתעדכנת מיד, ותאריך הסיום לא משתנה.' : '30 הימים מתווספים לסוף התקופה הנוכחית.') : 'אחרי התשלום מפעילים את הקמפיין מתי שרוצים, בלי תאריך אחרון. ימי הפעילות נספרים רק מההפעלה.'}</li>
+            <li><Check /> {fixed ? 'המקומות מתווספים מיד. בגלל ההגרלה שאושרה, תאריך הסיום לא משתנה.' : runningPaid || upgrade ? (upgrade ? 'החבילה מתעדכנת מיד, ותאריך הסיום לא משתנה.' : '30 הימים מתווספים לסוף התקופה הנוכחית.') : 'אחרי התשלום מפעילים את הקמפיין מתי שרוצים, בלי תאריך אחרון. ימי הפעילות נספרים רק מההפעלה.'}</li>
             <li><Check /> התשלום מתבצע בעמוד מאובטח של חברת הסליקה. אנחנו לא רואים את פרטי האשראי.</li>
           </ul>
           {(live ? canPay : api.mode === 'demo') && <CouponBox campaignId={c.id} onApplied={() => setQuoteRound((n) => n + 1)} />}
