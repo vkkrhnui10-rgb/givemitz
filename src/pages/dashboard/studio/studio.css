@@ -34,7 +34,13 @@
 /* ===== message ===== */
 .sd-msg { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .sd-msg__opts { display: grid; gap: var(--sp-5); }
-.sd-msg__out { display: grid; gap: var(--sp-3); min-width: 0; }
+.sd-msg__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.sd-mo { display: grid; gap: var(--sp-2); }
+.sd-mo__b { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 56px; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.sd-mo__b[aria-checked='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.sd-mo__i { display: grid; flex: none; } .sd-mo__i svg { width: 20px; height: 20px; }
+.sd-mo__t { display: grid; flex: 1; min-width: 0; } .sd-mo__t small { font-size: 13px; color: var(--ink-2); }
+.sd-msg__out { scroll-margin-top: 140px; display: grid; gap: var(--sp-3); min-width: 0; }
 .sd-wa { padding: var(--sp-5) var(--sp-4); border-radius: var(--r); background: var(--wa-chat); }
 .sd-wa__bubble { position: relative; display: grid; gap: var(--sp-2); max-width: 520px; margin-inline-start: auto; padding: var(--sp-3) var(--sp-3) var(--sp-6); border-radius: var(--r-md) 0 var(--r-md) var(--r-md); background: var(--wa-bubble); box-shadow: 0 1px 1px rgb(var(--ink-deep-rgb) / .1); }
 .sd-wa__bubble textarea { width: 100%; border: 0; background: none; resize: vertical; font: inherit; font-size: 15.5px; line-height: 1.5; color: var(--wa-ink); white-space: pre-wrap; }
@@ -60,6 +66,7 @@
 .sd-cert__empty { display: grid; place-items: center; min-height: 240px; padding: var(--sp-6); border: 1.5px dashed var(--line-dash); border-radius: var(--r); text-align: center; color: var(--muted); }
 
 @media (max-width: 1000px) { .sd-msg, .sd-cert { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .sd-mo { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sd-mo__b:first-child { grid-column: 1 / -1; } .sd-mo__b:not(:first-child) small { display: none; } .sd-mo__b { min-height: 48px; gap: var(--sp-2); font-size: 15px; line-height: 1.25; } }
 
 /* printing every certificate at once (appended to <body> only while printing) */
 @media screen { .cert-print { display: none; } }
@@ -74,7 +81,7 @@
 .sd-fmt .ui-icon-btn { width: var(--h-sm); height: var(--h-sm); }
 .sd-fmt .ui-icon-btn.is-emoji { border-color: transparent; background: none; font-size: 20px; } /* the emoji it inserts */
 .sd-fmt__sep { width: 1px; height: 24px; margin-inline: var(--sp-1); background: var(--line); }
-.sd-wa__pv { min-height: 120px; font-size: 15.5px; line-height: 1.5; color: var(--wa-ink); white-space: normal; overflow-wrap: anywhere; }
+.sd-wa__pv { cursor: text; min-height: 120px; font-size: 15.5px; line-height: 1.5; color: var(--wa-ink); white-space: normal; overflow-wrap: anywhere; }
 .sd-recover { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); padding: var(--sp-4) var(--sp-4); border: 1.5px solid var(--spark); background: var(--spark-soft); }
 .sd-recover > svg { flex: none; width: 22px; height: 22px; color: var(--spark-ink); }
 .sd-recover > div { flex: 1 1 240px; display: grid; gap: 2px; }

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { Copy, MailPlus, RefreshCw, Trash2, UserX, UsersRound } from 'lucide-react'
 import { api, type InviteRow, type StaffRole, type StaffRow } from '../../../api'
 import { errorText } from '../../../lib/errors'
-import { ROLE_LABEL } from '../../../domain/team'
+import { ROLE_LABEL, pendingInviteFor } from '../../../domain/team'
 import { Banner, Btn, Empty, Modal, Seg, Skel, copyText, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 
@@ -44,6 +44,7 @@ export function TeamPanel() {
     } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   const group = (id?: string) => c.groups.find((g) => g.id === id)?.name
+  const clash = pendingInviteFor(email, data?.invites ?? [])
 
   return (
     <div className="ui-stack tm">
@@ -51,6 +52,7 @@ export function TeamPanel() {
         <div><h2 className="ui-card__title">הזמנה לצוות</h2><p className="ui-card__sub">מי שתזמינו יקבל קישור אישי. הוא נכנס עם אותה כתובת מייל, ומקבל רק את ההרשאות שבחרתם.</p></div>
         <form className="ui-stack" onSubmit={send}>
           <label className="ui-field"><span className="ui-field__label">כתובת מייל</span><input className="ui-input ui-input--ltr" type="email" dir="ltr" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" required /></label>
+          {clash && <Banner tone="warn">לכתובת הזו כבר מחכה הזמנה: {ROLE_LABEL[clash.role].t}{group(clash.groupId) ? ` · ${group(clash.groupId)}` : ''}. כל אחד מקבל בצוות תפקיד אחד וקבוצה אחת, ולכן אם יצטרף גם בהזמנה החדשה, היא תחליף את הקודמת. למדריך של כמה קבוצות אפשר לבחור "מנהל/ת שותף/ה".</Banner>}
           <div className="ui-field"><span className="ui-field__label">תפקיד</span>
             <Seg label="תפקיד" value={role} onChange={(v) => setRole(v as StaffRole)} items={(Object.keys(ROLE_LABEL) as StaffRole[]).map((r) => ({ id: r, label: ROLE_LABEL[r].t }))} />
             <span className="ui-field__hint">{ROLE_LABEL[role].d}</span>
