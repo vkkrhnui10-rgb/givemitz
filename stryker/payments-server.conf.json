@@ -1,0 +1,38 @@
+{
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test backend/unified/tests/s40-grow-make-billing.test.mjs backend/unified/tests/r60-commerce.test.mjs backend/unified/tests/s13-grow-billing-mutants.test.mjs"
+  },
+  "coverageAnalysis": "off",
+  "concurrency": 2,
+  "mutate": [
+    "backend/unified/supabase/functions/grow-make-billing/index.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "json",
+    "progress"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutation/payments-server.json"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 75,
+    "break": null
+  },
+  "timeoutMS": 15000,
+  "tsconfigFile": "stryker/no-tsconfig.json",
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [
+    "e2e",
+    "e2e-stack",
+    "loadtest",
+    "shots",
+    "mockup",
+    "docs",
+    "backend/unified/evidence",
+    "dist*",
+    "reports"
+  ]
+}

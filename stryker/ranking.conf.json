@@ -1,0 +1,44 @@
+{
+  "$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "vitest": {
+    "configFile": "stryker/vitest.config.ts",
+    "related": false
+  },
+  "coverageAnalysis": "perTest",
+  "concurrency": 2,
+  "mutate": [
+    "src/pages/screen/finale.ts",
+    "src/api/city.ts:177-200"
+  ],
+  "reporters": [
+    "clear-text",
+    "json",
+    "progress"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutation/ranking.json"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 75,
+    "break": null
+  },
+  "timeoutMS": 10000,
+  "tsconfigFile": "stryker/no-tsconfig.json",
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [
+    "e2e",
+    "e2e-stack",
+    "loadtest",
+    "shots",
+    "mockup",
+    "docs",
+    "backend/unified/evidence",
+    "dist*",
+    "reports"
+  ]
+}
