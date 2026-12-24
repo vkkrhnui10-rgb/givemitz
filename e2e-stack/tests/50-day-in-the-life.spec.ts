@@ -70,6 +70,25 @@ const BRANCH_WIFI = '198.18.50.1' // כל הילדים בפעולה מחוברי
 const homeIp = (i: number) => `198.18.${60 + (i >> 8)}.${(i & 255) || 1}`
 const kidName = (i: number) => `${['נועם', 'אורי', 'תמר', 'יעל', 'עומר', 'שירה', 'איתן', 'מאיה', 'דניאל', 'הילה'][i % 10]} ${String.fromCharCode(1488 + (i % 22))}. ${i + 1}`
 
+/**
+ * ילד בטלפון מנסה להצטרף מהדף (טעינה מחדש בכל ניסיון, כמו ילד שסוגר ופותח: במערכת המקומית בדיקת "אני לא רובוט" המדומה
+ * לא נותנת אישור חדש בלי טעינה). מחזיר 'ok', או את הודעת השגיאה שהילד ראה.
+ */
+async function tryJoin(p: Page, campaign: string, who: string, group: string): Promise<string> {
+  await open(p, campaign)
+  await p.getByRole('button', { name: 'עשיתי! דיווח על הגעה לפעולת הסניף' }).click()
+  const dlg = p.getByRole('dialog', { name: 'מי משתתף?' })
+  await dlg.getByRole('textbox', { name: NAME_BOX }).fill(who)
+  await dlg.getByRole('button', { name: group, exact: true }).click()
+  await dlg.getByRole('button', { name: 'יצירת פרופיל' }).click()
+  const ready = p.getByRole('dialog', { name: 'הפרופיל מוכן' }), err = dlg.getByRole('alert')
+  await expect(ready.or(err).first()).toBeVisible({ timeout: 30_000 })
+  if (await err.isVisible().catch(() => false)) return (await err.innerText()).trim()
+  await ready.getByRole('button', { name: 'המשך' }).click()
+  await closeDone(p)
+  return 'ok'
+}
+
 /** הנקודות לפי שבט, מהמסד (ספר הנקודות, לפי השבט שבו הילד היה ברגע האישור), ולפי השבט שהילד נמצא בו עכשיו. */
 async function tribeTotals(c: CrowdCampaign) {
   const byLedger = await sql<{ name: string; n: number }>(`select g.name, coalesce(sum(l.amount), 0)::int as n from campaign_groups g
@@ -233,14 +252,10 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   // הילדה ה-11: שירה. החבילה החינמית מסתיימת ב-10
   const shiraP = track('שירה (הילדה ה-11)', await device('phone'))
   const shira = `שירה ${uniq().slice(0, 3)}`
-  await shiraP.page.goto(campaign)
-  await shiraP.page.getByRole('button', { name: 'עשיתי! דיווח על הגעה לפעולת הסניף' }).click()
-  const join = shiraP.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await join.getByRole('textbox', { name: NAME_BOX }).fill(shira)
-  await join.getByRole('button', { name: 'שבט המים', exact: true }).click()
-  await join.getByRole('button', { name: 'יצירת פרופיל' }).click()
-  await expect(join.getByText(/מקסימלי|מלא/)).toBeVisible({ timeout: 30_000 })
-  await look('שירה', 'מנסה להצטרף כשהקמפיין מלא (10 בחינם)', join, true)
+  const shiraFirst = await tryJoin(shiraP.page, campaign, shira, 'שבט המים')
+  moment('שירה', `מנסה להצטרף: ${shiraFirst}`)
+  expect(shiraFirst).toMatch(/מלא|מקסימלי/)
+  await look('שירה', 'מנסה להצטרף כשהקמפיין מלא (10 בחינם)', shiraP.page.getByRole('dialog').first(), true)
   // הרכזת בדשבורד: מה היא רואה ומה היא יכולה לעשות
   await freshDashboard(page, dashboard)
   await look('רכזת', 'הדשבורד כשיש 10 משתתפים', page.locator('main'), true)
@@ -256,13 +271,10 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   await freshDashboard(page, dashboard)
   await look('רכזת', 'הדשבורד אחרי הרכישה', page.locator('main'))
 
-  // שירה מנסה שוב. הכפתור "יצירת פרופיל" נשאר כבוי אחרי הסירוב: במערכת המקומית בדיקת "אני לא רובוט" המדומה לא נותנת אישור
-  // חדש אחרי reset (scripts/stack/gateway.mjs), ולכן לא נבדק כאן אם אצל משתמש אמיתי הכפתור חוזר לבד. כמו ילדה אמיתית: סוגרת ופותחת מחדש
-  moment('שירה', `אחרי הרכישה, בחלון שנשאר פתוח: "יצירת פרופיל" ${await join.getByRole('button', { name: 'יצירת פרופיל' }).isEnabled() ? 'פעיל' : 'כבוי (בגלל הבדיקה המדומה)'}`)
-  await shiraP.page.reload()
-  await joinAndReport(shiraP.page, campaign, 'הגעה לפעולת הסניף', shira, 'שבט המים')
-  await closeDone(shiraP.page)
-  moment('שירה', 'אחרי רענון: הצטרפה ודיווחה')
+  // שירה מנסה שוב, אחרי שהרכזת אמרה לה שיש מקום
+  const shiraSecond = await tryJoin(shiraP.page, campaign, shira, 'שבט המים')
+  moment('שירה', `אחרי הרכישה מנסה שוב: ${shiraSecond}`)
+  expect(shiraSecond).toBe('ok')
   // ועוד 65 ילדים מצטרפים בפעולה מה-WiFi של הסניף (סך הכול 76)
   expect(await add(65, () => BRANCH_WIFI)).toEqual([])
   const seats = await sql<{ n: number }>('select count(*)::int as n from participations where run_id = $1', [c.run])
@@ -329,7 +341,8 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
     await page.goto(`${dashboard}/tasks`); await page.reload(); await skipTour(page)
     await page.getByRole('tab', { name: /^דיווחים/ }).click()
     await look('רכזת', 'לשונית הדיווחים, ממתינים', page.locator('main'), true)
-    await page.getByRole('button', { name: /^בחירת כל ה-\d+$/ }).click()
+    // במחשב: תיבת "בחירת כל הממתינים" בראש הטבלה (בטלפון: הכפתור "בחירת כל ה-…")
+    await page.getByRole('checkbox', { name: 'בחירת כל הממתינים' }).check()
     await page.getByRole('region', { name: 'פעולות על הנבחרים' }).getByRole('button', { name: 'אישור הכול' }).click()
     await expect(toasts(page).first()).toBeVisible({ timeout: 20_000 })
     moment('רכזת', `אחרי "אישור הכול": ${(await toasts(page).allInnerTexts()).join(' | ')}`)
@@ -398,14 +411,9 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   expect(await add(80 - now, homeIp)).toEqual([])
   const yaelP = track('יעל (מאחרת, יום 3)', await device('phone'))
   const yael = `יעל ${uniq().slice(0, 3)}`
-  await yaelP.page.goto(campaign)
-  await yaelP.page.getByRole('button', { name: 'עשיתי! דיווח על הגעה לפעולת הסניף' }).click()
-  const yj = yaelP.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await yj.getByRole('textbox', { name: NAME_BOX }).fill(yael)
-  await yj.getByRole('button', { name: 'שבט הרוח', exact: true }).click()
-  await yj.getByRole('button', { name: 'יצירת פרופיל' }).click()
-  await expect(yj.getByText(/מקסימלי|מלא/)).toBeVisible({ timeout: 30_000 })
-  moment('יעל', 'הקמפיין מלא (80)')
+  const yaelFirst = await tryJoin(yaelP.page, campaign, yael, 'שבט הרוח')
+  expect(yaelFirst).toMatch(/מלא|מקסימלי/)
+  moment('יעל', `הקמפיין מלא (80): "${yaelFirst}"`)
   // הרכזת מוחקת את הפרופיל הישן של איתי, כדי לפנות מקום ליעל
   await page.goto(`${dashboard}/people`); await page.reload(); await skipTour(page)
   await look('רכזת', 'משתתפים: 80 מתוך 80, שני "איתי"', page.locator('main'), true)
@@ -420,10 +428,8 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   if (removed) {
     await page.reload(); await skipTour(page)
     await look('רכזת', 'משתתפים אחרי ההסרה', page.locator('main'))
-    await yj.getByRole('button', { name: 'יצירת פרופיל' }).click()
-    await yaelP.page.waitForTimeout(3000)
-    const inNow = await yaelP.page.getByRole('dialog', { name: 'הפרופיל מוכן' }).isVisible()
-    moment('יעל', inNow ? 'אחרי שהרכזת פינתה מקום: נכנסה' : 'אחרי שהרכזת פינתה מקום: עדיין "הקמפיין מלא"')
+    const yaelSecond = await tryJoin(yaelP.page, campaign, yael, 'שבט הרוח')
+    moment('יעל', yaelSecond === 'ok' ? 'אחרי שהרכזת פינתה מקום: נכנסה' : `אחרי שהרכזת פינתה מקום: עדיין "${yaelSecond}"`)
     await look('יעל', 'ניסיון אחרי שפונה מקום', yaelP.page.getByRole('dialog').first(), true)
   }
 
