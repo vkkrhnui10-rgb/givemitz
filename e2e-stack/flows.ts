@@ -77,7 +77,7 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   await page.goto(campaign)
   await page.getByRole('button', { name: `עשיתי! דיווח על ${task}` }).click()
   const dlg = page.getByRole('dialog', { name: 'מי משתתף?' })
-  await dlg.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(who)
+  await dlg.getByRole('textbox', { name: NAME_BOX }).fill(who)
   if (group) await dlg.getByRole('button', { name: group, exact: true }).click()
   await dlg.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
@@ -86,5 +86,8 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   await expect(ready).toBeHidden()
   return code
 }
+
+/** שדה השם בהצטרפות. השם שלו תלוי בפרטיות של הקמפיין: "השם שלך" כשהשמות לא מוצגים בדף (ברירת המחדל), אחרת "שם שיוצג בקמפיין". */
+export const NAME_BOX = /^(שם שיוצג בקמפיין|השם שלך)$/
 
 export const taskCard = (page: Page, task: string) => page.getByRole('article').filter({ has: page.getByRole('heading', { name: task }) })

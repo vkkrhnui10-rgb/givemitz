@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, sql } from '../fixtures'
-import { activate, joinAndReport, signUp, skipTour, taskCard, uniq, wizard } from '../flows'
+import { activate, joinAndReport, NAME_BOX, signUp, skipTour, taskCard, uniq, wizard } from '../flows'
 import { closeDone, profilesNamed, publicFiles, report, submissionsOf, toasts } from '../flows-1a'
 import { dumpTracked, freshDashboard, markStart, open, track } from '../flows-1b'
 import { asIfPaid, closeCrowd, crowdCampaign, enrollKid, inWaves, passDays, reportKid, type CrowdCampaign, type Kid } from '../crowd'
@@ -234,7 +234,7 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   await shiraP.page.goto(campaign)
   await shiraP.page.getByRole('button', { name: 'עשיתי! דיווח על הגעה לפעולת הסניף' }).click()
   const join = shiraP.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await join.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(shira)
+  await join.getByRole('textbox', { name: NAME_BOX }).fill(shira)
   await join.getByRole('button', { name: 'שבט המים', exact: true }).click()
   await join.getByRole('button', { name: 'יצירת פרופיל' }).click()
   await expect(join.getByText(/מקסימלי|מלא/)).toBeVisible({ timeout: 30_000 })
@@ -397,7 +397,7 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   await yaelP.page.goto(campaign)
   await yaelP.page.getByRole('button', { name: 'עשיתי! דיווח על הגעה לפעולת הסניף' }).click()
   const yj = yaelP.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await yj.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(yael)
+  await yj.getByRole('textbox', { name: NAME_BOX }).fill(yael)
   await yj.getByRole('button', { name: 'שבט הרוח', exact: true }).click()
   await yj.getByRole('button', { name: 'יצירת פרופיל' }).click()
   await expect(yj.getByText(/מקסימלי|מלא/)).toBeVisible({ timeout: 30_000 })
@@ -488,7 +488,7 @@ test('50b: הסרת משתתף מפנה את המקום שלו בחבילה', as
   await p.page.goto(made.campaign)
   await p.page.getByRole('button', { name: 'עשיתי! דיווח על שעת התנדבות' }).click()
   const join = p.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await join.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(`חדשה ${uniq().slice(0, 3)}`)
+  await join.getByRole('textbox', { name: NAME_BOX }).fill(`חדשה ${uniq().slice(0, 3)}`)
   await join.getByRole('button', { name: 'שבט ב', exact: true }).click()
   await join.getByRole('button', { name: 'יצירת פרופיל' }).click()
   await expect(p.page.getByRole('dialog', { name: 'הפרופיל מוכן' })).toBeVisible({ timeout: 30_000 })
