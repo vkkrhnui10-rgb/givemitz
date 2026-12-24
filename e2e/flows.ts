@@ -74,9 +74,15 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   await page.goto(campaign)
   await page.getByRole('button', { name: `עשיתי! דיווח על ${task}` }).click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
+  const name = who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' })
+  await name.fill(PARTICIPANT)
   if (group) await who.getByRole('button', { name: group, exact: true }).click()
-  await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
+  const create = who.getByRole('button', { name: 'יצירת פרופיל' })
+  // בדפדפנים איטיים יותר (WebKit, Firefox) הכפתור נשאר כבוי לפעמים: אומרים מה יש בשדה, במקום לחכות עד סוף הזמן
+  await expect(create).toBeEnabled({ timeout: 20_000 }).catch(async (e) => {
+    throw new Error(`"יצירת פרופיל" נשאר כבוי. השם בשדה: "${await name.inputValue().catch(() => '?')}". קבוצה נבחרה: ${await who.locator('[aria-pressed="true"], [aria-checked="true"]').count()}\n${e}`)
+  })
+  await create.click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
   await expect(ready.getByText(/^[A-Z0-9]{6}$/)).toBeVisible()
   await ready.getByRole('button', { name: 'המשך' }).click()
