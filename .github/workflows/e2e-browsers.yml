@@ -12,8 +12,6 @@ on:
       grep:
         description: 'רק בדיקות שהשם שלהן מכיל (ריק: הכול)'
         default: ''
-  push: # TEMP-5-2: הוכחה לבקשת המיזוג של חלק 2; נמחק לפני הסיום
-    branches: ['duet/5-2']
 
 permissions:
   contents: read
