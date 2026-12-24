@@ -22,6 +22,8 @@ import { asIfPaid, closeCrowd, crowdCampaign, enrollKid, inWaves, passDays, repo
  *
  * רצה רק כש-GM_DAY_SIM=1 (בענף duet/5-r2-day, או ידנית), כי היא ארוכה.
  */
+// בלי זמן קצוב ללחיצה, צעד שלא מוצא את הכפתור מחכה עד סוף הבדיקה (45 דקות). כאן: חצי דקה, ואז רואים מה היה במסך
+test.use({ actionTimeout: 30_000, navigationTimeout: 60_000 })
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => {
   await closeCrowd()
@@ -98,6 +100,7 @@ async function acceptInvite(g: Page, url: string, email: string): Promise<string
   await expect(g.getByRole('heading', { name: 'הזמנה לצוות של קמפיין' })).toBeVisible()
   await g.getByRole('button', { name: 'התחברות' }).click()
   await g.getByRole('link', { name: 'פותחים קמפיין בחינם' }).click()
+  await expect(g.getByRole('heading', { name: 'פותחים קמפיין בכמה דקות' })).toBeVisible()
   await g.getByRole('textbox', { name: 'אימייל' }).fill(email)
   await g.getByLabel('סיסמה').fill(`pw-${randomUUID()}`)
   await g.getByRole('button', { name: 'המשך', exact: true }).click()
@@ -152,8 +155,8 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   moment('רכזת', `קמפיין "${name}" פעיל. שבטים: ${Object.keys(c.groups).join(', ')}. משימות: ${Object.keys(c.missions).join(' | ')}`)
   expect(Object.keys(c.groups).sort()).toEqual([...TRIBES].sort())
   const rules = await sql<{ title: string; repeat_mode: string; daily_limit: number | null; verify_mode: string; is_special: boolean; points: number }>(
-    `select m.title, m.repeat_mode, m.daily_limit, m.verify_mode, m.is_special, coalesce((m.scoring_rules->>'points')::int, -1) as points from missions m where m.campaign_id = $1 order by m.created_at`, [c.cid]).catch(() => [])
-  moment('מערכת', `חוקי המשימות: ${rules.map((r) => `${r.title} (${r.repeat_mode}${r.daily_limit ? ` ${r.daily_limit} ביום` : ''}, ${r.verify_mode}${r.is_special ? ', מיוחדת' : ''})`).join(' | ')}`)
+    `select title, repeat_mode, daily_limit, verify_mode, is_special, points_per_step as points from missions where campaign_id = $1 order by created_at`, [c.cid])
+  moment('מערכת', `חוקי המשימות: ${rules.map((r) => `${r.title} (${r.points} נק', ${r.repeat_mode}${r.daily_limit ? ` ${r.daily_limit} ביום` : ''}, ${r.verify_mode}${r.is_special ? ', מיוחדת' : ''})`).join(' | ')}`)
   await look('רכזת', 'הסקירה בדשבורד אחרי ההפעלה', page.locator('main'), true)
 
   // אתגר יומי: אחת התוספות שמומלצות לתנועת נוער
@@ -192,6 +195,13 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   if (ronSecond) {
     await ron.page.goto(ronSecond)
     await look('רון', 'פותח את ההזמנה השנייה (שבט האדמה)', ron.page)
+    await attempt('רון', 'מקבל את ההזמנה השנייה', ron.page, async () => {
+      await ron.page.getByRole('button', { name: 'הצטרפות לצוות' }).click()
+      await expect(ron.page.getByRole('heading', { name: 'הצטרפתם לצוות!' })).toBeVisible()
+    })
+    const ronRows = await sql<{ name: string; active: boolean }>(`select g.name, s.active from gm_campaign_staff s join auth.users u on u.id = s.user_id
+      left join campaign_groups g on g.id = s.group_id where s.campaign_id = $1 and u.email = $2`, [c.cid, ronMail])
+    moment('מערכת', `השבטים של רון אחרי שתי ההזמנות: ${ronRows.map((r) => `${r.name}${r.active ? '' : ' (לא פעיל)'}`).join(', ') || '(אין)'}`)
   }
   // הרכזת רואה מי בצוות
   await page.goto(`${dashboard}/settings/team`); await page.reload(); await skipTour(page)
