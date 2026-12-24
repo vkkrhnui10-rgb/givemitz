@@ -202,7 +202,7 @@
 .img:not(.img--wide) img { object-fit: contain; padding: 10px; background: var(--white); }
 .img > svg { width: 28px; height: 28px; margin-bottom: 30px; }
 .img__btn { position: absolute; bottom: 10px; padding: 6px 14px; border-radius: var(--r-pill); background: var(--white); box-shadow: var(--sh-1); font-size: 14px; font-weight: var(--fw-ui); color: var(--ink); cursor: pointer; }
-.img__btn:focus-within { outline: 3px solid var(--spark); }
+.img__btn:focus-within { outline: 3px solid var(--focus); }
 .img__rm { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(31,37,48,.7); color: var(--white); cursor: pointer; }
 .img__rm svg { width: 15px; height: 15px; }
 .st2__row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }

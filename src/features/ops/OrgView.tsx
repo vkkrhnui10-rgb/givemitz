@@ -37,7 +37,7 @@ export function OrgView() {
       {o.demo && <Banner tone="demo">הדגמה: כאן רואים את כל הקמפיינים של הארגון במקום אחד.</Banner>}
       <section className="ui-card">
         <div className="ui-card__head">
-          <div><h3 className="ui-card__title"><Building2 size={18} /> {o.name ?? 'הארגון שלי'}</h3><p className="ui-card__sub"><span className="num">{o.campaigns.length}</span> קמפיינים · רק אתם רואים את התצוגה הזו</p></div>
+          <div><h2 className="ui-card__title"><Building2 size={18} /> {o.name ?? 'הארגון שלי'}</h2><p className="ui-card__sub"><span className="num">{o.campaigns.length}</span> קמפיינים · רק אתם רואים את התצוגה הזו</p></div>
           <Btn size="sm" variant="ghost" onClick={() => downloadCsv('כל הקמפיינים', csvOrg(o))}><Download /> דוח מאוחד</Btn>
         </div>
         <div className="op__mini"><span><b className="num">{num(sum('participants'))}</b> משתתפים</span><span><b className="num">{num(sum('reports'))}</b> דיווחים</span><span><b className="num">{num(sum('approved'))}</b> אושרו</span><span><b className="num">{num(sum('points'))}</b> נקודות</span></div>
@@ -54,7 +54,7 @@ export function OrgView() {
 
       {ranked.length >= 2 && (
         <section className="ui-card">
-          <div className="ui-card__head"><h3 className="ui-card__title"><Trophy size={18} /> תחרות בין סניפים</h3><small className="ui-muted">נקודות למשתתף, כדי שסניף קטן יוכל לנצח סניף גדול</small></div>
+          <div className="ui-card__head"><h2 className="ui-card__title"><Trophy size={18} /> תחרות בין סניפים</h2><small className="ui-muted">נקודות למשתתף, כדי שסניף קטן יוכל לנצח סניף גדול</small></div>
           <ol className="op__league">{ranked.map((x, i) => (
             <li key={x.id}><span className="num op__place">{i + 1}</span><b>{x.name}</b><span className="num">{(x.totals!.points / Math.max(1, x.totals!.participants)).toFixed(1)}</span><small className="ui-muted">נק׳ למשתתף · {rate(x.totals!.activeParticipants, x.totals!.participants)}% השתתפות</small></li>
           ))}</ol>
@@ -62,7 +62,7 @@ export function OrgView() {
       )}
 
       <section className="ui-card">
-        <div className="ui-card__head"><h3 className="ui-card__title"><Flag size={18} /> יעדים משותפים</h3>{o.goals.length < 10 && o.campaigns.length >= 2 && <Btn size="sm" variant="soft" onClick={() => setGoal({ name: '', unit: '', amount: 1000, parts: [] })}><Plus /> יעד חדש</Btn>}</div>
+        <div className="ui-card__head"><h2 className="ui-card__title"><Flag size={18} /> יעדים משותפים</h2>{o.goals.length < 10 && o.campaigns.length >= 2 && <Btn size="sm" variant="soft" onClick={() => setGoal({ name: '', unit: '', amount: 1000, parts: [] })}><Plus /> יעד חדש</Btn>}</div>
         {!o.goals.length ? <p className="ui-muted">יעד אחד לכמה קמפיינים, למשל "10,000 פרקי תהילים לכל הסניפים". ההתקדמות נספרת מהדיווחים המאושרים בכל קמפיין.</p> : (
           <ul className="op__goals">{o.goals.map((g) => {
             const total = g.parts.reduce((s, p) => s + p.amount, 0)
@@ -124,7 +124,7 @@ function PastReceiptsCard() {
   if (!org || !rows || rows.length === 0) return null
   return (
     <section className="ui-card" aria-labelledby="past-receipts-h">
-      <div className="ui-card__head"><h3 className="ui-card__title" id="past-receipts-h">קבלות של קמפיינים שהעברתם</h3></div>
+      <div className="ui-card__head"><h2 className="ui-card__title" id="past-receipts-h">קבלות של קמפיינים שהעברתם</h2></div>
       <p className="ui-muted">הרכישות נשארות עם הקמפיין אצל הבעלים החדשים. כאן אתם ממשיכים לראות את הקבלות ששילמתם.</p>
       <ul className="ui-stack" role="list">
         {rows.map((r) => (
@@ -165,7 +165,7 @@ function TransferCard() {
   }
   return (
     <section className="ui-card">
-      <div className="ui-card__head"><h3 className="ui-card__title"><ArrowLeftRight size={18} /> העברת בעלות על הקמפיין</h3></div>
+      <div className="ui-card__head"><h2 className="ui-card__title"><ArrowLeftRight size={18} /> העברת בעלות על הקמפיין</h2></div>
       {st?.pausedStaff && st.pausedStaff.length > 0 && (
         <div className="ui-stack" role="region" aria-label="צוות שממתין לאישור שלכם">
           <Banner tone="warn">הקמפיין עבר אליכם. אנשי הצוות הקודמים מושהים עד שתאשרו כל אחד מהם (או תסירו).</Banner>

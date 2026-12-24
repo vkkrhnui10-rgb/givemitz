@@ -90,7 +90,7 @@ function TaskList() {
               <KindIcon kind={t.kind} size={40} />
               <span className="tk__t">
                 <b><span className="ui-ellipsis">{t.title}</span>{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>{/* B7: the title shrinks, the star stays */}
-                <small><span className="num">+{t.points}</span> · {REPEAT[t.repeat]}{t.dailyLimit ? ` (עד ${t.dailyLimit})` : ''}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
+                <small><span className="num">+{t.points}</span> · {t.repeat === 'daily' && (t.dailyLimit ?? 1) > 1 ? `עד ${t.dailyLimit} פעמים ביום` : REPEAT[t.repeat]}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
                 <TaskModuleTags t={t} />
                 <RuleSummary r={ruleOf(t.id)} c={c} />
                 {canAuto && !t.quiz && !hasProof(t) && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.approval === 'auto' ? 'נספר מיד' : 'באישור שלכם'}: ${t.title}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
@@ -138,7 +138,7 @@ function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSave
         <Field label="שם המשימה">{(id) => <input id={id} className="ui-input" value={t.title} maxLength={50} onChange={(e) => set({ title: e.target.value })} placeholder="למשל: פרק תהילים" />}</Field>
         <Field label="הסבר קצר (לא חובה)">{(id) => <input id={id} className="ui-input" value={t.description ?? ''} maxLength={120} onChange={(e) => set({ description: e.target.value || undefined })} placeholder="מה בדיוק עושים, ואיך מדווחים" />}</Field>
         <div className="ui-grid-2">
-          <Field label="נקודות">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Number(e.target.value)) })} />}</Field>
+          <Field label="נקודות" hint="כמה שווה כל דיווח שאושר">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Number(e.target.value)) })} />}</Field>
           <Field label="כרטיסי הגרלה לדיווח" hint="0 = המשימה לא נותנת כרטיסים">{(id, h) => <input id={id} aria-describedby={h} className="ui-input num" type="number" min={0} max={20} value={t.tickets ?? (dash.c.demo ? 1 : 0)} onChange={(e) => set({ tickets: Math.max(0, Math.min(20, Math.round(Number(e.target.value) || 0))) })} />}</Field>
         </div>
         <Field label="נפתחת בתאריך (לא חובה)" hint="ריק = זמינה מיד">{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" value={inputTime(t.scheduledFrom)} onChange={(e) => set({ scheduledFrom: fromInputTime(e.target.value) || undefined })} />}</Field>
@@ -169,6 +169,7 @@ function Reports() {
   const [busy, setBusy] = useState(false)
   const [reject, setReject] = useState<string[] | null>(null)
   const [reason, setReason] = useState('')
+  const shortReason = reason.trim().length > 0 && reason.trim().length < 3 // the server keeps a reason from 3 letters
   const [photo, setPhoto] = useState<{ id: string; who: string } | null>(null) // ws-participant: private photo review
   const all = reports.data ?? []
   const rows = useMemo(() => all.filter((r) => (f === 'all' || r.status === f) && (!q || r.profileName.includes(q) || (c.tasks.find((t) => t.id === r.taskId)?.title ?? '').includes(q))), [all, f, q, c.tasks])
@@ -181,7 +182,7 @@ function Reports() {
     try {
       const res = await api.reports.decide(c.id, ids, d, why)
       const m = decideText(res, d)
-      toast(d === 'rejected' && !res.retry.length && !res.skipped.length ? `${m.text} המשתתף יראה את הסיבה.` : m.text, m.tone)
+      toast(d === 'rejected' && !res.retry.length && !res.skipped.length ? `${m.text} ${why ? 'המשתתף יראה את הסיבה.' : 'המשתתף יראה שהדיווח לא אושר.'}` : m.text, m.tone)
       setSel([]); setReject(null); setReason('')
     } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
     reports.reload(); snap.reload(); people.reload(); analyticsSoon(c.id)
@@ -236,8 +237,8 @@ function Reports() {
       )}
       <ProofViewer c={c} reportId={photo?.id ?? null} who={photo?.who} onClose={() => setPhoto(null)} />
       <Modal open={!!reject} onClose={() => setReject(null)} title={reject && reject.length > 1 ? `לדחות ${reject.length} דיווחים?` : 'לדחות את הדיווח?'} sub="המשתתף יראה שהדיווח נדחה. סיבה קצרה עוזרת לו לתקן."
-        foot={<><Btn variant="ghost" onClick={() => setReject(null)}>ביטול</Btn><Btn variant="danger" busy={busy} onClick={() => decide(reject!, 'rejected', reason.trim() || undefined)}>דחייה</Btn></>}>
-        <Field label="סיבה (לא חובה)">{(id) => <input id={id} className="ui-input" value={reason} maxLength={80} onChange={(e) => setReason(e.target.value)} placeholder="למשל: דווח פעמיים" />}</Field>
+        foot={<><Btn variant="ghost" onClick={() => setReject(null)}>ביטול</Btn><Btn variant="danger" busy={busy} disabled={shortReason} onClick={() => decide(reject!, 'rejected', reason.trim() || undefined)}>דחייה</Btn></>}>
+        <Field label="סיבה (לא חובה)" hint={shortReason ? 'כתבו לפחות 3 אותיות, או השאירו ריק.' : undefined}>{(id) => <input id={id} className="ui-input" value={reason} maxLength={80} onChange={(e) => setReason(e.target.value)} placeholder="למשל: דווח פעמיים" />}</Field>
       </Modal>
     </section>
   )

@@ -7,7 +7,7 @@
 .lpinc__list svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--spark-ink); }
 
 .lptbl { margin-top: clamp(28px, 4vw, 44px); overflow-x: auto; border-radius: var(--r-lg); background: var(--white); box-shadow: var(--sh-1), inset 0 0 0 1px var(--line-2); }
-.lptbl:focus-visible { outline: 3px solid var(--spark); outline-offset: 3px; }
+.lptbl:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .lptbl table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 16px; }
 .lptbl th, .lptbl td { padding: 16px 18px; text-align: start; border-bottom: 1px solid var(--line-2); }
 .lptbl tbody tr:last-child > * { border-bottom: 0; }

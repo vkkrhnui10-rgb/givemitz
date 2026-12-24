@@ -48,7 +48,7 @@ test('משתתף: דף הקמפיין, הצטרפות, דיווח, גלגל, ת�
   // הצטרפות ודיווח
   await page.getByRole('button', { name: /^עשיתי! דיווח על / }).first().click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
+  await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
   const grp = who.getByRole('group').getByRole('button').first()
   if (await grp.isVisible().catch(() => false)) await grp.click()
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()

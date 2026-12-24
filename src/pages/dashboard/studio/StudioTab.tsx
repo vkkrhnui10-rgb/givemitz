@@ -57,7 +57,7 @@ type Editing = { meta: { id: string; version: number; name: string }; doc: Studi
 
 /** A new flyer document for a type, in the campaign's template (look from the brand kit or the campaign page, layout last chosen). */
 function campaignDoc(draft: FlyerDraft, look: StudioTheme, brand: BrandState['brand'], cid: string): FlyerDoc {
-  let doc = templateDoc(makeDocument({ type: draft.type, title: draft.title, headline: draft.headline, metrics: draft.metrics }, { theme: look, format: 'square' }), { look, layout: readLayout(cid) })
+  let doc = templateDoc(makeDocument({ type: draft.type, title: draft.title, headline: draft.headline, metrics: draft.metrics }, { theme: look, format: 'square' }), { look, layout: readLayout(cid) }, draft.metrics.length > 0)
   if (brand) {
     // A brand kit may hold its own colours; text follows its background and the number its accent.
     const fg = textColor(brand.palette.bg)

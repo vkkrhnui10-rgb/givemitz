@@ -17,7 +17,7 @@ export function ChartCard({ title, sub, summary, table, children, actions }: { t
   return (
     <section className="ui-card op__chart">
       <div className="ui-card__head">
-        <div><h3 className="ui-card__title">{title}</h3>{sub && <p className="ui-card__sub">{sub}</p>}</div>
+        <div><h2 className="ui-card__title">{title}</h2>{sub && <p className="ui-card__sub">{sub}</p>}</div>
         <span className="op__acts">{actions}{table && <button type="button" className="ui-link op__link" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>{asTable ? 'הצגה כגרף' : 'הצגה כטבלה'}</button>}</span>
       </div>
       {asTable && table ? (
@@ -33,7 +33,7 @@ export function DayBars({ a }: { a: Analytics }) {
   const max = Math.max(1, ...days.map((d) => d.reports))
   const total = days.reduce((s, d) => s + d.reports, 0)
   return (
-    <ChartCard title="פעילות לפי יום" sub={<><b className="num">{num(total)}</b> דיווחים ב-{days.length} הימים האחרונים · לפי שעון ישראל</>}
+    <ChartCard title="פעילות לפי יום" sub={<><b className="num">{num(total)}</b> דיווחים {days.length === 1 ? 'היום' : `ב-${days.length} הימים האחרונים`} · לפי שעון ישראל</>}
       summary={`דיווחים לפי יום: ${days.map((d) => `${dayLabel(d.date)} ${d.reports}`).join(', ')}`}
       table={{ head: ['יום', 'דיווחים', 'אושרו', 'ממתינים', 'נדחו'], rows: days.map((d) => [dayLabel(d.date), d.reports, d.approved, d.pending, d.rejected]) }}>
       <div className="op__bars" style={{ ['--n' as string]: days.length }}>

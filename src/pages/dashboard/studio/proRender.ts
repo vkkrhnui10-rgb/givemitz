@@ -104,7 +104,8 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
     c.save(); c.fillStyle = alpha(ink === '#ffffff' ? '#ffffff' : '#1f2530', 0.16); c.beginPath(); c.roundRect(W / 2 - 170, H - 72, 340, 46, 23); c.fill()
     c.fillStyle = ink; c.font = `700 24px "${res.font}", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText('נתוני הקבוצה בלבד', W / 2, H - 49); c.restore()
   }
-  c.save(); c.globalAlpha = 0.5; c.fillStyle = ink; c.font = `600 22px "${res.font}", system-ui, sans-serif`; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('givemitz', 44, H - 34); c.restore()
+  c.save(); c.globalAlpha = 0.5; c.fillStyle = ink; c.font = `600 22px "${res.font}", system-ui, sans-serif`; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const framed = d.scene.some((l) => l.id === 'o-frame' && l.visible) // inside the frame, not on its line
+  c.fillText('givemitz', framed ? 70 : 44, H - (framed ? 68 : 34)); c.restore()
 }
 
 export async function exportPro(d: ProDoc, facts: Record<string, unknown>, res: ProResources): Promise<Blob> {
