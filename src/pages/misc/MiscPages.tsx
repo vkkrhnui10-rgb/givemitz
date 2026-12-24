@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { AppBar } from '../../components/app/common'
 import { Banner, Btn, StateScreen } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
+import { afterLogin, clearAfterLogin } from '../../lib/afterLogin'
 import { CATS, type Cat, type Guide } from './guides'
 import './misc.css'
 
@@ -16,8 +17,8 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   // One-shot return path set by in-app flows (e.g. team invite). Only internal hash routes are honoured.
-  const back = (() => { try { const v = sessionStorage.getItem('gm:after-login'); return v && /^#\/[a-z]+(\/[-\w]*)*$/.test(v) ? v : '#/campaigns' } catch { return '#/campaigns' } })()
-  const done = () => { try { sessionStorage.removeItem('gm:after-login') } catch { /* ignore */ } window.location.hash = back }
+  const back = afterLogin() ?? '#/campaigns'
+  const done = () => { clearAfterLogin(); window.location.hash = back }
   return (
     <div className="mx">
       <AppBar><Btn size="sm" variant="ghost" href="#/start">פתיחת קמפיין</Btn></AppBar>

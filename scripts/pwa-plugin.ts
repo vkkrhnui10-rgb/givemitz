@@ -37,7 +37,7 @@ self.addEventListener('activate',(e)=>{e.waitUntil(caches.keys().then((ks)=>Prom
 self.addEventListener('fetch',(e)=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
  if(r.mode==='navigate'&&u.origin===scope.origin){e.respondWith(fetch(r).catch(()=>caches.match(new URL('./',scope).href)));return}
  if(!shellAsset(u))return;
- e.respondWith(caches.match(r).then((hit)=>hit||fetch(r).then((res)=>{if(res.ok&&res.type==='basic'){const copy=res.clone();caches.open(V).then((c)=>c.put(r,copy))}return res})))});
+ e.respondWith(caches.match(r).then((hit)=>hit||fetch(r).then((res)=>{if(res.ok&&res.type==='basic'&&!/text\\/html/i.test(res.headers.get('content-type')||'')){const copy=res.clone();caches.open(V).then((c)=>c.put(r,copy))}return res})))});
 `
 }
 

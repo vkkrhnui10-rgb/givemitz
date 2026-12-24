@@ -21,6 +21,10 @@ type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'comp
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, seoTitle: c.seoTitle ?? '', seoDescription: c.seoDescription ?? '', levels: c.levels, personalGoal: c.personalGoal })
 const TPL: TemplateId[] = TEMPLATES
 
+/** A real campaign has no "end now" on the server yet (the live adapter refuses it), so the row says when it ends instead of a button that fails. */
+export const canEndNow = (c: Pick<Campaign, 'demo'>, mode: string = api.mode) => c.demo || mode !== 'live'
+const endOf = (c: Pick<Campaign, 'startsAt' | 'durationHours'>) => new Date(Date.parse(c.startsAt) + c.durationHours * 3600_000).toISOString()
+
 export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
   const { c, save } = useDash()
   type Sub = 'design' | 'rules' | 'publish' | 'team'
@@ -207,7 +211,9 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
       {c.state !== 'cancelled' && c.state !== 'results' && (
         <section className="ui-card ui-card--line st2__danger">
           <h2 className="ui-card__title">סיום או ביטול</h2>
-          <div className="st2__row"><div><b>סיום הקמפיין עכשיו</b><small>הדף יעבור לתצוגת תוצאות. הנתונים נשמרים.</small></div><Btn variant="ghost" onClick={() => setEnd('results')}>סיום</Btn></div>
+          {canEndNow(c)
+            ? <div className="st2__row"><div><b>סיום הקמפיין עכשיו</b><small>הדף יעבור לתצוגת תוצאות. הנתונים נשמרים.</small></div><Btn variant="ghost" onClick={() => setEnd('results')}>סיום</Btn></div>
+            : <div className="st2__row"><div><b>סיום הקמפיין</b><small>הקמפיין יסתיים לבד ב-{fmtDate(endOf(c))}. סיום ידני עוד לא פתוח.</small></div></div>}
           <div className="st2__row"><div><b>ביטול הקמפיין</b><small>הדף יציג שהקמפיין בוטל. אין החזר על זכאות שנוצלה.</small></div><Btn variant="danger" onClick={() => setEnd('cancelled')}><Trash2 /> ביטול</Btn></div>
         </section>
       )}

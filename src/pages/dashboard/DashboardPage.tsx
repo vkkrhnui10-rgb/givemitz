@@ -17,6 +17,8 @@ import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScre
 import { link } from '../../lib/router'
 import { Qr } from '../../components/app/Qr'
 import { useAsync } from '../../lib/useAsync'
+import { useQuietRefresh } from '../../lib/useQuietRefresh'
+import { revalidateSnapshots } from '../../api/live/snapshotFreshness'
 import { Ctx, hoursLeft, isExample } from './ctx'
 import type { DashCtx, UpgradeReason } from './ctx'
 import { Overview } from './tabs/Overview'
@@ -32,6 +34,7 @@ const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ 
 const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
+import { useOwnerSnapshot } from './ownerSnapshot'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 /** One list of destinations: the desktop side menu, the tablet tabs and the phone bar are all built from it. */
@@ -76,8 +79,10 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   const staff = useAsync(() => (api.mode === 'live' && ownerMissing ? api.team.mine().catch(() => []) : Promise.resolve([])), [id, ownerMissing])
   const staffOf = !!staff.data?.some((x) => x.id === id)
   const reports = useAsync(() => api.reports.list(id), [id])
-  const snap = useAsync(() => api.snapshot(id), [id])
+  const snap = useOwnerSnapshot(api.snapshot, id, camp.data)
   const people = useAsync(() => api.participants(id), [id])
+  // an open dashboard stays current (also when the manager comes back to the tab): new reports waiting for approval and the published numbers, every 30 s while visible
+  useQuietRefresh([reports.refresh, people.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 30_000)
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareG, setShareG] = useState('')
