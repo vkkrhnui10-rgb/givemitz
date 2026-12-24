@@ -1,5 +1,5 @@
 import { test, expect, sql, type Device } from '../fixtures'
-import { activate, signUp, uniq, wizard } from '../flows'
+import { activate, readCode, signUp, uniq, wizard } from '../flows'
 import { QUIZ, answer, dumpTracked, enterRoom, markStart, hostGo, joinQuiz, openQuizRoom, track } from '../flows-1b'
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => {
@@ -123,5 +123,5 @@ test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישו
   const ready = phone.page.getByRole('region', { name: 'הפרופיל מוכן' })
   // only this check is the known finding: the host, the room and the join above must work
   test.fail(true, 'F-1b-01: בהצטרפות דרך קישור חידון קוד השחזור לא מוצג (CampaignPage מעביר לחידון ברגע שיש פרופיל)')
-  await expect(ready.getByText(/^[A-Za-z0-9.-]{6,}$/)).toBeVisible({ timeout: 20_000 })
+  await readCode(ready, 20_000)
 })
