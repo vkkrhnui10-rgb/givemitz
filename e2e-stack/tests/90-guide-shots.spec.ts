@@ -10,7 +10,7 @@ import { dumpTracked, freshDashboard, hostGo, joinQuiz, markStart, openQuizRoom,
  * כל צילום נלקח מהמערכת המקומית המלאה, באותו מסע שמשתמש אמיתי עובר. השמות כאן ניטרליים וברורים כדוגמה (נועה, שבט א),
  * ואין בהם שום לקוח אמיתי. רץ רק כשמבקשים GM_GUIDE_SHOTS=1 (לא בכל ריצה יומית), ורק בכרום במחשב: את הטלפונים כל
  * מסע פותח בעצמו. הצילומים נשמרים ב-shots-out/, ו-diag.mjs מדפיס אותם ליומן עם GM_PRINT_SHOTS=1.
- * אחרי הורדה: scripts/guide-shots.py ממיר ל-webp קטן אל public/guides/.
+ * אחרי הורדה: scripts/guide-shots.py ממיר ל-webp קטן אל src/assets/guides/ וכותב את src/pages/misc/guideShots.ts.
  */
 const OUT = new URL('../shots-out/', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
