@@ -119,7 +119,10 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
   await shot(g.page, 'guide-1-invite')
   await g.page.getByRole('button', { name: 'התחברות' }).click()
   await g.page.getByRole('link', { name: 'פותחים קמפיין בחינם' }).click()
-  await g.page.getByRole('textbox', { name: 'אימייל' }).fill(guideEmail)
+  await expect(g.page.getByRole('heading', { name: 'פותחים קמפיין בכמה דקות' })).toBeVisible()
+  // המסך נטען פעמיים במעבר מההזמנה, ושדה שמולא מוקדם מדי מתרוקן: ממלאים עד שהערך נשאר
+  const mail = g.page.getByRole('textbox', { name: 'אימייל' })
+  await expect(async () => { await mail.fill(guideEmail); await g.page.waitForTimeout(500); await expect(mail).toHaveValue(guideEmail, { timeout: 500 }) }).toPass({ timeout: 15_000 })
   await g.page.getByLabel('סיסמה').fill(`pw-${crypto.randomUUID()}`)
   await g.page.getByRole('button', { name: 'המשך', exact: true }).click()
   await expect(g.page.getByRole('button', { name: 'הצטרפות לצוות' })).toBeVisible()
