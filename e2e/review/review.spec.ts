@@ -81,7 +81,7 @@ async function shot(page: Page, id: string, opts: { full?: boolean; settle?: num
     try {
       const res = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
       contrast = res.violations.flatMap((v) => v.nodes.slice(0, 10).map((n) => ({ target: String(n.target[0]), html: n.html.slice(0, 120), summary: (n.failureSummary ?? '').split('\n').slice(1, 2).join(' ').slice(0, 160) })))
-    } catch { /* axe לא חובה */ }
+    } catch (e) { contrast = [{ target: 'AXE-FAILED', html: '', summary: String(e).slice(0, 150) }] }
     mkdirSync(OUT, { recursive: true })
     const h = await page.evaluate(() => Math.min((document.scrollingElement ?? document.documentElement).scrollHeight, 7000))
     const vp = page.viewportSize()!
@@ -116,14 +116,14 @@ const LONG = {
   description: 'קמפיין של כל הסניף לשבוע שלם: כל מעשה טוב, כל פרק תהילים וכל שעת התנדבות מקרבים את כולנו ליעד המשותף. הנקודות נספרות לקבוצה ולכל אחד ואחת, והקבוצה המנצחת יוצאת לטיול שנתי מיוחד.',
 }
 
+type LongT = typeof LONG
 type Variant = { design?: Design; long?: boolean; empty?: boolean; many?: boolean; results?: boolean }
 
-/** משנה את קמפיין ההדגמה בחנות של הדפדפן (localStorage). צריך דף פתוח באתר. */
-async function setDemo(page: Page, v: Variant) {
-  await page.evaluate(({ v, LONG }) => {
+/** משנה את קמפיין ההדגמה בחנות של הדפדפן (localStorage). רץ בתחילת כל טעינה של הדף, לפני קוד האתר, כדי שהאתר לא ידרוס את השינוי. */
+function mutate({ v, LONG }: { v: Variant; LONG: LongT }) {
     const KEY = 'givemitz:db:v1'
     const d = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (!d) throw new Error('no demo db')
+    if (!d) return
     const c = d.campaigns.find((x: { id: string }) => x.id === 'demo')
     if (v.design) c.template = v.design
     d.exampleAt = Date.now() // שהדוגמה לא תיכתב מחדש מעל השינויים
@@ -146,7 +146,7 @@ async function setDemo(page: Page, v: Variant) {
       d.reports = d.reports.filter((r: { campaignId: string }) => r.campaignId !== 'demo')
       c.announcement = ''
     }
-    if (v.many) {
+    if (v.many && !(d.profiles.demo ?? []).some((p: { id: string }) => p.id === 'zz0')) {
       const kinds = ['tehillim', 'good-deed', 'torah', 'volunteer', 'group', 'event', 'custom']
       for (let i = c.tasks.length; i < 18; i++) c.tasks.push({ id: `m${i}`, kind: kinds[i % kinds.length], title: `משימה נוספת מספר ${i + 1}`, points: 5 + (i % 6) * 5, repeat: 'daily', approval: i % 3 ? 'auto' : 'manual', active: true })
       const colors = ['spark', 'sky', 'coral', 'sun']
@@ -171,7 +171,14 @@ async function setDemo(page: Page, v: Variant) {
     }
     if (v.results) c.state = 'results'
     localStorage.setItem(KEY, JSON.stringify(d))
-  }, { v, LONG })
+}
+
+/** אחרי שחנות ההדגמה קיימת: מוסיף את השינוי לכל טעינה וטוען מחדש. */
+async function setDemo(page: Page, v: Variant) {
+  await page.waitForTimeout(1200) // שקריאות ההדגמה שבדרך יסתיימו
+  await page.context().addInitScript(mutate, { v, LONG })
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 })
 }
 
 /** פותח את האתר כדי שחנות ההדגמה תיווצר, ואז משנה אותה. */
@@ -194,9 +201,6 @@ test.describe('campaign', () => {
   for (const v of CAMPAIGN_VARIANTS) {
     test(`campaign ${tag(v)}`, async ({ page }) => {
       await prepare(page, v)
-      await page.goto('/#/c/demo/g/g1')
-      await page.goto('/#/c/demo')
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 })
       await shot(page, `c-${tag(v)}`)
       if (!v.long && !v.empty && !v.many && ['branch', 'night', 'luxury', 'happy'].includes(v.design!)) {
         await step(`cg-${tag(v)}`, async () => { await page.goto('/#/c/demo/g/g1'); await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 20_000 }); await shot(page, `cg-${tag(v)}`) })
@@ -210,8 +214,6 @@ test.describe('results', () => {
   for (const v of [...DESIGNS.map((design) => ({ design, results: true })), { design: 'branch' as Design, results: true, long: true }, { design: 'blank' as Design, results: true, empty: true }] as Variant[]) {
     test(`results ${tag(v)}`, async ({ page }) => {
       await prepare(page, v)
-      await page.reload()
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 })
       await shot(page, `r-${tag(v)}`)
     })
   }
@@ -222,8 +224,6 @@ test.describe('participant', () => {
   for (const v of [{ design: 'branch', long: true }, { design: 'night', long: true }, { design: 'happy' }, { design: 'luxury' }] as Variant[]) {
     test(`participant ${tag(v)}`, async ({ page }) => {
       await prepare(page, v)
-      await page.reload()
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 })
       const t = tag(v)
       // חלון "על מה מדווחים?" (כפתור דיווח מהיר), אם יש
       await step(`p-${t}-quick`, async () => {
