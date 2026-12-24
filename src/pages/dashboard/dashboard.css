@@ -157,6 +157,9 @@
 .gr li .ui-icon-btn:disabled { opacity: .3; cursor: not-allowed; }
 .gr__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); }
 @media (max-width: 560px) { .gr li { grid-template-columns: minmax(0, 1fr) auto; } .gr__sw { grid-column: 1 / -1; } .gr__n { display: none; } .pp__acc { grid-template-columns: 1fr; } }
+/* design review 5: touch screens get bigger targets for the group colours (22 px) and the approve/reject buttons on the overview (38 px) */
+@media (max-width: 560px) { .gr__sw { gap: 10px; } .gr__sw button { width: 32px; height: 32px; } }
+@media (pointer: coarse) { .ov__yes, .ov__no { width: 44px; height: 44px; } }
 
 /* ===== Features ===== */
 .ft__lead { font-size: 16px; color: var(--text-2); }
