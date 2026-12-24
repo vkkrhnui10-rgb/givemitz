@@ -320,6 +320,30 @@ describe('sound (ws-boxsound: mastered files, lazy after a gesture)', () => {
     const n = f.started.length; setMuted(true); sfx.burst(5); sfx.fanfare(5); expect(f.started.length).toBe(n)
   })
 
+  it('task 5 part 2: a browser that blocks the sound (resume refused, Safari "interrupted") stays quiet and nothing throws', async () => {
+    const f = fakeAudio()
+    const resumed: string[] = []
+    const refused: unknown[] = []
+    const onRefused = (e: unknown) => { refused.push(e) }
+    process.on('unhandledRejection', onRefused)
+    try {
+      const Base = (globalThis as unknown as { AudioContext: new () => { state: string } }).AudioContext
+      class BlockedCtx extends Base {
+        state = 'suspended'
+        resume() { resumed.push(this.state); return Promise.reject(new DOMException('not allowed', 'NotAllowedError')) }
+      }
+      vi.stubGlobal('AudioContext', BlockedCtx)
+      const { sfx, setMuted, armAudio, resetAudio } = await import('../src/features/boxes/sound')
+      resetAudio(); localStorage.clear()
+      HTMLMediaElement.prototype.canPlayType = () => 'probably'
+      expect(() => { setMuted(false); armAudio(); sfx.knock(0); sfx.burst(3); sfx.idle(); sfx.tick(1); sfx.riser(1); sfx.riserStop() }).not.toThrow()
+      await settle(); await settle(); await settle()
+      expect(resumed.length).toBeGreaterThan(0) // it asked
+      expect(refused).toEqual([]) // and the refusal did not escape as an unhandled rejection
+      expect(f.made.filter((k) => k === 'ctx').length).toBe(1)
+    } finally { process.off('unhandledRejection', onRefused) }
+  })
+
   it('ws-boxtypes: a type signature loads only when its box primes it, then plays at the burst; muted or before a gesture, nothing loads', async () => {
     const f = fakeAudio()
     const { sfx, setMuted, resetAudio, CORE_SFX } = await import('../src/features/boxes/sound')

@@ -6,7 +6,7 @@ test('החשבון שלי: בקשת מחיקה, חרטה, ורענון', async (
   await createCampaign(page, health)
   await page.goto('/#/campaigns')
   await page.getByLabel(/הפרופיל שלי/).click()
-  await page.getByRole('menuitem', { name: 'החשבון שלי' }).click()
+  await page.getByRole('link', { name: 'החשבון שלי' }).click()
   await expect(page.getByRole('heading', { name: 'החשבון שלי' })).toBeVisible()
   const email = (await page.locator('.acc__who dd').nth(1).innerText()).trim()
   await page.getByRole('button', { name: 'מחיקת החשבון' }).click()

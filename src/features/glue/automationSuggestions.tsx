@@ -8,6 +8,7 @@
 import { useState } from 'react'
 import { Wand2 } from 'lucide-react'
 import type { Campaign } from '../../domain/app'
+import { api } from '../../api'
 import { opsFor, ruleInputError } from '../../api/ops'
 import { Btn, useToast } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
@@ -48,6 +49,12 @@ export function AutomationApply({ bp, campaign }: { bp: Blueprint; campaign: Cam
     for (const s of list) {
       if (!on[s.key] || next[s.key] === 'done') continue
       try { await au.save(campaign.id, 'save', s.rule); next[s.key] = 'done' } catch (e) { next[s.key] = 'failed'; toast(`${s.title}: ${errorText(e)}`, 'err') }
+    }
+    // a banner shows only while "messages from the organizer" is on, so choosing the banner switches it on too
+    if (list.some((s) => s.rule.action === 'show_banner' && next[s.key] === 'done' && state[s.key] !== 'done')) {
+      try {
+        if (!(await api.features.list(campaign.id)).find((f) => f.id === 'announcements')?.enabled) { await api.features.set(campaign.id, 'announcements', true); toast('הפעלנו גם את "הודעות מנהל", כדי שהבאנר יופיע בדף.') }
+      } catch { toast('כדי שהבאנר יופיע, הפעילו את "הודעות מנהל" בלשונית "תוספות".', 'err') }
     }
     setState(next); setBusy(false)
     const n = Object.values(next).filter((x) => x === 'done').length

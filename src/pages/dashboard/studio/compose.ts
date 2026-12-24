@@ -69,7 +69,8 @@ export function compose(base: FlyerDoc, has: Has = { value: true, unit: true }):
   }
   const box = (id: LayerId) => { const l = L(id); return { x0: l.x - l.w / 2, y0: l.y - l.h / 2, x1: l.x + l.w / 2, y1: l.y + l.h / 2 } }
   // No grey boxes behind the numbers: they made every line look like a button. The type carries the design.
-  if (on('title')) { const b = box('title'); s.push(shape('o-tick', { x: (b.x0 + b.x1) / 2, y: b.y1 + 14 / H, w: 72 / W, h: Math.max(0.005, 8 / H), fill: '@accent', radius: 0.5 })) }
+  // The small line belongs under a title that opens the flyer; near the bottom it would run into the footer.
+  if (on('title') && L('title').y < 0.5) { const b = box('title'), half = 36 / W, al = L('title').align; s.push(shape('o-tick', { x: al === 'right' ? b.x1 - half : al === 'left' ? b.x0 + half : (b.x0 + b.x1) / 2, y: b.y1 + 14 / H, w: 72 / W, h: Math.max(0.005, 8 / H), fill: '@accent', radius: 0.5 })) }
   if (on('badge')) { const l = L('badge'); s.push(shape('o-badge', { x: l.x, y: l.y, w: l.w, h: l.h, fill: token(l.color, d), radius: 0.5 })) }
   if (on('footer')) { const b = box('footer'); s.push(shape('o-footer', { x: (b.x0 + b.x1) / 2, y: b.y0 - 13 / H, w: (b.x1 - b.x0) * 0.6, h: 0.005, shape: 'line', fill: '@fg', stroke: '@fg', strokeWidth: 2, opacity: 0.18 })) }
   for (const id of TEXT_IDS) {

@@ -156,6 +156,7 @@
 .cscr__board h2 small { font-size: .5em; font-weight: 600; color: var(--muted-on-ink); }
 .cscr__board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2vh; grid-template-columns: 1fr 1fr; }
 .cscr__board li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.2vw; padding: 1.6vh 1.6vw; border-radius: 1.2vw; background: rgba(255,255,255,.1); overflow: hidden; animation: cscr-in .6s var(--ease-out) both; animation-delay: var(--d); }
+.cscr__board li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .6vh); }
 .cscr__board li.is-first { background: color-mix(in srgb, var(--sun) 30%, rgba(255,255,255,.1)); box-shadow: inset 0 0 0 .25vw var(--sun); }
 .cscr__pos { display: grid; place-items: center; width: 3.4vw; min-width: 34px; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.18); font-size: clamp(16px, 1.7vw, 46px); font-weight: 800; }
 .is-first .cscr__pos { background: var(--sun); color: var(--on-color); }

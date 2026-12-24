@@ -1,4 +1,4 @@
-.ft__find { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 8px 0; background: var(--paper); }
+.ft__find { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 8px var(--s-4, 16px); margin-inline: calc(var(--s-4, 16px) * -1); background: var(--paper); }
 .ft__jump { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .ft__jump button { flex: none; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 

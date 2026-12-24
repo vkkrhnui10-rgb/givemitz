@@ -1,7 +1,8 @@
-/** "Install as an app". Chrome/Edge/Android offer it through beforeinstallprompt; elsewhere (iPhone) a short how-to. */
+/** "Install as an app". Chrome/Edge/Android offer it through beforeinstallprompt; elsewhere (iPhone, iPad, Safari, Firefox) a short how-to. */
 import { useEffect, useState } from 'react'
 import { Smartphone } from 'lucide-react'
 import { Btn, useToast } from '../ui/kit'
+import { installHint, isInstalled } from '../../features/participant/pwa'
 
 type Prompt = Event & { prompt: () => Promise<void> }
 let saved: Prompt | null = null
@@ -11,12 +12,11 @@ export function InstallBtn({ label = 'אפליקציה', compact }: { label?: st
   const toast = useToast()
   const [ev, setEv] = useState<Prompt | null>(saved)
   useEffect(() => { const h = (e: Event) => { e.preventDefault(); saved = e as Prompt; setEv(saved) }; window.addEventListener('beforeinstallprompt', h); return () => window.removeEventListener('beforeinstallprompt', h) }, [])
-  if (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) return null // already installed
+  if (isInstalled()) return null // already installed (iPhone also says so through navigator.standalone)
   return (
     <Btn size="sm" variant="ghost" aria-label={label} onClick={() => {
       if (ev) { void ev.prompt(); saved = null; setEv(null); return }
-      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
-      toast(ios ? 'באייפון: לוחצים על כפתור השיתוף ⬆️ ובוחרים "הוספה למסך הבית".' : 'בכרום: תפריט ⋮ ← "התקנת האפליקציה" או "הוספה למסך הבית".', 'ok')
+      toast(installHint(), 'ok') // no install prompt here (iPhone, iPad, Safari, Firefox): how to do it by hand
     }}><Smartphone aria-hidden="true" />{compact ? <span className="mx__lbl">{label}</span> : label}</Btn>
   )
 }

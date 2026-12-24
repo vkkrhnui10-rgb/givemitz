@@ -167,7 +167,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
                       <button type="button" className="sch__mark" aria-pressed={on} onClick={() => toggle(s)} disabled={!task || !r.scope.canMark}>
                         <span className="sch__tick" aria-hidden="true">{on && <Check />}</span>
                         <span className="sch__name">{s.alias}</span>
-                        <small className="sch__meta">{waiting ? 'ממתין לשליחה' : m ? (m.source === 'teacher' ? `סומן ${hhmm(m.markedAt)}` : 'התלמיד דיווח') : ''}{!s.claimed && ' · עוד לא נכנס'}</small>
+                        <small className="sch__meta">{[waiting ? 'ממתין לשליחה' : m ? (m.source === 'teacher' ? `סומן ${hhmm(m.markedAt)}` : 'התלמיד דיווח') : '', s.claimed ? '' : 'עוד לא נכנס'].filter(Boolean).join(' · ')}</small>
                       </button>
                       {r.scope.canBonus && <button type="button" className="sch__gift" onClick={() => setBonusFor(s)} aria-label={`צ'ופר ל${s.alias}${s.bonusToday ? `, היום ${s.bonusToday} נקודות` : ''}`}><Gift aria-hidden="true" />{s.bonusToday > 0 && <span className="num">+{s.bonusToday}</span>}</button>}
                     </li>

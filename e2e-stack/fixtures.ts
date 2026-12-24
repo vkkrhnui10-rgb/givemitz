@@ -48,6 +48,8 @@ export const test = base.extend<{ health: Health; device: (kind?: Kind, opts?: D
     await guard(context, h); watch(context, page, h)
     const t0 = Date.now()
     await use(h)
+    // a known finding (test.fail, called right before its own check): say in the log where it failed, so a green run shows it failed there
+    if (info.expectedStatus === 'failed') console.log(`[צפוי להיכשל: ${info.title}] ${info.status === 'failed' ? (info.error?.message ?? '').split('\n').slice(0, 3).join(' | ') : 'עבר!'}`)
     const log = await fetchLog(context)
     const mine = log.filter((r) => (r.t ?? 0) >= t0 - 500)
     const bad = mine.filter((r) => r.s >= 400)

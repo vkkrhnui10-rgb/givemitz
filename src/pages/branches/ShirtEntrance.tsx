@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useFocusTrap } from '../../components/ui/useFocusTrap'
 import './shirt.css'
 
 const KEY = 'givemitz:shirt-seen'
@@ -15,6 +16,7 @@ export function ShirtEntrance() {
   const [pull, setPull] = useState(0)
   const drag = useRef<{ y: number; scale: number } | null>(null)
   const svg = useRef<SVGSVGElement>(null)
+  const box = useRef<HTMLDivElement>(null)
 
   const open = () => {
     setPhase((p) => {
@@ -34,11 +36,9 @@ export function ShirtEntrance() {
     if (phase === 'open') { const t = setTimeout(() => setPhase('gone'), 1500); return () => clearTimeout(t) }
     if (phase === 'idle') { const t = setTimeout(open, 9000); return () => clearTimeout(t) }
   }, [phase])
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && open()
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [])
+  // a modal intro: keyboard focus starts on "דילוג" and stays inside until it opens (the page behind is covered),
+  // Escape opens it too. The pull strings are for fingers and a mouse; "דילוג" is the same action for everyone else.
+  useFocusTrap(box, phase !== 'gone', { onEscape: open, initial: () => box.current?.querySelector<HTMLElement>('.sh__skip') })
 
   if (phase === 'gone') return null
 
@@ -80,12 +80,12 @@ export function ShirtEntrance() {
   )
 
   return (
-    <div className={`sh ${phase === 'open' ? 'is-open' : ''}`} role="dialog" aria-label="פתיחה: משכו את שרוכי החולצה">
+    <div ref={box} className={`sh ${phase === 'open' ? 'is-open' : ''}`} role="dialog" aria-modal="true" aria-label="פתיחה: משכו את שרוכי החולצה">
       <div className="sh__half sh__half--l"><div className="sh__in">{shirt}</div></div>
       <div className="sh__half sh__half--r"><div className="sh__in">{shirt}</div></div>
       <div className="sh__mid">
         <p className="sh__top">GiveMitz · לסניפים</p>
-        <svg ref={svg} viewBox="0 0 640 600" preserveAspectRatio="xMidYMid meet" role="group" aria-label="חולצת הסניף">
+        <svg ref={svg} viewBox="0 0 640 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <g className="sh__lace">
             {[138, 170, 202].map((y) => (
               <g key={y} stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none">
@@ -100,11 +100,7 @@ export function ShirtEntrance() {
             {[-1, 1].map((d) => (
               <g key={d}>
                 <path d={`M320 266 C${320 + d * 8} ${300 + pull * 0.3}, ${320 + d * 34} ${endY - 40}, ${320 + d * 36} ${endY}`} fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-                <g
-                  className="sh__handle" role="button" tabIndex={0} aria-label="משכו כדי לפתוח"
-                  onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open())}
-                >
+                <g className="sh__handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
                   <rect x={320 + d * 36 - 20} y={endY - 8} width="40" height="64" rx="18" fill="transparent" />
                   <rect x={320 + d * 36 - 7} y={endY} width="14" height="36" rx="7" fill="#fff" stroke="#1d2433" strokeWidth="2" />
                 </g>
