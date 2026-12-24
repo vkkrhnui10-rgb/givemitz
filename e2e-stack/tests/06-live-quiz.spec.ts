@@ -120,7 +120,7 @@ test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישו
   const phone = await device('phone')
   await phone.page.goto(`/#/q/${code}`)
   const card = phone.page.getByRole('region', { name: 'נכנסים לחידון! 🎮' })
-  await card.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(`שחקן ${uniq().slice(0, 4)}`)
+  await card.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(`שחקן ${uniq().slice(0, 4)}`)
   await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
   const ready = phone.page.getByRole('region', { name: 'הפרופיל מוכן' })
   await expect(ready.getByText(/^[A-Za-z0-9.-]{6,}$/)).toBeVisible({ timeout: 20_000 })

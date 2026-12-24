@@ -66,7 +66,9 @@ export function createPublicSnapshotClient({projectUrl,fetchImpl=fetch,now=Date.
    if(!active(e))return;
    e.failures=Math.min(e.failures+1,5);const code=err instanceof SnapshotError?err.code:'TEMPORARY';
    // Fail closed even on temporary errors; do not redisplay data after takedown or malformed payload.
-   e.due=now()+(code==='NOT_AVAILABLE'?POLL:Math.min(300_000,15_000*2**(e.failures-1)))+Math.floor(random()*15_000);
+   // a link that was opened before the launch: looked for every 12-15 s in the first three minutes, so the page opens by itself
+   e.misses=code==='NOT_AVAILABLE'?(e.misses||0)+1:0;const early=e.misses>0&&e.misses<=14;
+   e.due=now()+(early?12_000:code==='NOT_AVAILABLE'?POLL:Math.min(300_000,15_000*2**(e.failures-1)))+Math.floor(random()*(early?3_000:15_000));
    emit(e,{status:'unavailable',code,data:null});
   }finally{clearTimer(timeout);e.inflight=null;schedule(e);}
  }

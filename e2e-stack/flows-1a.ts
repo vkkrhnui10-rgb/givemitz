@@ -53,6 +53,7 @@ export async function restoreWith(page: Page, code: string): Promise<{ next?: st
   const err = dlg.getByRole('alert')
   await expect(ready.or(err).first()).toBeVisible({ timeout: 30_000 })
   if (await err.isVisible().catch(() => false)) return { error: (await err.innerText()).trim() }
+  await ready.getByRole('button', { name: 'להציג את הקוד' }).click({ timeout: 30_000 })
   const codeEl = ready.getByText(/^[A-Za-z0-9.-]{6,}$/)
   const next = (await codeEl.innerText()).trim()
   await ready.getByRole('button', { name: 'המשך' }).click()

@@ -37,6 +37,6 @@ export default defineConfig({
   },
   projects: browsers.flatMap((b) => widths.map((w) => ({
     name: `${b}-${w}`,
-    use: { ...engine[b as keyof typeof engine], browserName: b as 'chromium' | 'webkit' | 'firefox', ...(b === 'firefox' ? { ...shape(w), isMobile: false } : shape(w)) },
+    use: { ...engine[b as keyof typeof engine], browserName: b as 'chromium' | 'webkit' | 'firefox', ...(b === 'chromium' ? { launchOptions: { args: ['--no-proxy-server'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/proxy/i.test(k))) as Record<string, string> } } : {}), ...(b === 'firefox' ? { ...shape(w), isMobile: false } : shape(w)) },
   }))),
 })

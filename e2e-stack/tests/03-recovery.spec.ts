@@ -100,7 +100,6 @@ test('קוד שחזור: יציאה, קוד שגוי, חזרה מטלפון אח
  * הבדיקה מצפה להתנהגות הנכונה ומסומנת כנכשלת עד התיקון; כשהשרת יחזיר את הקבוצה היא תתהפך ותתריע.
  */
 test('קוד שחזור בקמפיין קבוצות: הקבוצה מוצגת גם בטלפון החדש', async ({ page, device }) => {
-  test.fail(true, 'F-1a-03: שחזור במכשיר אחר מאבד את הקבוצה במסך (campaign-api recover-profile לא מחזיר group_id)')
   await signUp(page)
   const made = await wizard(page, { mode: /קבוצות מתחרות/ })
   await activate(page, made.dashboard)
