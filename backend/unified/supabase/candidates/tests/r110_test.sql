@@ -17,7 +17,7 @@ INSERT INTO public.gm_platform_operators(user_id,active) VALUES ('00000000-0000-
 DO $t$ DECLARE ends timestamptz:=now()+interval '30 days'; BEGIN
  -- the second order was used, the first was not
  INSERT INTO public.campaign_runs(id,campaign_id,mode,status,starts_at,ends_at,participant_limit) VALUES ('00000000-0000-4000-8000-00000110a0f2','00000000-0000-4000-8000-00000110a0c2','LIVE','ACTIVE',now(),ends,80);
- INSERT INTO public.gm_paid_redemptions(order_id,campaign_id,plan_code,kind,run_id,effective_deadline_at) VALUES ('00000000-0000-4000-8000-00000110a0d2','00000000-0000-4000-8000-00000110a0c2','regular','FULL','00000000-0000-4000-8000-00000110a0f2',ends);
+ INSERT INTO public.gm_paid_redemptions(order_id,campaign_id,plan_code,kind,run_id,effective_deadline_at) VALUES ('00000000-0000-4000-8000-00000110a0d2','00000000-0000-4000-8000-00000110a0c2','regular','INITIAL','00000000-0000-4000-8000-00000110a0f2',ends);
  PERFORM public.gm_r60_admin('00000000-0000-4000-8000-00000110a0a2','support-update',jsonb_build_object('id','00000000-0000-4000-8000-00000110a0e1','status','RESOLVED','version',1,'reply','ההחזר בוצע'));
  PERFORM public.gm_r60_admin('00000000-0000-4000-8000-00000110a0a2','support-update',jsonb_build_object('id','00000000-0000-4000-8000-00000110a0e2','status','RESOLVED','version',1,'reply','ההחזר בוצע'));
  IF (SELECT state FROM public.payment_orders WHERE id='00000000-0000-4000-8000-00000110a0d1')<>'REFUNDED' THEN RAISE EXCEPTION 'R110: an unused refunded order is still paid'; END IF;
