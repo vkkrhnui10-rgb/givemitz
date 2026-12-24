@@ -43,6 +43,7 @@ export function PlanCards({ current, value, onPick, compact, prices }: { current
 }
 
 type Phase = 'pick' | 'details' | 'paying' | 'ok' | 'failed'
+const WA = brand.waHref
 const BUYER_KEY = 'gm:buyer:v1'
 
 /** Upgrade or buy another period for ONE campaign. Link and data never change. */
@@ -102,7 +103,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
 
   const pickFoot = !live || canPay
     ? <><Btn variant="ghost" onClick={close}>אחר כך</Btn><Btn variant="dark" onClick={() => (live ? setPhase('details') : pay())} disabled={plan === 'org' || plan === 'free' || (live && !q)}>{live ? <>המשך <span className="num">{amountLabel}</span></> : <><CreditCard /> לתשלום {amountLabel}</>}</Btn></>
-    : <><Btn variant="ghost" onClick={close}>סגירה</Btn><Btn variant="dark" href={brand.waHref}>דברו איתנו על שדרוג</Btn></>
+    : <><Btn variant="ghost" onClick={close}>סגירה</Btn><Btn variant="dark" href={WA}>דברו איתנו על שדרוג</Btn></>
 
   return (
     <Modal open={open} onClose={close} title={title} sub={sub} width={phase === 'pick' ? 760 : 480}
