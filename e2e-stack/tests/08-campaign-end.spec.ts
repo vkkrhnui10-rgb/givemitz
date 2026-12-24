@@ -18,7 +18,6 @@ const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).
  */
 test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תוצאות וייצוא, דף תוצאות ותעודה', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
-  test.skip(!process.env.CI, 'מזיז את סוף הריצה במסד: רק במסד הזמני של GitHub Actions')
   test.setTimeout(360_000)
   track('מנהל', page)
   await signUp(page)
@@ -45,18 +44,14 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   expect(pcsv).toContain(nameB)
   expect(pcsv.split(/\r?\n/).find((l) => l.includes(nameA))).toContain('40')
 
-  // סיום מוקדם: בקמפיין אמיתי אין לזה פעולה בשרת. ההגדרות אומרות מתי הוא יסתיים, ולא מציעות כפתור שנכשל (F-1b-05, תוקן כאן)
+  // סיום מוקדם מההגדרות (R107): המנהל כותב את שם הקמפיין ומאשר, והריצה נסגרת בשרת
   await page.goto(`${made.dashboard}/settings`)
   await page.getByRole('tablist', { name: 'הגדרות' }).getByRole('tab', { name: 'פרסום וחבילה' }).click()
-  await expect(page.getByText(/הקמפיין יסתיים לבד ב-.*סיום ידני עוד לא פתוח/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'סיום', exact: true })).toHaveCount(0)
-
-  // הקמפיין מגיע לסוף הזמן שלו. כאן במסד של הג'וב (מסד זמני שנמחק איתו): הריצה של הקמפיין הזה מסתיימת לפני דקה,
-  // במקום לחכות יומיים. כל השאר בדפדפן
-  const [{ run }] = await sql<{ run: string }>(`select r.id run from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug])
-  expect(run).toMatch(/^[0-9a-f-]{36}$/)
-  // ריצה חינמית: ends_at הוא המוקדם מבין הסוף המתוכנן לסוף הזכאות (אילוץ gm_free_entitlement_bounds), ולכן שניהם
-  await sql(`update campaign_runs set scheduled_end_at = now() - interval '1 minute', ends_at = now() - interval '1 minute' where id = $1`, [run])
+  await page.getByRole('button', { name: 'סיום', exact: true }).click()
+  const end = page.getByRole('dialog').last()
+  await end.getByRole('textbox').fill(made.name)
+  await end.getByRole('button', { name: /סיום|לסיים/ }).last().click()
+  await expect.poll(async () => (await sql<{ over: boolean }>(`select r.ends_at <= now() over from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug]))[0]?.over, { timeout: 20_000 }).toBe(true)
 
   // אישור וחתימה של התוצאות, וייצוא התוצאות המאושרות
   await freshDashboard(page, made.dashboard)

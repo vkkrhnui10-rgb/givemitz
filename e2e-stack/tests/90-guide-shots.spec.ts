@@ -43,7 +43,7 @@ async function signUpAs(page: Page, user: string) {
   return { email: `${user}@example.com` }
 }
 
-/** הדף הציבורי נטען מקובץ שמתפרסם כמה שניות אחרי ההפעלה. מחכים לו כדי לצלם את הדף ולא את "הקישור לא תקין" (ראו 91-just-launched). */
+/** הדף הציבורי נטען מקובץ שמתפרסם כמה שניות אחרי ההפעלה. מחכים לו כדי לצלם את הדף ולא את "אין כאן קמפיין פעיל כרגע" (ראו 91-just-launched). */
 async function published(page: Page, slug: string) {
   await expect.poll(async () => (await page.request.get(`https://${HOST}/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/${slug}.json`)).status(), { timeout: 30_000 }).toBe(200)
 }
@@ -66,12 +66,12 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
   await shot(p1.page, 'participant-1-campaign')
   await p1.page.getByRole('button', { name: 'עשיתי! דיווח על שעת התנדבות' }).click()
   const who = p1.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill('נועה')
+  await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill('נועה')
   await who.getByRole('button', { name: 'שבט א', exact: true }).click()
   await shot(p1.page, 'participant-2-profile')
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = p1.page.getByRole('dialog', { name: 'הפרופיל מוכן' })
-  await expect(ready.getByText(/^[A-Za-z0-9.-]{6,}$/)).toBeVisible({ timeout: 30_000 })
+  await expect(ready.getByRole('button', { name: 'להציג את הקוד' })).toBeVisible({ timeout: 30_000 })
   await shot(p1.page, 'participant-3-code')
   await ready.getByRole('button', { name: 'המשך' }).click()
   await closeDone(p1.page)
