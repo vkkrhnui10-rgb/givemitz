@@ -1533,7 +1533,7 @@ function buildMessages(bp) {
 	const om = OCCASIONS[bp.occasion];
 	const grp = bp.competition === "group" || bp.competition === "both";
 	const e = (s) => quiet(bp) ? "" : s;
-	const opening = quiet(bp) ? `${bp.name}\n${bp.description}\nמצטרפים בקישור: ${LINK}\nכל פרק, כל לימוד וכל מעשה טוב נספרים. תודה לכל מי שמצטרף.` : `${om.emoji} ${bp.name} יוצא לדרך!\n${bp.description}\nמצטרפים בקישור: ${LINK}\nמדווחים כל יום, צוברים נקודות${bp.levels.length ? " ועולים בדרגות" : ""}. בהצלחה!`;
+	const opening = quiet(bp) ? `${bp.name}\n${bp.description}\nמצטרפים בקישור: ${LINK}\nכל פרק, כל לימוד וכל מעשה טוב נספרים. תודה לכל מי שמצטרף.` : `${om.emoji} ${bp.name} יוצא לדרך!\n${bp.description}\n${bp.tasks.length ? `\nאפשר להתחיל מאחת מאלה:\n${bp.tasks.slice(0, 3).map((t) => `✅ ${t.title}: ${t.points} נקודות`).join("\n")}\n` : ""}${grp ? `\nכל נקודה נזקפת ל${bp.groupWord} שלכם.` : ""}\nנכנסים, כותבים שם ומתחילים: ${LINK}`;
 	const daily = Array.from({ length: Math.min(bp.days, 31) }, (_, k) => {
 		const d = bp.daily.find((x) => x.day === k + 1);
 		const parts = [quiet(bp) ? `יום ${k + 1}` : `${e("☀️ ")}יום ${k + 1}${fixedLength(bp.days) ? ` מתוך ${bp.days}` : ""}`];
@@ -1541,7 +1541,7 @@ function buildMessages(bp) {
 		if (d?.surprise) parts.push(`${e("🎁 ")}${d.surprise}`);
 		if (d?.flash) parts.push(`${e("⚡ ")}${d.flash}`);
 		if (d?.doubleHour) parts.push(`${e("⏱️ ")}${d.doubleHour}`);
-		if (k === 0) parts.push("מי שעוד לא הצטרף, זה הזמן.");
+		if (k === 0) parts.push("מי שעוד לא הצטרף, זה הזמן. מספיקה משימה אחת.");
 		else if (k === bp.days - 1) parts.push("היום האחרון! כל דיווח עוד נספר.");
 		else if (grp && !quiet(bp)) parts.push(`מי יוביל היום? כל דיווח מקדם את ה${bp.groupWord}.`);
 		parts.push(`לדיווח: ${LINK}`);
@@ -1550,8 +1550,8 @@ function buildMessages(bp) {
 			text: parts.join("\n")
 		};
 	});
-	const reminder = quiet(bp) ? `תזכורת עדינה: ${bp.name}. אפשר להוסיף עוד פרק או מעשה טוב היום. ${LINK}` : `תזכורת: לא לשכוח לדווח היום ב"${bp.name}"! ${LINK}`;
-	const closing = quiet(bp) ? `${bp.name} הסתיים. תודה לכל מי שלקח חלק. יחד הוספנו לימוד, תפילה ומעשים טובים.${bp.goal ? ` היעד היה ${bp.goal.target.toLocaleString("he-IL")} ${bp.goal.label}.` : ""}` : `${om.emoji} ${bp.name} הסתיים! תודה לכל המשתתפים.${grp ? ` את התוצאות ואת ה${bp.groupWord} ${fem(bp.groupWord) ? "המנצחת" : "המנצח"} נכריז בקרוב.` : ""}${bp.prizes.length ? " הפרסים יחולקו בטקס הסיום." : ""} כל הכבוד!`;
+	const reminder = quiet(bp) ? `תזכורת עדינה: ${bp.name}. אפשר להוסיף עוד פרק או מעשה טוב היום. ${LINK}` : `👋 עשיתם היום משהו טוב ועוד לא דיווחתם? לוקח חצי דקה.\n${bp.name}: ${LINK}`;
+	const closing = quiet(bp) ? `${bp.name} הסתיים. תודה לכל מי שלקח חלק. יחד הוספנו לימוד, תפילה ומעשים טובים.${bp.goal ? ` היעד היה ${bp.goal.target.toLocaleString("he-IL")} ${bp.goal.label}.` : ""}` : `${om.emoji} ${bp.name} הסתיים! תודה לכל אחד מכם, זה קרה בזכותכם.${grp ? ` את התוצאות ואת ה${bp.groupWord} ${fem(bp.groupWord) ? "המנצחת" : "המנצח"} נכריז בקרוב.` : ""}${bp.prizes.length ? " את הפרסים נחלק בקרוב." : ""}`;
 	return {
 		opening: opening.slice(0, 700),
 		reminder: reminder.slice(0, 300),

@@ -12,8 +12,8 @@ test.afterEach(async ({ serverLog }, info) => {
 const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).replace(/^\uFEFF/, '')
 
 /**
- * מסע 8: סוף קמפיין. שני משתתפים מדווחים, המנהל מאשר ומוריד את רשימת המשתתפים לאקסל. המנהל מסיים את הקמפיין
- * מההגדרות (פעולת השרת end-campaign), המנהל מאשר וחותם את התוצאות ומוריד אותן, המשתתף רואה את דף התוצאות ומוריד
+ * מסע 8: סוף קמפיין. שני משתתפים מדווחים, המנהל מאשר ומוריד את רשימת המשתתפים לאקסל. הקמפיין מגיע לסופו (סיום ידני
+ * אין בשרת, ולכן הזמן מוזז במסד של הג'וב), המנהל מאשר וחותם את התוצאות ומוריד אותן, המשתתף רואה את דף התוצאות ומוריד
  * תעודה. כל קובץ שירד נבדק לפי התוכן שלו.
  */
 test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תוצאות וייצוא, דף תוצאות ותעודה', async ({ page, device }, info) => {
@@ -44,16 +44,14 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   expect(pcsv).toContain(nameB)
   expect(pcsv.split(/\r?\n/).find((l) => l.includes(nameA))).toContain('40')
 
-  // סיום מוקדם מההגדרות: מאז R106/R107 יש לזה פעולה בשרת (end-campaign). מקלידים את השם ומאשרים, כמו מנהל אמיתי
+  // סיום מוקדם מההגדרות (R107): המנהל כותב את שם הקמפיין ומאשר, והריצה נסגרת בשרת
   await page.goto(`${made.dashboard}/settings`)
   await page.getByRole('tablist', { name: 'הגדרות' }).getByRole('tab', { name: 'פרסום וחבילה' }).click()
   await page.getByRole('button', { name: 'סיום', exact: true }).click()
-  const endDlg = page.getByRole('dialog', { name: 'לסיים את הקמפיין?' })
-  await endDlg.getByRole('textbox', { name: 'שם הקמפיין לאישור' }).fill(made.name)
-  await endDlg.getByRole('button', { name: 'כן, לסיים' }).click()
-  await expect(endDlg).toBeHidden({ timeout: 30_000 })
-  const [{ status }] = await sql<{ status: string }>(`select r.status from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug])
-  info.annotations.push({ type: 'note', description: `run-status-after-end: ${status}` })
+  const end = page.getByRole('dialog').last()
+  await end.getByRole('textbox').fill(made.name)
+  await end.getByRole('button', { name: /סיום|לסיים/ }).last().click()
+  await expect.poll(async () => (await sql<{ done: boolean }>(`select r.ends_at <= now() as done from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug]))[0]?.done, { timeout: 20_000 }).toBe(true)
 
   // אישור וחתימה של התוצאות, וייצוא התוצאות המאושרות
   await freshDashboard(page, made.dashboard)

@@ -51,7 +51,7 @@ const FOCUS: { id: Focus; e: string; t: string; s: string }[] = [
 const COMP: { id: Competition; e: string; t: string; s: string }[] = [
   { id: 'group', e: '⚔️', t: 'קבוצות מתחרות', s: 'שבטים או כיתות, והכי מרגש' },
   { id: 'none', e: '🎯', t: 'כולם יחד ליעד אחד', s: 'בלי תחרות, כולם מתקדמים ביחד' },
-  { id: 'personal', e: '🏅', t: 'כל אחד מתחרה על מקומו', s: 'טבלת מובילים אישית' },
+  { id: 'personal', e: '🏅', t: 'כל אחד מתחרה על מקומו', s: 'טבלת מובילים עם ראשי תיבות. בהגדרות אפשר להציג שמות מלאים' },
 ]
 const DUR: { h: number; e: string; t: string; s: string }[] = [
   { h: 24, e: '⚡', t: 'יום אחד', s: 'ספרינט קצר ואינטנסיבי' },
@@ -167,6 +167,8 @@ export function StartPage() {
         tasks: d.tasks.map((t, i) => ({ ...t, id: `t${i + 1}`, title: t.title.trim() || TASK_META[t.kind].title })),
         goal: d.goalOn ? { label: d.goalLabel.trim() || 'מעשים טובים', target: d.goalTarget } : undefined,
         groups: needGroups ? named : [], competition: d.competition,
+        // names are hidden unless the owner says otherwise, but a personal board without any name shows nobody: initials
+        ...(d.competition === 'personal' || d.competition === 'both' ? { privacy: 'initials' as const } : {}),
         startsAt: d.startMode === 'now' ? new Date().toISOString() : dayStartIso(d.startDate),
         durationHours: Math.min(d.durationHours, 72), plan: 'free',
       })
