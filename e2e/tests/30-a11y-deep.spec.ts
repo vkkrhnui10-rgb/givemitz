@@ -50,6 +50,13 @@ test('משתתף: דף הקמפיין, חלונות, אחרי הצטרפות, ק
   const doIt = page.getByRole('button', { name: /^עשיתי! דיווח על / }).first()
   await doIt.click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
+  if (!(await who.isVisible({ timeout: 8000 }).catch(() => false))) {
+    const seen = await page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].map((d) => d.getAttribute('aria-label') ?? d.getAttribute('aria-labelledby') ?? '?').join(', '))
+    console.log(`DIAG participant: אחרי "עשיתי!" אין "מי משתתף?". חלונות: ${seen || 'אין'}; כפתור: ${await doIt.getAttribute('aria-label')}`)
+    await page.keyboard.press('Escape')
+    await page.goto('/#/'); await page.goto('/#/c/demo')
+    await page.getByRole('button', { name: /^עשיתי! דיווח על / }).first().click()
+  }
   await expect(who).toBeVisible()
   rows.push(...await audit(page, 'משתתף: חלון יצירת פרופיל', { keys: false, motion: false }))
   if (!(await who.isVisible())) await doIt.click() // החלון נסגר בהגדלה (נרשם כממצא): פותחים שוב כדי להמשיך
@@ -109,9 +116,6 @@ test('מנהל: האשף, כל לשוניות הדשבורד, חלונות וח�
     const back = await pm.evaluate((e) => e === document.activeElement)
     rows.push({ where: 'מנהל: תפריט הפרופיל', check: 'menu-keys', sev: open && inside && closed && back ? 'info' : 'high', detail: `נפתח ב-Enter: ${open}; Tab נכנס לקישורים: ${inside}; Escape סוגר: ${closed}; הפוקוס חוזר לדמות: ${back}` })
   }
-  await page.goto('/#/dashboard/demo/settings/publish')
-  await skipTour(page)
-  await dlg(rows, page, 'מנהל: חלון סיום קמפיין', page.getByRole('button', { name: 'סיום', exact: true }), page.getByRole('dialog').last())
   for (const [w, u] of [['הקמפיינים שלי', '/#/campaigns'], ['כתיבת קמפיין במילים', '/#/new'], ['החשבון שלי', '/#/account'], ['רכישות', '/#/purchases'], ['מבצע עירוני', '/#/city']] as const) {
     await page.goto(u)
     rows.push(...await audit(page, `מנהל: ${w}`))

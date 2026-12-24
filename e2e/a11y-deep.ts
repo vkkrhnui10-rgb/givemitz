@@ -129,6 +129,17 @@ async function fixedCover(page: Page) {
   })
 }
 
+/** האלמנטים העמוקים ביותר שבולטים מעבר לרוחב המסך, ומי מהם רחב מהאב שלו (משם מגיעה הגלילה). */
+const widest = (page: Page) => page.evaluate(() => {
+  const W = document.documentElement.clientWidth
+  const nm = (e: Element) => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')
+  const out = [...document.querySelectorAll('body *')].filter((e) => {
+    const r = e.getBoundingClientRect(); const p = e.parentElement?.getBoundingClientRect()
+    return r.width > 0 && (r.right > W + 1 || r.left < -1) && !!p && r.width > p.width + 1 && getComputedStyle(e).position !== 'fixed'
+  })
+  return out.slice(0, 5).map((e) => { const r = e.getBoundingClientRect(); return `${nm(e)} ב-${nm(e.parentElement!)} (${Math.round(r.width)}px מול ${Math.round(e.parentElement!.getBoundingClientRect().width)}px, ws=${getComputedStyle(e).whiteSpace})` })
+})
+
 const SPACING = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }'
 
 /** הגדלה, ריווח טקסט וגופן כפול. מחזיר את הגודל המקורי של החלון בסוף. */
@@ -170,9 +181,10 @@ export async function zoom(page: Page, where: string): Promise<Row[]> {
   await page.waitForTimeout(300)
   const sp = fresh(await clips(page))
   const spWide = await hscroll(page)
+  const spWho = spWide > 1 ? await widest(page) : []
   await tag.evaluate((e) => (e as Element).remove())
   if (sp.length) rows.push({ where, check: 'text-spacing', sev: sp.some((l) => l.startsWith('נחתך') || l.startsWith('מחוץ')) ? 'medium' : 'low', detail: `ריווח טקסט מוגדל (WCAG 1.4.12): ${sp.length} טקסטים: ${sp.slice(0, 4).join(' ; ')}` })
-  if (spWide > 1) rows.push({ where, check: 'text-spacing-reflow', sev: 'medium', detail: `ריווח טקסט מוגדל: גלילה לצדדים של ${spWide}` })
+  if (spWide > 1) rows.push({ where, check: 'text-spacing-reflow', sev: 'medium', detail: `ריווח טקסט מוגדל: גלילה לצדדים של ${spWide}. רחב מדי: ${spWho.join(' ; ')}` })
   // גופן ברירת מחדל כפול (הגדרת "גודל גופן" בדפדפן משנה את גודל ה-rem): כמה הטקסט באמת גדל, ומה נשבר
   const grow = await page.evaluate(() => {
     const probe = [...document.querySelectorAll('main p, main li, main button, main a, main span, p, button')].filter((e) => e.getBoundingClientRect().width > 0).slice(0, 40)
