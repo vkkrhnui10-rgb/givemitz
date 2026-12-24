@@ -85,6 +85,12 @@ export function dayStartIso(v: string | null | undefined, tz: string = CAMPAIGN_
   return Number.isFinite(t) ? new Date(t).toISOString() : ''
 }
 
+/** "Valid until this day" = through the end of that day (23:59:59 in `tz`), as people read it. '' / invalid → ''. */
+export function dayEndIso(v: string | null | undefined, tz: string = CAMPAIGN_TZ): string {
+  const d = localDay(v, tz)
+  return d ? new Date(zonedTime(addDay(d, 1), 0, 0, tz).getTime() - 1000).toISOString() : ''
+}
+
 /** `day` + n calendar days (pure calendar math, no time zone involved). */
 export function addDay(day: string, n: number): string {
   const [y, m, d] = day.split('-').map(Number)

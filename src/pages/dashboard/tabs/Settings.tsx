@@ -46,7 +46,9 @@ export function SettingsTab({ onActivate, initial }: { onActivate: () => void; i
     // the iframe gets no focus event of its own here: the page window loses focus to the frame instead
     const check = () => setTimeout(() => setPvFocus(!!frame.current && document.activeElement === frame.current), 0)
     window.addEventListener('blur', check); window.addEventListener('focus', check); document.addEventListener('focusin', check)
-    return () => { window.removeEventListener('blur', check); window.removeEventListener('focus', check); document.removeEventListener('focusin', check) }
+    // Firefox (at least under test) moves the focus into the frame without any of these events reaching the page (task 5 part 2): look a few times a second
+    const look = setInterval(check, 250)
+    return () => { clearInterval(look); window.removeEventListener('blur', check); window.removeEventListener('focus', check); document.removeEventListener('focusin', check) }
   }, [])
   // the design preview follows what is being typed or picked, before saving
   useEffect(() => {
@@ -214,7 +216,7 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
           {c.state === 'active' && (c.entitlement.datesFixed
             ? <p className="ui-field__hint">יש בקמפיין הגרלה שאושרה, ולכן הוא מסתיים בתאריך שנקבע ואי אפשר לסיים אותו קודם.</p>
             : <div className="st2__row"><div><b>סיום הקמפיין עכשיו</b><small>הדף יעבור לתצוגת תוצאות והנתונים נשמרים. אפשר להמשיך אותו כל עוד החבילה בתוקף.</small></div><Btn variant="ghost" onClick={() => setEnd('results')}>סיום</Btn></div>)}
-          <div className="st2__row"><div><b>ביטול הקמפיין</b><small>הדף יציג שהקמפיין בוטל. אין החזר על זכאות שנוצלה.</small></div><Btn variant="danger" onClick={() => setEnd('cancelled')}><Trash2 /> ביטול</Btn></div>
+          <div className="st2__row"><div><b>ביטול הקמפיין</b><small>הקישור לקמפיין יפסיק לעבוד. אין החזר על זכאות שנוצלה.</small></div><Btn variant="danger" onClick={() => setEnd('cancelled')}><Trash2 /> ביטול</Btn></div>
         </section>
       )}
 

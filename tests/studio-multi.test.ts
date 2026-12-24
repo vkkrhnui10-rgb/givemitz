@@ -150,6 +150,12 @@ describe('ready designs', async () => {
         expect(deco.length).toBeGreaterThan(0)
         const again = applyReady(n, READY[0], { value: true, unit: true })
         expect(again.scene.filter(isReadyLayer).length).toBe(applyReady(d, READY[0], { value: true, unit: true }).scene.filter(isReadyLayer).length)
+        // the tag has its own place: it touches no template text, with or without a number
+        for (const has of [{ value: true, unit: true, second: true, third: true }, {}]) {
+          const m = applyReady(d, r, has), tag = m.scene.find((l) => isReadyLayer(l) && l.kind === 'shape')!
+          for (const t of m.scene.filter((l) => l.kind === 'text' && l.binding && l.visible && l.binding !== 'badge' && (has.value || !['value', 'unit', 'second', 'third'].includes(l.binding))))
+            expect(Math.abs(tag.y - t.y) + 0.001 >= (tag.h + t.h) / 2 - 0.012, `${r.id} ${f} tag on ${t.id}`).toBe(true)
+        }
         // stickers never sit on a template text
         const texts = n.scene.filter((l) => l.kind === 'text' && l.binding && l.visible)
         for (const s of deco.filter((l) => l.kind === 'text' && l.w < 0.2)) {

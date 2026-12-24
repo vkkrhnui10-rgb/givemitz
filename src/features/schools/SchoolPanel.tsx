@@ -5,12 +5,12 @@
  * and a plain-language page for parents about what is stored.
  */
 import { useState } from 'react'
-import { BarChart3, ClipboardCheck, FileUp, GraduationCap, KeyRound, Printer, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
+import { BarChart3, ClipboardCheck, Copy, FileUp, GraduationCap, KeyRound, Printer, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { api } from '../../api'
 import { MODE_LABEL, PRIVACY_NOTE, classLink, schoolsFor, type ReportMode, type SchoolsApi, type SchoolState } from '../../api/schools'
 import type { Campaign } from '../../domain/app'
 import { useAsync } from '../../lib/useAsync'
-import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, num, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, copyText, num, useToast } from '../../components/ui/kit'
 import { Qr } from '../../components/app/Qr'
 import { ImportWizard } from './ImportWizard'
 import { AttendanceView } from './AttendanceView'
@@ -47,7 +47,7 @@ export function SchoolPanel({ c, onChanged }: { c: Campaign; onChanged?: () => v
           {sec === 'start' && <Overview c={c} s={s} go={setSec} />}
           {sec === 'import' && (s.strategy === 'together'
             ? <Banner tone="warn">כדי לייבא כיתות, הפעילו קבוצות בקמפיין (הגדרות › תחרות בין קבוצות). כל כיתה תהיה קבוצה.</Banner>
-            : <ImportWizard campaignId={c.id} sch={sch} onDone={reload} />)}
+            : <ImportWizard campaignId={c.id} classes={[...s.classes.map((x) => x.name), ...c.groups.map((x) => x.name)]} sch={sch} onDone={reload} />)}
           {sec === 'tasks' && <TaskModes c={c} s={s} sch={sch} onSaved={st.reload} />}
           {sec === 'teachers' && <Teachers c={c} s={s} sch={sch} onSaved={st.reload} />}
           {sec === 'cards' && <Entry c={c} s={s} sch={sch} onSaved={st.reload} />}
@@ -140,10 +140,11 @@ function Teachers({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: Sc
         <label className="ui-field"><span className="ui-field__label">כיתה</span><select className="ui-input ui-select" value={gid} onChange={(e) => setGid(e.target.value)} required>{s.classes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
         <label className="sch__check"><input type="checkbox" checked={bonus} onChange={(e) => setBonus(e.target.checked)} /> מותר לה לתת צ'ופרים (נקודות בונוס)</label>
         <Btn type="submit" busy={busy} disabled={!s.classes.length}><UserPlus /> יצירת הזמנה</Btn>
-        {made && <Banner tone="ok">ההזמנה מוכנה. שלחו למורה את הקישור (הוא מוצג פעם אחת): <a href={made} className="ui-input--ltr">{made}</a></Banner>}
+        {made && <Banner tone="ok">ההזמנה מוכנה. שלחו למורה את הקישור (הוא מוצג פעם אחת): <a href={made} className="ui-input--ltr sch-invite">{made}</a>
+          <Btn size="sm" variant="dark" onClick={async () => toast((await copyText(made)) ? 'הקישור הועתק' : 'לא הצלחנו להעתיק', 'ok')}><Copy /> העתקת הקישור</Btn></Banner>}
       </form>
       <h3>מורות ומורים</h3>
-      {team.loading ? <Skel h={40} /> : !guides.length ? <p className="sch__hint">עוד אין חברי צוות של כיתות. הזמנה שנשלחה תופיע כאן אחרי שהמורה תאשר אותה.</p> : (
+      {team.loading ? <Skel h={40} /> : team.error ? <Banner tone="danger" action={<Btn size="sm" variant="dark" onClick={() => team.reload()}>לנסות שוב</Btn>}>לא הצלחנו לטעון את רשימת הצוות. {schoolErrorText(team.error)}</Banner> : !guides.length ? <p className="sch__hint">עוד אין חברי צוות של כיתות. הזמנה שנשלחה תופיע כאן אחרי שהמורה תאשר אותה.</p> : (
         <ul className="sch-teachers">
           {guides.map((g) => {
             const t = s.teachers.find((x) => x.userId === g.userId)

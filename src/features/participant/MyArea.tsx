@@ -13,12 +13,13 @@ import type { Campaign, Report, ReportStatus, Task } from '../../domain/app'
 import { normalizeLevels } from '../../domain/app'
 import { Badge, Banner, Btn, Empty, Modal, SubTabs, Toggle, Ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { participantKitFor, lockText, progressOf, type MissionProgress, type Standing } from '../../api/participantKit'
+import { taskDone } from '../../domain/modules'
 import { reasonText } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { useOnClock } from '../../lib/useOnClock'
 import { ParticipantSlot } from './slots'
 import { markAllRead, notesOf, notesOptIn, setNotesOptIn } from './notes'
-import { useInstall } from './pwa'
+import { installHint, useInstall } from './pwa'
 import type { useParticipant } from './useParticipant'
 import './participant.css'
 
@@ -43,7 +44,7 @@ export function useStanding(c: Campaign, profileId: string | undefined, tick: un
 }
 
 /** Tasks for the personal area, grouped by what the participant can do now. */
-export function groupTasks(tasks: Task[], rules: Record<string, MissionProgress>, now: number, answered: (t: Task) => boolean) {
+export function groupTasks(tasks: Task[], rules: Record<string, MissionProgress>, now: number, answered: (t: Task) => boolean, did: (t: Task) => boolean = () => false) {
   const out = { now: [] as Task[], locked: [] as Task[], soon: [] as Task[], done: [] as Task[] }
   for (const t of tasks) {
     if (!t.active) continue
@@ -52,7 +53,7 @@ export function groupTasks(tasks: Task[], rules: Record<string, MissionProgress>
     const p = rules[t.id]
     if (Number.isFinite(end) && now >= end) continue
     if (Number.isFinite(start) && now < start) out.soon.push(t)
-    else if (answered(t) || p?.complete || (p && p.kind === 'solo' && p.steps > 1 && p.done + p.pending >= p.steps)) out.done.push(t)
+    else if (answered(t) || (!t.quiz && did(t)) || p?.complete || (p && p.kind === 'solo' && p.steps > 1 && p.done + p.pending >= p.steps)) out.done.push(t)
     else if (p && !p.unlocked) out.locked.push(t)
     else out.now.push(t)
   }
@@ -74,7 +75,7 @@ export function MyArea({ open, onClose, c, me, rules, answered, onReport, onSwit
       <div className="pa">
         <SubTabs label="האזור שלי" value={tab} onChange={setTab} items={[{ id: 'progress', label: 'התקדמות' }, { id: 'tasks', label: 'משימות' }, { id: 'history', label: 'היסטוריה' }, { id: 'more', label: 'עוד' }]} />
         {tab === 'progress' && <Progress c={c} me={me} standing={standing} onMission={(id) => { onClose(); onReport(id) }} />}
-        {tab === 'tasks' && <Tasks c={c} rules={rules} answered={answered} live={live} onReport={(id) => { onClose(); onReport(id) }} />}
+        {tab === 'tasks' && <Tasks c={c} mine={me.mine} rules={rules} answered={answered} live={live} onReport={(id) => { onClose(); onReport(id) }} />}
         {tab === 'history' && <HistoryTab c={c} mine={me.mine} retry={me.retry} />}
         {tab === 'more' && <More c={c} me={me} onSwitch={() => { onClose(); onSwitch() }} onNew={() => { onClose(); onNew() }} onShare={onShare} />}
       </div>
@@ -108,7 +109,7 @@ function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standin
       <div className="pa__next">
         <span>{next ? <>עוד <b className="num">{num(Math.max(0, next.at - pts))}</b> נקודות לדרגה {next.name} {next.icon}</> : 'הגעת לדרגה הגבוהה ביותר!'}</span>
       </div>
-      <div className="me__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.max(0.02, pct / 100)})` }} /></div>
+      <div className="me__bar pa__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.max(0.02, pct / 100)})` }} /></div>
       {(standing?.streak != null || standing?.place) && (
         <div className="pa__facts">
           {standing?.streak != null && <div><Flame aria-hidden="true" /><b className="num">{standing.streak}</b><span>{standing.streak === 1 ? 'יום ברצף' : 'ימים ברצף'}</span></div>}
@@ -125,16 +126,16 @@ function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standin
   )
 }
 
-function Tasks({ c, rules, answered, live, onReport }: { c: Campaign; rules: Record<string, MissionProgress>; answered: (t: Task) => boolean; live: boolean; onReport: (id: string) => void }) {
+function Tasks({ c, mine, rules, answered, live, onReport }: { c: Campaign; mine: Report[]; rules: Record<string, MissionProgress>; answered: (t: Task) => boolean; live: boolean; onReport: (id: string) => void }) {
   // a task that opens or closes while the area is open moves to its place by itself
   const open = useOnClock(() => { const now = Date.now(); return c.tasks.map((t) => (t.availableUntil && now >= Date.parse(t.availableUntil) ? 2 : t.scheduledFrom && now < Date.parse(t.scheduledFrom) ? 0 : 1)).join('') })
-  const g = useMemo(() => groupTasks(c.tasks, rules, Date.now(), answered), [c.tasks, rules, answered, open]) // eslint-disable-line react-hooks/exhaustive-deps
+  const g = useMemo(() => groupTasks(c.tasks, rules, Date.now(), answered, (t) => !!taskDone(t, mine)), [c.tasks, rules, answered, open, mine]) // eslint-disable-line react-hooks/exhaustive-deps
   const title = (id: string) => c.tasks.find((t) => t.id === id)?.title ?? ''
   const row = (t: Task, act: boolean) => {
     const p = rules[t.id], pr = p && progressOf(p), why = lockText(p, title)
     return (
       <li key={t.id}>
-        <span><b>{t.title}</b><small>{why ?? (t.scheduledFrom && Date.parse(t.scheduledFrom) > Date.now() ? `נפתחת ${new Date(t.scheduledFrom).toLocaleString('he-IL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : `+${t.points} נקודות`)}</small>
+        <span><b>{t.title}</b><small>{!act && !t.quiz && taskDone(t, mine) === 'today' ? 'נעשה להיום. מחר אפשר שוב' : why ?? (t.scheduledFrom && Date.parse(t.scheduledFrom) > Date.now() ? `נפתחת ${new Date(t.scheduledFrom).toLocaleString('he-IL', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : `+${t.points} נקודות`)}</small>
           {pr && <span className="pa__mini" role="progressbar" aria-label={`${pr.label}: ${pr.value} מתוך ${pr.max}`} aria-valuenow={pr.value} aria-valuemin={0} aria-valuemax={pr.max}><i style={{ transform: `scaleX(${Math.max(0.03, pr.value / pr.max)})` }} /></span>}
         </span>
         {act ? <Btn size="sm" disabled={!live} onClick={() => onReport(t.id)}>{t.quiz ? 'לענות' : 'עשיתי!'}</Btn> : pr ? <span className="num pa__frac">{pr.value}/{pr.max}</span> : null}
@@ -204,7 +205,7 @@ function More({ c, me, onSwitch, onNew, onShare }: { c: Campaign; me: Me; onSwit
       {state !== 'installed' && state !== 'none' && (
         <section aria-label="התקנה"><h3 className="ui-h3 pa__h"><Download size={17} aria-hidden="true" /> אפליקציה במסך הבית</h3>
           {state === 'prompt' ? <Btn variant="ghost" onClick={() => { void install() }}>הוספה למסך הבית</Btn>
-            : <p className="ui-fine">באייפון: לוחצים על "שיתוף" ואז "הוספה למסך הבית".</p>}
+            : <p className="ui-fine">{installHint()}</p>}
         </section>
       )}
     </div>

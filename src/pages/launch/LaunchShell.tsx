@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Logo } from '../../components/ui/Logo'
+import { SkipLink } from '../../components/ui/a11y'
 import { useReveal } from '../../components/ui/useReveal'
 import { brand } from '../../config/brand'
 import { Footer } from '../home/Closing'
@@ -15,7 +16,7 @@ export function LaunchShell({ title, cta = 'פתחו קמפיין בחינם', c
   useEffect(() => { document.title = title }, [title])
   return (
     <>
-      <a href="#main" className="skip">דילוג לתוכן</a>
+      <SkipLink />
       <header className="brh">
         <div className="container brh__in">
           <Button href={ctaHref} variant="dark" size="sm">{cta}</Button>

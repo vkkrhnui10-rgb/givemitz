@@ -16,7 +16,7 @@ test('הצטרפות משתתף בדף הקמפיין', async ({ page, health })
 
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
   await expect(who.getByRole('button', { name: 'יצירת פרופיל' })).toBeDisabled()
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
+  await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
   await who.getByRole('button', { name: 'אלונים' }).click()
   await checkPage(page, health, 'יצירת פרופיל')
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()

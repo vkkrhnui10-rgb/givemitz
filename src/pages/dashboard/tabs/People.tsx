@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Crown, Download, Gift, Settings2, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
-import type { Color, Group } from '../../../domain/app'
+import type { Campaign, Color, Group } from '../../../domain/app'
 import { COLORS } from '../../../domain/app'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, ago, num, useToast } from '../../../components/ui/kit'
 import { MAX_GROUPS, previewGroups } from '../../../domain/groupsImport'
@@ -141,6 +141,11 @@ function People() {
   )
 }
 
+/** Colour names for a screen reader (the tokens are English). */
+const COLOR_HE: Record<Color, string> = { spark: 'ירוק', sky: 'כחול', coral: 'ורוד', sun: 'צהוב' }
+
+export const groupsLocked = (c: Pick<Campaign, 'demo' | 'state'>) => !c.demo && c.state !== 'draft' && c.state !== 'ready'
+
 function Groups() {
   const { c, save, snap, people } = useDash()
   const [list, setList] = useState<Group[]>(c.groups)
@@ -148,6 +153,8 @@ function Groups() {
   const pts = (id: string) => snap.data?.groups.find((x) => x.id === id)?.points ?? 0
   const members = (id: string) => (people.data ?? []).filter((p) => p.groupId === id).length
   const add = () => setList((l) => [...l, { id: `g${Date.now().toString(36)}`, name: '', color: COLORS[l.length % COLORS.length] }])
+  // The server keeps the groups as they were at activation, so every point stays with its group.
+  const locked = groupsLocked(c)
   const competes = c.competition === 'group' || c.competition === 'both'
   const [imp, setImp] = useState<string | null>(null)
   const prev = useMemo(() => (imp == null ? null : previewGroups(imp, list.map((g) => g.name))), [imp, list])
@@ -168,27 +175,28 @@ function Groups() {
         <div><h2 className="ui-card__title">קבוצות ושבטים</h2><p className="ui-card__sub">{competes ? 'הקבוצות מתחרות זו בזו בדף הקמפיין.' : 'התחרות הקבוצתית כבויה. אפשר להפעיל אותה בעיצוב והגדרות.'}</p></div>
         {isExample(c) && <DemoBadge>הנקודות לדוגמה</DemoBadge>}
       </div>
-      {list.length === 0 ? <Empty icon={<Users />} title="אין קבוצות" action={<Btn variant="dark" onClick={add}><Plus /> הוספת קבוצה</Btn>}>קמפיין יכול לעבוד גם בלי קבוצות. כולם מתקדמים יחד ליעד אחד.</Empty> : (
+      {locked && <Banner tone="info">הקבוצות נקבעות לפני ההפעלה. מרגע שהקמפיין התחיל אי אפשר להוסיף, לשנות או למחוק קבוצה, כדי שהנקודות של כולם יישארו במקום.</Banner>}
+      {list.length === 0 ? <Empty icon={<Users />} title="אין קבוצות" action={locked ? undefined : <Btn variant="dark" onClick={add}><Plus /> הוספת קבוצה</Btn>}>קמפיין יכול לעבוד גם בלי קבוצות. כולם מתקדמים יחד ליעד אחד.</Empty> : (
         <ul className="gr">
           {list.map((g, i) => (
             <li key={g.id}>
               <span className="gr__sw" role="radiogroup" aria-label={`צבע לקבוצה ${g.name || i + 1}`}>
-                {COLORS.map((col: Color) => <button key={col} type="button" role="radio" aria-checked={g.color === col} aria-label={col} style={{ ['--c' as string]: `var(--${col})` }} onClick={() => setList((l) => l.map((x) => (x.id === g.id ? { ...x, color: col } : x)))} />)}
+                {COLORS.map((col: Color) => <button key={col} type="button" role="radio" aria-checked={g.color === col} aria-label={COLOR_HE[col]} disabled={locked} style={{ ['--c' as string]: `var(--${col})` }} onClick={() => setList((l) => l.map((x) => (x.id === g.id ? { ...x, color: col } : x)))} />)}
               </span>
-              <input className="ui-input" value={g.name} maxLength={20} placeholder={`שם קבוצה ${i + 1}`} aria-label={`שם קבוצה ${i + 1}`} onChange={(e) => setList((l) => l.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)))} />
-              <span className="gr__n"><b className="num">{num(pts(g.id))}</b><small>נק׳ · <span className="num">{members(g.id)}</span> חברים</small></span>
-              <button className="ui-icon-btn" aria-label={`מחיקת ${g.name || 'הקבוצה'}`} disabled={members(g.id) > 0} title={members(g.id) > 0 ? 'יש בקבוצה משתתפים. העבירו אותם קודם.' : 'מחיקה'} onClick={() => setList((l) => l.filter((x) => x.id !== g.id))}><Trash2 /></button>
+              <input className="ui-input" value={g.name} maxLength={20} readOnly={locked} placeholder={`שם קבוצה ${i + 1}`} aria-label={`שם קבוצה ${i + 1}`} onChange={(e) => setList((l) => l.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)))} />
+              <span className="gr__n"><b className="num">{num(pts(g.id))}</b><small>נק׳ · {members(g.id) === 1 ? 'חבר/ה אחד/ת' : <><span className="num">{members(g.id)}</span> חברים</>}</small></span>
+              {!locked && <button className="ui-icon-btn" aria-label={`מחיקת ${g.name || 'הקבוצה'}`} disabled={members(g.id) > 0} title={members(g.id) > 0 ? 'יש בקבוצה משתתפים. העבירו אותם קודם.' : 'מחיקה'} onClick={() => setList((l) => l.filter((x) => x.id !== g.id))}><Trash2 /></button>}
             </li>
           ))}
         </ul>
       )}
-      <div className="gr__foot">
+      {!locked && <div className="gr__foot">
         {list.length > 0 && list.length < 12 && <Btn variant="ghost" onClick={add}><Plus /> קבוצה נוספת</Btn>}
         {list.length < MAX_GROUPS && <Btn variant="ghost" onClick={() => setImp('')}><ListPlus /> ייבוא רשימה</Btn>}
         <span style={{ flex: 1 }} />
         {dirty && <Btn variant="ghost" onClick={() => setList(c.groups)}>ביטול</Btn>}
         <Btn variant="dark" disabled={!dirty || list.some((g) => !g.name.trim())} onClick={() => save({ groups: list.map((g) => ({ ...g, name: g.name.trim() })) }, 'הקבוצות נשמרו')}>שמירה</Btn>
-      </div>
+      </div>}
       <Modal open={imp != null} onClose={() => setImp(null)} title="ייבוא רשימת קבוצות" sub="מדביקים עמודה מאקסל או מגוגל שיטס, או בוחרים קובץ CSV. רק שמות קבוצות, בלי אנשים." width={520}
         foot={<><Btn variant="ghost" onClick={() => setImp(null)}>ביטול</Btn><Btn variant="dark" disabled={!prev?.add.length} onClick={addImported}>{prev?.add.length ? `הוספת ${prev.add.length} קבוצות` : 'הוספה'}</Btn></>}>
         <div className="ui-stack">

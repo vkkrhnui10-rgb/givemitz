@@ -67,7 +67,7 @@ export function Finale({ campaign, snapshot, provisional, idle, onExit, children
     <div className={`scr fin fin--${act.kind}${idle ? ' is-idle' : ''}`} ref={box} onClick={(e) => { if (!(e.target as HTMLElement).closest('button, a')) next() }}>
       <FinaleStage act={act} approved={s.approvedReports} approvedText={num(s.approvedReports)} goalPart={goal ? goal.value / goal.target : null} contenders={contenders} size={size} onCount={setLit} />
       <p className="sr-only" aria-live="polite">{spoken}</p>
-      {(provisional || s.demo) && <p className="fin__note">{s.demo ? 'נתונים לדוגמה' : 'תוצאות זמניות, עד אישור המארגנים'}</p>}
+      {(provisional || s.demo) && <p className="fin__note">{s.demo ? 'נתונים לדוגמה' : 'תוצאות זמניות, לפי מה שאושר עד עכשיו'}</p>}
 
       {act.kind === 'start' && (
         <div className="fin__mid" key="start">
