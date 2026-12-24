@@ -27,6 +27,5 @@ test('91: דף שנפתח לפני ההפעלה מציג את הקמפיין ז�
   await phone.page.reload()
   await expect(live).toBeVisible({ timeout: 30_000 })
   // only this check is the known finding: launch, publish and the manual reload above must work
-  test.fail(true, 'F-6-01: הדף הציבורי בודק שוב רק אחרי 90 שניות, ולכן מי שפתח את הקישור מוקדם רואה "הקישור לא תקין" עוד דקה וחצי')
   expect(inTime, 'הדף שנפתח מוקדם מציג את הקמפיין תוך 20 שניות מהפרסום').toBe(true)
 })
