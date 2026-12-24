@@ -17,7 +17,7 @@ const expected = (h: string, path: string) => {
 
 describe('inline route preload rules', () => {
   const hashes = ['', '#', '#/', '#/?x=1', '#/c/demo', '#/c/demo?ref=wa', '#/c/my-camp/g/abc', '#/c/my-camp/g', '#/c/my-camp/tv',
-    '#/c/my-camp/other', '#/c', '#/c/', '#/start', '#/dashboard/x/y', '#/branches', '#/login', '#/nope', '#/c/%D7%90']
+    '#/c/my-camp/other', '#/c', '#/c/', '#/start', '#/dashboard/x/y', '#/branches', '#/login', '#/nope', '#/c/%D7%90', '#/c/%E0%A4%A', '#/%']
   const paths = ['/', '/index.html', '/c/my-campaign', '/c/my-campaign/', '/c/ab', '/x/y']
   it('picks the same screen as the router for every hash and path', () => {
     for (const h of hashes) for (const p of paths) expect([h, p, routeKey(h, p)[0]]).toEqual([h, p, expected(h, p)])
@@ -53,6 +53,18 @@ describe('lazy first screens', () => {
   it('the example campaign renders after its chunk loads', async () => {
     const h = await open('#/c/demo')
     expect(h.querySelector('h1')).not.toBeNull()
+  })
+  it('a broken link shows the "not found" page: on the first load, and when it arrives while the app is open', async () => {
+    const h = await open('#/c/%E0%A4%A')
+    const title = h.querySelector('h1')?.textContent
+    expect(title).toBeTruthy()
+    const go = (hash: string) => act(async () => { window.location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')); await new Promise((r) => setTimeout(r, 20)) })
+    await go('#/nope') // the same page as any address that does not exist
+    expect(h.querySelector('h1')?.textContent).toBe(title)
+    await go('#/help')
+    expect(h.querySelector('h1')?.textContent).not.toBe(title)
+    await go('#/dashboard/%')
+    expect(h.querySelector('h1')?.textContent).toBe(title)
   })
 })
 
