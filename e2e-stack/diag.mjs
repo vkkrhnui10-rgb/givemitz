@@ -16,4 +16,4 @@ walk(res, (sp, t) => {
 })
 // צילומים שבדיקה שמרה בכוונה (למשל למדריכים או לסקירת עיצוב), רק כשמבקשים
 const shots = join(root, 'shots-out')
-if (process.env.GM_PRINT_SHOTS === '1' && existsSync(shots)) for (const f of readdirSync(shots)) if (f.endsWith('.png') && statSync(join(shots, f)).size < 900_000) console.log(`--- PNG-BEGIN ${f}\n${readFileSync(join(shots, f)).toString('base64')}\n--- PNG-END`)
+if (process.env.GM_PRINT_SHOTS === '1' && existsSync(shots)) for (const f of readdirSync(shots)) if (f.endsWith('.png') && statSync(join(shots, f)).size < 3_000_000) console.log(`--- PNG-BEGIN ${f}\n${readFileSync(join(shots, f)).toString('base64')}\n--- PNG-END`)

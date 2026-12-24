@@ -55,7 +55,7 @@ export default function App() {
   return (
     <ToastProvider>
       {r.name === 'login' && <LoginPage />}
-      {r.name === 'help' && <HelpPage />}
+      {r.name === 'help' && <HelpPage guide={r.guide} />}
       {r.name === 'notfound' && <NotFoundPage />}
       {/* ws-infra: a route that fails to load or crashes shows a Hebrew state with reload, never a blank page */}
       <RouteBoundary key={r.name === 'dashboard' ? `dashboard:${r.id}` : JSON.stringify(r)}>

@@ -8,6 +8,7 @@ import { Banner, Btn, StateScreen } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
 import { afterLogin, clearAfterLogin } from '../../lib/afterLogin'
 import { CATS, type Cat, type Guide } from './guides'
+import { GUIDE_SHOTS } from './guideShots'
 import './misc.css'
 
 export function NotFoundPage() {
@@ -43,7 +44,7 @@ export function LoginPage() {
 }
 
 const help = [
-  { t: 'איך פותחים קמפיין?', d: 'לוחצים "פתחו קמפיין", עונים על ארבע שאלות ומקבלים קישור. כל ההגדרות המתקדמות מחכות בדשבורד.' },
+  { t: 'איך פותחים קמפיין?', d: 'לוחצים "פתחו קמפיין", עונים על חמש שאלות קצרות ומקבלים קישור. כל ההגדרות המתקדמות מחכות בדשבורד.' },
   { t: 'איך משתתפים מצטרפים?', d: 'נכנסים לקישור, בוחרים שם וקבוצה. אין צורך בהרשמה או בסיסמה. כל משתתף מקבל קוד שחזור.' },
   { t: 'מתי נספרות הנקודות?', d: 'רק אחרי שהדיווח מאושר, אוטומטית או על ידי המארגנים. עד אז הוא מסומן "ממתין לאישור".' },
   { t: 'מה קורה כשנגמרת הזכאות?', d: 'הקמפיין עובר לתצוגת תוצאות, והקישור והנתונים נשמרים. התוצאות נשארות זמניות עד שהמארגנים מאשרים אותן בדשבורד.' },
@@ -56,9 +57,12 @@ const help = [
   { t: 'אפשר להוציא את רשימת המשתתפים לאקסל?', d: 'כן. משתתפים וקבוצות ← "ייצוא לאקסל". הקובץ נפתח בעברית תקינה באקסל ובגוגל שיטס.' },
   { t: 'איך עובדת ההגרלה?', d: 'בתוספות מפעילים "הגרלות". כל דיווח מאושר הוא כרטיס. בסוף היום מגרילים כרטיס אחד, רואים טבלה של כל הכרטיסים וכמה יש לכל אחד, ואפשר להקליט את ההגרלה לשליחה בקבוצה.' },
 ]
-export function HelpPage() {
+const ALL = CATS.flatMap((c) => c.guides)
+export function HelpPage({ guide }: { guide?: string } = {}) {
   const [q, setQ] = useState('')
-  const [open, setOpen] = useState<Guide | null>(null)
+  // part 6: the open guide lives in the address (#/help/<id>), so a manager can send one guide as a link, and Back closes it
+  const open = ALL.find((g) => g.id === guide) ?? null
+  const go = (g: Guide | null) => { location.hash = g ? `#/help/${g.id}` : '#/help' }
   const needle = q.trim()
   const hit = (g: Guide, c: Cat) => !needle || (c.t + g.t + g.steps.join(' ')).includes(needle)
   const faq = help.filter((h) => !needle || (h.t + h.d).includes(needle))
@@ -67,19 +71,30 @@ export function HelpPage() {
       <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
       <main className="container mx__help">
         <header><span className="mx__ico"><BookOpen /></span><h1>מרכז הדרכה</h1><p className="mx__sub">כל מה שאפשר לעשות במערכת, מסודר צעד אחר צעד.</p>
-          <input className="mx__search" type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(null) }} placeholder="חיפוש במרכז ההדרכה…" aria-label="חיפוש במרכז ההדרכה" /></header>
+          <input className="mx__search" type="search" value={q} onChange={(e) => { setQ(e.target.value); if (open) go(null) }} placeholder="חיפוש במרכז ההדרכה…" aria-label="חיפוש במרכז ההדרכה" /></header>
         {open ? (
           <article className="ui-card mx__art">
-            <button type="button" className="ui-btn ui-btn--ghost" onClick={() => setOpen(null)}><ArrowLeft aria-hidden="true" /> חזרה למרכז</button>
+            <button type="button" className="ui-btn ui-btn--ghost" onClick={() => go(null)}><ArrowLeft aria-hidden="true" /> חזרה למרכז</button>
             <h2>{open.t}</h2>
             <ol>{open.steps.map((st, i) => <li key={i}>{st}</li>)}</ol>
             {open.tip && <p className="mx__tip">💡 {open.tip}</p>}
+            {open.shots?.length ? (
+              <div className="mx__shots">
+                {open.shots.map((s) => { const img = GUIDE_SHOTS[s.id]; return img ? (
+                  <figure key={s.id} className={img.phone ? 'mx__shot mx__shot--phone' : 'mx__shot'}>
+                    <img src={img.src} width={img.w} height={img.h} alt={s.alt} loading="lazy" decoding="async" />
+                    <figcaption>{s.alt}</figcaption>
+                  </figure>
+                ) : null })}
+                <p className="mx__shotnote">צילומי מסך מהמערכת, מקמפיין לדוגמה. השמות בהם לא אמיתיים.</p>
+              </div>
+            ) : null}
           </article>
         ) : (
           <div className="mx__cats">
             {CATS.map((c) => { const gs = c.guides.filter((g) => hit(g, c)); if (!gs.length) return null
               return (<section key={c.id} className="ui-card mx__cat" aria-labelledby={`h-${c.id}`}><h2 id={`h-${c.id}`}><span aria-hidden="true">{c.icon}</span> {c.t}</h2><p>{c.d}</p>
-                <ul>{gs.map((g) => <li key={g.id}><button type="button" onClick={() => { setOpen(g); window.scrollTo(0, 0) }}>{g.t}</button></li>)}</ul></section>) })}
+                <ul>{gs.map((g) => <li key={g.id}><a href={`#/help/${g.id}`}>{g.t}</a></li>)}</ul></section>) })}
           </div>
         )}
         {!open && faq.length > 0 && <><h2 className="mx__h2">שאלות נפוצות</h2><div className="mx__qs">{faq.map((h) => <details key={h.t} className="ui-card"><summary>{h.t}</summary><p>{h.d}</p></details>)}</div></>}
