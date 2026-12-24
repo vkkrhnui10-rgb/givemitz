@@ -14,9 +14,8 @@
 .sh__mid svg { position: absolute; top: 7vh; left: 0; width: 100%; height: calc(100% - 22vh); }
 .sh__lace { transition: transform .9s cubic-bezier(.5, 0, .9, .4), opacity .6s .2s; transform-origin: 320px 270px; }
 .sh.is-open .sh__lace { transform: translateY(520px) rotate(8deg); opacity: 0; }
-.sh__handle { pointer-events: auto; cursor: grab; touch-action: none; outline: none; }
+.sh__handle { pointer-events: auto; cursor: grab; touch-action: none; }
 .sh__handle:active { cursor: grabbing; }
-.sh__handle:focus-visible rect:last-child { stroke: var(--spark); stroke-width: 4; }
 @keyframes shNudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(14px); } }
 .sh:not(.is-open) .sh__handle { animation: shNudge 1.8s ease-in-out infinite; }
 

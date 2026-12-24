@@ -1,3 +1,4 @@
+import './lib/polyfills' // first: browser functions newer than iOS 16.4 / Firefox 114 (AbortSignal.any)
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'

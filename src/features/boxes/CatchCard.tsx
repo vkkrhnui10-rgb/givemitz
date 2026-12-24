@@ -18,7 +18,7 @@ const fruitOfDay = () => FRUITS[new Date().getDate() % FRUITS.length]
 const hh = (n: number) => `${String(n % 24).padStart(2, '0')}:00`
 
 /** 0 = nothing more today */
-export const nextCatchRead = (s: CatchState | undefined): number => (!s ? 60_000 : s.phase === 'live' ? 5000 : s.phase === 'waiting' ? 30_000 : s.phase === 'off' || s.phase === 'missed' || s.phase === 'taken' ? 0 : 5 * 60_000)
+export const nextCatchRead = (s: CatchState | undefined): number => (!s ? 60_000 : s.phase === 'live' ? 5000 : s.phase === 'waiting' ? 45_000 : s.phase === 'off' || s.phase === 'missed' || s.phase === 'taken' ? 0 : 5 * 60_000)
 
 export function CatchCard({ c, profileId }: { c: Campaign; profileId: string }) {
   const api = boxesFor(c)

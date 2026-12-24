@@ -10,12 +10,13 @@ import { api, type ControlCampaign } from '../../api'
 import type { AdminCustomer } from '../../api/commerceTypes'
 import { useAsync } from '../../lib/useAsync'
 import { errorText } from '../../lib/errors'
+import { campaignsN } from '../../features/commerce/format'
 import { Badge, Banner, Btn, Empty, Skel, num } from '../../components/ui/kit'
 
 export type Top = 'home' | 'customers' | 'money' | 'service' | 'system'
 export type Go = (top: Top, sub?: string) => void
 const ENV_HE: Record<string, string> = { local: 'מקומי', staging: 'שרת הרצה', production: 'ייצור', unknown: 'לא מוגדר' }
-export const CAMPAIGN_STATUS_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (בתשלום)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
+export const CAMPAIGN_STATUS_HE: Record<string, string> = { DRAFT: 'טיוטה', LIVE: 'פעיל (חבילה)', FREE_ACTIVE: 'פעיל (חינם)', ENDED: 'הסתיים', CANCELLED: 'בוטל' }
 const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
 
 interface Item { key: string; n: number; text: string; icon: typeof Megaphone; tone: 'coral' | 'sun' | 'sky'; go: [Top, string?]; cta: string }
@@ -120,7 +121,7 @@ function FindAnything({ openCustomer, openCampaign }: { openCustomer: (id: strin
         : (
           <div className="ch__results">
             {cus.length > 0 && <div className="ui-stack"><b className="ch__rh">לקוחות</b>
-              <ul className="ctl__list">{cus.map((c) => <li key={c.organizationId}><div><b>{c.name || 'ללא שם'}</b><small>{num(c.campaigns)} קמפיינים · {num(c.live)} פעילים{c.openRequests ? ` · ${num(c.openRequests)} פניות פתוחות` : ''}</small></div>{c.suspended && <Badge tone="coral">מושעה</Badge>}<Btn size="sm" variant="ghost" onClick={() => openCustomer(c.organizationId)}>כרטיס לקוח</Btn></li>)}</ul></div>}
+              <ul className="ctl__list">{cus.map((c) => <li key={c.organizationId}><div><b>{c.name || 'ללא שם'}</b><small>{campaignsN(c.campaigns)} · {num(c.live)} פעילים{c.openRequests ? ` · ${num(c.openRequests)} פניות פתוחות` : ''}</small></div>{c.suspended && <Badge tone="coral">מושעה</Badge>}<Btn size="sm" variant="ghost" onClick={() => openCustomer(c.organizationId)}>כרטיס לקוח</Btn></li>)}</ul></div>}
             {cm.length > 0 && <div className="ui-stack"><b className="ch__rh">קמפיינים <small>(מתוך 100 האחרונים)</small></b>
               <ul className="ctl__list">{cm.map((c) => <li key={c.id}><div><b>{c.name}</b><small>{CAMPAIGN_STATUS_HE[c.status] ?? c.status} · {new Date(c.createdAt).toLocaleDateString('he-IL')}</small></div><Btn size="sm" variant="ghost" onClick={() => openCampaign(c.id)}>פרטים</Btn></li>)}</ul></div>}
           </div>

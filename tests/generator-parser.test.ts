@@ -65,7 +65,7 @@ describe('the owner example', () => {
     expect(b.modules.dailyChallenge).toBe(true)
     expect(b.rules).toContain('אין בהן הגרלה')
     expect(b.notes.join(' ')).toContain('בלי בינה מלאכותית')
-    expect(b.notes.join(' ')).toContain('3 ימים')
+    expect(b.notes.join(' ')).toContain('3 הימים הראשונים')
   })
   it('texts are plain (no links, no markup) and never gendered toward participants', () => {
     const all = JSON.stringify(b)

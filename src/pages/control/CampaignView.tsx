@@ -60,7 +60,7 @@ export function CampaignView({ id, name, x, onBack }: { id: string; name?: strin
       <div className="cv__bar">{back}<Badge tone="sky"><Eye aria-hidden="true" /> צפייה בלבד · נרשם ביומן</Badge></div>
       <header className="cv__head">
         <h2>{c.name}</h2>
-        <p className="cv__muted">{v.organization.name}{v.organization.suspended && <> · <Badge tone="coral">חשבון מושעה</Badge></>} · {CAMPAIGN_STATUS_HE[c.status] ?? c.status} · חבילה {c.plan ? PLAN_HE[c.plan] ?? c.plan : 'לא נבחרה'} · {KIND_HE[c.kind] ?? c.kind}</p>
+        <p className="cv__muted">{v.organization.name}{v.organization.suspended && <> · <Badge tone="coral">חשבון מושעה</Badge></>} · {/ACTIVE|LIVE/.test(c.status) && v.run?.endsAt && Date.parse(v.run.endsAt) <= Date.now() ? 'הזמן נגמר' : CAMPAIGN_STATUS_HE[c.status] ?? c.status} · חבילה {c.plan ? PLAN_HE[c.plan] ?? c.plan : 'לא נבחרה'} · {KIND_HE[c.kind] ?? c.kind}</p>
         {c.status !== 'DRAFT' && <a href={`#/c/${c.slug}`} target="_blank" rel="noopener">לדף הציבורי</a>}
       </header>
 

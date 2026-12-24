@@ -68,7 +68,7 @@ export function CampaignsPage() {
         ) : list.loading ? (
           <div className="mx__grid is-waiting" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="ui-card mx__cc"><Skel h={96} r={14} /><Skel w="70%" h={20} /><Skel w="40%" /></div>)}</div>
         ) : rows.length === 0 ? (
-          <div className="ui-card"><Empty icon={<FolderOpen />} title={f === 'all' ? 'עוד אין קמפיינים' : 'אין כאן קמפיינים'} action={<Btn variant="dark" href="#/start"><Plus /> פתיחת קמפיין</Btn>}>{f === 'all' ? 'ארבע שאלות קצרות, ויש לכם קמפיין עם קישור לשיתוף.' : 'נסו סינון אחר, או פתחו קמפיין חדש.'}</Empty></div>
+          <div className="ui-card"><Empty icon={<FolderOpen />} title={f === 'all' ? 'עוד אין קמפיינים' : 'אין כאן קמפיינים'} action={<Btn variant="dark" href="#/start"><Plus /> פתיחת קמפיין</Btn>}>{f === 'all' ? 'חמש שאלות קצרות, ויש לכם קמפיין עם קישור לשיתוף.' : 'נסו סינון אחר, או פתחו קמפיין חדש.'}</Empty></div>
         ) : (
           <ul className={`mx__grid${rows.length === 1 ? ' mx__grid--one' : ''}`}>
             {rows.map((c) => {

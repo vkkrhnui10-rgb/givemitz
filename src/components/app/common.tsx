@@ -3,6 +3,7 @@ import { BookOpen, CalendarCheck, HandHeart, HeartHandshake, Lightbulb, ScrollTe
 import type { LucideIcon } from 'lucide-react'
 import type { Color, TaskKind, TemplateId } from '../../domain/app'
 import { WordMark } from '../ui/Logo'
+import { SkipLink } from '../ui/a11y'
 import './app.css'
 
 export const TASK_META: Record<TaskKind, { icon: LucideIcon; color: Color; hint: string; title: string; points: number }> = {
@@ -24,9 +25,10 @@ export function KindIcon({ kind, size = 40 }: { kind: TaskKind; size?: number })
 
 export const tplClass = (t: TemplateId) => `tpl tpl-${t}`
 
-export function AppBar({ children, center, home = '#' }: { children?: ReactNode; center?: ReactNode; home?: string }) {
+export function AppBar({ children, center, home = '#', skip = true }: { children?: ReactNode; center?: ReactNode; home?: string; skip?: boolean }) {
   return (
     <header className="appbar">
+      {skip && <SkipLink />}
       <a href={home} className="appbar__logo" aria-label="GiveMitz, לדף הבית"><WordMark /></a>
       {center && <div className="appbar__center">{center}</div>}
       <div className="appbar__end">{children}</div>
