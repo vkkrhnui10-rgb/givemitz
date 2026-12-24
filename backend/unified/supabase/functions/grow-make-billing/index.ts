@@ -7,7 +7,7 @@ const identifier=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9_-]{1
 const MAX_BODY=8192;
 const origins=env('GIVEMITZ_ALLOWED_ORIGINS').split(',').map(x=>x.trim()).filter(Boolean);
 const client=createClient(env('SUPABASE_URL')||'https://localhost.invalid',env('SUPABASE_SERVICE_ROLE_KEY')||'unconfigured',{auth:{persistSession:false,autoRefreshToken:false}});
-const messages:Record<string,string>={INVALID_INPUT:'פרטי הבקשה אינם תקינים.',FORBIDDEN:'אין הרשאה לפעולה זו.',UNAUTHENTICATED:'יש להתחבר מחדש.',CONFLICT:'לא ניתן להשלים את הפעולה במצב הנוכחי.',UNAVAILABLE:'השירות אינו זמין זמנית.',METHOD_NOT_ALLOWED:'שיטת הבקשה אינה נתמכת.'};
+const messages:Record<string,string>={INVALID_INPUT:'פרטי הבקשה אינם תקינים.',FORBIDDEN:'אין הרשאה לפעולה זו.',UNAUTHENTICATED:'יש להתחבר מחדש.',CONFLICT:'לא ניתן להשלים את הפעולה במצב הנוכחי.',RAFFLE_DATES:'יש בקמפיין הגרלה שאושרה, ולכן התאריכים שלו קבועים ואי אפשר להוסיף לו תקופה. לא חויבתם.',UNAVAILABLE:'השירות אינו זמין זמנית.',METHOD_NOT_ALLOWED:'שיטת הבקשה אינה נתמכת.'};
 function result(status:number,data:unknown,origin=''){
  return new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','vary':'Origin',...(origin?{'access-control-allow-origin':origin}:{}),...(status===503?{'retry-after':'3'}:{})}});
 }
@@ -61,7 +61,7 @@ Deno.serve(async(req:Request)=>{
    }
    if(!receipt||receipt.order_id!==b.order_id.toLowerCase()||receipt.state!=='VERIFIED'||!uuid(receipt.owner_id)||!uuid(receipt.campaign_id))return fail(503,'UNAVAILABLE');
    // Receipt commits first; settling is independently idempotent and can be retried.
-   // R50: a first purchase is NOT started by the payment; the owner has 30 days to activate (activate-paid).
+   // R50/R69: a first purchase is NOT started by the payment; the owner activates whenever they like (activate-paid).
    // Only an upgrade or early renewal of a running paid period is applied at once.
    const settled=await rpc('gm_settle_verified_order',{p_owner:receipt.owner_id,p_campaign:receipt.campaign_id,p_order:receipt.order_id});
    if(!settled||typeof settled.activated!=='boolean'||(settled.activated&&!uuid(settled.run_id))||(!settled.activated&&typeof settled.activate_by!=='string'))return fail(503,'UNAVAILABLE');
@@ -99,5 +99,8 @@ Deno.serve(async(req:Request)=>{
   const bound=await rpc('gm_bind_grow_link',{p_owner:user.id,p_campaign:b.campaign_id,p_order:order.order_id,p_link:link.link_id,p_url:link.checkout_url});
   if(!bound||bound.order_id!==order.order_id||bound.checkout_url!==link.checkout_url)return fail(503,'UNAVAILABLE',cors);
   return result(200,{order_id:order.order_id,state:'PENDING',amount_agorot:order.amount_agorot,checkout_url:bound.checkout_url},cors);
- }catch(e){const code=typeof e==='object'&&e&&'code' in e?String(e.code):'';return code==='42501'?fail(403,'FORBIDDEN',cors):['23505','23514'].includes(code)?fail(409,'CONFLICT',cors):code==='22023'?fail(400,'INVALID_INPUT',cors):fail(503,'UNAVAILABLE',cors);}
+ }catch(e){const code=typeof e==='object'&&e&&'code' in e?String(e.code):'';
+  // R107: refused before the payment, because an approved raffle fixes the campaign's dates
+  if(code==='23514'&&(e as {message?:unknown}).message==='Approved raffle fixes run window')return fail(409,'RAFFLE_DATES',cors);
+  return code==='42501'?fail(403,'FORBIDDEN',cors):['23505','23514'].includes(code)?fail(409,'CONFLICT',cors):code==='22023'?fail(400,'INVALID_INPUT',cors):fail(503,'UNAVAILABLE',cors);}
 });

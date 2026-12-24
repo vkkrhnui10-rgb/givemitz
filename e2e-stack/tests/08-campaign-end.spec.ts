@@ -12,13 +12,12 @@ test.afterEach(async ({ serverLog }, info) => {
 const text = async (d: Download) => (await readFile((await d.path())!, 'utf8')).replace(/^\uFEFF/, '')
 
 /**
- * מסע 8: סוף קמפיין. שני משתתפים מדווחים, המנהל מאשר ומוריד את רשימת המשתתפים לאקסל. הקמפיין מגיע לסופו (סיום ידני
- * אין בשרת, ולכן הזמן מוזז במסד של הג'וב), המנהל מאשר וחותם את התוצאות ומוריד אותן, המשתתף רואה את דף התוצאות ומוריד
+ * מסע 8: סוף קמפיין. שני משתתפים מדווחים, המנהל מאשר ומוריד את רשימת המשתתפים לאקסל. המנהל מסיים את הקמפיין
+ * מההגדרות (פעולת השרת end-campaign), המנהל מאשר וחותם את התוצאות ומוריד אותן, המשתתף רואה את דף התוצאות ומוריד
  * תעודה. כל קובץ שירד נבדק לפי התוכן שלו.
  */
 test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תוצאות וייצוא, דף תוצאות ותעודה', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'מסע מרובה מכשירים: רץ פעם אחת, בפרויקט של המחשב')
-  test.skip(!process.env.CI, 'מזיז את סוף הריצה במסד: רק במסד הזמני של GitHub Actions')
   test.setTimeout(360_000)
   track('מנהל', page)
   await signUp(page)
@@ -45,18 +44,16 @@ test('סוף קמפיין: ייצוא משתתפים, סיום, אישור תו�
   expect(pcsv).toContain(nameB)
   expect(pcsv.split(/\r?\n/).find((l) => l.includes(nameA))).toContain('40')
 
-  // סיום מוקדם: בקמפיין אמיתי אין לזה פעולה בשרת. ההגדרות אומרות מתי הוא יסתיים, ולא מציעות כפתור שנכשל (F-1b-05, תוקן כאן)
+  // סיום מוקדם מההגדרות: מאז R106/R107 יש לזה פעולה בשרת (end-campaign). מקלידים את השם ומאשרים, כמו מנהל אמיתי
   await page.goto(`${made.dashboard}/settings`)
   await page.getByRole('tablist', { name: 'הגדרות' }).getByRole('tab', { name: 'פרסום וחבילה' }).click()
-  await expect(page.getByText(/הקמפיין יסתיים לבד ב-.*סיום ידני עוד לא פתוח/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'סיום', exact: true })).toHaveCount(0)
-
-  // הקמפיין מגיע לסוף הזמן שלו. כאן במסד של הג'וב (מסד זמני שנמחק איתו): הריצה של הקמפיין הזה מסתיימת לפני דקה,
-  // במקום לחכות יומיים. כל השאר בדפדפן
-  const [{ run }] = await sql<{ run: string }>(`select r.id run from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug])
-  expect(run).toMatch(/^[0-9a-f-]{36}$/)
-  // ריצה חינמית: ends_at הוא המוקדם מבין הסוף המתוכנן לסוף הזכאות (אילוץ gm_free_entitlement_bounds), ולכן שניהם
-  await sql(`update campaign_runs set scheduled_end_at = now() - interval '1 minute', ends_at = now() - interval '1 minute' where id = $1`, [run])
+  await page.getByRole('button', { name: 'סיום', exact: true }).click()
+  const endDlg = page.getByRole('dialog', { name: 'לסיים את הקמפיין?' })
+  await endDlg.getByRole('textbox', { name: 'שם הקמפיין לאישור' }).fill(made.name)
+  await endDlg.getByRole('button', { name: 'כן, לסיים' }).click()
+  await expect(endDlg).toBeHidden({ timeout: 30_000 })
+  const [{ status }] = await sql<{ status: string }>(`select r.status from campaign_runs r join campaigns c on c.id = r.campaign_id where c.slug = $1`, [made.slug])
+  info.annotations.push({ type: 'note', description: `run-status-after-end: ${status}` })
 
   // אישור וחתימה של התוצאות, וייצוא התוצאות המאושרות
   await freshDashboard(page, made.dashboard)
