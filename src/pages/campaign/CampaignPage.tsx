@@ -21,7 +21,8 @@ import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, Ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { LogoMark, WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
-import { useParticipant } from '../../features/participant/useParticipant'
+import { MANY, useParticipant } from '../../features/participant/useParticipant'
+import { ManySheet } from '../../features/participant/ManySheet'
 import { safeLocal } from '../../lib/safeStorage'
 import { QuizTeaserCard } from '../../features/quiz/Teaser' // GiveMitz Live
 import { Stage } from '../../features/quiz/ui'
@@ -549,6 +550,18 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     if (withProof && (task.proof === 'required' || task.proof === 'optional')) { setProofTask(task); return }
     settle(task, await me.report(taskId, { task }))
   }
+  const [many, setMany] = useState<Task | null>(null)
+  /** how many more of this task may be sent today from what this device knows; the server has the last word */
+  const roomFor = (t: Task) => t.repeat === 'once' ? 1 : t.repeat === 'unlimited' ? MANY : Math.min(MANY, (t.dailyLimit ?? 1) - me.mine.filter((r) => r.taskId === t.id && r.status !== 'failed' && r.status !== 'rejected' && localDay(r.createdAt) === localDay(Date.now())).length)
+  const severalOk = (t: Task) => live && !t.quiz && !t.proof && !rules.byTask[t.id] && flashState(t, now).kind === 'none' && roomFor(t) > 1 && (['tehillim', 'torah', 'volunteer'].includes(t.kind) || me.mine.some((r) => r.taskId === t.id))
+  const sendMany = async (t: Task, n: number) => {
+    setMany(null)
+    if (over) { toast('הזמן של הקמפיין נגמר, ואי אפשר לדווח יותר.', 'err'); return }
+    const x = await me.reportMany(t.id, n)
+    if (!x) return
+    settle(t, x.r)
+    if (x.done > 0 && x.done < n) toast(`${x.done} מתוך ${n} נקלטו. הגעתם למכסה של היום.`, 'info')
+  }
   // GiveMitz Live: a quiz link opened on a device with no profile lands here (#/c/<slug>?quiz=<code>): the campaign's own
   // join flow runs (every rule of the campaign applies), then the player goes back to the quiz by itself.
   const quizCode = (/[?&]quiz=([1-9][0-9]{5})\b/.exec(location.hash) ?? [])[1]
@@ -720,6 +733,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                     {t.quiz
                       ? <button className="cp__do cp__do--quiz" disabled={!live || shut || !!ans} onClick={() => doReport(t.id)} aria-label={`${verb}: ${t.title}`}><Lightbulb size={18} strokeWidth={2.6} /> {verb}</button>
                       : <button className="cp__do" disabled={!live || shut || !!fin || ruleBlocks(rules.byTask[t.id])} onClick={() => doReport(t.id)} aria-label={fin === 'today' ? `נעשה להיום: ${t.title}. מחר אפשר שוב` : fin ? `נעשה: ${t.title}` : `עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> {fin === 'today' ? 'נעשה להיום' : fin ? 'נעשה' : 'עשיתי!'}</button>}
+                    {severalOk(t) && !fin && <button type="button" className="cp__many" onClick={() => (me.active ? setMany(t) : void doReport(t.id))} aria-label={`דיווח על כמה פעמים יחד: ${t.title}`}>דיווח על כמה יחד</button>}
                     {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )
@@ -807,6 +821,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
       {withProof && <ProofSheet task={proofTask} campaignId={c.id} profileId={me.active?.id} api={withProof} demo={c.demo} report={(id, o) => me.report(id, { ...o, task: taskById(id) })} onClose={() => setProofTask(null)} onDone={(t, r) => { setProofTask(null); settle(t, r) }} />}
       <QuizSheet c={c} task={quiz} profileId={me.active?.id} onClose={() => setQuiz(null)} onDone={(r) => { if (r.correct) { setFire((f) => f + 1); setBurst({ id: quiz!.id, t: `+${r.points}`, k: Date.now() }) } void me.refresh(); snap.reload() }} />
 
+      <ManySheet task={many} max={many ? Math.max(1, roomFor(many)) : 1} onSend={sendMany} onClose={() => setMany(null)} />
       <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} quiz={!!quizCode} />
 
       <Modal open={!!done} onClose={() => setDone(null)}

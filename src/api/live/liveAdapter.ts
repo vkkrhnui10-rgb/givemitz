@@ -491,7 +491,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     watchPublic,
 
     reports: {
-      submit: (r) => inLine(() => run('write', async () => {
+      submit: (r, more) => inLine(() => run('write', async () => {
         const p = creds.findProfile(r.campaignId, r.profileId, local)
         if (!p) throw new ForbiddenError()
         needUuid(r.id)
@@ -505,6 +505,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         await s.ready().catch(unsure)
         try { await s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
         catch (e) { const m = (e as Error).message; if (m === 'QUEUE_LIMIT') await s.flush().catch(() => []); if (m !== 'DUPLICATE_REQUEST') throw notRefused(e) ? new UncertainError(m) : new RejectedError(m) }
+        // several of the same task at once ("I said five chapters"): one report each, one call for all of them
+        for (const id of more ?? []) try { needUuid(id); await s.enqueue({ missionId: r.taskId, requestId: id, quantity: 1, answers: { quantity: 1 } }) } catch { break /* the rest go one by one */ }
         const results = await s.flush().catch(unsure)
         // The flush sends every unsent report (same ids). Keep the terminal results of the others, acknowledged,
         // so the app can settle them without another send.

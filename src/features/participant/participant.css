@@ -61,3 +61,7 @@
 /* design review 5: at 320 the fourth tab ("עוד": restore code, alerts) sat outside the bar with no sign that it is there; the four tabs share the width */
 .pa > .ui-subtabs { display: flex; }
 .pa > .ui-subtabs button { flex: 1 1 auto; padding-inline: 8px; }
+/* several reports of one task in one tap */
+.pm { display: grid; gap: 18px; justify-items: center; padding-block: 6px; }
+.pm__step { display: flex; align-items: center; gap: 22px; } .pm__step output { min-width: 2.2ch; text-align: center; font-size: 56px; font-weight: var(--fw-head); line-height: 1; }
+.pm__q { display: flex; gap: 10px; } .pm__q button { min-width: 56px; min-height: 48px; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); color: var(--ink); font-size: 18px; font-weight: var(--fw-head); cursor: pointer; } .pm__q button[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }

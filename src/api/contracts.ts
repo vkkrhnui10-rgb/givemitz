@@ -69,7 +69,8 @@ export interface GiveMitzApi {
   /** Deployment facts the UI needs to stay honest (no secrets). */
   capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean; results: boolean; team: boolean }
   reports: {
-    submit(r: Omit<Report, 'status' | 'id'> & { id: string }): Promise<Report>
+    /** `more`: ids of further reports of the same task that travel in the same call; each is then settled by its own submit, without another call */
+    submit(r: Omit<Report, 'status' | 'id'> & { id: string }, more?: string[]): Promise<Report>
     /** `total`: all of the participant's points (reports, quizzes, bonuses, boxes); absent = add up the approved reports. */
     forProfile(campaignId: string, profileId: string): Promise<Report[] & { total?: number }>
     list(campaignId: string): Promise<Report[]>

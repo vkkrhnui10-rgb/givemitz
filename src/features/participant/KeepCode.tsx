@@ -12,7 +12,7 @@ export function KeepCode({ code, who, campaign }: { code: string; who: string; c
   return (
     <div className="cp__keep">
       <div><Btn variant="ghost" onClick={keep}>{typeof navigator.share === 'function' ? 'לשלוח לעצמי' : 'העתקת הקוד'}</Btn>{typeof navigator.share === 'function' && <Btn variant="ghost" onClick={copy}>העתקה</Btn>}</div>
-      <button type="button" className="wz__link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'להסתיר את הקוד' : 'להציג את הקוד'}</button>
+      <button type="button" className="ui-link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'להסתיר את הקוד' : 'להציג את הקוד'}</button>
       {open && <p className="cp__code num cp__code--long" dir="ltr">{code}</p>}
     </div>
   )

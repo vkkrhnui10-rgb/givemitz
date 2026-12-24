@@ -82,7 +82,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       return () => { gone = true; stop?.() }
     },
     reports: {
-      submit: async (r) => (await pick(r.campaignId)).reports.submit(r),
+      submit: async (r, more) => (await pick(r.campaignId)).reports.submit(r, more),
       forProfile: async (cid, pid) => (await pick(cid)).reports.forProfile(cid, pid),
       list: async (cid) => (await pick(cid)).reports.list(cid),
       decide: async (cid, ids, d, reason) => (await pick(cid)).reports.decide(cid, ids, d, reason),

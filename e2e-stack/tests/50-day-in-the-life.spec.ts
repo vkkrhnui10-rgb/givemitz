@@ -262,7 +262,7 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   const shira = `שירה ${uniq().slice(0, 3)}`
   const shiraFirst = await tryJoin(shiraP.page, campaign, shira, 'שבט המים')
   moment('שירה', `מנסה להצטרף: ${shiraFirst}`)
-  expect(shiraFirst).toMatch(/מלא|מקסימלי/)
+  expect(shiraFirst).toMatch(/מלא|מקסימלי|אין כרגע מקום פנוי/)
   await look('שירה', 'מנסה להצטרף כשהקמפיין מלא (10 בחינם)', shiraP.page.getByRole('dialog').first(), true)
   // הרכזת בדשבורד: מה היא רואה ומה היא יכולה לעשות
   await freshDashboard(page, dashboard)
@@ -420,7 +420,7 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   const yaelP = track('יעל (מאחרת, יום 3)', await device('phone'))
   const yael = `יעל ${uniq().slice(0, 3)}`
   const yaelFirst = await tryJoin(yaelP.page, campaign, yael, 'שבט הרוח')
-  expect(yaelFirst).toMatch(/מלא|מקסימלי/)
+  expect(yaelFirst).toMatch(/מלא|מקסימלי|אין כרגע מקום פנוי/)
   moment('יעל', `הקמפיין מלא (80): "${yaelFirst}"`)
   // הרכזת מוחקת את הפרופיל הישן של איתי, כדי לפנות מקום ליעל
   await page.goto(`${dashboard}/people`); await page.reload(); await skipTour(page)

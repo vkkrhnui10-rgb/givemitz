@@ -18,6 +18,8 @@ import { COLORS } from '../../domain/app'
 import { randomCode } from '../../lib/slug'
 
 type Store = { profiles: Profile[]; activeId?: string }
+/** The most reports in one tap: one batch of the report queue. */
+export const MANY = 20
 /** Reason code of a report refused because the profile is no longer on this device (see errors.ts). */
 export const PROFILE_GONE = 'PROFILE_MOVED'
 const pkey = (cid: string) => `givemitz:device:${cid}`
@@ -92,10 +94,10 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     setStore((s) => ({ profiles: s.profiles.filter((p) => p.id !== id), activeId: s.activeId === id ? undefined : s.activeId }))
   }
 
-  const send = useCallback(async (r: Report) => {
+  const send = useCallback(async (r: Report, more?: string[]) => {
     editOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: 'sending' } : x)))
     try {
-      const sent = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points })
+      const sent = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points }, more)
       // a task that needs nobody's approval is approved by the server in the same moment (R39)
       const auto = live && sent.status === 'pending' && capsFor(cid).autoApproval && c?.tasks.find((t) => t.id === r.taskId)?.approval === 'auto'
       // the server refuses the profile itself: it was recovered on another device, or removed
@@ -135,6 +137,23 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     return saved ?? { ...r, status: 'queued' as const }
   }
 
+  /** The same task several times in one tap: a report for each (the server counts and limits each one), sent together. */
+  const reportMany = async (taskId: string, times: number): Promise<{ done: number; r: Report } | null> => {
+    if (!c || !active || (live && !findProfile(cid, active.id))) return null
+    const task = c.tasks.find((t) => t.id === taskId)
+    if (!task) return null
+    const at = Date.now(), n = Math.max(1, Math.min(MANY, Math.floor(times)))
+    const all: Report[] = Array.from({ length: n }, (_, i) => ({ id: crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: at + i, points: task.points, status: navigator.onLine ? 'sending' : 'queued' }))
+    editOutbox((q) => [...q, ...all])
+    if (!navigator.onLine) return { done: n, r: { ...all[0], points: task.points * n } }
+    const got: (Report | null)[] = [await send(all[0], all.slice(1).map((x) => x.id))]
+    // an unknown outcome: all of them wait with their own ids for the retry
+    if (!got[0]) { for (const x of all.slice(1)) editOutbox((o) => o.map((y) => (y.id === x.id ? { ...y, status: 'queued' } : y))); return { done: n, r: { ...all[0], status: 'queued', points: task.points * n } } }
+    for (const x of all.slice(1)) got.push(await send(x))
+    const kept = got.filter((x): x is Report => !!x && x.status !== 'failed' && x.status !== 'rejected')
+    return { done: kept.length, r: kept.length ? { ...kept[0], points: task.points * kept.length } : got[0] }
+  }
+
   /** Explicit retry of unsent/uncertain reports with their original ids. */
   const flush = useCallback(async () => {
     if (flushing.current) return
@@ -157,7 +176,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   // a refused report ('failed') stays in the list with its reason, but nobody will approve it
   const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected' && r.status !== 'failed').reduce((s, r) => s + r.points, 0)
 
-  return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, moved, mine, approved, waiting, refresh, live,
+  return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, reportMany, retry: flush, moved, mine, approved, waiting, refresh, live,
     /** The photo-proof flow may run: the demo (local simulation) or a live campaign whose deployment accepted 'private-proof'. */
     proofReady: !!c && (!live || LIVE?.accepted?.privateProof === true) }
 }
