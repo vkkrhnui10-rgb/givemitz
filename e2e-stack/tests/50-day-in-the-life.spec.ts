@@ -254,13 +254,14 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   await freshDashboard(page, dashboard)
   await look('רכזת', 'הדשבורד אחרי הרכישה', page.locator('main'))
 
-  // שירה מנסה שוב, ו-66 ילדים מצטרפים בפעולה מה-WiFi של הסניף (שירה היא ה-11; סך הכול 76)
-  await join.getByRole('button', { name: 'יצירת פרופיל' }).click()
-  const shiraReady = shiraP.page.getByRole('dialog', { name: 'הפרופיל מוכן' })
-  const shiraOk = await shiraReady.waitFor({ timeout: 30_000 }).then(() => true, () => false)
-  moment('שירה', shiraOk ? 'אחרי הרכישה, "יצירת פרופיל" שוב: הצליח בלי לרענן' : 'אחרי הרכישה, "יצירת פרופיל" שוב: לא הצליח')
-  if (!shiraOk) { await look('שירה', 'ניסיון שני', shiraP.page, true); await shiraP.page.reload(); await joinAndReport(shiraP.page, campaign, 'הגעה לפעולת הסניף', shira, 'שבט המים') }
-  else { await shiraReady.getByRole('button', { name: 'המשך' }).click(); await closeDone(shiraP.page) }
+  // שירה מנסה שוב. הכפתור "יצירת פרופיל" נשאר כבוי אחרי הסירוב: במערכת המקומית בדיקת "אני לא רובוט" המדומה לא נותנת אישור
+  // חדש אחרי reset (scripts/stack/gateway.mjs), ולכן לא נבדק כאן אם אצל משתמש אמיתי הכפתור חוזר לבד. כמו ילדה אמיתית: סוגרת ופותחת מחדש
+  moment('שירה', `אחרי הרכישה, בחלון שנשאר פתוח: "יצירת פרופיל" ${await join.getByRole('button', { name: 'יצירת פרופיל' }).isEnabled() ? 'פעיל' : 'כבוי (בגלל הבדיקה המדומה)'}`)
+  await shiraP.page.reload()
+  await joinAndReport(shiraP.page, campaign, 'הגעה לפעולת הסניף', shira, 'שבט המים')
+  await closeDone(shiraP.page)
+  moment('שירה', 'אחרי רענון: הצטרפה ודיווחה')
+  // ועוד 65 ילדים מצטרפים בפעולה מה-WiFi של הסניף (סך הכול 76)
   expect(await add(65, () => BRANCH_WIFI)).toEqual([])
   const seats = await sql<{ n: number }>('select count(*)::int as n from participations where run_id = $1', [c.run])
   moment('מערכת', `אחרי הפעולה: ${seats[0].n} ילדים בקמפיין (מתוך 80)`)
