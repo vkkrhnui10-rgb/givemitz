@@ -132,8 +132,6 @@ export function reasonText(reason?: string): string | undefined {
   return /^[A-Z][A-Z0-9_]+$/.test(reason) ? errorText(new RejectedError(reason)) : reason
 }
 
-// A participant's report refused for the profile itself (recovered on another device, or removed by the organisers).
-
 // ---- ws-generator (R57 plan / templates / duplication) ----
 Object.assign(REJECTED, {
   FORBIDDEN: 'אין הרשאה לפעולה הזאת. רק בעלי הקמפיין יכולים.',

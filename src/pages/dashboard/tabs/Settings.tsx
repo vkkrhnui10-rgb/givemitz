@@ -22,8 +22,6 @@ type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'comp
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, seoTitle: c.seoTitle ?? '', seoDescription: c.seoDescription ?? '', levels: c.levels, personalGoal: c.personalGoal })
 const TPL: TemplateId[] = TEMPLATES
 
-/** A real campaign has no "end now" on the server yet (the live adapter refuses it), so the row says when it ends instead of a button that fails. */
-
 export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
   const { c, save } = useDash()
   type Sub = 'design' | 'rules' | 'publish' | 'team'
