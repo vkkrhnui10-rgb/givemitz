@@ -103,7 +103,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   const down = view.status === 'unavailable'
   useEffect(() => { if (!down) return; window.addEventListener('online', retry); return () => window.removeEventListener('online', retry) }, [down, retry])
   if (view.status === 'unavailable') {
-    if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="הקישור לא תקין" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>לא מצאנו קמפיין פעיל בכתובת הזאת. אולי הכתובת שונתה, או שהקמפיין עוד לא יצא לדרך? בקשו ממי ששלח לכם קישור עדכני.</StateScreen>
+    if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="אין כאן קמפיין פעיל כרגע" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>אולי הקמפיין עוד לא נפתח. אם הוא נפתח בדקות הקרובות, הדף יתעדכן לבד. קיבלתם את הקישור בהודעה? בדקו שהוא נפתח בשלמותו, או בקשו אותו שוב.</StateScreen>
     if (/EXPIRED/.test(view.code)) return <StateScreen icon={<Clock3 />} title="הדף מתעדכן" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>אין כרגע נתונים עדכניים, ואנחנו לא מציגים תוצאות ישנות. נסו שוב בעוד כמה דקות. אם הקמפיין הסתיים מזמן, אפשר לבקש את התוצאות מהמארגנים.</StateScreen>
     return <StateScreen alert icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
   }
