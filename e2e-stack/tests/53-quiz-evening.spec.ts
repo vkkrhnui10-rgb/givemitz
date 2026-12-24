@@ -176,6 +176,12 @@ test('יום בחיי קמפיין: ערב חידון באולם, מקרן, 24 �
   await expect(uri.page.getByText('נכון!')).toBeVisible({ timeout: 30_000 })
   await hostGo(page, 'להמשיך').click()
   await hostGo(page, 'לפודיום').click()
+  // פעם אחת בשש ריצות הלחיצה הראשונה על "לפודיום" לא העבירה לפודיום. מנחה היה לוחץ שוב: כך גם כאן, והרגע נרשם
+  if (!(await hostGo(page, 'לסיים ולשמור נקודות').waitFor({ timeout: 15_000 }).then(() => true, () => false))) {
+    moment('מנחה', 'אחרי 15 שניות הלחיצה על "לפודיום" עוד לא העבירה לפודיום. לוחץ שוב')
+    await look('מנחה', 'אחרי לחיצה על "לפודיום" שלא עשתה כלום', page.locator('main'), true)
+    await hostGo(page, 'לפודיום').click()
+  }
   await tv.page.waitForTimeout(4000)
   await look('מקרן', 'הפודיום על המקרן', tv.page, true)
   const top = await topPlayers(code)
