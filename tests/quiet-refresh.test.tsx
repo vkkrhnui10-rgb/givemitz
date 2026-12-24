@@ -71,6 +71,24 @@ describe('useQuietRefresh and readAgainSoon', () => {
     vi.advanceTimersByTime(65_000); expect(r).toHaveBeenCalledTimes(4)
     expect(() => readAgainSoon(undefined)).not.toThrow()
   })
+  it('a second write restarts the schedule instead of adding four more reads', () => {
+    const r = vi.fn()
+    readAgainSoon(r)
+    vi.advanceTimersByTime(2000)
+    readAgainSoon(r)
+    vi.advanceTimersByTime(95_000)
+    expect(r).toHaveBeenCalledTimes(4)
+  })
+  it('a background read after the screen closed is not sent', async () => {
+    const read = vi.fn(() => Promise.resolve(1))
+    let a: Async<number> | undefined
+    function C() { a = useAsync(read, []); return null }
+    const root = await mount(<C />)
+    expect(read).toHaveBeenCalledTimes(1)
+    await act(async () => { root.unmount() })
+    a!.refresh()
+    expect(read).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('snapshot reads after an organiser write skip the browser copy for a while', () => {

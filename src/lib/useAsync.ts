@@ -11,6 +11,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): Async<T> {
   const fnRef = useRef(fn); fnRef.current = fn
   // every load or new deps starts a new generation: a background read that belongs to an older one is dropped
   const gen = useRef(0)
+  // a background read asked for after the screen closed (a timer that outlived it) is not sent at all
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   useEffect(() => {
     let live = true
     const g = ++gen.current
@@ -21,6 +24,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): Async<T> {
   }, [...deps, tick])
   const reload = useCallback(() => setTick((t) => t + 1), [])
   const refresh = useCallback(() => {
+    if (!alive.current) return
     const g = gen.current
     fnRef.current().then((v) => { if (gen.current === g) { setData(v); setError(null) } }, () => { /* keep what is shown */ })
   }, [])
