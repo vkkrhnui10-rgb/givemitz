@@ -95,7 +95,7 @@
 .sd-card__acts { position: absolute; top: 6px; inset-inline-start: 6px; display: flex; gap: var(--sp-2); }
 
 /* ---------- version history (bottom sheet on a phone, side panel on a desktop) ---------- */
-.sd-hist { position: fixed; inset: 0; z-index: 220; display: flex; align-items: flex-end; background: var(--scrim); }
+.sd-hist { position: fixed; inset: 0; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); z-index: 220; display: flex; align-items: flex-end; background: var(--scrim); }
 .sd-hist__box { display: grid; grid-template-rows: auto 1fr auto; width: 100%; max-height: 88dvh; background: var(--white); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--sh-3); overflow: hidden; }
 .sd-hist__top { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) var(--sp-2); }
 .sd-hist__top h2 { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-h3); font-weight: var(--fw-head); }

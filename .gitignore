@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# environment files stay on the machine that made them. Only these two are in git, and they hold public values only
+.env
+.env.*
+!.env.example
+!.env.staging
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -32,3 +38,7 @@ src/assets/fonts/.generated/
 
 # built by `npm run build:public`, never committed
 dist-public
+
+# mutation testing (stryker/): sandboxes and reports, never committed
+.stryker-tmp*/
+reports/mutation/

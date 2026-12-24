@@ -6,7 +6,6 @@ import { planById } from '../../config/plans'
 import { LaunchShell } from './LaunchShell'
 
 const DEMO = '#/c/demo'
-const WA = 'https://wa.me/972527926282'
 
 const occasions = [
   { i: CalendarHeart, c: 'var(--sun)', t: 'לקראת חג', d: 'חנוכה, פורים, ימי זיכרון ויום העצמאות. כל כיתה בוחרת איך היא מוסיפה אור, והיעד הבית ספרי מתמלא מול העיניים.' },
@@ -243,7 +242,7 @@ export function SchoolsPage() {
             </div>
             <div className="brfinal__act">
               <Button href={brand.startHref} variant="dark" size="lg" icon={<ArrowLeft />}>פתחו מבצע בחינם</Button>
-              <a className="brfinal__wa" href={WA} target="_blank" rel="noopener noreferrer">רוצים לשמוע עוד לפני שמתחילים? דברו איתנו בוואטסאפ</a>
+              <a className="brfinal__wa" href={brand.waHref} target="_blank" rel="noopener noreferrer">רוצים לשמוע עוד לפני שמתחילים? דברו איתנו בוואטסאפ</a>
             </div>
           </div>
         </div>

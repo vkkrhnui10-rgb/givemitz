@@ -1,4 +1,4 @@
-# Lighthouse במובייל על גרסת ההדגמה (חלק ד של משימת הסיום). רץ רק ידנית או בדחיפה לענף של חלק ד, לא על כל בקשת מיזוג.
+# Lighthouse במובייל על גרסת ההדגמה (חלק ד של משימת הסיום; עמודי השיווק: חלק 12 של משימה 5). רץ רק ידנית או בדחיפה לענף של חלק ד, לא על כל בקשת מיזוג.
 # בלי שום סוד ובלי שרת אמיתי: בונה את ההדגמה, מגיש אותה מה-CDN המדומה המקומי (gzip ומטמון כמו ב-Cloudflare)
 # ובודק שלושה מסכים: מסך הבית, דף קמפיין ההדגמה והדשבורד שלו. הדוחות המלאים נשמרים כ-artifact בשם lighthouse.
 name: Lighthouse (הדגמה, מובייל)
@@ -6,7 +6,7 @@ name: Lighthouse (הדגמה, מובייל)
 on:
   workflow_dispatch:
   push:
-    branches: [duet/finish-1-perf, duet/finish-2-perf]
+    branches: [duet/finish-1-perf, duet/finish-2-perf, duet/5-12]
 
 permissions:
   contents: read
@@ -40,7 +40,9 @@ jobs:
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8787/ > /dev/null && exit 0; sleep 1; done
           cat /tmp/mock-cdn.log; exit 1
 
-      - name: הרצת Lighthouse (מובייל, 3 מסכים)
+      - name: הרצת Lighthouse (מובייל, טלפון חלש מדומה)
+        # ברירת המחדל של Lighthouse במובייל: מעבד איטי פי 4 ורשת 4G איטית (150ms, 1.6Mbps). עמודי השיווק נמדדים 3 פעמים
+        # ונשמר הדוח האמצעי לפי ציון הביצועים, כדי שתנודה של ריצה אחת לא תטעה.
         run: |
           mkdir -p lh
           CHROME=$(command -v google-chrome || command -v chromium-browser)
@@ -48,13 +50,17 @@ jobs:
           run() { npx --yes lighthouse@13.0.1 "$2" --output=json --output=html --output-path="lh/$1" \
             --chrome-path="$CHROME" --chrome-flags="--headless=new --no-sandbox" --quiet \
             --only-categories=performance,accessibility,best-practices,seo; }
-          run home "http://127.0.0.1:8787/"
+          median() { for i in 1 2 3; do run "$1-$i" "$2"; done
+            node -e 'const fs=require("fs"),k=process.argv[1];const rs=[1,2,3].map(i=>({i,s:JSON.parse(fs.readFileSync(`lh/${k}-${i}.report.json`)).categories.performance.score}));rs.sort((a,b)=>a.s-b.s);console.log(k,"ביצועים בשלוש ריצות:",rs.map(r=>Math.round(r.s*100)).join(", "));for(const e of ["json","html"])fs.copyFileSync(`lh/${k}-${rs[1].i}.report.${e}`,`lh/${k}.report.${e}`)' "$1"; }
+          median home "http://127.0.0.1:8787/"
+          median for-youth-branches "http://127.0.0.1:8787/for/youth-branches/index.html"
+          median for-school-principals "http://127.0.0.1:8787/for/school-principals/index.html"
           run campaign "http://127.0.0.1:8787/#/c/demo"
           run dashboard "http://127.0.0.1:8787/#/dashboard/demo"
           ls -la lh
 
       - name: סיכום בעברית
-        run: node scripts/perf/lighthouse-summary.mjs --notices lh/home.report.json lh/campaign.report.json lh/dashboard.report.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/perf/lighthouse-summary.mjs --notices lh/home.report.json lh/for-youth-branches.report.json lh/for-school-principals.report.json lh/campaign.report.json lh/dashboard.report.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: שמירת הדוחות
         if: always()

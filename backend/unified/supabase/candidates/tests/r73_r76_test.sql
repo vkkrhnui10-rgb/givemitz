@@ -45,7 +45,7 @@ BEGIN
  PERFORM public.gm_r73_release(C,R,P2,H2,(k->>'chapter')::int);
  -- book reading: invalid input, all-or-nothing, pending blocks others, reject frees, approve counts
  BEGIN PERFORM public.gm_r73_book(C,R,P3,H3,ARRAY[1,1]); RAISE EXCEPTION 'duplicate chapters accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
- BEGIN PERFORM public.gm_r73_book(C,R,P3,H3,ARRAY[ch,ch2]); RAISE EXCEPTION 'read chapter accepted'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ BEGIN PERFORM public.gm_r73_book(C,R,P3,H3,ARRAY[ch,ch2]); RAISE EXCEPTION 'read chapter accepted'; EXCEPTION WHEN SQLSTATE 'GM409' THEN NULL; END;
  IF EXISTS(SELECT 1 FROM public.gm_r73_chapters WHERE campaign_id=C AND chapter=ch2 AND status='pending') THEN RAISE EXCEPTION 'partial book request kept'; END IF;
  j:=public.gm_r73_book(C,R,P3,H3,ARRAY[ch2]); req:=(j->>'request_id')::uuid;
  IF (SELECT status FROM public.gm_r73_chapters WHERE campaign_id=C AND chapter=ch2 AND round=1)<>'pending' THEN RAISE EXCEPTION 'not pending'; END IF;

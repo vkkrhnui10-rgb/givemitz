@@ -14,6 +14,7 @@ import { link } from '../../../lib/router'
 import { buildSeo, googlePreview, TITLE_MAX, DESC_MAX, SUFFIX } from '../../../lib/seo'
 import { slugify } from '../../../lib/slug'
 import { canBuy, canExtend, fmtDate, useDash } from '../ctx'
+import { fromInputTime, inputTime } from '../../../lib/localDay'
 import { TeamPanel } from '../parts/TeamPanel'
 import { LevelBoxes } from '../../../features/boxes' // ws-boxes
 
@@ -142,6 +143,7 @@ function Design({ d, set }: P) {
 function Rules({ d, set }: P) {
   const { c, extend } = useDash()
   const max = c.entitlement.hours, live = !!c.entitlement.activatedAt
+  const fixed = live && !c.demo && api.mode === 'live' // the goal and the competition are what people joined for: the server keeps them after the launch
   // once it runs, the real length (it may have been chosen at the activation or moved since)
   const ran = live && c.entitlement.expiresAt ? Math.max(1, Math.round((Date.parse(c.entitlement.expiresAt) - Date.parse(c.entitlement.activatedAt!)) / 36e5)) : null
   // the current length always stays in the list, whatever the package
@@ -149,21 +151,21 @@ function Rules({ d, set }: P) {
   return (
     <section className="ui-card ui-stack">
       <div className="st2__row">
-        <div><b>יעד משותף</b><small>כולם מתקדמים יחד למספר אחד</small></div>
-        <Toggle checked={!!d.goal} label="יעד משותף" onChange={(v) => set({ goal: v ? { label: 'מעשים טובים', target: 1000 } : undefined })} />
+        <div><b>יעד משותף</b><small>{fixed ? 'היעד והתחרות נקבעו כשהקמפיין יצא לדרך, ולא משתנים באמצע' : 'כולם מתקדמים יחד למספר אחד'}</small></div>
+        <Toggle checked={!!d.goal} disabled={fixed} label="יעד משותף" onChange={(v) => set({ goal: v ? { label: 'מעשים טובים', target: 1000 } : undefined })} />
       </div>
       {d.goal && (
         <div className="ui-grid-2">
-          <Field label="מה סופרים">{(id) => <input id={id} className="ui-input" value={d.goal!.label} maxLength={24} onChange={(e) => set({ goal: { ...d.goal!, label: e.target.value } })} />}</Field>
-          <Field label="כמה">{(id) => <input id={id} className="ui-input num" type="number" min={1} value={d.goal!.target} onChange={(e) => set({ goal: { ...d.goal!, target: Math.max(1, Number(e.target.value)) } })} />}</Field>
+          <Field label="מה סופרים">{(id) => <input id={id} className="ui-input" value={d.goal!.label} disabled={fixed} maxLength={24} onChange={(e) => set({ goal: { ...d.goal!, label: e.target.value } })} />}</Field>
+          <Field label="כמה">{(id) => <input id={id} className="ui-input num" type="number" min={1} disabled={fixed} value={d.goal!.target} onChange={(e) => set({ goal: { ...d.goal!, target: Math.max(1, Number(e.target.value)) } })} />}</Field>
         </div>
       )}
       {d.goal && <PersonalGoalSwitch d={d} set={set} />}
       <div className="ui-field"><span className="ui-field__label">תחרות</span>
-        <Seg<Competition> label="סוג תחרות" value={d.competition} onChange={(v) => set({ competition: v })} items={[{ id: 'none', label: 'בלי תחרות' }, { id: 'group', label: 'בין קבוצות' }, { id: 'personal', label: 'אישית' }, { id: 'both', label: 'שתיהן' }]} />
+        <Seg<Competition> label="סוג תחרות" value={d.competition} disabled={fixed} onChange={(v) => set({ competition: v })} items={[{ id: 'none', label: 'בלי תחרות' }, { id: 'group', label: 'בין קבוצות' }, { id: 'personal', label: 'אישית' }, { id: 'both', label: 'שתיהן' }]} />
       </div>
       <div className="ui-grid-2">
-        <Field label="מועד התחלה" hint={c.entitlement.activatedAt ? 'הקמפיין כבר הופעל' : undefined}>{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" disabled={!!c.entitlement.activatedAt} value={d.startsAt.slice(0, 16)} onChange={(e) => e.target.value && set({ startsAt: new Date(e.target.value).toISOString() })} />}</Field>
+        <Field label="מועד התחלה" hint={c.entitlement.activatedAt ? 'הקמפיין כבר הופעל' : undefined}>{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" disabled={!!c.entitlement.activatedAt} value={inputTime(d.startsAt)} onChange={(e) => { const v = fromInputTime(e.target.value); if (v) set({ startsAt: v }) }} />}</Field>
         <Field label="משך הפעילות" hint={live ? `הקמפיין כבר הופעל. סיום: ${fmtDate(c.entitlement.expiresAt)}` : `בחבילה: עד ${hoursLabel(max)}`}>{(id, h) => <select id={id} aria-describedby={h} className="ui-input ui-select" disabled={live} value={ran ?? d.durationHours} onChange={(e) => set({ durationHours: Number(e.target.value) })}>{(ran ? [ran] : opts).map((o) => <option key={o} value={o}>{hoursLabel(o)}</option>)}</select>}</Field>
       </div>
       {canExtend(c) && <div className="st2__row"><div><b>{c.state === 'results' ? 'להמשיך את הקמפיין' : 'הארכת הקמפיין'}</b><small>החבילה בתוקף עד {fmtDate(c.entitlement.deadlineAt)}. אין תשלום נוסף.</small></div><Btn variant="dark" onClick={extend}>{c.state === 'results' ? 'המשך' : 'הארכה'}</Btn></div>}
@@ -190,8 +192,8 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
     <div className="ui-stack">
       <section className="ui-card ui-stack">
         <div className="st2__row"><div><b>מצב פרסום</b><small>{STATE_LABEL[c.state]}{c.entitlement.activatedAt ? ` · הופעל ${fmtDate(c.entitlement.activatedAt)}` : ''}</small></div>{(c.state === 'ready' || c.state === 'draft') && <Btn variant="primary" onClick={onActivate}><Rocket /> הפעלה</Btn>}</div>
-        <Field label="כתובת הקמפיין" error={slugOk === false ? (d.slug.length < 3 ? 'לפחות 3 תווים' : 'הכתובת תפוסה') : slugOk === 'error' ? 'לא הצלחנו לבדוק אם הכתובת פנויה. בדקו את החיבור ושנו תו אחד כדי לבדוק שוב.' : undefined} hint={slugOk === null ? 'בודקים…' : c.state === 'active' && d.slug !== c.slug ? 'שימו לב: הקישור הישן יפסיק לעבוד.' : 'אותיות באנגלית, ספרות ומקפים'}>
-          {(id, h) => <div className="st2__slug" dir="ltr"><span>{link.sharePrefix()}</span><input id={id} aria-describedby={h} value={d.slug} maxLength={30} spellCheck={false} onChange={(e) => set({ slug: slugify(e.target.value) })} /></div>}
+        <Field label="כתובת הקמפיין" error={slugOk === false ? (d.slug.length < 3 ? 'לפחות 3 תווים' : 'הכתובת תפוסה') : slugOk === 'error' ? 'לא הצלחנו לבדוק אם הכתובת פנויה. בדקו את החיבור ושנו תו אחד כדי לבדוק שוב.' : undefined} hint={!c.demo && api.mode === 'live' && c.entitlement.activatedAt ? 'הקישור קבוע מרגע שהקמפיין יצא לדרך, כדי שמה שכבר שלחתם ימשיך לעבוד.' : slugOk === null ? 'בודקים…' : c.state === 'active' && d.slug !== c.slug ? 'שימו לב: הקישור הישן יפסיק לעבוד.' : 'אותיות באנגלית, ספרות ומקפים'}>
+          {(id, h) => <div className="st2__slug" dir="ltr"><span>{link.sharePrefix()}</span><input id={id} aria-describedby={h} value={d.slug} disabled={!c.demo && api.mode === 'live' && !!c.entitlement.activatedAt} maxLength={30} spellCheck={false} onChange={(e) => set({ slug: slugify(e.target.value) })} /></div>}
         </Field>
       </section>
 
@@ -256,7 +258,7 @@ function GoogleCard({ d, set }: P) {
         <span className="gg__title">{g.title}</span>
         <span className="gg__desc">{g.description}</span>
       </div>
-      {!live && <>
+      {!live && (c.demo || api.mode === 'demo') && <>
       <label className="ui-field"><span className="ui-field__label">כותרת בגוגל ({(d.seoTitle ?? '').length}/{TITLE_MAX - SUFFIX.length})</span>
         <input className="ui-input" maxLength={TITLE_MAX - SUFFIX.length} value={d.seoTitle ?? ''} onChange={(e) => set({ seoTitle: e.target.value })} placeholder={d.name || 'ריק = שם הקמפיין'} /></label>
       <label className="ui-field"><span className="ui-field__label">תיאור בגוגל ({(d.seoDescription ?? '').length}/{DESC_MAX})</span>

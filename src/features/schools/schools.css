@@ -122,4 +122,4 @@
 .scr__school small { opacity: .75; }
 .sch-week { align-items: center; gap: 12px; }
 .sch-week > svg { color: var(--sun-ink); flex: none; }
-.sch-week > span { flex: 1; }
+.sch-week > span { flex: 1 1 180px; min-width: 0; } /* on a narrow phone the button wraps under the text instead of squeezing it to one word per line */

@@ -11,7 +11,6 @@ import { NotFoundPage } from '../misc/MiscPages'
 import './audience.css'
 
 const ICON: Record<CapabilityId, typeof Award> = { tasks: ListChecks, approval: CheckCheck, groups: Users, screen: MonitorPlay, links: Link2, team: Users, privacy: EyeOff, profiles: Smartphone, export: FileSpreadsheet, certificate: Award, studio: Images, goals: Target, doubleHour: CalendarClock, free: Coins }
-const WA = 'https://wa.me/972527926282'
 
 export function AudiencePage({ slug }: { slug: string }) {
   const a = audienceBySlug(slug)
@@ -19,7 +18,7 @@ export function AudiencePage({ slug }: { slug: string }) {
   const org = a.slug === 'national-organizations'
   const others = AUDIENCES.filter((x) => x.slug !== a.slug)
   return (
-    <LaunchShell title={a.title} cta={org ? 'דברו איתנו' : 'פתחו קמפיין בחינם'} ctaHref={org ? WA : brand.startHref}>
+    <LaunchShell title={a.title} cta={org ? 'דברו איתנו' : 'פתחו קמפיין בחינם'} ctaHref={org ? brand.waHref : brand.startHref}>
       <section className={`brhero aud-hero aud-hero--${a.accent}`}>
         <span className="aud-hero__mark" aria-hidden="true">g</span>{/* ws-brand: the Bingo "g" mark, as on the home page */}
         <div className="container">
@@ -27,7 +26,7 @@ export function AudiencePage({ slug }: { slug: string }) {
           <h1 className="h-display brhero__title rv" style={{ ['--i' as string]: 1 }}>{a.h1}<b>{a.h1b}</b></h1>
           <p className="brhero__lead rv" style={{ ['--i' as string]: 2 }}>{a.lead}</p>
           <div className="brhero__ctas rv" style={{ ['--i' as string]: 3 }}>
-            {org ? <Button href={WA} variant="dark" size="lg">דברו איתנו על מסלול ארגוני</Button> : <Button href={brand.startHref} variant="dark" size="lg">פתחו קמפיין בחינם</Button>}
+            {org ? <Button href={brand.waHref} variant="dark" size="lg">דברו איתנו על מסלול ארגוני</Button> : <Button href={brand.startHref} variant="dark" size="lg">פתחו קמפיין בחינם</Button>}
             <Button href="#/c/demo" variant="white" size="lg">צפו בקמפיין לדוגמה</Button>
           </div>
         </div>
@@ -97,7 +96,7 @@ export function AudiencePage({ slug }: { slug: string }) {
               <p>{org ? 'ספרו לנו על הסניפים והמוסדות, ונציע מסלול ארגוני שמתאים לכם.' : 'פותחים קמפיין בחינם, רואים איך האנשים שלכם מגיבים, ומשדרגים רק כשצריך יותר מקום.'}</p>
             </div>
             <div className="brfinal__act">
-              {org ? <Button href={WA} variant="dark" size="lg">דברו איתנו בוואטסאפ</Button> : <Button href={brand.startHref} variant="dark" size="lg">פתחו קמפיין בחינם</Button>}
+              {org ? <Button href={brand.waHref} variant="dark" size="lg">דברו איתנו בוואטסאפ</Button> : <Button href={brand.startHref} variant="dark" size="lg">פתחו קמפיין בחינם</Button>}
               <a className="brfinal__wa" href="#/pricing">מסלולים ומחירים</a>
             </div>
           </div>

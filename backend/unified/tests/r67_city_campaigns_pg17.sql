@@ -157,7 +157,7 @@ BEGIN
  IF j->'city'->>'normalization'<>'per_capita' OR (SELECT u->>'score' FROM jsonb_array_elements(j->'board'->'units') u WHERE u->>'name'='אולפנת הדר') IS NOT NULL
   OR (SELECT (u->>'score')::numeric FROM jsonb_array_elements(j->'board'->'units') u WHERE u->>'name' LIKE '%B')<>round((SELECT (u->>'points')::numeric FROM jsonb_array_elements(j->'board'->'units') u WHERE u->>'name' LIKE '%B')/40,2)
   THEN RAISE EXCEPTION '4 per capita %',j->'board'; END IF;
- BEGIN PERFORM public.gm_r67_city_admin(city_o,'update',jsonb_build_object('city_id',cid,'version',1,'name','x x x','city_name','yy','mode','schools','starts_at',now(),'ends_at',now()+interval '1 day')); RAISE EXCEPTION '4 stale version' USING errcode='55000'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ BEGIN PERFORM public.gm_r67_city_admin(city_o,'update',jsonb_build_object('city_id',cid,'version',1,'name','x x x','city_name','yy','mode','schools','starts_at',now(),'ends_at',now()+interval '1 day')); RAISE EXCEPTION '4 stale version' USING errcode='55000'; EXCEPTION WHEN SQLSTATE 'GM409' THEN NULL; END;
  BEGIN PERFORM public.gm_r67_city_admin(city_o,'update',jsonb_build_object('city_id',cid,'version',(j->'city'->>'version')::int,'name',j->'city'->>'name','city_name','בית שמש','mode','movements','goal_amount',5,'starts_at',now()-interval '1 day','ends_at',now()+interval '1 day')); RAISE EXCEPTION '4 mode after join' USING errcode='55000'; EXCEPTION WHEN check_violation THEN NULL; END;
  -- window: a start after every event counts nothing (recount of every unit)
  j:=public.gm_r67_city_admin(city_o,'update',(SELECT jsonb_build_object('city_id',cid,'version',(j->'city'->>'version')::int,'name',j->'city'->>'name','city_name',j->'city'->>'city_name','mode','schools',

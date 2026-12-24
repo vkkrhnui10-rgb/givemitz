@@ -35,7 +35,7 @@ describe('the first screen gets its fonts and data early', () => {
   it('finds the text faces by name, Hebrew unless the Latin file is named, and skips what the build does not have', () => {
     const files = ['assets/polin-bold-hebrew.163a9a166b-Dr4Dqfha.woff2', 'assets/polin-condensedbold-hebrew.49-x.woff2', 'assets/polin-regular-latin.44-y.woff2', 'assets/heebo-hebrew-a.woff2']
     expect(fontPreloads(files, { a: ['bold', 'regular-latin', 'light'] })).toEqual({ a: ['assets/polin-bold-hebrew.163a9a166b-Dr4Dqfha.woff2', 'assets/polin-regular-latin.44-y.woff2'] })
-    expect(Object.keys(ROUTE_FONTS)).toEqual(['home', 'campaign', 'group'])
+    expect(Object.keys(ROUTE_FONTS)).toEqual(['home', 'campaign', 'group', 'audience'])
   })
   it('a character lives in one font file only, and digits, space and punctuation are with the Hebrew letters', async () => {
     const { SUBSETS } = await import('../scripts/brand-fonts')

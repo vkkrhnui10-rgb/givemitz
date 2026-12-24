@@ -48,6 +48,7 @@ export const CALLS: Call[] = [
   { name: 'profiles.register', run: async (a) => { await a.campaigns.get(C); return a.profiles.register(C, { id: 'new', name: 'רותי', groupId: G, color: 'sky' }, { challenge: 'turnstile-token-0123456789' }) } },
   { name: 'profiles.restore', run: (a) => a.profiles.restore(C, `${P}.${'c'.repeat(64)}`) },
   { name: 'profiles.assign', run: (a) => a.profiles.assign(C, P, G2) },
+  { name: 'reads of one moment', run: (a) => Promise.all([a.reports.forProfile(C, P), a.profiles.goal(C, P)]) },
   { name: 'profiles.goal', run: (a) => a.profiles.goal(C, P) },
   { name: 'profiles.setGoal', run: (a) => a.profiles.setGoal(C, P, 50) },
   { name: 'profiles.adjust', run: (a) => a.profiles.adjust(C, P, 10, 'עזרה בארגון') },

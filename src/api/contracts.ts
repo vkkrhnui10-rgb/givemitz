@@ -82,6 +82,8 @@ export interface GiveMitzApi {
     restore(campaignId: string, code: string): Promise<Profile | null>
     register(campaignId: string, p: Profile, opts?: EnrollOptions): Promise<Profile>
     assign(campaignId: string, profileId: string, groupId: string): Promise<void>
+    /** The daily surprise: one raffle ticket a day. `fresh: false` = today's ticket was already taken. Absent = this campaign has no tickets (demo). */
+    surprise?(campaignId: string, profileId: string): Promise<{ fresh: boolean }>
     /** The profile's private personal goal. Live: kept on the server (R48), never shown to the organizer or on public pages.
      *  `server: false` means this server cannot store it yet, and the goal stays in this browser only. */
     goal(campaignId: string, profileId: string): Promise<{ server: boolean; enabled: boolean; goal: number | null }>

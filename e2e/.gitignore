@@ -5,3 +5,5 @@ blob-report/
 shots/*
 !shots/baseline/
 test-results-shots/
+review-out/
+test-results-review/

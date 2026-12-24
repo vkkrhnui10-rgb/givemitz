@@ -20,7 +20,7 @@ async function call(ctx,name,args){
   if(code==='22023')return {response:ctx.respond({error:'Invalid request'},400)};
   if(code==='P0002')return {response:ctx.respond({code:'NOT_FOUND'},404)};
   if(code==='23514')return {response:ctx.respond({code:'OFF'},409)};
-  if(code==='40001')return {response:ctx.respond({code:'TAKEN'},409)};
+  if(code==='40001'||code==='GM409')return {response:ctx.respond({code:'TAKEN'},409)};
   if(code==='P2601')return {response:ctx.respond({code:'TOO_MANY_PENDING'},409)};
   if(code==='P2602')return {response:ctx.respond({code:'GRANT_LIMIT'},409)};
   if(code==='P2603')return {response:ctx.respond({code:'STAFF_TICKETS_OFF'},409)};

@@ -130,7 +130,8 @@
 .ui-tab__n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding-inline: 6px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: 12px; }
 .ui-subtabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--r-sm); background: var(--line-2); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .ui-subtabs::-webkit-scrollbar { display: none; }
-.ui-subtabs button { flex: none; white-space: nowrap; height: 36px; padding-inline: 14px; border: 0; border-radius: var(--r-xs); background: none; font: inherit; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--text-2); cursor: pointer; }
+.ui-subtabs button { position: relative; flex: none; white-space: nowrap; height: 36px; padding-inline: 14px; border: 0; border-radius: var(--r-xs); background: none; font: inherit; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--text-2); cursor: pointer; }
+.ui-subtabs button::before { content: ''; position: absolute; inset: -4px -2px; } /* 44px touch area, same look */
 .ui-subtabs button[aria-selected='true'] { background: var(--white); color: var(--ink); box-shadow: var(--sh-1); }
 
 /* ---------- progress ---------- */
@@ -140,8 +141,8 @@
 .ui-progress--full > span { background: var(--coral); }
 
 /* ---------- modal / sheet ---------- */
-.ui-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: var(--scrim); animation: ui-fade .25s both; }
-.ui-modal__box { position: relative; width: min(var(--w, 520px), 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--white); border-radius: var(--r-lg); padding: clamp(22px, 4vw, 32px); box-shadow: var(--sh-3); animation: ui-rise .4s var(--ease-out) both; }
+.ui-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: var(--scrim); animation: ui-fade .25s both; }
+.ui-modal__box { position: relative; width: min(var(--w, 520px), 100%); max-height: calc(100dvh - 32px - env(safe-area-inset-bottom)); overflow: auto; background: var(--white); border-radius: var(--r-lg); padding: clamp(22px, 4vw, 32px); box-shadow: var(--sh-3); animation: ui-rise .4s var(--ease-out) both; }
 .ui-modal__box:focus { outline: none; }
 .ui-modal__x { position: absolute; top: 14px; inset-inline-end: 14px; }
 .ui-modal__title { font-size: 22px; font-weight: var(--fw-head); color: var(--ink); line-height: 1.25; padding-inline-end: 40px; }
@@ -149,7 +150,7 @@
 .ui-modal__foot { display: flex; gap: 10px; justify-content: flex-start; margin-top: 22px; flex-wrap: wrap; }
 @media (max-width: 560px) {
   .ui-modal { place-items: end stretch; padding: 0; }
-  .ui-modal__box { width: 100%; border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 92dvh; animation-name: ui-sheet; }
+  .ui-modal__box { width: 100%; border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 92dvh; padding-bottom: calc(clamp(22px, 4vw, 32px) + env(safe-area-inset-bottom)); animation-name: ui-sheet; }
   .ui-modal__foot > .ui-btn { flex: 1; }
 }
 @keyframes ui-fade { from { opacity: 0; } }
@@ -178,7 +179,7 @@
 .ui-state p { font-size: 16.5px; color: var(--text-2); line-height: 1.6; text-wrap: balance; }
 
 /* ---------- toasts ---------- */
-.ui-toasts { position: fixed; z-index: 300; inset-block-end: 20px; inset-inline: 0; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding-inline: 16px; }
+.ui-toasts { position: fixed; z-index: 300; inset-block-end: calc(20px + env(safe-area-inset-bottom)); inset-inline: 0; display: grid; justify-items: center; gap: 8px; pointer-events: none; padding-inline: 16px; }
 .ui-toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; max-width: 440px; padding: 12px 16px; border-radius: var(--r); background: var(--ink); color: var(--white); font-size: 15px; font-weight: var(--fw-meta); box-shadow: var(--sh-3); animation: ui-toast .45s var(--ease-out) both; }
 .ui-toast svg { width: 18px; height: 18px; flex: none; }
 .ui-toast--ok svg { color: var(--spark); }
@@ -221,7 +222,7 @@ body:has(.ui-modal) .ui-toasts { inset-block-end: auto; inset-block-start: calc(
 @keyframes ui-tick { from { transform: scale(0) rotate(-40deg); } }
 
 /* offline / net pill */
-.ui-net { position: fixed; z-index: 260; inset-block-start: 12px; inset-inline: 0; display: flex; justify-content: center; pointer-events: none; }
+.ui-net { position: fixed; z-index: 260; inset-block-start: calc(12px + env(safe-area-inset-top)); inset-inline: 0; display: flex; justify-content: center; pointer-events: none; }
 .ui-net span { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding-inline: 16px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-size: 14px; font-weight: var(--fw-ui); box-shadow: var(--sh-2); animation: ui-toast .4s var(--ease-out) both; }
 .ui-net svg { width: 16px; height: 16px; color: var(--sun); }
 
@@ -313,3 +314,8 @@ body:has(.ui-modal) .ui-toasts { inset-block-end: auto; inset-block-start: calc(
 
 /* native checkboxes and radios that remain (editors, wizards): brand colour */
 input[type='checkbox'], input[type='radio'] { accent-color: var(--spark-ink); }
+
+/* the join form is shared by the wizard, the campaign page and the quiz door */
+.wz__fs { margin: 0; padding: 0; border: 0; min-width: 0; }
+.wz__fs legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: var(--fw-ui); color: var(--text); }
+.wz__link { border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

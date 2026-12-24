@@ -11,6 +11,7 @@ import type { Campaign } from '../../domain/app'
 import { Clock3, Dices, Ticket as TicketIcon, Trophy, Video } from 'lucide-react'
 import { Badge, Btn, DemoBadge, Toggle } from '../../components/ui/kit'
 import './raffle.css'
+import '../boxes/catch.css' // the live draw opens in the same window as the catch
 import { expandFeed, grantTickets, pickIdx, useRaffleStore, type Store, type Ticket } from './raffleStore'
 import { extrasFor } from '../../api/extras'
 import { TicketsLiveOwner } from './TicketsLive'
