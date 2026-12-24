@@ -8,18 +8,21 @@ import { Ban, Copy, Flag, Gauge, HelpCircle, Lock, LockOpen, Mic, MicOff, Monito
 import { api } from '../../api'
 import { quizFor, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
+import { ForbiddenError, RateLimitedError, RejectedError, UnavailableError } from '../../api/contracts'
 import { go, link } from '../../lib/router'
+import { useWakeLock } from '../../lib/useWakeLock'
 import { Btn, Modal, copyText, useToast, waHref } from '../../components/ui/kit'
 import { FX, STATE_LABEL, type Fx, type HostAction, type HostView, type PublicView } from './engine'
 import { Avatar } from './avatars'
 import { Qr, useRemaining } from './ui'
-import { clockOffset, startSync } from './sync'
+import { startSync, untilItWorks } from './sync'
+import { useServerClock } from './clock'
 import { sound } from './sound'
-import { HostVoice } from './HostVoice'
+import { HostVoice, useHostVoice } from './HostVoice'
 import { QuizReport } from './QuizReport'
-import { quizErr } from './text'
+import { isRetryable, quizErr } from './text'
 import { ReactionMeter } from './Reactions'
-import { PACES, autoStep, nextLabel, readPace, savePace, stepKey, type Pace } from './pace'
+import { DOUBLE_TAP_MS, PACES, autoStep, mayQueue, mayRush, nextLabel, readPace, savePace, stepKey, type Pace } from './pace'
 import { Ask, Menu, type Asked } from './parts'
 import { readPractice, startPractice } from './practice'
 import './host.css'
@@ -35,6 +38,20 @@ const WHERES: { id: Where; label: string; text: string; icon: typeof Mic }[] = [
   { id: 'event', label: 'באירוע', text: 'כולם יחד, מול מסך גדול.', icon: Monitor },
 ]
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
+
+/** Is the game already past the moment this step was pressed for? Then another tap or host did it. Everything else (removing somebody, a cancelled question, the voice) is still wanted, wherever the game is now. */
+function alreadyDone(a: HostAction, was: HostView, v: HostView): boolean {
+  switch (a.t) {
+    case 'start': case 'next': case 'close': return v.state !== was.state || v.intro?.shown !== was.intro?.shown || v.question?.index !== was.question?.index
+    case 'pause': return v.state === 'PAUSED'
+    case 'resume': return v.state !== 'PAUSED'
+    case 'end': return was.state !== 'PODIUM' && (v.state === 'PODIUM' || v.state === 'COMPLETED')
+    case 'cancel': return v.state === 'CANCELLED'
+    default: return false
+  }
+}
+const STEP: HostAction['t'][] = ['start', 'next', 'close']
+const code = (e: unknown) => (e as { code?: string }).code
 
 export function HostPage({ campaignId, runId }: { campaignId: string; runId: string }) {
   const [c, setC] = useState<Campaign | null | undefined>(undefined)
@@ -57,7 +74,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const [v, setV] = useState<HostView | null>(null)
   const [liveRx, setLiveRx] = useState<NonNullable<PublicView['reactions']>>([])
   const [rxLive, setRxLive] = useState(false)
-  const [offset, setOffset] = useState(0)
+  const { offset, sample, now } = useServerClock()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [pace, setPace] = useState<Pace>(readPace)
@@ -79,44 +96,74 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
     else if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
     setOne(on)
   }
-  const ver = useRef(0)
-  const stateRef = useRef('')
-  stateRef.current = v?.state ?? ''
-  const take = useCallback((x: HostView) => { if (x.version < ver.current) return; ver.current = x.version; setV(x); setOffset(clockOffset(x.serverNow)) }, [])
-  const fetchNow = useCallback(async () => { const r = await qa.host(c.id, runId); take(r.view); return r.view.state }, [qa, c.id, runId, take])
+  const newest = useRef<HostView | null>(null)
+  /** how the answers of a revealed question were split, as it was first told: a later read may come without it */
+  const split = useRef<{ q?: number; dist: NonNullable<HostView['reveal']>['dist'] } | null>(null)
+  const keepSplit = useCallback((x: PublicView) => { if (x.reveal?.dist.eligible) split.current = { q: x.question?.index, dist: x.reveal.dist } }, [])
+  const take = useCallback((got: HostView) => {
+    if (newest.current && got.version < newest.current.version) return
+    keepSplit(got)
+    const x = got.reveal && !got.reveal.dist.eligible && split.current?.q === got.question?.index ? { ...got, reveal: { ...got.reveal, dist: split.current!.dist } } : got
+    newest.current = x; setV(x); sample(x.serverNow)
+  }, [sample, keepSplit])
+  const fetchNow = useCallback(async () => { const r = await qa.host(c.id, runId); take(r.view); return newest.current }, [qa, c.id, runId, take])
   useEffect(() => {
-    let h: ReturnType<typeof startSync> | null = null, stop = false
-    qa.host(c.id, runId).then((r) => { if (stop) return; take(r.view); h = startSync(r.channel, fetchNow, () => { void fetchNow() }, { renew: async () => (await qa.host(c.id, runId)).channel, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-30)) }); setRxLive(!!r.channel?.rx) }, (e) => setErr(quizErr(e)))
+    let h: ReturnType<typeof startSync> | null = null
+    const first = untilItWorks(() => qa.host(c.id, runId), (r) => { take(r.view); setErr(''); h = startSync(r.channel, fetchNow, keepSplit, { first: r.view, now,
+      // my own steps come back with their answer; only what somebody else did is read
+      readAfter: (x) => (newest.current && x.version <= newest.current.version ? null : 300),
+      renew: async () => (await qa.host(c.id, runId)).channel, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-30)) }); setRxLive(!!r.channel?.rx) }, (e) => setErr(quizErr(e)), (e) => e instanceof ForbiddenError || e instanceof UnavailableError || (e instanceof RejectedError && !(e instanceof RateLimitedError)))
     // the host also reads the answered count (aggregated, never per answer): every 2 s only while a question is open. Joins: every 4 s.
     let beat = 0
     const t = setInterval(() => {
       beat++
-      const every = stateRef.current === 'QUESTION_OPEN' ? 1 : stateRef.current === 'LOBBY' ? 2 : 6
-      if (ver.current && !document.hidden && !['COMPLETED', 'CANCELLED'].includes(stateRef.current) && beat % every === 0) void fetchNow().catch(() => {})
+      const s = newest.current?.state, every = s === 'QUESTION_OPEN' ? 1 : s === 'LOBBY' ? 2 : 6
+      if (s && !document.hidden && s !== 'COMPLETED' && s !== 'CANCELLED' && beat % every === 0) void fetchNow().catch(() => {})
     }, 2000)
-    return () => { stop = true; h?.stop(); clearInterval(t) }
-  }, [qa, c.id, runId, take, fetchNow])
+    return () => { first.stop(); h?.stop(); clearInterval(t) }
+  }, [qa, c.id, runId, take, fetchNow, now, keepSplit])
 
-  // Presses made while the previous step is still on its way are kept (up to 6), so fast presses are never lost
-  const queued = useRef(0)
-  /** true = the step went through */
-  const act = async (a: HostAction): Promise<boolean> => {
-    if (busy || !v) return false
-    setBusy(true); setErr('')
-    try { take(await qa.act(c.id, runId, a, v.version, crypto.randomUUID())); return true }
-    catch (e) {
-      // someone joined or answered a moment ago, so the version moved on. If the game itself is where the host saw it, do the step once more.
-      if ((e as { code?: string }).code === 'VERSION') {
-        try {
-          const fresh = (await qa.host(c.id, runId)).view
-          take(fresh)
-          if (fresh.state !== v.state || fresh.intro?.shown !== v.intro?.shown || fresh.question?.index !== v.question?.index) return true // another tap or host already moved it
-          take(await qa.act(c.id, runId, a, fresh.version, crypto.randomUUID())); return true
-        } catch (e2) { setErr(quizErr(e2)); return false }
-      }
-      setErr(quizErr(e)); void fetchNow().catch(() => {}); return false
+  // One press may wait for the step before it, and only where it cannot jump over something nobody saw (pace.ts)
+  const queued = useRef(false), lastPress = useRef(0)
+  /** what is on its way now. One action at a time; everything that is not a step waits for its turn and is never dropped. */
+  const doing = useRef({ line: Promise.resolve() as Promise<unknown>, n: 0, step: false })
+  /** The same request id for both tries: an answer that was lost on the way back never does the thing twice. */
+  const deliver = async (a: HostAction, expected: number) => {
+    const request = crypto.randomUUID()
+    try { return await qa.act(c.id, runId, a, expected, request) } catch (e) {
+      if (!isRetryable(e)) throw e
+      await new Promise((r) => setTimeout(r, 700))
+      return qa.act(c.id, runId, a, expected, request)
     }
-    finally { setBusy(false) }
+  }
+  const work = async (a: HostAction, was: HostView, onQuestion?: number): Promise<boolean> => {
+    setErr('')
+    try {
+      for (let i = 0; ; i++) {
+        const v0 = newest.current!
+        if (STEP.includes(a.t) && alreadyDone(a, was, v0)) return true // it moved while this one waited for its turn
+        if (a.t === 'void' && onQuestion !== undefined && v0.question?.index !== onQuestion) throw new RejectedError('MOVED_ON', 'החידון כבר בשאלה הבאה, ולכן השאלה הקודמת לא בוטלה.')
+        try { take(await deliver(a, v0.version)); return true } catch (e) {
+          if (code(e) !== 'VERSION' || i > 2) throw e
+          take((await qa.host(c.id, runId)).view)
+          if (alreadyDone(a, was, newest.current!)) return true
+        }
+      }
+    } catch (e) {
+      void fetchNow().catch(() => {})
+      if (a.t === 'close' && code(e) === 'BAD_STATE') return true // the time ran out a moment before the press
+      setErr(quizErr(e)); return false
+    }
+  }
+  /** true = it went through. onQuestion: the question the action is about, when the host was asked first. */
+  const act = (a: HostAction, onQuestion?: number): Promise<boolean> => {
+    const d = doing.current, step = STEP.includes(a.t), was = newest.current
+    if (!was || (step && d.step)) return Promise.resolve(false)
+    d.n++; if (step) d.step = true
+    setBusy(true)
+    const p = d.line.then(() => work(a, was, onQuestion)).finally(() => { d.n--; if (step) d.step = false; if (!d.n) setBusy(false) })
+    d.line = p
+    return p
   }
   const actRef = useRef(act); actRef.current = act
 
@@ -144,11 +191,18 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   useEffect(() => { if (!over) return; const t = setTimeout(() => void fetchNow().catch(() => {}), 250); return () => clearTimeout(t) }, [over, fetchNow])
 
   const ended = v?.state === 'COMPLETED' || v?.state === 'CANCELLED'
+  useWakeLock(!!v && !ended)
+  // the microphone belongs to the room: it stays on in the big screen mode too, and closes with the room
+  const voice = useHostVoice(qa, c.id, runId, v, act)
   const primary: HostAction | null = !v || ended ? null : v.state === 'QUESTION_OPEN' ? { t: 'close' } : v.state === 'LOBBY' ? { t: 'start' } : v.state === 'PAUSED' ? { t: 'resume' } : { t: 'next' }
   const blocked = v?.state === 'LOBBY' && v.players === 0
   const press = () => {
-    if (!primary || blocked) return
-    if (busy) { queued.current = Math.min(queued.current + 1, 6); return }
+    if (!v || !primary || blocked) return
+    const t = Date.now(), quick = t - lastPress.current < DOUBLE_TAP_MS
+    lastPress.current = t
+    if (doing.current.step) { if (mayQueue(v)) queued.current = true; return }
+    if (doing.current.n) { queued.current = true; return } // an effect or the like is on its way: the step goes right after it
+    if (quick && !mayRush(v)) return
     void act(primary)
   }
   const setPaceTo = (p: Pace) => { setPace(p); savePace(p) }
@@ -186,9 +240,9 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
     else if (e.code === 'Escape') setDrawer(false)
     else if (e.code === 'Space' && !(t && /^(BUTTON|A|SUMMARY)$/.test(t.tagName))) { e.preventDefault(); press() }
   }
-  const pressRef = useRef(press); pressRef.current = press
+  const primaryRef = useRef(primary); primaryRef.current = primary
   useEffect(() => { const on = (e: KeyboardEvent) => keyRef.current(e); window.addEventListener('keydown', on, true); window.addEventListener('keyup', on, true); return () => { window.removeEventListener('keydown', on, true); window.removeEventListener('keyup', on, true) } }, [])
-  useEffect(() => { if (!busy && queued.current > 0) { queued.current -= 1; if (v?.state !== 'PODIUM') pressRef.current() } }, [busy, v?.state])
+  useEffect(() => { if (busy || !queued.current) return; queued.current = false; const a = primaryRef.current; if (a && v?.state !== 'PODIUM') void actRef.current(a) }, [busy, v?.state])
 
   const people = useMemo(() => {
     if (!v) return []
@@ -244,12 +298,12 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
         {inGame && <>
           <button type="button" className="qh__tool" aria-pressed={hear} title={where === 'far' ? 'עם אוזניות, כדי שהמוזיקה לא תיכנס למיקרופון' : undefined} onClick={() => setHear(!hear)}>{hear ? <Volume2 /> : <VolumeX />}<span>{hear ? 'להשתיק אצלי' : 'לשמוע את המוזיקה'}</span></button>
           <button type="button" className="qh__tool" aria-expanded={drawer && side === 'people'} aria-controls="qh-side" onClick={() => { setDrawer(!(drawer && side === 'people')); setSide('people') }}><Users /><span>משתתפים</span><b className="num">{v.players}</b></button>
-          <button type="button" className={`qh__tool${v.media.live && v.media.micOn ? ' is-live' : ''}`} aria-expanded={drawer && side === 'voice'} aria-controls="qh-side" onClick={() => { setDrawer(!(drawer && side === 'voice')); setSide('voice') }}>{v.media.live && !v.media.micOn ? <MicOff /> : <Mic />}<span>{v.media.live ? (v.media.micOn ? 'משדרים' : 'מושתק') : 'הקול שלי'}</span></button>
+          <button type="button" className={`qh__tool${v.media.live && v.media.micOn && voice.state !== 'lost' ? ' is-live' : ''}`} aria-expanded={drawer && side === 'voice'} aria-controls="qh-side" onClick={() => { setDrawer(!(drawer && side === 'voice')); setSide('voice') }}>{(v.media.live && !v.media.micOn) || voice.state === 'lost' ? <MicOff /> : <Mic />}<span>{voice.state === 'lost' ? 'הקול נקטע' : v.media.live ? (v.media.micOn ? 'משדרים' : 'מושתק') : 'הקול שלי'}</span></button>
         </>}
         <a className="qh__tv" aria-label="מסך גדול (נפתח בחלון חדש)" href={link.quizScreen(v.code)} target="_blank" rel="noopener"><Monitor /><span>מסך גדול</span></a>
         <Menu label="עוד פעולות" items={[
           !ended && { label: v.locked ? 'פתיחת החדר למצטרפים' : 'נעילת החדר', note: v.locked ? undefined : 'בלי מצטרפים חדשים', icon: v.locked ? <LockOpen /> : <Lock />, run: () => void act({ t: 'lock', locked: !v.locked }) },
-          canVoid && { label: 'ביטול השאלה הזאת', note: 'הניקוד שלה נמחק לכולם', icon: <Ban />, run: () => setAsk({ title: 'לבטל את השאלה?', text: 'הניקוד שלה יימחק לכולם, והדירוג יחושב מחדש.', yes: 'ביטול השאלה', danger: true, run: () => void act({ t: 'void' }) }) },
+          canVoid && { label: 'ביטול השאלה הזאת', note: 'הניקוד שלה נמחק לכולם', icon: <Ban />, run: () => setAsk({ title: 'לבטל את השאלה?', text: 'הניקוד שלה יימחק לכולם, והדירוג יחושב מחדש.', yes: 'ביטול השאלה', danger: true, run: () => void act({ t: 'void' }, q?.index) }) },
           inGame && v.state !== 'PODIUM' && { label: 'לדלג לפודיום', icon: <Flag />, run: () => setAsk({ title: 'לעבור עכשיו לפודיום?', text: 'השאלות שנשארו לא יוצגו.', yes: 'לפודיום', run: () => void act({ t: 'end' }) }) },
           ...(inGame ? PACES.map((x) => ({ label: `קצב ${x.label}${x.id === pace ? ' ✓' : ''}`, note: x.text, icon: <Gauge />, run: () => setPaceTo(x.id) })) : []),
           { label: 'חיבור למקרן וקיצורי מקלדת', icon: <HelpCircle />, run: () => setSheet('help') },
@@ -292,7 +346,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
               <Mirror code={v.code} sound={hear} />
               {/* the picture above is not read aloud: the clock, the count and the answer are said here */}
               {v.state === 'QUESTION_OPEN' && <div className="sr-only"><span role="timer">{Math.ceil(remaining / 1000)} שניות</span><span>{v.answeredNow} מתוך {v.players} ענו</span></div>}
-              {q?.options && v.reveal && !v.reveal.voided && <p className="sr-only">התשובה הנכונה: {q.options.filter((o) => v.reveal!.correct.includes(o.id)).map((o) => o.text).join(', ')}. צדקו {v.reveal.dist.correct} מתוך {v.reveal.dist.eligible}.</p>}
+              {q?.options && v.reveal && !v.reveal.voided && <p className="sr-only">התשובה הנכונה: {q.options.filter((o) => v.reveal!.correct.includes(o.id)).map((o) => o.text).join(', ')}.{v.reveal.dist.eligible > 0 && ` צדקו ${v.reveal.dist.correct} מתוך ${v.reveal.dist.eligible}.`}</p>}
             </>
           )}
         </section>
@@ -311,7 +365,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             {people.length > 200 && <p className="qh__muted">מוצגים 200 הראשונים.</p>}
           </div>
           {/* stays mounted: leaving this tab must not cut the host's voice */}
-          <div role="tabpanel" id="qh-p-voice" aria-labelledby="qh-t-voice" hidden={side !== 'voice'}><HostVoice qa={qa} c={c} runId={runId} v={v} act={act} /></div>
+          <div role="tabpanel" id="qh-p-voice" aria-labelledby="qh-t-voice" hidden={side !== 'voice'}><HostVoice x={voice} /></div>
         </aside>}
       </div>
 

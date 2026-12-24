@@ -29,7 +29,6 @@ function TehillimDemoCard({ c, me, peek }: { c: Campaign; me?: string; peek?: bo
     const ch = list[Math.floor(Math.random() * list.length)]
     setSt({ ...st, claims: [...st.claims.filter((k) => !k.mine), { c: ch, name: me ?? 'את/ה', mine: true }] }); setMsg('')
   }
-  const release = () => setSt({ ...st, claims: st.claims.filter((k) => !k.mine) })
   const done = () => {
     if (!myClaim) return
     const before = booksDone(st.reads); const next = markRead(st, [myClaim.c]); next.mine = st.mine + 1
@@ -45,8 +44,8 @@ function TehillimDemoCard({ c, me, peek }: { c: Campaign; me?: string; peek?: bo
       <div className="cp__cardh"><h2 id="cp-th">📖 מבצע תהילים</h2></div>
       <p>משלימים ביחד ספר תהילים שלם. כל פעם מקבלים פרק אחר, כדי שלא יקראו אותו פרק פעמיים.</p>
       <div className="th__stat" aria-label={`ספר נוכחי: ${d + 1}`}>
-        <div className="th__s th__s--done"><b>{prog}</b> פרקים נקראו</div>
-        <div className="th__s th__s--now"><b>{claimed}</b> פרקים בקריאה</div>
+        <div className="th__s th__s--done"><b>{prog}</b> {prog === 1 ? 'פרק נקרא' : 'פרקים נקראו'}</div>
+        <div className="th__s th__s--now"><b>{claimed}</b> {claimed === 1 ? 'פרק בקריאה' : 'פרקים בקריאה'}</div>
         <div className="th__s th__s--free"><b>{Math.max(0, 150 - prog - claimed)}</b> פרקים פנויים</div>
       </div>
       <div className="th__meta"><span>ספרים שהושלמו: <b>{d}</b></span>{st.mine > 0 && <span>קראת באתר: <b>{st.mine}</b></span>}</div>
@@ -56,7 +55,7 @@ function TehillimDemoCard({ c, me, peek }: { c: Campaign; me?: string; peek?: bo
         <>
           <h3>תהילים פרק {gem(myClaim.c)}</h3>
           <ChapterText n={myClaim.c} />
-          <div className="th__acts"><button type="button" className="ui-btn ui-btn--primary" onClick={done}>קראתי ✓</button><button type="button" className="ui-btn ui-btn--ghost" onClick={release}>פרק אחר</button></div>
+          <div className="th__acts"><button type="button" className="ui-btn ui-btn--primary" onClick={done}>קראתי ✓</button><button type="button" className="ui-btn ui-btn--ghost" onClick={take}>פרק אחר</button></div>
         </>
       )}
       {canBook && (

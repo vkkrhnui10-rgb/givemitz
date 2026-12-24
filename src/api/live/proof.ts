@@ -14,6 +14,7 @@ import { demoProofs } from '../demoParticipantKit'
 import { LIVE, type LiveConfig } from '../../config/live'
 import { ForbiddenError, RejectedError, UnavailableError, UncertainError } from '../contracts'
 import { findProfile } from './credentials'
+import { safeLocal } from '../../lib/safeStorage'
 
 export interface ProofApi {
   /** Re-encode a picked photo (PNG/JPEG/WebP, ≤12 MB) to a PNG of at most 2 MB. Metadata (EXIF, location) is dropped. */
@@ -39,7 +40,7 @@ export const proofAccepted = (cfg: LiveConfig | null | undefined = LIVE) => !!cf
 export function proofApiFor(c: { demo?: boolean } | null | undefined, deps: ProofDeps = {}): ProofApi | null {
   const cfg = deps.cfg === undefined ? LIVE : deps.cfg
   if (!c || c.demo || !cfg || !proofAccepted(cfg)) return null
-  const local = deps.local ?? localStorage
+  const local = deps.local ?? safeLocal()
   const client = createPrivateProofClient({ supabaseUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, getAccessToken: async () => null, fetchImpl: deps.fetchImpl ?? fetch.bind(globalThis) })
   // ws-participant: our own canvas compression (≤1600px, ≤2 MP, PNG ≤2 MB, no EXIF/location), same limits as the server.
   const prepare = deps.prepareImpl ?? ((f: Blob) => compressImage(f, PROOF_PNG))

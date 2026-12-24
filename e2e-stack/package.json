@@ -1,0 +1,12 @@
+{
+  "name": "givemitz-e2e-stack",
+  "private": true,
+  "description": "בדיקות Playwright מול המערכת המקומית המלאה (scripts/stack), בלי שרת מדומה",
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
+    "@types/pg": "8.15.6",
+    "pg": "8.16.3"
+  }
+}

@@ -10,7 +10,7 @@ export type Route =
   | { name: 'dashboard'; id?: string; tab?: string; sub?: string }
   | { name: 'campaign'; slug: string }
   | { name: 'group'; slug: string; group: string }
-  | { name: 'help' }
+  | { name: 'help'; guide?: string } // part 6: #/help/<guide id> opens one guide, so it can be sent to a guide or a teacher
   | { name: 'team'; token: string }
   | { name: 'transfer'; token: string } // ws-ops
   | { name: 'staff'; id: string }
@@ -51,7 +51,10 @@ const AUDIENCE_SLUG = /^[a-z]+(?:-[a-z]+){0,4}$/
 
 export function parse(hash: string): Route {
   if (!hash.startsWith('#/')) return { name: 'home' }
-  const [a, b, c, d] = hash.slice(2).split('?')[0].split('/').map(decodeURIComponent)
+  let parts = hash.slice(2).split('?')[0].split('/')
+  // a cut or mistyped link can hold a broken % code ("#/c/%E0%A4%A"): that is a page we do not have, never a crash
+  try { parts = parts.map(decodeURIComponent) } catch { return { name: 'notfound' } }
+  const [a, b, c, d] = parts
   switch (a) {
     case '': return { name: 'home' }
     case 'start': return { name: 'start' }
@@ -60,7 +63,7 @@ export function parse(hash: string): Route {
     case 'campaigns': return { name: 'campaigns' }
     case 'dashboard': return { name: 'dashboard', id: b || undefined, tab: c || undefined, sub: d || undefined }
     case 'c': return b && c === 'g' && d ? { name: 'group', slug: b, group: d } : b && c === 'tv' ? { name: 'screen', slug: b } : b ? { name: 'campaign', slug: b } : { name: 'notfound' }
-    case 'help': return { name: 'help' }
+    case 'help': return b ? { name: 'help', guide: b } : { name: 'help' }
     case 'control': return { name: 'control' }
     case 'team': return b ? { name: 'team', token: b } : { name: 'notfound' }
     case 'transfer': return b ? { name: 'transfer', token: b } : { name: 'notfound' } // ws-ops

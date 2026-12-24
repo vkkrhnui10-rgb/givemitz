@@ -5,6 +5,7 @@ import { api } from '../../../api'
 import type { MessageOpts, MessageType, StudioMessage } from '../../../domain/studio'
 import { TYPE_LABEL } from '../../../domain/studio'
 import { Banner, Btn, IconBtn, Seg, Skel, Toggle, copyText, useToast, waHref } from '../../../components/ui/kit'
+import { link } from '../../../lib/router'
 import { useDash } from '../ctx'
 import { studioError, timeHe } from './util'
 
@@ -26,6 +27,9 @@ function waFormat(text: string): ReactNode {
 }
 const LENGTHS = [{ id: 'short', label: 'קצר' }, { id: 'normal', label: 'בינוני' }, { id: 'long', label: 'ארוך' }] as const
 
+/** The server's texts say "come in to the campaign" without the address: it goes on its own line at the end, once. */
+export const withCampaignLink = (text: string, url: string) => (text.includes(url) ? text : `${text.trimEnd()}\n\n${url}`)
+
 /** WhatsApp text composed by the server from fresh facts (template, never AI). The organiser can edit it before sending. */
 export function MessageStudio() {
   const { c } = useDash()
@@ -38,6 +42,7 @@ export function MessageStudio() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState<'edit' | 'preview'>('edit')
+  const url = link.shareUrl(c.slug)
   const ta = useRef<HTMLTextAreaElement>(null)
   // Wraps the selected words in a WhatsApp mark, or adds an emoji where the cursor is.
   const insert = (before: string, after = '') => {
@@ -59,7 +64,7 @@ export function MessageStudio() {
   const make = async (t = type, opts = o) => {
     if (!t) return
     setBusy(true); setErr(null)
-    try { const m = await api.studio.message(c.id, t, opts); setMsg(m); setText(m.text) } catch (e) { setErr(studioError(e)) } finally { setBusy(false) }
+    try { const m = await api.studio.message(c.id, t, opts); const full = { ...m, text: withCampaignLink(m.text, url) }; setMsg(full); setText(full.text) } catch (e) { setErr(studioError(e)) } finally { setBusy(false) }
   }
   useEffect(() => { if (type) make(type, o) }, [type, o.tone, o.length, o.emoji]) // eslint-disable-line react-hooks/exhaustive-deps
 

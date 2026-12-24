@@ -53,6 +53,9 @@ export const FIXTURES: Record<string, unknown | ((a: A) => unknown)> = {
   gm_set_campaign_personal_goal: (a) => ({ campaign_id: a.p_campaign, personal_goal_enabled: a.p_on, changed: true }),
   gm_set_campaign_levels: (a) => ({ campaign_id: a.p_campaign, levels: a.p_levels ?? [], changed: true }),
   gm_save_mission_s39: (a) => ({ mission_id: a.p_mission, version: (a.p_expected_version ?? 0) + 1, created: (a.p_expected_version ?? 0) === 0, unchanged: false }),
+  gm_r107_end_now: () => ({ run_id: R, ends_at: NOW, already_ended: false }),
+  gm_extend_free: (a) => ({ run_id: R, ends_at: a.p_new_end }),
+  gm_extend_paid: (a) => ({ run_id: R, ends_at: a.p_new_end, entitlement_deadline_at: a.p_new_end }),
   gm_activate_free: () => ({ run_id: R, starts_at: NOW, ends_at: LATER, participant_limit: 10, plan: 'free' }),
   gm_cancel_public_campaign: (a) => ({ status: 'CANCELLED', campaign_id: a.p_campaign }),
   gm_r49_double_hour: (a) => ({ campaign_id: a.p_campaign, multiplier: 2, window: a.p_action === 'start' ? { starts_at: NOW, ends_at: '2026-12-20T11:00:00.000Z' } : null, active: a.p_action === 'start', changed: a.p_action !== 'read', used: a.p_action === 'start' ? 1 : 0, max: 3 }),
@@ -62,6 +65,7 @@ export const FIXTURES: Record<string, unknown | ((a: A) => unknown)> = {
   // ---- reports and participants (s41) ----
   gm_submit_batch: (a) => a.p_reports.map((r: A) => ({ client_request_id: r.client_request_id, status: 'accepted', submission_id: S })),
   gm_participant_report_history: () => ({ reports: [{ submission_id: S, client_request_id: U(40), mission_id: M, mission_title: 'פרק תהילים', quantity: 1, status: 'APPROVED', points: 5, reason: null, created_at: NOW, decided_at: NOW }], next_cursor: null }),
+  gm_admin_submission_queue: (a) => ({ campaign_id: a.p_campaign, submissions: [{ id: S, mission_title: 'פרק תהילים', participant_alias: 'דני', group_id: G, quantity: 1, status: 'PENDING', points: 5, reason: null, created_at: NOW }], has_more: false, next_cursor: null }),
   gm_s42_queue: () => [{ id: S, mission_title: 'פרק תהילים', participant_alias: 'דני', group_id: G, quantity: 2, status: 'PENDING', created_at: NOW, has_proof: false }],
   gm_approve_batch: (a) => a.p_submission_ids.map((id: string) => ({ submission_id: lc(id), result: 'APPROVED' })),
   gm_reject_submissions_batch: (a) => a.p_submission_ids.map((id: string) => ({ submission_id: lc(id), result: 'REJECTED' })),

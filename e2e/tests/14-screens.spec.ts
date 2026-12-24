@@ -69,7 +69,7 @@ test('דשבורד, משתתפים: מספר הדיווחים והפעילות �
   await page.goto(campaign)
   await page.getByRole('button', { name: /^עשיתי! דיווח על / }).first().click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
+  await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
   await ready.getByRole('button', { name: 'המשך' }).click()

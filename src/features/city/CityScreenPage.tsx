@@ -14,6 +14,7 @@ import { CountNum } from '../live/liveFeel'
 import { KindIcon } from './parts'
 import { useCityView } from './CityPublicPage'
 import { score } from './text'
+import { canFullScreen } from '../../lib/fullscreen'
 import './city.css'
 
 type View = 'board' | 'goal' | 'messages'
@@ -77,7 +78,7 @@ export function CityScreenPage({ slug }: { slug: string }) {
       <div className="cscr__ctl">
         <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'המשך החלפת המסכים' : 'עצירת החלפת המסכים'}>{paused ? <Play /> : <Pause />}</button>
         <button type="button" onClick={() => setI((x) => x + 1)} aria-label="המסך הבא"><ChevronLeft /></button>
-        <button type="button" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>
+        {canFullScreen() && <button type="button" onClick={toggleFull} aria-label={full ? 'יציאה ממסך מלא' : 'מסך מלא'}>{full ? <Shrink /> : <Expand />}</button>}
       </div>
     </div>
   )

@@ -86,6 +86,9 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
   const start = str(e.starts_at) || str(rec.requested_start_date) || str(rec.created_at)
   const end = str(e.ends_at)
   const hours = typeof rec.duration_hours === 'number' ? rec.duration_hours : end && start ? Math.round((Date.parse(end) - Date.parse(start)) / 3_600_000) : 72
+  const plan = planFromServer(rec.plan_code ?? e.plan_code), pending = paidCredit(rec.paid_credit)
+  // what the package allows, not how long this campaign was planned for: the waiting purchase, else the current plan
+  const included = planById(pending?.plan ?? plan)?.hours ?? hours
   return {
     id: str(rec.id),
     slug: str(rec.slug),
@@ -102,7 +105,8 @@ export function campaignFromAdmin(rec: J, missions: J[] = []): Campaign {
     durationHours: hours,
     // the server closes a run when someone next touches it, so its status may still say active after the end time
     state: stateFromServer(rec.status) === 'active' && Date.parse(end) <= Date.now() ? 'results' : stateFromServer(rec.status),
-    entitlement: { plan: planFromServer(rec.plan_code ?? e.plan_code), maxParticipants: typeof e.participant_limit === 'number' && Number.isFinite(e.participant_limit) && e.participant_limit > 0 ? e.participant_limit : (planById(planFromServer(rec.plan_code ?? e.plan_code))?.participants ?? 0), hours, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined, paidPending: paidCredit(rec.paid_credit) },
+    entitlement: { plan, maxParticipants: typeof e.participant_limit === 'number' && Number.isFinite(e.participant_limit) && e.participant_limit > 0 ? e.participant_limit : (planById(plan)?.participants ?? 0), hours: included, activatedAt: str(e.starts_at) || undefined, expiresAt: end || undefined,
+      ...(str(e.entitlement_deadline_at) ? { deadlineAt: str(e.entitlement_deadline_at) } : {}), ...(e.dates_fixed === true ? { datesFixed: true } : {}), paidPending: pending },
     privacy: (['full', 'initials', 'hidden'] as const).find((p) => p === rec.name_privacy) ?? 'hidden',
     // R44: present only once the server reports it; undefined keeps the Google switch locked in the UI.
     searchable: typeof (rec as Record<string, unknown>).search_indexable === 'boolean' ? (rec as Record<string, unknown>).search_indexable as boolean : undefined,
@@ -212,7 +216,7 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
     approvedReports: num(totals.approved_reports),
     goalValue: typeof totals.goal_impact === 'number' ? totals.goal_impact : undefined,
     groups: rawGroups.map((g) => ({ id: str(g.id), points: num(g.points) })),
-    people: (Array.isArray(d.people) ? (d.people as J[]) : []).map((p) => ({ name: str(p.name), groupId: str(p.group_id) || undefined, points: num(p.points) })),
+    people: (Array.isArray(d.people) ? (d.people as J[]) : []).map((p) => ({ name: str(p.name), groupId: str(p.group_id) || undefined, points: num(p.points) })).sort((a, b) => b.points - a.points), // the server groups them by group
     feed: (Array.isArray(d.feed) ? (d.feed as J[]) : []).map((f, i) => ({ id: `${str(f.minute)}:${i}`, name: str(f.name) || 'משתתף/ת', groupId: str(f.group_id) || undefined, task: str(f.mission), points: num(f.points), at: Date.parse(str(f.minute)) })),
     demo: false,
   }

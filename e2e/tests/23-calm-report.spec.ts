@@ -35,7 +35,7 @@ test('עשיתי!: הדף נשאר במקום, והפס זז רק צעד קטן 
   await watch(page)
   await did('פרק תהילים').evaluate((b) => (b as HTMLElement).click())
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
+  await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
   await who.getByRole('group').getByRole('button').first().click()
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
   await page.getByRole('dialog', { name: 'הפרופיל מוכן' }).getByRole('button', { name: 'המשך' }).click()

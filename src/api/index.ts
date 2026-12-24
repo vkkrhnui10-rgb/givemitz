@@ -21,6 +21,7 @@ import { routedParticipantKit } from './routedParticipantKit'
 import { routedCommerce } from './routedCommerce' // ws-commerce
 import { routedSchools } from './schools' // ws-schools
 import { routedCity } from './city' // ws-city
+import { routedGenerator } from './routedGenerator'
 import { routedMcpDrafts } from './mcpDrafts' // ws-mcp
 
 const DEMO_ID = 'demo'
@@ -68,7 +69,8 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       slugAvailable: async (slug, except) => (await ready).campaigns.slugAvailable(slug, except),
       create: async (input) => (await ready).campaigns.create(input),
       update: async (id, patch) => (await pick(id)).campaigns.update(id, patch),
-      setState: async (id, st) => (await pick(id)).campaigns.setState(id, st),
+      setState: async (id, st, o) => (await pick(id)).campaigns.setState(id, st, o),
+      extend: async (id, end) => (await pick(id)).campaigns.extend(id, end),
       doubleHour: async (id, op) => (await pick(id)).campaigns.doubleHour(id, op),
     },
     snapshot: async (id) => (await pick(id)).snapshot(id),
@@ -90,6 +92,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       register: async (cid, p, o) => (await pick(cid)).profiles.register(cid, p, o),
       restore: async (cid, code) => (await pick(cid)).profiles.restore(cid, code),
       assign: async (cid, pid, gid) => (await pick(cid)).profiles.assign(cid, pid, gid),
+      surprise: async (cid, pid) => (await pick(cid)).profiles.surprise!(cid, pid),
       goal: async (cid, pid) => (await pick(cid)).profiles.goal(cid, pid),
       setGoal: async (cid, pid, g) => (await pick(cid)).profiles.setGoal(cid, pid, g),
       adjust: async (cid, pid, d, r) => (await pick(cid)).profiles.adjust(cid, pid, d, r),
@@ -151,6 +154,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
     ...routedCommerce(ready, cfg), // ws-commerce
     schools: routedSchools(ready), // ws-schools
     city: routedCity(ready), // ws-city (R67; screens use cityApi(): only where the build accepted 'city')
+    generator: routedGenerator(ready), // R57 plans, my templates, advanced duplication
     mcpDrafts: routedMcpDrafts(ready), // ws-mcp (R66; only where the build accepted 'mcp-drafts')
     billing: {
       checkout: async (cid, plan, o) => (await pick(cid)).billing.checkout(cid, plan, o),

@@ -16,7 +16,7 @@ const FILE_ERR: Record<RosterFileError['code'], string> = {
   UNSUPPORTED: 'קובץ .xls ישן לא נתמך. שמרו אותו מחדש כ-xlsx או כ-CSV.', CORRUPT: 'הקובץ פגום. נסו לשמור אותו מחדש.',
 }
 
-export function ImportWizard({ campaignId, sch, onDone }: { campaignId: string; sch: SchoolsApi; onDone: (r: ImportResult) => void }) {
+export function ImportWizard({ campaignId, classes = [], sch, onDone }: { campaignId: string; classes?: string[]; sch: SchoolsApi; onDone: (r: ImportResult) => void }) {
   const fid = useId()
   const [table, setTable] = useState<Table | null>(null)
   const [fileName, setFileName] = useState('')
@@ -25,7 +25,7 @@ export function ImportWizard({ campaignId, sch, onDone }: { campaignId: string; 
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
-  const preview = table && map ? buildPreview(table, map) : null
+  const preview = table && map ? buildPreview(table, map, classes) : null
   const missing = map && !(map.roles.includes('class') || map.roles.includes('grade')) ? 'כיתה' : map && !(map.roles.includes('name') || map.roles.includes('first')) ? 'שם' : null
 
   const pick = async (f: File | undefined) => {
@@ -59,7 +59,7 @@ export function ImportWizard({ campaignId, sch, onDone }: { campaignId: string; 
       <label htmlFor={fid} className="sch__drop">
         <FileSpreadsheet aria-hidden="true" />
         <b>{fileName || 'בחירת קובץ אקסל או CSV'}</b>
-        <small>עמודות מומלצות: כיתה, שם (או שם פרטי ושם משפחה). מספר תלמיד אם יש. עד {num(MAX_ROWS)} תלמידים.</small>
+        <small>עמודות מומלצות: כיתה, שם (או שם פרטי ושם משפחה). מספר תלמיד אם יש. עד {num(MAX_ROWS)} תלמידים בקובץ אחד.</small>
         <input id={fid} type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
       {err && <Banner tone="danger">{err}</Banner>}

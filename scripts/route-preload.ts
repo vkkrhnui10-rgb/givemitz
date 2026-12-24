@@ -13,6 +13,7 @@ export const ROUTE_PAGES: Record<string, RegExp> = {
   home: /\/src\/pages\/home\/HomePage\.tsx$/,
   campaign: /\/src\/pages\/campaign\/CampaignPage\.tsx$/,
   group: /\/src\/pages\/campaign\/GroupPage\.tsx$/,
+  audience: /\/src\/pages\/launch\/AudiencePage\.tsx$/, // part 12: the /for/<slug>/ landing pages
 }
 
 export function preloadMap(bundle: PreloadBundle, pages: Record<string, RegExp> = ROUTE_PAGES): Record<string, RouteFiles | null> {
@@ -46,6 +47,7 @@ export const ROUTE_FONTS: Record<string, string[]> = {
   home: ['light', 'regular', 'semibold', 'bold', 'bold-latin'],
   campaign: ['regular', 'medium', 'semibold', 'bold', 'extrabold', 'condensedbold', 'condensedblack', 'regular-latin'],
   group: ['regular', 'semibold', 'bold', 'condensedblack'],
+  audience: ['light', 'regular', 'semibold', 'bold', 'bold-latin'], // part 12: the faces it got before (as "home"), so nothing re-wraps
 }
 export function fontPreloads(files: string[], routes: Record<string, string[]> = ROUTE_FONTS): Record<string, string[]> {
   const face = (n: string) => files.find((f) => new RegExp(`(^|/)polin-${n.includes('-') ? n : `${n}-hebrew`}\\.[\\w.-]+\\.woff2$`).test(f))

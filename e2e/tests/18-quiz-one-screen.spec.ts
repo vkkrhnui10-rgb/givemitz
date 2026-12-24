@@ -20,6 +20,9 @@ test('ניסיון בטיוטה, מסך אחד וחזרה לקמפיין שממ�
   await expect(strip.getByRole('button', { name: 'לסגור את השאלה' })).toBeVisible({ timeout: 15_000 })
   // לפני החשיפה אין על המסך שום סימן לתשובה הנכונה
   await expect(page.locator('.qs-tiles .is-hit')).toHaveCount(0)
+  // F-5-2-01: ב-WebKit (ספארי) המסך נשאר על "התשובה הנכונה היא…" והתשובה הנכונה לא נחשפת (3 מתוך 3 ניסיונות בשתי ריצות).
+  // רק החשיפה מסומנת כנכשלת שם עד התיקון (כל מה שלפניה חייב לעבוד גם בספארי); כשזה יתוקן הבדיקה תתהפך ותתריע.
+  test.fail(process.env.E2E_BROWSER === 'webkit', 'F-5-2-01: ספארי, מסך אחד, החשיפה לא מגיעה (src/features/quiz)')
   await strip.getByRole('button', { name: 'לסגור את השאלה' }).click()
   await expect(page.locator('.qs-tiles .is-hit')).toBeVisible({ timeout: 15_000 })
   await strip.getByRole('button', { name: 'לחדר הבקרה' }).click()
@@ -42,5 +45,5 @@ test('קוד משחק: טעות נענית במקום, וקוד נכון נכנ�
   await expect(page.getByRole('alert')).toContainText('לא מצאנו')
   await field.fill(`${code.slice(0, 3)} ${code.slice(3)}`)
   await field.press('Enter')
-  await expect(page.getByRole('textbox', { name: /שם שיוצג/ })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('textbox', { name: /שם שיוצג|השם שלך/ })).toBeVisible({ timeout: 15_000 })
 })

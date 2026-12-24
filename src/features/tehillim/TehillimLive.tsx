@@ -17,9 +17,9 @@ import './tehillim.css'
 const Stats = ({ s }: { s: { read: number; reading: number; free: number; booksDone: number; round: number } }) => (
   <>
     <div className="th__stat" aria-label={`ספר נוכחי: ${s.round}`}>
-      <div className="th__s th__s--done"><b>{s.read}</b> פרקים נקראו</div>
-      <div className="th__s th__s--now"><b>{s.reading}</b> פרקים בקריאה</div>
-      <div className="th__s th__s--free"><b>{s.free}</b> פרקים פנויים</div>
+      <div className="th__s th__s--done"><b>{s.read}</b> {s.read === 1 ? 'פרק נקרא' : 'פרקים נקראו'}</div>
+      <div className="th__s th__s--now"><b>{s.reading}</b> {s.reading === 1 ? 'פרק בקריאה' : 'פרקים בקריאה'}</div>
+      <div className="th__s th__s--free"><b>{s.free}</b> {s.free === 1 ? 'פרק פנוי' : 'פרקים פנויים'}</div>
     </div>
     <div className="th__meta"><span>ספרים שהושלמו: <b>{s.booksDone}</b></span><span>ספר נוכחי: <b>{s.round}</b></span></div>
     <div className="th__bar" role="progressbar" aria-valuemin={0} aria-valuemax={150} aria-valuenow={s.read} aria-label="התקדמות בספר"><i style={{ width: `${(s.read / 150) * 100}%` }} /></div>
@@ -61,7 +61,7 @@ export function TehillimLiveCard({ c, x, pid, onNeedProfile }: { c: Campaign; x:
               <ChapterText n={st.mine} />
               <div className="th__acts">
                 <button type="button" className="ui-btn ui-btn--primary" disabled={busy} onClick={() => act(async () => { const r = await x.tehillimDone(c.id, pid, st.mine!); setMsg(r.bookCompleted ? 'מזל טוב! סיימנו עוד ספר תהילים שלם!' : r.counted ? `תודה! פרק ${gem(st.mine!)} נקרא.` : 'הפרק כבר נספר.') })}>קראתי ✓</button>
-                <button type="button" className="ui-btn ui-btn--ghost" disabled={busy} onClick={() => act(() => x.tehillimRelease(c.id, pid, st.mine!))}>פרק אחר</button>
+                <button type="button" className="ui-btn ui-btn--ghost" disabled={busy} onClick={() => act(async () => { await x.tehillimRelease(c.id, pid, st.mine!); const r = await x.tehillimClaim(c.id, pid); if (r.state === 'all_taken') setMsg('אין כרגע פרק פנוי אחר.') })}>פרק אחר</button>
               </div>
             </>
           )}
@@ -91,7 +91,7 @@ export function TehillimLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
   useEffect(() => { x.tehillimOwner(c.id).then(setSt, (e) => setErr(errorText(e))) }, [c.id, x])
   const on = !!st && st.configured && st.enabled, mode: TehillimMode = st && st.configured ? st.mode : 'both'
   const waiting = st && st.configured ? st.pending.length : 0
-  useReportAddon(st ? { key: 'tehillim', on, status: waiting ? (waiting === 1 ? 'בקשה אחת מחכה לאישור' : `${waiting} בקשות מחכות לאישור`) : st.configured ? `${st.read} פרקים נקראו בסבב הזה` : undefined, todo: waiting } : null)
+  useReportAddon(st ? { key: 'tehillim', on, status: waiting ? (waiting === 1 ? 'בקשה אחת מחכה לאישור' : `${waiting} בקשות מחכות לאישור`) : st.configured ? `${st.read === 1 ? 'פרק אחד נקרא' : `${st.read} פרקים נקראו`} בסבב הזה` : undefined, todo: waiting } : null)
   const save = async (v: { enabled: boolean; mode: TehillimMode }) => { setBusy(true); try { setSt(await x.tehillimSave(c.id, v)); toast(v.enabled ? 'מבצע התהילים פעיל' : 'מבצע התהילים כבוי') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
   const decide = async (id: string, approve: boolean) => { setBusy(true); try { setSt(await x.tehillimDecide(c.id, id, approve)); toast(approve ? 'אושר ונספר' : 'נדחה. הפרקים חזרו להיות פנויים') } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) } }
   return (

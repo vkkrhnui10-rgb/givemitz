@@ -106,6 +106,27 @@ describe('state machine', () => {
     r = reduce(r, { t: 'void' }, 300)
     expect(standings(r).every((s) => s.score === 0)).toBe(true)
   })
+  it('a pause is not thinking time: the speed points go on from where the clock stopped', () => {
+    const open = mkRun({ state: 'QUESTION_OPEN', openedAt: 0, endsAt: 20000 })
+    const straight = answer(open, open.players[0].id, open.questions[0].correct, 3000).ans
+    let r = reduce(open, { t: 'pause' }, 2000)
+    r = reduce(r, { t: 'lock', locked: true }, 30000) // another change during the pause
+    r = reduce(r, { t: 'resume' }, 62000)
+    expect(r.endsAt).toBe(80000)
+    const after = answer(r, r.players[0].id, r.questions[0].correct, 63000).ans
+    expect(after.atMs).toBe(3000); expect(after.points).toBe(straight.points)
+    r = reduce(reduce(r, { t: 'pause' }, 64000), { t: 'resume' }, 90000) // and a second pause
+    expect(answer(r, r.players[0].id, r.questions[0].correct, 90000).ans.atMs).toBe(4000)
+  })
+  it('the result comes with the rank, a cancelled question is marked on every screen, and each broadcast has its own number', () => {
+    let r = mkRun({ state: 'ANSWER_REVEAL', openedAt: 0, endsAt: 20000 })
+    expect(myView(r, r.players[0].id, 21000).rank).toBe(1)
+    expect(publicView(r, 21000).question?.voided).toBeUndefined()
+    r = reduce(r, { t: 'void' }, 21000); r = reduce(r, { t: 'next' }, 22000)
+    expect(r.state).toBe('LEADERBOARD'); expect(publicView(r, 22000).question?.voided).toBe(true)
+    const air = (live: boolean, micOn = true) => { r = reduce(r, { t: 'media', mode: 'mic', live, micOn }, 23000); return r.media.n }
+    expect([air(true), air(true, false), air(false), air(true)]).toEqual([1, 1, 1, 2])
+  })
   it('true ties share a rank; teams average is fair to small teams', () => {
     const r = mkRun({ answers: [{ playerId: 'a', q: 0, choice: ['o1'], atMs: 100, correct: true, points: 1000 }, { playerId: 'b', q: 0, choice: ['o1'], atMs: 100, correct: true, points: 1000 }] })
     const s = standings(r)

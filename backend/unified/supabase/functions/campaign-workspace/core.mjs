@@ -11,7 +11,7 @@ export function recommendations(d,now=Date.now()){
  if(!active)return [];
  const out=[];if(Number(d.pending)>0)out.push({key:'review',priority:Number(d.pending)>=20?'high':'normal',title:`${Number(d.pending)} דיווחים ממתינים`,action:'review-queue'});
  const participants=Number(d.participants);if(participants===0)out.push({key:'first-participants',priority:'high',title:'עדיין אין משתתפים — שתפו את הקמפיין עם מובילי הקבוצות',action:'launch'});
- const pct=Number(d.impact?.[d.goal_unit])/Number(d.goal)*100;if(Number.isFinite(pct)&&pct>=90&&pct<100)out.push({key:'near-goal',priority:'high',title:'מתקרבים ליעד — הציגו את ההתקדמות האמיתית',action:'goal'});
+ const pct=Number(d.goal_progress??d.impact?.[d.goal_unit])/Number(d.goal)*100;if(Number.isFinite(pct)&&pct>=90&&pct<100)out.push({key:'near-goal',priority:'high',title:'מתקרבים ליעד — הציגו את ההתקדמות האמיתית',action:'goal'});
  if(end-now<=24*3600000)out.push({key:'countdown',priority:'high',title:'הזמן אוזל — הכינו הודעת המרצה',action:'countdown'});
  return out;
 }
@@ -22,7 +22,7 @@ export function draft(d,type,now=Date.now(),headlineOverride=null){
  const facts=Object.entries(metric||{}).filter(([u,n])=>u.length<=60&&Number.isFinite(Number(n))&&Number(n)>=0).slice(0,3).map(([u,n])=>({label:u,value:Number(n).toLocaleString('he-IL')}));
  let lines=[];let primary=facts[0]||null;
  if(type==='countdown'){const t=Date.parse(d.ends_at)-now;if(!Number.isFinite(t)||t<=0)throw Error('COUNTDOWN_UNAVAILABLE');const min=Math.ceil(t/60000),h=Math.floor(t/3600000);primary=h>=1?{label:'שעות לסיום (בקירוב)',value:String(h)}:{label:'דקות לסיום (בקירוב)',value:String(min)};lines=[`${primary.value} ${primary.label}`];}
- if(type==='goal'){const amount=Number(d.impact?.[d.goal_unit]);if(!d.goal||!Number.isFinite(amount)||amount<0)throw Error('GOAL_UNAVAILABLE');primary={label:'מהיעד',value:Math.floor(amount/Number(d.goal)*100)+'%'};lines=[`${primary.value} מהיעד`];}
+ if(type==='goal'){const amount=Number(d.goal_progress??d.impact?.[d.goal_unit]);if(!d.goal||!Number.isFinite(amount)||amount<0)throw Error('GOAL_UNAVAILABLE');primary={label:'מהיעד',value:Math.floor(amount/Number(d.goal)*100)+'%'};lines=[`${primary.value} מהיעד`];}
  if(['daily-summary','achievement','thanks'].includes(type))lines=facts.map(f=>`${f.value} ${f.label}`);
  const title=String(d.name||'הקמפיין').slice(0,100);return {type,headline,title,primary,metrics:lines.length&&['daily-summary','achievement','thanks'].includes(type)?facts:primary&&['countdown','goal'].includes(type)?[primary]:[],text:[`*${headline}*`,title,...lines, type==='thanks'?'תודה על כל מעשה ומאמץ!':'מוזמנים להמשיך ולהשתתף.'].join('\n'),requires_review:true};
 }

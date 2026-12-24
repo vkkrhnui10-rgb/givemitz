@@ -17,6 +17,7 @@ import type { Account, CampaignInput, GiveMitzApi, ParticipantRow, PublicView, S
 import { ROLE_PERMS } from '../../domain/team'
 import { ForbiddenError, NetworkError, RejectedError, UnavailableError, UncertainError, RateLimitedError } from '../contracts'
 import * as creds from './credentials'
+import { safeLocal, safeTab } from '../../lib/safeStorage'
 import { validGoal } from '../../lib/goal'
 import { campaignFromAdmin, canonical, doubleHourFrom, draftFromInput, featureModule, featuresFromModules, resultsFromServer, storyFields, storyPatch, taskFromMission } from './mappers'
 import type { LiveSession, VerifiedSession } from './session'
@@ -74,7 +75,7 @@ export function mapError(e: unknown, kind: Kind): Error {
   if (x?.code === 'UNAUTHENTICATED' || x?.code === 'SESSION_CHANGED' || x?.status === 401) return new ForbiddenError()
   // the operator's second factor is missing or older than 10 minutes: the control pages ask for the code and send again
   if (x?.status === 403 && (x.code === 'REAUTH_REQUIRED' || x.code === 'MFA_REQUIRED')) return new RejectedError(x.code)
-  if (x?.status === 403) return new ForbiddenError()
+  if (x?.status === 403 || x?.message === 'FORBIDDEN') return new ForbiddenError()
   if (typeof x?.status === 'number' && x.status >= 500) return kind === 'write' ? new UncertainError(x.code ?? 'UNAVAILABLE') : new NetworkError()
   if (typeof x?.status === 'number' && x.status >= 400) return new RejectedError(x.code ?? 'REJECTED', x.message)
   if (x?.code === 'SCOPE_CLOSED') return new RejectedError('SCOPE_CLOSED')
@@ -82,6 +83,11 @@ export function mapError(e: unknown, kind: Kind): Error {
   if (x?.code === 'REPORT_UNCONFIRMED' || x?.message === 'REPORT_UNCONFIRMED') return new UncertainError('REPORT_UNCONFIRMED')
   return kind === 'write' ? new UncertainError() : new NetworkError()
 }
+
+/** settings the owner can take off: an empty value here means "remove it", in the others it means "not sent" */
+const CLEARED = { goal: 1, coverUrl: 1, logoUrl: 1 }
+/** how many of the latest reports the organiser's lists show */
+const LATEST = 50
 
 async function sha256(s: string) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
@@ -91,15 +97,15 @@ async function sha256(s: string) {
 export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi & { notifySession(s: VerifiedSession | null): void; dispose(): void } {
   const fetchImpl = thriftyFetch(deps.fetchImpl ?? globalThis.fetch.bind(globalThis))
   const publicWatch = deps.publicWatch ?? createPublicWatch(cfg.projectUrl, fetchImpl)
-  const local = deps.local ?? localStorage
-  const tab = deps.tab ?? sessionStorage
+  const local = deps.local ?? safeLocal()
+  const tab = deps.tab ?? safeTab()
   const runtime: ProductRuntime = createProductRuntime({
     projectUrl: cfg.projectUrl, publishableKey: cfg.publishableKey, fetchImpl,
     readSession: async () => { const s = await deps.session.read(); return s && { userId: s.userId, sessionId: s.sessionId, accessToken: s.accessToken } },
     // Studio export review is not connected in the web app yet: refuse rather than export unreviewed facts.
     confirmExport: async () => false,
     // Only features accepted for THIS deployment open a runtime gate; everything else stays closed.
-    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop, /* ws-participant F1 */ proofMode: !!cfg.accepted?.privateProof, /* real raffle draws */ raffleDraws: !!cfg.accepted?.raffleDraws, dailyRaffles: !!cfg.accepted?.raffleDraws, finalRaffles: !!cfg.accepted?.raffleDraws },
+    acceptedFeatures: { resultsCertification: !!cfg.accepted?.results, studioV2Save: !!cfg.accepted?.studioPro, studioHistory: !!cfg.accepted?.studioHistory, rewardShop: !!cfg.accepted?.rewardShop, /* ws-participant F1 */ proofMode: !!cfg.accepted?.privateProof, /* real raffle draws */ raffleDraws: !!cfg.accepted?.raffleDraws, dailySurpriseClaim: !!cfg.accepted?.raffleDraws, dailyRaffles: !!cfg.accepted?.raffleDraws, finalRaffles: !!cfg.accepted?.raffleDraws },
   })
   const transport = createReportTransport({ url: new URL('/functions/v1/campaign-api', cfg.projectUrl).href, publishableKey: cfg.publishableKey, fetchImpl })
 
@@ -110,6 +116,11 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
   /** Terminal results of reports that rode along in another report's flush (by request id). */
   const settled = new Map<string, FlushResult>()
   const slugOf = new Map<string, string>()
+  /** Reports go one after the other: the queue refuses a second one while it sends, and a refusal here would lose the report. */
+  let reportLine: Promise<unknown> = Promise.resolve()
+  const inLine = <T>(fn: () => Promise<T>): Promise<T> => { const p = reportLine.then(fn, fn); reportLine = p.catch(() => {}); return p }
+  /** The queue on this device is full or was just closed: the server did not refuse anything, so the report waits and is sent again. */
+  const notRefused = (e: unknown) => /^(REPORT_BATCH_BUSY|QUEUE_LIMIT|SESSION_CLOSED|SCOPE_CLOSED|REPORT_SCOPE_CHANGED)$/.test(String((e as Error).message))
 
   async function acct(): Promise<AccountScope> {
     const s = await deps.session.read()
@@ -340,7 +351,10 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const same = (k: string, v: unknown) => JSON.stringify(v ?? null) === JSON.stringify((c as unknown as Record<string, unknown>)[k] ?? null)
         for (const [k, v] of Object.entries(patch)) {
           if (k === 'rules' || k === 'announcement' || k === 'prizes') { if (!same(k, v)) (story as Record<string, unknown>)[k] = v; continue }
-          if (v === undefined) continue
+          if (v === undefined && !(k in CLEARED && c[k as keyof typeof CLEARED])) continue
+          // the settings screen sends the whole form: only what really changed is written (after the launch the server refuses the goal
+          // and the competition even when they are the same), and an empty field that was never set is no change
+          if (same(k, v) || (v === '' && !(c as unknown as Record<string, unknown>)[k])) continue
           if (k === 'groups') { if (!same(k, v)) p.groups = (v as Campaign['groups']).filter((g) => g.name.trim()).map((g) => ({ ...(UUID.test(g.id) ? { id: g.id } : {}), name: g.name.trim().slice(0, 80), color: g.color })); continue }
           if (k === 'durationHours') { if (!same(k, v)) p.duration_days = Math.max(1, Math.min(30, Math.ceil(Number(v) / 24))); continue }
           if (k === 'startsAt') { const day = localDay(String(v)); if (day && day !== localDay(c.startsAt)) p.start_mode = day <= localDay() ? 'now' : day; continue }
@@ -372,7 +386,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           else if (k === 'coverUrl' || k === 'logoUrl') {
             if (same(k, v)) continue
             // Only a URL the media service returned is storable; the server validates object, campaign and slot again.
-            if (typeof v === 'string' && v.startsWith('https://')) p[k === 'coverUrl' ? 'cover_url' : 'logo_url'] = v
+            if (v === undefined || (typeof v === 'string' && v.startsWith('https://'))) p[k === 'coverUrl' ? 'cover_url' : 'logo_url'] = v ?? null
             else unsupported.push(k)
           }
           else if (k === 'goal') { const g = v as Campaign['goal']; p.goal_unit = g?.label ?? null; p.goal_amount = g?.target ?? null }
@@ -416,17 +430,31 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return loadOwner(id)
         }
       }),
-      setState: (id, state: CampaignState) => run('write', async () => {
+      setState: (id, state: CampaignState, opts) => run('write', async () => {
         needUuid(id)
         const sc = await scopeFor(id)
         const c = ownerCache.get(id)?.campaign ?? (await loadOwner(id))
         if (state === 'active') {
           // A paid purchase waits for the organiser: activating starts its 30 days now (server checks the window).
-          if (c.entitlement.paidPending) await billing.activate(id, c.entitlement.paidPending.orderId)
+          if (c.entitlement.paidPending) await billing.activate(id, c.entitlement.paidPending.orderId, opts?.days)
           else if (c.entitlement.plan !== 'free') throw new UnavailableError('PAID_ACTIVATION_NOT_ACCEPTED')
           else await sc.api.campaign('activate-free')
         } else if (state === 'cancelled') await sc.api.campaign('cancel-public-campaign')
-        else throw new UnavailableError('STATE_CHANGE_NOT_SUPPORTED')
+        else if (state === 'results') {
+          // R107. An older server (no route: 400, no function: MODULE_LOCKED) cannot end a campaign by hand.
+          try { await sc.api.campaign('end-campaign') }
+          catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError && ['INVALID_INPUT', 'MODULE_LOCKED'].includes(m.code) ? new UnavailableError('STATE_CHANGE_NOT_SUPPORTED') : m }
+        } else throw new UnavailableError('STATE_CHANGE_NOT_SUPPORTED')
+        return loadOwner(id)
+      }),
+      extend: (id, endsAt) => run('write', async () => {
+        needUuid(id)
+        const end = Date.parse(endsAt)
+        if (!Number.isFinite(end)) throw new RejectedError('EXTEND_NOT_NOW')
+        const sc = await scopeFor(id)
+        const c = ownerCache.get(id)?.campaign ?? (await loadOwner(id))
+        try { await sc.api.campaign(c.entitlement.plan === 'free' ? 'extend-free' : 'extend-paid', { new_end: new Date(end).toISOString() }) }
+        catch (e) { const m = mapError(e, 'write'); throw m instanceof RejectedError && m.code !== 'RAFFLE_DATES' ? new RejectedError('EXTEND_NOT_NOW') : m }
         return loadOwner(id)
       }),
       // R49: "שעת כפל". Until the server has it (old Edge: unsupported action; new Edge without SQL: MODULE_LOCKED) it is unavailable.
@@ -448,7 +476,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     },
 
     async snapshot(campaignId): Promise<Snapshot> {
-      const c = ownerCache.get(campaignId)?.campaign
+      // the dashboard asks for the numbers and for the campaign at the same time: the first one here waits for the address
+      const c = ownerCache.get(campaignId)?.campaign ?? (slugOf.has(campaignId) || !UUID.test(campaignId) ? undefined : await loadOwner(campaignId).catch(() => undefined))
       if (c && (c.state === 'draft' || c.state === 'ready')) {
         // Nothing is public before launch; zero is the true value, not a placeholder.
         return { campaignId, generatedAt: Date.now(), participants: 0, approvedPoints: 0, approvedReports: 0, groups: c.groups.map((g) => ({ id: g.id, points: 0 })), people: [], feed: [], demo: false }
@@ -462,20 +491,21 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     watchPublic,
 
     reports: {
-      submit: (r) => run('write', async () => {
+      submit: (r) => inLine(() => run('write', async () => {
         const p = creds.findProfile(r.campaignId, r.profileId, local)
         if (!p) throw new ForbiddenError()
         needUuid(r.id)
         const key = r.id.toLowerCase()
-        const toReport = (out: FlushResult): Report => ({ ...r, status: out.status === 'accepted' ? 'pending' : 'rejected', reason: out.status === 'rejected' ? out.code : undefined })
+        const toReport = (out: FlushResult): Report => ({ ...r, status: out.status === 'accepted' ? 'pending' : 'rejected', reason: out.status === 'rejected' ? (['FORBIDDEN', 'UNAUTHORIZED'].includes(out.code ?? '') ? 'PROFILE_MOVED' : out.code) : undefined })
         // Already settled by an earlier flush that carried this report along with another one.
         const earlier = settled.get(key)
         if (earlier) { settled.delete(key); return toReport(earlier) }
         const s = participantFor(r.campaignId, p)
-        await s.ready()
-        try { s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
-        catch (e) { if ((e as Error).message !== 'DUPLICATE_REQUEST') throw new RejectedError((e as Error).message) }
-        const results = await s.flush()
+        const unsure = (e: unknown): never => { throw notRefused(e) ? new UncertainError((e as Error).message) : e }
+        await s.ready().catch(unsure)
+        try { await s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
+        catch (e) { const m = (e as Error).message; if (m === 'QUEUE_LIMIT') await s.flush().catch(() => []); if (m !== 'DUPLICATE_REQUEST') throw notRefused(e) ? new UncertainError(m) : new RejectedError(m) }
+        const results = await s.flush().catch(unsure)
         // The flush sends every unsent report (same ids). Keep the terminal results of the others, acknowledged,
         // so the app can settle them without another send.
         for (const x of results) {
@@ -489,7 +519,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         // Terminal and about to be shown: acknowledge so the in-memory queue does not hold it.
         try { s.acknowledge(r.id) } catch { /* already acknowledged */ }
         return toReport(out)
-      }),
+      })),
       forProfile: (campaignId, profileId) => run('read', async () => {
         const p = creds.findProfile(campaignId, profileId, local)
         if (!p) return []
@@ -504,6 +534,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
       list: (campaignId) => run('read', async () => {
         // Pending queue pages of 50 (server cursor: created_at + id), bounded to 4 pages per explicit view.
         const sc = await scopeFor(campaignId)
+        // the 50 latest of every state, for the history and the "approved" and "refused" lists (one more read, together)
+        const latest = sc.api.campaign('admin-submission-queue', { status: 'ALL', limit: LATEST }).then((r) => (Array.isArray(r?.queue?.submissions) ? (r.queue.submissions as Record<string, unknown>[]) : []), () => [])
         const rows: Record<string, unknown>[] = []
         for (let page = 0; page < 4; page++) {
           const last = rows[rows.length - 1]
@@ -515,12 +547,16 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         // The queue projection carries the mission title only; the owner's mission list gives id and points (display only).
         // Mission ids/points come from the owner mission list; wait for it if the dashboard is loading it in parallel.
         const tasks = (ownerCache.get(campaignId)?.campaign ?? (await loadOwner(campaignId).catch(() => null)))?.tasks ?? []
+        const seen = new Set(rows.map((x) => String(x.id)))
+        rows.push(...(await latest).filter((x) => !seen.has(String(x.id))))
+        rows.sort((x, y) => Date.parse(String(y.created_at)) - Date.parse(String(x.created_at)))
         return rows.map((x: Record<string, unknown>): Report => {
           const t = tasks.filter((m) => m.title === String(x.mission_title ?? ''))
-          const one = t.length === 1 ? t[0] : undefined
+          const one = tasks.find((m) => m.id === x.mission_id) ?? (t.length === 1 ? t[0] : undefined)
           return {
             id: String(x.id), campaignId, taskId: one?.id ?? '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
-            createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: one?.points ?? 0,
+            createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: typeof x.points === 'number' ? x.points : one?.points ?? 0,
+            ...(typeof x.reason === 'string' && x.reason ? { reason: x.reason } : {}),
             ...(x.has_proof === true ? { hasProof: true } : {}), // ws-participant: R3 queue flag (metadata only)
           }
         })
@@ -616,6 +652,13 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (!x || typeof x.already_applied !== 'boolean' || !Number.isSafeInteger(x.current_points)) throw new UncertainError()
         tab.removeItem(k)
         return { points: x.current_points, replayed: x.already_applied }
+      }),
+      // the daily surprise is one ticket for the raffle a day (server: gm_claim_daily_surprise)
+      surprise: (campaignId, profileId) => run('write', async () => {
+        const p = creds.findProfile(campaignId, profileId, local)
+        if (!p) throw new ForbiddenError()
+        const x = await participantFor(campaignId, p).claimDailyTicket({ confirmed: true })
+        return { fresh: x.claimed }
       }),
       // R48: private personal goal on the server. Until the server reports goal_enabled, the goal stays in this browser.
       async goal(campaignId, profileId) {

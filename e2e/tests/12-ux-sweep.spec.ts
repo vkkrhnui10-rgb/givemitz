@@ -41,7 +41,7 @@ test('משתתף: אחרי הצטרפות, חלון הדיווח והקוד', as
   await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
   report('משתתף: יצירת פרופיל', (await sweepIn(page, who, 'משתתף: יצירת פרופיל')))
-  await who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' }).fill(PARTICIPANT)
+  await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
   await who.getByRole('button', { name: 'אלונים' }).click()
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })

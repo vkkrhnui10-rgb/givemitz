@@ -202,10 +202,11 @@ describe('PWA: app shell only', () => {
   it('the service worker caches same-origin hashed assets and the shell, never API, cross-origin or query URLs', async () => {
     const src = serviceWorkerSource(['./assets/index-abc.js', './assets/index-abc.css'], 'v1')
     const handlers: Record<string, (e: any) => void> = {}
+    let kind = 'text/javascript'
     const put = vi.fn(), match = vi.fn(async () => undefined)
     const self: any = { registration: { scope: 'https://app.givemitz.test/' }, addEventListener: (t: string, h: any) => { handlers[t] = h }, skipWaiting: vi.fn(), clients: { claim: vi.fn() } }
     const caches = { open: async () => ({ addAll: vi.fn(), put }), match, keys: async () => [], delete: vi.fn() }
-    const fetchFn = vi.fn(async () => ({ ok: true, type: 'basic', clone: () => ({}) }))
+    const fetchFn = vi.fn(async () => ({ ok: true, type: 'basic', headers: new Headers({ 'content-type': kind }), clone: () => ({}) }))
     new Function('self', 'caches', 'fetch', 'URL', src)(self, caches, fetchFn, URL)
     const fire = (url: string, mode = 'no-cors', method = 'GET') => { let responded = false; handlers.fetch({ request: { url, mode, method }, respondWith: () => { responded = true } }); return responded }
     expect(fire('https://app.givemitz.test/assets/index-abc.js')).toBe(true)
@@ -217,6 +218,10 @@ describe('PWA: app shell only', () => {
     expect(fire('https://app.givemitz.test/snapshot.json')).toBe(false)
     expect(fire('https://app.givemitz.test/', 'navigate')).toBe(true)
     expect(src).not.toMatch(/supabase|localStorage|indexedDB/)
+    // while a new version goes up the host answers a missing file with the page itself: that must never be kept as a script
+    await new Promise((r) => setTimeout(r)); put.mockClear()
+    kind = 'text/html; charset=utf-8'; fire('https://app.givemitz.test/assets/new-1.js'); await new Promise((r) => setTimeout(r)); expect(put).not.toHaveBeenCalled()
+    kind = 'text/javascript'; fire('https://app.givemitz.test/assets/new-1.js'); await new Promise((r) => setTimeout(r)); expect(put).toHaveBeenCalledTimes(1)
   })
   it('manifest: installable (standalone, start_url, 192 + 512 + maskable icons), Hebrew RTL', () => {
     expect(MANIFEST).toMatchObject({ display: 'standalone', start_url: './', scope: './', lang: 'he', dir: 'rtl' })

@@ -9,8 +9,11 @@ import { errorText, decideText } from '../../../lib/errors'
 import { planById, hoursLabel } from '../../../config/plans'
 import { KindIcon } from '../../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Modal, Progress, Skel, ago, num, useToast } from '../../../components/ui/kit'
+import { hasPlan, parseRules } from '../../../domain/rafflePlan'
 import { link } from '../../../lib/router'
-import { creditState, fmtDate, hoursLeft, isExample, useDash } from '../ctx'
+import { canBuy, canExtend, creditState, packageOpen, fmtDate, hoursLeft, isExample, useDash } from '../ctx'
+import { readAgainSoon } from '../../../lib/useQuietRefresh'
+import { revalidateSnapshots } from '../../../api/live/snapshotFreshness'
 import { CampaignCalendar, KindDonut, WeekChart } from './Charts'
 import { analyticsSoon, useAnalytics } from '../../../features/ops/useAnalytics'
 import { ResultsCertify } from '../parts/ResultsCertify'
@@ -20,7 +23,7 @@ import { extrasFor } from '../../../api/extras'
 import { boxesFor } from '../../../api/boxes'
 
 export function Overview({ participants, onActivate }: { participants: number; onActivate: () => void }) {
-  const { c, snap, reports, people, upgrade, share, go, save } = useDash()
+  const { c, snap, reports, people, upgrade, extend, share, go, save } = useDash()
   const toast = useToast()
   const s = snap.data
   const rs = reports.data ?? []
@@ -45,7 +48,8 @@ export function Overview({ participants, onActivate }: { participants: number; o
       const m = decideText(res, d)
       toast(d === 'approved' && res.done.length === ids.length ? 'הדיווח אושר והנקודות נספרו' : m.text, m.tone)
     } catch (e) { toast(errorText(e)) }
-    reports.reload(); snap.reload(); people.reload(); analyticsSoon(c.id); setBusyIds([])
+    // the numbers come from a snapshot the server republishes a moment after the approval: read it again until it has caught up
+    revalidateSnapshots(); reports.reload(); snap.reload(); readAgainSoon(snap.refresh); people.reload(); analyticsSoon(c.id); setBusyIds([])
   }
   const pct = c.goal && s ? Math.min(100, Math.round(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
   const hl = hoursLeft(c)
@@ -90,7 +94,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
         <div className="ui-card ui-stat ov__st" style={{ ['--c' as string]: 'var(--spark)' }}><span className="ov__sti" aria-hidden="true"><Sparkles /></span>{s ? <span className="ui-stat__v num">{num(s.approvedReports)}</span> : <Skel w={70} h={30} />}<span className="ui-stat__l">מעשים טובים שבוצעו</span></div>
         <button className={`ui-card ui-stat ov__st ov__pend ${pend.length ? 'is-hot' : ''}`} style={{ ['--c' as string]: 'var(--coral)' }} onClick={() => go('tasks?v=reports')} data-tour="pending">
           <span className="ov__sti" aria-hidden="true"><Inbox /></span>
-          <span className="ui-stat__v num">{reports.loading ? '–' : pend.length}</span><span className="ui-stat__l">ממתינים לאישור <ChevronLeft size={14} /></span>
+          <span className="ui-stat__v num">{reports.loading && !reports.data ? '–' : pend.length}</span><span className="ui-stat__l">ממתינים לאישור <ChevronLeft size={14} /></span>
         </button>
       </section>
 
@@ -112,7 +116,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
 
           <section className="ui-card">
             <div className="ui-card__head"><h2 className="ui-card__title"><Inbox size={18} /> מחכים לאישור שלכם</h2>{pend.length > 1 && <Btn size="sm" variant="soft" busy={busyIds.length > 1} onClick={() => decide(pend.slice(0, 5).map((r) => r.id), 'approved')}>לאשר {Math.min(5, pend.length)}</Btn>}</div>
-            {reports.loading ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : pend.length === 0 ? (
+            {reports.loading && !reports.data ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /></div> : pend.length === 0 ? (
               <Empty icon={<Check />} title="אין דיווחים שמחכים">משימות עם אישור ידני יופיעו כאן. משימות אוטומטיות נספרות מיד.</Empty>
             ) : (
               <ul className="ui-list">
@@ -158,13 +162,15 @@ export function Overview({ participants, onActivate }: { participants: number; o
             <h2 className="ui-card__title">מצב הקמפיין</h2>
             <dl className="ov__dl">
               <div><dt>חבילה</dt><dd>{plan.name} · עד <span className="num">{num(c.entitlement.maxParticipants)}</span></dd></div>
-              <div><dt>זכאות</dt><dd>{c.entitlement.paidPending ? `${planById(c.entitlement.paidPending.plan).name} שולמה, אפשר להפעיל מתי שרוצים` : c.entitlement.activatedAt ? (hl !== null && hl > 0 ? `עד ${fmtDate(c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
+              <div><dt>זכאות</dt><dd>{c.entitlement.paidPending ? `${planById(c.entitlement.paidPending.plan).name} שולמה, אפשר להפעיל מתי שרוצים` : c.entitlement.activatedAt ? (packageOpen(c, nowAt) ? `עד ${fmtDate(c.entitlement.deadlineAt ?? c.entitlement.expiresAt)}` : 'הסתיימה') : `${hoursLabel(c.entitlement.hours)}, מתחילה בהפעלה`}</dd></div>
+              {c.entitlement.deadlineAt && c.entitlement.expiresAt && <div><dt>סיום</dt><dd>{hl !== null && hl > 0 ? fmtDate(c.entitlement.expiresAt) : 'הקמפיין הסתיים'}</dd></div>}
               <div><dt>קישור</dt><dd dir="ltr" className="ui-ellipsis">{link.publicUrl(c.slug)}</dd></div>
             </dl>
             <div className="ui-stack" style={{ gap: 8 }}>
               {(c.state === 'ready' || c.state === 'draft' || cs === 'open' || cs === 'late') && <Btn variant="primary" block onClick={onActivate}><Rocket /> הפעלת הקמפיין</Btn>}
               <Btn variant="dark" block onClick={share}><Share2 /> שיתוף הקישור</Btn>
-              {c.entitlement.plan !== 'extended' && c.state !== 'cancelled' && !c.entitlement.paidPending && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
+              {canExtend(c, nowAt) && !c.entitlement.paidPending && <Btn variant="ghost" block onClick={extend}>{c.state === 'results' ? 'להמשיך את הקמפיין' : 'הארכת הקמפיין'}</Btn>}
+              {canBuy(c, nowAt) && !(c.state === 'results' && canExtend(c, nowAt)) && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
             </div>
           </section>
 
@@ -286,7 +292,7 @@ function Idea({ participants, pending, reports }: { participants: number; pendin
   const now = new Date(), startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const today = reports.filter((r) => r.createdAt >= startOfDay).length
   const ideas: { id: string; t: string; d: string; cta: string; act: () => void }[] = []
-  if (prelaunch && c.tasks.length > 0 && (c.orgKind === 'school' || c.orgKind === 'youth' || c.orgKind === 'other'))
+  if (prelaunch && c.tasks.length > 0 && !hasPlan(parseRules(c.rules)) && (c.orgKind === 'school' || c.orgKind === 'youth' || c.orgKind === 'other'))
     ideas.push({ id: 'raffle-before', t: 'רוצים הגרלה בקמפיין?', d: 'את ההגרלה ואת התקנון שלה מגדירים לפני ההפעלה. אחרי שהתקנון מאושר הוא ננעל, כדי שהמשתתפים ידעו בדיוק על מה הם משחקים.', cta: 'להגדרת הגרלה', act: () => go('features') })
   if (c.state === 'active' && pending >= 15)
     ideas.push({ id: 'auto-approve', t: 'הרבה דיווחים מחכים לכם', d: 'משימות פשוטות, כמו קריאה או הדלקת נרות, אפשר להגדיר לאישור אוטומטי. כך תאשרו ידנית רק את מה שבאמת צריך בדיקה.', cta: 'לעריכת המשימות', act: () => go('tasks') })

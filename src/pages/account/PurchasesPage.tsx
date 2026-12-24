@@ -12,18 +12,18 @@ import { AppBar } from '../../components/app/common'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, StateScreen, useToast, BackLink } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
+import { brand } from '../../config/brand'
 import { REFUND_POLICY } from '../../config/refundPolicy'
 import { commerceErrorText } from '../../features/commerce/errors'
 import { KIND_HE, PLAN_HE, STATUS_HE, day, dayTime, ils } from '../../features/commerce/format'
 import './purchases.css'
 
-const WA = 'https://wa.me/972527926282'
 
 export function PurchasesPage() {
   const c = api.commerce
   const acc = useAsync(() => api.auth.current(), [])
   useEffect(() => { document.title = 'רכישות ושירות · GiveMitz' }, [])
-  if (!c || !c.available()) return <StateScreen icon={<Store />} title="רכישות ושירות" actions={<><Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn><Btn variant="ghost" href={WA}>כתבו לנו בוואטסאפ</Btn></>}>עמוד הרכישות עוד לא פתוח. מצב התשלום של כל קמפיין מופיע בקמפיין עצמו, ולכל שאלה על חיוב אנחנו בוואטסאפ.</StateScreen>
+  if (!c || !c.available()) return <StateScreen icon={<Store />} title="רכישות ושירות" actions={<><Btn variant="dark" href="#/campaigns">לקמפיינים שלי</Btn><Btn variant="ghost" href={brand.waHref}>כתבו לנו בוואטסאפ</Btn></>}>עמוד הרכישות עוד לא פתוח. מצב התשלום של כל קמפיין מופיע בקמפיין עצמו, ולכל שאלה על חיוב אנחנו בוואטסאפ.</StateScreen>
   if (acc.loading) return <div className="pur" aria-busy="true" />
   if (!acc.data) return <StateScreen icon={<KeyRound />} color="sky" title="צריך להתחבר" actions={<Btn variant="dark" onClick={() => { try { sessionStorage.setItem('gm:after-login', '#/purchases') } catch { /* ignore */ } location.hash = '#/login' }}>התחברות</Btn>}>התחברו עם החשבון שממנו קניתם, ונראה לכם את הרכישות.</StateScreen>
   return <Purchases />
@@ -108,13 +108,14 @@ function stateOf(p: Purchase) {
   if (p.state === 'CANCELLED') return { tone: 'neutral' as const, label: 'בוטלה', icon: CircleAlert }
   if (p.state === 'REFUNDED') return { tone: 'ink' as const, label: 'הוחזר', icon: CircleAlert }
   if (p.redeemed) return { tone: 'spark' as const, label: 'שולם והופעל', icon: BadgeCheck }
+  if (p.refundDue) return { tone: 'coral' as const, label: 'שולם, מחכה להחזר', icon: CircleAlert }
   return { tone: 'sky' as const, label: 'שולם, מחכה להפעלה', icon: BadgeCheck }
 }
 
 function PurchaseCard({ p, onAsk, onCancel }: { p: Purchase; onAsk: (k: ServiceKind) => void; onCancel: () => void }) {
   const s = stateOf(p)
   // a paid purchase never expires (owner's rule, 13.12.2026): it can be activated whenever the buyer likes
-  const waiting = !p.redeemed && p.state === 'VERIFIED'
+  const waiting = !p.redeemed && p.state === 'VERIFIED' && !p.refundDue
   return (
     <li className="ui-card pur__card">
       <div className="pur__top">
@@ -130,6 +131,7 @@ function PurchaseCard({ p, onAsk, onCancel }: { p: Purchase; onAsk: (k: ServiceK
       <div className="pur__state"><Badge tone={s.tone}>{s.label}</Badge>{p.request && <Badge tone="neutral">{KIND_HE[p.request.kind]}: {STATUS_HE[p.request.status]}</Badge>}</div>
       {p.state === 'PENDING' && <p className="pur__note">אם השלמתם את התשלום, האישור מגיע בדרך כלל תוך דקה. {p.cancellable ? 'אפשר גם לבטל את ההזמנה ולבחור מסלול אחר.' : 'ביטול אפשרי 15 דקות אחרי פתיחת ההזמנה.'}</p>}
       {waiting && <p className="pur__note">אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון. 30 ימי הפעילות נספרים מרגע ההפעלה.</p>}
+      {p.refundDue && p.state === 'VERIFIED' && <p className="pur__note">התשלום נקלט אחרי שהקמפיין כבר לא היה יכול להשתמש בחבילה. הוא מחכה להחזר, ואפשר כבר לרכוש חבילה אחרת.</p>}
       {p.redeemed && p.deadlineAt && <p className="pur__note">התקופה ששולמה בתוקף עד <b>{dayTime(p.deadlineAt)}</b>.</p>}
       {p.state === 'CANCELLED' && <p className="pur__note">על הזמנה שבוטלה לא מחייבים. אם בכל זאת ירד חיוב, פתחו בקשה ונבדוק.</p>}
       <div className="pur__acts">

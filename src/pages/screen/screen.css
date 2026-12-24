@@ -8,6 +8,7 @@
 .scr__bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(110% 80% at 80% 0%, color-mix(in srgb, var(--accent) 30%, var(--hero-bg)), var(--hero-bg) 62%); }
 .scr__bg img { position: absolute; max-width: none; left: -4%; right: auto; top: -4%; width: 108%; height: 108%; object-fit: cover; filter: saturate(1.05) brightness(.62); animation: scr-pan 40s ease-in-out infinite alternate; }
 .scr__bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--hero-bg) 55%, transparent) 0%, color-mix(in srgb, var(--hero-bg) 25%, transparent) 40%, color-mix(in srgb, var(--hero-bg) 88%, transparent) 100%); }
+.scr.tpl-happy .scr__bg img, .scr.tpl-blank .scr__bg img { opacity: .26; filter: saturate(.7) brightness(1.05); } /* light designs: the photo steps back so the dark numbers stay clear */
 .scr__glow { position: absolute; border-radius: 50%; filter: blur(8vw); opacity: .55; animation: scr-float 18s ease-in-out infinite alternate; }
 .scr__glow--a { width: 38vw; height: 38vw; right: -8vw; top: -12vw; background: var(--accent); }
 .scr__glow--b { width: 30vw; height: 30vw; left: -6vw; bottom: -10vw; background: color-mix(in srgb, var(--accent) 40%, var(--sun)); animation-delay: -7s; opacity: .35; }
@@ -54,6 +55,7 @@
 .scr__recent b { font-size: clamp(13px, calc(1.15 * var(--u)), 30px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scr__recent small { font-size: clamp(11px, calc(0.9 * var(--u)), 22px); color: var(--hero-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scr__recent em { font-style: normal; font-weight: 800; color: var(--accent); font-size: clamp(14px, calc(1.2 * var(--u)), 32px); }
+.scr.tpl-happy .scr__recent em, .scr.tpl-blank .scr__recent em { color: var(--hero-fg); }
 @keyframes scr-in { from { opacity: 0; transform: translateY(14px); } }
 .scr__end { display: grid; justify-items: end; gap: 1.6vh; }
 .scr__clock { display: flex; gap: calc(0.6 * var(--u)); }
@@ -90,7 +92,9 @@
   .scr__foot { grid-template-columns: 1fr; justify-items: stretch; }
   .scr__recent { flex-direction: column; }
   .scr__end { justify-items: start; }
-  .scr__join { border-radius: var(--r); padding: 14px; gap: 14px; }
+  .scr__join { border-radius: var(--r); padding: 14px; gap: 14px; grid-template-columns: minmax(96px, min(180px, 38%)) 1fr; } /* design review 5: at 768 the code grew to 280 px beside 10 px text in a mostly empty card */
+  .scr__join b { font-size: 18px; }
+  .scr__join span { font-size: 13px; }
   .scr__clock span { min-width: 56px; padding: 8px; border-radius: var(--r-sm); }
   .scr__spotcard { min-width: 0; max-width: 90vw; padding: 28px 24px; border-radius: var(--r-lg); }
   .scr__pct { height: 44px; min-width: 56px; }
@@ -112,6 +116,14 @@
 .scr--open .scr__foot { padding-bottom: 1.5vh; }
 .scr__dh { margin-top: 1.6vh; max-width: min(1100px, 92vw); margin-inline: auto; }
 .scr__dh:empty { display: none; }
+/* a double hour adds a row: the title, the number and the gaps give it room, so nothing climbs over the banner or the code */
+.scr:has(.dh--big) { gap: 1vh; padding-block: 3vh; }
+.scr:has(.dh--big) h1 { font-size: clamp(32px, calc(4 * var(--u)), 110px); }
+.scr:has(.dh--big) .scr__stage { gap: 2.6vh; }
+.scr:has(.dh--big) .scr__big > b { font-size: clamp(70px, calc(9 * var(--u)), 260px); }
+.scr__dh .dh--big { padding: 1.2vh calc(1.4 * var(--u)); }
+.scr__dh .dh--big .dh__ico { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); min-width: 44px; min-height: 44px; }
+.scr__dh .dh--big .dh__txt b { font-size: clamp(22px, calc(2 * var(--u)), 56px); }
 
 /* anonymous arrival (name privacy hidden, or a join the snapshot has no name for): a tile with no name */
 .scr__wall li.is-anon { display: grid; place-items: center; min-width: calc(4.2 * var(--u)); padding-inline: calc(1 * var(--u)); }

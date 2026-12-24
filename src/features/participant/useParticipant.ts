@@ -8,7 +8,8 @@
  * explicit "נסו שוב" (the server dedupes by request id, so a replay never doubles a report or its points).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, NetworkError, UncertainError } from '../../api'
+import { api, capsFor, ForbiddenError, NetworkError, RejectedError, UncertainError } from '../../api'
+import { changeOutbox, readOutbox, watchOutbox } from './outbox'
 import { errorText } from '../../lib/errors'
 import { findProfile, forgetProfile, readStore, writeStore } from '../../api/live/credentials'
 import { LIVE } from '../../config/live'
@@ -17,8 +18,9 @@ import { COLORS } from '../../domain/app'
 import { randomCode } from '../../lib/slug'
 
 type Store = { profiles: Profile[]; activeId?: string }
+/** Reason code of a report refused because the profile is no longer on this device (see errors.ts). */
+export const PROFILE_GONE = 'PROFILE_MOVED'
 const pkey = (cid: string) => `givemitz:device:${cid}`
-const okey = (cid: string) => `givemitz:outbox:${cid}`
 const read = <T,>(k: string, f: T): T => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : f } catch { return f } }
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* ignore */ } }
 
@@ -34,26 +36,29 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   const cid = c?.id ?? ''
   const live = !!c && !c.demo
   const [store, setStore] = useState<Store>(() => (guest ? { profiles: [guest], activeId: guest.id } : readProfiles(cid, live)))
-  const [outbox, setOutbox] = useState<Report[]>(() => read(okey(cid), []))
+  const [outbox, setOutbox] = useState<Report[]>(() => readOutbox(cid))
+  const editOutbox = useCallback((fn: (l: Report[]) => Report[]) => setOutbox(changeOutbox(cid, fn)), [cid])
   const [server, setServer] = useState<Report[]>([])
   const [total, setTotal] = useState<number | null>(null) // the server's own number; the list holds only the latest reports
+  /** this device's key to the profile no longer works: it was opened on another device with its recovery code, or removed */
+  const [moved, setMoved] = useState(false)
   const flushing = useRef(false)
 
-  useEffect(() => { if (cid && !guest) { setStore(readProfiles(cid, live)); setOutbox(read(okey(cid), [])) } }, [cid, live])
+  useEffect(() => { if (cid && !guest) { setStore(readProfiles(cid, live)); setOutbox(readOutbox(cid)) } }, [cid, live])
+  useEffect(() => (cid ? watchOutbox(cid, setOutbox) : undefined), [cid])
   useEffect(() => {
     if (!cid || guest) return
     if (!live) { write(pkey(cid), store); return }
     // Live: only the active choice is written here; credentials are written by the adapter on enroll/recover.
     const s = readStore(cid)
-    if (s.activeId !== store.activeId) writeStore(cid, { ...s, activeId: store.activeId })
+    if (s.activeId !== store.activeId) try { writeStore(cid, { ...s, activeId: store.activeId }) } catch { /* full storage: the choice holds on this page */ }
   }, [cid, live, store])
-  useEffect(() => { if (cid) write(okey(cid), outbox) }, [cid, outbox])
 
   const active = store.profiles.find((p) => p.id === store.activeId)
 
   const refresh = useCallback(async () => {
     if (!cid || !active) { setServer([]); setTotal(null); return }
-    try { const l = await api.reports.forProfile(cid, active.id); setServer(l); setTotal(l.total ?? null) } catch { /* history is a view; keep the last one */ }
+    try { const l = await api.reports.forProfile(cid, active.id); setServer(l); setTotal(l.total ?? null); setMoved(false) } catch (e) { setMoved(live && e instanceof ForbiddenError) /* otherwise the history is only a view: keep the last one */ }
   }, [cid, active])
   useEffect(() => { refresh() }, [refresh])
 
@@ -67,7 +72,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   // Live: a profile's unresolved report must settle before another profile reports (the runtime enforces it).
   // Switching is an explicit action, so it is the moment to retry that profile's unsent reports (same ids).
   const switchTo = async (id: string): Promise<boolean> => {
-    const open = read<Report[]>(okey(cid), []).filter((r) => r.profileId === store.activeId && r.status !== 'failed')
+    const open = readOutbox(cid).filter((r) => r.profileId === store.activeId && r.status !== 'failed')
     if (live && store.activeId && store.activeId !== id && open.length) {
       let unknown = false
       for (const r of open) if ((await send(r)) === null) unknown = true
@@ -88,21 +93,28 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   }
 
   const send = useCallback(async (r: Report) => {
-    setOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: 'sending' } : x)))
+    editOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: 'sending' } : x)))
     try {
-      const saved = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points })
-      setOutbox((o) => o.filter((x) => x.id !== r.id))
+      const sent = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points })
+      // a task that needs nobody's approval is approved by the server in the same moment (R39)
+      const auto = live && sent.status === 'pending' && capsFor(cid).autoApproval && c?.tasks.find((t) => t.id === r.taskId)?.approval === 'auto'
+      // the server refuses the profile itself: it was recovered on another device, or removed
+      const saved: Report = auto ? { ...sent, status: 'approved' } : sent.reason === 'FORBIDDEN' ? { ...sent, reason: PROFILE_GONE } : sent
+      if (saved.reason === PROFILE_GONE) setMoved(true)
+      editOutbox((o) => o.filter((x) => x.id !== r.id))
       setServer((s) => [...s.filter((x) => x.id !== saved.id), saved])
       if (saved.status === 'approved') setTotal((t) => (t === null ? t : t + saved.points))
       return saved
     } catch (e) {
       // Unknown outcome: keep the SAME id for an explicit retry. A refusal is final and is shown as such.
       const unsure = e instanceof NetworkError || e instanceof UncertainError
-      const reason = unsure ? undefined : errorText(e)
-      setOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: unsure ? 'queued' : 'failed', reason } : x)))
+      const gone = e instanceof ForbiddenError || (e instanceof RejectedError && e.code === 'FORBIDDEN')
+      if (gone) setMoved(true)
+      const reason = unsure ? undefined : errorText(gone ? new RejectedError(PROFILE_GONE) : e)
+      editOutbox((o) => o.map((x) => (x.id === r.id ? { ...x, status: unsure ? 'queued' : 'failed', reason } : x)))
       return unsure ? null : { ...r, status: 'failed' as const, reason }
     }
-  }, [])
+  }, [editOutbox, live, cid, c?.tasks])
 
   /** `o.id`: a fixed report id (a retry after an unsure photo upload reuses it). `o.before`: runs first with that id
    *  (the private photo upload); if it throws, nothing is queued and the error goes back to the caller. */
@@ -114,12 +126,12 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     if (!task) return null
     const r: Report = { id: o?.id ?? crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: task.points, status: navigator.onLine ? 'sending' : 'queued' }
     if (o?.before) await o.before(r.id)
-    setOutbox((q) => [...q, r])
+    editOutbox((q) => [...q.filter((x) => x.id !== r.id), r])
     if (!navigator.onLine) return r
     const saved = await send(r)
     // In live, the runtime's flush already carried earlier unsent reports (same ids) with this one.
     // Settle them now so the "not sent yet" banner does not linger for reports that landed.
-    if (saved && saved.status !== 'failed' && live) for (const q of read<Report[]>(okey(cid), [])) if (q.id !== r.id && (q.status === 'queued' || q.status === 'sending')) await send(q)
+    if (saved && saved.status !== 'failed' && live) for (const q of readOutbox(cid)) if (q.id !== r.id && (q.status === 'queued' || q.status === 'sending')) await send(q)
     return saved ?? { ...r, status: 'queued' as const }
   }
 
@@ -127,7 +139,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   const flush = useCallback(async () => {
     if (flushing.current) return
     flushing.current = true
-    try { for (const r of read<Report[]>(okey(cid), [])) if (r.status === 'queued' || r.status === 'sending') await send(r) }
+    try { for (const r of readOutbox(cid)) if (r.status === 'queued' || r.status === 'sending') await send(r) }
     finally { flushing.current = false }
   }, [cid, send])
   // Offline queue: replay unsent reports when the connection returns (and on load), each with its ORIGINAL id. The server
@@ -142,9 +154,10 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
 
   const mine = active ? [...outbox.filter((r) => r.profileId === active.id), ...server.filter((s) => !outbox.some((o) => o.id === s.id))].sort((a, b) => b.createdAt - a.createdAt) : []
   const approved = total ?? server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
-  const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected').reduce((s, r) => s + r.points, 0)
+  // a refused report ('failed') stays in the list with its reason, but nobody will approve it
+  const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected' && r.status !== 'failed').reduce((s, r) => s + r.points, 0)
 
-  return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, mine, approved, waiting, refresh, live,
+  return { profiles: store.profiles, active, createProfile, switchTo, restore, forget, report, retry: flush, moved, mine, approved, waiting, refresh, live,
     /** The photo-proof flow may run: the demo (local simulation) or a live campaign whose deployment accepted 'private-proof'. */
     proofReady: !!c && (!live || LIVE?.accepted?.privateProof === true) }
 }

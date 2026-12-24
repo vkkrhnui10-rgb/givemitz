@@ -29,7 +29,7 @@
 .mx__cc { display: grid; gap: 14px; padding: 14px; align-content: start; min-width: 0; }
 .mx__cover { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 120px; padding: 14px 16px; border-radius: var(--r); background: var(--hero-bg); color: var(--hero-fg); text-decoration: none; transition: transform .25s var(--ease-out); }
 .mx__cover:hover { transform: translateY(-2px); }
-.mx__cover:focus-visible { outline: 3px solid var(--spark); outline-offset: 2px; }
+.mx__cover:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .mx__cover b { font-size: 21px; font-weight: var(--fw-head); line-height: 1.2; }
 .mx__state { display: flex; gap: 6px; flex-wrap: wrap; }
 .mx__meta { display: grid; gap: 6px; margin: 0; padding-inline: 4px; font-size: 14.5px; color: var(--text-2); }
@@ -37,7 +37,10 @@
 .mx__meta dt { display: grid; color: var(--muted); }
 .mx__meta dd { margin: 0; }
 .mx__acts { display: flex; align-items: center; gap: 6px; min-width: 0; padding-top: 12px; border-top: 1px solid var(--line-2); }
-@media (max-width: 480px) { .mx__acts > .ui-btn { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; } .mx__acts > .ui-btn svg { display: none; } }
+/* design review 5: the card's width, not the screen's, decides. At 768 two cards sit side by side and the "more" button stuck out of
+   the card and the page (9 px sideways scroll); the compact row now follows the card. */
+.mx__cc { container-type: inline-size; }
+@container (max-width: 360px) { .mx__acts > .ui-btn { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; } .mx__acts > .ui-btn svg { display: none; } }
 .mx__more { position: relative; margin-inline-start: auto; }
 .mx__more summary { list-style: none; cursor: pointer; }
 .mx__more summary::-webkit-details-marker { display: none; }
@@ -78,7 +81,18 @@
 .mx__cat ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .mx__cat li button { width: 100%; text-align: start; padding: 8px 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
 .mx__cat li button:hover { color: var(--spark-ink); }
+.mx__cat li a { display: block; padding: 8px 0; color: var(--ink); text-decoration: none; }
+.mx__cat li a:hover { color: var(--spark-ink); text-decoration: underline; }
 .mx__h2 { margin: 0; font-size: 22px; }
 .mx__art { display: grid; gap: 12px; padding: 22px; }
 .mx__art ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; }
 .mx__tip { margin: 0; padding: 10px 14px; border-radius: var(--r-lg); background: var(--spark-soft); color: var(--spark-ink); }
+/* part 6: real screenshots under a role guide. Phones side by side, computer screens full width; nothing wider than the card. */
+.mx__shots { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.mx__shot { margin: 0; flex: 1 1 100%; min-width: 0; display: grid; gap: 6px; }
+.mx__shot--phone { flex: 0 1 220px; }
+.mx__shot--phone img { width: 100%; }
+.mx__shot img { display: block; width: auto; max-width: 100%; height: auto; border-radius: var(--r-lg); box-shadow: 0 0 0 1px var(--line); background: var(--paper); }
+.mx__shot figcaption, .mx__shotnote { color: var(--text-2); font-size: var(--fs-sm); }
+.mx__shotnote { margin: 0; flex: 1 1 100%; }
+@media (max-width: 560px) { .mx__shot--phone { flex: 1 1 calc(50% - 7px); } }

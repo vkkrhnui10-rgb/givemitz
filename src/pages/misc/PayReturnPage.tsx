@@ -9,13 +9,13 @@ import { clearPendingOrder, readPendingOrder } from '../../api/live/billing'
 import { AppBar } from '../../components/app/common'
 import { Btn, Confetti, StateScreen, BackLink } from '../../components/ui/kit'
 import { errorText } from '../../lib/errors'
+import { brand } from '../../config/brand'
 import { planById } from '../../config/plans'
 import { link } from '../../lib/router'
 import '../../components/app/billing.css'
 import './misc.css'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const WA = 'https://wa.me/972527926282'
 const EVERY = 3000
 const TRIES = 40 // about two minutes, then the buyer chooses to check again
 
@@ -39,7 +39,7 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
         const o = await api.billing.status(id)
         if (gone) return
         // Paid = verified AND either applied (renewal, upgrade) or waiting for the organiser to activate.
-        const settled = (o.state === 'VERIFIED' && (o.activated || !!o.activateBy)) || o.state === 'CANCELLED' || o.state === 'REFUNDED'
+        const settled = (o.state === 'VERIFIED' && (o.activated || !!o.activateBy || !!o.refundDue)) || o.state === 'CANCELLED' || o.state === 'REFUNDED'
         tries.current++
         const done = settled || tries.current >= TRIES
         setV({ k: 'order', o, done })
@@ -57,7 +57,7 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
 
   const toCampaign = campaignId ? link.dashboard(campaignId) : '#/campaigns'
   const again = <Btn variant="dark" onClick={() => { setV({ k: 'wait' }); setRound((n) => n + 1) }}>לבדוק שוב</Btn>
-  const talk = <Btn variant="ghost" href={WA}>כתבו לנו בוואטסאפ</Btn>
+  const talk = <Btn variant="ghost" href={brand.waHref}>כתבו לנו בוואטסאפ</Btn>
   // ws-commerce: purchases page (continue paying, abandon to change plan, service request), when this build has it.
   const mine = api.commerce?.available() ? <Btn variant="ghost" href="#/purchases">הרכישות שלי</Btn> : null
 
@@ -70,7 +70,9 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
     screen = <StateScreen icon={<Loader2 className="bill__spin" />} color="spark" title={paid ? 'התשלום אושר. מעדכנים את הקמפיין…' : 'בודקים את התשלום…'}>{paid ? 'עוד כמה שניות והחבילה מוכנה.' : 'מחכים לאישור מחברת הסליקה. זה לוקח בדרך כלל פחות מדקה. אפשר להשאיר את הדף פתוח.'}</StateScreen>
   } else {
     const o = v.o
-    if (o.state === 'VERIFIED' && o.activateBy) {
+    if (o.state === 'VERIFIED' && o.refundDue) {
+      screen = <StateScreen icon={<CircleAlert />} color="coral" title="התשלום יוחזר" actions={<><Btn variant="dark" href={toCampaign}>חזרה לקמפיין</Btn>{talk}</>}>התשלום נקלט אחרי שהקמפיין כבר לא היה יכול להשתמש בחבילה, ולכן לא הפעלנו אותה. לשאלות על ההחזר כתבו לנו.</StateScreen>
+    } else if (o.state === 'VERIFIED' && o.activateBy) {
       const p = planById(o.plan)
       screen = <>
         <Confetti fire={1} />

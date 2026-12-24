@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { ArrowLeft, Coffee, Flag, Gift, HandHeart, HeartPulse, ListChecks, Medal, Plus, Puzzle, Sparkles, Sun, Target, Timer, Trophy, Shield } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Logo } from '../../components/ui/Logo'
+import { SkipLink } from '../../components/ui/a11y'
 import { useReveal } from '../../components/ui/useReveal'
 import { brand } from '../../config/brand'
 import { Footer } from '../home/Closing'
@@ -11,7 +12,6 @@ import '../home/closing.css'
 import './branches.css'
 
 const DEMO = '#/c/demo'
-const WA = 'https://wa.me/972527926282'
 
 const occasions = [
   { i: Shield, c: 'var(--sky)', t: 'בתקופות מלחמה וחירום', d: 'מחברים את החניכים לעשייה למען עם ישראל, מעודדים תפילה, לימוד תורה ומעשים טובים, גם כשאין אפשרות להיפגש בסניף.' },
@@ -65,7 +65,7 @@ export function BranchesPage() {
   return (
     <>
       <ShirtEntrance />
-      <a href="#main" className="skip">דילוג לתוכן</a>
+      <SkipLink />
       <header className="brh">
         <div className="container brh__in">
           <Button href={brand.startHref} variant="dark" size="sm">הקימו מבצע</Button>
@@ -259,7 +259,7 @@ export function BranchesPage() {
               </div>
               <div className="brfinal__act">
                 <Button href={brand.startHref} variant="dark" size="lg" icon={<ArrowLeft />}>הקימו מבצע לסניף שלכם</Button>
-                <a className="brfinal__wa" href={WA} target="_blank" rel="noopener noreferrer">רוצים להתייעץ לפני שמתחילים? דברו איתנו בוואטסאפ</a>
+                <a className="brfinal__wa" href={brand.waHref} target="_blank" rel="noopener noreferrer">רוצים להתייעץ לפני שמתחילים? דברו איתנו בוואטסאפ</a>
               </div>
             </div>
           </div>

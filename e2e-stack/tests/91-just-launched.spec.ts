@@ -1,0 +1,32 @@
+import { test, expect, HOST } from '../fixtures'
+import { activate, signUp, wizard } from '../flows'
+
+/**
+ * הקישור נשלח הרבה פעמים לפני ההפעלה. מי שפתח אותו מוקדם רואה "אין כאן קמפיין פעיל כרגע", והדף נפתח לבד: הלקוח בודק כל
+ * 12 עד 15 שניות בשלוש הדקות הראשונות.
+ */
+test('91: דף שנפתח לפני ההפעלה מציג את הקמפיין זמן קצר אחרי שהוא מתפרסם', async ({ page, device }, info) => {
+  test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
+  test.setTimeout(240_000)
+  await signUp(page)
+  const made = await wizard(page)
+
+  const phone = await device('phone')
+  await phone.page.goto(made.campaign)
+  await expect(phone.page.getByRole('heading', { name: 'אין כאן קמפיין פעיל כרגע' })).toBeVisible({ timeout: 30_000 })
+
+  await activate(page, made.dashboard)
+  const url = `https://${HOST}/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/${made.slug}.json`
+  await expect.poll(async () => (await phone.page.request.get(url)).status(), { timeout: 30_000 }).toBe(200)
+  const t0 = Date.now()
+  // הקובץ קיים. עכשיו: האם הדף שכבר פתוח אצל המשתתף מראה את הקמפיין?
+  const live = phone.page.getByRole('region', { name: 'מה קורה עכשיו' })
+  const inTime = await live.waitFor({ timeout: 20_000 }).then(() => true, () => false)
+  console.log(`[note] 91: הדף הפתוח ${inTime ? 'התעדכן' : 'לא התעדכן'} תוך ${Math.round((Date.now() - t0) / 1000)} שניות מהפרסום`)
+  // רענון ידני כן עובד, כדי שיהיה ברור שהבעיה היא רק ההמתנה
+  await phone.page.reload()
+  await expect(live).toBeVisible({ timeout: 30_000 })
+  // only this check is the known finding: launch, publish and the manual reload above must work
+  test.fail(true, 'F-6-01: הדף הציבורי בודק שוב רק אחרי 90 שניות, ולכן מי שפתח את הקישור מוקדם רואה "הקישור לא תקין" עוד דקה וחצי')
+  expect(inTime, 'הדף שנפתח מוקדם מציג את הקמפיין תוך 20 שניות מהפרסום').toBe(true)
+})

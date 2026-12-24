@@ -18,7 +18,7 @@ export function opsError(error){
  const code=String(error?.code??'');
  if(code==='PGRST202')return [409,{code:'MODULE_LOCKED'}];
  if(code==='42501')return [403,{code:'FORBIDDEN'}];
- if(code==='40001')return [409,{code:'VERSION_CONFLICT'}];
+ if(code==='40001'||code==='GM409')return [409,{code:'VERSION_CONFLICT'}];
  if(code==='23505')return [409,{code:'CONFLICT'}];
  if(code==='23514')return [409,{code:'CONFLICT'}];
  if(['22023','22P02','22007','22003','23502'].includes(code))return [400,{code:'INVALID_INPUT'}];

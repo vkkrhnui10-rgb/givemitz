@@ -6,6 +6,7 @@ import { PRESETS, type Preset } from '../../domain/presets'
 import { COLORS, ORG_LABEL } from '../../domain/app'
 import { api, UncertainError } from '../../api'
 import { errorText } from '../../lib/errors'
+import { afterLogin, clearAfterLogin } from '../../lib/afterLogin'
 import { planById } from '../../config/plans'
 import { AppBar, TASK_META } from '../../components/app/common'
 import { Badge, Banner, Btn, Confetti, copyText, useToast, waHref } from '../../components/ui/kit'
@@ -34,6 +35,9 @@ export type Draft = {
   description?: string
   /** Set when the draft was cloned from an existing campaign (name of the source). */
   cloneOf?: string
+  /** tasks of the original beyond the 12 a new campaign takes, and whether a copied task was a quiz (its question is not copied) */
+  cloneLeft?: number
+  cloneQuiz?: boolean
 }
 
 type Focus = 'learn' | 'chesed' | 'tehillim' | 'mixed' | 'goodday'
@@ -47,7 +51,7 @@ const FOCUS: { id: Focus; e: string; t: string; s: string }[] = [
 const COMP: { id: Competition; e: string; t: string; s: string }[] = [
   { id: 'group', e: '⚔️', t: 'קבוצות מתחרות', s: 'שבטים או כיתות, והכי מרגש' },
   { id: 'none', e: '🎯', t: 'כולם יחד ליעד אחד', s: 'בלי תחרות, כולם מתקדמים ביחד' },
-  { id: 'personal', e: '🏅', t: 'כל אחד מתחרה על מקומו', s: 'טבלת מובילים אישית' },
+  { id: 'personal', e: '🏅', t: 'כל אחד מתחרה על מקומו', s: 'טבלת מובילים עם ראשי תיבות. בהגדרות אפשר להציג שמות מלאים' },
 ]
 const DUR: { h: number; e: string; t: string; s: string }[] = [
   { h: 24, e: '⚡', t: 'יום אחד', s: 'ספרינט קצר ואינטנסיבי' },
@@ -101,6 +105,14 @@ export function StartPage() {
   const [restored] = useState(() => !!localStorage.getItem(DRAFT_KEY))
   const [busy, setBusy] = useState(false)
   const [created, setCreated] = useState<{ id: string; slug: string } | null>(null)
+  // Each step replaces the card (and the button just pressed), which would drop keyboard focus to the top of the page.
+  // Moving it to the new step's title lets a screen reader say the new question and Tab continue from there.
+  const shown = useRef(step)
+  useEffect(() => {
+    if (shown.current === step && !created) return
+    shown.current = step
+    document.getElementById(created ? 'wz-done' : 'wz-t')?.focus()
+  }, [step, created])
   const [fire, setFire] = useState(0)
   const [verifySent, setVerifySent] = useState<string | null>(null)
   // our own messages instead of the browser's bubble, so a screen reader hears what to fix (role=alert next to the field)
@@ -155,6 +167,8 @@ export function StartPage() {
         tasks: d.tasks.map((t, i) => ({ ...t, id: `t${i + 1}`, title: t.title.trim() || TASK_META[t.kind].title })),
         goal: d.goalOn ? { label: d.goalLabel.trim() || 'מעשים טובים', target: d.goalTarget } : undefined,
         groups: needGroups ? named : [], competition: d.competition,
+        // names are hidden unless the owner says otherwise, but a personal board without any name shows nobody: initials
+        ...(d.competition === 'personal' || d.competition === 'both' ? { privacy: 'initials' as const } : {}),
         startsAt: d.startMode === 'now' ? new Date().toISOString() : dayStartIso(d.startDate),
         durationHours: Math.min(d.durationHours, 72), plan: 'free',
       })
@@ -215,6 +229,9 @@ export function StartPage() {
                   const a = await api.auth.signUpWithEmail(email, pw)
                   if (!a) { setVerifySent(email); return }
                 } else await api.auth.signInWithEmail(email, pw)
+                // came here from an invite (or another flow) that asked to sign in first: go back there, not into the wizard
+                const back = afterLogin()
+                if (back) { clearAfterLogin(); window.location.hash = back; return }
                 setAuthed(true); setStep(1)
               } catch (x) { toast(errorText(x), 'err') }
             }}>
@@ -236,7 +253,7 @@ export function StartPage() {
                 <Banner tone="ok" action={<button className="wz__link" onClick={() => setD(initial())}>להתחיל מחדש</button>}>שמרנו את הטיוטה שלכם, אפשר להמשיך מאיפה שעצרתם.</Banner>
               )}
               <p className="st__step">{cheer[step - 1]} ✦</p>
-              <h1 id="wz-t">{titles[step - 1]}</h1>
+              <h1 id="wz-t" tabIndex={-1}>{titles[step - 1]}</h1>
               <p className="st__sub">{subs[step - 1]}</p>
 
               {step === 1 && <p className="wz__alt"><a href="#/new">או: כתבו במילים שלכם מה אתם רוצים, ונבנה לכם קמפיין מוכן</a></p>}
@@ -272,12 +289,14 @@ export function StartPage() {
                     <div className="wz__made" aria-label="מה הועתק">
                       <p className="wz__madeh">עותק של "{d.cloneOf}": מה הועתק</p>
                       <ul>
-                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם הניקוד ואופן האישור</li>
+                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם הניקוד ואופן האישור{!!d.cloneLeft && ' (הראשונות ברשימה)'}</li>
                         {needGroups && <li><Check size={16} strokeWidth={3} /> {named.length} קבוצות</li>}
                         {d.goalOn && <li><Check size={16} strokeWidth={3} /> יעד: {d.goalTarget.toLocaleString('he-IL')} {d.goalLabel}</li>}
                         <li><Check size={16} strokeWidth={3} /> עיצוב ותיאור</li>
                       </ul>
-                      <p className="wz__ptip"><b>לא מועתק:</b> משתתפים, דיווחים וניקוד, צוות, תמונות, פיצ'רים, תאריכים וחבילה. הקמפיין החדש נפתח כטיוטה חינמית.</p>
+                      {!!d.cloneLeft && <p className="wz__ptip"><b>{d.cloneLeft === 1 ? 'משימה אחת לא הועתקה.' : `${d.cloneLeft} משימות לא הועתקו.`}</b> אפשר לפתוח קמפיין עם עד 12 משימות. את השאר מוסיפים אחר כך בלשונית "משימות".</p>}
+                      {d.cloneQuiz && <p className="wz__ptip"><b>חידונים:</b> השאלה והתשובות לא מועתקות. כותבים אותן מחדש בעריכת המשימה, אחרי הפתיחה.</p>}
+                      <p className="wz__ptip"><b>לא מועתק:</b> משתתפים, דיווחים וניקוד, צוות, תמונות, תוספות, שלבים ותנאים של משימות, תאריכים וחבילה. הקמפיין החדש נפתח כטיוטה חינמית.</p>
                       <button type="button" className="wz__link" onClick={() => { setD(initial()); setStep(authed ? 1 : 0) }}>להתחיל מאפס במקום</button>
                     </div>
                   )}
@@ -345,7 +364,7 @@ function Success({ id, initialSlug, name, plan, hours }: { id: string; initialSl
   return (
     <div className="st__card st__done">
       <span className="st__burst" aria-hidden="true"><Check size={34} strokeWidth={3.4} /></span>
-      <h1>הקמפיין שלכם מוכן!</h1>
+      <h1 id="wz-done" tabIndex={-1}>הקמפיין שלכם מוכן!</h1>
       <p className="st__sub">נשאר רק להפעיל אותו. אחר כך שולחים את הקישור, וכל מי שנכנס מתחיל להתמכר&nbsp;לעשות&nbsp;טוב.</p>
       <div className="st__summary">
         <p className="st__sname">{name.trim()}</p>

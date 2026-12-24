@@ -143,12 +143,12 @@ BEGIN
  tot:=j->'board'->'totals';
  IF (tot->>'units')::int<>3 OR (tot->>'participants')::int<>19 OR (tot->>'approved')::int<>(SELECT count(*) FROM public.submissions WHERE campaign_id IN (pg_temp.v('cA'),pg_temp.v('cB'),pg_temp.v('cC')) AND status='APPROVED')
   OR (j->'board'->'goal'->>'value')::numeric<>(tot->>'approved')::numeric OR jsonb_array_length(j->'board'->'goal'->'milestones')<>4 THEN RAISE EXCEPTION '4 totals %',j->'board'; END IF;
- -- an archived (removed) participant leaves every count after the next fold
+ -- an archived (removed) participant leaves the count of people after the next fold; since R106 what they did stays in the unit's totals
  UPDATE public.participant_profiles SET archived_at=now() WHERE id=pg_temp.v('pC1');
  IF NOT (SELECT needs_reconcile FROM public.gm_r67_counters WHERE campaign_id=pg_temp.v('cC')) THEN RAISE EXCEPTION '4 archive flag'; END IF;
  j:=public.gm_r67_city_admin(city_o,'get',jsonb_build_object('city_id',cid));
  SELECT x.value INTO uu FROM jsonb_array_elements(j->'board'->'units') x WHERE x.value->>'name' LIKE '%C';
- IF (uu->>'participants')::int<>9 OR (uu->>'approved')::int<>(SELECT count(*) FROM public.submissions WHERE campaign_id=pg_temp.v('cC') AND status='APPROVED' AND profile_id<>pg_temp.v('pC1')) THEN RAISE EXCEPTION '4 archived %',uu; END IF;
+ IF (uu->>'participants')::int<>9 OR (uu->>'approved')::int<>(SELECT count(*) FROM public.submissions WHERE campaign_id=pg_temp.v('cC') AND status='APPROVED' AND (to_regprocedure('public.gm_r106_measure(uuid,uuid,text,uuid)') IS NOT NULL OR profile_id<>pg_temp.v('pC1'))) THEN RAISE EXCEPTION '4 archived %',uu; END IF;
  -- normalisation none / per_capita (declared population) and the metric change are transparent and recounted
  j:=public.gm_r67_city_admin(city_o,'get',jsonb_build_object('city_id',cid));
  j:=public.gm_r67_city_admin(city_o,'update',(SELECT jsonb_build_object('city_id',cid,'version',(j->'city'->>'version')::int,'name',j->'city'->>'name','city_name',j->'city'->>'city_name','mode','schools',
@@ -157,7 +157,7 @@ BEGIN
  IF j->'city'->>'normalization'<>'per_capita' OR (SELECT u->>'score' FROM jsonb_array_elements(j->'board'->'units') u WHERE u->>'name'='אולפנת הדר') IS NOT NULL
   OR (SELECT (u->>'score')::numeric FROM jsonb_array_elements(j->'board'->'units') u WHERE u->>'name' LIKE '%B')<>round((SELECT (u->>'points')::numeric FROM jsonb_array_elements(j->'board'->'units') u WHERE u->>'name' LIKE '%B')/40,2)
   THEN RAISE EXCEPTION '4 per capita %',j->'board'; END IF;
- BEGIN PERFORM public.gm_r67_city_admin(city_o,'update',jsonb_build_object('city_id',cid,'version',1,'name','x x x','city_name','yy','mode','schools','starts_at',now(),'ends_at',now()+interval '1 day')); RAISE EXCEPTION '4 stale version' USING errcode='55000'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ BEGIN PERFORM public.gm_r67_city_admin(city_o,'update',jsonb_build_object('city_id',cid,'version',1,'name','x x x','city_name','yy','mode','schools','starts_at',now(),'ends_at',now()+interval '1 day')); RAISE EXCEPTION '4 stale version' USING errcode='55000'; EXCEPTION WHEN SQLSTATE 'GM409' THEN NULL; END;
  BEGIN PERFORM public.gm_r67_city_admin(city_o,'update',jsonb_build_object('city_id',cid,'version',(j->'city'->>'version')::int,'name',j->'city'->>'name','city_name','בית שמש','mode','movements','goal_amount',5,'starts_at',now()-interval '1 day','ends_at',now()+interval '1 day')); RAISE EXCEPTION '4 mode after join' USING errcode='55000'; EXCEPTION WHEN check_violation THEN NULL; END;
  -- window: a start after every event counts nothing (recount of every unit)
  j:=public.gm_r67_city_admin(city_o,'update',(SELECT jsonb_build_object('city_id',cid,'version',(j->'city'->>'version')::int,'name',j->'city'->>'name','city_name',j->'city'->>'city_name','mode','schools',
