@@ -13,7 +13,7 @@ import { modulesFor, type ShopItem, type ShopView } from '../../api/modules'
 import { RejectedError, UncertainError, UnavailableError } from '../../api/contracts'
 import { SHOP_CATEGORIES, type ShopCategory } from '../../api/shopCategories'
 import type { Campaign } from '../../domain/app'
-import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, SubTabs, ago, cx, num } from '../../components/ui/kit'
+import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Skel, SubTabs, Ago, cx, num } from '../../components/ui/kit'
 import { moduleErrorText } from '../../components/campaign/modules'
 import { PrizePicture } from './ShopArt'
 import { CATEGORY_LABEL, ORDER_STATE, affordRatio, explainRefusal, itemStatus, mineOf, prefersReducedMotion, statusText } from './shopLogic'
@@ -248,7 +248,7 @@ function MyOrders({ view }: { view: ShopView }) {
         return (
           <li key={o.id} className={`is-${o.state.toLowerCase()}`}>
             <span className="shop__thumb"><PrizePicture imageUrl={i?.imageUrl} category={i?.category} /></span>
-            <span className="shop__o-txt"><b>{o.itemName}</b><small><span className="num">{num(o.points)}</span> נקודות · {ago(Date.parse(o.at))} · {s.hint}</small></span>
+            <span className="shop__o-txt"><b>{o.itemName}</b><small><span className="num">{num(o.points)}</span> נקודות · <Ago ts={Date.parse(o.at)} /> · {s.hint}</small></span>
             <Badge tone={s.tone}>{s.t}</Badge>
           </li>
         )
@@ -336,7 +336,7 @@ export function PendingPrizes({ campaign: c, profileId }: { campaign: Campaign; 
       {waiting.length > 0 && (
         <ul className="pa__list">
           {waiting.map((o) => { const i = v.items.find((x) => x.id === o.itemId); return (
-            <li key={o.id}><span className="shop__thumb"><PrizePicture imageUrl={i?.imageUrl} category={i?.category} /></span><span><b>{o.itemName}</b><small>הוזמן {ago(Date.parse(o.at))} · המארגנים ימסרו אותו</small></span><Badge tone="sun">ממתין למסירה</Badge></li>
+            <li key={o.id}><span className="shop__thumb"><PrizePicture imageUrl={i?.imageUrl} category={i?.category} /></span><span><b>{o.itemName}</b><small>הוזמן <Ago ts={Date.parse(o.at)} /> · המארגנים ימסרו אותו</small></span><Badge tone="sun">ממתין למסירה</Badge></li>
           ) })}
         </ul>
       )}

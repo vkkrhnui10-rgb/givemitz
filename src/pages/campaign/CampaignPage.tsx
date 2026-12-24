@@ -17,7 +17,7 @@ import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
 import { flashState, modulesOf, taskDone, todaysChallenge } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
-import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, ago, num, useOnline, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, Ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { LogoMark, WordMark } from '../../components/ui/Logo'
 import { Certificate } from '../../components/app/Certificate'
 import { useParticipant } from '../../features/participant/useParticipant'
@@ -51,6 +51,7 @@ import { cityForCampaign, type CityBadge as CityBadgeData } from '../../api/city
 import '../../features/city/badge.css' // ws-city
 import { dayNumber, localDay } from '../../lib/localDay'
 import { useKeepPlace } from '../../lib/useKeepPlace'
+import { useOnClock } from '../../lib/useOnClock'
 import { useFocusAboveBar } from '../../lib/focusAboveBar'
 
 /** How often the page re-reads the public snapshot. Live data comes from a CDN file the server republishes periodically. */
@@ -148,13 +149,7 @@ function PageWait() {
   )
 }
 
-function useEndsIn(iso?: string) {
-  const [t, setT] = useState(() => Date.now())
-  useEffect(() => { const i = window.setInterval(() => setT(Date.now()), 1000); return () => window.clearInterval(i) }, [])
-  if (!iso) return null
-  const s = Math.max(0, Math.floor((Date.parse(iso) - t) / 1000))
-  return { s, d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), sec: s % 60 }
-}
+const secondsTo = (iso: string) => Math.max(0, Math.floor((Date.parse(iso) - Date.now()) / 1000))
 
 function GoalRing({ value, max, label, ms }: { value: number; max: number; label: string; ms: boolean }) {
   const R = 84, C = 2 * Math.PI * R
@@ -301,7 +296,7 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
     <section className="sb" aria-labelledby="sb-t">
       <div className="sb__head">
         <h2 id="sb-t"><Trophy /> לוח התוצאות</h2>
-        {updated && <span className="sb__upd"><i className="ui-dot ui-dot--live" /> עודכן {ago(updated)}</span>}
+        {updated && <span className="sb__upd"><i className="ui-dot ui-dot--live" /> עודכן <Ago ts={updated} /></span>}
       </div>
       <ol className="sb__list">
         {sorted.map((r, i) => (
@@ -365,13 +360,15 @@ function Rules({ c, tasks }: { c: Campaign; tasks: Task[] }) {
   )
 }
 
-function Clock({ ends, compete }: { ends: NonNullable<ReturnType<typeof useEndsIn>>; compete: boolean }) {
-  const final = ends.s < 86400
+/** The countdown. It ticks by itself: only these four numbers draw every second, not the page around them. */
+function Clock({ endsAt, compete }: { endsAt: string; compete: boolean }) {
+  const s = useOnClock(() => secondsTo(endsAt))
+  const final = s < 86400
   return (
     <div className={`clk ${final ? 'is-final' : ''}`} role="timer" aria-label="זמן שנותר">
       <span className="clk__lbl"><Timer size={18} /> {compete ? 'הזמן שנותר לתחרות' : 'הזמן שנותר למבצע'}</span>
       <div className="clk__cells">
-        {[[ends.d, 'ימים'], [ends.h, 'שעות'], [ends.m, 'דקות'], [ends.sec, 'שניות']].map(([v, l]) => (
+        {[[Math.floor(s / 86400), 'ימים'], [Math.floor((s % 86400) / 3600), 'שעות'], [Math.floor((s % 3600) / 60), 'דקות'], [s % 60, 'שניות']].map(([v, l]) => (
           <span key={l}><b className="num">{String(v).padStart(2, '0')}</b><small>{l}</small></span>
         ))}
       </div>
@@ -438,7 +435,6 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const taskById = (id: string) => c.tasks.find((t) => t.id === id) ?? boxes?.bonus.find((t) => t.id === id)
   const titleOf = (id: string) => c.tasks.find((t) => t.id === id)?.title ?? ''
   useEffect(() => onNote((n) => { if (n.toast) toast(n.text) }), [toast])
-  const ends = useEndsIn(c.entitlement.expiresAt)
   // "איך זה נראה": the owner opens #/c/<slug>?peek=<feature> from the add-ons page and sees that part of the real page,
   // on, highlighted, only on their own screen (nothing is saved or switched on).
   useCampaignManifest(c.slug, c.name)
@@ -485,7 +481,8 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     const g = c.groups.find((x) => x.id === newLead.id)
     if (g) toast(`🔥 מקום ראשון: ${g.name}!`)
   }, [newLead]) // eslint-disable-line react-hooks/exhaustive-deps
-  const lastHour = !!ends && live && ends.s > 0 && ends.s <= 3600
+  const endsAt = c.entitlement.expiresAt
+  const lastHour = useOnClock(() => { const left = endsAt && live ? secondsTo(endsAt) : 0; return left > 0 && left <= 3600 }, !!endsAt && live)
   useEffect(() => {
     if (!lastHour) return
     const k = `givemitz:lasthour:${c.id}`
@@ -564,6 +561,8 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   // A task opens at scheduledFrom. A flash task (R54) is also shown up to 24h before it opens and 12h after it closed.
   const hasFlash = c.tasks.some((t) => t.active && t.availableUntil)
   const daily = todaysChallenge(c, { demoOn: on('daily-challenge') })
+  // the page itself draws again when the day's challenge changes, not on every second of the countdown
+  useOnClock(() => todaysChallenge(c, { demoOn: on('daily-challenge') })?.task.id ?? '')
   const now = useNow(hasFlash || !!daily)
   const demoHidden = c.demo ? demoHiddenTaskIds(c.id) : null // ws-fixes: a demo bonus task stays hidden like on the server (R56)
   const tasks = c.tasks.filter((t) => {
@@ -616,7 +615,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
             <h1>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
             <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />{/* ws-city */}
-            {ends ? <Clock ends={ends} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
+            {endsAt ? <Clock endsAt={endsAt} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
             <div className="cp__ctas">
               <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? setQuick(true) : toTasks())}><Sparkles size={19} /> {me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
               <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>
@@ -709,21 +708,21 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           <div data-peek="wheel"><WheelPublicCard c={c} me={me.active?.name} pid={me.active?.id} onNeedProfile={() => setSheet(me.profiles.length ? 'pick' : 'new')} peek={peek === 'wheel'} /></div>
           {s && <div data-peek="raffle"><RafflePublicCard c={c} feed={snap.data.feed} me={me.active?.name} pid={me.active?.id} peek={peek === 'raffle'} /></div>}
           <section className="cp__card" aria-labelledby="cp-feed" data-peek="avatars">
-            <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן {ago(s.generatedAt)}</span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
+            <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן <Ago ts={s.generatedAt} /></span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (
               <ul className="cp__feed" aria-live="polite">
                 {mineOpen.map((r) => (
                   <li key={'me' + r.id} className="is-mine">
                     <span className="cp__av" style={{ ['--c' as string]: `var(--${group(me.active?.groupId)?.color ?? me.active?.color ?? 'spark'})` }}><NameAvatar name={me.active?.name ?? '?'} size={34} /></span>
                     <span className="cp__ft"><b className="ui-ellipsis">{me.active?.name} <em>· את/ה</em></b><small className="ui-ellipsis">{c.tasks.find((t) => t.id === r.taskId)?.title}</small></span>
-                    <span className="cp__fm"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge><small>{ago(r.createdAt)}</small></span>
+                    <span className="cp__fm"><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge><small><Ago ts={r.createdAt} /></small></span>
                   </li>
                 ))}
                 {stream.shown.slice(0, 8).map((f, i) => (
                   <li key={f.id} className={f.id === stream.latest?.id ? 'is-new' : ''} style={{ ['--i' as string]: i }}>
                     <span className="cp__av" style={{ ['--c' as string]: `var(--${group(f.groupId)?.color ?? 'spark'})` }}><NameAvatar name={f.name} size={34} /></span>
                     <span className="cp__ft"><b className="ui-ellipsis">{f.name}{group(f.groupId) && <em> · {group(f.groupId)!.name}</em>}</b><small className="ui-ellipsis">{f.task}</small></span>
-                    <span className="cp__fm"><b className="num">+{f.points}</b><small>{ago(f.at)}</small></span>
+                    <span className="cp__fm"><b className="num">+{f.points}</b><small><Ago ts={f.at} /></small></span>
                   </li>
                 ))}
               </ul>
@@ -952,7 +951,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
           <ul className="ui-list">
             {me.mine.map((r) => (
               <li key={r.id}>
-                <span className="ui-ellipsis" style={{ flex: 1 }}><b>{c.tasks.find((t) => t.id === r.taskId)?.title}</b><br /><small className="ui-muted">{ago(r.createdAt)}{r.reason && ` · ${reasonText(r.reason)}`}</small></span>
+                <span className="ui-ellipsis" style={{ flex: 1 }}><b>{c.tasks.find((t) => t.id === r.taskId)?.title}</b><br /><small className="ui-muted"><Ago ts={r.createdAt} />{r.reason && ` · ${reasonText(r.reason)}`}</small></span>
                 <span className="num" style={{ fontWeight: 700, opacity: r.status === 'approved' ? 1 : 0.45 }}>+{r.points}</span>
                 <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
               </li>
