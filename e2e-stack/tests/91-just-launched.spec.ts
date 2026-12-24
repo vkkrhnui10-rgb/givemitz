@@ -2,10 +2,8 @@ import { test, expect, HOST } from '../fixtures'
 import { activate, signUp, wizard } from '../flows'
 
 /**
- * ממצא (חלק 6): מסך "הקמפיין שלכם מוכן!" מציע לשלוח את הקישור בוואטסאפ עוד לפני ההפעלה. מי שפותח את הקישור לפני
- * ההפעלה, או בשניות שאחריה (לפני שהקובץ הציבורי מתפרסם), רואה "הקישור לא תקין". אחרי שהקמפיין מתפרסם, הדף הפתוח לא
- * מתעדכן לבד עוד כ-90 עד 105 שניות (POLL=90_000 בלקוח של הקובץ הציבורי), אלא אם המשתתף מרענן בעצמו.
- * הבדיקה מצפה שהדף הפתוח יראה את הקמפיין תוך 20 שניות מהפרסום. היום זה לא קורה, ולכן היא מסומנת כנכשלת-צפויה.
+ * הקישור נשלח הרבה פעמים לפני ההפעלה. מי שפתח אותו מוקדם רואה "אין כאן קמפיין פעיל כרגע", והדף נפתח לבד: הלקוח בודק כל
+ * 12 עד 15 שניות בשלוש הדקות הראשונות.
  */
 test('91: דף שנפתח לפני ההפעלה מציג את הקמפיין זמן קצר אחרי שהוא מתפרסם', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
@@ -15,7 +13,7 @@ test('91: דף שנפתח לפני ההפעלה מציג את הקמפיין ז�
 
   const phone = await device('phone')
   await phone.page.goto(made.campaign)
-  await expect(phone.page.getByRole('heading', { name: 'הקישור לא תקין' })).toBeVisible({ timeout: 30_000 })
+  await expect(phone.page.getByRole('heading', { name: 'אין כאן קמפיין פעיל כרגע' })).toBeVisible({ timeout: 30_000 })
 
   await activate(page, made.dashboard)
   const url = `https://${HOST}/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/${made.slug}.json`
@@ -29,6 +27,5 @@ test('91: דף שנפתח לפני ההפעלה מציג את הקמפיין ז�
   await phone.page.reload()
   await expect(live).toBeVisible({ timeout: 30_000 })
   // only this check is the known finding: launch, publish and the manual reload above must work
-  test.fail(true, 'F-6-01: הדף הציבורי בודק שוב רק אחרי 90 שניות, ולכן מי שפתח את הקישור מוקדם רואה "הקישור לא תקין" עוד דקה וחצי')
   expect(inTime, 'הדף שנפתח מוקדם מציג את הקמפיין תוך 20 שניות מהפרסום').toBe(true)
 })

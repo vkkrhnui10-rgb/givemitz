@@ -188,6 +188,15 @@ describe('dashboard: module controls appear only with the server capability', ()
     expect(setDailyChallenge).toHaveBeenCalledWith(CID, true)
     expect((state.c as any).modules.dailyChallengeOn).toBe(true)
   })
+  it('daily challenge with a single special task warns that it stays the same every day (round 2, "יום בחיי קמפיין")', async () => {
+    const { api } = await import('../src/api')
+    ;(api as any).modules = { mode: 'live', setDailyChallenge: vi.fn(), quizAnswered: () => null }
+    await dash(withModules(liveCamp([task({ title: 'משימה שבטית', special: true, repeat: 'once' }), task({ id: T2, title: 'מעשה טוב' })], { source: 'owner' }), { caps: CAPS, dailyChallengeOn: true }), 'features')
+    expect(card('אתגר יומי').textContent).toContain('"משימה שבטית", ולכן היא תהיה האתגר בכל יום, ואפשר לדווח עליה רק פעם אחת')
+    await dash(withModules(liveCamp([task({ title: 'א', special: true }), task({ id: T2, title: 'ב', special: true })], { source: 'owner' }), { caps: CAPS }), 'features')
+    expect(card('אתגר יומי').textContent).toContain('האתגר מתחלף כל יום בין המשימות המיוחדות')
+    expect(card('אתגר יומי').textContent).not.toContain('שימו לב')
+  })
   it('live owner: quiz editor reads the key, saves through the server and never shows it to participants', async () => {
     const quizRead = vi.fn(async () => ({ configured: false, options: [], correct: null, version: 3, locked: false }))
     const quizSave = vi.fn(async (_c: string, _t: string, v: any) => ({ configured: true, options: v.options, correct: v.correct, version: 4, locked: false }))

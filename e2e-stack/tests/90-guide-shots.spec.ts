@@ -10,7 +10,7 @@ import { dumpTracked, freshDashboard, hostGo, joinQuiz, markStart, openQuizRoom,
  * כל צילום נלקח מהמערכת המקומית המלאה, באותו מסע שמשתמש אמיתי עובר. השמות כאן ניטרליים וברורים כדוגמה (נועה, שבט א),
  * ואין בהם שום לקוח אמיתי. רץ רק כשמבקשים GM_GUIDE_SHOTS=1 (לא בכל ריצה יומית), ורק בכרום במחשב: את הטלפונים כל
  * מסע פותח בעצמו. הצילומים נשמרים ב-shots-out/, ו-diag.mjs מדפיס אותם ליומן עם GM_PRINT_SHOTS=1.
- * אחרי הורדה: scripts/guide-shots.py ממיר ל-webp קטן אל src/assets/guides/ וכותב את src/pages/misc/guideShots.ts.
+ * אחרי הורדה: scripts/guide-shots.py ממיר ל-webp קטן אל public/guides/.
  */
 const OUT = new URL('../shots-out/', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
@@ -43,7 +43,7 @@ async function signUpAs(page: Page, user: string) {
   return { email: `${user}@example.com` }
 }
 
-/** הדף הציבורי נטען מקובץ שמתפרסם כמה שניות אחרי ההפעלה. מחכים לו כדי לצלם את הדף ולא את "הקישור לא תקין" (ראו 91-just-launched). */
+/** הדף הציבורי נטען מקובץ שמתפרסם כמה שניות אחרי ההפעלה. מחכים לו כדי לצלם את הדף ולא את "אין כאן קמפיין פעיל כרגע" (ראו 91-just-launched). */
 async function published(page: Page, slug: string) {
   await expect.poll(async () => (await page.request.get(`https://${HOST}/storage/v1/object/public/givemitz-public-snapshots/snapshots-v2/${slug}.json`)).status(), { timeout: 30_000 }).toBe(200)
 }
@@ -71,7 +71,6 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
   await shot(p1.page, 'participant-2-profile')
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = p1.page.getByRole('dialog', { name: 'הפרופיל מוכן' })
-  // the card as a participant first sees it: the long code is kept with one tap ("העתקת הקוד" / "לשלוח לעצמי"), shown only on request
   await expect(ready.getByRole('button', { name: 'להציג את הקוד' })).toBeVisible({ timeout: 30_000 })
   await shot(p1.page, 'participant-3-code')
   await ready.getByRole('button', { name: 'המשך' }).click()

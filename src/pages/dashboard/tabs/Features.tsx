@@ -28,6 +28,7 @@ import { quizFor } from '../../../api/quiz'
 import { operatorView } from '../../../api/operatorView'
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
+import { dailyChallengeWarning } from '../../../domain/dailyChallenge'
 
 /** R54 modules that are not module flags on the server: they open only from the owner record's capabilities. */
 const PER_TASK: FeatureId[] = ['flash', 'quiz']
@@ -157,6 +158,7 @@ export function FeaturesTab() {
   // everything is on the page; what suits this kind of campaign gets a star and comes first in its group
   const starFirst = <T extends string>(ids: T[]) => [...ids].sort((x, y) => Number(recAll.includes(y as FeatureId)) - Number(recAll.includes(x as FeatureId)))
   // ---- one feature card ----
+  const dcWarn = dailyChallengeWarning(c.tasks)
   const card = (id: FeatureId) => {
               const m = META[id]; const f0 = list?.find((x) => x.id === id); const locked = f0?.legalApproved === false
               // daily-challenge / flash / quiz: available only when the server's capabilities say so (demo: the demo set)
@@ -179,7 +181,7 @@ export function FeaturesTab() {
                   </div>
                   <div className="ft__t"><h3>{m.t}</h3>{recIds.includes(id) && <Star1 />}</div>
                   <p>{m.d}</p>
-                  {id === 'daily-challenge' && !soon && !locked && <p className="ft__note">האתגר מתחלף כל יום בין המשימות המיוחדות (⭐). מסמנים משימה כמיוחדת בעריכת המשימה.</p>}
+                  {id === 'daily-challenge' && !soon && !locked && (dcWarn ? <p className="ft__note" role="note"><b>שימו לב:</b> {dcWarn}</p> : <p className="ft__note">האתגר מתחלף כל יום בין המשימות המיוחדות (⭐). מסמנים משימה כמיוחדת בעריכת המשימה.</p>)}
                   {perTask && <Btn size="sm" variant="ghost" onClick={() => go('tasks')}>מגדירים בכל משימה (✨)</Btn>}
                   {isBonus && <><p className="ft__note">הבונוס ניתן למשתתף אחד בכל פעם, לא לקבוצה שלמה.</p><Btn size="sm" variant="ghost" onClick={() => go('people')}>נותנים בלשונית המשתתפים</Btn></>}
                   {surpriseLocked && <p className="ft__note">ההפתעה היומית היא כרטיס להגרלה, ולכן היא נפתחת יחד עם ההגרלות. במקומה אפשר להפעיל את האתגר היומי.</p>}

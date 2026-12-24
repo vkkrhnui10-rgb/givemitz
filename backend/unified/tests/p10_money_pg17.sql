@@ -95,7 +95,8 @@ BEGIN
  -- M5 payment before the link is bound
  c:=pg_temp.camp('m5'); q:=public.gm_prepare_grow_order('00000000-0000-4000-8000-0000000010a1',c,gen_random_uuid(),'regular',false); o:=(q->>'order_id')::uuid; a:=(q->>'amount_agorot')::int;
  w:=pg_temp.webhook(o,'p10-m5','p10-tx-m5',a);
- IF w<>'retry:40001' THEN RAISE EXCEPTION 'M5 early webhook must ask for a retry: %',w; END IF;
+ -- before R109 the retry code was 40001 (PostgREST repeats it in a loop, H1); from R109 it is our own GM409
+ IF w NOT IN ('retry:40001','retry:GM409') THEN RAISE EXCEPTION 'M5 early webhook must ask for a retry: %',w; END IF;
  PERFORM public.gm_bind_grow_link('00000000-0000-4000-8000-0000000010a1',c,o,'p10-m5','https://sandbox.meshulam.co.il/s/p10-m5');
  IF pg_temp.webhook(o,'p10-m5','p10-tx-m5',a)<>'credit' THEN RAISE EXCEPTION 'M5 retry'; END IF;
  RAISE NOTICE 'M5 PASS (out of order: retried until the link is bound, then accepted)';
