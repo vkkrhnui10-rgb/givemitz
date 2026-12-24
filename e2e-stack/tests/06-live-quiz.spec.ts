@@ -1,5 +1,5 @@
 import { test, expect, sql, type Device } from '../fixtures'
-import { activate, readCode, signUp, uniq, wizard } from '../flows'
+import { activate, NAME_BOX, readCode, signUp, uniq, wizard } from '../flows'
 import { QUIZ, answer, dumpTracked, enterRoom, markStart, hostGo, joinQuiz, openQuizRoom, track } from '../flows-1b'
 test.beforeEach(() => markStart())
 test.afterEach(async ({ serverLog }, info) => {
@@ -118,7 +118,7 @@ test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישו
   const phone = await device('phone')
   await phone.page.goto(`/#/q/${code}`)
   const card = phone.page.getByRole('region', { name: 'נכנסים לחידון! 🎮' })
-  await card.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(`שחקן ${uniq().slice(0, 4)}`)
+  await card.getByRole('textbox', { name: NAME_BOX }).fill(`שחקן ${uniq().slice(0, 4)}`)
   await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
   const ready = phone.page.getByRole('region', { name: 'הפרופיל מוכן' })
   // only this check is the known finding: the host, the room and the join above must work
