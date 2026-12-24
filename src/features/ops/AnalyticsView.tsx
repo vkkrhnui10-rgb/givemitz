@@ -50,7 +50,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
 
       {(a.goal.amount ?? 0) > 0 && a.goal.progress !== null && (
         <section className="ui-card op__goal">
-          <div className="ui-card__head"><h3 className="ui-card__title">התקדמות ליעד</h3><b className="num">{pct(a.goal.progress, a.goal.amount!)}%</b></div>
+          <div className="ui-card__head"><h2 className="ui-card__title">התקדמות ליעד</h2><b className="num">{pct(a.goal.progress, a.goal.amount!)}%</b></div>
           <Meter label="התקדמות ליעד" value={a.goal.progress} max={a.goal.amount!} />
           <p className="ui-muted"><span className="num">{num(a.goal.progress)}</span> מתוך <span className="num">{num(a.goal.amount!)}</span> {a.goal.unit}{a.goal.scope === 'group' ? ' (הקבוצה שלכם)' : ''}</p>
         </section>
@@ -58,7 +58,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
 
       {recs.length > 0 && (
         <section className="ui-card op__recs" aria-labelledby="op-recs">
-          <div className="ui-card__head"><h3 className="ui-card__title" id="op-recs"><Lightbulb size={18} /> המלצות מהנתונים</h3><small className="ui-muted">לפי כללים קבועים, בלי בינה מלאכותית</small></div>
+          <div className="ui-card__head"><h2 className="ui-card__title" id="op-recs"><Lightbulb size={18} /> המלצות מהנתונים</h2><small className="ui-muted">לפי כללים קבועים, בלי בינה מלאכותית</small></div>
           <ul>
             {recs.map((r) => (
               <li key={r.id} className={`op__rec is-${r.tone}`}>
@@ -88,7 +88,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
       <PeopleTable a={a} />
 
       <section className="ui-card op__exports">
-        <h3 className="ui-card__title"><Download size={18} /> ייצוא לאקסל</h3>
+        <h2 className="ui-card__title"><Download size={18} /> ייצוא לאקסל</h2>
         <p className="ui-muted">קובצי CSV שנפתחים נכון בעברית באקסל ובגוגל שיטס. </p>
         <div className="op__acts">
           <Btn size="sm" variant="ghost" onClick={() => downloadCsv(name('פעילות לפי יום'), csvDaily(a))}>פעילות לפי יום</Btn>
@@ -111,7 +111,7 @@ function TasksTable({ a, onCsv }: { a: Analytics; onCsv: () => void }) {
   const max = Math.max(1, ...a.tasks.map((t) => t.reports))
   return (
     <section className="ui-card">
-      <div className="ui-card__head"><h3 className="ui-card__title">משימות פופולריות</h3><Btn size="sm" variant="ghost" onClick={onCsv}><Download /> CSV</Btn></div>
+      <div className="ui-card__head"><h2 className="ui-card__title">משימות פופולריות</h2><Btn size="sm" variant="ghost" onClick={onCsv}><Download /> CSV</Btn></div>
       {!a.tasks.length ? <p className="ui-muted">אין משימות.</p> : (
         <div className="op__scroll" role="region" tabIndex={0} aria-label="טבלת משימות פופולריות"><table className="ui-table op__table">
           <thead><tr><th scope="col">משימה</th><th scope="col">דיווחים</th><th scope="col">אושרו</th>{!a.partial && <><th scope="col">נדחו</th><th scope="col">משתתפים</th></>}</tr></thead>
@@ -128,7 +128,7 @@ function TasksTable({ a, onCsv }: { a: Analytics; onCsv: () => void }) {
 function GroupsTable({ a, onCsv }: { a: Analytics; onCsv: () => void }) {
   return (
     <section className="ui-card">
-      <div className="ui-card__head"><h3 className="ui-card__title"><Users size={18} /> לפי קבוצה</h3><Btn size="sm" variant="ghost" onClick={onCsv}><Download /> CSV</Btn></div>
+      <div className="ui-card__head"><h2 className="ui-card__title"><Users size={18} /> לפי קבוצה</h2><Btn size="sm" variant="ghost" onClick={onCsv}><Download /> CSV</Btn></div>
       <div className="op__scroll" role="region" tabIndex={0} aria-label="טבלת התוצאות לפי קבוצה"><table className="ui-table op__table">
         <thead><tr><th scope="col">קבוצה</th><th scope="col">משתתפים</th>{!a.partial && <><th scope="col">השתתפות</th><th scope="col">דיווחים</th></>}<th scope="col">נקודות</th></tr></thead>
         <tbody>{a.groups.map((g, i) => (
@@ -144,7 +144,7 @@ function ShopCard({ a }: { a: Analytics }) {
   const s = a.shop!
   return (
     <section className="ui-card">
-      <div className="ui-card__head"><h3 className="ui-card__title"><ShoppingBag size={18} /> חנות הפרסים</h3>{!s.enabled && <small className="ui-muted">החנות סגורה כרגע</small>}</div>
+      <div className="ui-card__head"><h2 className="ui-card__title"><ShoppingBag size={18} /> חנות הפרסים</h2>{!s.enabled && <small className="ui-muted">החנות סגורה כרגע</small>}</div>
       <div className="op__mini"><span><b className="num">{num(s.orders - s.cancelled)}</b> מימושים</span><span><b className="num">{num(s.buyers)}</b> משתתפים מימשו</span><span><b className="num">{num(s.pointsSpent)}</b> נקודות מומשו</span><span><b className="num">{num(s.reserved)}</b> מחכים למסירה</span></div>
       {s.topItems.length > 0 && <p className="ui-muted">הכי מבוקש: {s.topItems.map((x) => `${x.name} (${x.orders})`).join(' · ')}</p>}
       <p className="ui-muted">מימוש פרס לא מוריד נקודות מהדירוג.</p>
@@ -180,7 +180,7 @@ function PeopleTable({ a }: { a: Analytics }) {
   return (
     <section className="ui-card">
       <div className="ui-card__head">
-        <div><h3 className="ui-card__title">משתתפים</h3><p className="ui-card__sub">{d ? <><span className="num">{num(d.total)}</span> בתצוגה הזו</> : '…'}</p></div>
+        <div><h2 className="ui-card__title">משתתפים</h2><p className="ui-card__sub">{d ? <><span className="num">{num(d.total)}</span> בתצוגה הזו</> : '…'}</p></div>
         <Btn size="sm" variant="ghost" busy={busy} onClick={exportAll}><Download /> כל המשתתפים ל-CSV</Btn>
       </div>
       <div className="op__filters">

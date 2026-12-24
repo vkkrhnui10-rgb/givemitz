@@ -46,7 +46,7 @@ export function AutomationsView() {
       {!a.demo && !schedulerOk && <Banner tone="info" action={<Btn size="sm" variant="dark" busy={busy === 'run'} onClick={() => act('run', () => au.runDue(c.id), 'הופעלו האוטומציות שהגיע זמנן')}>הפעלה עכשיו</Btn>}>ההפעלה האוטומטית עוד לא פועלת. אוטומציות שהגיע זמנן ירוצו כשתלחצו "הפעלה עכשיו".</Banner>}
       <section className="ui-card op__auhead">
         <div>
-          <h3 className="ui-card__title"><Wand2 size={18} /> אוטומציות</h3>
+          <h2 className="ui-card__title"><Wand2 size={18} /> אוטומציות</h2>
           <p className="ui-card__sub">בוחרים מתי ומה. כל אוטומציה רצה פעם אחת בכל מועד, ונרשמת ביומן. שום הודעה לא נשלחת לבד: וואטסאפ, פליירים ותעודות מוכנים כאן כטיוטה.</p>
         </div>
         <span className="op__acts">
@@ -63,7 +63,7 @@ export function AutomationsView() {
         </Empty>
       ) : (
         <section className="ui-card">
-          <div className="ui-card__head"><h3 className="ui-card__title">הכללים שלכם</h3><span className="ui-muted"><span className="num">{a.rules.length}</span>/30</span></div>
+          <div className="ui-card__head"><h2 className="ui-card__title">הכללים שלכם</h2><span className="ui-muted"><span className="num">{a.rules.length}</span>/30</span></div>
           <ul className="op__rules">
             {a.rules.map((r) => {
               const mine = a.role === 'owner' || !OWNER_ONLY_ACTIONS.includes(r.action)
@@ -89,7 +89,7 @@ export function AutomationsView() {
 
       <section className="ui-card">
         <div className="ui-card__head">
-          <h3 className="ui-card__title"><CalendarDays size={18} /> לוח זמנים</h3>
+          <h2 className="ui-card__title"><CalendarDays size={18} /> לוח זמנים</h2>
           <Seg label="תצוגה" value={view} onChange={setView} items={[{ id: 'list', label: 'ציר זמן' }, { id: 'calendar', label: 'חודש' }]} />
         </div>
         {view === 'list' ? <Timeline a={a} ruleName={ruleName} /> : <MonthCalendar a={a} ruleName={ruleName} />}
@@ -165,7 +165,7 @@ function Drafts({ a, c, onDismiss }: { a: Automations; c: Campaign; onDismiss: (
   const url = link.shareUrl(c.slug)
   return (
     <section className="ui-card op__drafts">
-      <div className="ui-card__head"><h3 className="ui-card__title">מוכן בשבילכם</h3><small className="ui-muted">טיוטות בלבד. אתם מחליטים אם ולמי לשלוח.</small></div>
+      <div className="ui-card__head"><h2 className="ui-card__title">מוכן בשבילכם</h2><small className="ui-muted">טיוטות בלבד. אתם מחליטים אם ולמי לשלוח.</small></div>
       <ul>
         {a.drafts.map((d) => {
           const text = d.body.replaceAll('{קישור}', url)

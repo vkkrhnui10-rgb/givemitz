@@ -11,6 +11,7 @@ import { STATE_LABEL } from '../../domain/app'
 import { planById } from '../../config/plans'
 import { AppBar } from '../../components/app/common'
 import { WordMark } from '../../components/ui/Logo'
+import { SkipLink } from '../../components/ui/a11y'
 import { Tour } from '../../components/app/Tour'
 import { UpgradeModal } from '../../components/app/Billing'
 import { Badge, Banner, Btn, DemoBadge, IconBtn, Modal, NetPill, Skel, StateScreen, Tabs, copyText, num, useOnline, useToast, waHref, LoadingNote } from '../../components/ui/kit'
@@ -146,6 +147,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
   return (
     <Ctx.Provider value={ctx}><AvatarsOn.Provider value={true}>
       <div className="dsh">
+        <SkipLink />
         <aside className="dsh__side" aria-label="תפריט ניהול">
           <a href="#/campaigns" className="dsh__slogo" aria-label="GiveMitz, הקמפיינים שלי"><WordMark /></a>
           <div className="dsh__scamp">
@@ -165,7 +167,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           </div>
         </aside>
         <div className="dsh__body">
-        <AppBar home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
+        <AppBar skip={false} home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
           <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
           <Btn size="sm" variant="ghost" href={link.campaign(c.slug)} aria-label="צפייה בדף הקמפיין"><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
           <span data-tour="share"><Btn size="sm" variant="primary" onClick={ctx.share} aria-label="שיתוף"><Share2 /> <span className="dsh__hide-xs">שיתוף</span></Btn></span>

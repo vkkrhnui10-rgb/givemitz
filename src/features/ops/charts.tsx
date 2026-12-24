@@ -17,7 +17,7 @@ export function ChartCard({ title, sub, summary, table, children, actions }: { t
   return (
     <section className="ui-card op__chart">
       <div className="ui-card__head">
-        <div><h3 className="ui-card__title">{title}</h3>{sub && <p className="ui-card__sub">{sub}</p>}</div>
+        <div><h2 className="ui-card__title">{title}</h2>{sub && <p className="ui-card__sub">{sub}</p>}</div>
         <span className="op__acts">{actions}{table && <button type="button" className="ui-link op__link" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>{asTable ? 'הצגה כגרף' : 'הצגה כטבלה'}</button>}</span>
       </div>
       {asTable && table ? (
