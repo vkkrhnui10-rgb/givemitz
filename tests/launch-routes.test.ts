@@ -1,4 +1,7 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { brand } from '../src/config/brand'
 import { parse } from '../src/lib/router'
 import { cleanBuyer } from '../src/api/live/billing'
 
@@ -10,6 +13,19 @@ describe('launch routes', () => {
   })
   it('opens the pricing, legal and schools pages', () => {
     for (const n of ['pricing', 'terms', 'privacy', 'accessibility', 'schools'] as const) expect(parse(`#/${n}`)).toEqual({ name: n })
+  })
+  it('a link with a broken % code is a page that does not exist, not a crash; a good Hebrew one still opens', () => {
+    for (const h of ['#/c/%E0%A4%A', '#/c/%', '#/%zz', '#/c/camp/g/%E0', '#/dashboard/x/%D7']) expect(parse(h)).toEqual({ name: 'notfound' })
+    expect(parse('#/c/%D7%90?ref=%')).toEqual({ name: 'campaign', slug: 'א' })
+  })
+})
+
+describe('our WhatsApp number', () => {
+  it('is written in one place (config/brand.ts), so changing it changes every link', () => {
+    const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|tsx)$/.test(f))
+    const phone = brand.waHref.replace(/\D/g, '')
+    expect(phone).toMatch(/^972\d{9}$/)
+    expect(files.filter((f) => readFileSync(join('src', f), 'utf8').includes(phone)).map((f) => f.replaceAll('\\', '/'))).toEqual(['config/brand.ts'])
   })
 })
 

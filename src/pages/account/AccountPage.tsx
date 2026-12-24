@@ -5,11 +5,12 @@ import { api, RejectedError } from '../../api'
 import { accountApi, type AccountDeletion } from '../../api/account'
 import { AppBar } from '../../components/app/common'
 import { BackLink, Banner, Btn, Field, Modal, Skel, StateScreen, useToast } from '../../components/ui/kit'
+import { brand } from '../../config/brand'
 import { errorText } from '../../lib/errors'
 import { useAsync } from '../../lib/useAsync'
 import './account.css'
 
-const WA = 'https://wa.me/972527926282?text=' + encodeURIComponent('שלום, אני רוצה למחוק את החשבון שלי ב-GiveMitz')
+const WA = brand.waHref + '?text=' + encodeURIComponent('שלום, אני רוצה למחוק את החשבון שלי ב-GiveMitz')
 const day = (iso: string) => new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
 const WHY: Record<string, string> = {
   RUNNING_CAMPAIGN: 'יש קמפיין פעיל עם משתתפים. סיימו אותו, ואז אפשר למחוק את החשבון.',

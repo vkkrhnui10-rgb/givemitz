@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, WifiOff, X } from 'lucide-react'
+import { useOnClock } from '../../lib/useOnClock'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -274,6 +275,10 @@ export function ago(ts: number, now = Date.now()) {
   if (h < 24) return h === 1 ? 'לפני שעה' : `לפני ${h} שעות`
   const d = Math.round(h / 24)
   return d === 1 ? 'אתמול' : `לפני ${d} ימים`
+}
+/** `ago` that keeps itself up to date, without its page drawing again. */
+export function Ago({ ts }: { ts: number }) {
+  return <>{useOnClock(() => ago(ts))}</>
 }
 export async function copyText(t: string) {
   try { await navigator.clipboard.writeText(t); return true } catch { return false }

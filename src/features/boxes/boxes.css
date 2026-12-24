@@ -6,7 +6,7 @@
    comes from the canvas palette (variants.ts roomVars: palette.ts / tint colours), set inline as --box-room / --box-night. */
 .bx-op { --bx-room: var(--box-room); --bx-night: var(--box-night); --bx-turq: var(--box-turq); --bx-violet: var(--box-violet);
   --bx-on: var(--white); --bx-on-2: rgb(var(--white-rgb) / .78); --bx-glass: rgb(var(--white-rgb) / .1); --bx-glass-line: rgb(var(--white-rgb) / .24);
-  position: fixed; inset: 0; z-index: 220; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  position: fixed; inset: 0; z-index: 220; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   font-family: var(--font-sans); font-feature-settings: var(--font-features);
   background: radial-gradient(130% 95% at 50% 38%, var(--bx-room) 0%, var(--bx-night) 62%, var(--ink-deep) 100%); color: var(--bx-on); animation: bx-in .35s var(--ease-out) both; }
 .bx-op--loading { font-weight: var(--fw-ui); }
@@ -128,7 +128,7 @@
 .bx-opened button { min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid rgb(var(--white-rgb) / .25); background: rgb(var(--white-rgb) / .06); color: var(--white); font: inherit; cursor: pointer; }
 
 /* ---------- owner manager ---------- */
-.bx-mg { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 12px; background: var(--scrim); }
+.bx-mg { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: var(--scrim); }
 .bx-mg__box { width: min(980px, 100%); max-height: 100%; overflow: auto; background: var(--white); color: var(--ink); border-radius: var(--r-lg); padding: 18px; display: grid; gap: 14px; align-content: start; box-shadow: var(--sh-3); }
 .bx-mg__head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
 .bx-mg__head h2 { margin: 0; font-size: var(--fs-h2); }

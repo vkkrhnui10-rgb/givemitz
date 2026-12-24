@@ -201,7 +201,7 @@
 .st2__slug span { color: var(--muted); white-space: nowrap; }
 .st2__slug input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-weight: var(--fw-ui); color: var(--ink); }
 .st2__danger { display: grid; gap: 14px; border-color: color-mix(in srgb, var(--coral) 40%, var(--line)); }
-.st2__save { position: fixed; inset-inline: 0; bottom: 16px; z-index: 30; width: min(560px, calc(100% - 24px)); margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: var(--r); background: var(--ink); color: var(--white); box-shadow: var(--sh-3); animation: dsh-up .3s var(--ease-out); }
+.st2__save { position: fixed; inset-inline: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; width: min(560px, calc(100% - 24px)); margin-inline: auto; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-radius: var(--r); background: var(--ink); color: var(--white); box-shadow: var(--sh-3); animation: dsh-up .3s var(--ease-out); }
 .st2__save > span { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: auto; font-size: 15px; font-weight: var(--fw-ui); }
 .st2__save .ui-btn--ghost { background: transparent; color: var(--white); border-color: rgba(255,255,255,.35); }
 @keyframes dsh-up { from { opacity: 0; transform: translateY(20px); } }
@@ -242,7 +242,7 @@
 .dsh__bnav { display: none; }
 @media (max-width: 760px) {
   .dsh__tabs { display: none; }
-  .dsh { padding-bottom: 110px; }
+  .dsh { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   /* the bottom bar covers the page's last 70px or so: focus that moves with the keyboard stops above it */
   html:has(.dsh__bnav) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   body:has(.dsh__bnav):not(:has(.ui-modal)) .ui-toasts { inset-block-end: calc(86px + env(safe-area-inset-bottom)); }
@@ -253,7 +253,7 @@
   .dsh__bnav a[aria-current='page'], .dsh__bnav .is-on { color: var(--ink); }
   .dsh__bnav a[aria-current='page'] span, .dsh__bnav .is-on span { background: var(--spark-soft); color: var(--spark-ink); }
   .dsh__bnav i { position: absolute; top: -3px; inset-inline-end: 0; min-width: 18px; height: 18px; padding-inline: 4px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: 11px; font-style: normal; line-height: 18px; text-align: center; }
-  .st2__save { bottom: 84px; }
+  .st2__save { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .rp__bulk { top: 70px; }
 }
 .dsh__more { display: grid; gap: 4px; }
