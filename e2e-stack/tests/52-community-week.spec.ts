@@ -39,13 +39,15 @@ async function goalFacts(c: CrowdCampaign) {
     (select count(*) from submissions s join missions m on m.id = s.mission_id where s.campaign_id = $1 and s.status = 'APPROVED' and m.title = $4)::int as books,
     (select coalesce(sum(amount), 0) from gm_effective_score_ledger where run_id = $2)::int as points,
     (select goal_unit from campaigns where id = $1) as unit, (select goal_amount from campaigns where id = $1)::int as target`, [c.cid, c.run, CHAPTER, BOOK])
-  return `יעד "${r.target} ${r.unit}". במסד: ${r.approved} דיווחים מאושרים, מהם ${r.chapters} "${CHAPTER}" ו-${r.books} "${BOOK}" (= ${r.chapters + r.books * 150} פרקים בפועל), ${r.points} נקודות`
+  // פרקים שנקראו ב"מבצע תהילים" (כפתור "קראתי"): טבלה נפרדת
+  const [t] = await sql<{ n: number }>(`select count(*)::int as n from gm_r73_chapters where campaign_id = $1 and status = 'read'`, [c.cid]).catch(() => [{ n: -1 }])
+  return `יעד "${r.target} ${r.unit}". במסד: ${r.approved} דיווחים מאושרים, מהם ${r.chapters} "${CHAPTER}" ו-${r.books} "${BOOK}" (= ${r.chapters + r.books * 150} פרקים בפועל), ועוד ${t.n} פרקים שנקראו ב"מבצע תהילים"; ${r.points} נקודות`
 }
 
 /** מה כתוב על היעד בדף (הטקסט של האזור שמכיל "מתוך") */
 async function goalOnPage(p: Page) {
   const t = await p.locator('main').innerText().catch(() => '')
-  return t.split('\n').map((l) => l.trim()).filter((l) => /מתוך|יעד/.test(l)).slice(0, 4).join(' | ') || '(אין שורה עם "מתוך" או "יעד")'
+  return t.split('\n').map((l) => l.trim()).filter((l) => /\d[\d,]*\s*מתוך\s*\d|יעד/.test(l)).slice(0, 4).join(' | ') || '(אין בדף שורה של יעד, "X מתוך Y")'
 }
 
 test('יום בחיי קמפיין: קהילה, מבוגרים ומשפחות, יעד משותף, כמה ימים', async ({ page, device, serverLog }, info) => {
@@ -142,6 +144,9 @@ test('יום בחיי קמפיין: קהילה, מבוגרים ומשפחות, �
     await moshe.page.waitForTimeout(1500)
     await look('סבא משה', 'אחרי "קראתי"', th)
   })
+  const [mo] = await sql<{ reports: number; points: number }>(`select (select count(*) from submissions s where s.profile_id = p.id)::int as reports,
+    (select coalesce(sum(amount), 0) from gm_effective_score_ledger l where l.profile_id = p.id)::int as points from participant_profiles p where p.campaign_id = $1 and p.alias = 'משה פרידמן'`, [c.cid])
+  moment('מערכת', `סבא משה אחרי 5 דיווחים ו"קראתי" אחד במבצע תהילים: ${mo?.reports} דיווחים, ${mo?.points} נקודות. ${await goalFacts(c)}`)
 
   // משפחת לוי: טלפון אחד. אבא מצטרף, ואחר כך מוסיף את דוד (בן 9) באותו טלפון
   const levi = track('אבא לוי (טלפון המשפחה)', await device('phone'))
@@ -208,7 +213,8 @@ test('יום בחיי קמפיין: קהילה, מבוגרים ומשפחות, �
   // יהודית רואה שהיעד (10,000) רחוק, ורוצה להוריד אותו ל-1,500
   await attempt('יהודית', 'הורדת היעד מהטלפון (הגדרות)', y, async () => {
     await y.goto(`${dashboard}/settings`); await y.reload(); await skipTour(y)
-    const target = y.getByRole('spinbutton', { name: 'כמה' })
+    await y.getByRole('tab', { name: 'כללים ותאריכים' }).click()
+    const target = y.getByLabel('כמה', { exact: true })
     await target.scrollIntoViewIfNeeded()
     await look('יהודית', 'הגדרות: היעד המשותף', y.locator('section').filter({ hasText: 'יעד משותף' }).first(), true)
     await expect(target).toBeEnabled({ timeout: 5_000 })

@@ -135,6 +135,9 @@ test('יום בחיי קמפיין: ערב חידון באולם, מקרן, 24 �
   const back = await uri.page.getByRole('heading', { name: 'טבלת המובילים' }).waitFor({ state: 'attached', timeout: 45_000 }).then(() => true, () => false)
   moment('אורי', back ? 'הרשת חזרה, והטלפון הגיע לטבלה בלי לגעת' : 'הרשת חזרה, ואחרי 45 שניות הטלפון עדיין לא בטבלה')
   await look('אורי', 'הטלפון של אורי אחרי שהרשת חזרה', uri.page, true)
+  await uri.page.waitForTimeout(6000)
+  await look('אורי', 'הטלפון של אורי 6 שניות אחר כך (האם הטבלה של שאלה 2?)', uri.page.locator('main'))
+  await look('מקרן', 'המקרן באותו רגע', tv.page.locator('main'))
 
   /* ================= הדפדפן של המנחה נסגר, והוא חוזר מהאתר ================= */
   await page.goto('about:blank')
@@ -147,11 +150,23 @@ test('יום בחיי קמפיין: ערב חידון באולם, מקרן, 24 �
     await page.waitForURL(/#\/dashboard\//, { timeout: 30_000 })
     await page.goto(`${made.dashboard}/quiz`); await page.reload()
     await look('מנחה', 'לשונית החידונים כשחידון באמצע', page.locator('main'), true)
-    await page.getByRole('link', { name: /לחדר הבקרה/ }).click()
-    await expect(hostGo(page, 'לשאלה הבאה')).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('link', { name: /לחדר הבקרה/ }).first().click()
+    await page.waitForURL(/#\/host\//, { timeout: 30_000 })
   })
-  if (!viaDash) { await page.goto(hostUrl); await expect(hostGo(page, 'לשאלה הבאה')).toBeVisible({ timeout: 30_000 }) }
-  await look('מנחה', 'חדר הבקרה אחרי החזרה', page.locator('main'))
+  if (!viaDash) await page.goto(hostUrl)
+  const go = page.locator('.qh__go').first()
+  await expect(go).toBeVisible({ timeout: 30_000 })
+  await look('מנחה', 'חדר הבקרה אחרי החזרה', page.locator('main'), true)
+  // לפני שיצא, המנחה היה בטבלת המובילים אחרי שאלה 2 (התשובה כבר נחשפה). מה הכפתור הגדול אומר עכשיו? המנחה לוחץ עליו
+  for (let i = 0; i < 3 && !(await hostGo(page, 'לשאלה הבאה').isVisible()); i++) {
+    const label = (await go.innerText()).trim()
+    const [st] = await sql<{ state: string; q: number; flow: string }>(`select state, q, settings->>'flow' as flow from gm_r72_runs where id = $1`, [run.id])
+    moment('מנחה', `אחרי החזרה הכפתור הגדול אומר "${label}" (במסד: ${st.state}, שאלה ${st.q + 1}, סדר ${st.flow}). לוחץ עליו`)
+    await go.click()
+    await page.waitForTimeout(1500)
+    await look('מנחה', `אחרי לחיצה על "${label}"`, page.locator('main'))
+    await look('מקרן', `המקרן אחרי שהמנחה לחץ "${label}"`, tv.page)
+  }
 
   /* ================= שאלה 3, פודיום, סיום ================= */
   await hostGo(page, 'לשאלה הבאה').click()

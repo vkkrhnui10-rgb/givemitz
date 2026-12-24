@@ -135,7 +135,7 @@ test('יום בחיי קמפיין: בית ספר, שתי כיתות, שתי מ�
     moment('מנהלת', `הייבוא: ${(await page.getByRole('status').filter({ hasText: 'הייבוא הושלם' }).first().innerText()).replace(/\s+/g, ' ')}`)
   }
   const freeImport = await attempt('מנהלת', 'ייבוא 48 תלמידים בחבילה החינמית (10 מקומות)', page, importAll)
-  const afterFree = await sql<{ n: number; enrolled: number }>(`select count(*)::int as n, count(pa.id)::int as enrolled from participant_profiles p
+  const afterFree = await sql<{ n: number; enrolled: number }>(`select count(*)::int as n, count(pa.profile_id)::int as enrolled from participant_profiles p
     left join participations pa on pa.profile_id = p.id where p.campaign_id = $1`, [c.cid])
   moment('מערכת', `אחרי הייבוא בחבילה החינמית: ${afterFree[0].n} תלמידים במסד, ${afterFree[0].enrolled} מצורפים לריצה. הודעות: ${(await toasts(page).allInnerTexts()).join(' | ') || '(אין)'}`)
   // הרכישה (אין ספק תשלום מקומי): חבילה רגילה, 60 משתתפים, שבוע
