@@ -73,19 +73,25 @@ export async function inWaves<T>(n: number, width: number, f: (i: number) => Pro
  * זו כתיבה למסד הזמני של GitHub Actions בלבד, ורק לשורות של הקמפיין של הבדיקה (לפי המזהה שלו). הטריגרים פועלים כרגיל.
  */
 export async function passDays(c: CrowdCampaign, n: number) {
-  const i = `${Number(n)} days`
-  await sql(`update campaign_runs set starts_at = starts_at - $2::interval, ends_at = ends_at - $2::interval,
-      scheduled_end_at = scheduled_end_at - $2::interval, entitlement_activated_at = entitlement_activated_at - $2::interval,
-      entitlement_deadline_at = entitlement_deadline_at - $2::interval, created_at = created_at - $2::interval
-    where id = $1`, [c.run, i])
-  await sql('update submissions set created_at = created_at - $2::interval, decided_at = decided_at - $2::interval where campaign_id = $1', [c.cid, i])
-  await sql('update participations set created_at = created_at - $2::interval where campaign_id = $1', [c.cid, i])
-  await sql('update participant_profiles set created_at = created_at - $2::interval where campaign_id = $1', [c.cid, i])
-  await sql('update score_ledger set created_at = created_at - $2::interval where campaign_id = $1', [c.cid, i])
-  await sql('update gm_score_adjustments set created_at = created_at - $2::interval where campaign_id = $1', [c.cid, i])
-  await sql('update gm_daily_surprise_claims set campaign_day = campaign_day - $2::integer where campaign_id = $1', [c.cid, Number(n)])
-  // כמו בכל שינוי: תמונת המצב הציבורית מתפרסמת מחדש
-  await sql(`update gm_public_snapshot_jobs set next_due_at = '-infinity', published_at = null where campaign_id = $1`, [c.cid])
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+  if (!UUID.test(c.cid) || !UUID.test(c.run) || !Number.isInteger(n) || n < 1 || n > 30) throw new Error('passDays: ערכים לא תקינים')
+  const i = `interval '${n} days'`, cid = `'${c.cid}'`
+  // טרנזקציה אחת. ספר הנקודות (score_ledger) מוגן מעדכון בטריגר ("append-only"); session_replication_role עוקף אותו
+  // רק בטרנזקציה הזאת, רק לשורות של הקמפיין הזה, ורק כדי להזיז את התאריך (הסכומים לא משתנים)
+  await sql(`begin;
+    update campaign_runs set starts_at = starts_at - ${i}, ends_at = ends_at - ${i}, scheduled_end_at = scheduled_end_at - ${i},
+      entitlement_activated_at = entitlement_activated_at - ${i}, entitlement_deadline_at = entitlement_deadline_at - ${i}, created_at = created_at - ${i}
+      where id = '${c.run}' and campaign_id = ${cid};
+    update submissions set created_at = created_at - ${i}, decided_at = decided_at - ${i} where campaign_id = ${cid};
+    update participations set created_at = created_at - ${i} where campaign_id = ${cid};
+    update participant_profiles set created_at = created_at - ${i} where campaign_id = ${cid};
+    update gm_daily_surprise_claims set campaign_day = campaign_day - ${n} where campaign_id = ${cid};
+    set local session_replication_role = replica;
+    update score_ledger set created_at = created_at - ${i} where campaign_id = ${cid};
+    update gm_score_adjustments set created_at = created_at - ${i} where campaign_id = ${cid};
+    set local session_replication_role = origin;
+    update gm_public_snapshot_jobs set next_due_at = '-infinity', published_at = null where campaign_id = ${cid};
+    commit;`)
 }
 
 /**

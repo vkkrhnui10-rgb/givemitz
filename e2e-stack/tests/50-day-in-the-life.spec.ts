@@ -115,6 +115,8 @@ async function acceptInvite(g: Page, url: string, email: string): Promise<string
 
 /** כמה דיווחים מחכים אצל המדריך ברשימה שלו (כפתורי "אישור"). */
 const guideQueue = (g: Page) => g.getByRole('button', { name: /^אישור הדיווח של / })
+/** הרשימה של המדריך נטענה (יש בה דיווח, או "אין דיווחים שממתינים") */
+const queueReady = (g: Page) => expect(guideQueue(g).first().or(g.getByText('אין דיווחים שממתינים'))).toBeVisible({ timeout: 30_000 })
 
 /** המדריך מאשר את כל מה שמחכה לו, אחד אחד (אין אצלו "אישור הכול"). מחזיר כמה לחיצות וכמה שניות זה לקח. */
 async function guideApprovesAll(g: Page, max = 40) {
@@ -294,7 +296,7 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   await look('גיל', 'התור של המדריך אחרי הפעולה', gil.page, true)
   const g1 = await guideApprovesAll(gil.page)
   moment('גיל', `אישר את כל השבט: ${g1.clicks} לחיצות, ${g1.seconds} שניות`)
-  await dana.page.goto(danaStaff); await dana.page.reload()
+  await dana.page.goto(danaStaff); await dana.page.reload(); await queueReady(dana.page)
   const itaiAtDana = dana.page.getByRole('button', { name: `אישור הדיווח של ${itai}` })
   moment('דנה', `איתי ${await itaiAtDana.count() ? 'מופיע אצלה (הוא לא מהשבט שלה)' : 'לא מופיע אצלה'}`)
   await look('דנה', 'התור של דנה', dana.page)
@@ -314,7 +316,7 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   })
   if (moved) {
     expect((await profilesNamed(slug, itai))[0].group).toBe('שבט האש')
-    await gil.page.reload()
+    await gil.page.reload(); await queueReady(gil.page)
     moment('גיל', `אחרי ההעברה: הדיווח של איתי ${await gil.page.getByRole('button', { name: `אישור הדיווח של ${itai}` }).count() ? 'מופיע אצלו' : 'לא מופיע אצלו'}`)
     await look('גיל', 'התור אחרי שאיתי הועבר', gil.page)
     moment('מערכת', `אחרי ההעברה של איתי: ${await tribeTotals(c)}`)
@@ -325,7 +327,8 @@ test('יום בחיי קמפיין: סניף, 80 ילדים, 4 שבטים, 3 מ�
   // הרכזת מאשרת את כל השאר מלשונית המשימות (יש לה "בחירת כל")
   await attempt('רכזת', 'אישור כל הממתינים בלשונית המשימות', page, async () => {
     await page.goto(`${dashboard}/tasks`); await page.reload(); await skipTour(page)
-    await look('רכזת', 'לשונית המשימות, ממתינים', page.locator('main'), true)
+    await page.getByRole('tab', { name: /^דיווחים/ }).click()
+    await look('רכזת', 'לשונית הדיווחים, ממתינים', page.locator('main'), true)
     await page.getByRole('button', { name: /^בחירת כל ה-\d+$/ }).click()
     await page.getByRole('region', { name: 'פעולות על הנבחרים' }).getByRole('button', { name: 'אישור הכול' }).click()
     await expect(toasts(page).first()).toBeVisible({ timeout: 20_000 })
