@@ -91,7 +91,7 @@ async function verifyHuman(challenge:unknown, requestOrigin:string){
 // Deterministic, domain-separated HMAC preserves idempotent recovery retries
 // when the database committed but the HTTP response was lost. Requires a stable
 // server-only secret (never in Vite/browser variables). No deterministic public hash.
-async function recoveryDerivedSecret(purpose:'session'|'next-recovery',campaign:string,profile:string,oldSecret:string){
+async function recoveryDerivedSecret(purpose:string,campaign:string,profile:string,oldSecret:string){
  const secret=Deno.env.get('GIVEMITZ_RECOVERY_DERIVATION_SECRET')||'';
  if(secret.length<32)throw new Error('Recovery service not configured');
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),
@@ -375,8 +375,13 @@ const route=async(req:Request):Promise<Response>=>{
         return respond({error:'Invalid recovery key'},400,origin);
       if((Deno.env.get('GIVEMITZ_RECOVERY_DERIVATION_SECRET')||'').length<32)
         return respond({error:'Recovery not configured'},503,origin);
-      const nextToken=await recoveryDerivedSecret('session',campaign,profile,recoveryCode);
-      const nextRecovery=await recoveryDerivedSecret('next-recovery',campaign,profile,recoveryCode);
+      // F-02: a used code answers again (a lost answer) only to the device that used it: its own random mark is part of what the next
+      // secrets are made of, so for anybody else the hashes do not match and the database refuses the used code.
+      if(b.device_mark!==undefined&&(typeof b.device_mark!=='string'||!/^[0-9a-f]{32}$/.test(b.device_mark)))
+        return respond({error:'Invalid recovery key'},400,origin);
+      const mark=b.device_mark?`:${b.device_mark}`:'';
+      const nextToken=await recoveryDerivedSecret(`session${mark}`,campaign,profile,recoveryCode);
+      const nextRecovery=await recoveryDerivedSecret(`next-recovery${mark}`,campaign,profile,recoveryCode);
       const {data,error}=await api.rpc('gm_recover_profile',{
         p_campaign:campaign,p_profile:profile,
         p_recovery_hash:await tokenHash(recoveryCode),

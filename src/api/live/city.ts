@@ -83,6 +83,22 @@ export function createLiveCity(d: LiveCityDeps): CityApi {
   const pub = (path: string) => new URL(`/storage/v1/object/public/givemitz-public-snapshots/${path}`, d.projectUrl).href
   const okDone = (x: J) => { if (x?.ok !== true) bad() }
 
+  const badges = new Map<string, Promise<CityBadge | null>>()
+  const readBadge = async (campaignId: string): Promise<CityBadge | null> => {
+      if (!UUID.test(campaignId)) return null
+      // one CDN read per campaign per 10 minutes in this tab (most campaigns have no badge: a 404 is remembered too)
+      const k = `gm:city:badge:v1:${campaignId.toLowerCase()}`
+      try { const c = JSON.parse(sessionStorage.getItem(k) ?? 'null'); if (c && now() - c.at < 600_000) return c.badge as CityBadge | null } catch { /* no cache */ }
+      const keep = (badge: CityBadge | null) => { try { sessionStorage.setItem(k, JSON.stringify({ at: now(), badge })) } catch { /* private mode */ } return badge }
+      try {
+        const res = await d.fetchImpl(pub(`city-badges/${campaignId.toLowerCase()}.json`), { method: 'GET', credentials: 'omit', redirect: 'error', cache: 'default' })
+        if (!res.ok) return keep(null)
+        const x = await readJson(res)
+        const c = x?.city
+        if (x?.version !== 1 || x.campaign_id !== campaignId.toLowerCase() || !isObj(c) || !SLUG.test(c.slug) || !MODES.includes(c.mode) || !PHASES.includes(c.phase) || typeof c.name !== 'string' || typeof c.city_name !== 'string') return keep(null)
+        return keep({ cityName: c.city_name.slice(0, 40), name: c.name.slice(0, 80), slug: c.slug, mode: c.mode, phase: c.phase, demo: false } satisfies CityBadge)
+      } catch { return null }
+  }
   return {
     mode: 'live',
     async list() { const x = await admin('read', 'list'); if (!Array.isArray(x?.cities)) bad(); return x.cities.map(cityFrom) },
@@ -168,20 +184,11 @@ export function createLiveCity(d: LiveCityDeps): CityApi {
       listener({ status: 'loading' }); void load()
       return () => { alive = false; if (timer !== null) window.clearTimeout(timer) }
     },
-    async badge(campaignId) {
-      if (!UUID.test(campaignId)) return null
-      // one CDN read per campaign per 10 minutes in this tab (most campaigns have no badge: a 404 is remembered too)
-      const k = `gm:city:badge:v1:${campaignId.toLowerCase()}`
-      try { const c = JSON.parse(sessionStorage.getItem(k) ?? 'null'); if (c && now() - c.at < 600_000) return c.badge as CityBadge | null } catch { /* no cache */ }
-      const keep = (badge: CityBadge | null) => { try { sessionStorage.setItem(k, JSON.stringify({ at: now(), badge })) } catch { /* private mode */ } return badge }
-      try {
-        const res = await d.fetchImpl(pub(`city-badges/${campaignId.toLowerCase()}.json`), { method: 'GET', credentials: 'omit', redirect: 'error', cache: 'default' })
-        if (!res.ok) return keep(null)
-        const x = await readJson(res)
-        const c = x?.city
-        if (x?.version !== 1 || x.campaign_id !== campaignId.toLowerCase() || !isObj(c) || !SLUG.test(c.slug) || !MODES.includes(c.mode) || !PHASES.includes(c.phase) || typeof c.name !== 'string' || typeof c.city_name !== 'string') return keep(null)
-        return keep({ cityName: c.city_name.slice(0, 40), name: c.name.slice(0, 80), slug: c.slug, mode: c.mode, phase: c.phase, demo: false } satisfies CityBadge)
-      } catch { return null }
+    badge(campaignId) {
+      // the page's first settling and the badge itself ask at the same moment: one read answers both
+      const going = badges.get(campaignId) ?? readBadge(campaignId).finally(() => badges.delete(campaignId))
+      badges.set(campaignId, going)
+      return going
     },
   }
 }

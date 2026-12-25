@@ -24,11 +24,11 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
   const made = await wizard(page)
   await activate(page, made.dashboard)
   const title = `חידון ${uniq()}`
-  const { code, hostUrl } = await openQuizRoom(page, made.dashboard, title)
+  const { code, hostUrl, tvUrl } = await openQuizRoom(page, made.dashboard, title)
 
   // המסך הגדול: קוד וברקוד, ומונה המצטרפים
   const tv = track('מסך', await device('desktop'))
-  await tv.page.goto(`/#/qtv/${code}`)
+  await tv.page.goto(tvUrl)
   await expect(tv.page.getByRole('heading', { name: title })).toBeVisible({ timeout: 30_000 })
 
   // 8 טלפונים מצטרפים בבת אחת
@@ -91,6 +91,12 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
   // המסך: הניקוד של כולם. הטלפון: סיכום אישי ונקודות שנכנסו לקמפיין
   await expect(tv.page.getByRole('heading', { name: 'הניקוד של כולם' })).toBeVisible({ timeout: 30_000 })
   await expect(tv.page.getByText(names[0])).toBeVisible()
+  // F-01: מי שיש לו רק את הקוד רואה דמויות בלי שמות, ומשפט שמסביר למנחה איך פותחים עם שמות
+  const stranger = track('זר עם הקוד', await device('desktop'))
+  await stranger.page.goto(`/#/qtv/${code}`)
+  await expect(stranger.page.getByRole('note')).toContainText('בלי שמות', { timeout: 30_000 })
+  await expect(stranger.page.getByRole('heading', { name: title })).toBeVisible()
+  for (const n of names) await expect(stranger.page.getByText(n)).toHaveCount(0)
   const end = phones[0].page.getByRole('region', { name: 'הסיכום שלך' })
   await expect(end).toContainText(`כל הכבוד, ${names[0]}!`, { timeout: 30_000 })
   await expect(end).toContainText(/3\s*תשובות נכונות/)

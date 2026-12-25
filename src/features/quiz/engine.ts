@@ -476,6 +476,8 @@ export interface PublicView {
   runId: string; title: string; code: string; theme: Theme; competition: Competition; practice: boolean
   state: RunState; version: number; serverNow: number; openedAt: number | null; endsAt: number | null; pausedFrom: RunState | null; locked: boolean
   players: number; lobby: { name: string; avatar: string }[]
+  /** opened with the six digits only, not from the host's room: characters without names (F-01) */
+  namesHidden?: boolean
   question: PublicQuestion | null
   reveal: { correct: string[]; dist: Distribution; explanation?: string; voided: boolean } | null
   board: { name: string; avatar: string; score: number; rank: number; up: number }[] | null

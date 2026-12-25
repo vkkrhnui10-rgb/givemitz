@@ -75,7 +75,7 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
       if (!isObj(x) || !UUID.test(x.runId) || !/^[1-8][0-9]{5}$/.test(x.code)) bad()
       return { runId: x.runId, code: x.code }
     },
-    async host(cid, rid) { need(cid, rid); const x = await own('read', cid, 'admin-live-host', { run_id: rid }); return { view: view(x.view) as HostView, channel: channel(x.channel) } },
+    async host(cid, rid) { need(cid, rid); const x = await own('read', cid, 'admin-live-host', { run_id: rid }); return { view: view(x.view) as HostView, channel: channel(x.channel), ...(typeof x.screenKey === 'string' ? { screenKey: x.screenKey } : {}) } },
     async act(cid, rid, a: HostAction, expected, requestId) { need(cid, rid, requestId); return view(await own('write', cid, 'admin-live-act', { run_id: rid, a, expected, request_id: requestId })) as HostView },
     async report(cid, rid) { need(cid, rid); return (await own('read', cid, 'admin-live-report', { run_id: rid })) as RunReport },
     async lookup(code): Promise<CodeLookup | null> { 
@@ -85,7 +85,7 @@ export function createLiveQuiz(d: LiveQuizDeps): QuizApi {
       if (!x || !UUID.test(x.runId)) return null
       codes.set(code, { at: Date.now(), found: x as CodeLookup }); return x as CodeLookup
     },
-    async screen(code) { const x = await pub({ action: 'public-live-screen', code }); if (!x) throw new RejectedError('NOT_FOUND'); return { view: view(x.view), channel: channel(x.channel) } },
+    async screen(code, key) { const x = await pub({ action: 'public-live-screen', code, ...(key ? { key } : {}) }); if (!x) throw new RejectedError('NOT_FOUND'); return { view: view(x.view), channel: channel(x.channel) } },
     async teasers(cid): Promise<QuizTeaser[]> { need(cid); const x = await pub({ action: 'public-live-teasers', campaign_id: cid }); return Array.isArray(x) ? x : [] },
     async join(cid, pid, rid, avatar) { return state(await part(cid, pid, rid, 'participant-live-join', { avatar })) },
     async state(cid, pid, rid) { const x = await part(cid, pid, rid, 'participant-live-state'); return state({ ...x, channel: null }) },

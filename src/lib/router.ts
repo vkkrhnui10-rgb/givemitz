@@ -44,7 +44,7 @@ export type Route =
   | { name: 'quiz'; code: string }
   | { name: 'quizJoin' }
   | { name: 'quizHost'; campaignId: string; runId: string }
-  | { name: 'quizScreen'; code: string }
+  | { name: 'quizScreen'; code: string; key?: string }
 
 /** ws-commerce: landing page slugs are lowercase words joined by hyphens (src/content/audiences.ts). */
 const AUDIENCE_SLUG = /^[a-z]+(?:-[a-z]+){0,4}$/
@@ -91,7 +91,7 @@ export function parse(hash: string): Route {
     // ---- GiveMitz Live: player link (#/q/<code>), host control room, projector screen ----
     case 'q': return !b ? { name: 'quizJoin' } : /^[1-9][0-9]{5}$/.test(b) ? { name: 'quiz', code: b } : { name: 'notfound' }
     case 'host': return b && c ? { name: 'quizHost', campaignId: b, runId: c } : { name: 'notfound' }
-    case 'qtv': return b && /^[1-9][0-9]{5}$/.test(b) ? { name: 'quizScreen', code: b } : { name: 'notfound' }
+    case 'qtv': return b && /^[1-9][0-9]{5}$/.test(b) ? { name: 'quizScreen', code: b, ...(c && /^[\w-]{24}$/.test(c) ? { key: c } : {}) } : { name: 'notfound' }
     default: return { name: 'notfound' }
   }
 }
@@ -148,5 +148,6 @@ export const link = {
   quiz: (code: string) => `#/q/${code}`,
   quizUrl: (code: string) => `${publicBase()}#/q${code ? `/${code}` : ''}`,
   quizHost: (campaignId: string, runId: string) => `#/host/${campaignId}/${runId}`,
-  quizScreen: (code: string) => `#/qtv/${code}`,
+  /** key: from the host's room only; without it the screen shows characters without names */
+  quizScreen: (code: string, key?: string) => `#/qtv/${code}${key ? `/${key}` : ''}`,
 }

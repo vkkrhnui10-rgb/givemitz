@@ -89,7 +89,7 @@ export default function App() {
         {r.name === 'quiz' && <QuizPlayPage key={r.code} code={r.code} />}
         {r.name === 'quizJoin' && <QuizJoinPage />}
         {r.name === 'quizHost' && <QuizHostPage key={r.runId} campaignId={r.campaignId} runId={r.runId} />}
-        {r.name === 'quizScreen' && <QuizScreenPage key={r.code} code={r.code} />}
+        {r.name === 'quizScreen' && <QuizScreenPage key={r.code} code={r.code} k={r.key} />}
         {r.name === 'cityHub' && <CityHubPage />}
         {r.name === 'cityManage' && <CityManagePage key={r.id} id={r.id} />}
         {r.name === 'cityJoin' && <CityJoinPage key={r.code ?? ''} code={r.code} />}

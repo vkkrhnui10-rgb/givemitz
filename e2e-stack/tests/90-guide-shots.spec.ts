@@ -233,12 +233,12 @@ test('מדריכים: מנחה חידון, מסך ושחקנים', async ({ page
   await page.goto(`${made.dashboard}/quiz`)
   await skipTour(page)
   await shot(page, 'host-1-quiz-tab')
-  const { code } = await openQuizRoom(page, made.dashboard, 'חידון ידע כללי')
+  const { code, tvUrl } = await openQuizRoom(page, made.dashboard, 'חידון ידע כללי')
   await shot(page, 'host-2-lobby')
 
   const tv = track('מסך', await device('desktop'))
   await tv.page.setViewportSize({ width: 1280, height: 720 })
-  await tv.page.goto(`/#/qtv/${code}`)
+  await tv.page.goto(tvUrl)
   await expect(tv.page.getByRole('heading', { name: 'חידון ידע כללי' })).toBeVisible({ timeout: 30_000 })
 
   const players = ['יעל', 'אורי', 'שירה']

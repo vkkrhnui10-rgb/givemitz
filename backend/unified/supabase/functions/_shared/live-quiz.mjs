@@ -135,6 +135,16 @@ export async function mediaHandle(env,run,profile,session){
   const secret=env('GIVEMITZ_QUIZ_RT_SECRET');if(!secret)return null;
   return hmac(secret,`quiz-media|${run}|${profile}|${session}`);
 }
+// F-01: names on the big screen are for the room the host is in. The host's own link carries this key; whoever only has (or guessed)
+// the six digits sees the same quiz with the drawn characters and no names. Nothing is stored: the key is computed from the run.
+export async function screenKey(env,run){
+  const secret=env('GIVEMITZ_QUIZ_RT_SECRET')||env('SUPABASE_SERVICE_ROLE_KEY');if(!secret)return null;
+  return (await hmac(secret,`quiz-screen|${run}`)).slice(0,24);
+}
+const unnamed=l=>Array.isArray(l)?l.map(p=>({...p,name:''})):l;
+export function withoutNames(v){
+  return v&&{...v,namesHidden:true,lobby:unnamed(v.lobby),board:unnamed(v.board),all:undefined,...(v.answered?{answered:{...v.answered,recent:unnamed(v.answered.recent)}}:{}),...(v.reactions?{reactions:unnamed(v.reactions)}:{})};
+}
 const sameText=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 
 // ---------------------------------------------------------------- Cloudflare Realtime SFU (server side only)
@@ -225,7 +235,7 @@ export async function adminLiveRoute(b,userId,ctx){
         const r=runOf(l.data.run,l.data.players);
         let dist=null; // the split of the answers is part of the reveal: without it the host reads "0 of 0"
         if(r.state==='ANSWER_REVEAL'){const d=await call(ctx,'gm_r72_distribution',{p_run:run,p_q:r.q});if(d.response)return d.response;dist=d.data;}
-        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,dist)),channel:await channelFor(ctx.env,run,'host')},200);
+        return ctx.respond({view:E.hostView(r,l.data.now,aggOf(l.data,r,null,dist)),channel:await channelFor(ctx.env,run,'host'),screenKey:await screenKey(ctx.env,run)},200);
       }
       case 'admin-live-act':return await act(b,userId,cid,ctx);
       case 'admin-live-report':{
@@ -419,6 +429,9 @@ export async function publicLiveRoute(b,ctx){
       if(b.action==='public-live-lookup')return ctx.respond({campaignId:data.campaign_id,slug:data.slug,runId:data.run_id,title:data.title,state:data.state,demo:false},200);
       const view=freshPublic(data.public,{now:Number(data.now),players:Number(data.players),lobby:data.lobby,answered:data.answered});
       // the projector: a listen-only token (state pushes + reactions); it can send nothing
+      // the pushes carry the names too, so a screen without the host's key gets no channel and asks every few seconds
+      const want=await screenKey(ctx.env,data.run_id);
+      if(want&&!sameText(want,b.key))return ctx.respond({view:withoutNames(view),channel:null},200);
       return ctx.respond({view,channel:await channelFor(ctx.env,data.run_id,'screen')},200);
     }
     case 'public-live-teasers':{

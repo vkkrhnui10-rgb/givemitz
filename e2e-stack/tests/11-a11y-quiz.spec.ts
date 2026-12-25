@@ -31,9 +31,9 @@ test('נגישות בחידון חי: מסך השחקן בזמן שאלה, אח�
   const made = await wizard(page)
   await activate(page, made.dashboard)
   const title = `חידון ${uniq()}`
-  const { code } = await openQuizRoom(page, made.dashboard, title)
+  const { code, tvUrl } = await openQuizRoom(page, made.dashboard, title)
   const tv = track('מסך', await device('desktop'))
-  await tv.page.goto(`/#/qtv/${code}`)
+  await tv.page.goto(tvUrl)
   await expect(tv.page.getByRole('heading', { name: title })).toBeVisible({ timeout: 30_000 })
   const a = track('שחקן', await device('phone')), b = track('שחקן במצב תנועה מופחתת', await device('phone'))
   await b.page.emulateMedia({ reducedMotion: 'reduce' })

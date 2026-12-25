@@ -15,12 +15,13 @@ import { phaseOf, HostBadge, Paused, Qr, TeamsBoard, useRemaining } from './ui'
 import { startSync, untilItWorks } from './sync'
 import { sound } from './sound'
 import { quizErr } from './text'
+import { byCharacter } from './anon'
 import { ReactionRain } from './Reactions'
 import { fit } from './beat'
 import { RAIN } from './stagefx'
 import { AllScores, CountIn, Crowd, Finish, lookOf, Names, Picture, QuestionCard, Race, Show, Tile, useFx, usePrevBoard, useReveal, useShowSound } from './show'
 
-export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode }) {
+export function ScreenPage({ code, k, tools }: { code: string; k?: string; tools?: ReactNode }) {
   const qa = quizForCode(code)
   const [v, setV] = useState<PublicView | null>(null)
   const [liveRx, setLiveRx] = useState<NonNullable<PublicView['reactions']>>([])
@@ -30,14 +31,14 @@ export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode })
   const heard = useSyncExternalStore(sound.watch, sound.isOn)
   const newest = useRef<PublicView | null>(null)
   const again = useRef<(() => void) | null>(null)
-  const take = useCallback((x: PublicView) => { if (newest.current && x.version < newest.current.version) return; newest.current = x; setV(x); sample(x.serverNow) }, [sample])
+  const take = useCallback((got: PublicView) => { const x = byCharacter(got); if (newest.current && x.version < newest.current.version) return; newest.current = x; setV(x); sample(x.serverNow) }, [sample])
   useEffect(() => {
     if (!qa) { setErr('החידון לא זמין.'); return }
     let h: ReturnType<typeof startSync> | null = null
-    const fetchNow = async () => { const r = await qa.screen(code); take(r.view); return newest.current }
-    const first = untilItWorks(() => qa.screen(code), (r) => { take(r.view); setErr(''); h = startSync(r.channel, fetchNow, take, { first: r.view, now, renew: async () => (await qa.screen(code)).channel, keepPolling: true, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-12)) }) }, (e, final) => { setErr(quizErr(e)); again.current = final ? null : first.now }, (e) => e instanceof RejectedError && !(e instanceof RateLimitedError))
+    const fetchNow = async () => { const r = await qa.screen(code, k); take(r.view); return newest.current }
+    const first = untilItWorks(() => qa.screen(code, k), (r) => { take(r.view); setErr(''); h = startSync(r.channel, fetchNow, take, { first: r.view, now, renew: async () => (await qa.screen(code, k)).channel, keepPolling: true, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-12)) }) }, (e, final) => { setErr(quizErr(e)); again.current = final ? null : first.now }, (e) => e instanceof RejectedError && !(e instanceof RateLimitedError))
     return () => { first.stop(); h?.stop(); sound.stopAll() }
-  }, [qa, code, take, now])
+  }, [qa, code, k, take, now])
   const framed = window.parent !== window
   useWakeLock(!!v && v.state !== 'COMPLETED' && v.state !== 'CANCELLED' && !framed)
   // a sound effect the host fired: played once, only when the screen's sound is on
@@ -70,6 +71,7 @@ export function ScreenPage({ code, tools }: { code: string; tools?: ReactNode })
         {v.state !== 'LOBBY' && <span className="qs-pill">קוד <b className="num" dir="ltr">{v.code.slice(0, 3)} {v.code.slice(3)}</b></span>}
         {tools}
       </header>
+      {v.namesHidden && <p className="qs-note qs-anon" role="note">מוצגות דמויות בלי שמות. לשמות, המנחה פותח את המסך מתוך חדר המנחה.</p>}
       <Scene v={v} offset={offset} gone={gone} done={done} prev={prev} />
       {v.state === 'LOBBY' && <ReactionRain list={v.reactions?.length ? v.reactions : liveRx} />}
     </Show>
