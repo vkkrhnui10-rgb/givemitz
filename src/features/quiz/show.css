@@ -279,7 +279,8 @@ button.qs-tile:active:not(:disabled) { transform: translateY(6px); box-shadow: 0
 @keyframes qs-thud { from { transform: scale(1.18) } to { transform: none } }
 @keyframes qs-deal { from { transform: translateY(46px) scale(.8); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes qs-shiver { 25% { transform: translateX(-1.5px) } 75% { transform: translateX(1.5px) } }
-@keyframes qs-drop { 0% { transform: none; filter: none } 25% { transform: translateY(-10px) rotate(-1.5deg); filter: none } 100% { transform: translateY(8px) scale(.96); filter: grayscale(.85) brightness(.5) } }
+/* no filter in here: Safari's engine crashes the whole page when a filter is animated from none to a list (measured 25.12). The tile dims at once. */
+@keyframes qs-drop { 0% { transform: none } 25% { transform: translateY(-10px) rotate(-1.5deg) } 100% { transform: translateY(8px) scale(.96) } }
 @keyframes qs-hit { from { transform: scale(.86) } to { transform: scale(1.03) } }
 @keyframes qs-fill { from { transform: scaleX(0) } }
 @keyframes qs-ring { from { transform: scale(.4); opacity: 1 } to { transform: scale(1.9); opacity: 0 } }
