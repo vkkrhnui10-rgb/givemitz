@@ -7,14 +7,26 @@
 import { useMemo, useState } from 'react'
 import { BookMarked, CopyPlus, LayoutDashboard } from 'lucide-react'
 import { generatorApi, COMPONENTS, NEVER_COPIED_LABEL, reasonText, type ComponentId, type DuplicateResult } from '../../api/generator'
-import { UncertainError } from '../../api'
+import { UncertainError, api } from '../../api'
 import { AppBar } from '../../components/app/common'
 import { Banner, Btn, StateScreen, useToast, BackLink } from '../../components/ui/kit'
+import { slugify } from '../../lib/slug'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { errorText } from '../../lib/errors'
 import { todayLocal } from '../../features/generator/calendar'
 import './generator.css'
+
+/** The copy is born with a technical address (g-3f2a…). Nobody has it yet, so it gets one people can read; if that fails, the first one works. */
+async function readableLink(id: string, name: string) {
+  try {
+    const base = slugify(name)
+    if (base.length < 3) return
+    let slug = base
+    for (let i = 2; !(await api.campaigns.slugAvailable(slug)); i++) { if (i > 9) return; slug = `${base}-${i}` }
+    await api.campaigns.update(id, { slug })
+  } catch { /* the technical address stays; the manager can change it in the settings */ }
+}
 
 export function DuplicatePage({ id }: { id: string }) {
   const toast = useToast()
@@ -47,7 +59,11 @@ export function DuplicatePage({ id }: { id: string }) {
     if (!gen) return
     if (when === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today)) { toast('בחרו תאריך מהיום והלאה.', 'err'); return }
     setBusy(true)
-    try { setDone(await gen.duplicate(id, options(), reqId)) } catch (e) {
+    try {
+      const r = await gen.duplicate(id, options(), reqId)
+      if (!r.replayed) await readableLink(r.campaignId, name.trim() || p.name)
+      setDone(r)
+    } catch (e) {
       // Uncertain: the SAME request id is kept, so pressing again never creates a second copy.
       toast(e instanceof UncertainError ? 'לא בטוח שהשכפול הסתיים. לחצו שוב: זה בטוח, לא ייווצר עותק כפול.' : errorText(e), 'err')
     } finally { setBusy(false) }

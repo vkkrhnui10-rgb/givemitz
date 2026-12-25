@@ -136,6 +136,7 @@ describe('slug check that fails is said, not "checking…" forever', () => {
     vi.spyOn(api.campaigns, 'slugAvailable').mockRejectedValue(new NetworkError())
     const as = <T,>(data: T) => ({ data, loading: false, error: null, reload: () => {}, set: () => {} }) as any
     const ctx = { c, setC: () => {}, save: async () => {}, reports: as([]), snap: as(null), people: as([]), upgrade: () => {}, share: () => {}, go: vi.fn() } as any
+    location.hash = `#/dashboard/${c.id}/settings/publish`
     await mount(<ToastProvider><Ctx.Provider value={ctx}><SettingsTab onActivate={() => {}} /></Ctx.Provider></ToastProvider>)
     const input = document.querySelector<HTMLInputElement>('.st2__slug input')!
     expect(input).toBeTruthy()
