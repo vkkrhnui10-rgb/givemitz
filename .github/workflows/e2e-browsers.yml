@@ -4,6 +4,8 @@
 name: e2e בדפדפנים נוספים (הדגמה)
 
 on:
+  push:
+    branches: ['claude/webkit-*']
   workflow_dispatch:
     inputs:
       engines:
