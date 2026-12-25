@@ -3,6 +3,7 @@
  * (R61 gm_r61_box_stats: run- and group-scoped counters, no names, no texts); the demo computes the same counters from its local
  * boxes store. `null` (no boxes module on this server) shows nothing.
  */
+import { count } from '../../lib/count'
 import { parseBoxStats } from './boxStatsData'
 import './glue.css'
 export { parseBoxStats, demoBoxStats, type BoxStats } from './boxStatsData'
@@ -42,7 +43,7 @@ export function BoxReportSection({ raw }: { raw: unknown }) {
   if (!b || b.granted === 0) return null
   return (
     <section><h2>קופסאות הפתעה</h2>
-      <p>{num(b.granted)} קופסאות ניתנו ל-{num(b.participants)} משתתפים, {num(b.opened)} נפתחו{b.points ? `, ובהן ${num(b.points)} נקודות` : ''}.
+      <p>{count(b.granted, 'קופסה אחת ניתנה', 'קופסאות ניתנו')} ל{b.participants === 1 ? '' : '-'}{count(b.participants, 'משתתף אחד', 'משתתפים')}, {b.opened === 1 ? 'אחת נפתחה' : `${num(b.opened)} נפתחו`}{b.points ? `, ובהן ${count(b.points, 'נקודה אחת', 'נקודות')}` : ''}.
         {b.prizesRedeemed + b.prizesPending > 0 ? ` פרסים: ${num(b.prizesRedeemed)} נמסרו${b.prizesPending ? `, ${num(b.prizesPending)} עוד מחכים למסירה` : ''}.` : ''}</p>
     </section>
   )

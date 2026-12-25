@@ -1,4 +1,5 @@
 /** Plain Hebrew for the automations center (no technical words). */
+import { count } from '../../lib/count'
 import type { ActionKind, Rule, TriggerKind } from '../../api/ops'
 
 export const TRIGGER: Record<TriggerKind, { t: string; d: string }> = {
@@ -51,11 +52,11 @@ export function describe(r: Pick<Rule, 'trigger' | 'triggerParams' | 'action' | 
   if (r.trigger === 'task_completed' && tp.mission_id) when = `כשמשתתף משלים את "${tasks.find((t) => t.id === tp.mission_id)?.title ?? 'המשימה'}"`
   if (r.trigger === 'activity_drop') when = `כשהפעילות יורדת ב-${tp.percent ?? 50}%`
   let what = ACTION[r.action]?.t ?? r.action
-  if (r.action === 'grant_bonus') what = `לתת ${ap.points} נקודות בונוס`
-  if (r.action === 'show_banner') what = `באנר ל-${ap.hours ?? 24} שעות: "${ap.text}"`
+  if (r.action === 'grant_bonus') what = ap.points === 1 ? 'לתת נקודת בונוס אחת' : `לתת ${ap.points} נקודות בונוס`
+  if (r.action === 'show_banner') what = `באנר ל${ap.hours === 1 ? 'שעה אחת' : `-${ap.hours ?? 24} שעות`}: "${ap.text}"`
   if (r.action === 'publish_message') what = `הודעה בדף: "${ap.text}"`
   if (r.action === 'open_task') what = `לפתוח את "${tasks.find((t) => t.id === ap.mission_id)?.title ?? 'המשימה'}"`
   if (r.action === 'prepare_certificates') what = `להכין תעודות ל-${ap.top ?? 10} המובילים`
   return `${when} ← ${what}`
 }
-function mins(m: number) { return m % 1440 === 0 ? `${m / 1440} ימים` : m % 60 === 0 ? `${m / 60} שעות` : `${m} דקות` }
+function mins(m: number) { return m % 1440 === 0 ? count(m / 1440, 'יום אחד', 'ימים') : m % 60 === 0 ? count(m / 60, 'שעה אחת', 'שעות') : count(m, 'דקה אחת', 'דקות') }

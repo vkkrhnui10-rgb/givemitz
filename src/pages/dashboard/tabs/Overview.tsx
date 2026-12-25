@@ -1,3 +1,4 @@
+import { count } from '../../../lib/count'
 import { timeLeft } from '../../../lib/timeLeft'
 import { useEffect, useMemo, useState } from 'react'
 import { NameAvatar } from '../../../features/quiz/avatars'
@@ -236,7 +237,7 @@ function Welcome({ participants, pending, onActivate }: { participants: number; 
   else if (prelaunch) { line = 'הכול מוכן! ברגע שתפעילו, המשתתפים יוכלו להתחיל לדווח. זמן החבילה מתחיל לרוץ רק מרגע ההפעלה.'; cta = { label: 'הפעלת הקמפיין', icon: <Rocket />, on: onActivate } }
   else if (c.state === 'active' && pending > 0) { line = `יש ${pending === 1 ? 'דיווח אחד שמחכה' : `${pending} דיווחים שמחכים`} לאישור שלכם. זה לוקח שניות.`; cta = { label: 'לאישור הדיווחים', icon: <Check />, on: () => go('tasks?v=reports') } }
   else if (c.state === 'active' && participants === 0) { line = 'הקמפיין פעיל, ועכשיו צריך משתתפים. שלחו את הקישור לקבוצה.'; cta = { label: 'שיתוף הקישור', icon: <Share2 />, on: share } }
-  else if (c.state === 'active') { line = `${participants} משתתפים כבר בפנים${hl !== null && hl > 0 ? `, ועוד ${timeLeft(hl)} לסיום` : ''}. הכול זורם.`; cta = { label: 'הזמנת עוד משתתפים', icon: <Share2 />, on: share } }
+  else if (c.state === 'active') { line = `${count(participants, 'משתתף אחד', 'משתתפים')} כבר בפנים${hl !== null && hl > 0 ? `, ועוד ${timeLeft(hl)} לסיום` : ''}. הכול זורם.`; cta = { label: 'הזמנת עוד משתתפים', icon: <Share2 />, on: share } }
   else if (c.state === 'results') { line = 'הקמפיין הסתיים. אפשר לראות את התוצאות ולשתף אותן.'; cta = { label: 'לדף התוצאות', icon: <Trophy />, on: () => { window.location.hash = link.campaign(c.slug) } } }
   else { line = 'הקמפיין לא פעיל.'; cta = { label: 'לקמפיינים שלי', icon: <ChevronLeft />, on: () => { window.location.hash = '#/campaigns' } } }
   return (

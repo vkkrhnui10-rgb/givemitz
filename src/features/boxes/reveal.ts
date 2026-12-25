@@ -1,4 +1,5 @@
 /** Reveal helpers shared by the opener and the preview tool (display only; the content is the server's). */
+import { count } from '../../lib/count'
 import type { RevealItem } from '../../api/boxes'
 import { itemWeight } from './stage'
 
@@ -6,7 +7,7 @@ import { itemWeight } from './stage'
 export function revealLine(items: RevealItem[], opts: { rare?: boolean } = {}): string {
   return items.map((r) => {
     switch (r.kind) {
-      case 'points': return `${r.amount} נקודות`
+      case 'points': return `${count(r.amount, 'נקודה אחת', 'נקודות')}`
       case 'prize': return `${opts.rare ? 'פרס נדיר' : 'פרס'}: ${r.name}`
       case 'code': return `${opts.rare ? 'פרס נדיר: ' : ''}${r.label}: קוד ${r.code}`
       case 'badge': return `תג חדש: ${r.name}`

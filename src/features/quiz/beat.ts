@@ -2,6 +2,7 @@
  * The show around the quiz: when things happen on stage. Pure functions, shared by the big screen and the phones, so both
  * reveal an answer in the same beat without a single extra message. The game itself (state, points, time) stays in engine.ts.
  */
+import { count } from '../../lib/count'
 import type { Distribution, PublicView, QOption, Theme } from './engine'
 
 /** Every track and every light runs on one tempo (120), counted from the SERVER clock: phones and screen pulse together. */
@@ -41,7 +42,7 @@ export function raceNews(prev: Row[] | null, cur: Row[]): string {
   if (now.length === 1 && was.length && !was.some((p) => p.name === now[0].name)) return `הובלה חדשה: ${now[0].name}`
   const jump = [...cur].sort((a, b) => b.up - a.up)[0]
   if (jump.up >= 2) return `זינוק של ${jump.up} מקומות: ${jump.name}`
-  if (cur.length > 1 && cur[0].score > cur[1].score && cur[0].score - cur[1].score <= 150) return `רק ${cur[0].score - cur[1].score} נקודות בין המקום הראשון לשני`
+  if (cur.length > 1 && cur[0].score > cur[1].score && cur[0].score - cur[1].score <= 150) return `רק ${count(cur[0].score - cur[1].score, 'נקודה אחת', 'נקודות')} בין המקום הראשון לשני`
   return ''
 }
 

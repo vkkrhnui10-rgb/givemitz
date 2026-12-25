@@ -1,6 +1,7 @@
 /**
  * "נתונים": every number from the server aggregate (R58) or the full demo store. No sample, no client counting of reports.
  */
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, BarChart3, Download, Lightbulb, Printer, RefreshCw, Search, ShoppingBag, Sparkles, ThumbsUp, Users } from 'lucide-react'
 import { opsFor, type Analytics, type ParticipantPage, type ParticipantQuery } from '../../api/ops'
@@ -174,7 +175,7 @@ function PeopleTable({ a }: { a: Analytics }) {
   const exportAll = async () => {
     if (!ops) return
     setBusy(true)
-    try { const rows = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(rows, gname)); toast(`ירד קובץ עם ${rows.length} משתתפים`, 'ok') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+    try { const rows = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(rows, gname)); toast(`ירד קובץ עם ${count(rows.length, 'משתתף אחד', 'משתתפים')}`, 'ok') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   const d = page.data
   return (

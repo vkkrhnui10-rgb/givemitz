@@ -210,7 +210,7 @@ describe('box counters (analytics + end report)', () => {
     expect(raw).toMatchObject({ enabled: true, granted: 1, opened: 1, sealed: 0, participants: 1, manual: 1 })
     await mount(<><BoxStatsCard raw={raw} /><BoxReportSection raw={raw} /></>, 20)
     expect(text()).toContain('קופסאות הפתעה')
-    expect(text()).toContain('1 קופסאות ניתנו ל-1 משתתפים')
+    expect(text()).toContain('קופסה אחת ניתנה למשתתף אחד, אחת נפתחה')
     await mount(<BoxStatsCard raw={null} />, 20)
     expect(text()).toBe('')
   })

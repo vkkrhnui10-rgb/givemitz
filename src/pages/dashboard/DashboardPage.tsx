@@ -1,3 +1,4 @@
+import { count } from '../../lib/count'
 import { timeLeft } from '../../lib/timeLeft'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AvatarsOn } from '../../features/quiz/avatars' // the manager always sees animals, never letters or blank circles
@@ -181,7 +182,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           <div className="dsh__top">
             <div><p className="dsh__hello">שלום{helloName(acc?.name)} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
             <div className="dsh__topend">
-              <button className="dsh__bell" aria-label={pending ? `${pending} דיווחים ממתינים` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
+              <button className="dsh__bell" aria-label={pending ? `${count(pending, 'דיווח אחד ממתין', 'דיווחים ממתינים')}` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
               <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>
               <span data-tour="share"><Btn variant="primary" onClick={ctx.share}><Share2 /> שיתוף הקמפיין</Btn></span>
               {acc && <ProfileMenu name={acc.name} email={acc.email} />}
