@@ -2,6 +2,7 @@
  * Team member view (co-manager, group guide, viewer). Everything is scoped by the server (S42/S45):
  * a guide sees only their group; approving needs the 'review' permission and goes through the same approval path as the owner.
  */
+import { count } from '../../lib/count'
 import { useState } from 'react'
 import { Check, CheckCheck, ExternalLink, Inbox, RefreshCw, ShieldAlert, Users, WifiOff, X } from 'lucide-react'
 import { api, type StaffQueueRow } from '../../api'
@@ -59,7 +60,7 @@ export function StaffPage({ id }: { id: string }) {
         q.set((q.data ?? []).filter((x) => !done.has(x.id)))
       }
       ov.reload()
-      toast(done.size === ids.length ? `${num(done.size)} דיווחים אושרו` : last.text, done.size === ids.length ? 'ok' : last.tone)
+      toast(done.size === ids.length ? `${count(done.size, 'דיווח אחד אושר', 'דיווחים אושרו')}` : last.text, done.size === ids.length ? 'ok' : last.tone)
     } catch (x) { toast(errorText(x), 'err'); q.reload(); ov.reload() } finally { setBusy(null) }
   }
 

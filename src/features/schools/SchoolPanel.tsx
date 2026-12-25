@@ -4,6 +4,7 @@
  * teachers, print entry cards (QR) or a class code, attendance per class, daily bonus caps, removing a student,
  * and a plain-language page for parents about what is stored.
  */
+import { count } from '../../lib/count'
 import { useState } from 'react'
 import { BarChart3, ClipboardCheck, Copy, FileUp, GraduationCap, KeyRound, Printer, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { api } from '../../api'
@@ -63,8 +64,8 @@ function Overview({ c, s, go }: { c: Campaign; s: SchoolState; go: (x: Sec) => v
   const students = s.classes.reduce((a, x) => a + x.students, 0), claimed = s.classes.reduce((a, x) => a + x.claimed, 0)
   const teacherTasks = s.taskModes.filter((m) => m.mode !== 'self').length
   const steps: [boolean, string, Sec, typeof FileUp][] = [
-    [students > 0, students ? `${num(students)} תלמידים ב-${num(s.classes.length)} כיתות` : 'ייבוא רשימת התלמידים מאקסל', 'import', FileUp],
-    [teacherTasks > 0, teacherTasks ? `${num(teacherTasks)} משימות בסימון מורה` : 'לבחור לכל משימה מי מדווח', 'tasks', ClipboardCheck],
+    [students > 0, students ? `${count(students, 'תלמיד אחד', 'תלמידים')} ב${s.classes.length === 1 ? '' : '-'}${count(s.classes.length, 'כיתה אחת', 'כיתות')}` : 'ייבוא רשימת התלמידים מאקסל', 'import', FileUp],
+    [teacherTasks > 0, teacherTasks ? `${count(teacherTasks, 'משימה אחת', 'משימות')} בסימון מורה` : 'לבחור לכל משימה מי מדווח', 'tasks', ClipboardCheck],
     [s.teachers.length > 0 || c.demo, s.teachers.length ? `${num(s.teachers.length)} מורות ומורים` : 'להזמין מורות לכיתות', 'teachers', UserPlus],
     [claimed > 0, students ? `${num(claimed)} מתוך ${num(students)} תלמידים נכנסו` : 'כרטיסי כניסה או קוד כיתה', 'cards', KeyRound],
   ]

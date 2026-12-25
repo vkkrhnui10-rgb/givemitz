@@ -1,6 +1,7 @@
 /**
  * "נתונים": every number from the server aggregate (R58) or the full demo store. No sample, no client counting of reports.
  */
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, BarChart3, Download, Lightbulb, Printer, RefreshCw, Search, ShoppingBag, Sparkles, ThumbsUp, Users } from 'lucide-react'
 import { opsFor, type Analytics, type ParticipantPage, type ParticipantQuery } from '../../api/ops'
@@ -22,7 +23,7 @@ export function AnalyticsView({ onReport }: { onReport: () => void }) {
   const a = an.data
   if (an.loading && !a) return <div className="ui-stack" aria-busy="true" aria-label="טוען נתונים"><Skel h={110} /><Skel h={220} /><Skel h={220} /></div>
   if (an.error || !a) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את הנתונים" action={<Btn variant="dark" onClick={an.reload}>לנסות שוב</Btn>}>{errorText(an.error)}</Empty>
-  if (!a.available) return <Empty icon={<BarChart3 />} title="הנתונים יופיעו כשהקמפיין יתחיל">אחרי ההפעלה וההצטרפות הראשונה תראו כאן פעילות לפי יום ושעה, קבוצות, משימות ומשתתפים.</Empty>
+  if (!a.available) return <Empty icon={<BarChart3 />} title={c.state === 'active' ? 'הנתונים יופיעו כשיצטרף המשתתף הראשון' : 'הנתונים יופיעו כשהקמפיין יתחיל'}>{c.state === 'active' ? 'אחרי הדיווח הראשון' : 'אחרי ההפעלה וההצטרפות הראשונה'} תראו כאן פעילות לפי יום ושעה, קבוצות, משימות ומשתתפים.</Empty>
   const t = a.totals
   const recs = recommend(a, Date.now(), new Set(c.tasks.filter((t) => t.scheduledFrom && Date.parse(t.scheduledFrom) > Date.now()).map((t) => t.id)))
   const name = (s: string) => `${c.name} - ${s}`
@@ -174,7 +175,7 @@ function PeopleTable({ a }: { a: Analytics }) {
   const exportAll = async () => {
     if (!ops) return
     setBusy(true)
-    try { const rows = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(rows, gname)); toast(`ירד קובץ עם ${rows.length} משתתפים`, 'ok') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+    try { const rows = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(rows, gname)); toast(`ירד קובץ עם ${count(rows.length, 'משתתף אחד', 'משתתפים')}`, 'ok') } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   const d = page.data
   return (

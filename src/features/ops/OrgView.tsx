@@ -3,6 +3,7 @@
  * campaigns, a consolidated export, and the two-step ownership transfer of THIS campaign. Owner only: team members
  * (guides included) never see other campaigns here; the server returns nothing for them.
  */
+import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
 import { ArrowLeftRight, Building2, Copy, Download, Flag, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react'
 import { opsAccount, opsFor, type OrgGoal, type OrgOverview, type PastReceipt, type TransferBlock, type TransferState } from '../../api/ops'
@@ -37,10 +38,10 @@ export function OrgView() {
       {o.demo && <Banner tone="demo">הדגמה: כאן רואים את כל הקמפיינים של הארגון במקום אחד.</Banner>}
       <section className="ui-card">
         <div className="ui-card__head">
-          <div><h2 className="ui-card__title"><Building2 size={18} /> {o.name ?? 'הארגון שלי'}</h2><p className="ui-card__sub"><span className="num">{o.campaigns.length}</span> קמפיינים · רק אתם רואים את התצוגה הזו</p></div>
+          <div><h2 className="ui-card__title"><Building2 size={18} /> {o.name ?? 'הארגון שלי'}</h2><p className="ui-card__sub">{count(o.campaigns.length, 'קמפיין אחד', 'קמפיינים')} · רק אתם רואים את התצוגה הזו</p></div>
           <Btn size="sm" variant="ghost" onClick={() => downloadCsv('כל הקמפיינים', csvOrg(o))}><Download /> דוח מאוחד</Btn>
         </div>
-        <div className="op__mini"><span><b className="num">{num(sum('participants'))}</b> משתתפים</span><span><b className="num">{num(sum('reports'))}</b> דיווחים</span><span><b className="num">{num(sum('approved'))}</b> אושרו</span><span><b className="num">{num(sum('points'))}</b> נקודות</span></div>
+        <div className="op__mini"><span><b>{count(sum('participants'), 'משתתף אחד', 'משתתפים')}</b></span><span><b>{count(sum('reports'), 'דיווח אחד', 'דיווחים')}</b></span><span><b className="num">{num(sum('approved'))}</b> אושרו</span><span><b>{count(sum('points'), 'נקודה אחת', 'נקודות')}</b></span></div>
         <div className="op__scroll"><table className="ui-table op__table op__cards">
           <thead><tr><th scope="col">קמפיין</th><th scope="col">מצב</th><th scope="col">משתתפים</th><th scope="col">השתתפות</th><th scope="col">דיווחים</th><th scope="col">נקודות</th><th scope="col">יעד</th></tr></thead>
           <tbody>{o.campaigns.map((x) => (

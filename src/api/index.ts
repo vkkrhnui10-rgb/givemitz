@@ -122,6 +122,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       extend: async (id, e, r) => (await ready).control.extend(id, e, r),
       prices: async () => (await ready).control.prices(),
       grant: async (id, v) => (await ready).control.grant(id, v),
+      recordPayment: async (id, v) => (await ready).control.recordPayment(id, v),
       discounts: async (id) => (await ready).control.discounts(id),
       saveDiscount: async (id, v) => (await ready).control.saveDiscount(id, v),
     },

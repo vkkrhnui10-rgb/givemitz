@@ -1,5 +1,6 @@
+import { useSubTab } from '../useSubTab'
 import { analyticsSoon } from '../../../features/ops/useAnalytics'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText, reasonText, decideText } from '../../../lib/errors'
@@ -28,13 +29,7 @@ const STATUS: Record<ReportStatus, { l: string; t: 'neutral' | 'spark' | 'sun' |
 }
 
 export function TasksTab() {
-  const [sub, setSub] = useState<'tasks' | 'reports' | 'history'>(() => (new URLSearchParams(window.location.hash.split('?')[1]).get('v') === 'reports' ? 'reports' : 'tasks'))
-  // the bell and the overview lead here also when this tab is already open
-  useEffect(() => {
-    const on = () => { if (new URLSearchParams(window.location.hash.split('?')[1]).get('v') === 'reports') setSub('reports') }
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
-  }, [])
+  const [sub, setSub] = useSubTab('tasks', ['tasks', 'reports', 'history'] as const) // the bell and the overview lead here also when this tab is already open
   const { reports } = useDash()
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   return (

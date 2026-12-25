@@ -7,6 +7,7 @@
  * A buy keeps one request id per intent on this device (src/api/live/modules.ts), so "try again" after a lost answer
  * can never order twice. In `preview` (owner) mode the same screen shows the catalog with buying switched off.
  */
+import { count } from '../../lib/count'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Gift, PackageCheck, RefreshCw, ShoppingBag, Sparkles, TrendingUp } from 'lucide-react'
 import { modulesFor, type ShopItem, type ShopView } from '../../api/modules'
@@ -71,7 +72,7 @@ export function ShopBody({ c, profileId, preview, onChanged }: ShopProps) {
       const r = await m.shopBuy(c.id, profileId, { id: item.id, version: item.version })
       setView((v) => (v ? { ...v, wallet: r.wallet } : v))
       setStep({ k: 'done', item, replayed: r.replayed })
-      setSay(r.replayed ? `ההזמנה של ${item.name} כבר נקלטה קודם.` : `הפרס ${item.name} שמור לך. נשארו ${num(r.wallet.available)} נקודות לממש.`)
+      setSay(r.replayed ? `ההזמנה של ${item.name} כבר נקלטה קודם.` : `הפרס ${item.name} שמור לך. נשארו ${count(r.wallet.available, 'נקודה אחת', 'נקודות')} לממש.`)
       onChanged?.()
       try { setView(await m.shopView!(c.id, profileId)) } catch { /* the receipt's wallet is already shown */ }
     } catch (e) {

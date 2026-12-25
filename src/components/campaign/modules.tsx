@@ -2,6 +2,7 @@
  * Public / participant UI of the R52–R54 modules. Every piece renders only when the server reported its field
  * (or the campaign is the labelled demo). Nothing here grades, scores or reveals a quiz key.
  */
+import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
 import { Camera, CalendarDays, Check, Lightbulb, Timer, X, Zap } from 'lucide-react'
 import type { Campaign, Task } from '../../domain/app'
@@ -53,7 +54,7 @@ export function FlashTag({ state }: { state: FlashState }) {
   if (state.kind === 'soon') return <span className="md-flash is-soon"><Zap aria-hidden="true" /> משימת בזק · נפתחת ב-<span className="num">{clockAt(state.startsAt)}</span></span>
   if (state.kind === 'closed') return <span className="md-flash is-closed"><Timer aria-hidden="true" /> משימת הבזק נסגרה</span>
   return (
-    <span className={`md-flash${state.left < 5 * 60_000 ? ' is-last' : ''}`} role="timer" aria-label={`משימת בזק: נשארו ${Math.ceil(state.left / 60_000)} דקות`}>
+    <span className={`md-flash${state.left < 5 * 60_000 ? ' is-last' : ''}`} role="timer" aria-label={`משימת בזק: עוד ${count(Math.ceil(state.left / 60_000), 'דקה אחת', 'דקות')}`}>
       <Zap aria-hidden="true" /> משימת בזק · <span className="num" aria-hidden="true">{clockText(state.left)}</span>
     </span>
   )

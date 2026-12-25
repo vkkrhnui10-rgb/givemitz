@@ -254,13 +254,15 @@ describe('manager journey', () => {
       expect(h.calls.find((x) => x.body?.action === 'activate-paid')!.url).toBe(URL_ + 'functions/v1/campaign-api')
       expect(await h.api.billing.status(ORDER)).toMatchObject({ state: 'VERIFIED', activated: false, activateBy: '2027-01-09T22:00:00.000Z' })
     })
-    it('a closed activation window is an honest refusal, and nothing activates while billing is not accepted', async () => {
+    it('a closed activation window is an honest refusal; a paid order the server reports can start also before online payment opens', async () => {
       const credit = { order_id: ORDER, plan_code: 'extended', activate_by: '2027-01-09T22:00:00Z' }
       h = harness({ 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog), 'activate-paid': () => json({ error: 'window', code: 'CONFLICT' }, 409) }, { billing: true })
       await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toMatchObject({ code: 'PAID_WINDOW_CLOSED' })
-      h = harness({ 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog) })
-      await expect(h.api.campaigns.setState(CAMPAIGN, 'active')).rejects.toBeInstanceOf(UnavailableError)
-      expect(h.calls.some((x) => x.body?.action === 'activate-paid')).toBe(false)
+      // online payment is not open, but the server says a paid order waits (a transfer the operator recorded, R114): the owner may start it.
+      // Without such an order nothing is ever sent.
+      h = harness({ 'get-admin-campaign': () => json({ campaign: record({ paid_credit: credit }) }), 'admin-mission-catalog': () => json(catalog), 'activate-paid': () => json({ entitlement: { run_id: RUN, kind: 'INITIAL' } }) })
+      await h.api.campaigns.setState(CAMPAIGN, 'active')
+      expect(h.calls.filter((x) => x.body?.action === 'activate-paid')).toHaveLength(1)
     })
     it('activation sends the days the owner chose, and a package that cannot be used says it is refunded', async () => {
       const credit = { order_id: ORDER, plan_code: 'regular', activate_by: '2027-01-09T22:00:00Z' }

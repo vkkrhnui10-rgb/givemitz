@@ -2,6 +2,7 @@
  * Recommendations for the organizer from the analytics aggregate. Plain rules, no AI, no guessing:
  * each one says what the numbers show and one thing to do. At most 5, most useful first.
  */
+import { count } from '../../lib/count'
 import type { Analytics } from '../../api/ops'
 
 export interface Recommendation { id: string; tone: 'warn' | 'info' | 'good'; title: string; text: string; action?: 'automations' | 'tasks' | 'people' | 'share' }
@@ -41,7 +42,7 @@ export function recommend(a: Analytics, now = Date.now(), notYet: ReadonlySet<st
   if (running && a.byDay.length >= 4 && !a.partial) {
     const last = a.byDay[a.byDay.length - 1], prev = a.byDay.slice(-4, -1)
     const avg = prev.reduce((s, x) => s + x.reports, 0) / prev.length
-    if (avg >= 5 && last.reports < avg * 0.5) out.push({ id: 'drop', tone: 'warn', title: 'הפעילות היום ירדה', text: `היום ${last.reports} דיווחים, לעומת כ-${Math.round(avg)} ביום בימים הקודמים. משימת בזק או הודעה בדף הקמפיין יכולות להחזיר את הקצב.`, action: 'automations' })
+    if (avg >= 5 && last.reports < avg * 0.5) out.push({ id: 'drop', tone: 'warn', title: 'הפעילות היום ירדה', text: `היום ${count(last.reports, 'דיווח אחד', 'דיווחים')}, לעומת כ-${Math.round(avg)} ביום בימים הקודמים. משימת בזק או הודעה בדף הקמפיין יכולות להחזיר את הקצב.`, action: 'automations' })
   }
   // 6. Pending queue
   if (t.pending >= 20) out.push({ id: 'pending', tone: 'warn', title: `${t.pending} דיווחים מחכים לאישור`, text: 'משתתפים שלא רואים נקודות מאבדים עניין. אפשר לאשר כמה יחד, או להוסיף צוות שיעזור לאשר.', action: 'tasks' })

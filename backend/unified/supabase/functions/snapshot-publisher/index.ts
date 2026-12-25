@@ -16,7 +16,7 @@ function boundedSetting(raw:string|undefined,defaultValue:number,min:number,max:
   const n=Number(raw);return n>=min&&n<=max?n:defaultValue;
 }
 const PUBLISH_MAX_PARALLEL=boundedSetting(Deno.env.get('GIVEMITZ_PUBLISH_MAX_PARALLEL'),4,1,8);
-const PUBLISH_MAX_JOBS=boundedSetting(Deno.env.get('GIVEMITZ_PUBLISH_MAX_JOBS'),20,1,40);
+const PUBLISH_MAX_JOBS=boundedSetting(Deno.env.get('GIVEMITZ_PUBLISH_MAX_JOBS'),40,1,40);
 async function runClaimWaves(claim:(limit:number)=>Promise<any>,work:(job:any)=>Promise<boolean>,maxJobs:number,deadline:number,now=Date.now,maxParallel=4){
   const cap=Math.max(1,Math.min(8,maxParallel));let parallel=Math.min(4,cap);
   let claimed=0, succeeded=0, failed=0, claimError=false;

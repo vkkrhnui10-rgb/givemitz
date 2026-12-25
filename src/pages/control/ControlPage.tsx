@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react'
 import { Activity, Building2, Coins, Eye, KeyRound, LayoutGrid, Megaphone, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { api, type ControlAccount, type ControlCampaignDetail, type MfaState } from '../../api'
+import { planById } from '../../config/plans'
+import { ForbiddenError } from '../../api/contracts'
 import { errorText } from '../../lib/errors'
 import { useAsync } from '../../lib/useAsync'
 import { AppBar } from '../../components/app/common'
@@ -41,7 +43,7 @@ export function ControlPage() {
   if (err) return <StateScreen alert icon={<ShieldAlert />} color="coral" title="לא הצלחנו לבדוק את האימות" actions={<Btn onClick={() => location.reload()}><RefreshCw /> לנסות שוב</Btn>}>{err}</StateScreen>
   if (!mfa) return <div className="ctl" aria-busy="true" />
   if (mfa.status !== 'ok') return <MfaGate state={mfa} onDone={() => setMfa({ status: 'ok' })} />
-  return <Console />
+  return <OperatorOnly><Console /></OperatorOnly>
 }
 
 function MfaGate({ state, onDone }: { state: Exclude<MfaState, { status: 'ok' }>; onDone: () => void }) {
@@ -94,6 +96,12 @@ const SUBS: Record<Exclude<Top, 'home'>, { id: Tab; label: string; live?: true }
   money: [{ id: 'purchases', label: 'רכישות ותשלומים' }, { id: 'offers', label: 'הטבות ומחירים' }],
   service: [{ id: 'support', label: 'פניות' }, { id: 'status', label: 'מצב השירות' }],
   system: [{ id: 'system', label: 'מערכת' }, { id: 'anomalies', label: 'חריגות שימוש' }, { id: 'audit', label: 'יומן פעולות' }, { id: 'kinds', label: 'ברירות מחדל', live: true }],
+}
+/** Signed in and verified, but not an operator: say it once, instead of a console where every box is refused. */
+function OperatorOnly({ children }: { children: React.ReactNode }) {
+  const gate = useAsync(() => (api.admin?.available() ? api.admin.capabilities().then(() => 'ok' as const, (e) => (e instanceof ForbiddenError ? 'no' as const : 'ok' as const)) : Promise.resolve('ok' as const)), [])
+  if (gate.data === 'no') return <StateScreen icon={<ShieldAlert />} color="coral" title="החשבון הזה אינו חשבון מפעיל" actions={<Btn variant="dark" href="#/campaigns">הקמפיינים שלי</Btn>}>הממשק הזה מיועד לצוות GiveMitz. אם נכנסתם עם החשבון הלא נכון, התנתקו והיכנסו שוב.</StateScreen>
+  return gate.data ? <>{children}</> : <div className="ctl" aria-busy="true" />
 }
 function Console() {
   const live = api.mode === 'live'
@@ -250,10 +258,18 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
   const c: ControlCampaignDetail | undefined = d.data
   const canExtend = !!c && c.status === 'LIVE' && !!c.deadlineAt
   const canGrant = !!c && (c.status === 'DRAFT' || c.status === 'FREE_ACTIVE') && c.paidAgorot === 0
+  const canPay = !!c && ['DRAFT', 'FREE_ACTIVE', 'ENDED'].includes(c.status)
   const [gr, setGr] = useState<{ open: boolean; plan: 'regular' | 'extended'; days: number; reason: string; ok: boolean }>({ open: false, plan: 'regular', days: 14, reason: '', ok: false })
   const grant = async () => {
     setBusy(true)
     try { let until = ''; if (!(await sensitive(async () => { until = (await api.control.grant(id, { plan: gr.plan, days: gr.days, reason: gr.reason })).deadlineAt }))) return; toast(`החבילה הוענקה עד ${new Date(until).toLocaleDateString('he-IL')}`, 'ok'); setGr((g) => ({ ...g, open: false })); d.reload() }
+    catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+  }
+  const [pay, setPay] = useState<{ open: boolean; plan: 'regular' | 'extended'; amount: string; method: 'transfer' | 'bit' | 'cash' | 'other'; receipt: string }>({ open: false, plan: 'regular', amount: String(planById('regular').price), method: 'transfer', receipt: '' })
+  const paid = Math.round(Number(pay.amount) * 100), payOk = Number.isFinite(paid) && paid >= 100 && pay.receipt.trim().length >= 2
+  const record = async () => {
+    setBusy(true)
+    try { if (!(await sensitive(() => api.control.recordPayment(id, { plan: pay.plan, amountAgorot: paid, method: pay.method, receipt: pay.receipt })))) return; toast('התשלום נרשם. הלקוח יכול להפעיל מתי שירצה.', 'ok'); setPay((p) => ({ ...p, open: false })); d.reload() }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   const save = async () => {
@@ -280,6 +296,21 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
           {!canExtend && <p className="ui-field__hint">הארכה אפשרית רק לקמפיין פעיל בתשלום, ועד סוף הזכאות שנרכשה.</p>}
           <Discounts id={id} />
           {operatorRaffle() && <RaffleReviewSection id={id} r={operatorRaffle()!} />}
+          {canPay && !pay.open && <Btn variant="dark" onClick={() => setPay((p) => ({ ...p, open: true }))}>רישום תשלום שהתקבל</Btn>}
+          {pay.open && (
+            <div className="ui-stack ctl__grant">
+              <Banner tone="info">להעברה בנקאית, ביט או מזומן. הקמפיין לא מתחיל עכשיו: הלקוח רואה ״שולם״ ומפעיל מתי שהוא רוצה.</Banner>
+              <div className="ctl__row">
+                <label className="ui-field"><span className="ui-field__label">חבילה</span><select className="ui-input ui-select" value={pay.plan} onChange={(e) => { const plan = e.target.value as 'regular' | 'extended'; setPay((p) => ({ ...p, plan, amount: String(planById(plan).price) })) }}><option value="regular">רגילה (עד 80)</option><option value="extended">מורחבת (עד 350)</option></select></label>
+                <label className="ui-field"><span className="ui-field__label">כמה התקבל (₪)</span><input className="ui-input num" type="number" inputMode="decimal" min={1} step="0.01" value={pay.amount} onChange={(e) => setPay((p) => ({ ...p, amount: e.target.value }))} /></label>
+              </div>
+              <div className="ctl__row">
+                <label className="ui-field"><span className="ui-field__label">איך שולם</span><select className="ui-input ui-select" value={pay.method} onChange={(e) => setPay((p) => ({ ...p, method: e.target.value as typeof p.method }))}><option value="transfer">העברה בנקאית</option><option value="bit">ביט</option><option value="cash">מזומן</option><option value="other">אחר</option></select></label>
+                <label className="ui-field"><span className="ui-field__label">מספר קבלה</span><input className="ui-input" maxLength={60} value={pay.receipt} onChange={(e) => setPay((p) => ({ ...p, receipt: e.target.value }))} /></label>
+              </div>
+              <Btn variant="dark" busy={busy} disabled={!payOk} onClick={record}>רישום התשלום</Btn>
+            </div>
+          )}
           {canGrant && !gr.open && <Btn variant="ghost" onClick={() => setGr((g) => ({ ...g, open: true }))}>הענקת חבילה ללא תשלום</Btn>}
           {gr.open && (
             <div className="ui-stack ctl__grant">

@@ -66,7 +66,7 @@ export default function App() {
         {r.name === 'start' && <StartPage />}
         {r.name === 'branches' && <BranchesPage />}
         {r.name === 'campaigns' && <CampaignsPage />}
-        {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} sub={r.sub} />}
+        {r.name === 'dashboard' && <DashboardPage id={r.id} tab={r.tab} />}
         {r.name === 'team' && <TeamAcceptPage token={r.token} />}
         {r.name === 'transfer' && <TransferAcceptPage token={r.token} />}
         {r.name === 'staff' && <StaffPage key={r.id} id={r.id} />}

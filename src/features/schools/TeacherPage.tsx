@@ -4,6 +4,7 @@
  * Marks go through an outbox on this device (5 s to undo, then batches; kept when offline and sent when the connection is
  * back). The server decides everything (her class only, one mark per task/student/day, daily bonus caps).
  */
+import { count } from '../../lib/count'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, CheckCheck, Gift, RefreshCw, ShieldAlert, Undo2, WifiOff, Users } from 'lucide-react'
 import { api, isLiveBuild, UnavailableError } from '../../api'
@@ -180,7 +181,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
         )}
         {!demo && <StaffTicketsAuto campaignId={id} />}
       </main>
-      {bonusFor && r && <BonusSheet r={r} s={bonusFor} onClose={() => setBonusFor(null)} onDone={(pts) => { toast(`${bonusFor.alias} קיבל/ה ${pts} נקודות`, 'ok'); setBonusFor(null); ros.reload() }} send={(pts, why, req) => sch.bonus(id, bonusFor.id, pts, why, req)} />}
+      {bonusFor && r && <BonusSheet r={r} s={bonusFor} onClose={() => setBonusFor(null)} onDone={(pts) => { toast(`${bonusFor.alias} קיבל/ה ${count(pts, 'נקודה אחת', 'נקודות')}`, 'ok'); setBonusFor(null); ros.reload() }} send={(pts, why, req) => sch.bonus(id, bonusFor.id, pts, why, req)} />}
     </div>
   )
 }

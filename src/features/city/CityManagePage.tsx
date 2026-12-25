@@ -11,7 +11,7 @@ import { Qr } from '../../components/app/Qr'
 import { Badge, Banner, Btn, DemoBadge, Empty, Field, IconBtn, Modal, Skel, StateScreen, SubTabs, copyText, num, useToast, waHref, BackLink } from '../../components/ui/kit'
 import { downloadCsv, toCsv } from '../../lib/csv'
 import { CityForm } from './CityForm'
-import { Fairness, GoalMeter, KindIcon, UnitBoard } from './parts'
+import { Fairness, GoalMeter, KindIcon, Many, UnitBoard } from './parts'
 import { cityErrorText, day, score, when } from './text'
 import './city.css'
 
@@ -160,7 +160,7 @@ function UnitsTab({ s, reload }: { s: CityState; reload: () => void }) {
         {active.length > 0 && <ul className="cty__members" aria-label="יחידות פעילות">{active.map((m) => {
           const b = s.board.units.find((u) => u.key === m.key)
           return (
-            <li key={m.key}><KindIcon kind={m.kind} /><span><b>{m.name}</b><small>{KIND_LABEL[m.kind]} · <span className="num">{num(b?.participants ?? 0)}</span> משתתפים · <span className="num">{num(b?.approved ?? 0)}</span> דיווחים מאושרים{m.population ? ` · ${num(m.population)} רשומים` : ''} · הצטרפו {day(m.activatedAt)}</small></span>
+            <li key={m.key}><KindIcon kind={m.kind} /><span><b>{m.name}</b><small>{KIND_LABEL[m.kind]} · <Many n={b?.participants ?? 0} one="משתתף אחד" many="משתתפים" /> · <Many n={b?.approved ?? 0} one="דיווח מאושר אחד" many="דיווחים מאושרים" />{m.population ? ` · ${num(m.population)} רשומים` : ''} · הצטרפו {day(m.activatedAt)}</small></span>
               <span className="cty__macts"><span className="cty__score num" title="ציון">{score(b?.score ?? null)}</span><IconBtn label={`הוצאת ${m.name} מהמבצע`} onClick={() => decide(m.key, 'remove', m.name)}><Trash2 /></IconBtn></span></li>
           )
         })}</ul>}

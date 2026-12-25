@@ -42,9 +42,9 @@ export function CityPublicPage({ slug }: { slug: string }) {
           {c.description && <p className="cty__desc">{c.description}</p>}
           <p className="cty__when">{c.phase === 'RUNNING' ? <><i className="ui-dot ui-dot--live" /> המבצע פעיל עד {day(c.endsAt)}</> : c.phase === 'UPCOMING' ? `מתחיל ב־${day(c.startsAt)}` : 'המבצע הסתיים. התוצאות זמניות עד אישור המארגנים.'}</p>
           <div className="cty__herostats">
-            <span><b className="num">{num(d.totals.units)}</b> {c.mode === 'movements' ? 'תנועות וסניפים' : c.mode === 'schools' ? 'בתי ספר' : 'יחידות'}</span>
-            <span><Users size={16} aria-hidden="true" /> <b className="num">{num(d.totals.participants)}</b> משתתפים</span>
-            <span><b className="num">{num(Math.round(d.totals.value))}</b> {metricName(c)}</span>
+            <span><b className="num">{num(d.totals.units)}</b> {d.totals.units === 1 ? (c.mode === 'movements' ? 'סניף' : c.mode === 'schools' ? 'בית ספר' : 'יחידה') : c.mode === 'movements' ? 'תנועות וסניפים' : c.mode === 'schools' ? 'בתי ספר' : 'יחידות'}</span>
+            <span><Users size={16} aria-hidden="true" /> <b className="num">{num(d.totals.participants)}</b> {d.totals.participants === 1 ? 'משתתף' : 'משתתפים'}</span>
+            <span><b className="num">{num(Math.round(d.totals.value))}</b> {d.totals.value === 1 && c.metric === 'approved' ? 'דיווח מאושר' : metricName(c)}</span>
           </div>
         </div>
       </header>

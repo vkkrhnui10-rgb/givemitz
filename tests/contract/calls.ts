@@ -72,6 +72,7 @@ export const CALLS: Call[] = [
   { name: 'control.campaigns', run: (a) => a.control.campaigns() },
   { name: 'control.campaign', run: (a) => a.control.campaign(C) },
   { name: 'control.extend', run: (a) => a.control.extend(C, new Date(Date.now() + 86400e3 * 3).toISOString(), 'בקשת הלקוח') },
+  { name: 'control.recordPayment', run: (a) => a.control.recordPayment(C, { plan: 'regular', amountAgorot: 20000, method: 'bit', receipt: 'קבלה 7' }), db: { gm_r114_record_payment: { order_id: U(77), replayed: false } } },
   { name: 'control.prices', run: (a) => a.control.prices() },
   { name: 'control.discounts', run: (a) => a.control.discounts(C) },
   { name: 'control.saveDiscount', run: (a) => a.control.saveDiscount(C, { code: 'regular', percent: 20, expiresAt: '2027-01-30', version: 0, reason: 'מבצע חנוכה' }) },

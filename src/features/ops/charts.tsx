@@ -2,6 +2,7 @@
  * Small accessible charts for the ops screens. Every chart has a text summary (aria-label) and, for screen readers and
  * keyboard users, the same numbers as a table ("הצגה כטבלה"). Motion only when prefers-reduced-motion allows (CSS).
  */
+import { count } from '../../lib/count'
 import { useState, type ReactNode } from 'react'
 import type { Analytics } from '../../api/ops'
 import { num } from '../../components/ui/kit'
@@ -33,7 +34,7 @@ export function DayBars({ a }: { a: Analytics }) {
   const max = Math.max(1, ...days.map((d) => d.reports))
   const total = days.reduce((s, d) => s + d.reports, 0)
   return (
-    <ChartCard title="פעילות לפי יום" sub={<><b className="num">{num(total)}</b> דיווחים {days.length === 1 ? 'היום' : `ב-${days.length} הימים האחרונים`} · לפי שעון ישראל</>}
+    <ChartCard title="פעילות לפי יום" sub={<><b>{count(total, 'דיווח אחד', 'דיווחים')}</b> {days.length === 1 ? 'היום' : `ב-${days.length} הימים האחרונים`} · לפי שעון ישראל</>}
       summary={`דיווחים לפי יום: ${days.map((d) => `${dayLabel(d.date)} ${d.reports}`).join(', ')}`}
       table={{ head: ['יום', 'דיווחים', 'אושרו', 'ממתינים', 'נדחו'], rows: days.map((d) => [dayLabel(d.date), d.reports, d.approved, d.pending, d.rejected]) }}>
       <div className="op__bars" style={{ ['--n' as string]: days.length }}>

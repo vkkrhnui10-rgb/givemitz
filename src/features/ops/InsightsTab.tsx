@@ -1,5 +1,5 @@
 /** Dashboard tab "נתונים ואוטומציות" (ws-ops): data, automations, organization, end-of-campaign report. */
-import { useState } from 'react'
+import { useSubTab } from '../../pages/dashboard/useSubTab'
 import { SubTabs } from '../../components/ui/kit'
 import { Suspense, lazy } from 'react' // ws-city
 import { Skel } from '../../components/ui/kit' // ws-city
@@ -16,9 +16,9 @@ import './ops.css'
 type Sub = 'data' | 'auto' | 'org' | 'report' | 'city' // ws-city
 const SUBS: Sub[] = ['data', 'auto', 'org', 'report', 'city']
 
-export function InsightsTab({ initial }: { initial?: string }) {
+export function InsightsTab() {
   const { c } = useDash()
-  const [sub, setSub] = useState<Sub>(SUBS.includes(initial as Sub) ? (initial as Sub) : 'data')
+  const [sub, setSub] = useSubTab('insights', SUBS)
   const ops = opsFor(c)
   const items: { id: Sub; label: string }[] = [
     { id: 'data', label: 'נתונים' },

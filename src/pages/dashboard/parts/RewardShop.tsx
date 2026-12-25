@@ -6,6 +6,7 @@
  * `capabilities.reward_shop` and this build accepted 'reward-shop'; the demo uses the labelled local store.
  * Spending never lowers ranking (server rule): the copy says it plainly.
  */
+import { count } from '../../../lib/count'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Download, Eye, EyeOff, ImagePlus, Pencil, Plus, Store, Trash2, X } from 'lucide-react'
 import { modulesFor, type ShopView } from '../../../api/modules'
@@ -137,7 +138,7 @@ export function RewardShopManager() {
     try {
       await shop.shopResolve(c.id, o.id, state)
       setOrders((l) => l?.map((x) => (x.id === o.id ? { ...x, state } : x)) ?? l)
-      toast(state === 'FULFILLED' ? `${o.itemName} סומן כנמסר ל${o.alias}` : `ההזמנה בוטלה: ${num(o.points)} נקודות חזרו ליתרה של ${o.alias}`, 'info')
+      toast(state === 'FULFILLED' ? `${o.itemName} סומן כנמסר ל${o.alias}` : `ההזמנה בוטלה: ${count(o.points, 'נקודה אחת חזרה', 'נקודות חזרו')} ליתרה של ${o.alias}`, 'info')
     } catch (e) { toast(shopErrorText(e), 'err'); setBusy(false); return }
     // stock changed on cancel: re-read the catalog. The cancel already succeeded; a failed re-read keeps the old numbers.
     try { if (state === 'CANCELLED') setCat(await shop.shopCatalog(c.id)) } catch { /* keep the shown catalog */ } finally { setBusy(false) }

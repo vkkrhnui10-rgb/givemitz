@@ -6,6 +6,7 @@
  * is granted (no random choice: legally locked); points go through the one scoring engine; a sealed box carries no content;
  * opening is idempotent per request id; codes are shown only to their participant after opening.
  */
+import { count } from '../lib/count'
 import type { Campaign } from '../domain/app'
 import { liveAccepted } from '../config/accepted'
 import { api } from './index'
@@ -211,13 +212,13 @@ export function triggerText(t: BoxTrigger, levelName?: (i: number) => string | u
   switch (t.kind) {
     case 'manual': return 'מוענקת ידנית בלבד'
     case 'level': return `בהגעה לדרגה ${levelName?.(t.value ?? 0) ?? n(t.value)}`
-    case 'points': return `ב-${n(t.value)} נקודות`
-    case 'approved_reports': return `אחרי ${n(t.value)} דיווחים מאושרים`
+    case 'points': return `ב-${count(t.value ?? 0, 'נקודה אחת', 'נקודות')}`
+    case 'approved_reports': return `אחרי ${count(t.value ?? 0, 'דיווח מאושר אחד', 'דיווחים מאושרים')}`
     case 'special_mission': return `בהשלמת ${missionTitle?.(t.missionId ?? '') ?? 'המשימה המיוחדת'}`
-    case 'missions_completed': return `אחרי ${n(t.value)} משימות שונות`
+    case 'missions_completed': return `אחרי ${count(t.value ?? 0, 'משימה אחת', 'משימות שונות')}`
     case 'personal_goal': return 'כשעומדים ביעד האישי (לפחות כמו הדרגה הראשונה)'
-    case 'group_goal': return `כשהקבוצה מגיעה ל-${n(t.value)} נקודות`
-    case 'streak': return `אחרי ${n(t.value)} ימים ברצף`
-    case 'campaign_points': return `כשכל הקמפיין מגיע ל-${n(t.value)} נקודות`
+    case 'group_goal': return `כשהקבוצה מגיעה ל-${count(t.value ?? 0, 'נקודה אחת', 'נקודות')}`
+    case 'streak': return `אחרי ${count(t.value ?? 0, 'יום אחד', 'ימים ברצף')}`
+    case 'campaign_points': return `כשכל הקמפיין מגיע ל-${count(t.value ?? 0, 'נקודה אחת', 'נקודות')}`
   }
 }

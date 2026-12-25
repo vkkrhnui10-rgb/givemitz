@@ -406,7 +406,7 @@ function AuditTab() {
   const [before, setBefore] = useState<string | undefined>()
   const a = useAsync(() => A().audit(before), [before])
   if (a.error) return <Load err={a.error} reload={a.reload} />
-  const ACT_HE: Record<string, string> = { 'customer.viewed': 'צפייה בפרטי לקוח', 'price.changed': 'שינוי מחיר', 'discount.changed': 'שינוי הנחה', 'campaign.granted': 'הענקת חבילה', 'account.suspension_changed': 'השעיה', 'coupon.saved': 'קוד הטבה', 'agreement.saved': 'הסכם ארגוני', 'incident.saved': 'תקלה', 'support.updated': 'טיפול בפנייה', 'payment_exception.resolved': 'טיפול בתשלום חריג', 'raffle.reviewed': 'בדיקת תקנון הגרלה', 'campaign.viewed': 'צפייה בקמפיין', 'campaign.extended': 'הארכת קמפיין' }
+  const ACT_HE: Record<string, string> = { 'customer.viewed': 'צפייה בפרטי לקוח', 'price.changed': 'שינוי מחיר', 'discount.changed': 'שינוי הנחה', 'campaign.granted': 'הענקת חבילה', 'payment.recorded': 'רישום תשלום שהתקבל', 'account.suspension_changed': 'השעיה', 'coupon.saved': 'קוד הטבה', 'agreement.saved': 'הסכם ארגוני', 'incident.saved': 'תקלה', 'support.updated': 'טיפול בפנייה', 'payment_exception.resolved': 'טיפול בתשלום חריג', 'raffle.reviewed': 'בדיקת תקנון הגרלה', 'campaign.viewed': 'צפייה בקמפיין', 'campaign.extended': 'הארכת קמפיין' }
   return (
     <section className="ui-card ui-stack" aria-labelledby="adm-aud">
       <h2 id="adm-aud" className="ui-card__title">יומן ביקורת</h2>

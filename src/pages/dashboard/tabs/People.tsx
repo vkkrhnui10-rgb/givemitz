@@ -1,3 +1,4 @@
+import { count } from '../../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
 import { Crown, Download, Gift, Settings2, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
@@ -13,12 +14,13 @@ import { link } from '../../../lib/router'
 import { errorText } from '../../../lib/errors'
 import { RejectedError, type ParticipantRow } from '../../../api/contracts'
 import { schoolsFor } from '../../../api/schools' // ws-schools
+import { useSubTab } from '../useSubTab'
 import { ReturnLink } from '../../../features/participant/ReturnLink'
 import { lazy, Suspense } from 'react' // ws-schools
 const SchoolPanel = lazy(() => import('../../../features/schools/SchoolPanel').then((m) => ({ default: m.SchoolPanel }))) // ws-schools
 
 export function PeopleTab() {
-  const [sub, setSub] = useState<'people' | 'groups' | 'access' | 'school'>('people')
+  const [sub, setSub] = useSubTab('people', ['people', 'groups', 'access', 'school'] as const)
   const { c, people } = useDash(), school = !!schoolsFor(c) // ws-schools
   return (
     <div className="ui-stack">
@@ -67,11 +69,11 @@ function People() {
   const exportCsv = async () => {
     // ws-ops: every participant from the server, page by page (the list on this screen is bounded); older servers: the list below.
     const ops = opsFor(c)
-    if (ops) { try { const all = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(all, (id) => gname(id ?? undefined))); toast(`ירד קובץ עם ${all.length} משתתפים`, 'ok'); return } catch { /* not connected: fall back */ } }
+    if (ops) { try { const all = await allParticipants(ops, c.id); downloadCsv(`${c.name} - משתתפים`, csvParticipants(all, (id) => gname(id ?? undefined))); toast(`ירד קובץ עם ${count(all.length, 'משתתף אחד', 'משתתפים')}`, 'ok'); return } catch { /* not connected: fall back */ } }
     const head = ['מקום', 'שם', ...(c.groups.length ? ['קבוצה'] : []), 'נקודות מאושרות', 'דיווחים שאושרו', 'פעילות אחרונה']
     const body = rows.map((p, i) => [i + 1, p.name, ...(c.groups.length ? [gname(p.groupId)] : []), p.approvedPoints, p.reports, p.lastAt ? new Date(p.lastAt).toLocaleString('he-IL') : ''])
     downloadCsv(`${c.name} - משתתפים`, toCsv(head, body))
-    toast(`ירד קובץ עם ${rows.length} משתתפים`, 'ok')
+    toast(`ירד קובץ עם ${count(rows.length, 'משתתף אחד', 'משתתפים')}`, 'ok')
   }
 
   return (

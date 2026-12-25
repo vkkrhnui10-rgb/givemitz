@@ -1,3 +1,4 @@
+import { count } from '../../lib/count'
 import { useMemo, useState } from 'react'
 import { NameAvatar } from '../../features/quiz/avatars'
 import { ArrowRight, Flame, Link2Off, MessageCircle, RefreshCw, Share2, Sparkles, Star, Swords, Trophy, UserPlus, Users, WifiOff } from 'lucide-react'
@@ -53,8 +54,8 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
   const feed = stream.shown.filter((f) => f.groupId === gid)
   const goalPct = c.goal && s ? Math.min(100, Math.round(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
 
-  const push = above ? `עוד ${num(above.points - my + 1)} נקודות ואנחנו עוקפים את ${above.name}!`
-    : below && my > 0 ? `אנחנו מובילים! הפער מ${below.name}: ${num(my - below.points)} נקודות. שומרים על המקום.`
+  const push = above ? `עוד ${count(above.points - my + 1, 'נקודה אחת', 'נקודות')} ואנחנו עוקפים את ${above.name}!`
+    : below && my > 0 ? `אנחנו מובילים! הפער מ${below.name}: ${count(my - below.points, 'נקודה אחת', 'נקודות')}. שומרים על המקום.`
       : live ? 'הנקודה הראשונה של הקבוצה מחכה לכם.' : 'הקבוצה מתכוננת.'
 
   const url = link.shareUrl(c.slug, gid)
@@ -174,7 +175,7 @@ function Duel({ me, foe, leading }: { me: { name: string; color: string; points:
           <span className="gp__vsbadge">מול</span>
           <span className="gp__side gp__side--foe" style={{ ['--c' as string]: `var(--${foe.color})` }}><b>{foe.name}</b><em className="num"><CountNum value={foe.points} /></em></span>
         </div>
-        <div className="gp__tug" role="img" aria-label={`פער של ${gap} נקודות`}>
+        <div className="gp__tug" role="img" aria-label={`פער של ${count(gap, 'נקודה אחת', 'נקודות')}`}>
           <i className="gp__tugme" style={{ width: `${mine * 100}%`, background: `var(--${me.color})` }} />
           <i className="gp__tugfoe" style={{ background: `var(--${foe.color})` }} />
           <span className="gp__tugknot" style={{ insetInlineStart: `${mine * 100}%` }} />

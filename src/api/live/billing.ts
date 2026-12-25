@@ -115,9 +115,9 @@ export function createLiveBilling(o: {
       return { orderId: r.order_id, state: r.state, activated: r.activated === true, plan: r.plan_code === 'extended' ? 'extended' : 'regular', amountAgorot: agorot(r.amount_agorot) || 0, ...(by && !r.activated ? { activateBy: by } : {}), ...(r.refund_due === true ? { refundDue: true } : {}) }
     },
 
-    /** Start a paid campaign from a verified purchase that waits for activation (campaign-api "activate-paid"). `days` absent = the whole period. */
+    /** Start a paid campaign from a verified purchase that waits for activation (campaign-api "activate-paid"). `days` absent = the whole period. Not tied to online
+     * payment being open: the order may have been paid by transfer (R114), and only the server says that one is waiting. */
     async activate(campaignId: string, orderId: string, days?: number): Promise<void> {
-      if (!o.cfg.accepted?.billing) throw new UnavailableError('PAID_ACTIVATION_NOT_ACCEPTED')
       if (!UUID.test(campaignId) || !UUID.test(orderId)) throw new RejectedError('INVALID_ID')
       const token = await o.readToken()
       if (!token) throw new ForbiddenError()

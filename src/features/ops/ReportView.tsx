@@ -3,6 +3,7 @@
  * "הדפסה / PDF" uses the browser's print (save as PDF); "הורדה" saves a standalone HTML file of the same page.
  * Participant names appear only as the campaign's own privacy setting allows; for a guide, only their group.
  */
+import { count } from '../../lib/count'
 import { useRef } from 'react'
 import { Download, Printer, RefreshCw } from 'lucide-react'
 import { Banner, Btn, Empty, Skel, num } from '../../components/ui/kit'
@@ -45,10 +46,10 @@ export function ReportView() {
           <div><b>{num(t.points)}</b><span>נקודות</span></div>
           {a.goal.amount && a.goal.progress !== null ? <div><b>{pct(a.goal.progress, a.goal.amount)}%</b><span>מהיעד ({num(a.goal.progress)} {a.goal.unit})</span></div> : null}
         </section>
-        {a.impact.length > 0 && <section><h2>מה עשינו ביחד</h2><ul>{a.impact.map((x) => <li key={x.unit}><b>{num(x.amount)}</b> {x.unit}</li>)}</ul></section>}
+        {a.impact.length > 0 && <section><h2>מה עשינו ביחד</h2><ul>{a.impact.map((x) => <li key={x.unit}>{x.amount === 1 ? <>{x.unit}: <b>1</b></> : <><b>{num(x.amount)}</b> {x.unit}</>}</li>)}</ul></section>}
         {a.groups.length > 0 && <section><h2>הקבוצות</h2><table><thead><tr><th>מקום</th><th>קבוצה</th><th>משתתפים</th><th>נקודות</th></tr></thead><tbody>{a.groups.map((g, i) => <tr key={g.id}><td>{i + 1}</td><td>{g.name}</td><td>{num(g.participants)}</td><td>{num(g.points)}</td></tr>)}</tbody></table></section>}
         <section><h2>המשימות</h2><table><thead><tr><th>משימה</th><th>אושרו</th></tr></thead><tbody>{a.tasks.filter((x) => x.approved > 0).map((x) => <tr key={x.id}><td>{x.title}</td><td>{num(x.approved)}</td></tr>)}</tbody></table></section>
-        {best && best.reports > 0 && <section><h2>רגעים</h2><p>היום הכי פעיל: {dayLabel(best.date)}, עם {num(best.reports)} דיווחים.{a.byHour && (() => { const h = [...a.byHour].sort((x, y) => y.reports - x.reports)[0]; return h?.reports ? ` השעה הכי פעילה: ${String(h.hour).padStart(2, '0')}:00.` : '' })()}</p></section>}
+        {best && best.reports > 0 && <section><h2>רגעים</h2><p>היום הכי פעיל: {dayLabel(best.date)}, עם {count(best.reports, 'דיווח אחד', 'דיווחים')}.{a.byHour && (() => { const h = [...a.byHour].sort((x, y) => y.reports - x.reports)[0]; return h?.reports ? ` השעה הכי פעילה: ${String(h.hour).padStart(2, '0')}:00.` : '' })()}</p></section>}
         {a.shop && a.shop.orders - a.shop.cancelled > 0 && <section><h2>פרסים</h2><p>{num(a.shop.orders - a.shop.cancelled)} פרסים מומשו.</p></section>}
         <BoxReportSection raw={a.extensions.boxes} />{/* ws-glue */}
         <footer>הופק ב-GiveMitz · {new Date(a.generatedAt).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}</footer>

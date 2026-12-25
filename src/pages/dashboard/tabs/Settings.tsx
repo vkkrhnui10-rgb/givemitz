@@ -1,3 +1,4 @@
+import { useSubTab } from '../useSubTab'
 import { Scene } from '../../campaign/Scene'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cutLogoBackground } from '../../../lib/logoCutout'
@@ -22,10 +23,9 @@ type Draft = Pick<Campaign, 'name' | 'description' | 'template' | 'goal' | 'comp
 const pick = (c: Campaign): Draft => ({ name: c.name, description: c.description, template: c.template, goal: c.goal, competition: c.competition, startsAt: c.startsAt, durationHours: c.durationHours, rules: c.rules, coverUrl: c.coverUrl, logoUrl: c.logoUrl, slug: c.slug, searchable: c.searchable ?? false, seoTitle: c.seoTitle ?? '', seoDescription: c.seoDescription ?? '', levels: c.levels, personalGoal: c.personalGoal })
 const TPL: TemplateId[] = TEMPLATES
 
-export function SettingsTab({ onActivate, initial }: { onActivate: () => void; initial?: string }) {
+export function SettingsTab({ onActivate }: { onActivate: () => void }) {
   const { c, save } = useDash()
-  type Sub = 'design' | 'rules' | 'publish' | 'team'
-  const [sub, setSub] = useState<Sub>(() => (['design', 'rules', 'publish', 'team'].includes(initial ?? '') ? (initial as Sub) : 'design'))
+  const [sub, setSub] = useSubTab('settings', ['design', 'rules', 'publish', 'team'] as const)
   const [d, setD] = useState<Draft>(() => pick(c))
   useEffect(() => setD(pick(c)), [c])
   const dirty = JSON.stringify(d) !== JSON.stringify(pick(c))
