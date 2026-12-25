@@ -167,9 +167,9 @@ export const metricName = (c: { metric: CityMetric; impactUnit: string | null })
 /** One honest sentence that explains how the board is computed (shown on every board, public and private). */
 export function fairnessLine(c: { mode: CityMode; metric: CityMetric; impactUnit: string | null; normalization: CityNorm; minParticipants: number }): string {
   const m = metricName(c)
-  if (c.mode === 'city_goal') return `כל ${m} של כל המשתתפים בעיר נספרים יחד ליעד אחד. אין דירוג ואין מנצחים.`
-  if (c.normalization === 'none') return `הדירוג לפי סך ה${m} של כל יחידה.`
-  if (c.normalization === 'per_participant') return `הדירוג לפי ${m} למשתתף, כדי שיחידה קטנה תוכל לנצח יחידה גדולה. יחידה עם פחות מ־${c.minParticipants} משתתפים מוצגת אבל עוד לא מדורגת.`
+  if (c.mode === 'city_goal') return `כל העיר יחד ליעד אחד: ${m} מכל היחידות נספרים ביחד. אין דירוג ואין מנצחים.`
+  if (c.normalization === 'none') return `הדירוג לפי הסכום הכולל של כל יחידה: ${m}.`
+  if (c.normalization === 'per_participant') return `הדירוג לפי ${m} למשתתף, כדי שיחידה קטנה תוכל לנצח יחידה גדולה. ${c.minParticipants > 1 ? `יחידה עם פחות מ־${c.minParticipants} משתתפים` : 'יחידה שעוד אין בה משתתפים'} מוצגת אבל עוד לא מדורגת.`
   return `הדירוג לפי ${m} לכל תלמיד או חניך רשום ביחידה (המספר שהיחידה מסרה כשהצטרפה).`
 }
 

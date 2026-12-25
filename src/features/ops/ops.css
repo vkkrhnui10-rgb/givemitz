@@ -5,7 +5,7 @@
 .op__acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .op__link { font-size: 14.5px; }
 .op__kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-.op__kpi { --c: transparent; position: relative; }
+.op__kpi { align-content: start; --c: transparent; position: relative; }
 /* ws-unity: a short colour tab like the dashboard's own stat cards, not a coloured top edge (which bent round the corners) */
 .op__kpi::before { content: ''; position: absolute; inset-block-start: 14px; inset-inline-end: 16px; width: 10px; height: 10px; border-radius: var(--r-pill); background: var(--c); }
 .op__kpi small { font-size: 12.5px; }

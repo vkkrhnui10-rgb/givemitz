@@ -7,6 +7,9 @@ import { score } from './text'
 
 export const KindIcon = ({ kind, size = 18 }: { kind: UnitKind; size?: number }) => (kind === 'school' ? <School size={size} aria-hidden="true" /> : kind === 'movement' ? <Tent size={size} aria-hidden="true" /> : <Building2 size={size} aria-hidden="true" />)
 
+/** "משתתף אחד", "12 משתתפים" */
+export const Many = ({ n, one, many }: { n: number; one: string; many: string }) => (n === 1 ? <>{one}</> : <><span className="num">{num(n)}</span> {many}</>)
+
 type CityLike = { mode: CityMode; metric: CityMetric; impactUnit: string | null; normalization: CityNorm; minParticipants: number }
 
 export function Fairness({ c }: { c: CityLike }) {
@@ -43,8 +46,8 @@ export function UnitBoard({ c, units, max = 200 }: { c: CityLike; units: PublicU
         return (
           <li key={u.key} className={u.rank === 1 ? 'is-first' : ''} style={{ ['--p' as string]: v === null ? 0 : Math.max(0.02, v / top) }}>
             {!goalMode && <span className="cty__place num" aria-label={u.rank ? `מקום ${u.rank}` : 'לא מדורג'}>{u.rank ?? '–'}{u.rank === 1 && <Trophy size={14} aria-hidden="true" />}</span>}
-            <span className="cty__uname"><KindIcon kind={u.kind} /><span className="ui-ellipsis">{u.name}</span><small>{KIND_LABEL[u.kind]} · <span className="num">{num(u.participants)}</span> משתתפים{u.population ? <> · <span className="num">{num(u.population)}</span> רשומים</> : null}</small></span>
-            <span className="cty__val"><b className="num">{score(v)}</b><small>{v === null ? (c.normalization === 'per_capita' ? 'לא נמסר מספר רשומים' : `פחות מ־${c.minParticipants} משתתפים`) : unitLabel}</small></span>
+            <span className="cty__uname"><KindIcon kind={u.kind} /><span className="ui-ellipsis">{u.name}</span><small>{KIND_LABEL[u.kind]} · <Many n={u.participants} one="משתתף אחד" many="משתתפים" />{u.population ? <> · <span className="num">{num(u.population)}</span> רשומים</> : null}</small></span>
+            <span className="cty__val"><b className="num">{score(v)}</b><small>{v === null ? (c.normalization === 'per_capita' ? 'לא נמסר מספר רשומים' : c.minParticipants > 1 ? `פחות מ־${c.minParticipants} משתתפים` : 'עוד אין משתתפים') : unitLabel}</small></span>
             <i className="cty__ubar" aria-hidden="true" />
           </li>
         )
