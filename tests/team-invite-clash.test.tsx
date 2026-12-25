@@ -26,7 +26,7 @@ describe('team invite: a second invite to the same email', () => {
   })
   it('the form warns, with the role and tribe of the waiting invite, as soon as the email is typed', async () => {
     const { api } = await import('../src/api')
-    vi.spyOn(api.team, 'list').mockResolvedValue({ staff: [], invites: [{ id: 'i1', email: 'ron@example.com', role: 'guide', groupId: G1, expiresAt: new Date(Date.now() + 864e5).toISOString() }] })
+    vi.spyOn(api.team, 'list').mockResolvedValue({ staff: [{ userId: 'u1', role: 'guide', groupId: G2, permissions: ['read', 'review'], active: true, email: 'gil@example.com' }], invites: [{ id: 'i1', email: 'ron@example.com', role: 'guide', groupId: G1, expiresAt: new Date(Date.now() + 864e5).toISOString() }] })
     const { Ctx } = await import('../src/pages/dashboard/ctx')
     const { ToastProvider } = await import('../src/components/ui/kit')
     const { TeamPanel } = await import('../src/pages/dashboard/parts/TeamPanel')
@@ -44,5 +44,7 @@ describe('team invite: a second invite to the same email', () => {
     await type('RON@example.com')
     expect(document.body.textContent).toContain('לכתובת הזו כבר מחכה הזמנה: מדריך/ה של קבוצה · שבט הרוח')
     expect(document.body.textContent).toContain('היא תחליף את הקודמת')
+    await type('gil@example.com')
+    expect(document.body.textContent).toContain('הכתובת הזו כבר בצוות: מדריך/ה של קבוצה · שבט האדמה')
   })
 })

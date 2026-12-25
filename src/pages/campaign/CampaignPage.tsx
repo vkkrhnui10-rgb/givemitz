@@ -553,7 +553,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   const [many, setMany] = useState<Task | null>(null)
   /** how many more of this task may be sent today from what this device knows; the server has the last word */
   const roomFor = (t: Task) => t.repeat === 'once' ? 1 : t.repeat === 'unlimited' ? MANY : Math.min(MANY, (t.dailyLimit ?? 1) - me.mine.filter((r) => r.taskId === t.id && r.status !== 'failed' && r.status !== 'rejected' && localDay(r.createdAt) === localDay(Date.now())).length)
-  const severalOk = (t: Task) => live && !t.quiz && !t.proof && !rules.byTask[t.id] && flashState(t, now).kind === 'none' && roomFor(t) > 1 && (['tehillim', 'torah', 'volunteer'].includes(t.kind) || me.mine.some((r) => r.taskId === t.id))
+  const severalOk = (t: Task) => live && !t.quiz && (!t.proof || t.proof === 'none') && !rules.byTask[t.id] && flashState(t, now).kind === 'none' && roomFor(t) > 1 && (['tehillim', 'torah', 'volunteer'].includes(t.kind) || me.mine.some((r) => r.taskId === t.id))
   const sendMany = async (t: Task, n: number) => {
     setMany(null)
     if (over) { toast('הזמן של הקמפיין נגמר, ואי אפשר לדווח יותר.', 'err'); return }
