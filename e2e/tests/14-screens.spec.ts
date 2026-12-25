@@ -93,7 +93,7 @@ test('דשבורד, משתתפים: מספר הדיווחים והפעילות �
   }
 })
 
-test('דף הקמפיין: הודעה חיה לא מסתירה פוקוס מקלדת, וקורא מסך עדיין שומע אותה', async ({ page }) => {
+test('דף הקמפיין: הודעה חיה לא מסתירה פוקוס מקלדת, ולא קוטעת קורא מסך', async ({ page }) => {
   test.setTimeout(90_000)
   await page.goto('/#/c/demo')
   await expect(page.getByRole('heading', { level: 1, name: 'סיירת עם כלביא' })).toBeVisible()
@@ -102,12 +102,16 @@ test('דף הקמפיין: הודעה חיה לא מסתירה פוקוס מקל
   await expect(pops).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(700)
   await shot(page, 'campaign-pop-visible')
-  const live = page.locator('.pops[aria-live="polite"]')
+  // קבוצה עם שם שאפשר להגיע אליה, אבל לא אזור חי: אחרת קורא המסך נקטע בכל מעשה של מישהו אחר
+  const live = page.locator('.pops[role="group"][aria-label]:not([aria-live])')
   await expect(live).toHaveCount(1)
   // בלי פוקוס מקלדת ההודעה נראית
   expect(await pops.evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
   // פוקוס מקלדת על כל אלמנט בדף: ההודעה יוצאת מהעין ולא תופסת שטח במסך
+  // קישור הדילוג, כפתור הסגירה של ההודעה עצמה (שם היא נשארת גלויה), ואז הדף
   await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.pop__x').first()).toBeFocused()
   await page.keyboard.press('Tab')
   await shot(page, 'campaign-pop-keyboard')
   const hidden = await pops.evaluate((e) => {
@@ -118,7 +122,7 @@ test('דף הקמפיין: הודעה חיה לא מסתירה פוקוס מקל
   })
   expect(hidden.opacity).toBe('0')
   expect(hidden.hit, 'לחיצה במקום ההודעה לא פוגעת בה').toBe(false)
-  // עדיין בעץ הנגישות: לא display:none ולא visibility:hidden, והאזור החי במקומו
+  // עדיין בעץ הנגישות: לא display:none ולא visibility:hidden, והקבוצה במקומה
   expect(hidden.visibility).toBe('visible')
   expect(hidden.display).not.toBe('none')
   await expect(live).toHaveCount(1)
@@ -141,8 +145,7 @@ test('דף הקמפיין: בטלפון ההודעה החיה יושבת בתח�
   await expect(pop).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(800)
   const p = (await pop.boundingBox())!, dock = (await bar.boundingBox())!, view = page.viewportSize()!
-  // קורא המסך: אותו אזור חי, מנומס
-  await expect(page.locator('.pops[role="status"][aria-live="polite"]')).toHaveCount(1)
+  await expect(page.locator('.pops[role="group"]:not([aria-live])')).toHaveCount(1)
   if (view.width > 640) return // במחשב היא נשארת בצד
   expect(p.y + p.height, 'לא מכסה את כפתור הדיווח').toBeLessThanOrEqual(dock.y)
   expect(p.y, 'ברבע התחתון של המסך').toBeGreaterThan(view.height * 0.7)

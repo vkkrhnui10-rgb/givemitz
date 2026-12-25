@@ -91,6 +91,8 @@ export interface Campaign {
   seoDescription?: string
   /** "שעת כפל": the open or next double-hour window from the public snapshot (R49). Reports SENT inside it count x2 once approved. */
   doubleHour?: { startsAt: string; endsAt: string } | null
+  /** R113: whether this campaign has any live quiz (absent on an older server) */
+  hasQuiz?: boolean
   /** organizer lets participants set a private personal goal (default on). undefined on live = the server has no switch yet (R48), so the switch stays locked */
   personalGoal?: boolean
   rules?: string

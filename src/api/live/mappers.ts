@@ -196,6 +196,7 @@ export function fromSnapshotV2(d: J): { campaign: Campaign; snapshot: Snapshot; 
     levels: Array.isArray(c.levels) && (c.levels as Level[]).length ? normalizeLevels(c.levels as Level[]) : undefined,
     personalGoal: typeof c.personal_goal_enabled === 'boolean' ? c.personal_goal_enabled : undefined,
     doubleHour: doubleHourFrom(c.double_hour),
+    ...(typeof c.has_quiz === 'boolean' ? { hasQuiz: c.has_quiz } : {}),
     template: templateFromServer(c.theme_key), description: str(c.description), taskKinds: [...new Set(tasks.map((t) => t.kind))], tasks,
     goal: typeof c.goal === 'number' && mods.goal_progress === true ? { label: str(c.goal_unit) || 'מעשים טובים', target: c.goal } : undefined,
     groups: groupsFrom(rawGroups), competition: competitionFrom(mods, rawGroups.length), startsAt: start, durationHours: hours,

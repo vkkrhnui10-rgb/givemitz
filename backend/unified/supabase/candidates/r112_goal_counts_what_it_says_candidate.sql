@@ -8,8 +8,8 @@ BEGIN;
 DO $m$
 DECLARE s text; w record;
 BEGIN
- FOR w IN SELECT * FROM (VALUES ('gm_r106_measure','1c7ca99d3324b25bb6d779ebb11a1ebb'),('gm_s42_team','264d55a2e5181d2fbe1b5dc1e3723647')) v(fn,h) LOOP
-  IF (SELECT md5(prosrc) FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=w.fn) IS DISTINCT FROM w.h THEN
+ FOR w IN SELECT * FROM (VALUES ('gm_r106_measure','964cb20b608881e52c1c1899fc1713ac'),('gm_s42_team','8a0db959ac40038603067f09c7d53038')) v(fn,h) LOOP
+  IF (SELECT md5(regexp_replace(regexp_replace(prosrc,'--[^\n]*','','g'),'\s+','','g')) FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname=w.fn) IS DISTINCT FROM w.h THEN
    RAISE EXCEPTION 'R112_VERSION_DRIFT: %',w.fn USING errcode='55000'; END IF;
  END LOOP;
  IF to_regprocedure('public.gm_r112_chapters(text)') IS NOT NULL THEN RAISE EXCEPTION 'R112_VERSION_DRIFT: already applied' USING errcode='55000'; END IF;
