@@ -20,9 +20,7 @@ test('ניסיון בטיוטה, מסך אחד וחזרה לקמפיין שממ�
   await expect(strip.getByRole('button', { name: 'לסגור את השאלה' })).toBeVisible({ timeout: 15_000 })
   // לפני החשיפה אין על המסך שום סימן לתשובה הנכונה
   await expect(page.locator('.qs-tiles .is-hit')).toHaveCount(0)
-  // F-5-2-01: ב-WebKit (ספארי) המסך נשאר על "התשובה הנכונה היא…" והתשובה הנכונה לא נחשפת (3 מתוך 3 ניסיונות בשתי ריצות).
-  // רק החשיפה מסומנת כנכשלת שם עד התיקון (כל מה שלפניה חייב לעבוד גם בספארי); כשזה יתוקן הבדיקה תתהפך ותתריע.
-  test.fail(process.env.E2E_BROWSER === 'webkit', 'F-5-2-01: ספארי, מסך אחד, החשיפה לא מגיעה (src/features/quiz)')
+  // F-5-2-01 (תוקן 25.12): בספארי הדף קרס כאן, כי אנימציית הנפילה של תשובה שגויה הנפישה filter. הבדיקה רצה גם ב-WebKit
   await strip.getByRole('button', { name: 'לסגור את השאלה' }).click()
   await expect(page.locator('.qs-tiles .is-hit')).toBeVisible({ timeout: 15_000 })
   await strip.getByRole('button', { name: 'לחדר הבקרה' }).click()
