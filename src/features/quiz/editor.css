@@ -56,7 +56,7 @@
 .qe__shape { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-xs); background: rgb(0 0 0 / .2); }
 .qe__ot { flex: 1; min-width: 0; padding: 8px 4px; font-size: clamp(16px, 4.2vw, 20px); }
 .qe__ot::placeholder { color: rgb(var(--white-rgb) / .8); font-weight: var(--fw-ui); }
-.qe__ot:focus { outline: none; }
+.qe__ot:focus { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .qe__fixed { flex: 1; font-size: var(--fs-lead); font-weight: var(--fw-head); }
 .qe__x { flex: none; display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--white); cursor: pointer; }
 .qe__x svg { width: 16px; height: 16px; }

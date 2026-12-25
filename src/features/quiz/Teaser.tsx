@@ -18,9 +18,10 @@ export function QuizTeaserCard({ c }: { c: Campaign }) {
   const [items, setItems] = useState<QuizTeaser[]>([])
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
-    if (!qa) return
+    // the public file says there is no quiz here: nothing to ask the server (R113; absent on an older server: ask)
+    if (!qa || c.hasQuiz === false) return
     return thriftyPoll(() => qa.teasers(c.id), setItems, nextTeaserRead)
-  }, [qa, c.id])
+  }, [qa, c.id, c.hasQuiz])
   const shown = items.length > 0
   useEffect(() => { if (!shown) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [shown])
   if (!items.length) return null

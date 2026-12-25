@@ -125,12 +125,12 @@ test('task quiz (R54): one attempt under 10 parallel answers; the key is in no p
   const rs = await Promise.all(['אלף', 'בית', 'גימל', 'אלף', 'בית', 'גימל', 'אלף', 'בית', 'גימל', 'בית'].map((answer) => L.api({ action: 'participant-quiz-answer', ...L.cred(p), mission_id: q.id, client_request_id: randomUUID(), answer })))
   assert.equal(rs.filter((r) => r.status === 200).length, 1)
   assert.equal(await L.psql(`select count(*) from submissions where mission_id='${q.id}'`), '1')
-  // Wait until the public file really carries this quiz task (the publisher is asynchronous), so the check below is never empty.
+  // Wait until the public file really carries this quiz task (the publisher is asynchronous), so the check below is never empty. A file published between the launch and the saved answers lists the task without options: not that one.
   const file = (path) => L.req(`${L.GW}/storage/v1/object/public/givemitz-public-snapshots/${path}`, { method: 'GET' })
   let v2
   for (let i = 0; i < 40; i++) {
     v2 = await file(`snapshots-v2/${A.rec.slug}.json`)
-    if (v2.status === 200 && v2.body.missions?.some((x) => x.id === q.id)) break
+    if (v2.status === 200 && v2.body.missions?.some((x) => x.id === q.id && x.field_schema?.[0]?.options?.length)) break
     await new Promise((r) => setTimeout(r, 500))
   }
   const m = v2.body.missions?.find((x) => x.id === q.id)

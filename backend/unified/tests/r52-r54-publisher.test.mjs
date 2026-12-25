@@ -15,7 +15,7 @@ const run=(m,c)=>JSON.parse(JSON.stringify(box.v2(payload(m,c),cfg,stats,{},{ver
 test('old SQL (no new keys): nothing new is published (capability = key present)',()=>{
  const out=run(mission({}));
  for(const k of ['proof_mode','points_per_step','available_until','quiz'])assert.equal(k in out.missions[0],false,k);
- for(const k of ['levels','personal_goal_enabled','double_hour','daily_challenge','reward_shop'])assert.equal(k in out.campaign,false,k);
+ for(const k of ['levels','personal_goal_enabled','double_hour','daily_challenge','reward_shop','has_quiz'])assert.equal(k in out.campaign,false,k);
 });
 test('mission fields: only proof TYPE, points, flash end, quiz flag; junk is normalised, never copied',()=>{
  const out=run(mission({proof_mode:'REQUIRED',points_per_step:30,available_until:iso(now+60000),quiz:true,storage_path:'proofs/x',correct:'ב',proof_id:id(5)}));
@@ -28,10 +28,10 @@ test('mission fields: only proof TYPE, points, flash end, quiz flag; junk is nor
 });
 test('campaign fields: levels, goal switch, double hour, daily challenge (missions of this campaign only), shop switch',()=>{
  const day={mission_id:id(10),starts_at:iso(now-1000),ends_at:iso(now+1000)};
- const out=run(mission({}),{levels:[{name:'א',icon:'🌱',at:0,extra:1},{name:'ב',icon:'🏆',at:20}],personal_goal_enabled:true,double_hour:{starts_at:iso(now),ends_at:iso(now+3600000),x:1},daily_challenge:{multiplier:2,days:[{...day,secret:1}]},reward_shop:true,wallet:{spent:1}});
+ const out=run(mission({}),{levels:[{name:'א',icon:'🌱',at:0,extra:1},{name:'ב',icon:'🏆',at:20}],personal_goal_enabled:true,has_quiz:false,double_hour:{starts_at:iso(now),ends_at:iso(now+3600000),x:1},daily_challenge:{multiplier:2,days:[{...day,secret:1}]},reward_shop:true,wallet:{spent:1}});
  assert.deepEqual(out.campaign.levels,[{name:'א',icon:'🌱',at:0},{name:'ב',icon:'🏆',at:20}]);
  assert.equal(out.campaign.personal_goal_enabled,true);assert.deepEqual(Object.keys(out.campaign.double_hour),['starts_at','ends_at']);
- assert.deepEqual(out.campaign.daily_challenge,{multiplier:2,days:[day]});assert.equal(out.campaign.reward_shop,true);
+ assert.deepEqual(out.campaign.daily_challenge,{multiplier:2,days:[day]});assert.equal(out.campaign.reward_shop,true);assert.equal(out.campaign.has_quiz,false);
  assert.equal('wallet' in out.campaign,false);
  const foreign=run(mission({}),{daily_challenge:{multiplier:2,days:[{...day,mission_id:id(99)}]},double_hour:{starts_at:iso(now+5),ends_at:iso(now)},levels:'<b>',reward_shop:'yes'});
  assert.equal(foreign.campaign.daily_challenge,null);assert.equal(foreign.campaign.double_hour,null);assert.deepEqual(foreign.campaign.levels,[]);assert.equal(foreign.campaign.reward_shop,false);

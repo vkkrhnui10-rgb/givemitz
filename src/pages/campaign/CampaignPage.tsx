@@ -6,6 +6,7 @@ import { api, capsFor, RejectedError, UncertainError, type PublicView } from '..
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
 import { usePublicView } from '../../features/live/usePublicView'
+import { SkipLink } from '../../components/ui/a11y'
 import { emptyClasses, normalizeLevels } from '../../domain/app'
 import type { Campaign, FeatureId, Profile, Report, ReportStatus, Snapshot, Task } from '../../domain/app'
 import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
@@ -277,7 +278,7 @@ function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv |
   if (off || !item) return null
   const { key, f, fresh, self, leaving } = item
   return (
-    <div className="pops" role="status" aria-live="polite">
+    <div className="pops" role="group" aria-label="עדכונים מהקמפיין">{/* not announced: a screen reader would be stopped at every deed */}
       <div className={`pop${leaving ? ' is-out' : ''}${self ? ' is-self' : ''}`} key={key}>
         <div className="pop__in">
           <span className="pop__av" aria-hidden="true"><NameAvatar name={f.name} size={32} /></span>
@@ -393,17 +394,16 @@ function Clock({ endsAt, compete }: { endsAt: string; compete: boolean }) {
 
 function Podium({ people, groupOf }: { people: Snapshot['people']; groupOf: (id?: string) => { color: string } | undefined }) {
   const top = people.slice(0, 3)
-  const order = [top[1], top[0], top[2]].filter(Boolean)
   return (
-    <div className="pod" role="group" aria-label="שלושת המובילים">
-      {order.map((p) => {
-        const i = top.indexOf(p)
+    <div className="pod" role="list" aria-label="שלושת המובילים">{/* read 1, 2, 3; seen 2, 1, 3, as on a stage */}
+      {top.map((p, i) => {
         return (
-          <div key={p.name + i} className={`pod__col pod__col--${i}`} style={{ ['--c' as string]: `var(--${groupOf(p.groupId)?.color ?? 'spark'})` }}>
-            <span className="pod__av"><AvatarsOn.Provider value><NameAvatar name={p.name} size={i === 0 ? 56 : 44} /></AvatarsOn.Provider>{i === 0 ? <Crown /> : <Medal className={`pod__medal pod__medal--${i + 1}`} aria-label={i === 1 ? 'מדליית כסף' : 'מדליית ארד'} />}</span>
+          <div key={p.name + i} role="listitem" className={`pod__col pod__col--${i}`} style={{ order: [2, 1, 3][i], ['--c' as string]: `var(--${groupOf(p.groupId)?.color ?? 'spark'})` }}>
+            <span className="sr-only">מקום {i + 1}: </span>
+            <span className="pod__av"><AvatarsOn.Provider value><NameAvatar name={p.name} size={i === 0 ? 56 : 44} /></AvatarsOn.Provider>{i === 0 ? <Crown /> : <Medal className={`pod__medal pod__medal--${i + 1}`} aria-hidden="true" />}</span>
             <b className="ui-ellipsis">{p.name}</b>
             <em className="num"><CountNum value={p.points} /></em>
-            <span className="pod__step num">{i + 1}</span>
+            <span className="pod__step num" aria-hidden="true">{i + 1}</span>
           </div>
         )
       })}
@@ -638,6 +638,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
   return (
     <AvatarsOn.Provider value={on('avatars')}>
     <div className={`cp cp-settle ${tplClass(c.template)} ${compete ? 'is-compete' : ''}${settling ? ' is-settling' : ''}`}>
+      <SkipLink />
       <NetPill online={online} />
       <Confetti fire={fire} />
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}

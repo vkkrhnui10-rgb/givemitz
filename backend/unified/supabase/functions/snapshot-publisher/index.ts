@@ -145,6 +145,7 @@ function campaignExtras(c:any,missionIds:Set<unknown>){
     out.daily_challenge=ok?{multiplier:2,days:d.days.map((x:any)=>({mission_id:x.mission_id,starts_at:x.starts_at,ends_at:x.ends_at}))}:null;
   }
   if('reward_shop' in c)out.reward_shop=c.reward_shop===true;
+  if('has_quiz' in c)out.has_quiz=c.has_quiz===true; // R113
   return out;
 }
 // V2 contains opted-in names only in a short-lived live object. Defense in depth:

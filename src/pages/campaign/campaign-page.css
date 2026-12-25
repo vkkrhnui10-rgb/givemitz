@@ -471,7 +471,7 @@
 /* ws-unity: the live pops never sit over an open sheet (they used to float above its scrim) */
 body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
 /* keyboard users: while something has keyboard focus (other than a pop's own close button), the pops step out of sight so they never
-   cover the focused link. They stay in the accessibility tree (no visibility/display change), so a screen reader still hears them. */
+   cover the focused link. They stay in the accessibility tree (no visibility/display change), so a screen reader can still reach them. */
 body:has(:focus-visible:not(.pop__x)) .pops { opacity: 0; clip-path: inset(50%); }
 body:has(:focus-visible:not(.pop__x)) .pop { pointer-events: none; }
 .pop { display: grid; grid-template-rows: 1fr; width: 100%; pointer-events: auto; animation: pop-in .6s cubic-bezier(.16,1,.3,1) both; transition: grid-template-rows .4s ease .12s, opacity .4s ease, transform .4s cubic-bezier(.5,0,.75,0); }
@@ -740,3 +740,5 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
 .cp__hero.has-cover .cp__desc { color: var(--hero-fg); }
 .cp__alltasks { display: flex; justify-content: center; margin-top: 14px; }
 .cp__arena h1.is-long { font-size: clamp(32px, 5.2vw, 76px); line-height: 1.04; }
+/* a short window (zoom 200%): the fixed bars must not take the page */
+@media (max-height: 500px) { .pops { display: none; } .gs { position: static; } }

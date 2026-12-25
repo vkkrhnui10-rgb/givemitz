@@ -108,7 +108,7 @@ export function HostVoice({ x }: { x: ReturnType<typeof useHostVoice> }) {
   useEffect(() => { if (preview.current) preview.current.srcObject = open ? x.video() : null }, [open, mode]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="qh__card" aria-label="שידור המנחה">
-      <h3>🎙️ שידור המנחה</h3>
+      <h2>🎙️ שידור המנחה</h2>
       <div className="qh__modes" role="radiogroup" aria-label="מצב שידור">
         {([['mic', 'מיקרופון בלבד (מומלץ)'], ['camera', 'מצלמה ומיקרופון ⭐'], ['none', 'בלי שידור']] as const).map(([k, l]) => (
           <label key={k}><input type="radio" name="qh-mode" checked={mode === k} disabled={air || state === 'starting'} onChange={() => x.setMode(k)} /> {l}</label>
