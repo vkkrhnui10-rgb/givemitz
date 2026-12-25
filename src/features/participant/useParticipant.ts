@@ -171,7 +171,9 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     return () => window.removeEventListener('online', on)
   }, [flush, live])
 
-  const mine = active ? [...outbox.filter((r) => r.profileId === active.id), ...server.filter((s) => !outbox.some((o) => o.id === s.id))].sort((a, b) => b.createdAt - a.createdAt) : []
+  // the server gives a waiting report no points yet: what it will be worth is the task's own number
+  const worth = (r: Report): Report => (r.status === 'pending' && !r.points ? { ...r, points: c?.tasks.find((t) => t.id === r.taskId)?.points ?? 0 } : r)
+  const mine = active ? [...outbox.filter((r) => r.profileId === active.id), ...server.filter((s) => !outbox.some((o) => o.id === s.id)).map(worth)].sort((a, b) => b.createdAt - a.createdAt) : []
   const approved = total ?? server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
   // a refused report ('failed') stays in the list with its reason, but nobody will approve it
   const waiting = mine.filter((r) => r.status !== 'approved' && r.status !== 'rejected' && r.status !== 'failed').reduce((s, r) => s + r.points, 0)

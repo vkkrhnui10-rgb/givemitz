@@ -31,7 +31,7 @@
 .gp__mini li.is-me { background: color-mix(in srgb, var(--c) 14%, transparent); font-weight: 700; }
 .gp__mini a { color: inherit; text-decoration: none; }
 .gp__mini a:hover { text-decoration: underline; }
-.sb__link { color: inherit; text-decoration: none; }
+.sb__link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
 .sb__link:hover { text-decoration: underline; }
 
 @media (max-width: 860px) {

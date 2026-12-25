@@ -117,7 +117,7 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
               <ol className="cp__people">
                 {people.slice(0, 8).map((p, i) => <li key={p.name + i}><span className="cp__rank num">{i + 1}</span><span className="ui-ellipsis">{p.name}</span><b className="num"><CountNum value={p.points} /></b></li>)}
               </ol>
-            ) : <Empty icon={<Users />} title={my > 0 ? 'המקום הזה מחכה לכם' : 'עוד אין מובילים בקבוצה'}>{my > 0 ? 'כשמישהו מהקבוצה ייכנס למובילים של הקמפיין, השם שלו יופיע כאן.' : 'הדיווח המאושר הראשון יופיע כאן.'}</Empty>}
+            ) : <Empty icon={<Users />} title={my > 0 ? 'עוד אף אחד מהקבוצה לא בעשירייה הראשונה' : 'עוד אין מובילים בקבוצה'}>{my > 0 ? 'הנקודות של הקבוצה נספרות כרגיל. מי שייכנס לעשרת המובילים של הקמפיין יופיע כאן.' : 'הדיווח המאושר הראשון יופיע כאן.'}</Empty>}
           </section>
 
           <section className="sb" aria-labelledby="gp-all">

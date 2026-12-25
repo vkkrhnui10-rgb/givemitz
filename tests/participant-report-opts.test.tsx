@@ -8,6 +8,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Campaign, Report } from '../src/domain/app'
 
+let history: Report[] = []
 const submit = vi.fn(async (r: Report, _more?: string[]) => ({ ...r, status: 'pending' as const }))
 vi.mock('../src/api', async (orig) => {
   const real = await orig<typeof import('../src/api')>()
@@ -15,7 +16,7 @@ vi.mock('../src/api', async (orig) => {
     ...real,
     api: {
       ...real.api,
-      reports: { ...real.api.reports, submit: (r: Report, more?: string[]) => submit(r, more), forProfile: async () => [] },
+      reports: { ...real.api.reports, submit: (r: Report, more?: string[]) => submit(r, more), forProfile: async () => history },
       profiles: { ...real.api.profiles, register: async (_c: string, p: unknown) => p },
     },
   }
@@ -70,5 +71,14 @@ describe('report with options', () => {
     expect(new Set(submit.mock.calls.map((x) => x[0].id)).size).toBe(5)
     expect(out!.done).toBe(4)
     expect(out!.r.points).toBe(40)
+  })
+  it('after a reload a waiting report is worth the points of its task, and an approved one what the server gave', async () => {
+    history = [{ id: 'h1', campaignId: 'demo-opts', taskId: 't1', profileId: 'p', profileName: 'דנה', createdAt: 1, points: 0, status: 'pending' }, { id: 'h2', campaignId: 'demo-opts', taskId: 't1', profileId: 'p', profileName: 'דנה', createdAt: 2, points: 20, status: 'approved' }] as unknown as Report[]
+    const ref = mount()
+    await act(async () => { await ref.me!.createProfile('דנה') })
+    await act(async () => { await ref.me!.refresh() })
+    expect(ref.me!.waiting).toBe(10)
+    expect(ref.me!.approved).toBe(20)
+    history = []
   })
 })

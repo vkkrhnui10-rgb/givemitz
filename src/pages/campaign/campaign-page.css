@@ -111,7 +111,7 @@
 .cp__task:hover { transform: translateY(-3px); }
 .cp__task::before { content: ''; position: absolute; inset: 0 0 auto; height: 70px; border-radius: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, transparent), transparent); pointer-events: none; }
 .cp__task.is-special { border-color: var(--accent); box-shadow: var(--card-sh), 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
-.cp__task.is-special::after { content: '★ מיוחדת'; position: absolute; top: -11px; inset-inline-end: 16px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: var(--fw-head); }
+.cp__task.is-special::after { content: '★ מיוחדת'; white-space: nowrap; position: absolute; top: -11px; inset-inline-end: 16px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: var(--fw-head); }
 .cp__taskhead { position: relative; display: flex; align-items: flex-start; justify-content: space-between; }
 .cp__task .kind-ico { border-radius: 30%; background: var(--c); color: var(--on-color); transform: rotate(-5deg); }
 .cp__pts { padding: 4px 10px; border-radius: var(--r-pill); background: var(--sf2); font-size: 15px; font-weight: 700; color: var(--tx); }
@@ -213,7 +213,7 @@
 .cp__badges li:not(.on) svg { opacity: .45; } /* not earned yet: dim mark, readable label (AA) */
 .cp__badges li.on { opacity: 1; background: color-mix(in srgb, var(--sun) 30%, var(--sf)); color: var(--tx); animation: cp-badge .6s cubic-bezier(.34,1.56,.64,1) both; }
 .cp__badges li.on svg { color: var(--medal-1); }
-.cp__histbtn { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 12px 4px 0; border: 0; border-top: 1px solid var(--ln); background: none; font: inherit; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--tx2); cursor: pointer; }
+.cp__histbtn { min-height: 44px; display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; padding: 12px 4px 0; border: 0; border-top: 1px solid var(--ln); background: none; font: inherit; font-size: 14.5px; font-weight: var(--fw-ui); color: var(--tx2); cursor: pointer; }
 .cp__histbtn svg:last-child { margin-inline-start: auto; }
 
 /* results */
@@ -237,7 +237,7 @@
 .cp__qlist button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px 10px 10px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--white); font: inherit; text-align: start; cursor: pointer; transition: border-color .15s, transform .15s; }
 .cp__qlist button:hover { border-color: var(--ink-3); transform: translateY(-1px); }
 .cp__qlist button:active { transform: scale(.98); }
-.cp__qlist span { flex: 1; display: grid; }
+.cp__qlist span:not(.kind-ico) { flex: 1; display: grid; min-width: 0; } .cp__qlist .kind-ico { flex: none; }
 .cp__qlist b { font-size: 16px; color: var(--ink); }
 .cp__qlist small { font-size: 13px; color: var(--muted); }
 .cp__qlist em { font-style: normal; font-weight: 800; color: var(--spark-ink); }
@@ -714,7 +714,7 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
   .me__nums b { font-size: 30px; } .me__nums .me__lvl b { font-size: 17px; } .me__nums span { font-size: 13px; }
   .me__nums .me__lvl { grid-auto-flow: column; align-items: center; gap: 6px; } .me__nums .me__lvlico { font-size: 30px; }
   .me .cp__badges { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .me .cp__badges li { padding: 7px 2px; gap: 3px; }
-  .me__links { justify-content: space-between; gap: 2px 8px; } .me__links .cp__histbtn { width: auto; min-height: 40px; gap: 5px; font-size: 13.5px; } .me__links .cp__histbtn svg:last-child { display: none; }
+  .me__links { justify-content: space-between; gap: 2px 8px; } .me__links .cp__histbtn { width: auto; min-height: 44px; gap: 5px; font-size: 13.5px; } .me__links .cp__histbtn svg:last-child { display: none; }
 }
 /* a short message sits above the report button, never on it */
 @media (max-width: 760px) { body:has(.cp__dock):not(:has(.ui-modal)) .ui-toasts { inset-block-end: calc(92px + env(safe-area-inset-bottom)); } }
@@ -724,7 +724,7 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
 /* ---------- the results page ---------- */
 .res__big { display: grid; justify-items: center; margin: 6px 0 0; }
 .res__big b { font-size: clamp(76px, 15vw, 168px); line-height: .95; font-weight: var(--disp-w); letter-spacing: var(--disp-ls); color: var(--accent); }
-.res__big span:last-child { font-size: clamp(19px, 2.2vw, 27px); font-weight: var(--fw-head); color: var(--hero-fg); text-wrap: balance; }
+.res__big span:last-child { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(19px, 2.2vw, 27px); font-weight: var(--fw-head); color: var(--hero-fg); text-wrap: balance; }
 .res__hit { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: var(--r-pill); background: var(--sun); color: var(--on-color); font-weight: var(--fw-head); }
 /* here the number is the hero, not the name */
 .cp--results .cp__arena h1 { font-size: clamp(34px, 5vw, 64px); }
@@ -735,3 +735,8 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
 .res__me small, .res__me > div span, .res__me p { font-size: 15px; color: var(--tx2); }
 .res__me p b { display: block; font-size: 40px; line-height: 1; color: var(--tx); }
 .res__end { text-align: center; font-size: 15px; color: var(--tx2); text-wrap: balance; }
+
+/* a cover photo: the line under the title keeps the strong colour */
+.cp__hero.has-cover .cp__desc { color: var(--hero-fg); }
+.cp__alltasks { display: flex; justify-content: center; margin-top: 14px; }
+.cp__arena h1.is-long { font-size: clamp(32px, 5.2vw, 76px); line-height: 1.04; }
