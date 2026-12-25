@@ -72,7 +72,7 @@ export function TeamPanel() {
           : (
             <ul className="tm__list">
               {data.staff.filter((s) => s.active).map((s) => (
-                <li key={s.userId}><div><b>{ROLE_LABEL[s.role].t}</b>{group(s.groupId) && <small> · {group(s.groupId)}</small>}<small className="tm__id" dir="ltr">{s.userId.slice(0, 8)}</small></div>
+                <li key={s.userId}><div><b>{ROLE_LABEL[s.role].t}</b>{group(s.groupId) && <small> · {group(s.groupId)}</small>}<small className="tm__id" dir="ltr">{s.email ?? s.userId.slice(0, 8)}</small></div>
                   <Btn size="sm" variant="ghost" onClick={() => setRevoke(s)} aria-label={`הסרת ${ROLE_LABEL[s.role].t} מהצוות`}><UserX /> הסרה</Btn></li>
               ))}
               {data.invites.map((i) => (

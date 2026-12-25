@@ -1,0 +1,4 @@
+/* the way back to a profile: used by the join sheet and by the class entry */
+.cp__code { padding: 16px; border-radius: var(--r); background: var(--paper); text-align: center; font-size: 30px; font-weight: var(--fw-head); letter-spacing: .18em; color: var(--ink); }
+.cp__keep { display: grid; gap: 12px; justify-items: center; } .cp__keep > div { display: flex; gap: 10px; width: 100%; } .cp__keep > div > * { flex: 1; } .cp__keep .ui-link { padding: 6px; }
+.cp__code--long { font-size: 13px; letter-spacing: 0; word-break: break-all; line-height: 1.5; user-select: all; }

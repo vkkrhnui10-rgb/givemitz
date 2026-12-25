@@ -8,14 +8,14 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Campaign, Report } from '../src/domain/app'
 
-const submit = vi.fn(async (r: Report) => ({ ...r, status: 'pending' as const }))
+const submit = vi.fn(async (r: Report, _more?: string[]) => ({ ...r, status: 'pending' as const }))
 vi.mock('../src/api', async (orig) => {
   const real = await orig<typeof import('../src/api')>()
   return {
     ...real,
     api: {
       ...real.api,
-      reports: { ...real.api.reports, submit: (r: Report) => submit(r), forProfile: async () => [] },
+      reports: { ...real.api.reports, submit: (r: Report, more?: string[]) => submit(r, more), forProfile: async () => [] },
       profiles: { ...real.api.profiles, register: async (_c: string, p: unknown) => p },
     },
   }
@@ -57,5 +57,18 @@ describe('report with options', () => {
     await act(async () => { await expect(ref.me!.report('t1', { before: async () => { throw new Error('upload unsure') } })).rejects.toThrow('upload unsure') })
     expect(submit).not.toHaveBeenCalled()
     expect(JSON.parse(localStorage.getItem('givemitz:outbox:demo-opts') ?? '[]')).toEqual([])
+  })
+  it('five chapters in one tap: five reports, the first call carries the ids of the others; what the server refused is not counted', async () => {
+    const ref = mount()
+    await act(async () => { await ref.me!.createProfile('דנה') })
+    let i = 0
+    submit.mockImplementation(async (r: Report) => ({ ...r, status: ++i === 5 ? 'rejected' : 'approved' }) as never)
+    let out: { done: number; r: Report } | null = null
+    await act(async () => { out = await ref.me!.reportMany('t1', 5) })
+    expect(submit).toHaveBeenCalledTimes(5)
+    expect(submit.mock.calls[0][1]).toEqual(submit.mock.calls.slice(1).map((x) => x[0].id))
+    expect(new Set(submit.mock.calls.map((x) => x[0].id)).size).toBe(5)
+    expect(out!.done).toBe(4)
+    expect(out!.r.points).toBe(40)
   })
 })

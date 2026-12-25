@@ -172,6 +172,7 @@ describe('student claim page (demo)', () => {
     const shira = [...document.querySelectorAll<HTMLInputElement>('input[name="me"]')].find((i) => i.parentElement!.textContent!.includes('שירה'))!
     await act(async () => { shira.click() })
     await act(async () => { btn('זה אני')!.click() })
+    await act(async () => { btn('כן, זה השם שלי')!.click() })
     await until(() => text().includes('ברוכים הבאים, שירה'))
     const dev = JSON.parse(localStorage.getItem('givemitz:device:demo')!)
     expect(dev.profiles.map((p: { name: string }) => p.name)).toEqual(['שירה'])

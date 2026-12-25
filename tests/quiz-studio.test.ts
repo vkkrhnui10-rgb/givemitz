@@ -112,6 +112,7 @@ describe('who moves the game', () => {
     expect(nextLabel(v({}), 'smart', new Set())).toBe('להציג את התשובות')
     expect(nextLabel(v({}), 'manual', new Set())).toContain('1 מתוך 4')
     expect(nextLabel(v({ state: 'LEADERBOARD', next: null }), 'smart', new Set(['ANSWER_REVEAL']))).toBe('לפודיום')
-    expect(nextLabel(v({ state: 'LEADERBOARD' }), 'smart', new Set())).toBe('לחשוף את התשובה')
+    expect(nextLabel(v({ state: 'LEADERBOARD' }), 'smart', new Set(['QUESTION_LOCKED']))).toBe('לחשוף את התשובה')
+    expect(nextLabel(v({ state: 'LEADERBOARD' }), 'smart', new Set())).toBe('להמשיך') // came back in the middle
   })
 })

@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, HOST, type Device } from '../fixtures'
-import { activate, joinAndReport, skipTour, taskCard, wizard } from '../flows'
+import { activate, joinAndReport, skipTour, taskCard, wizard, NAME_FIELD } from '../flows'
 import { closeDone } from '../flows-1a'
 import { dumpTracked, freshDashboard, hostGo, joinQuiz, markStart, openQuizRoom, track } from '../flows-1b'
 
@@ -66,7 +66,7 @@ test('מדריכים: מנהל, משתתף ומדריך של קבוצה', async 
   await shot(p1.page, 'participant-1-campaign')
   await p1.page.getByRole('button', { name: 'עשיתי! דיווח על שעת התנדבות' }).click()
   const who = p1.page.getByRole('dialog', { name: 'מי משתתף?' })
-  await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill('נועה')
+  await who.getByRole('textbox', { name: NAME_FIELD }).fill('נועה')
   await who.getByRole('button', { name: 'שבט א', exact: true }).click()
   await shot(p1.page, 'participant-2-profile')
   await who.getByRole('button', { name: 'יצירת פרופיל' }).click()
@@ -196,6 +196,7 @@ test('מדריכים: מורה מסמנת בכיתה שלה', async ({ page, dev
   await names.getByRole('radio', { name: 'נועה כהן' }).check()
   await shot(kid.page, 'participant-6-class-code')
   await kid.page.getByRole('button', { name: 'זה אני' }).click()
+  await kid.page.getByRole('button', { name: 'כן, זה השם שלי' }).click()
   await expect(kid.page.getByRole('heading', { name: 'ברוכים הבאים, נועה כהן!' })).toBeVisible({ timeout: 30_000 })
 
   // המורה: מקבלת את ההזמנה ומסמנת

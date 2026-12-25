@@ -2,6 +2,12 @@ import { randomUUID } from 'node:crypto'
 import type { Locator, Page } from '@playwright/test'
 import { expect } from './fixtures'
 
+/**
+ * שדה השם בחלון "מי משתתף?" ובכרטיס החידון. בקמפיין שבו השמות לא מוצגים בדף (ברירת המחדל בקמפיין אמיתי מאז
+ * claude/integration 4e3c1af) התווית היא "השם שלך", ובשאר "שם שיוצג בקמפיין".
+ */
+export const NAME_FIELD = /^(שם שיוצג בקמפיין|השם שלך)$/
+
 /** שמות ייחודיים לכל ריצה, כדי שבדיקות שרצות במקביל לא יראו זו את זו. */
 export const uniq = () => randomUUID().slice(0, 8)
 
@@ -77,7 +83,7 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   await page.goto(campaign)
   await page.getByRole('button', { name: `עשיתי! דיווח על ${task}` }).click()
   const dlg = page.getByRole('dialog', { name: 'מי משתתף?' })
-  await dlg.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(who)
+  await dlg.getByRole('textbox', { name: NAME_FIELD }).fill(who)
   if (group) await dlg.getByRole('button', { name: group, exact: true }).click()
   await dlg.getByRole('button', { name: 'יצירת פרופיל' }).click()
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
@@ -88,3 +94,6 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
 }
 
 export const taskCard = (page: Page, task: string) => page.getByRole('article').filter({ has: page.getByRole('heading', { name: task }) })
+
+/** The join name field: its label depends on the privacy of the campaign. */
+export const NAME_BOX = /^(שם שיוצג בקמפיין|השם שלך)$/

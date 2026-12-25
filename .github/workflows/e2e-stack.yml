@@ -17,6 +17,9 @@ on:
       grep:
         description: 'רק בדיקות שהשם שלהן מכיל (ריק: הכול)'
         default: ''
+      day_sim:
+        description: 'גם הסימולציה הארוכה "יום בחיי קמפיין" (1 = כן)'
+        default: ''
   schedule:
     - cron: '30 1 * * *'
   push:
@@ -38,6 +41,8 @@ jobs:
     env:
       GM_BROWSERS: ${{ inputs.browsers || vars.GM_STACK_BROWSERS || 'chromium' }}
       GM_WIDTHS: ${{ inputs.widths || '390,1440' }}
+      # הסימולציות "יום בחיי קמפיין" (tests/50-53) ארוכות: רק כשמבקשים, ובענפים שלהן
+      GM_DAY_SIM: ${{ inputs.day_sim || ((github.ref_name == 'duet/5-r2-day' || github.ref_name == 'duet/5-r2-more') && '1') || '' }}
       DENO: /opt/gmtools/deno
       POSTGREST: /opt/gmtools/postgrest
     steps:
@@ -83,14 +88,16 @@ jobs:
           certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n gm-local -i "$RUNNER_TEMP/gm-local-ca.pem"
 
       - name: המסעות
-        run: cd e2e-stack && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
+        run: cd e2e-stack && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }} ${{ github.ref_name == 'duet/5-r2-day' && 'tests/50-day-in-the-life.spec.ts' || '' }} ${{ github.ref_name == 'duet/5-r2-more' && 'tests/51-school-week.spec.ts tests/52-community-week.spec.ts tests/53-quiz-evening.spec.ts' || '' }}
 
       - name: סיכום
         if: always()
         run: node e2e-stack/summary.mjs >> "$GITHUB_STEP_SUMMARY" || true
 
-      - name: אבחון כשיש כישלון (בתוך היומן)
-        if: failure()
+      - name: אבחון כשיש כישלון (בתוך היומן), ובסימולציה גם הצילומים שלה
+        if: failure() || env.GM_DAY_SIM == '1'
+        env:
+          GM_PRINT_SHOTS: ${{ env.GM_DAY_SIM }}
         run: node e2e-stack/diag.mjs || true
 
       - name: יומני השרת

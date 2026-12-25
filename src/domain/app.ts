@@ -136,12 +136,20 @@ export interface Snapshot {
   participants: number
   approvedPoints: number
   approvedReports: number
-  groups: { id: string; points: number }[]
+  /** members: how many people are in the group now (live) */
+  groups: { id: string; points: number; members?: number }[]
   people: { name: string; groupId?: string; points: number }[]
   feed: { id: string; name: string; groupId?: string; task: string; points: number; at: number; /** raffle tickets this report gives (demo: the task's setting, default 1) */ tickets?: number }[]
   /** progress toward the goal in the goal's own unit (server-computed). Falls back to approvedReports. */
   goalValue?: number
   demo: boolean
+}
+
+/** A school's imported classes stand next to the ones the wizard suggested. A class nobody is in does not belong on a board once
+ *  at least two real ones are there (the join form still offers it). Other kinds of campaign keep every group: a tribe at 0 is an invitation. */
+export function emptyClasses(c: Pick<Campaign, 'orgKind'>, s: Pick<Snapshot, 'groups'>): Set<string> {
+  if (c.orgKind !== 'school' || s.groups.filter((g) => (g.members ?? 0) > 0).length < 2) return new Set()
+  return new Set(s.groups.filter((g) => g.members === 0 && g.points === 0).map((g) => g.id))
 }
 
 export type FeatureId =

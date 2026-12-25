@@ -2,6 +2,7 @@
  * Big screen for events (projector / TV): built only from the public snapshot that the campaign page already reads
  * (one shared subscription, no extra reads, no private data). Numbers are approved points; provisional is labelled.
  */
+import { emptyClasses } from '../../domain/app'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Expand, Shrink } from 'lucide-react'
 import { usePublicView } from '../../features/live/usePublicView'
@@ -50,7 +51,7 @@ export function ScreenPage({ slug }: { slug: string }) {
   const c = ready?.campaign, s = ready?.snapshot
   const groups = useMemo(() => {
     if (!c || !s) return []
-    return c.groups.map((g) => ({ ...g, points: s.groups.find((x) => x.id === g.id)?.points ?? 0 })).sort((a, b) => b.points - a.points)
+    return c.groups.filter((g) => !emptyClasses(c, s).has(g.id)).map((g) => ({ ...g, points: s.groups.find((x) => x.id === g.id)?.points ?? 0 })).sort((a, b) => b.points - a.points)
   }, [c, s])
   const lead = useLeadChange(s?.groups)
   // Two moods. "opening" is for the launch event: the room fills up, so a burst of "N joined" is shown and the count is the hero.
@@ -108,7 +109,7 @@ export function ScreenPage({ slug }: { slug: string }) {
           <div className="scr__lobby">
             <ul className="scr__wall" aria-label="מי כבר הצטרף">
               {wall.map((w) => <li key={w.k} className={`${w.fresh ? 'is-new' : ''}${w.name ? '' : ' is-anon'}`}>{w.name ?? <span className="scr__anon" aria-hidden="true" />}</li>)}
-              {wall.length === 0 && <li className="scr__waiting">מחכים למצטרפים הראשונים…</li>}
+              {wall.length === 0 && s.participants === 0 && <li className="scr__waiting">מחכים למצטרפים הראשונים…</li>}
             </ul>
             <p className="scr__burst" aria-live="polite">{lobby.burst && <span key={lobby.burst.k}>{lobby.burst.n === 1 ? 'עוד משתתף/ת הצטרף/ה' : <><span className="num">+{lobby.burst.n}</span> הצטרפו עכשיו</>}</span>}</p>
           </div>

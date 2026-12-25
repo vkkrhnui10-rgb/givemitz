@@ -491,7 +491,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     watchPublic,
 
     reports: {
-      submit: (r) => inLine(() => run('write', async () => {
+      submit: (r, more) => inLine(() => run('write', async () => {
         const p = creds.findProfile(r.campaignId, r.profileId, local)
         if (!p) throw new ForbiddenError()
         needUuid(r.id)
@@ -505,6 +505,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         await s.ready().catch(unsure)
         try { await s.enqueue({ missionId: r.taskId, requestId: r.id, quantity: 1, answers: { quantity: 1 } }) }
         catch (e) { const m = (e as Error).message; if (m === 'QUEUE_LIMIT') await s.flush().catch(() => []); if (m !== 'DUPLICATE_REQUEST') throw notRefused(e) ? new UncertainError(m) : new RejectedError(m) }
+        // several of the same task at once ("I said five chapters"): one report each, one call for all of them
+        for (const id of more ?? []) try { needUuid(id); await s.enqueue({ missionId: r.taskId, requestId: id, quantity: 1, answers: { quantity: 1 } }) } catch { break /* the rest go one by one */ }
         const results = await s.flush().catch(unsure)
         // The flush sends every unsent report (same ids). Keep the terminal results of the others, acknowledged,
         // so the app can settle them without another send.
@@ -700,7 +702,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const r = await (await scopeFor(campaignId)).api.workspace('team-list')
         const role = (x: unknown): StaffRole => (x === 'manager' || x === 'guide' ? x : 'viewer')
         return {
-          staff: (r?.staff ?? []).map((s: Record<string, unknown>) => ({ userId: String(s.user_id), role: role(s.role), groupId: typeof s.group_id === 'string' ? s.group_id : undefined, permissions: Array.isArray(s.permissions) ? (s.permissions as string[]) : [], active: s.active !== false })),
+          staff: (r?.staff ?? []).map((s: Record<string, unknown>) => ({ userId: String(s.user_id), role: role(s.role), groupId: typeof s.group_id === 'string' ? s.group_id : undefined, permissions: Array.isArray(s.permissions) ? (s.permissions as string[]) : [], active: s.active !== false, ...(typeof s.email === 'string' && s.email ? { email: s.email } : {}) })),
           invites: (r?.invites ?? []).map((i: Record<string, unknown>) => ({ id: String(i.id), email: String(i.email), role: role(i.role), groupId: typeof i.group_id === 'string' ? i.group_id : undefined, expiresAt: String(i.expires_at) })),
         }
       }),

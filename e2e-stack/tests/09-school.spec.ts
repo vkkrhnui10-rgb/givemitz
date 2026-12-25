@@ -74,6 +74,7 @@ test('בית ספר: ייבוא כיתות, קוד כיתה, תלמידה נכנ
   await expect(names.getByRole('radio', { name: 'מיכל דוד' })).toHaveCount(0)
   await names.getByRole('radio', { name: 'נועה כהן' }).check()
   await kid.page.getByRole('button', { name: 'זה אני' }).click()
+  await kid.page.getByRole('button', { name: 'כן, זה השם שלי' }).click()
   await expect(kid.page.getByRole('heading', { name: 'ברוכים הבאים, נועה כהן!' })).toBeVisible({ timeout: 30_000 })
   // תלמיד אחר מאותה כיתה כבר לא רואה את "נועה כהן"
   const other = await device('phone')

@@ -305,11 +305,13 @@ export function StartPage() {
                       <p className="wz__madeh">{picked.emoji} {picked.title}: מה כבר מוכן</p>
                       <ul>
                         <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם ניקוד</li>
-                        {d.goalOn && <li><Check size={16} strokeWidth={3} /> יעד משותף: {d.goalTarget.toLocaleString('he-IL')} {d.goalLabel}</li>}
+                        {d.goalOn && <li><Check size={16} strokeWidth={3} /> <label className="wz__goal">יעד משותף: <input className="ui-input num" inputMode="numeric" value={d.goalTarget || ''} onChange={(e) => set('goalTarget', Math.min(9999999, Number(e.target.value.replace(/\D/g, ''))))} onBlur={() => { if (!d.goalTarget) set('goalTarget', picked.goal?.target ?? 1000) }} aria-describedby="wz-goal" /> {d.goalLabel}</label></li>}
                         {needGroups && <li><Check size={16} strokeWidth={3} /> תחרות בין {named.length} קבוצות</li>}
                         <li><Check size={16} strokeWidth={3} /> דף ציבורי וקישור לשיתוף</li>
                         <li><Check size={16} strokeWidth={3} /> חינם: עד 10 משתתפים, {d.durationHours / 24 === 1 ? 'יום אחד' : `${d.durationHours / 24} ימים`}</li>
                       </ul>
+                      {d.goalOn && <p className="ui-field__hint" id="wz-goal">קבעו יעד שאפשר להגיע אליו. אחרי ההפעלה הוא לא משתנה.</p>}
+                      {(d.orgKind === 'youth' || d.orgKind === 'school' || d.orgKind === 'community') && <p className="ui-field__hint">מצפים ליותר מ-10 משתתפים או ליותר מ-3 ימים? משדרגים חבילה בדשבורד, וכדאי לפני שמזמינים את כולם.</p>}
                       {(picked.competition === 'none') === (d.competition === 'none') && <p className="wz__ptip"><b>המלצה:</b> {picked.tip}</p>}
                     </div>
                   )}

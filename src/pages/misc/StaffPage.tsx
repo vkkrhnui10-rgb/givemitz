@@ -3,14 +3,14 @@
  * a guide sees only their group; approving needs the 'review' permission and goes through the same approval path as the owner.
  */
 import { useState } from 'react'
-import { Check, ExternalLink, Inbox, RefreshCw, ShieldAlert, Users, WifiOff, X } from 'lucide-react'
+import { Check, CheckCheck, ExternalLink, Inbox, RefreshCw, ShieldAlert, Users, WifiOff, X } from 'lucide-react'
 import { api, type StaffQueueRow } from '../../api'
 import { decideText, errorText, loadFailTitle } from '../../lib/errors'
 import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { ROLE_LABEL } from '../../domain/team'
 import { AppBar } from '../../components/app/common'
-import { Badge, Btn, Empty, Skel, StateScreen, ago, num, useToast } from '../../components/ui/kit'
+import { Badge, Btn, Empty, Modal, Skel, StateScreen, ago, num, useToast } from '../../components/ui/kit'
 import './misc.css'
 // ---- ws-participant: a guide sees the private photo of a report in their own group (server-scoped) ----
 import { Camera } from 'lucide-react'
@@ -29,6 +29,7 @@ export function StaffPage({ id }: { id: string }) {
   const [photo, setPhoto] = useState<StaffQueueRow | null>(null)
   const q = useAsync(() => (canReview ? api.team.queue(id) : Promise.resolve([] as StaffQueueRow[])), [id, canReview])
   const [busy, setBusy] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
 
   const failed = ov.error ? loadFailTitle(ov.error) : null // C3: a network or server error is not "no access"
   if (ov.error) return <StateScreen alert icon={failed ? <WifiOff /> : <ShieldAlert />} color={failed ? 'sun' : 'coral'} title={failed ?? 'אין גישה לקמפיין הזה'} actions={<><Btn variant="dark" onClick={ov.reload}><RefreshCw /> לנסות שוב</Btn><Btn variant="ghost" href="#/campaigns">לקמפיינים שלי</Btn></>}>{errorText(ov.error)}</StateScreen>
@@ -42,6 +43,24 @@ export function StaffPage({ id }: { id: string }) {
       const m = decideText(res, d); toast(m.text, m.tone)
     }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(null) }
+  }
+
+  /** everything on the list in one go, through the same path as the owner's "approve all" */
+  const approveAll = async () => {
+    const ids = (q.data ?? []).map((x) => x.id)
+    setAll(false); setBusy('all')
+    try {
+      const done = new Set<string>()
+      let last = { text: '', tone: 'ok' as 'ok' | 'err' | 'info' }
+      for (let i = 0; i < ids.length; i += 50) {
+        const part = ids.slice(i, i + 50), res = await api.reports.decide(id, part, 'approved')
+        part.filter((x) => !res.retry.includes(x)).forEach((x) => done.add(x))
+        last = decideText(res, 'approved') as typeof last
+        q.set((q.data ?? []).filter((x) => !done.has(x.id)))
+      }
+      ov.reload()
+      toast(done.size === ids.length ? `${num(done.size)} דיווחים אושרו` : last.text, done.size === ids.length ? 'ok' : last.tone)
+    } catch (x) { toast(errorText(x), 'err'); q.reload(); ov.reload() } finally { setBusy(null) }
   }
 
   return (
@@ -64,7 +83,8 @@ export function StaffPage({ id }: { id: string }) {
         </div>
 
         <section className="ui-card ui-stack">
-          <h2 className="ui-card__title">דיווחים שממתינים לאישור</h2>
+          <div className="ui-card__head"><h2 className="ui-card__title">דיווחים שממתינים לאישור</h2>
+            {canReview && (q.data?.length ?? 0) > 1 && <Btn size="sm" variant="dark" busy={busy === 'all'} onClick={() => setAll(true)}><CheckCheck /> אישור הכול ({num(q.data!.length)})</Btn>}</div>
           {!o || (canReview && q.loading) ? <><Skel h={52} /><Skel h={52} /></>
             : !canReview ? <Empty icon={<Users />} title="צפייה בלבד">התפקיד שלכם לא כולל אישור דיווחים. אפשר לבקש מהמארגנים להרחיב אותו.</Empty>
             : q.error ? <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={q.reload}>לנסות שוב</Btn>}>{errorText(q.error)}</Empty>
@@ -76,8 +96,8 @@ export function StaffPage({ id }: { id: string }) {
                     <div><b>{r.alias}</b><small>{r.task}{r.quantity > 1 ? ` × ${r.quantity}` : ''} · {ago(Date.parse(r.at))}</small></div>
                     <span className="sf__acts">
                       {r.hasProof && <Btn size="sm" variant="ghost" onClick={() => setPhoto(r)} aria-label={`התמונה בדיווח של ${r.alias}`}><Camera /> תמונה</Btn>}
-                      <Btn size="sm" variant="ghost" disabled={busy === r.id} onClick={() => decide(r, 'rejected')} aria-label={`דחייה של הדיווח של ${r.alias}`}><X /> דחייה</Btn>
-                      <Btn size="sm" variant="dark" busy={busy === r.id} onClick={() => decide(r, 'approved')} aria-label={`אישור הדיווח של ${r.alias}`}><Check /> אישור</Btn>
+                      <Btn size="sm" variant="ghost" disabled={busy === r.id || busy === 'all'} onClick={() => decide(r, 'rejected')} aria-label={`דחייה של הדיווח של ${r.alias}`}><X /> דחייה</Btn>
+                      <Btn size="sm" variant="dark" busy={busy === r.id} disabled={busy === 'all'} onClick={() => decide(r, 'approved')} aria-label={`אישור הדיווח של ${r.alias}`}><Check /> אישור</Btn>
                     </span>
                   </li>
                 ))}
@@ -87,6 +107,9 @@ export function StaffPage({ id }: { id: string }) {
         {o && canReview && <StaffBoxes campaignId={id} demo={api.mode === 'demo'} groupId={o.groupId} />}{/* ws-glue */}
         {o?.groupId && o.runId && staffExtras() && <StaffTickets campaignId={id} runId={o.runId} x={staffExtras()!} />}{/* R80 */}
       </main>
+      <Modal open={all} onClose={() => setAll(false)} title={`לאשר ${num(q.data?.length ?? 0)} דיווחים?`} width={420} foot={<><Btn variant="ghost" onClick={() => setAll(false)}>ביטול</Btn><Btn variant="dark" onClick={() => void approveAll()}>אישור הכול</Btn></>}>
+        <p>הנקודות ייכנסו מיד ל{o?.groupId ? 'קבוצה שלכם' : 'קמפיין'}.{(q.data ?? []).some((r) => r.hasProof) ? ' יש ברשימה דיווחים עם תמונה, כדאי להציץ בהם קודם.' : ''}</p>
+      </Modal>
       <ProofViewer c={{ id, demo: false }} reportId={photo?.id ?? null} who={photo?.alias} onClose={() => setPhoto(null)} />
     </div>
   )

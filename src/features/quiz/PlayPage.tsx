@@ -220,7 +220,7 @@ function Phase({ view, mine, held, offset, pending, onSend, me, avatar, gone, do
           <span className="qs-you__a"><Avatar a={avatar} size={100} mood={mine?.last?.correct ? 'happy' : 'calm'} /></span>
           {mine && mine.score > 0
             ? <><div><small>המקום שלך</small><b className="num">{mine.rank ?? '…'}</b></div><div><small>נקודות</small><b className="num"><CountUp to={mine.score} /></b></div></>
-            : <p>עוד אין לך נקודות. בשאלה הבאה זה מתחיל!</p>}
+            : <p>עוד אין לך נקודות. בשאלה הבאה אפשר לעלות!</p>}
         </div>
         <Race key={q?.index} rows={view.board ?? []} prev={prev} me={me} />
         {view.teams && <TeamsBoard teams={view.teams} name={(id) => id} />}

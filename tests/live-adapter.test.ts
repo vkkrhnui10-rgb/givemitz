@@ -508,6 +508,20 @@ describe('participant journey', () => {
     expect((await h.api.reports.submit(r1)).status).toBe('pending')
     expect(batches).toHaveLength(2)
   })
+  it('several of the same task in one tap: one call carries them all, and each settles without another call', async () => {
+    const calls: string[][] = []
+    const h = harness({
+      'submit-report-batch': (b) => { const ids = b.reports.map((x: any) => x.client_request_id); calls.push(ids); return json({ results: ids.map((id: string, i: number) => (i === 4 ? { client_request_id: id, status: 'rejected', code: 'DAILY_LIMIT_REACHED' } : { client_request_id: id, status: 'accepted', submission_id: U(80 + i) })) }) },
+    })
+    h.local.setItem(`gm:live:cred:v1:${CAMPAIGN}`, JSON.stringify({ v: 1, profiles: [{ profileId: PROFILE, runId: RUN, deviceToken: TOKEN, recoveryKey: 'k', name: 'נועה', color: 'spark' }], activeId: PROFILE }))
+    const rs = Array.from({ length: 5 }, () => ({ id: crypto.randomUUID(), campaignId: CAMPAIGN, taskId: MISSION, profileId: PROFILE, profileName: 'x', createdAt: 0, points: 0 }))
+    const first = await h.api.reports.submit(rs[0], rs.slice(1).map((x) => x.id))
+    const rest = []
+    for (const r of rs.slice(1)) rest.push(await h.api.reports.submit(r))
+    expect(calls.length).toBe(1)
+    expect(calls[0]).toEqual(rs.map((r) => r.id))
+    expect([first, ...rest].map((x) => x.status)).toEqual(['pending', 'pending', 'pending', 'pending', 'rejected'])
+  })
   it('report with an unknown profile on this device is forbidden', async () => {
     const h = harness({})
     await expect(h.api.reports.submit({ id: crypto.randomUUID(), campaignId: CAMPAIGN, taskId: MISSION, profileId: PROFILE, profileName: 'x', createdAt: 0, points: 0 })).rejects.toBeInstanceOf(ForbiddenError)

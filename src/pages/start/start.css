@@ -236,6 +236,7 @@
 .wz__madeh { margin: 0; font-weight: 800; font-size: 16px; }
 .wz__made ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
 .wz__made li { display: flex; align-items: center; gap: 9px; font-size: 15.5px; }
+.wz__goal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .wz__goal .ui-input { width: 7.5em; min-height: 44px; padding-block: 4px; }
 .wz__made li svg { flex: none; color: var(--spark-ink); }
 .wz__made .wz__ptip { margin: 4px 0 0; background: var(--white); }
 

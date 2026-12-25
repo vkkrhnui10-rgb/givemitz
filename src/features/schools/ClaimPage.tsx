@@ -15,6 +15,7 @@ import { AppBar } from '../../components/app/common'
 import { Banner, Btn, StateScreen, Skel } from '../../components/ui/kit'
 import { Turnstile } from '../../components/app/Turnstile'
 import { schoolErrorText } from './text'
+import { KeepCode } from '../participant/KeepCode'
 import './schools.css'
 
 const param = (k: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k)
@@ -32,6 +33,8 @@ export function ClaimPage({ slug }: { slug: string }) {
   const [codeIn, setCodeIn] = useState(param('code') ?? '')
   useEffect(() => { if (location.hash.includes('?')) history.replaceState(null, '', `#/claim/${slug}`) }, [slug])
   const [done, setDone] = useState<string | null>(null)
+  const [code, setCode] = useState<string | null>(null)
+  const [sure, setSure] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [list, setList] = useState<ClassListing | null>(null)
@@ -56,7 +59,12 @@ export function ClaimPage({ slug }: { slug: string }) {
 
   if (c.error || (c.data === null && !c.loading)) return <StateScreen alert icon={<GraduationCap />} color="coral" title="לא מצאנו את הקמפיין" actions={<Btn variant="ghost" href="#/">לדף הבית</Btn>}>בדקו את הקישור או בקשו מהמורה קישור חדש.</StateScreen>
   if (!camp) return <div className="sch"><AppBar /><main className="ui-page ui-page--narrow sch__main"><Skel h={40} /><Skel h={120} /></main></div>
-  if (done) return <StateScreen icon={<LogIn />} color="spark" title={`ברוכים הבאים, ${done}!`} actions={<Btn size="lg" href={link.campaign(camp.slug)}>לקמפיין</Btn>}>המכשיר הזה מחובר עכשיו לפרופיל שלכם. מכאן מדווחים על שיעורים ומטלות.</StateScreen>
+  if (done) return (
+    <StateScreen icon={<LogIn />} color="spark" title={`ברוכים הבאים, ${done}!`} actions={<div className="sch-claim__keep">
+      <Btn size="lg" block href={link.campaign(camp.slug)}>לקמפיין</Btn>
+      {code && <><p>מחליפים טלפון? עם הקוד הזה חוזרים לפרופיל. שמרו אותו עכשיו, הוא רק שלכם.</p><KeepCode code={code} who={done} campaign={camp.name} /></>}
+    </div>}>המכשיר הזה מחובר עכשיו לפרופיל שלכם. {camp.orgKind === 'school' ? 'מכאן מדווחים על שיעורים ומטלות.' : 'כל הנקודות שלכם כאן.'}</StateScreen>
+  )
 
   const find = async (e: React.FormEvent) => {
     e.preventDefault(); if (!sch) return
@@ -69,7 +77,7 @@ export function ClaimPage({ slug }: { slug: string }) {
     try {
       const r = await sch.claim(camp.id, codeIn, pick, { challenge: human ?? undefined })
       if (camp.demo) rememberDemo(camp.id, { id: r.profileId, name: r.alias, groupId: r.groupId ?? undefined, color: COLORS[0], restoreCode: r.recoveryKey })
-      setDone(r.alias)
+      setCode(r.recoveryKey); setDone(r.alias)
     } catch (x) { setErr(x instanceof UncertainError ? 'לא בטוח שהכניסה הושלמה. נסו שוב: זה בטוח.' : schoolErrorText(x)); setHuman(null); setNonce((n) => n + 1) }
     finally { setBusy(false) }
   }
@@ -93,13 +101,19 @@ export function ClaimPage({ slug }: { slug: string }) {
           <div className="ui-card ui-stack">
             <fieldset className="sch-names"><legend>כיתה {list.groupName}: מי אתם?</legend>
               {!list.students.length ? <p>כל השמות בכיתה כבר נבחרו. אם שמכם לא מופיע, פנו למורה.</p> : list.students.map((s) => (
-                <label key={s.id} className={`sch-names__item${pick === s.id ? ' is-on' : ''}`}><input type="radio" name="me" value={s.id} checked={pick === s.id} onChange={() => setPick(s.id)} /> {s.alias}</label>
+                <label key={s.id} className={`sch-names__item${pick === s.id ? ' is-on' : ''}`}><input type="radio" name="me" value={s.id} checked={pick === s.id} onChange={() => { setPick(s.id); setSure(false) }} /> {s.alias}</label>
               ))}
             </fieldset>
             {live && pick && <Turnstile onToken={setHuman} nonce={nonce} />}
-            <Btn size="lg" block busy={busy} disabled={!pick || (live && !human)} onClick={claim}><LogIn /> זה אני</Btn>
+            {!sure ? <Btn size="lg" block disabled={!pick} onClick={() => setSure(true)}><LogIn /> זה אני</Btn> : (
+              <div className="sch-claim__sure" role="group" aria-label="אישור השם">
+                <b>השם שלך: {list.students.find((s) => s.id === pick)?.alias}?</b>
+                <Btn size="lg" block busy={busy} disabled={live && !human} onClick={claim}>כן, זה השם שלי</Btn>
+                <Btn variant="ghost" block disabled={busy} onClick={() => { setSure(false); setPick('') }}>לא, לבחור שם אחר</Btn>
+              </div>
+            )}
             <button type="button" className="ui-link" onClick={() => setList(null)}>קוד אחר</button>
-            <small className="sch__hint">בחרו רק את השם שלכם. אחרי הבחירה השם נעלם מהרשימה.</small>
+            <small className="sch__hint">בחרו רק את השם שלכם. אחרי הבחירה השם נעלם מהרשימה. השם שלכם לא כאן, או החלפתם טלפון? בקשו מהמורה קישור חזרה.</small>
           </div>
         )}
         <details className="sch-claim__privacy"><summary><ShieldCheck aria-hidden="true" /> מה נשמר עליי?</summary><p>{PRIVACY_NOTE.stored}</p><p>{PRIVACY_NOTE.deletion}</p></details>

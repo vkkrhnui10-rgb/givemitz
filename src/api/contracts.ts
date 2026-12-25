@@ -69,7 +69,8 @@ export interface GiveMitzApi {
   /** Deployment facts the UI needs to stay honest (no secrets). */
   capabilities: { enrollment: boolean; reporting: boolean; checkout: boolean; autoApproval: boolean; featureToggles: boolean; media: boolean; results: boolean; team: boolean }
   reports: {
-    submit(r: Omit<Report, 'status' | 'id'> & { id: string }): Promise<Report>
+    /** `more`: ids of further reports of the same task that travel in the same call; each is then settled by its own submit, without another call */
+    submit(r: Omit<Report, 'status' | 'id'> & { id: string }, more?: string[]): Promise<Report>
     /** `total`: all of the participant's points (reports, quizzes, bonuses, boxes); absent = add up the approved reports. */
     forProfile(campaignId: string, profileId: string): Promise<Report[] & { total?: number }>
     list(campaignId: string): Promise<Report[]>
@@ -215,7 +216,7 @@ export interface ResultsView {
 }
 
 export type StaffRole = 'manager' | 'guide' | 'viewer'
-export interface StaffRow { userId: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
+export interface StaffRow { userId: string; /** R112: who it is (absent on an older server) */ email?: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
 export interface DecideResult { done: string[]; retry: string[]; skipped: string[] }
 export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
 export interface StaffOverview extends StaffCampaign { /** R81: the run the counts use (absent before R81 on the server) */ runId?: string; status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
