@@ -179,6 +179,7 @@ function Drafts({ a, c, onDismiss }: { a: Automations; c: Campaign; onDismiss: (
               ) : <p className="op__draft" dir="auto">{text}</p>}
               <span className="op__acts">
                 {d.kind === 'whatsapp' && <Btn size="sm" variant="soft" onClick={async () => toast((await copyText(text)) ? 'הטקסט הועתק' : 'לא הצלחנו להעתיק')}><Copy /> העתקה</Btn>}
+                {d.kind === 'whatsapp' && <Btn size="sm" variant="ghost" href={link.dashboard(c.id, 'studio')} onClick={() => { try { localStorage.setItem('givemitz:studio-mode', 'message') } catch { /* private window */ } }}>נוסחים נוספים</Btn>}
                 {d.kind === 'flyer' && <Btn size="sm" variant="soft" href={link.dashboard(c.id, 'studio')}>לסטודיו</Btn>}
                 {d.kind === 'certificates' && <Btn size="sm" variant="soft" href={link.dashboard(c.id, 'insights/report')}>לדוח הסיום</Btn>}
                 <IconBtn label={`הסרת הטיוטה ${d.title}`} onClick={() => onDismiss(d.id)}><X /></IconBtn>

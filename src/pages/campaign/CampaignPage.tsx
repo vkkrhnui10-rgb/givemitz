@@ -733,7 +733,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                     {t.quiz
                       ? <button className="cp__do cp__do--quiz" disabled={!live || shut || !!ans} onClick={() => doReport(t.id)} aria-label={`${verb}: ${t.title}`}><Lightbulb size={18} strokeWidth={2.6} /> {verb}</button>
                       : <button className="cp__do" disabled={!live || shut || !!fin || ruleBlocks(rules.byTask[t.id])} onClick={() => doReport(t.id)} aria-label={fin === 'today' ? `נעשה להיום: ${t.title}. מחר אפשר שוב` : fin ? `נעשה: ${t.title}` : `עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> {fin === 'today' ? 'נעשה להיום' : fin ? 'נעשה' : 'עשיתי!'}</button>}
-                    {severalOk(t) && !fin && <button type="button" className="cp__many" onClick={() => (me.active ? setMany(t) : void doReport(t.id))} aria-label={`דיווח על כמה פעמים יחד: ${t.title}`}>דיווח על כמה יחד</button>}
+                    {severalOk(t) && !fin && <button type="button" className="cp__many" onClick={() => (me.active ? setMany(t) : void doReport(t.id))} aria-label={`דיווח על כמה יחד: ${t.title}`}>דיווח על כמה יחד</button>}
                     {burst?.id === t.id && <span key={burst.k} className="cp__burst num" aria-hidden="true">{burst.t}</span>}
                   </article>
                 )
