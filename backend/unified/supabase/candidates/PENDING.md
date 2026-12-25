@@ -13,6 +13,8 @@ Apply each on a disposable database first, then staging, one at a time. Never ed
 **Finish 4 (2026-12-22):** R70, R71 and R84–R91 (applied on staging) each also have a behaviour test, `tests/rNN_behavior_test.sql` (a positive case, a refused case and a boundary case).
 **Never apply R77 after R90.** R77 re-creates the three quiz Realtime policies for `authenticated`, which undoes R90 (M2) on a database that already has R90 (shown in `tests/r99_test.sql`). Staging is safe (R77 went on before R90). On any database that has R90 and not R77, apply **R99 instead of R77**.
 
+> **Checked 25.12.2026 (read only):** 420 of the 422 `gm_` functions on staging are equal to a fresh chain up to R104. The two that differ are not touched by R105-R114: `gm_r99_quiz_policy_roles` (R99 is not applied, it waits for its own approval) and `gm_public_search_page` (staging has the text from before the fix inside R44). So R105-R114 meet the functions their drift guards expect.
+
 | File | What | Needs | Tested |
 |---|---|---|---|
 | `r44_campaign_search_candidate.sql` | "show in Google" + choose the address. Fixed in place (finish 2, L2): `gm_public_search_page` answers FREE_ACTIVE/LIVE/ENDED only, so an unpublished campaign is a real 404 | `campaign-seo` Edge function | see backend/unified/docs/R44_SEO_HE.md **STATUS: applied on staging (in its migration list before 2026-12-15).** |
