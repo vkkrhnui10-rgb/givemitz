@@ -1,3 +1,4 @@
+import { count } from '../../../lib/count'
 import { useMemo } from 'react'
 import { BarChart3, CalendarDays, PieChart } from 'lucide-react'
 import type { TaskKind } from '../../../domain/app'
@@ -125,7 +126,7 @@ export function CampaignCalendar() {
   return (
     <section className="ui-card ch">
       <div className="ui-card__head">
-        <div><h2 className="ui-card__title"><CalendarDays size={18} /> {base.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}</h2><p className="ui-card__sub">{c.state === 'active' && left > 0 ? <>עוד <b className="num">{left}</b> ימים לקמפיין</> : c.state === 'ready' ? 'הימים יסומנו מרגע ההפעלה' : 'ימי הקמפיין מסומנים'}</p></div>
+        <div><h2 className="ui-card__title"><CalendarDays size={18} /> {base.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}</h2><p className="ui-card__sub">{c.state === 'active' && left > 0 ? <>עוד <b>{count(left, 'יום אחד', 'ימים')}</b> לקמפיין</> : c.state === 'ready' ? 'הימים יסומנו מרגע ההפעלה' : 'ימי הקמפיין מסומנים'}</p></div>
       </div>
       <div className="cal" role="group" aria-label="לוח ימי הקמפיין">
         {['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((d) => <span key={d} className="cal__h">{d}</span>)}

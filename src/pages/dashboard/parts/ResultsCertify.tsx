@@ -3,6 +3,7 @@
  * participants as they are now). It is never presented as "final winners": corrections after approval
  * make the summary differ, and the organizer can approve again.
  */
+import { count } from '../../../lib/count'
 import { downloadCsv, toCsv } from '../../../lib/csv'
 import { useEffect, useState } from 'react'
 import { BadgeCheck, FileCheck2, Inbox, RefreshCw, TriangleAlert, Download } from 'lucide-react'
@@ -72,7 +73,7 @@ export function ResultsCertify() {
 
           {v.pending > 0 ? (
             <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => go('tasks')}><Inbox /> לדיווחים</Btn>}>
-              לפני שמאשרים: יש <b className="num">{num(v.pending)}</b> דיווחים שממתינים להחלטה שלכם. אשרו או דחו אותם, ואז אפשר לחתום את התוצאות.
+              לפני שמאשרים: יש <b>{count(v.pending, 'דיווח אחד שממתין', 'דיווחים שממתינים')}</b> להחלטה שלכם. מאשרים או דוחים, ואז אפשר לחתום את התוצאות.
             </Banner>
           ) : v.certificate && v.currentMatches ? (
             <div className="ui-stack">
@@ -97,7 +98,7 @@ export function ResultsCertify() {
 
       <Modal open={ask} onClose={() => !busy && setAsk(false)} title="לאשר את התוצאות?">
         <div className="ui-stack">
-          <p>נחתום סיכום היסטורי של הקמפיין: <b className="num">{num(v?.points ?? 0)}</b> נקודות, <b className="num">{num(v?.approved ?? 0)}</b> משימות ו-<b className="num">{num(v?.participants ?? 0)}</b> משתתפים.</p>
+          <p>נחתום סיכום היסטורי של הקמפיין: <b>{count(v?.points ?? 0, 'נקודה אחת', 'נקודות')}</b>, <b>{count(v?.approved ?? 0, 'משימה אחת', 'משימות')}</b> ו-<b>{count(v?.participants ?? 0, 'משתתף אחד', 'משתתפים')}</b>.</p>
           <p className="rc__muted">זה לא "פסק דין סופי": תיקון אחרי האישור ישנה את הסיכום, ותצטרכו לאשר שוב.</p>
           <label className="rc__chk"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> בדקתי את הנתונים</label>
           <Btn variant="dark" size="lg" block busy={busy} disabled={!checked} onClick={approve}>אישור וחתימה</Btn>

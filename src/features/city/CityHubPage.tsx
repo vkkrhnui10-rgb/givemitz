@@ -2,6 +2,7 @@
  * "מבצע עירוני" hub (#/city): the organiser's city campaigns, a new one (optionally prefilled by the generator's city template),
  * a box to join with a code (for a school or a branch), and the labelled example city.
  */
+import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
 import { Building2, KeyRound, Landmark, MonitorPlay, Plus, RefreshCw } from 'lucide-react'
 import { api } from '../../api'
@@ -81,7 +82,7 @@ export function CityHubPage() {
                       <span className="cty__ccrow"><Badge tone={STATUS[c.status].tone} live={c.status === 'LIVE' && c.phase === 'RUNNING'}>{STATUS[c.status].label}</Badge><small>{MODE_SHORT[c.mode]}</small></span>
                       <b>{c.name}</b>
                       <small>{c.cityName} · {day(c.startsAt)} עד {day(c.endsAt)}</small>
-                      <small><span className="num">{c.units ?? 0}</span> יחידות{c.requests ? <> · <span className="num">{c.requests}</span> מחכות לאישור</> : null}</small>
+                      <small><span>{count(c.units ?? 0, 'יחידה אחת', 'יחידות')}</span>{c.requests ? <> · <span className="num">{c.requests}</span> מחכות לאישור</> : null}</small>
                     </a>
                   </li>
                 ))}

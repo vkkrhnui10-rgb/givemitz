@@ -4,6 +4,7 @@
  * movements (or every unit's contribution in a shared-goal city), the city goal meter with milestones, and the city's messages
  * with a QR code to the board. Pause / next with buttons or keys; reduced motion = no animation.
  */
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, Expand, Flag, Megaphone, Pause, Play, Shrink, Trophy } from 'lucide-react'
 import { MODE_LABEL, NORM_LABEL, cityShareUrl, fairnessLine, metricName, type CityPublic } from '../../api/city'
@@ -64,7 +65,7 @@ export function CityScreenPage({ slug }: { slug: string }) {
         {cur === 'messages' && (
           <section className="cscr__msgs" key="m">
             {d.messages.length ? <ul>{d.messages.slice(0, 3).map((m, k) => <li key={k}><Megaphone aria-hidden="true" /> {m.text}</li>)}</ul>
-              : <p className="cscr__big2">כל בית ספר, תנועה וסניף בעיר יחד: <b className="num">{num(d.totals.participants)}</b> משתתפים</p>}
+              : <p className="cscr__big2">כל בית ספר, תנועה וסניף בעיר יחד: <b>{count(d.totals.participants, 'משתתף אחד', 'משתתפים')}</b></p>}
             <div className="cscr__join"><Qr value={url} label={`קוד QR ללוח העירוני ${c.name}`} download={false} /><p><b>סרקו לראות את הלוח</b><span dir="ltr">{url.replace(/^https?:\/\//, '')}</span></p></div>
           </section>
         )}

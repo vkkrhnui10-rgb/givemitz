@@ -3,6 +3,7 @@
  * columns are dropped here) → preview with problems (missing name/class, ID-like numbers, duplicates, too many) → the
  * server's own count (new / already there / room in the plan) → import. A second import of the same people updates them.
  */
+import { count } from '../../lib/count'
 import { useId, useState } from 'react'
 import { FileSpreadsheet, ShieldCheck, Upload } from 'lucide-react'
 import type { ImportPreview, ImportResult, SchoolsApi } from '../../api/schools'
@@ -81,7 +82,7 @@ export function ImportWizard({ campaignId, classes = [], sch, onDone }: { campai
           {preview.tooMany && <Banner tone="danger">יותר מ-{num(MAX_ROWS)} שורות. פצלו את הקובץ.</Banner>}
           {!missing && (
             <>
-              <p><b className="num">{num(preview.ok.length)}</b> תלמידים ב-<b className="num">{num(preview.classes.length)}</b> כיתות: {preview.classes.slice(0, 12).map((c) => `${c.name} (${c.count})`).join(' · ')}{preview.classes.length > 12 ? ' …' : ''}</p>
+              <p><b>{count(preview.ok.length, 'תלמיד אחד', 'תלמידים')}</b> ב-<b className="num">{num(preview.classes.length)}</b> כיתות: {preview.classes.slice(0, 12).map((c) => `${c.name} (${c.count})`).join(' · ')}{preview.classes.length > 12 ? ' …' : ''}</p>
               {preview.bad.length > 0 && (
                 <details className="sch__bad" open={preview.bad.length <= 8}>
                   <summary><b className="num">{num(preview.bad.length)}</b> שורות לא ייובאו</summary>
@@ -102,7 +103,7 @@ export function ImportWizard({ campaignId, classes = [], sch, onDone }: { campai
               )}
               <div className="ui-row">
                 {!server ? <Btn onClick={check} busy={busy} disabled={!preview.ok.length || preview.tooMany}><Upload /> בדיקה מול הקמפיין</Btn>
-                  : <Btn onClick={run} busy={busy} disabled={!!over || !preview.ok.length || preview.tooMany}><Upload /> ייבוא {num(preview.ok.length)} תלמידים</Btn>}
+                  : <Btn onClick={run} busy={busy} disabled={!!over || !preview.ok.length || preview.tooMany}><Upload /> ייבוא {count(preview.ok.length, 'תלמיד אחד', 'תלמידים')}</Btn>}
               </div>
             </>
           )}

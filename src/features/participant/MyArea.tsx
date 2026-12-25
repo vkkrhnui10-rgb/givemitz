@@ -7,6 +7,7 @@
  *  היסטוריה — every report of this profile with its approval status and reason.
  *  עוד — share, group page, recovery code, notifications (in-app only), install the app.
  */
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
 import { Award, Bell, BellOff, Check, Copy, Download, Flame, History, KeyRound, ListChecks, Lock, Share2, Sparkles, Trophy, Users, WifiOff } from 'lucide-react'
 import type { Campaign, Report, ReportStatus, Task } from '../../domain/app'
@@ -107,7 +108,7 @@ function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standin
         </div>
       </section>
       <div className="pa__next">
-        <span>{next ? <>עוד <b className="num">{num(Math.max(0, next.at - pts))}</b> נקודות לדרגה {next.name} {next.icon}</> : 'הגעת לדרגה הגבוהה ביותר!'}</span>
+        <span>{next ? <>עוד <b>{count(Math.max(0, next.at - pts), 'נקודה אחת', 'נקודות')}</b> לדרגה {next.name} {next.icon}</> : 'הגעת לדרגה הגבוהה ביותר!'}</span>
       </div>
       <div className="me__bar pa__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${Math.max(0.02, pct / 100)})` }} /></div>
       {(standing?.streak != null || standing?.place) && (
@@ -158,7 +159,7 @@ function HistoryTab({ c, mine, retry }: { c: Campaign; mine: Report[]; retry: ()
   if (!mine.length) return <Empty icon={<History />} title="עוד אין פעולות">הדיווח הראשון שלכם יופיע כאן.</Empty>
   return (
     <div className="ui-stack">
-      {stuck > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={retry}>שליחה עכשיו</Btn>}><span className="num">{stuck}</span> דיווחים מחכים לרשת. הם יישלחו לבד כשהחיבור יחזור, בלי כפילות.</Banner>}
+      {stuck > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={retry}>שליחה עכשיו</Btn>}>{count(stuck, 'דיווח אחד מחכה לרשת. הוא יישלח', 'דיווחים מחכים לרשת. הם יישלחו')} לבד כשהחיבור יחזור, בלי כפילות.</Banner>}
       <ul className="pa__list">
         {mine.map((r) => (
           <li key={r.id}>

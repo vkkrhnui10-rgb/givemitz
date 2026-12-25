@@ -1,4 +1,5 @@
 /** Daily wheel on a LIVE campaign (server R74). The SERVER picks the slice and pays the points once; the page only turns to it. */
+import { count } from '../../lib/count'
 import { useEffect, useRef, useState } from 'react'
 import { useReportAddon } from '../addons/report'
 import type { Campaign } from '../../domain/app'
@@ -71,7 +72,7 @@ export function WheelLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
               ))}</ul>
               <div className="ui-row"><Btn size="sm" disabled={!dirty || busy} onClick={() => save(st.enabled, draft)}>שמירת המשבצות</Btn><Btn size="sm" variant="ghost" onClick={() => setDraft(DEFAULT_SLICES)}>חזרה לברירת המחדל</Btn></div>
             </details>
-            <p className="ft__note">היום סובבו <b className="num">{st.spunToday}</b> משתתפים.</p>
+            <p className="ft__note">היום {st.spunToday === 1 ? 'סובב' : 'סובבו'} <b>{count(st.spunToday, 'משתתף אחד', 'משתתפים')}</b>.</p>
           </>
         )}
         <PeekButton id="wheel" c={c} />

@@ -6,6 +6,7 @@
  *  - TaskRulesEditor: the "advanced" section of the task editor (progressive disclosure: closed by default).
  *  - ProofViewer: a private photo of one report, shown from memory (object URL revoked on close), never saved.
  */
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
 import { Camera, Clock3, Globe2, Layers, Lock, Timer, Users } from 'lucide-react'
 import type { Campaign, Task } from '../../domain/app'
@@ -56,7 +57,7 @@ export function AdvancedTasksCard({ c, onOpenTasks }: { c: Campaign; onOpenTasks
       <p>משימה בכמה שלבים, משימה שנפתחת אחרי משימה אחרת, משימה קבוצתית עם יעד משותף, ואתגר אחד לכל הקמפיין.</p>
       {s === 'off'
         ? <p className="ft__note">האפשרות עוד לא פתוחה בקמפיין הזה. אין צורך לעשות כלום.</p>
-        : s && typeof s === 'object' && <><p className="ft__note">{n ? `${n} משימות עם כללים מתקדמים.` : 'קמפיין בסיסי לא צריך את זה. מגדירים רק אם רוצים, בעריכת משימה ← "אפשרויות מתקדמות".'}</p>
+        : s && typeof s === 'object' && <><p className="ft__note">{n ? `${count(n, 'משימה אחת', 'משימות')} עם כללים מתקדמים.` : 'קמפיין בסיסי לא צריך את זה. מגדירים רק אם רוצים, בעריכת משימה ← "אפשרויות מתקדמות".'}</p>
           <Btn size="sm" variant="ghost" onClick={onOpenTasks}>לעריכת המשימות</Btn></>}
     </article>
   )

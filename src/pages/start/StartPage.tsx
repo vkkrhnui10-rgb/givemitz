@@ -1,3 +1,4 @@
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GoogleMark } from '../../components/ui/Logo'
 import { ArrowLeft, ArrowRight, Check, Copy, LayoutDashboard, Share2, X } from 'lucide-react'
@@ -289,7 +290,7 @@ export function StartPage() {
                     <div className="wz__made" aria-label="מה הועתק">
                       <p className="wz__madeh">עותק של "{d.cloneOf}": מה הועתק</p>
                       <ul>
-                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם הניקוד ואופן האישור{!!d.cloneLeft && ' (הראשונות ברשימה)'}</li>
+                        <li><Check size={16} strokeWidth={3} /> {count(d.tasks.length, 'משימה אחת', 'משימות')} עם הניקוד ואופן האישור{!!d.cloneLeft && ' (הראשונות ברשימה)'}</li>
                         {needGroups && <li><Check size={16} strokeWidth={3} /> {named.length} קבוצות</li>}
                         {d.goalOn && <li><Check size={16} strokeWidth={3} /> יעד: {d.goalTarget.toLocaleString('he-IL')} {d.goalLabel}</li>}
                         <li><Check size={16} strokeWidth={3} /> עיצוב ותיאור</li>
@@ -304,7 +305,7 @@ export function StartPage() {
                     <div className="wz__made" aria-label="מה ייווצר">
                       <p className="wz__madeh">{picked.emoji} {picked.title}: מה כבר מוכן</p>
                       <ul>
-                        <li><Check size={16} strokeWidth={3} /> {d.tasks.length} משימות עם ניקוד</li>
+                        <li><Check size={16} strokeWidth={3} /> {count(d.tasks.length, 'משימה אחת', 'משימות')} עם ניקוד</li>
                         {d.goalOn && <li><Check size={16} strokeWidth={3} /> <label className="wz__goal">יעד משותף: <input className="ui-input num" inputMode="numeric" value={d.goalTarget || ''} onChange={(e) => set('goalTarget', Math.min(9999999, Number(e.target.value.replace(/\D/g, ''))))} onBlur={() => { if (!d.goalTarget) set('goalTarget', picked.goal?.target ?? 1000) }} aria-describedby="wz-goal" /> {d.goalLabel}</label></li>}
                         {needGroups && <li><Check size={16} strokeWidth={3} /> תחרות בין {named.length} קבוצות</li>}
                         <li><Check size={16} strokeWidth={3} /> דף ציבורי וקישור לשיתוף</li>

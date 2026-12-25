@@ -108,7 +108,7 @@ export function StaffPage({ id }: { id: string }) {
         {o && canReview && <StaffBoxes campaignId={id} demo={api.mode === 'demo'} groupId={o.groupId} />}{/* ws-glue */}
         {o?.groupId && o.runId && staffExtras() && <StaffTickets campaignId={id} runId={o.runId} x={staffExtras()!} />}{/* R80 */}
       </main>
-      <Modal open={all} onClose={() => setAll(false)} title={`לאשר ${num(q.data?.length ?? 0)} דיווחים?`} width={420} foot={<><Btn variant="ghost" onClick={() => setAll(false)}>ביטול</Btn><Btn variant="dark" onClick={() => void approveAll()}>אישור הכול</Btn></>}>
+      <Modal open={all} onClose={() => setAll(false)} title={`לאשר ${count(q.data?.length ?? 0, 'דיווח אחד', 'דיווחים')}?`} width={420} foot={<><Btn variant="ghost" onClick={() => setAll(false)}>ביטול</Btn><Btn variant="dark" onClick={() => void approveAll()}>אישור הכול</Btn></>}>
         <p>הנקודות ייכנסו מיד ל{o?.groupId ? 'קבוצה שלכם' : 'קמפיין'}.{(q.data ?? []).some((r) => r.hasProof) ? ' יש ברשימה דיווחים עם תמונה, כדאי להציץ בהם קודם.' : ''}</p>
       </Modal>
       <ProofViewer c={{ id, demo: false }} reportId={photo?.id ?? null} who={photo?.alias} onClose={() => setPhoto(null)} />

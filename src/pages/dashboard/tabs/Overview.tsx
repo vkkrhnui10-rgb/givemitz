@@ -212,7 +212,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
           <section className="ui-card">
             <h2 className="ui-card__title" style={{ marginBottom: 8 }}>משימות פופולריות</h2>
             {popular.length === 0 ? <p className="ui-muted" style={{ fontSize: 14.5 }}>יופיע כאן אחרי הדיווחים הראשונים.</p> : (
-              <ul className="ui-list">{popular.map(({ t, n }) => <li key={t!.id}><KindIcon kind={t!.kind} size={30} /><span className="ui-ellipsis" style={{ flex: 1 }}>{t!.title}</span><Badge><span className="num">{n}</span> דיווחים</Badge></li>)}</ul>
+              <ul className="ui-list">{popular.map(({ t, n }) => <li key={t!.id}><KindIcon kind={t!.kind} size={30} /><span className="ui-ellipsis" style={{ flex: 1 }}>{t!.title}</span><Badge><span>{count(n, 'דיווח אחד', 'דיווחים')}</span></Badge></li>)}</ul>
             )}
           </section>
         </div>

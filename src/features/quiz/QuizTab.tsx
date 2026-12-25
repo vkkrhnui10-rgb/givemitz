@@ -2,6 +2,7 @@
  * Dashboard → חידונים: the owner's quizzes for this campaign. One tap plays, one tap edits, the rest waits in a menu.
  * A quiz is a template; every start makes a run with its own frozen questions and its own results.
  */
+import { count } from '../../lib/count'
 import { useCallback, useEffect, useState } from 'react'
 import { Bot, ClipboardPaste, Copy, Library, Pencil, Phone, Play, Plus, Search, Smartphone, Trash2 } from 'lucide-react'
 import { quizFor, type CampaignQuizzes, type RunSummary } from '../../api/quiz'
@@ -92,7 +93,7 @@ export function QuizTab({ c }: { c: Campaign }) {
                   <button type="button" className="qt__cover qz-stage" data-theme={q.settings.theme} aria-label={`עריכת ${q.title}`} onClick={() => setEdit({ ...q })}><span aria-hidden="true">{q.coverEmoji}</span></button>
                   <div className="qt__info">
                     <h3>{q.title}</h3>
-                    <p className="qt__meta"><span className="num">{q.questions.length} שאלות · {minutes(q.questions)} דק׳</span> · {THEMES.find((t) => t.id === q.settings.theme)?.label}</p>
+                    <p className="qt__meta"><span className="num">{count(q.questions.length, 'שאלה אחת', 'שאלות')} · {minutes(q.questions)} דק׳</span> · {THEMES.find((t) => t.id === q.settings.theme)?.label}</p>
                     {q.scheduledAt && <p className="qt__meta">🗓 {new Date(q.scheduledAt).toLocaleString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>}
                   </div>
                   <div className="qt__acts">
@@ -125,7 +126,7 @@ export function QuizTab({ c }: { c: Campaign }) {
       {past.length > 0 && (
         <section className="qt__past" aria-label="משחקים קודמים">
           <h3>משחקים קודמים</h3>
-          <ul>{past.slice(0, 30).map((r) => <li key={r.runId}><button type="button" onClick={() => setRep(r)}><b>{r.title}</b><small>{new Date(r.createdAt).toLocaleDateString('he-IL')} · {r.players} משתתפים{r.state === 'CANCELLED' ? ' · בוטל' : ''}{r.practice ? ' · ניסיון' : ''}</small><span>דוח ←</span></button></li>)}</ul>
+          <ul>{past.slice(0, 30).map((r) => <li key={r.runId}><button type="button" onClick={() => setRep(r)}><b>{r.title}</b><small>{new Date(r.createdAt).toLocaleDateString('he-IL')} · {count(r.players, 'משתתף אחד', 'משתתפים')}{r.state === 'CANCELLED' ? ' · בוטל' : ''}{r.practice ? ' · ניסיון' : ''}</small><span>דוח ←</span></button></li>)}</ul>
         </section>
       )}
       {data && (quizzes.length ? <details className="qt__about"><summary>🎬 מה זה חידון חי, ואיך זה נראה אצל המשתתפים?</summary><Pitch onPlay={playDemo} busy={busy === 'demo'} /></details> : <Pitch onPlay={playDemo} busy={busy === 'demo'} />)}

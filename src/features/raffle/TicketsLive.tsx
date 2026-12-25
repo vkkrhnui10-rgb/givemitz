@@ -1,3 +1,4 @@
+import { count } from '../../lib/count'
 import { Ticket as TicketIcon } from 'lucide-react'
 /**
  * Raffle tickets on a LIVE campaign (server R78). A ticket comes from the daily surprise, from an approved task (the manager sets how many
@@ -65,7 +66,7 @@ export function TicketsLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
         <p>כרטיס אפשר לקבל מכל משימה (קובעים כמה כרטיסים נותנת כל משימה בעריכת המשימה, והם נרשמים כשהדיווח מאושר), מההפתעה היומית, או ישירות ממכם כתגמול על כל דבר שתרצו.</p>
         {err ? <p className="ft__note" role="alert">{err}</p> : !run ? <p className="ft__note">הטבלה תופיע כשיש ריצה פעילה של הקמפיין.</p> : !tb ? <p className="ft__note">טוען…</p> : (
           <>
-            <div className="rf__nums"><span><b className="num">{tb.tickets.toLocaleString('he-IL')}</b> כרטיסים</span><span><b className="num">{tb.people.toLocaleString('he-IL')}</b> משתתפים</span></div>
+            <div className="rf__nums"><span><b>{count(tb.tickets, 'כרטיס אחד', 'כרטיסים')}</b></span><span><b>{count(tb.people, 'משתתף אחד', 'משתתפים')}</b></span></div>
             {!tb.countsInFinal && <p className="ft__note">כרטיסי משימות וכרטיסים מכם נספרים בהגרלה הסופית רק אחרי שאישרתם חוקי הגרלה סופית עם האפשרות הזאת. כרטיסי ההפתעה היומית תמיד נספרים.</p>}
             <label className="ui-field"><span className="ui-field__label">חיפוש לפי שם</span><input className="ui-input" type="search" maxLength={40} value={q} onChange={(e) => setQ(e.target.value)} placeholder="האותיות הראשונות של השם" /></label>
             {tb.people > tb.rows.length && <p className="ft__note">מוצגים {tb.rows.length} הראשונים מתוך {tb.people.toLocaleString('he-IL')}. אפשר לחפש לפי שם.</p>}

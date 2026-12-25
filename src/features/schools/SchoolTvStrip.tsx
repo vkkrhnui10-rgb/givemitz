@@ -3,10 +3,10 @@
  * the private, scoped gm_r63_stats); anonymous viewers of the public screen see nothing and cause no request. Refreshes on
  * the screen's own slow cadence. Public attendance would need the public snapshot (owner decision, see requests/p2-schools.md).
  */
+import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { schoolsFor, type SchoolStats } from '../../api/schools'
-import { num } from '../../components/ui/kit'
 import { pct, todayOf } from './AttendanceView'
 import './schools.css'
 
@@ -34,7 +34,7 @@ export function SchoolTvStrip({ campaignId, demo, everyMs = 90_000 }: { campaign
       <ul>
         {s.classes.filter((c) => c.students > 0).slice(0, 12).map((c) => {
           const t = todayOf(c), p = pct(t.present, c.students)
-          return <li key={c.id}><span>{c.name}</span><b className="num">{p}%</b><small className="num">{num(t.selfReports)} דיווחים</small></li>
+          return <li key={c.id}><span>{c.name}</span><b className="num">{p}%</b><small className="num">{count(t.selfReports, 'דיווח אחד', 'דיווחים')}</small></li>
         })}
       </ul>
     </section>

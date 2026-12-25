@@ -180,7 +180,7 @@ function Duel({ me, foe, leading }: { me: { name: string; color: string; points:
           <i className="gp__tugfoe" style={{ background: `var(--${foe.color})` }} />
           <span className="gp__tugknot" style={{ insetInlineStart: `${mine * 100}%` }} />
         </div>
-        <p className="gp__gap">{gap === 0 ? 'תיקו! הדיווח הבא מכריע' : leading ? <>אנחנו מקדימים ב-<b className="num">{num(gap)}</b> נקודות. לא מרפים!</> : <>חסרות לנו <b className="num">{num(gap + 1)}</b> נקודות לעקיפה</>}</p>
+        <p className="gp__gap">{gap === 0 ? 'תיקו! הדיווח הבא מכריע' : leading ? <>אנחנו מקדימים ב-<b>{count(gap, 'נקודה אחת', 'נקודות')}</b>. לא מרפים!</> : <>{gap === 0 ? 'חסרה' : 'חסרות'} לנו <b>{count(gap + 1, 'נקודה אחת', 'נקודות')}</b> לעקיפה</>}</p>
       </div>
     </section>
   )

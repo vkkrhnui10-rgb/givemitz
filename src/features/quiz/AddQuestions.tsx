@@ -2,6 +2,7 @@
  * "Add questions": the fast ways to fill a quiz. Paste text from anywhere and see the questions at once, pick single questions
  * out of the ready library, reuse the ones you saved, or open a CSV file.
  */
+import { count } from '../../lib/count'
 import { useMemo, useState } from 'react'
 import { Check, ClipboardCopy, Plus, Search, Trash2 } from 'lucide-react'
 import { Btn, Modal, Seg, copyText, useToast } from '../../components/ui/kit'
@@ -92,7 +93,7 @@ function Pick({ rows, room, onAdd, onDrop }: { rows: Row[]; room: number; onAdd:
     <div className="qa__pick">
       <div className="qa__find"><Search aria-hidden="true" /><input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="חיפוש שאלה, נושא או תשובה" aria-label="חיפוש שאלה" /></div>
       {topics.length > 1 && <div className="qa__topics" role="group" aria-label="נושא">{topics.map((t) => <button key={t} type="button" aria-pressed={topic === t} onClick={() => setTopic(topic === t ? '' : t)}>{t}</button>)}</div>}
-      <p className="qa__hint" role="status">{shown.length} שאלות</p>
+      <p className="qa__hint" role="status">{count(shown.length, 'שאלה אחת', 'שאלות')}</p>
       <ul className="qa__bank">
         {shown.slice(0, 80).map((r, i) => {
           const sel = on.includes(r.q)

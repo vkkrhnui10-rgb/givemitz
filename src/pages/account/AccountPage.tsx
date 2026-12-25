@@ -1,4 +1,5 @@
 /** #/account: the organiser's own account, and how to delete it. */
+import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
 import { KeyRound, Trash2 } from 'lucide-react'
 import { api, RejectedError } from '../../api'
@@ -62,7 +63,7 @@ function Deletion({ email }: { email: string }) {
       {d.blocker ? <Banner tone="info">{WHY[d.blocker]}</Banner> : <Btn variant="ghost" onClick={() => setOpen(true)}><Trash2 /> מחיקת החשבון</Btn>}
       <Modal open={open} onClose={() => setOpen(false)} title="למחוק את החשבון?" foot={<><Btn variant="danger" busy={busy} disabled={typed.trim().toLowerCase() !== email.toLowerCase()} onClick={() => void act(() => a.requestDeletion(typed.trim()), 'הבקשה נקלטה. יש 14 ימים להתחרט.')}>מחיקה בעוד 14 ימים</Btn><Btn variant="ghost" onClick={() => setOpen(false)}>ביטול</Btn></>}>
         <ul className="acc__list">
-          <li>יימחקו: <b className="num">{d.campaigns}</b> קמפיינים, <b className="num">{d.participants}</b> משתתפים, והחידונים, התמונות והעיצובים.</li>
+          <li>יימחקו: <b>{count(d.campaigns, 'קמפיין אחד', 'קמפיינים')}</b>, <b>{count(d.participants, 'משתתף אחד', 'משתתפים')}</b>, והחידונים, התמונות והעיצובים.</li>
           <li>הדפים הציבוריים יירדו מהאתר.</li>
           <li>רשומות של תשלומים נשמרות לפי חוק, בלי פרטי המשתתפים.</li>
         </ul>

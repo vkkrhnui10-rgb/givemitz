@@ -33,12 +33,12 @@ test('דיווח בלי רשת: נשמר, נשלח כשהרשת חוזרת, גם
   await expect(dlg.first()).toBeVisible()
   note('offline-report-dialog', (await dlg.first().innerText()).replace(/\s+/g, ' ').slice(0, 200))
   await closeDone(a.page)
-  await expect(meCard(a.page, who)).toContainText('1 דיווחים עוד לא נשלחו')
+  await expect(meCard(a.page, who)).toContainText('דיווח אחד עוד לא נשלח')
   expect(await outbox()).toBe(1)
   expect(await count()).toBe(1)
   await a.context.setOffline(false)
   await expect.poll(count, { timeout: 30_000, message: 'הדיווח נשלח לבד כשהרשת חזרה' }).toBe(2)
-  await expect(meCard(a.page, who)).not.toContainText('עוד לא נשלחו')
+  await expect(meCard(a.page, who)).not.toContainText('עוד לא נשלח')
   expect(await outbox()).toBe(0)
 
   // שלב ב: שני דיווחים בלי רשת, רענון בלי רשת, ואז רשת
@@ -64,7 +64,7 @@ test('דיווח בלי רשת: נשמר, נשלח כשהרשת חוזרת, גם
   const box = await a.page.evaluate((k) => localStorage.getItem(k) ?? '[]', `givemitz:outbox:${cid}`)
   note('after-reopen', `נשלחו לבד: ${sentOnOpen}; במסד: ${await count()}; בתור במכשיר: ${box.replace(/"(id|campaignId|taskId|profileId|groupId|profileName)":"[^"]*",?/g, '').slice(0, 300)}; במסך: ${(await meCard(a.page, who).innerText()).replace(/\s+/g, ' ').slice(0, 120)}`)
   expect(sentOnOpen, 'שני הדיווחים שנשמרו במכשיר נשלחים כשפותחים שוב את הדף עם רשת').toBe(true)
-  await expect(meCard(a.page, who)).not.toContainText('עוד לא נשלחו')
+  await expect(meCard(a.page, who)).not.toContainText('עוד לא נשלח')
   // כל ארבעת הדיווחים אושרו אוטומטית בשרת
   await expect.poll(async () => (await submissionsOf(prof.id)).map((s) => s.status), { timeout: 20_000 }).toEqual(['approved', 'approved', 'approved', 'approved'])
   // האם הנקודות מתעדכנות במסך בלי רענון (בתוך 45 שניות)? נרשם; ואחרי רענון הן חייבות להיות נכונות
