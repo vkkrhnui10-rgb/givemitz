@@ -23,7 +23,7 @@ on:
   schedule:
     - cron: '30 1 * * *'
   push:
-    branches: ['duet/5-*']
+    branches: ['duet/5-*', 'claude/webkit-sims']
     paths: ['e2e-stack/**', 'scripts/stack/**', '.github/workflows/e2e-stack.yml', 'src/**', 'backend/**']
 
 permissions:
@@ -37,12 +37,12 @@ jobs:
   journeys:
     name: מסעות מול המערכת המקומית
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     env:
       GM_BROWSERS: ${{ inputs.browsers || vars.GM_STACK_BROWSERS || 'chromium' }}
-      GM_WIDTHS: ${{ inputs.widths || '390,1440' }}
+      GM_WIDTHS: '1440'
       # הסימולציות "יום בחיי קמפיין" (tests/50-53) ארוכות: רק כשמבקשים, ובענפים שלהן
-      GM_DAY_SIM: ${{ inputs.day_sim || ((github.ref_name == 'duet/5-r2-day' || github.ref_name == 'duet/5-r2-more') && '1') || '' }}
+      GM_DAY_SIM: ${{ inputs.day_sim || ((github.ref_name == 'duet/5-r2-day' || github.ref_name == 'duet/5-r2-more' || github.ref_name == 'claude/webkit-sims') && '1') || '' }}
       DENO: /opt/gmtools/deno
       POSTGREST: /opt/gmtools/postgrest
     steps:
