@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Lock } from 'lucide-react'
 import { api, type Account } from '../../api'
 import { opsAccount } from '../../api/ops'
+import { ForbiddenError } from '../../api/contracts'
 import { errorText } from '../../lib/errors'
 import { Btn, StateScreen } from '../../components/ui/kit'
 
@@ -32,7 +33,7 @@ export function TransferAcceptPage({ token }: { token: string }) {
       const r = kind === 'accept' ? await org.acceptTransfer(tok.current) : (await org.declineTransfer(tok.current), { campaignId: '' })
       try { sessionStorage.removeItem(KEY) } catch { /* ignore */ }
       setSt({ done: kind === 'accept' ? 'accepted' : 'declined', campaignId: r.campaignId })
-    } catch (x) { setSt({ err: errorText(x) }) }
+    } catch (x) { setSt({ err: x instanceof ForbiddenError ? 'הקישור לא שייך לחשבון הזה, כבר נוצל או שפג תוקפו. היכנסו עם המייל שאליו נוצר הקישור, או בקשו קישור חדש.' : errorText(x) }) }
   }
   return (
     <StateScreen icon={<ArrowLeftRight />} color="sky" title="העברת בעלות על קמפיין" actions={<><Btn variant="ghost" busy={st.busy === 'decline'} onClick={() => run('decline')}>לא, תודה</Btn><Btn variant="dark" busy={st.busy === 'accept'} onClick={() => run('accept')}>קבלת הקמפיין</Btn></>}>

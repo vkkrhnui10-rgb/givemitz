@@ -15,7 +15,7 @@ test('כרטיסי הגרלה והגרלה', async ({ page, health }) => {
   await page.getByRole('tab', { name: 'כל התוספות' }).click()
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'הגרלות', level: 2 }) })
   await card.scrollIntoViewIfNeeded()
-  await expect(card.getByText(/1\s*כרטיסים היום/)).toBeVisible()
+  await expect(card.getByText(/כרטיס אחד היום/)).toBeVisible()
   await expect(card.getByRole('row', { name: new RegExp(PARTICIPANT) })).toBeVisible()
   await checkPage(page, health, 'לשונית התוספות: הגרלות')
 

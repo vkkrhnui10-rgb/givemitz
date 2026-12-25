@@ -67,7 +67,7 @@ function Overview({ c, s, go }: { c: Campaign; s: SchoolState; go: (x: Sec) => v
     [students > 0, students ? `${count(students, 'תלמיד אחד', 'תלמידים')} ב${s.classes.length === 1 ? '' : '-'}${count(s.classes.length, 'כיתה אחת', 'כיתות')}` : 'ייבוא רשימת התלמידים מאקסל', 'import', FileUp],
     [teacherTasks > 0, teacherTasks ? `${count(teacherTasks, 'משימה אחת', 'משימות')} בסימון מורה` : 'לבחור לכל משימה מי מדווח', 'tasks', ClipboardCheck],
     [s.teachers.length > 0 || c.demo, s.teachers.length ? `${num(s.teachers.length)} מורות ומורים` : 'להזמין מורות לכיתות', 'teachers', UserPlus],
-    [claimed > 0, students ? `${num(claimed)} מתוך ${num(students)} תלמידים נכנסו` : 'כרטיסי כניסה או קוד כיתה', 'cards', KeyRound],
+    [claimed > 0, students ? `${num(claimed)} מתוך ${count(students, 'תלמיד אחד', 'תלמידים')} נכנסו` : 'כרטיסי כניסה או קוד כיתה', 'cards', KeyRound],
   ]
   return (
     <div className="ui-stack">

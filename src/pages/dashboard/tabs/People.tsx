@@ -201,7 +201,7 @@ function Groups() {
         <Btn variant="dark" disabled={!dirty || list.some((g) => !g.name.trim())} onClick={() => save({ groups: list.map((g) => ({ ...g, name: g.name.trim() })) }, 'הקבוצות נשמרו')}>שמירה</Btn>
       </div>}
       <Modal open={imp != null} onClose={() => setImp(null)} title="ייבוא רשימת קבוצות" sub="מדביקים עמודה מאקסל או מגוגל שיטס, או בוחרים קובץ CSV. רק שמות קבוצות, בלי אנשים." width={520}
-        foot={<><Btn variant="ghost" onClick={() => setImp(null)}>ביטול</Btn><Btn variant="dark" disabled={!prev?.add.length} onClick={addImported}>{prev?.add.length ? `הוספת ${prev.add.length} קבוצות` : 'הוספה'}</Btn></>}>
+        foot={<><Btn variant="ghost" onClick={() => setImp(null)}>ביטול</Btn><Btn variant="dark" disabled={!prev?.add.length} onClick={addImported}>{prev?.add.length ? `הוספת ${count(prev.add.length, 'קבוצה אחת', 'קבוצות')}` : 'הוספה'}</Btn></>}>
         <div className="ui-stack">
           <label className="ui-field"><span className="ui-field__label">שם בכל שורה</span>
             <textarea className="ui-input gi__ta" rows={6} value={imp ?? ''} onChange={(e) => setImp(e.target.value)} placeholder={'אריות\nנמרים\nצבאים'} />

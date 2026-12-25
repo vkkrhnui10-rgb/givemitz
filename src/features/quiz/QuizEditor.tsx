@@ -3,6 +3,7 @@
  * Click the text and type, tap ✓ on the right answer, Enter moves on. A strip of all questions shows what is missing.
  * Everything saves by itself, every change can be undone, and an unsaved draft survives a closed tab.
  */
+import { count } from '../../lib/count'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as RKey, type PointerEvent as RPointer } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, BookmarkPlus, Bot, Check, ChevronLeft, ChevronRight, ClipboardPaste, Copy, Library, Lightbulb, Minus, Play, Plus, Redo2, Settings2, Star, Trash2, TriangleAlert, Undo2, X } from 'lucide-react'
@@ -313,7 +314,7 @@ export function QuizEditor({ qa, c, draft, onClose, onPlay }: { qa: QuizApi; c: 
           </div>
           <p className="qe__foot">
             <button type="button" className={`qe__ready${iss.count ? '' : ' is-ok'}`} onClick={() => { if (iss.count) showFirst() }} disabled={!iss.count}>{iss.count ? <><TriangleAlert /> {iss.count === 1 ? 'נשאר דבר אחד לתקן' : `נשארו ${iss.count} דברים לתקן`}. קחו אותי לשם</> : <><Check /> החידון מוכן</>}</button>
-            <span className="num">{d.questions.length} שאלות, בערך {minutes(d.questions)} דק׳</span>
+            <span className="num">{count(d.questions.length, 'שאלה אחת', 'שאלות')}, בערך {minutes(d.questions)} דק׳</span>
             <span className="qe__keys">Enter ממשיך · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> שאלה חדשה · <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>6</kbd> מסמן נכונה · <kbd>Alt</kbd>+<kbd>↑↓</kbd> בין שאלות</span>
           </p>
         </main>

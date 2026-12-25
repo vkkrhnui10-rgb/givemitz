@@ -3,6 +3,7 @@
  * campaigns, and the platform numbers. Every count comes from the server's own admin routes (R60 status, control
  * overview); nothing is estimated here. A zero hides its row; with nothing open the inbox says so plainly.
  */
+import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
 import { Activity, AlertTriangle, ArrowLeft, Building2, CheckCircle2, Coins, CreditCard, LayoutGrid, LifeBuoy, Megaphone, RefreshCw, Search, Server, Ticket } from 'lucide-react'
 import { operatorView } from '../../api/operatorView'
@@ -67,7 +68,7 @@ export function ControlHome({ go, openCustomer, openCampaign }: { go: Go; openCu
             ))}
           </ul>
         )}
-        {ov.data && ov.data.pendingReports > 0 && <p className="ch__note"><Megaphone aria-hidden="true" /> בכל הקמפיינים יחד מחכים לאישור <b className="num">{num(ov.data.pendingReports)}</b> דיווחים. את הדיווחים מאשרים מנהלי הקמפיינים.</p>}
+        {ov.data && ov.data.pendingReports > 0 && <p className="ch__note"><Megaphone aria-hidden="true" /> בכל הקמפיינים יחד מחכים לאישור <b>{count(ov.data.pendingReports, 'דיווח אחד', 'דיווחים')}</b>. את הדיווחים מאשרים מנהלי הקמפיינים.</p>}
       </section>
 
       <FindAnything openCustomer={openCustomer} openCampaign={openCampaign} />

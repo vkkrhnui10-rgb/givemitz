@@ -4,6 +4,7 @@
  * the 1000 cap per person. The screen only shows what is left and sends one grant at a time with a request id
  * (a retry after an unknown answer is the SAME grant).
  */
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, Ticket } from 'lucide-react'
 import { api } from '../../api'
@@ -55,7 +56,7 @@ export function StaffTickets({ campaignId, runId, x }: { campaignId: string; run
       : v && !v.enabled ? <p className="st__note">מנהל הקמפיין עוד לא הפעיל את האפשרות לתת כרטיסים. כשיפעיל, תוכלו לתת כאן כרטיסים למשתתפים בקבוצה שלכם.</p>
       : v && (
         <>
-          <p className="st__left" aria-live="polite">נשארו לך היום <b className="num">{num(v.leftToday)}</b> כרטיסים לתת · עד {v.perStudentDay} לכל משתתף</p>
+          <p className="st__left" aria-live="polite">{v.leftToday === 1 ? 'נשאר' : 'נשארו'} לך היום <b>{count(v.leftToday, 'כרטיס אחד', 'כרטיסים')}</b> לתת · עד {v.perStudentDay} לכל משתתף</p>
           {v.rows.length > 12 && (
             <label className="ui-field st__search"><span className="ui-field__label">חיפוש לפי שם</span>
               <span className="st__searchbox"><Search aria-hidden="true" /><input className="ui-input" type="search" maxLength={40} value={q} onChange={(e) => setQ(e.target.value)} /></span></label>

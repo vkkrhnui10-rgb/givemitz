@@ -4,6 +4,7 @@
  * DEMO ONLY here (the tickets come from the labelled demo activity, nothing is stored on a server). The real, server-side
  * draw is the candidate in backend/unified/supabase/candidates/r73_raffle_tickets_candidate.sql and needs an explicit "כן".
  */
+import { count } from '../../lib/count'
 import { useEffect, useRef, useState } from 'react'
 import { useReportAddon } from '../addons/report'
 import { api } from '../../api'
@@ -106,7 +107,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
         <p className="ft__note">כשההגרלה פעילה, היא מופיעה בעמוד הקמפיין עם המשתתפים והכרטיסים.</p>
         <PeekButton id="raffle" c={c} />
         <div className="ft__row"><Toggle checked={wantRec} label="להקליט את ההגרלה" onChange={setWantRec} /><span><Video size={15} aria-hidden="true" /> להקליט את ההגרלה (וידאו לשליחה, לא חובה). הדפדפן ישאל איזה חלון לשתף, והקובץ יורד אליכם.</span></div>
-        <div className="rf__nums"><span><b className="num">{today.length}</b> כרטיסים היום</span><span><b className="num">{st.banked.length}</b> שמורים לסוף</span></div>
+        <div className="rf__nums"><span><b>{count(today.length, 'כרטיס אחד', 'כרטיסים')}</b> היום</span><span><b className="num">{st.banked.length}</b> שמורים לסוף</span></div>
         <div className="rf__btns">
           <Btn size="sm" onClick={() => run('daily')} disabled={!today.length || !!spin}><Dices /> עשיית הגרלה</Btn>
           <Btn size="sm" variant="ghost" onClick={() => run('final')} disabled={(!st.banked.length && !today.length && !st.grants.length) || !!spin}><Trophy /> הגרלה סופית</Btn>
@@ -123,7 +124,7 @@ export function RaffleFeatureCard({ c }: { c: Campaign }) {
         </details>
         <DemoGrant names={[...new Set(feed.map((f) => f.name))]} onGive={(g) => setStore({ ...st, grants: [{ ...g, id: Math.random().toString(36).slice(2, 10) }, ...st.grants].slice(0, 50) })} />
         <p className="ft__note">בהדגמה הכרטיסים מגיעים מהפעילות לדוגמה. אף אחד לא מקבל פרס.</p>
-        {st.hist.length > 0 && <ul className="rf__hist">{st.hist.slice(0, 5).map((h) => <li key={h.at}>{h.kind === 'final' ? 'סופית' : 'יומית'}: <b>{h.winner}</b> <small>מתוך {h.pool} כרטיסים</small></li>)}</ul>}
+        {st.hist.length > 0 && <ul className="rf__hist">{st.hist.slice(0, 5).map((h) => <li key={h.at}>{h.kind === 'final' ? 'סופית' : 'יומית'}: <b>{h.winner}</b> <small>מתוך {count(h.pool, 'כרטיס אחד', 'כרטיסים')}</small></li>)}</ul>}
       </article>
       {spin && (
         <div className="cg-modal" role="dialog" aria-modal="true" aria-label="הגרלה">

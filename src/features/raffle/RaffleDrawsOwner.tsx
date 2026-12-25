@@ -3,6 +3,7 @@
  * rules and waits for GiveMitz approval, which freezes the rules. After launch: one draw per closed day, then the final.
  * The server picks the winners; this screen only asks, once, with a request id that is reused after an uncertain answer.
  */
+import { count } from '../../lib/count'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useReportAddon } from '../addons/report'
 import { CalendarDays, CheckCircle2, Clock3, Lock, ShieldCheck, Trophy } from 'lucide-react'
@@ -108,7 +109,7 @@ function Approved({ rev, c }: { rev: RaffleReview; c: Campaign }) {
 }
 
 function Winners({ awards }: { awards: RaffleAward[] }) {
-  return <ul className="rd__win">{awards.map((a, i) => <li key={i}><span>{a.prize}</span>{a.awarded ? <b>{a.winner ?? 'משתתף/ת'}</b> : <small className="ui-muted">לא הוענק: לא היו מספיק כרטיסים</small>}{a.tickets != null && <small className="ui-muted num">מתוך {a.tickets} כרטיסים</small>}</li>)}</ul>
+  return <ul className="rd__win">{awards.map((a, i) => <li key={i}><span>{a.prize}</span>{a.awarded ? <b>{a.winner ?? 'משתתף/ת'}</b> : <small className="ui-muted">לא הוענק: לא היו מספיק כרטיסים</small>}{a.tickets != null && <small className="ui-muted num">מתוך {count(a.tickets, 'כרטיס אחד', 'כרטיסים')}</small>}</li>)}</ul>
 }
 
 function Draws({ c, r, rev }: { c: Campaign; r: RaffleDrawsApi; rev: RaffleReview }) {

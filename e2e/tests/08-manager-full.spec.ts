@@ -96,7 +96,7 @@ test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוס
   // הגרלה: הדיווח המאושר הוא כרטיס
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'הגרלות', level: 2 }) })
   await card.scrollIntoViewIfNeeded()
-  await expect(card.getByText(/1\s*כרטיסים היום/)).toBeVisible()
+  await expect(card.getByText(/כרטיס אחד היום/)).toBeVisible()
   await card.getByRole('switch', { name: 'הגרלה יומית פעילה בעמוד הקמפיין' }).click()
   await card.getByRole('button', { name: 'עשיית הגרלה' }).click()
   const wheel = page.getByRole('dialog', { name: 'הגרלה' })

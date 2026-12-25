@@ -1,3 +1,4 @@
+import { count } from '../../lib/count'
 import { KeepCode } from '../../features/participant/KeepCode'
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -743,7 +744,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                 )
               })}
             </div>
-            {!allTasks && <div className="cp__alltasks"><Btn variant="ghost" onClick={() => setAllTasks(true)}>עוד {tasks.length - FEW_TASKS} משימות</Btn></div>}
+            {!allTasks && <div className="cp__alltasks"><Btn variant="ghost" onClick={() => setAllTasks(true)}>עוד {count(tasks.length - FEW_TASKS, 'משימה אחת', 'משימות')}</Btn></div>}
           </section>
 
           {prizes.length > 0 && <div data-peek="prizes"><Prizes prizes={prizes} /></div>}
@@ -973,7 +974,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
         </div>
         {c.goal && goalsOn && c.personalGoal !== false && me.active && <PersonalGoal campaignId={c.id} profileId={me.active.id} points={pts} />}
       </div>
-      {stuck.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={me.retry}><RefreshCw /> נסו שוב</Btn>}>{stuck.length} דיווחים עוד לא נשלחו.</Banner>}
+      {stuck.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={me.retry}><RefreshCw /> נסו שוב</Btn>}>{count(stuck.length, 'דיווח אחד עוד לא נשלח', 'דיווחים עוד לא נשלחו')}.</Banner>}
       <div className="me__foot">
         <ul className="cp__badges" aria-label="הישגים">
           {badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} /><span>{b.t}</span></li>)}

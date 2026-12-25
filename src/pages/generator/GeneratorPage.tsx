@@ -4,6 +4,7 @@
  * edit each section → free-text follow-up edits → save as a DRAFT through the normal create path. Activation, payment
  * and sending stay explicit manager actions in the dashboard. Library + own templates live on the same page.
  */
+import { count } from '../../lib/count'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BookMarked, Check, Library, LayoutDashboard, MessageSquareText, RotateCcw, Save, Sparkles, Trash2, Wand2 } from 'lucide-react'
 import { api } from '../../api'
@@ -236,7 +237,7 @@ function MyTemplates({ onOpen }: { onOpen: (bp: unknown) => void }) {
         : !rows.length ? <Empty icon={<BookMarked />} title="עוד אין תבניות">שומרים קמפיין כתבנית מהעמוד הזה או משכפול קמפיין קיים.</Empty>
         : <ul className="gn-mine">{rows.map((t) => (
           <li key={t.id} className="ui-card gn-card">
-            <div><b>{t.name}</b><small>{t.tasks} משימות · {t.sourceKind === 'campaign' ? 'מקמפיין' : 'מהמחולל'}</small></div>
+            <div><b>{t.name}</b><small>{count(t.tasks, 'משימה אחת', 'משימות')} · {t.sourceKind === 'campaign' ? 'מקמפיין' : 'מהמחולל'}</small></div>
             <div className="gn-row">
               <Btn size="sm" variant="dark" onClick={async () => { try { onOpen((await gen.getTemplate(t.id)).blueprint) } catch (e) { toast(errorText(e), 'err') } }}>פתיחה</Btn>
               <button type="button" className="ui-icon-btn gn-icon" aria-label={`מחיקת התבנית ${t.name}`} onClick={async () => { if (!window.confirm(`למחוק את התבנית "${t.name}"?`)) return; try { await gen.deleteTemplate(t.id, t.version); load() } catch (e) { toast(errorText(e), 'err') } }}><Trash2 size={16} /></button>

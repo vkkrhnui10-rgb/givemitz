@@ -1,3 +1,4 @@
+import { count } from '../../../lib/count'
 import { useSubTab } from '../useSubTab'
 import { analyticsSoon } from '../../../features/ops/useAnalytics'
 import { useMemo, useState } from 'react'
@@ -7,7 +8,7 @@ import { errorText, reasonText, decideText } from '../../../lib/errors'
 import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
 import { TASK_LABEL } from '../../../domain/app'
 import { KindIcon, TASK_META } from '../../../components/app/common'
-import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, num, useToast } from '../../../components/ui/kit'
+import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, useToast } from '../../../components/ui/kit'
 import { fmtDate, useDash } from '../ctx'
 import { TaskModuleTags, TaskModulesModal, hasTaskModules } from '../parts/TaskModules'
 import { proofAccepted } from '../../../api/live/proof'
@@ -244,7 +245,7 @@ function HistoryList() {
   const rows = (reports.data ?? []).slice(0, 60)
   return (
     <section className="ui-card">
-      <div className="ui-card__head"><h2 className="ui-card__title"><History size={18} /> היסטוריית פעולות</h2><span className="ui-muted" style={{ fontSize: 14 }}><span className="num">{num(reports.data?.length ?? 0)}</span> דיווחים</span></div>
+      <div className="ui-card__head"><h2 className="ui-card__title"><History size={18} /> היסטוריית פעולות</h2><span className="ui-muted" style={{ fontSize: 14 }}><span>{count(reports.data?.length ?? 0, 'דיווח אחד', 'דיווחים')}</span></span></div>
       {rows.length === 0 ? <Empty icon={<History />} title="עוד אין היסטוריה">כל דיווח, אישור ודחייה יירשמו כאן.</Empty> : (
         <ol className="hs">
           {rows.map((r) => (

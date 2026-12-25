@@ -1,4 +1,5 @@
 /** The wheel itself (SVG), the participant's card on the campaign page, and the owner's card in the add-ons page. */
+import { count } from '../../lib/count'
 import { useRef, useState } from 'react'
 import { useReportAddon } from '../addons/report'
 import type { Campaign } from '../../domain/app'
@@ -94,7 +95,7 @@ function WheelDemoOwner({ c }: { c: Campaign }) {
           ))}</ul>
           <Btn size="sm" variant="ghost" onClick={() => setSt({ ...st, slices: DEFAULT_SLICES })}>חזרה לברירת המחדל</Btn>
         </details>
-        <p className="ft__note">היום סובבו <b className="num">{spunToday.length}</b> משתתפים.</p>
+        <p className="ft__note">היום {spunToday.length === 1 ? 'סובב' : 'סובבו'} <b>{count(spunToday.length, 'משתתף אחד', 'משתתפים')}</b>.</p>
         <PeekButton id="wheel" c={c} />
       </article>
     </section>

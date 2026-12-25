@@ -6,6 +6,7 @@
 import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
 import { ArrowLeftRight, Building2, Copy, Download, Flag, Plus, RefreshCw, Trash2, Trophy } from 'lucide-react'
+import { RejectedError } from '../../api/contracts'
 import { opsAccount, opsFor, type OrgGoal, type OrgOverview, type PastReceipt, type TransferBlock, type TransferState } from '../../api/ops'
 import { Banner, Btn, Empty, IconBtn, Modal, Skel, copyText, num, useToast } from '../../components/ui/kit'
 import { downloadCsv } from '../../lib/csv'
@@ -151,13 +152,15 @@ function TransferCard() {
   const [email, setEmail] = useState(''), [confirmName, setConfirmName] = useState('')
   const [token, setToken] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // the server keeps a campaign that runs free with the account that opened it (one free campaign per account)
+  const free = !c.demo && c.entitlement.plan === 'free' && !!c.entitlement.activatedAt
   const load = () => { org?.transferStatus(c.id).then(setSt, () => setSt(null)) }
   useEffect(load, [c.id])
   if (!org) return null
   const url = token ? `${link.shareUrl(c.slug).split('#')[0]}#/transfer/${token}` : ''
   const start = async () => {
     setBusy(true)
-    try { const r = await org.startTransfer(c.id, email, confirmName); setToken(r.token); load() } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
+    try { const r = await org.startTransfer(c.id, email, confirmName); setToken(r.token); load() } catch (x) { toast(x instanceof RejectedError && x.code === 'CONFLICT' ? 'אי אפשר להעביר את הקמפיין הזה: קמפיין שהתחיל בחינם נשאר בחשבון שפתח אותו.' : errorText(x), 'err') } finally { setBusy(false) }
   }
   const okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())
   const decide = async (userId: string, d: 'confirm' | 'drop') => {
@@ -190,8 +193,8 @@ function TransferCard() {
         </div>
       ) : <>
         <p className="ui-muted">שני שלבים: אתם יוצרים קישור חד־פעמי לכתובת מייל אחת, והנמען מאשר אחרי שהוא מתחבר עם המייל הזה. אחרי האישור הקמפיין עובר לחשבון שלו, ואתם כבר לא רואים אותו (אפשר לבקש שיצרף אתכם לצוות). היסטוריית הרכישות נשארת עם הקמפיין, ואתם ממשיכים לראות את הקבלות ששילמתם. אנשי הצוות מושהים עד שהבעלים החדשים יאשרו אותם. קמפיין חינמי או קמפיין עם תשלום פתוח לא עוברים.</p>
-        {st?.blocked ? <Banner tone="warn">{BLOCK[st.blocked]}</Banner> : null}
-        <span className="op__acts"><Btn size="sm" variant="ghost" disabled={!!st?.blocked} onClick={() => setOpen(true)}>העברה לחשבון אחר</Btn></span>
+        {free ? <Banner tone="info">קמפיין שפועל בחינם נשאר בחשבון שפתח אותו. אפשר להעביר קמפיין ששולם עליו, או טיוטה לפני ההפעלה.</Banner> : st?.blocked ? <Banner tone="warn">{BLOCK[st.blocked]}</Banner> : null}
+        <span className="op__acts"><Btn size="sm" variant="ghost" disabled={free || !!st?.blocked} onClick={() => setOpen(true)}>העברה לחשבון אחר</Btn></span>
       </>}
       <Modal open={open} onClose={() => { setOpen(false); setToken(null) }} title="העברת בעלות" sub="שום מייל לא נשלח מכאן. את הקישור אתם שולחים בעצמכם."
         foot={token ? <Btn variant="dark" onClick={() => { setOpen(false); setToken(null) }}>סיום</Btn> : <><Btn variant="ghost" onClick={() => setOpen(false)}>ביטול</Btn><Btn variant="danger" busy={busy} disabled={!okEmail || confirmName !== c.name} onClick={start}>יצירת קישור העברה</Btn></>}>
