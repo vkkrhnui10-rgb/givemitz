@@ -40,7 +40,7 @@ test('מפעיל: כניסה באימות דו-שלבי, חיפוש לקוח, ר
   await dlg.getByRole('button', { name: 'רישום תשלום שהתקבל' }).click()
   await dlg.getByRole('spinbutton', { name: /כמה התקבל/ }).fill('200')
   await dlg.getByRole('combobox', { name: 'איך שולם' }).selectOption({ label: 'ביט' })
-  await dlg.getByRole('textbox', { name: 'מספר קבלה או חשבונית' }).fill('קבלה 1024')
+  await dlg.getByRole('textbox', { name: 'מספר קבלה' }).fill('קבלה 1024')
   await dlg.getByRole('button', { name: 'רישום התשלום' }).click()
   await expect(page.getByText(/^התשלום נרשם/)).toBeVisible({ timeout: 30_000 })
   await expect(dlg).toContainText('₪200')

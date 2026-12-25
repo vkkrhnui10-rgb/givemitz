@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { Activity, Building2, Coins, Eye, KeyRound, LayoutGrid, Megaphone, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { api, type ControlAccount, type ControlCampaignDetail, type MfaState } from '../../api'
+import { planById } from '../../config/plans'
 import { ForbiddenError } from '../../api/contracts'
 import { errorText } from '../../lib/errors'
 import { useAsync } from '../../lib/useAsync'
@@ -264,7 +265,7 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
     try { let until = ''; if (!(await sensitive(async () => { until = (await api.control.grant(id, { plan: gr.plan, days: gr.days, reason: gr.reason })).deadlineAt }))) return; toast(`החבילה הוענקה עד ${new Date(until).toLocaleDateString('he-IL')}`, 'ok'); setGr((g) => ({ ...g, open: false })); d.reload() }
     catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
-  const [pay, setPay] = useState<{ open: boolean; plan: 'regular' | 'extended'; amount: string; method: 'transfer' | 'bit' | 'cash' | 'other'; receipt: string }>({ open: false, plan: 'regular', amount: '249', method: 'transfer', receipt: '' })
+  const [pay, setPay] = useState<{ open: boolean; plan: 'regular' | 'extended'; amount: string; method: 'transfer' | 'bit' | 'cash' | 'other'; receipt: string }>({ open: false, plan: 'regular', amount: String(planById('regular').price), method: 'transfer', receipt: '' })
   const paid = Math.round(Number(pay.amount) * 100), payOk = Number.isFinite(paid) && paid >= 100 && pay.receipt.trim().length >= 2
   const record = async () => {
     setBusy(true)
@@ -300,12 +301,12 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
             <div className="ui-stack ctl__grant">
               <Banner tone="info">להעברה בנקאית, ביט או מזומן. הקמפיין לא מתחיל עכשיו: הלקוח רואה ״שולם״ ומפעיל מתי שהוא רוצה.</Banner>
               <div className="ctl__row">
-                <label className="ui-field"><span className="ui-field__label">חבילה</span><select className="ui-input ui-select" value={pay.plan} onChange={(e) => { const plan = e.target.value as 'regular' | 'extended'; setPay((p) => ({ ...p, plan, amount: plan === 'regular' ? '249' : '349' })) }}><option value="regular">רגילה (עד 80)</option><option value="extended">מורחבת (עד 350)</option></select></label>
+                <label className="ui-field"><span className="ui-field__label">חבילה</span><select className="ui-input ui-select" value={pay.plan} onChange={(e) => { const plan = e.target.value as 'regular' | 'extended'; setPay((p) => ({ ...p, plan, amount: String(planById(plan).price) })) }}><option value="regular">רגילה (עד 80)</option><option value="extended">מורחבת (עד 350)</option></select></label>
                 <label className="ui-field"><span className="ui-field__label">כמה התקבל (₪)</span><input className="ui-input num" type="number" inputMode="decimal" min={1} step="0.01" value={pay.amount} onChange={(e) => setPay((p) => ({ ...p, amount: e.target.value }))} /></label>
               </div>
               <div className="ctl__row">
                 <label className="ui-field"><span className="ui-field__label">איך שולם</span><select className="ui-input ui-select" value={pay.method} onChange={(e) => setPay((p) => ({ ...p, method: e.target.value as typeof p.method }))}><option value="transfer">העברה בנקאית</option><option value="bit">ביט</option><option value="cash">מזומן</option><option value="other">אחר</option></select></label>
-                <label className="ui-field"><span className="ui-field__label">מספר קבלה או חשבונית</span><input className="ui-input" maxLength={60} value={pay.receipt} onChange={(e) => setPay((p) => ({ ...p, receipt: e.target.value }))} /></label>
+                <label className="ui-field"><span className="ui-field__label">מספר קבלה</span><input className="ui-input" maxLength={60} value={pay.receipt} onChange={(e) => setPay((p) => ({ ...p, receipt: e.target.value }))} /></label>
               </div>
               <Btn variant="dark" busy={busy} disabled={!payOk} onClick={record}>רישום התשלום</Btn>
             </div>
