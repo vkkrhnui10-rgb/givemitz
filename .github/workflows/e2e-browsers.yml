@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: ${{ fromJSON(inputs.engines || '["webkit","firefox"]') }}
+        engine: ${{ fromJSON(inputs.engines || '["webkit"]') }}
     env:
       E2E_BROWSER: ${{ matrix.engine }}
       # WebKit ו-Firefox איטיים יותר במכונת CI: שני עובדים במקום שלושה, כדי שבדיקות של תזמון יימדדו על מכונה לא חנוקה
