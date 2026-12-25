@@ -149,11 +149,11 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
     }
     document.addEventListener('keydown', k)
     document.body.style.overflow = 'hidden'
-    const t = setTimeout(() => focusInto(box.current), 30)
-    return () => { clearTimeout(t); document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
+    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
   }, [open])
   // One dialog can move to its next step (the join sheet turns into "הפרופיל מוכן"). The button that had focus is gone then,
   // and focus fell to the page behind the dialog, so a keyboard user was outside the sheet. Bring it back to the new step.
+  // This is also the first focus of a dialog that opens. Focus that is already inside stays: on a slow phone the person may be typing by now.
   useEffect(() => {
     if (!open) return
     const t = setTimeout(() => { const b = box.current; if (b && !b.contains(document.activeElement)) focusInto(b) }, 30)
