@@ -30,4 +30,17 @@ describe('Modal focus', () => {
     expect(close).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
   })
+
+  it('puts the first focus inside, but never takes it from a field the person already chose', async () => {
+    vi.useFakeTimers()
+    const show = async () => { const host = document.createElement('div'); document.body.append(host); root = createRoot(host); await act(async () => { root!.render(<Host close={() => {}} />) }) }
+    const field = (n: string) => document.querySelector<HTMLInputElement>(`input[aria-label="${n}"]`)!
+    await show(); await act(async () => { vi.advanceTimersByTime(100) })
+    expect(document.querySelector('[role="dialog"]')!.contains(document.activeElement)).toBe(true)
+    act(() => root?.unmount()); document.body.innerHTML = ''
+    await show(); field('שני').focus() // before the dialog's own timer
+    await act(async () => { vi.advanceTimersByTime(100) })
+    expect(document.activeElement).toBe(field('שני'))
+    vi.useRealTimers()
+  })
 })
