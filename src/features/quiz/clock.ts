@@ -1,21 +1,22 @@
 /** The server's clock on this device, for the countdown and the beat. */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 /**
  * offset = server time minus device time. A message is always a little late, and being late only makes the measured offset
  * smaller, so the largest one seen is the closest to the truth: a slow message never gives a player time that is not there.
+ * A phone that wakes up gets messages that waited for it, some of them very late: one low measure is therefore never believed.
+ * Two that agree mean that the device's own clock was changed.
  */
 export class ServerClock {
   offset = 0
-  private fresh = true
+  private first = true
+  private low: number | null = null
   sample(serverNow: number, at = Date.now()): number {
     const n = serverNow - at
-    // far below what was measured: the device's own clock was changed
-    if (this.fresh || n > this.offset + 30 || this.offset - n > 15_000) { this.offset = n; this.fresh = false }
+    if (this.first || n > this.offset + 30 || (this.offset - n > 3000 && this.low !== null && Math.abs(n - this.low) < 1000)) { this.offset = n; this.first = false; this.low = null }
+    else this.low = this.offset - n > 3000 ? n : null
     return this.offset
   }
-  /** after a sleep the next message measures again */
-  reset() { this.fresh = true }
 }
 
 export function useServerClock() {
@@ -23,10 +24,5 @@ export function useServerClock() {
   const [offset, setOffset] = useState(0)
   const sample = useCallback((serverNow: number) => setOffset(clock.current.sample(serverNow)), [])
   const now = useCallback(() => Date.now() + clock.current.offset, [])
-  useEffect(() => {
-    const on = () => { if (!document.hidden) clock.current.reset() }
-    document.addEventListener('visibilitychange', on)
-    return () => document.removeEventListener('visibilitychange', on)
-  }, [])
   return { offset, sample, now }
 }

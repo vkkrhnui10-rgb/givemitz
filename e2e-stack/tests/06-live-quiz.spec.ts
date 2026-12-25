@@ -113,7 +113,7 @@ test('חידון חי: מנחה, מסך, 8 שחקנים, ניתוק וחזרה �
 
 /**
  * 06b: מי שמצטרף לקמפיין דרך קישור של חידון (טלפון חדש) אמור לקבל את קוד השחזור, כמו בהצטרפות רגילה.
- * היום הכרטיס "הפרופיל מוכן" נעלם מיד והטלפון עובר למסך הדמות, כך שהקוד לא מוצג אף פעם.
+ * הכניסה לחידון לא נעצרת בשבילו: הוא מחכה, סגור, בחדר ההמתנה (וגם בסיכום), ועובד באמת מטלפון אחר.
  */
 test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישור החידון', async ({ page, device }, info) => {
   test.skip((info.project.use.viewport?.width ?? 0) < 1000, 'רץ פעם אחת, בפרויקט של המחשב')
@@ -126,8 +126,8 @@ test('06b: קוד השחזור מוצג גם למי שמצטרף דרך קישו
   const card = phone.page.getByRole('region', { name: 'נכנסים לחידון! 🎮' })
   await card.getByRole('textbox', { name: NAME_FIELD }).fill(`שחקן ${uniq().slice(0, 4)}`)
   await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
-  const ready = phone.page.getByRole('region', { name: 'הפרופיל מוכן' })
-  // only this check is the known finding: the host, the room and the join above must work
-  test.fail(true, 'F-1b-01: בהצטרפות דרך קישור חידון קוד השחזור לא מוצג (CampaignPage מעביר לחידון ברגע שיש פרופיל)')
-  await readCode(ready, 20_000)
+  await enterRoom(phone.page)
+  await expect(phone.page.getByRole('heading', { name: 'נכנסת!' })).toBeVisible({ timeout: 30_000 })
+  await phone.page.getByText('קוד השחזור שלי').click()
+  expect((await readCode(phone.page.locator('.qs-keep'), 20_000)).length).toBeGreaterThan(20)
 })

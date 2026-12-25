@@ -9,6 +9,7 @@ import { RateLimitedError, RejectedError } from '../../api/contracts'
 import { avatarKey, quizForCode, type CodeLookup, type QuizApi } from '../../api/quiz'
 import type { Campaign } from '../../domain/app'
 import { useParticipant } from '../participant/useParticipant'
+import { KeepCode } from '../participant/KeepCode'
 import { ReactionBar } from './Reactions'
 import { link } from '../../lib/router'
 import { useWakeLock } from '../../lib/useWakeLock'
@@ -159,6 +160,8 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   const me0 = result ?? mine?.me ?? null
   const right = view.reveal && !view.reveal.voided && done ? !!result?.last?.correct : null
   const over = view.state === 'PODIUM' || view.state === 'COMPLETED'
+  // whoever joined the campaign from the quiz link never saw the way back to the profile: it waits here, closed, and never delays the entry
+  const keep = me.active?.restoreCode ? <details className="qs-keep"><summary>קוד השחזור שלי</summary><p>מחליפים טלפון? עם הקוד הזה חוזרים לפרופיל. הוא סודי:</p><KeepCode code={me.active.restoreCode} who={me.active.name} campaign={camp.name} /></details> : null
   return (
     <Show theme={view.theme} phase={phaseOf(view.state)} look={lookOf(view, done, right)} offset={offset} className={`qs-phone${over ? ' is-over' : ''}`} fuse={view.state === 'QUESTION_OPEN' && view.endsAt ? { endsAt: view.endsAt, totalMs: (view.question?.timeSec ?? 20) * 1000 } : null}>
       <header className="qs-top">
@@ -169,9 +172,9 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
       </header>
       {mState === 'failed' && view.media.live && <p className="qs-note" role="status">השידור של המנחה מתחבר מחדש. החידון ממשיך כרגיל.</p>}
       {media.current?.video && showVideo && <VideoTile stream={media.current.video} onHide={() => { setShowVideo(false); void media.current?.hideVideo(qa.listenMedia(camp.id, pid, look.runId)) }} />}
-      <Phase view={view} mine={me0} held={answeredNow(mine, view)} offset={offset} pending={pending} onSend={(c, q) => { if (send(c, q)) sound.play('tap') }} me={me.active?.name ?? ''} avatar={avatar} gone={gone} done={done} right={right} prev={prev} solo={solo}
+      <Phase view={view} mine={me0} held={answeredNow(mine, view)} offset={offset} pending={pending} onSend={(c, q) => { if (send(c, q)) sound.play('tap') }} me={me.active?.name ?? ''} avatar={avatar} gone={gone} done={done} right={right} prev={prev} solo={solo} keep={keep}
         reactions={(qa.react || rxOn) && view.state === 'LOBBY' ? <ReactionBar onSend={async (e) => { sound.play('tap'); if (qa.react) return qa.react(camp.id, pid, look.runId, e); syncRef.current?.react(e, avatar) }} /> : null} />
-      {over && me0 && <Summary view={view} mine={me0} back={link.campaign(camp.slug)} campaignName={camp.name} />}
+      {over && me0 && <Summary view={view} mine={me0} back={link.campaign(camp.slug)} campaignName={camp.name} keep={keep} />}
     </Show>
   )
 }
@@ -182,7 +185,7 @@ function VideoTile({ stream, onHide }: { stream: MediaStream; onHide: () => void
   return <div className="qz-video"><video ref={ref} autoPlay playsInline muted /><button className="qz-pill" style={{ position: 'absolute', top: 6, insetInlineEnd: 6 }} onClick={onHide}>הסתרה</button></div>
 }
 
-function Phase({ view, mine, held, offset, pending, onSend, me, avatar, gone, done, right, prev, solo, reactions }: { view: PublicView; mine: MyView | null; held: string[] | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string; avatar: string; gone: Set<string>; done: boolean; right: boolean | null; prev: PublicView['board']; solo: boolean; reactions: ReactNode }) {
+function Phase({ view, mine, held, offset, pending, onSend, me, avatar, gone, done, right, prev, solo, keep, reactions }: { view: PublicView; mine: MyView | null; held: string[] | null; offset: number; pending: Pending | null; onSend: (c: string[], q: number) => void; me: string; avatar: string; gone: Set<string>; done: boolean; right: boolean | null; prev: PublicView['board']; solo: boolean; keep: ReactNode; reactions: ReactNode }) {
   const fx = useFx()
   const remaining = useRemaining(view.endsAt, offset)
   const [multi, setMulti] = useState<string[]>([])
@@ -207,6 +210,7 @@ function Phase({ view, mine, held, offset, pending, onSend, me, avatar, gone, do
         {reactions}
         <p className="qs-wait__n"><b className="num" key={view.players}>{view.players}</b> {view.players === 1 ? 'משתתף בחדר' : 'משתתפים בחדר'}</p>
         <div className="qs-wait__faces" aria-hidden="true">{view.lobby.slice(-12).map((p, i) => <Avatar key={p.name + i} a={p.avatar} size={38} />)}</div>
+        {keep}
       </main>
     )
     case 'STARTING': return <main className="qs-mid"><h1 className="sr-only">{view.title}</h1><CountIn onStep={(n) => { if (solo) sound.play(n ? 'count' : 'go'); navigator.vibrate?.(20) }} /></main>
@@ -321,7 +325,7 @@ function MixBar() {
   )
 }
 
-function Summary({ view, mine, back, campaignName }: { view: PublicView; mine: MyView; back: string; campaignName: string }) {
+function Summary({ view, mine, back, campaignName, keep }: { view: PublicView; mine: MyView; back: string; campaignName: string; keep: ReactNode }) {
   const [show, setShow] = useState(false)
   useEffect(() => { const t = setTimeout(() => setShow(true), view.state === 'COMPLETED' || still() ? 0 : finishMs(view.board ?? []) + 3500); return () => clearTimeout(t) }, [view.state])
   const total = view.question?.total ?? 0
@@ -343,6 +347,7 @@ function Summary({ view, mine, back, campaignName }: { view: PublicView; mine: M
           <button className="qs-btn is-ghost" onClick={() => void downloadCard(data)}>כרטיס הישג</button>
           <a className="qs-btn" href={back}>חזרה לקמפיין</a>
         </div>
+        {keep}
       </div>
     </section>
   )

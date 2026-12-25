@@ -113,13 +113,19 @@ describe('which question my numbers belong to', () => {
 })
 
 describe('the clock', () => {
-  it('a late message never gives time that is not there; after a sleep it is measured again', () => {
+  it('a late message never gives time that is not there, also when it waited for a sleeping phone; a changed device clock is measured again', () => {
     const c = new ServerClock()
     expect(c.sample(10_000 - 900, 10_000)).toBe(-900) // a push that took 900 ms
     expect(c.sample(20_000 - 60, 20_000)).toBe(-60)   // a quick read
     expect(c.sample(30_000 - 800, 30_000)).toBe(-60)  // another slow one changes nothing
-    c.reset(); expect(c.sample(40_000 - 500, 40_000)).toBe(-500)
-    expect(c.sample(50_000 - 60_000, 50_000)).toBe(-60_000) // the phone's own clock was changed
+    // the phone was locked: what waited for it comes at once, each message with another delay
+    expect(c.sample(40_000 - 8000, 40_000)).toBe(-60)
+    expect(c.sample(40_000 - 5500, 40_010)).toBe(-60)
+    expect(c.sample(40_000 - 20_000, 40_020)).toBe(-60)
+    expect(c.sample(41_000 - 70, 41_000)).toBe(-60)
+    // the phone's own clock was moved a minute forward: the second message that says so is believed
+    expect(c.sample(50_000 - 60_000, 50_000)).toBe(-60)
+    expect(c.sample(53_000 - 60_100, 53_000)).toBe(-60_100)
   })
 })
 

@@ -100,7 +100,7 @@ test('מחיקת חשבון: בקשה עם 14 ימי חרטה, וביטול', as
   await expect(page.getByRole('heading', { name: 'החשבון שלי' })).toBeVisible()
   await page.getByRole('button', { name: 'מחיקת החשבון' }).click()
   const dlg = page.getByRole('dialog', { name: 'למחוק את החשבון?' })
-  await expect(dlg).toContainText(/1\s*קמפיינים/)
+  await expect(dlg).toContainText(/קמפיין אחד/)
   const go = dlg.getByRole('button', { name: 'מחיקה בעוד 14 ימים' })
   await expect(go).toBeDisabled()
   await dlg.getByRole('textbox', { name: 'לאישור, כתבו את האימייל של החשבון' }).fill(m.email)
