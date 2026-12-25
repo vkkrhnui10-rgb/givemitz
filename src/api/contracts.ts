@@ -129,6 +129,8 @@ export interface GiveMitzApi {
     saveDiscount(id: string, v: { code: string; percent: number; expiresAt?: string; version: number; reason: string }): Promise<void>
     /** Complimentary plan, activates now. Idempotent: an uncertain retry with the same details reuses the same request id. */
     grant(id: string, v: { plan: 'regular' | 'extended'; days: number; reason: string }): Promise<{ deadlineAt: string; replayed: boolean }>
+    /** R114: a payment received outside the site. The campaign does not start: its owner activates it when they want. Same retry rule as grant. */
+    recordPayment(id: string, v: { plan: 'regular' | 'extended'; amountAgorot: number; method: 'transfer' | 'bit' | 'cash' | 'other'; receipt: string }): Promise<{ replayed: boolean }>
   }
   results: {
     preview(campaignId: string): Promise<ResultsView>

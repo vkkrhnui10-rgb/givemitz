@@ -24,7 +24,8 @@ const json = (r, s, o, h = {}) => { r.writeHead(s, { ...CORS, 'content-type': 'a
 
 /* ---------- Auth (GoTrue: סיסמה, רענון, משתמש) ---------- */
 const refresh = new Map()
-const userOut = (u) => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: u.email_confirmed_at, confirmed_at: u.email_confirmed_at, user_metadata: u.raw_user_meta_data ?? {}, app_metadata: { provider: 'email', providers: ['email'], ...(u.raw_app_meta_data ?? {}) }, identities: [], created_at: u.created_at, updated_at: u.created_at })
+const factors = new Map() // אימות דו-שלבי: אותם נתיבים ואותן תשובות, והקוד המקומי היחיד שמתקבל הוא 246810
+const userOut = (u) => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: u.email_confirmed_at, confirmed_at: u.email_confirmed_at, user_metadata: u.raw_user_meta_data ?? {}, app_metadata: { provider: 'email', providers: ['email'], ...(u.raw_app_meta_data ?? {}) }, identities: [], factors: factors.get(u.id) ?? [], created_at: u.created_at, updated_at: u.created_at })
 const session = (u, sid = randomUUID(), amr) => {
   const now = Math.floor(Date.now() / 1000), rt = randomUUID()
   refresh.set(rt, { u, sid })
@@ -47,6 +48,18 @@ async function auth(q, r, u) {
   }
   const c = verify((q.headers.authorization ?? '').replace(/^Bearer /i, ''))
   if (p === '/user') { const row = c?.sub && (await db.query('select * from auth.users where id=$1', [c.sub])).rows[0]; return row ? json(r, 200, userOut(row)) : json(r, 403, { code: 403, error_code: 'bad_jwt', msg: 'invalid JWT' }) }
+  const fac = /^\/factors(?:\/([0-9a-f-]{36})(\/challenge|\/verify)?)?$/.exec(p)
+  if (fac && c?.sub) {
+    const mine = factors.get(c.sub) ?? [], f = mine.find((x) => x.id === fac[1])
+    if (!fac[1] && q.method === 'POST') { const id = randomUUID(); factors.set(c.sub, [...mine, { id, factor_type: 'totp', status: 'unverified', friendly_name: b.friendly_name, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }]); return json(r, 200, { id, type: 'totp', friendly_name: b.friendly_name, totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h9v9H0z"/></svg>', secret: 'LOCALTESTONLY', uri: 'otpauth://totp/local' } }) }
+    if (!f) return json(r, 404, { code: 404, error_code: 'mfa_factor_not_found', msg: 'Factor not found' })
+    if (q.method === 'DELETE') { factors.set(c.sub, mine.filter((x) => x !== f)); return json(r, 200, { id: f.id }) }
+    if (fac[2] === '/challenge') return json(r, 200, { id: randomUUID(), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 })
+    if (b.code !== '246810') return json(r, 422, { code: 422, error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' })
+    f.status = 'verified'
+    const row = (await db.query('select * from auth.users where id=$1', [c.sub])).rows[0], now = Math.floor(Date.now() / 1000)
+    return json(r, 200, session({ ...row, aal: 'aal2' }, c.session_id, [...(c.amr ?? []).filter((a) => a.method !== 'totp'), { method: 'totp', timestamp: now }]))
+  }
   if (p === '/logout') { r.writeHead(204, CORS); return r.end() }
   const del = /^\/admin\/users\/([0-9a-f-]{36})$/.exec(p)
   if (del && q.method === 'DELETE' && c?.role === 'service_role') { await db.query('delete from auth.users where id=$1', [del[1]]); return json(r, 200, {}) }

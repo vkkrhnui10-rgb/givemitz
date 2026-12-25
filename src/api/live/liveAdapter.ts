@@ -813,6 +813,19 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         tab.removeItem(key)
         return { deadlineAt: r.deadline_at, replayed: r.replayed === true }
       }),
+      recordPayment: (id, v) => run('write', async () => {
+        needUuid(id)
+        const receipt = v.receipt.trim()
+        if (!Number.isSafeInteger(v.amountAgorot) || v.amountAgorot < 100) throw new RejectedError('INVALID_AMOUNT')
+        if (receipt.length < 2) throw new RejectedError('REASON_REQUIRED')
+        const key = `gm:live:paid-outside:v1:${id}:${v.plan}:${v.amountAgorot}:${v.method}:${receipt}`
+        let rid = tab.getItem(key)
+        if (!rid || !UUID.test(rid)) { rid = crypto.randomUUID(); tab.setItem(key, rid) }
+        const r = await (await acct()).api.control('payment-record', { campaign_id: id, request_id: rid, plan_code: v.plan, amount_agorot: v.amountAgorot, method: v.method, receipt })
+        if (!UUID.test(String(r?.order_id ?? ''))) throw new UncertainError('INVALID_ACK')
+        tab.removeItem(key)
+        return { replayed: r.replayed === true }
+      }),
       prices: () => run('read', async () => {
         const r = await (await acct()).api.prices()
         return (Array.isArray(r) ? r : []).map((x: Record<string, unknown>) => ({ code: String(x.code), amountAgorot: Number(x.amount_agorot) || 0, version: Number(x.version) || 0 }))
