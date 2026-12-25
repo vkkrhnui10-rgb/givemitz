@@ -15,7 +15,7 @@
 .qt__tile i { position: absolute; top: 4px; inset-inline-start: 6px; font-style: normal; font-size: 12px; opacity: .8; }
 .qt__big { position: relative; display: grid; gap: 10px; align-content: center; padding: 16px; border-radius: var(--r-md); background: linear-gradient(160deg, var(--spark-ink), var(--ink-deep)); text-align: center; }
 .qt__big b { font-size: clamp(16px, 2.6vw, 24px); }
-.qt__livetag { justify-self: start; padding: 2px 10px; border-radius: var(--r-pill); background: var(--danger, var(--sun)); color: var(--white); font-size: var(--fs-sm); }
+.qt__livetag { justify-self: start; padding: 2px 10px; border-radius: var(--r-pill); background: var(--coral); color: var(--on-color); font-size: var(--fs-sm); }
 .qt__opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .qt__opts span { padding: 10px; border-radius: var(--r-md); background: color-mix(in srgb, var(--white) 16%, transparent); font-weight: var(--fw-head); }
 @keyframes qt-in { from { transform: translateY(10px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }

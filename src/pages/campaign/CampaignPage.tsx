@@ -613,6 +613,9 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     if (f.kind === 'closed') return now - Date.parse(t.availableUntil!) < 12 * 3600_000
     return !t.scheduledFrom || Date.parse(t.scheduledFrom) <= now
   })
+  // a long list hides everything under it: the first ones, and the rest on demand (one extra never hides behind a button)
+  const [showAll, setAllTasks] = useState(false)
+  const allTasks = showAll || !!peek || tasks.length <= FEW_TASKS + 1
   const reportable = tasks.filter((t) => flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
   const mods = modulesFor(c)
   const did = (t: Task) => (t.quiz || !me.active ? null : taskDone(t, me.mine, now))
@@ -653,7 +656,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
             {c.logoUrl && <img className="cp__logo" src={c.logoUrl} alt="" />}
             <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> {compete ? 'התחרות בעיצומה' : 'המבצע פעיל'}</> : over ? <><Flag size={14} /> הזמן נגמר</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
             <p className="cp__welcome">ברוכים הבאים</p>
-            <h1>{c.name}</h1>
+            <h1 className={c.name.length > 34 ? 'is-long' : undefined}>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
             <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />{/* ws-city */}
             {endsAt ? <Clock endsAt={endsAt} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
@@ -702,7 +705,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
           <section aria-labelledby="cp-tasks" className="cp__sec">
             <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button data-peek="surprise-button" className="cp__surp" disabled={ticketBusy} onClick={() => { void openSurprise() }}><Gift size={17} /> הפתעה יומית</button>}</div>
             <div className="cp__tasks">
-              {tasks.map((t, i) => {
+              {(allTasks ? tasks : tasks.slice(0, FEW_TASKS)).map((t, i) => {
                 const last = me.mine.find((r) => r.taskId === t.id)
                 const m = TASK_META[t.kind]
                 const fl = flashState(t, now)
@@ -739,6 +742,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
                 )
               })}
             </div>
+            {!allTasks && <div className="cp__alltasks"><Btn variant="ghost" onClick={() => setAllTasks(true)}>עוד {tasks.length - FEW_TASKS} משימות</Btn></div>}
           </section>
 
           {prizes.length > 0 && <div data-peek="prizes"><Prizes prizes={prizes} /></div>}
@@ -1006,6 +1010,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
     </section>
   )
 }
+const FEW_TASKS = 8
 /** For a child, not for the organiser: who to tell, and that waiting is fine. */
 const FULL_TEXT = 'אין כרגע מקום פנוי בקמפיין. ספרו למארגנים או למדריך שלכם, וכשיתפנה מקום תוכלו להצטרף מכאן.'
 
@@ -1132,7 +1137,7 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
           <div className="cp__top"><a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a></div>
           <div className="cp__arena">
             <span className="cp__live"><Flag size={14} /> הקמפיין הסתיים</span>
-            <h1>{c.name}</h1>
+            <h1 className={c.name.length > 34 ? 'is-long' : undefined}>{c.name}</h1>
             {!quiet && <p className="res__big"><b className="num">{deeds === null ? '–' : <CountNum value={deeds} ms={1600} />}</b><span>{c.goal?.label ?? 'מעשים טובים'} שעשינו יחד</span></p>}
             {!quiet && !hit && c.goal && <p className="cp__desc">מתוך יעד של <span className="num">{num(c.goal.target)}</span> {c.goal.label}</p>}
             {hit && <p className="res__hit"><Trophy size={18} aria-hidden="true" /> הגענו ליעד של <span className="num">{num(c.goal!.target)}</span>!</p>}
@@ -1159,7 +1164,7 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
           <div><b className="num">{s ? num(s.approvedReports) : '–'}</b><span>{s?.approvedReports === 1 ? 'משימה שהושלמה' : 'משימות שהושלמו'}</span></div>
           <div><b className="num">{s ? num(s.approvedPoints) : '–'}</b><span>נקודות</span></div>
         </section>}
-        {!quiet && prizes.length > 0 && <Prizes prizes={prizes} />}
+        {!quiet && prizes.length > 0 && <Prizes prizes={prizes} over />}
         <p className="res__end">הדיווח סגור. אם המארגנים יפתחו תקופה נוספת, היא תהיה באותו קישור.</p>
       </main>
       <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
