@@ -144,9 +144,16 @@ const guideQueue = (g: Page) => g.getByRole('button', { name: /^אישור הד�
 /** הרשימה של המדריך נטענה (יש בה דיווח, או "אין דיווחים שממתינים") */
 const queueReady = (g: Page) => expect(guideQueue(g).first().or(g.getByText('אין דיווחים שממתינים'))).toBeVisible({ timeout: 30_000 })
 
-/** המדריך מאשר את כל מה שמחכה לו, אחד אחד (אין אצלו "אישור הכול"). מחזיר כמה לחיצות וכמה שניות זה לקח. */
+/** המדריך מאשר את כל מה שמחכה לו: "אישור הכול" ואישור אחד. מחזיר כמה לחיצות וכמה שניות זה לקח. */
 async function guideApprovesAll(g: Page, max = 40) {
   const t0 = Date.now(); let n = 0
+  const all = g.getByRole('button', { name: /^אישור הכול \(\d+\)$/ })
+  if (await all.count()) {
+    await all.click()
+    await g.getByRole('dialog').getByRole('button', { name: 'אישור הכול' }).click()
+    n = 2
+    await expect(g.getByText('אין דיווחים שממתינים')).toBeVisible({ timeout: 30_000 })
+  }
   while (n < max && (await guideQueue(g).count()) > 0) {
     const before = await guideQueue(g).count()
     await guideQueue(g).first().click()

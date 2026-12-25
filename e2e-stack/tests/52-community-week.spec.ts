@@ -128,10 +128,15 @@ test('יום בחיי קמפיין: קהילה, מבוגרים ומשפחות, �
   await look('סבא משה', '"הפרופיל מוכן" בטלפון קטן', ready, true)
   await ready.getByRole('button', { name: 'המשך' }).click()
   await closeDone(moshe.page)
-  // הוא אמר חמישה פרקים. כל פרק הוא לחיצה
+  // הוא אמר חמישה פרקים: אחד כבר דווח, וארבעה הנוספים יחד
   const t5 = Date.now()
-  for (let i = 0; i < 4; i++) await report(moshe.page, CHAPTER)
-  moment('סבא משה', `דיווח על 5 פרקים: 5 לחיצות על "עשיתי!" ועוד חלון "כל הכבוד" בכל פעם, ${Math.round((Date.now() - t5) / 1000)} שניות לארבעת האחרונים`)
+  await moshe.page.getByRole('button', { name: `דיווח על כמה יחד: ${CHAPTER}` }).click()
+  const plus = moshe.page.getByRole('button', { name: 'אחד יותר' })
+  await plus.click(); await plus.click()
+  await moshe.page.getByRole('button', { name: /^לדווח על 4/ }).click()
+  await expect(moshe.page.getByRole('button', { name: /^לדווח על 4/ })).toHaveCount(0, { timeout: 30_000 })
+  await closeDone(moshe.page)
+  moment('סבא משה', `דיווח על 5 פרקים: ארבעה נוספים יחד, ${Math.round((Date.now() - t5) / 1000)} שניות לארבעת האחרונים`)
   await look('סבא משה', 'כרטיס "פרק תהילים" אחרי 5 דיווחים', moshe.page.getByRole('article').filter({ has: moshe.page.getByRole('heading', { name: CHAPTER }) }).first())
   // מבצע תהילים בדף (אם הודלק): פרק לקריאה ו"קראתי"
   await attempt('סבא משה', 'מבצע תהילים: מקבל פרק וקורא', moshe.page, async () => {
