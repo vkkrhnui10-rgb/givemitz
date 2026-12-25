@@ -626,8 +626,12 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return { id: stored.profileId, name: alias, groupId: stored.groupId, color: prof.color, restoreCode: d.recovery_key }
       },
       async restore(campaignId, code): Promise<Profile | null> {
+        // F-02: a random mark of this device, kept before the call: if the answer is lost, only this device may get it again
+        const k = `gm:live:recover:v1:${await sha256(code.trim())}`
+        const mark = local.getItem(k) ?? crypto.randomUUID().replaceAll('-', '')
+        try { local.setItem(k, mark) } catch { /* private mode: no second answer, the manager can send a new way in */ }
         let res
-        try { res = await transport({ action: 'recover-profile', campaign_id: campaignId, recovery_key: code.trim() }) }
+        try { res = await transport({ action: 'recover-profile', campaign_id: campaignId, recovery_key: code.trim(), device_mark: mark }) }
         catch { throw new UncertainError('RECOVERY_UNCERTAIN') }
         if (res.status === 400 || res.status === 403 || res.status === 404) return null
         if (res.status === 429) throw new RateLimitedError((res.retryAfterMs ?? 0) / 1000) // ws-infra (R62)
