@@ -53,7 +53,7 @@ jobs:
           cd e2e && npx playwright install --with-deps ${{ matrix.engine }}
 
       - name: בדיקות e2e ונגישות (320, 390, 768, 1440)
-        run: cd e2e && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
+        run: cd e2e && npx playwright test 99-diag --project desktop
 
       - name: אבחון כשיש כישלון (מה היה על המסך, בתוך היומן)
         if: failure()

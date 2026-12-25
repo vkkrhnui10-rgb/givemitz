@@ -23,7 +23,7 @@ on:
   schedule:
     - cron: '30 1 * * *'
   push:
-    branches: ['duet/5-*', 'claude/webkit-*']
+    branches: ['duet/5-*']
     paths: ['e2e-stack/**', 'scripts/stack/**', '.github/workflows/e2e-stack.yml', 'src/**', 'backend/**']
 
 permissions:
