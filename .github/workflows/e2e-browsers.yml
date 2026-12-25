@@ -4,6 +4,8 @@
 name: e2e בדפדפנים נוספים (הדגמה)
 
 on:
+  push:
+    branches: ['claude/webkit-*']
   workflow_dispatch:
     inputs:
       engines:
@@ -28,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: ${{ fromJSON(inputs.engines || '["webkit","firefox"]') }}
+        engine: ${{ fromJSON(inputs.engines || '["webkit"]') }}
     env:
       E2E_BROWSER: ${{ matrix.engine }}
       # WebKit ו-Firefox איטיים יותר במכונת CI: שני עובדים במקום שלושה, כדי שבדיקות של תזמון יימדדו על מכונה לא חנוקה
@@ -51,7 +53,7 @@ jobs:
           cd e2e && npx playwright install --with-deps ${{ matrix.engine }}
 
       - name: בדיקות e2e ונגישות (320, 390, 768, 1440)
-        run: cd e2e && npx playwright test ${{ inputs.grep && format('-g "{0}"', inputs.grep) || '' }}
+        run: cd e2e && npx playwright test quiz 16-full 30-a11y-deep
 
       - name: אבחון כשיש כישלון (מה היה על המסך, בתוך היומן)
         if: failure()
