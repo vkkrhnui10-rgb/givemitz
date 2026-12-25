@@ -1,4 +1,3 @@
-import { count } from '../../lib/count'
 import { timeLeft } from '../../lib/timeLeft'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AvatarsOn } from '../../features/quiz/avatars' // the manager always sees animals, never letters or blank circles
@@ -68,15 +67,15 @@ const tourSteps = [
 /** The name may only be the start of an email ("snif.haifa"): then a plain hello is nicer. */
 const helloName = (n?: string) => (n && !/[\d._@+-]/.test(n) ? `, ${n}` : '')
 
-export function DashboardPage({ id, tab, sub }: { id?: string; tab?: string; sub?: string }) {
+export function DashboardPage({ id, tab }: { id?: string; tab?: string }) {
   const acc = useAsync(() => api.auth.current(), [])
   if (acc.loading) return <ShellSkeleton />
   if (!acc.data) return <StateScreen icon={<Lock />} color="sky" title="אין לכם הרשאה לדף הזה" actions={<><Btn variant="dark" href="#/login">התחברות</Btn><Btn variant="ghost" href="#">לדף הבית</Btn></>}>ניהול קמפיין פתוח רק למארגנים שלו. התחברו עם החשבון שפתח את הקמפיין.</StateScreen>
   if (!id) { window.location.replace('#/campaigns'); return null }
-  return <Dashboard key={id} id={id} acc={acc.data} tab={(TABS.includes(tab as TabId) ? tab : 'overview') as TabId} sub={sub} />
+  return <Dashboard key={id} id={id} acc={acc.data} tab={(TABS.includes(tab as TabId) ? tab : 'overview') as TabId} />
 }
 
-function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string; acc: { name: string; email: string } | null }) {
+function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: string; email: string } | null }) {
   const toast = useToast()
   const online = useOnline()
   const camp = useAsync(() => api.campaigns.get(id), [id])
@@ -182,7 +181,7 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
           <div className="dsh__top">
             <div><p className="dsh__hello">שלום{helloName(acc?.name)} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
             <div className="dsh__topend">
-              <button className="dsh__bell" aria-label={pending ? `${count(pending, 'דיווח אחד ממתין', 'דיווחים ממתינים')}` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
+              <button className="dsh__bell" aria-label={pending ? `דיווחים ממתינים: ${pending}` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
               <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>
               <span data-tour="share"><Btn variant="primary" onClick={ctx.share}><Share2 /> שיתוף הקמפיין</Btn></span>
               {acc && <ProfileMenu name={acc.name} email={acc.email} />}
@@ -219,11 +218,11 @@ function Dashboard({ id, tab, sub, acc }: { id: string; tab: TabId; sub?: string
             {tab === 'overview' && <ClaudeDrafts campaign={c} />}{/* ws-mcp: drafts Claude prepared, below the overview so the numbers lead */}
             {tab === 'tasks' && <TasksTab />}
             {tab === 'people' && <PeopleTab />}
-            {tab === 'insights' && <InsightsTab key={sub ?? ''} initial={sub} />}
+            {tab === 'insights' && <InsightsTab />}
             {tab === 'features' && <FeaturesTab />}
             {tab === 'quiz' && <QuizTab c={c} />}
             {tab === 'studio' && <StudioTab />}
-            {tab === 'settings' && <SettingsTab key={sub ?? ''} initial={sub} onActivate={() => setConfirmGo(true)} />}
+            {tab === 'settings' && <SettingsTab onActivate={() => setConfirmGo(true)} />}
             </Suspense>
           </div>
         </main>

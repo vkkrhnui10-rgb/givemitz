@@ -25,7 +25,7 @@ test('היום הראשון: משתתף אחד ודיווח אחד, הניסוח
   await joinAndReport(kid.page, made.campaign, 'שעת התנדבות', name, 'שבט א')
   await look(kid.page, 'אחרי דיווח שמחכה')
   await closeDone(kid.page)
-  const tabs = ['', '/tasks', '/tasks/reports', '/tasks/history', '/people', '/people/groups', '/people/privacy', '/people/school', '/insights', '/insights/automations', '/insights/org', '/insights/report', '/insights/city', '/features', '/features/all', '/quiz', '/studio', '/studio/message', '/settings', '/settings/rules', '/settings/publish', '/settings/team']
+  const tabs = ['', '/tasks', '/tasks/reports', '/tasks/history', '/people', '/people/groups', '/people/access', '/people/school', '/insights', '/insights/auto', '/insights/org', '/insights/report', '/insights/city', '/features', '/quiz', '/studio', '/settings', '/settings/rules', '/settings/publish', '/settings/team']
   for (const t of ['', '/tasks/reports', '/insights']) await look(page, `דשבורד לפני אישור ${t}`, made.dashboard + t)
   await approve(page, made.dashboard, name)
   for (const t of tabs) await look(page, `דשבורד ${t}`, made.dashboard + t)

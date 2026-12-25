@@ -14,12 +14,13 @@ import { link } from '../../../lib/router'
 import { errorText } from '../../../lib/errors'
 import { RejectedError, type ParticipantRow } from '../../../api/contracts'
 import { schoolsFor } from '../../../api/schools' // ws-schools
+import { useSubTab } from '../useSubTab'
 import { ReturnLink } from '../../../features/participant/ReturnLink'
 import { lazy, Suspense } from 'react' // ws-schools
 const SchoolPanel = lazy(() => import('../../../features/schools/SchoolPanel').then((m) => ({ default: m.SchoolPanel }))) // ws-schools
 
 export function PeopleTab() {
-  const [sub, setSub] = useState<'people' | 'groups' | 'access' | 'school'>('people')
+  const [sub, setSub] = useSubTab('people', ['people', 'groups', 'access', 'school'] as const)
   const { c, people } = useDash(), school = !!schoolsFor(c) // ws-schools
   return (
     <div className="ui-stack">
