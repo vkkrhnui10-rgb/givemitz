@@ -33,6 +33,7 @@ function useClock() {
 const pad = (n: number) => String(n).padStart(2, '0')
 const LOBBY_SHOWN = 40
 
+const RACE = ['spark', 'sky', 'sun', 'coral'] as const
 export function ScreenPage({ slug }: { slug: string }) {
   const { view, retry } = usePublicView(slug)
   const now = useClock()
@@ -88,7 +89,9 @@ export function ScreenPage({ slug }: { slug: string }) {
   const bigValue = opening ? s.participants : goal ? goal.value : s.approvedPoints
   const bigLabel = goal ? goal.label : 'נקודות מאושרות'
   // Top people only when the campaign's privacy allows names (hidden → no names on the screen at all).
-  const people = [...s.people].sort((a, b) => b.points - a.points).map((x) => ({ ...x, name: boardName(x.name, privacy) })).filter((x): x is typeof x & { name: string } => !!x.name).slice(0, 3)
+  const people = [...s.people].sort((a, b) => b.points - a.points).map((x) => ({ ...x, name: boardName(x.name, privacy) })).filter((x): x is typeof x & { name: string } => !!x.name)
+  // everyone for their own place: the race on the stage is between people (only where names may be shown)
+  const racers = c.competition === 'personal' && people.length > 1 ? people.slice(0, 6) : []
   const wall = lobby.wall.slice(-LOBBY_SHOWN)
 
   return (
@@ -137,6 +140,18 @@ export function ScreenPage({ slug }: { slug: string }) {
             ))}
           </ol>
         )}
+        {racers.length > 0 && !opening && (
+          <ol className="scr__teams" aria-label="מרוץ המשתתפים">
+            {racers.map((x, i) => (
+              <li key={x.name + i} style={{ ['--c' as string]: `var(--${RACE[i % RACE.length]})`, ['--p' as string]: x.points / Math.max(1, racers[0].points) }}>
+                <span className="scr__pos num">{i + 1}</span>
+                <span className="scr__gn">{x.name}</span>
+                <b className="num"><CountNum value={x.points} /></b>
+                <i className="scr__tbar" />
+              </li>
+            ))}
+          </ol>
+        )}
         {!opening && c.groups.length > 0 && <SchoolTvStrip campaignId={c.id} demo={!!c.demo} />}{/* ws-schools */}
       </main>
 
@@ -145,16 +160,16 @@ export function ScreenPage({ slug }: { slug: string }) {
           <Qr value={joinUrl} label={`קוד QR לדף הקמפיין ${c.name}`} download={false} />
           <p><b>{!over && (c.state === 'active' || c.state === 'ready') ? 'סרקו והצטרפו' : 'סרקו לתוצאות המלאות'}</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
         </div>
-        {!opening && people.length > 0 ? (
+        {!opening && people.length > 0 && !racers.length ? (
           <ol className="scr__recent" aria-label="המובילים">
-            {people.map((x, i) => <li key={x.name + i}><i>{i + 1}</i><span><b>{x.name}</b></span><em className="num">{num(x.points)}</em></li>)}
+            {people.slice(0, 3).map((x, i) => <li key={x.name + i}><i>{i + 1}</i><span><b>{x.name}</b></span><em className="num">{num(x.points)}</em></li>)}
           </ol>
         ) : <span />}
         <div className="scr__end">
           {left != null && (
             <div className="scr__clock" role="timer" aria-label="זמן שנותר">
               {left > 0 ? <>
-                {left >= 86400 && <span><b className="num">{Math.floor(left / 86400)}</b><small>ימים</small></span>}
+                {left >= 86400 && <span><b className="num">{Math.floor(left / 86400)}</b><small>{left < 2 * 86400 ? 'יום' : 'ימים'}</small></span>}
                 <span><b className="num">{pad(Math.floor((left % 86400) / 3600))}</b><small>שעות</small></span>
                 <span><b className="num">{pad(Math.floor((left % 3600) / 60))}</b><small>דקות</small></span>
                 <span><b className="num">{pad(left % 60)}</b><small>שניות</small></span>

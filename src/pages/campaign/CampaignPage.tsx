@@ -384,7 +384,7 @@ function Clock({ endsAt, compete }: { endsAt: string; compete: boolean }) {
     <div className={`clk ${final ? 'is-final' : ''}`} role="timer" aria-label="זמן שנותר">
       <span className="clk__lbl"><Timer size={18} /> {compete ? 'הזמן שנותר לתחרות' : 'הזמן שנותר למבצע'}</span>
       <div className="clk__cells">
-        {[[Math.floor(s / 86400), 'ימים'], [Math.floor((s % 86400) / 3600), 'שעות'], [Math.floor((s % 3600) / 60), 'דקות'], [s % 60, 'שניות']].map(([v, l]) => (
+        {[[Math.floor(s / 86400), Math.floor(s / 86400) === 1 ? 'יום' : 'ימים'], [Math.floor((s % 86400) / 3600), 'שעות'], [Math.floor((s % 3600) / 60), 'דקות'], [s % 60, 'שניות']].map(([v, l]) => (
           <span key={l}><b className="num">{String(v).padStart(2, '0')}</b><small>{l}</small></span>
         ))}
       </div>
@@ -801,7 +801,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
         <section className="container cp__final" aria-labelledby="cp-final-h">
           <div className="cp__finalin">
             <h2 id="cp-final-h">{compete ? 'מוכנים לצבור נקודות?' : 'מוכנים לעשות טוב?'}</h2>
-            <p>{compete ? 'כל משימה שתעשו מקרבת אתכם, ואת הקבוצה שלכם, לניצחון.' : 'כל מעשה קטן מקרב את כולנו ליעד.'}</p>
+            <p>{compete ? (c.competition === 'personal' ? 'כל משימה שתעשו מקרבת אתכם לראש הטבלה.' : 'כל משימה שתעשו מקרבת אתכם, ואת הקבוצה שלכם, לניצחון.') : 'כל מעשה קטן מקרב את כולנו ליעד.'}</p>
             <button className="cp__go" onClick={() => setQuick(true)}><Sparkles size={19} /> דיווח על משימה</button>
           </div>
         </section>

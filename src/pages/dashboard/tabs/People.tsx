@@ -21,7 +21,7 @@ const SchoolPanel = lazy(() => import('../../../features/schools/SchoolPanel').t
 
 export function PeopleTab() {
   const [sub, setSub] = useSubTab('people', ['people', 'groups', 'access', 'school'] as const)
-  const { c, people } = useDash(), school = !!schoolsFor(c) // ws-schools
+  const { c, people } = useDash(), school = !!schoolsFor(c) && c.orgKind !== 'family' // ws-schools (a family has no classes)
   return (
     <div className="ui-stack">
       <SubTabs label="משתתפים וקבוצות" value={sub} onChange={setSub} items={[{ id: 'people', label: 'משתתפים' }, { id: 'groups', label: 'קבוצות' }, { id: 'access', label: 'פרטיות והרשאות' }, ...(school ? [{ id: 'school' as const, label: 'בית ספר' }] : [])]} />
