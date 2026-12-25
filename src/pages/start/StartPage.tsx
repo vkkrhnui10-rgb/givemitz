@@ -1,3 +1,4 @@
+import { firstGoal } from '../../domain/goal'
 import { count } from '../../lib/count'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GoogleMark } from '../../components/ui/Logo'
@@ -149,7 +150,7 @@ export function StartPage() {
     setD((p) => {
       const w = GROUP_WORD(p.orgKind)
       const groups = pr.groups.length ? p.groups : LETTERS.map((l, i) => ({ id: `g${i + 1}`, name: `${w} ${l}`, color: COLORS[i % 4] }))
-      return { ...p, competition: keep, groups, durationHours: hours }
+      return { ...p, competition: keep, groups, durationHours: hours, goalTarget: firstGoal(p.goalLabel, hours, p.orgKind) }
     })
   }
 
