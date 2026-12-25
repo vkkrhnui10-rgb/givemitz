@@ -13,7 +13,7 @@ export const QUIZ = [
 const PASTE = QUIZ.map((q, i) => `${i + 1}. ${q.text}\nא. ${q.options[0]}\nב. ${q.options[1]}\nתשובה: ${q.options.indexOf(q.right as never) === 0 ? 'א' : 'ב'}`).join('\n\n')
 
 /** המנהל: לשונית החידונים, הדבקת השאלות, שם, "הפעלה". מחזיר את קוד המשחק ואת כתובת חדר הבקרה. */
-export async function openQuizRoom(page: Page, dashboard: string, title: string): Promise<{ code: string; hostUrl: string }> {
+export async function openQuizRoom(page: Page, dashboard: string, title: string): Promise<{ code: string; hostUrl: string; tvUrl: string }> {
   await page.goto(`${dashboard}/quiz`)
   await skipTour(page)
   await page.getByRole('button', { name: /להדביק שאלות/ }).click()
@@ -29,7 +29,10 @@ export async function openQuizRoom(page: Page, dashboard: string, title: string)
   const codeBtn = page.getByRole('button', { name: /^הצטרפות: קוד \d{6}/ })
   await expect(codeBtn).toBeVisible({ timeout: 30_000 })
   const code = /קוד (\d{6})/.exec((await codeBtn.getAttribute('aria-label')) ?? '')![1]
-  return { code, hostUrl: page.url().replace(/^https:\/\/localhost/, '') }
+  // המסך הגדול נפתח מהחדר: הקישור נושא מפתח, ורק איתו רואים שמות (F-01)
+  const tvUrl = (await page.locator('a.qh__tv').first().getAttribute('href'))!
+  expect(tvUrl).toMatch(/^#\/qtv\/\d{6}\/[\w-]{24}$/)
+  return { code, hostUrl: page.url().replace(/^https:\/\/localhost/, ''), tvUrl: `/${tvUrl}` }
 }
 
 /** הכפתור הגדול של המנחה, לפי מה שהוא אומר עכשיו (התווית מתחלפת לפי השלב). */

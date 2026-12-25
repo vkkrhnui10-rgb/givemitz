@@ -4,13 +4,13 @@
 // -> view.lobby[].name, view.answered.recent[].name (open question) and view.board[].name (board, podium, and for 2 hours after
 // the end) = the participants' full aliases. The same happens with name_privacy 'initials' (verified by hand, not in this test).
 // The dashboard promises: "השם המלא לא נשלח לדף בכלל, ולכן אי אפשר לגלות אותו" (People.tsx, Access()).
-// Expected failure today (todo). It flips to passing when the public quiz view applies the campaign's name privacy.
+// Fixed: without the key from the host's room the screen gets characters without names and no push channel (screenKey, withoutNames).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as L from './lib.mjs'
 import { startQuiz, join } from './quiz.mjs'
 
-test('F-01 live quiz public screen hides names when the campaign hides names', { todo: 'F-01: public-live-screen/teasers leak full aliases of a name_privacy=hidden campaign', skip: await L.skipUnlessStack() }, async (t) => {
+test('F-01 live quiz public screen hides names when the campaign hides names', { skip: await L.skipUnlessStack() }, async (t) => {
   const owner = await L.signup('f01')
   const A = await L.launched(owner)
   assert.equal(A.rec.name_privacy, 'hidden', 'the campaign hides names (server default)')
@@ -47,6 +47,12 @@ test('F-01 live quiz public screen hides names when the campaign hides names', {
     if (v.view?.board?.length) views.board = v
   }
   assert.ok(views.answered && views.board, 'reached the open question and the board')
+  assert.equal(screen.body.channel, null, 'no push channel: the pushes carry names')
+  const host = await L.api({ action: 'admin-live-host', campaign_id: A.id, run_id: q.runId }, { token: owner.token })
+  assert.match(host.body.screenKey, /^[\w-]{24}$/)
+  const room = await L.api({ action: 'public-live-screen', code, key: host.body.screenKey })
+  assert.ok(room.body.view.board.every((x) => x.name), 'the host\'s own screen shows the names')
+  assert.equal((await L.api({ action: 'public-live-screen', code, key: 'x'.repeat(24) })).body.view.namesHidden, true, 'a wrong key is no key')
   const leaked = Object.entries(views).flatMap(([stage, body]) => kids.filter((k) => JSON.stringify(body).includes(k.alias)).map((k) => `${stage}: ${k.alias}`))
   assert.deepEqual(leaked, [], 'an anonymous visitor must not get full names of a campaign that hides names')
 })

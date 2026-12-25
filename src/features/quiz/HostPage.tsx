@@ -97,6 +97,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
     setOne(on)
   }
   const newest = useRef<HostView | null>(null)
+  const [skey, setSkey] = useState<string>()
   /** how the answers of a revealed question were split, as it was first told: a later read may come without it */
   const split = useRef<{ q?: number; dist: NonNullable<HostView['reveal']>['dist'] } | null>(null)
   const keepSplit = useCallback((x: PublicView) => { if (x.reveal?.dist.eligible) split.current = { q: x.question?.index, dist: x.reveal.dist } }, [])
@@ -109,7 +110,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   const fetchNow = useCallback(async () => { const r = await qa.host(c.id, runId); take(r.view); return newest.current }, [qa, c.id, runId, take])
   useEffect(() => {
     let h: ReturnType<typeof startSync> | null = null
-    const first = untilItWorks(() => qa.host(c.id, runId), (r) => { take(r.view); setErr(''); h = startSync(r.channel, fetchNow, keepSplit, { first: r.view, now,
+    const first = untilItWorks(() => qa.host(c.id, runId), (r) => { setSkey(r.screenKey); take(r.view); setErr(''); h = startSync(r.channel, fetchNow, keepSplit, { first: r.view, now,
       // my own steps come back with their answer; only what somebody else did is read
       readAfter: (x) => (newest.current && x.version <= newest.current.version ? null : 300),
       renew: async () => (await qa.host(c.id, runId)).channel, onReact: (x) => setLiveRx((l) => [...l.filter((y) => Date.now() - y.at < 8000), { e: x.e, name: '', avatar: x.avatar, at: x.at }].slice(-30)) }); setRxLive(!!r.channel?.rx) }, (e) => setErr(quizErr(e)), (e) => e instanceof ForbiddenError || e instanceof UnavailableError || (e instanceof RejectedError && !(e instanceof RateLimitedError)))
@@ -277,7 +278,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
   )
   if (one) return (
     <Suspense fallback={<main className="qh qh--wait"><p role="status">פותחים את המסך…</p></main>}>
-      <Projected code={v.code} tools={
+      <Projected code={v.code} k={skey} tools={
         <div className="qh1" role="group" aria-label="ניהול החידון">
           {err && <span className="qh1__err" role="alert">{err}</span>}
           {inGame && v.state !== 'PAUSED' && v.state !== 'PODIUM' && <button type="button" className="qh1__ic" disabled={busy} aria-label="השהיה" title="השהיה (P)" onClick={() => void act({ t: 'pause' })}><Pause /></button>}
@@ -300,7 +301,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
           <button type="button" className="qh__tool" aria-expanded={drawer && side === 'people'} aria-controls="qh-side" onClick={() => { setDrawer(!(drawer && side === 'people')); setSide('people') }}><Users /><span>משתתפים</span><b className="num">{v.players}</b></button>
           <button type="button" className={`qh__tool${v.media.live && v.media.micOn && voice.state !== 'lost' ? ' is-live' : ''}`} aria-expanded={drawer && side === 'voice'} aria-controls="qh-side" onClick={() => { setDrawer(!(drawer && side === 'voice')); setSide('voice') }}>{(v.media.live && !v.media.micOn) || voice.state === 'lost' ? <MicOff /> : <Mic />}<span>{voice.state === 'lost' ? 'הקול נקטע' : v.media.live ? (v.media.micOn ? 'משדרים' : 'מושתק') : 'הקול שלי'}</span></button>
         </>}
-        <a className="qh__tv" aria-label="מסך גדול (נפתח בחלון חדש)" href={link.quizScreen(v.code)} target="_blank" rel="noopener"><Monitor /><span>מסך גדול</span></a>
+        <a className="qh__tv" aria-label="מסך גדול (נפתח בחלון חדש)" href={link.quizScreen(v.code, skey)} target="_blank" rel="noopener"><Monitor /><span>מסך גדול</span></a>
         <Menu label="עוד פעולות" items={[
           !ended && { label: v.locked ? 'פתיחת החדר למצטרפים' : 'נעילת החדר', note: v.locked ? undefined : 'בלי מצטרפים חדשים', icon: v.locked ? <LockOpen /> : <Lock />, run: () => void act({ t: 'lock', locked: !v.locked }) },
           canVoid && { label: 'ביטול השאלה הזאת', note: 'הניקוד שלה נמחק לכולם', icon: <Ban />, run: () => setAsk({ title: 'לבטל את השאלה?', text: 'הניקוד שלה יימחק לכולם, והדירוג יחושב מחדש.', yes: 'ביטול השאלה', danger: true, run: () => void act({ t: 'void' }, q?.index) }) },
@@ -334,7 +335,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
               {where === 'far' ? <p className="qh__far"><Mic aria-hidden="true" /><span>שולחים את הקישור לקבוצה, ובודקים את המיקרופון לפני שמתחילים.</span><Btn size="sm" variant="ghost" onClick={() => { setSide('voice'); setTimeout(() => document.getElementById('qh-p-voice')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30) }}>למיקרופון</Btn></p> : <div className="qh__how" role="group" aria-label="איך מקרינים?">
                 <b>איך מקרינים?</b>
                 <button type="button" onClick={() => project(true)}><Monitor aria-hidden="true" /><span><b>מסך אחד</b><small>המקרן מראה את המחשב שלכם. מפעילים מתוך המסך עצמו.</small></span></button>
-                <a href={link.quizScreen(v.code)} target="_blank" rel="noopener"><PanelsTopLeft aria-hidden="true" /><span><b>שני מסכים</b><small>המסך הגדול בחלון נפרד, וחדר הבקרה נשאר אצלכם.</small></span></a>
+                <a href={link.quizScreen(v.code, skey)} target="_blank" rel="noopener"><PanelsTopLeft aria-hidden="true" /><span><b>שני מסכים</b><small>המסך הגדול בחלון נפרד, וחדר הבקרה נשאר אצלכם.</small></span></a>
               </div>}
               <fieldset className="qh__pace"><legend>מי מנהל את הקצב?</legend>{PACES.map((x) => <label key={x.id} className={pace === x.id ? 'is-on' : ''}><input type="radio" name="qh-pace" checked={pace === x.id} onChange={() => setPaceTo(x.id)} /><b>{x.label}</b><small>{x.text}</small></label>)}</fieldset>
               {(qa.react || rxLive) && <ReactionMeter list={v.reactions?.length ? v.reactions : liveRx} players={v.players} />}
@@ -343,7 +344,7 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             // the host stands on the same stage as everybody: this is the big screen itself. Around it, only what the host alone may know.
             <>
               <h2 className="sr-only">{v.state === 'PAUSED' ? 'החידון מושהה' : v.state === 'PODIUM' ? 'הפודיום על המסך' : q ? `${STATE_LABEL[v.state] ?? ''}: ${q.text}` : 'מתחילים'}</h2>
-              <Mirror code={v.code} sound={hear} />
+              <Mirror code={v.code} k={skey} sound={hear} />
               {/* the picture above is not read aloud: the clock, the count and the answer are said here */}
               {v.state === 'QUESTION_OPEN' && <div className="sr-only"><span role="timer">{Math.ceil(remaining / 1000)} שניות</span><span>{v.answeredNow} מתוך {v.players} ענו</span></div>}
               {q?.options && v.reveal && !v.reveal.voided && <p className="sr-only">התשובה הנכונה: {q.options.filter((o) => v.reveal!.correct.includes(o.id)).map((o) => o.text).join(', ')}.{v.reveal.dist.eligible > 0 && ` צדקו ${v.reveal.dist.correct} מתוך ${v.reveal.dist.eligible}.`}</p>}
@@ -412,7 +413,7 @@ function Help({ onClose }: { onClose: () => void }) {
 }
 
 /** What the players see, live: the real big screen in a scaled frame (same public view, so it can never leak host-only data). */
-function Mirror({ code, sound: on }: { code: string; sound: boolean }) {
+function Mirror({ code, k: skey, sound: on }: { code: string; k?: string; sound: boolean }) {
   const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
   const [at, setAt] = useState<[number, number]>([1280, 720])
   useLayoutEffect(() => {
@@ -429,7 +430,7 @@ function Mirror({ code, sound: on }: { code: string; sound: boolean }) {
   return (
     // a picture of the screen, not a place to work: inert keeps its buttons out of the Tab order
     <div className="qh__mirror" ref={box} inert>
-      <iframe ref={frame} title="מסך המשתתפים" src={link.quizScreen(code)} width={Math.round(w / k)} height={Math.round(h / k)} style={{ transform: `scale(${k})` }} onLoad={say} />
+      <iframe ref={frame} title="מסך המשתתפים" src={link.quizScreen(code, skey)} width={Math.round(w / k)} height={Math.round(h / k)} style={{ transform: `scale(${k})` }} onLoad={say} />
     </div>
   )
 }

@@ -62,14 +62,14 @@ test('יום בחיי קמפיין: ערב חידון באולם, מקרן, 24 �
   await asIfPaid(c, 40, 3)
   moment('מערכת', 'החבילה הרגילה נקנתה (במסד הזמני: 40 משתתפים): בערב יגיעו יותר מ-10')
   const title = `ערב חידון ${uniq().slice(0, 4)}`
-  const { code, hostUrl } = await openQuizRoom(page, made.dashboard, title)
+  const { code, hostUrl, tvUrl } = await openQuizRoom(page, made.dashboard, title)
   const [run] = await sql<{ id: string }>('select id from gm_r72_runs where code = $1 order by created_at desc limit 1', [code])
   await look('מנחה', 'חדר הבקרה לפני שמישהו נכנס', page.locator('main'), true)
 
   /* ================= באולם: המקרן, והקהל נכנס ================= */
   const tv = track('מקרן', await device('desktop'))
   await tv.page.setViewportSize({ width: 1920, height: 1080 })
-  await tv.page.goto(`/#/qtv/${code}`)
+  await tv.page.goto(tvUrl)
   await expect(tv.page.getByRole('heading', { name: title })).toBeVisible({ timeout: 30_000 })
   await look('מקרן', 'המקרן לפני שנכנסים (קוד וברקוד)', tv.page, true)
 

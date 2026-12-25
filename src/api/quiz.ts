@@ -39,13 +39,14 @@ export interface QuizApi {
   images?: boolean
   duplicate(campaignId: string, quizId: string): Promise<Quiz>
   startRun(campaignId: string, quizId: string, practice: boolean): Promise<{ runId: string; code: string }>
-  host(campaignId: string, runId: string): Promise<{ view: HostView; channel: Channel | null }>
+  /** screenKey: goes into the link of the big screen, so that only the host's own screen shows names */
+  host(campaignId: string, runId: string): Promise<{ view: HostView; channel: Channel | null; screenKey?: string }>
   /** expected = the version the host's screen shows. A stale version is refused, so two hosts never step on each other. */
   act(campaignId: string, runId: string, a: HostAction, expected: number, requestId: string): Promise<HostView>
   report(campaignId: string, runId: string): Promise<RunReport>
   // public
   lookup(code: string): Promise<CodeLookup | null>
-  screen(code: string): Promise<{ view: PublicView; channel: Channel | null }>
+  screen(code: string, key?: string): Promise<{ view: PublicView; channel: Channel | null }>
   teasers(campaignId: string): Promise<QuizTeaser[]>
   // participant
   join(campaignId: string, profileId: string, runId: string, avatar: string): Promise<PlayerState>
