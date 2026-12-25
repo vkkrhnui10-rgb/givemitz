@@ -25,6 +25,9 @@ const shekel = (agorot: number) => `₪${num(Math.round(agorot / 100))}`
 const PLAN_HE: Record<string, string> = { free: 'חינם', regular: 'רגילה', extended: 'מורחבת' }
 const STATUS_HE = CAMPAIGN_STATUS_HE
 
+/** An instant as the browser's own date field writes it (its max is local time, not UTC). */
+const localInput = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) }
+
 export function ControlPage() {
   const acc = useAsync(() => api.auth.current(), [])
   const [mfa, setMfa] = useState<MfaState | null>(null)
@@ -292,7 +295,7 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
           )}
           {ext && (
             <div className="ui-stack">
-              <label className="ui-field"><span className="ui-field__label">סיום חדש</span><input className="ui-input" type="datetime-local" value={end} max={c.deadlineAt?.slice(0, 16)} onChange={(e) => setEnd(e.target.value)} /></label>
+              <label className="ui-field"><span className="ui-field__label">סיום חדש</span><input className="ui-input" type="datetime-local" value={end} max={c.deadlineAt ? localInput(c.deadlineAt) : undefined} onChange={(e) => setEnd(e.target.value)} /></label>
               <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><textarea className="ui-textarea" rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
               <Btn variant="dark" busy={busy} disabled={!end || reason.trim().length < 5} onClick={save}>שמירת ההארכה</Btn>
             </div>
