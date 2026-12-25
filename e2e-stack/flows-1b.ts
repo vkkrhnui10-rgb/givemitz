@@ -38,17 +38,12 @@ export async function openQuizRoom(page: Page, dashboard: string, title: string)
 /** הכפתור הגדול של המנחה, לפי מה שהוא אומר עכשיו (התווית מתחלפת לפי השלב). */
 export const hostGo = (page: Page, label: string | RegExp) => page.getByRole('button', { name: label }).and(page.locator('.qh__go')).first()
 
-/** טלפון חדש לגמרי שנכנס בקישור של החידון: הצטרפות קצרה לקמפיין, קוד שחזור, דמות, "כניסה לחידון". */
+/** טלפון חדש לגמרי שנכנס בקישור של החידון: הצטרפות קצרה לקמפיין, דמות, "כניסה לחידון". */
 export async function joinQuiz(page: Page, code: string, who: string) {
   await page.goto(`/#/q/${code}`)
   const card = page.getByRole('region', { name: 'נכנסים לחידון! 🎮' })
   await card.getByRole('textbox', { name: NAME_FIELD }).fill(who)
   await card.getByRole('button', { name: 'נכנסים לחידון 🎮' }).click()
-  // אמור להופיע כרטיס "הפרופיל מוכן" עם קוד השחזור ו"המשך". היום הדף קופץ ישר למסך הדמות (ממצא, בדיקה 06b),
-  // ולכן כאן ממשיכים בכל אחת מהשתיים, כדי שהמסע עצמו ייבדק
-  const next = page.getByRole('region', { name: 'הפרופיל מוכן' }).getByRole('button', { name: 'המשך' })
-  await next.or(page.getByRole('button', { name: 'כניסה לחידון' })).first().waitFor({ timeout: 30_000 })
-  if (await next.isVisible()) await next.click()
   await enterRoom(page)
 }
 

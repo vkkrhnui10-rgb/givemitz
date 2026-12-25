@@ -244,6 +244,10 @@ button.qs-tile:active:not(:disabled) { transform: translateY(6px); box-shadow: 0
 .qs-phone .qs-pod__p { --av: 78px; --bh: 70px; } .qs-phone .qs-pod__p.r1 { --av: 118px; --bh: 128px; } .qs-phone .qs-pod__p.r2 { --bh: 88px; } .qs-phone .qs-pod__p.r3 { --bh: 56px; }
 .qs-phone .qs-pod__block b { font-size: 46px; }
 .qs-phone.is-over > main { min-height: 72dvh; flex: none; }
+.qs-keep { width: min(100%, 420px); border-radius: var(--r-md); text-align: center; }
+.qs-keep summary { min-height: 48px; padding: 12px 16px; font-size: var(--fs-body); text-decoration: underline; text-underline-offset: 4px; list-style: none; cursor: pointer; } .qs-keep summary::-webkit-details-marker { display: none; }
+.qs-keep[open] { background: var(--white); color: var(--ink-deep); padding-bottom: 14px; } .qs-keep > :not(summary) { margin-inline: 14px; } .qs-keep p { margin-bottom: 10px; }
+.qs-end .qs-keep[open] { background: var(--paper); }
 .qs-end { padding: 0 18px 32px; }
 .qs-end > div { --hero: 96px; display: grid; justify-items: center; gap: 12px; padding: 20px 16px; border-radius: var(--r-lg); background: var(--white); color: var(--ink-deep); text-align: center; box-shadow: 0 9px 0 var(--edge); }
 .qs-end h2 { font-size: 28px; line-height: 1.1; font-weight: var(--fw-head); }
