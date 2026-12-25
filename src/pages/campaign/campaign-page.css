@@ -740,3 +740,5 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
 .cp__hero.has-cover .cp__desc { color: var(--hero-fg); }
 .cp__alltasks { display: flex; justify-content: center; margin-top: 14px; }
 .cp__arena h1.is-long { font-size: clamp(32px, 5.2vw, 76px); line-height: 1.04; }
+/* a short window (zoom 200%): the fixed bars must not take the page */
+@media (max-height: 500px) { .pops { display: none; } .gs { position: static; } }
