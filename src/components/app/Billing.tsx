@@ -80,6 +80,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
   useEffect(() => {
     if (!open || (!live && !c.demo)) return
     let gone = false
+    setQuotes(null); setQuoteErr('') // a price from an earlier opening is never offered again
     api.billing.quote(c.id).then((r) => { if (!gone) setQuotes(r) }, (x) => { if (!gone) setQuoteErr(errorText(x)) })
     return () => { gone = true }
   }, [open, live, c.id, c.demo, quoteRound])

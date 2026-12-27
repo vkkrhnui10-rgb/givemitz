@@ -120,7 +120,7 @@ export function StartPage() {
   // our own messages instead of the browser's bubble, so a screen reader hears what to fix (role=alert next to the field)
   const [errs, setErrs] = useState<{ email?: string; pw?: string }>({})
 
-  useEffect(() => { api.auth.current().then((a) => setAuthed(!!a)) }, [])
+  useEffect(() => { api.auth.current().then((a) => setAuthed(!!a), () => setAuthed(false)) }, []) // a failed check offers to sign in, never an endless wait
   useEffect(() => { if (!created) try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)) } catch { /* ignore */ } }, [d, created])
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }))
@@ -244,7 +244,7 @@ export function StartPage() {
               <button className="st__go" type="submit">המשך</button>
             </form>
             {verifySent && <p className="st__sent" role="status">שלחנו קישור אימות אל <b dir="ltr">{verifySent}</b>. לחצו עליו, ונמשיך מאותה נקודה. הטיוטה שמורה בדפדפן הזה.</p>}
-            <p className="st__fine">כבר יש לכם חשבון? <a href="#/login">התחברות</a>. בהרשמה אתם מאשרים את <a href="/terms">תנאי השימוש</a>.</p>
+            <p className="st__fine">כבר יש לכם חשבון? <a href="#/login">התחברות</a>. בהרשמה אתם מאשרים את <a href="#/terms">תנאי השימוש</a>.</p>
           </div>
         )}
 

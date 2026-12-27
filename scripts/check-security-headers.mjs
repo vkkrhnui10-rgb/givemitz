@@ -25,7 +25,7 @@ export function checkBuild(dir) {
   for (const need of ['object-src', 'base-uri', 'frame-ancestors', 'worker-src', 'connect-src', 'form-action']) if (!p[need]) problems.push(`missing ${need}`)
   if (p['object-src']?.join(' ') !== "'none'") problems.push("object-src is not 'none'")
   if (p['frame-ancestors']?.some((s) => s !== "'self'" && s !== "'none'")) problems.push('frame-ancestors allows another site')
-  for (const h of ['x-content-type-options', 'referrer-policy', 'permissions-policy', 'x-frame-options']) if (!all[h]) problems.push(`missing ${h}`)
+  for (const h of ['x-content-type-options', 'referrer-policy', 'permissions-policy', 'x-frame-options', 'strict-transport-security']) if (!all[h]) problems.push(`missing ${h}`)
   if (!/camera=\(self\), microphone=\(self\), geolocation=\(\)/.test(all['permissions-policy'] ?? '')) problems.push('Permissions-Policy is not the expected one (camera and microphone for our own pages only)')
   const files = walk(dir)
   for (const f of files.filter((x) => x.endsWith('.html'))) {

@@ -58,9 +58,12 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
 
   const active = store.profiles.find((p) => p.id === store.activeId)
 
+  // an answer for the profile that was open before must not land on the one that is open now
+  const shown = useRef(active?.id)
+  shown.current = active?.id
   const refresh = useCallback(async () => {
     if (!cid || !active) { setServer([]); setTotal(null); return }
-    try { const l = await api.reports.forProfile(cid, active.id); setServer(l); setTotal(l.total ?? null); setMoved(false) } catch (e) { setMoved(live && e instanceof ForbiddenError) /* otherwise the history is only a view: keep the last one */ }
+    try { const l = await api.reports.forProfile(cid, active.id); if (shown.current !== active.id) return; setServer(l); setTotal(l.total ?? null); setMoved(false) } catch (e) { if (shown.current === active.id) setMoved(live && e instanceof ForbiddenError) /* otherwise the history is only a view: keep the last one */ }
   }, [cid, active])
   useEffect(() => { refresh() }, [refresh])
 

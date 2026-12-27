@@ -29,6 +29,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Check the branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/claude/integration" ]; then
+            echo "::error::פורסים רק מהענף claude/integration. בחרו אותו ב-Use workflow from. לא נפרס כלום."
+            exit 1
+          fi
+
       - name: Check confirmation
         env:
           CONFIRM: ${{ inputs.confirm }}

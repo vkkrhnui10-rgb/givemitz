@@ -1,5 +1,5 @@
 /* GiveMitz app UI kit. Styles live in src/styles/system.css (.ui-*). */
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type MouseEventHandler, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { AlertTriangle, ArrowRight, Check, CircleAlert, Info, WifiOff, X } from 'lucide-react'
 import { useOnClock } from '../../lib/useOnClock'
@@ -16,8 +16,9 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 export function Btn({ variant = 'primary', size = 'md', block, busy, href, className, children, ...rest }: BtnProps) {
   const cls = cx('ui-btn', `ui-btn--${variant}`, size !== 'md' && `ui-btn--${size}`, block && 'ui-btn--block', busy && 'is-busy', className)
-  if (href) return <a href={href} className={cls} aria-label={rest['aria-label']} title={rest.title} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}>{children}</a>
-  return <button type="button" className={cls} aria-busy={busy || undefined} {...rest}>{children}</button>
+  if (href) return <a href={href} className={cls} onClick={rest.onClick as unknown as MouseEventHandler<HTMLAnchorElement> | undefined} aria-label={rest['aria-label']} title={rest.title} target={href.startsWith('http') ? '_blank' : undefined} rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}>{children}</a>
+  // busy: the keyboard (Enter, Space, a form's Enter) must not send again. Not `disabled`: focus stays on the button
+  return <button type="button" className={cls} aria-busy={busy || undefined} aria-disabled={busy || undefined} {...rest} onClick={busy ? (e) => e.preventDefault() : rest.onClick}>{children}</button>
 }
 
 export function IconBtn({ label, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {

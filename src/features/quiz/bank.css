@@ -31,7 +31,7 @@
 .qb__tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .qb__tag { font-style: normal; padding: 2px 8px; border-radius: var(--r-pill); background: var(--paper); font-size: 12px; font-weight: var(--fw-meta); color: var(--ink-2); white-space: nowrap; }
 .qb__tag--easy { background: var(--mint-soft); } .qb__tag--medium { background: var(--sun-soft); } .qb__tag--hard { background: var(--coral-soft); }
-.qb__tag--hot { background: var(--coral); color: var(--white); }
+.qb__tag--hot { background: var(--coral); color: var(--on-color); }
 .qb__btns { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .qb__none { padding: 20px; text-align: center; color: var(--muted); }
 

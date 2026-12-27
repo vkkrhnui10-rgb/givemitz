@@ -27,7 +27,22 @@ export function SettingsTab({ onActivate }: { onActivate: () => void }) {
   const { c, save } = useDash()
   const [sub, setSub] = useSubTab('settings', ['design', 'rules', 'publish', 'team'] as const)
   const [d, setD] = useState<Draft>(() => pick(c))
-  useEffect(() => setD(pick(c)), [c])
+  // the campaign can be read again while the manager is in the middle of typing: what was not edited follows it, what was edited stays
+  const base = useRef({ id: c.id, v: pick(c) })
+  useEffect(() => {
+    const next = pick(c), was = base.current
+    base.current = { id: c.id, v: next }
+    setD((x) => {
+      if (was.id !== c.id) return next
+      const out: Record<string, unknown> = { ...next }
+      for (const key of Object.keys(next) as (keyof Draft)[]) {
+        const mine = JSON.stringify(x[key]), old = JSON.stringify(was.v[key])
+        const saved = typeof x[key] === 'string' && (x[key] as string).trim() === next[key]
+        if (mine !== old && !saved) out[key] = x[key]
+      }
+      return out as Draft
+    })
+  }, [c])
   const dirty = JSON.stringify(d) !== JSON.stringify(pick(c))
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }))
   const [slugOk, setSlugOk] = useState<boolean | null | 'error'>(true) // ws-infra: 'error' = the check itself failed
