@@ -14,7 +14,7 @@ import { KindIcon, TASK_META, tplClass } from '../../components/app/common'
 import { Leaderboard } from '../../components/campaign/widgets'
 import { Prizes } from '../../components/campaign/Prizes' // P6: own file, so the dashboard's add-on previews do not pull this page
 import { DoubleHourBanner } from '../../components/campaign/DoubleHour'
-import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag, useNow } from '../../components/campaign/modules'
+import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag } from '../../components/campaign/modules'
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
@@ -601,19 +601,20 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
     if (id && id !== firstActive.current) { firstActive.current = id; setOwn({ id: `join-${id}-${Date.now()}`, name: me.active!.name, task: 'ברוך/ה הבא/ה לקמפיין! עכשיו אפשר להתחיל', points: 0, join: true }) }
   }, [me.active?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // A task opens at scheduledFrom. A flash task (R54) is also shown up to 24h before it opens and 12h after it closed.
-  const hasFlash = c.tasks.some((t) => t.active && t.availableUntil)
   const daily = todaysChallenge(c, { demoOn: on('daily-challenge') })
   // the page itself draws again when the day's challenge changes, not on every second of the countdown
   useOnClock(() => todaysChallenge(c, { demoOn: on('daily-challenge') })?.task.id ?? '')
-  const now = useNow(hasFlash || !!daily)
   const demoHidden = c.demo ? demoHiddenTaskIds(c.id) : null // ws-fixes: a demo bonus task stays hidden like on the server (R56)
-  const tasks = c.tasks.filter((t) => {
-    if (!t.active || demoHidden?.has(t.id)) return false
-    const f = flashState(t, now)
-    if (f.kind === 'soon') return f.startsAt - now < 864e5
-    if (f.kind === 'closed') return now - Date.parse(t.availableUntil!) < 12 * 3600_000
-    return !t.scheduledFrom || Date.parse(t.scheduledFrom) <= now
-  })
+  // the same for tasks with a time: the page draws again only when one of them appears, opens, closes or leaves
+  const stage = (t: Task, at: number) => {
+    const f = flashState(t, at)
+    if (f.kind === 'soon') return f.startsAt - at < 864e5 ? 'soon' : 'hidden'
+    if (f.kind === 'closed') return at - Date.parse(t.availableUntil!) < 12 * 3600_000 ? 'closed' : 'hidden'
+    return !t.scheduledFrom || Date.parse(t.scheduledFrom) <= at ? f.kind : 'hidden'
+  }
+  useOnClock(() => c.tasks.map((t) => stage(t, Date.now())).join(), c.tasks.some((t) => t.scheduledFrom || t.availableUntil))
+  const now = Date.now()
+  const tasks = c.tasks.filter((t) => t.active && !demoHidden?.has(t.id) && stage(t, now) !== 'hidden')
   // a long list hides everything under it: the first ones, and the rest on demand (one extra never hides behind a button)
   const [showAll, setAllTasks] = useState(false)
   const allTasks = showAll || !!peek || tasks.length <= FEW_TASKS + 1
@@ -702,7 +703,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
             <div className="cp__ann" data-peek="announcements"><span className="cp__annico"><Megaphone /></span><div><small>הודעה מהמארגנים</small><p>{c.announcement}</p></div></div>
           )}
 
-          {daily && <div data-peek="daily-challenge"><DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} now={now} live={live && !answered(daily.task)} done={!!did(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} /></div>}
+          {daily && <div data-peek="daily-challenge"><DailyChallengeCard task={daily.task} demo={daily.demo} endsAt={daily.endsAt} live={live && !answered(daily.task)} done={!!did(daily.task)} kind={daily.task.quiz ? 'quiz' : 'report'} onDo={() => doReport(daily.task.id)} /></div>}
 
           <section aria-labelledby="cp-tasks" className="cp__sec">
             <div className="cp__sech"><h2 id="cp-tasks">{compete ? 'איך צוברים נקודות?' : 'מה עושים היום?'}</h2>{on('surprise-button') && (live || peek === 'surprise-button') && <button data-peek="surprise-button" className="cp__surp" disabled={ticketBusy} onClick={() => { void openSurprise() }}><Gift size={17} /> הפתעה יומית</button>}</div>

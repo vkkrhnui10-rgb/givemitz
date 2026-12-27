@@ -50,12 +50,15 @@ export function ProofBadge({ task }: { task: Task }) {
 
 /** Flash task chip: opens soon / countdown / closed. Renders nothing for a normal task. */
 export function FlashTag({ state }: { state: FlashState }) {
+  // the countdown ticks here, so the page around it does not draw again every second
+  const now = useNow(state.kind === 'open')
   if (state.kind === 'none') return null
   if (state.kind === 'soon') return <span className="md-flash is-soon"><Zap aria-hidden="true" /> משימת בזק · נפתחת ב-<span className="num">{clockAt(state.startsAt)}</span></span>
   if (state.kind === 'closed') return <span className="md-flash is-closed"><Timer aria-hidden="true" /> משימת הבזק נסגרה</span>
+  const left = Math.max(0, state.endsAt - now)
   return (
-    <span className={`md-flash${state.left < 5 * 60_000 ? ' is-last' : ''}`} role="timer" aria-label={`משימת בזק: עוד ${count(Math.ceil(state.left / 60_000), 'דקה אחת', 'דקות')}`}>
-      <Zap aria-hidden="true" /> משימת בזק · <span className="num" aria-hidden="true">{clockText(state.left)}</span>
+    <span className={`md-flash${left < 5 * 60_000 ? ' is-last' : ''}`} role="timer" aria-label={`משימת בזק: עוד ${count(Math.ceil(left / 60_000), 'דקה אחת', 'דקות')}`}>
+      <Zap aria-hidden="true" /> משימת בזק · <span className="num" aria-hidden="true">{clockText(left)}</span>
     </span>
   )
 }
@@ -63,7 +66,8 @@ export function FlashTag({ state }: { state: FlashState }) {
 export { flashState }
 
 /** Daily challenge card on the public page: today's task, worth x2 once approved (server rule R54). */
-export function DailyChallengeCard({ task, demo, endsAt, now, live, done, onDo, kind }: { /** done: this person already did it today */ done?: boolean; task: Task; demo: boolean; endsAt?: string; now: number; live: boolean; onDo: () => void; kind: 'report' | 'quiz' }) {
+export function DailyChallengeCard({ task, demo, endsAt, live, done, onDo, kind }: { /** done: this person already did it today */ done?: boolean; task: Task; demo: boolean; endsAt?: string; live: boolean; onDo: () => void; kind: 'report' | 'quiz' }) {
+  const now = useNow(!!endsAt)
   const left = endsAt ? Date.parse(endsAt) - now : null
   return (
     <section className="cp__daily md-daily" aria-labelledby="cp-daily">
