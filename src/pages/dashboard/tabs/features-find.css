@@ -1,10 +1,10 @@
 .ft__find { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 8px var(--s-4, 16px); margin-inline: calc(var(--s-4, 16px) * -1); background: var(--paper); }
 .ft__jump { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.ft__jump button { flex: none; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ft__jump button { flex: none; min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 
 /* everything is visible; the recommended ones carry a star and come first in their group */
 .ft__active { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
-.ft__active button { min-height: 32px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--spark) 50%, var(--line)); background: var(--spark-soft); color: var(--spark-ink); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.ft__active button { min-height: 44px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid color-mix(in srgb, var(--spark) 50%, var(--line)); background: var(--spark-soft); color: var(--spark-ink); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 /* "פועלות אצלי": one short row per add-on that is on */
 .ft__mine { display: grid; gap: 10px; }
 .ft__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

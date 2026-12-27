@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+# GiveMitz
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+פלטפורמה בעברית (RTL) לקמפיינים קהילתיים של מעשים טובים: דף קמפיין, דיווחים, קבוצות, חידונים חיים ודשבורד למנהל.
 
-Currently, two official plugins are available:
+המערכת עדיין לא פתוחה למכירה. פתוח לפני השקה: `docs/RELEASE_CHECKLIST.md`, ופעולות של בעל המוצר: `docs/OWNER_STEPS_HE.md`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## מבנה
 
-## React Compiler
+- `src/` האתר (Vite, React, TypeScript).
+- `backend/unified/supabase/` מיגרציות, פונקציות שרת, ומועמדי SQL (`candidates/PENDING.md` מפרט מה עוד לא הוחל).
+- `tests/` בדיקות יחידה, `e2e/` בדפדפן (מצב הדגמה), `e2e-stack/` מול שרת מקומי אמיתי.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## הרצה ובדיקה
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run dev          # מצב הדגמה, בלי שרת
+npx tsc -b           # טיפוסים
+npm test             # בדיקות יחידה
+node --test backend/unified/tests/*.test.mjs
+npm run test:sql     # שרשרת SQL על Postgres זמני
+npm run e2e:install && npm run e2e
+npm run build        # npm run build:staging לאתר הבדיקות
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## ענפים ופריסה
+
+- `claude/integration` הוא הענף המעודכן. Cloudflare Pages בונה ממנו את אתר הבדיקות.
+- פונקציות השרת נפרסות ידנית בלבד: Actions, Deploy Edge Functions to staging, על `claude/integration`.
+- שינוי במסד: קובץ מועמד חדש, לא עריכה של קובץ שכבר הוחל, ומחילים רק באישור.
+- סודות לא נכנסים לריפו. ב-`.env.staging` יש ערכים ציבוריים בלבד.
