@@ -11,7 +11,7 @@ type Doc = 'terms' | 'privacy' | 'accessibility'
 type Section = { id: string; h: string; body: ReactNode }
 
 const M = ({ children }: { children: ReactNode }) => <mark>{children}</mark>
-const OWNER = <M>[שם העסק המלא, סוג העוסק ומספרו]</M>
+const OWNER = <M>[שם העסק המלא, עוסק פטור, ומספרו]</M>
 const MAIL = 'hello@givemitz.app'
 
 const paid = PLANS.filter((p) => p.price)
@@ -42,7 +42,7 @@ const terms: Section[] = [
   { id: 'plans', h: 'מסלולים ותשלום', body: <>
     <ul>
       <li>המסלול החינמי מאפשר עד 10 משתתפים ל־72 שעות פעילות.</li>
-      <li>{paid.map((p) => `מסלול ${p.name}: ${priceLabel(p)} לקמפיין`).join(' · ')}. מחיר שדרוג ממסלול רגיל למורחב במהלך תקופה פעילה: ₪{UPGRADE_PRICE}. <M>[לציין אם המחירים כוללים מע"מ]</M></li>
+      <li>{paid.map((p) => `מסלול ${p.name}: ${priceLabel(p)} לקמפיין`).join(' · ')}. מחיר שדרוג ממסלול רגיל למורחב במהלך תקופה פעילה: ₪{UPGRADE_PRICE}. המחירים סופיים. העסק הוא עוסק פטור, ולכן לא נוסף עליהם מע"מ.</li>
       <li>כל תשלום הוא חד־פעמי, לקמפיין אחד ולתקופה אחת של 30 ימים. אין מנוי ואין חידוש אוטומטי.</li>
       <li>אחרי שהתשלום מאושר, אפשר להפעיל את הקמפיין מתי שרוצים, בלי תאריך אחרון. 30 ימי הפעילות מתחילים מרגע ההפעלה.</li>
       <li>רכישת תקופה נוספת בזמן שתקופה פעילה מוסיפה 30 ימים לסוף התקופה הקיימת. שדרוג באמצע תקופה לא משנה את תאריך הסיום.</li>
