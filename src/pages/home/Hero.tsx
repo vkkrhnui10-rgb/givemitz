@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, Gift, PlayCircle } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { useInView } from '../../components/ui/useInView'
-import { demoParticipants, demoTasks } from '../../mocks/demoCampaign'
-// A picture of the real campaign page (the demo campaign). Retake: /#/c/demo at 390x780.
-import pageImg from '../../assets/img/campaign-page.webp'
+import { HeroPhone } from './HeroPhone'
 import './hero.css'
 import { LIVE } from '../../config/live'
 import { link } from '../../lib/router'
@@ -59,14 +57,7 @@ const tileRow = (cls: string) => (
 export function Hero() {
   const [livePage, setLivePage] = useState(false)
   const { ref, inView } = useInView<HTMLDivElement>()
-  // the page itself is a still picture; only the deeds come up on it, one at a time
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    if (!inView || livePage || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = setInterval(() => setN((x) => x + 1), 3600)
-    return () => clearInterval(t)
-  }, [inView, livePage])
-  const who = demoParticipants[n % demoParticipants.length], deed = demoTasks[n % demoTasks.length]
+  const [still] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 
   return (
     <section className="hero" aria-labelledby="hero-title">
@@ -143,8 +134,7 @@ export function Hero() {
               <iframe className="phone__live" title="דף קמפיין אמיתי, בדוגמה" src={link.shareUrl('demo')} />
             ) : (
               <>
-                <img className="phone__page" src={pageImg} alt="" width={616} height={1232} decoding="async" />
-                <p key={n} className="phone__deed" aria-hidden="true"><b>{who.displayName}</b><span>{deed.title}</span><em className="num">+{deed.points}</em></p>
+                <HeroPhone run={inView && !still} />
                 {!LIVE && (
                   <button type="button" className="phone__try" onClick={() => setLivePage(true)}>
                     <PlayCircle aria-hidden="true" />

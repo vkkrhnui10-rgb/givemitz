@@ -198,13 +198,28 @@
 
 .phone__live { position: absolute; inset: 34px 0 0 0; width: 100%; height: calc(100% - 34px); border: 0; background: var(--paper); }
 
-/* the phone holds a still picture of the real page. Only a deed comes up on it, stays a moment and leaves. */
-.phone__page { position: absolute; inset: 44px 0 0; width: 100%; height: calc(100% - 44px); object-fit: cover; object-position: 50% 0; }
-.phone__deed { position: absolute; z-index: 5; inset: auto 12px 96px; display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 14px; border-radius: var(--r); background: var(--white); box-shadow: 0 10px 24px -8px rgb(var(--ink-deep-rgb) / .5); font-size: 13.5px; text-align: start; animation: deed-up 3.6s var(--ease-out) both; }
-.phone__deed b { flex: none; } .phone__deed span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-.phone__deed em { flex: none; padding: 2px 9px; border-radius: var(--r-pill); background: var(--spark-soft); color: var(--spark-ink); font-style: normal; font-weight: var(--fw-head); direction: ltr; }
-@keyframes deed-up { 0% { opacity: 0; transform: translateY(18px) scale(.94); } 10%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+/* the phone shows a picture of the real page; the clock, the goal and the deeds are live, in the places they have on it.
+   Pixels here are the real page's sizes x .79 (a 390px page in a 308px phone). */
+.hp { position: absolute; inset: 44px 0 0; font-family: var(--font-num); color: var(--text); }
+.hp__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.hp__now { position: absolute; inset-inline-start: 78px; top: 8px; font-size: 22px; line-height: 1; font-weight: 800; }
+.hp__now.is-up { animation: hp-up .5s var(--ease-out); }
+.hp__bar { position: absolute; inset: 46px 0 auto; height: 8px; }
+.hp__bar > i { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--spark) 70%, var(--white)), var(--spark)); transform-origin: right; transition: transform .8s var(--ease-out); }
+.hp__bar > u { position: absolute; inset: -3px auto -3px; inset-inline-start: 75%; width: 2.5px; border-radius: var(--r-3xs); background: var(--ink); }
+.hp__bar > span { position: absolute; top: 50%; translate: 50% -50%; display: flex; align-items: baseline; gap: 1px; padding: 1px 8px; border: 2.5px solid var(--white); border-radius: var(--r-pill); background: var(--spark); color: var(--on-color); font-size: 11px; line-height: 15px; font-weight: 800; direction: ltr; transition: inset-inline-start .8s var(--ease-out); }
+.hp__bar small { font-size: 9px; }
+.hp__clk { position: absolute; inset: 422px 24px auto; display: grid; grid-template-columns: repeat(4, 60px); justify-content: space-between; text-align: center; }
+.hp__clk b { font-size: 27px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-color); }
+.hp__pop { position: absolute; z-index: 5; inset: auto 10px 82px; display: flex; align-items: center; gap: 6px; margin: 0; padding: 9px 10px; border: 1px solid var(--line); border-inline-start: 4px solid var(--spark); border-radius: var(--r-btn); background: var(--white); box-shadow: 0 12px 30px rgb(var(--ink-deep-rgb) / .3); font-family: var(--font-sans); font-size: 13px; text-align: start; animation: hp-pop .6s cubic-bezier(.16,1,.3,1) both; transition: opacity .4s ease, transform .4s cubic-bezier(.5,0,.75,0); }
+.hp__pop.is-out { animation: none; opacity: 0; transform: translateY(24px); }
+.hp__pop b { flex: none; font-size: 13.5px; }
+.hp__pop i { flex: none; padding: 0 5px; border-radius: var(--r-2xs); background: var(--spark-soft); color: var(--ok-deep); font-style: normal; font-size: 10px; line-height: 15px; font-weight: 700; }
+.hp__pop span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp__pop em { flex: none; padding: 1px 7px; border-radius: var(--r-2xs); background: var(--spark-soft); color: var(--spark-ink); font-style: normal; font-weight: 800; direction: ltr; }
+@keyframes hp-pop { from { opacity: 0; transform: translateY(24px); } }
+@keyframes hp-up { 35% { transform: scale(1.18); } }
 .phone__try { position: absolute; z-index: 5; inset: auto 14px 20px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border: 0; border-radius: var(--r-md); background: var(--spark); color: var(--text); font: inherit; font-size: 16px; font-weight: var(--fw-ui); cursor: pointer; }
 .phone__try svg { width: 20px; height: 20px; }
 .phone__try:focus-visible { outline: 3px solid var(--ink-deep); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .phone__deed { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hp *, .hp { animation: none; transition: none; } }
