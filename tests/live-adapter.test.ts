@@ -210,7 +210,7 @@ describe('manager journey', () => {
     it('refuses bad buyer details and plans that are not sold here before any request', async () => {
       h = harness({}, { billing: true })
       await expect(h.api.billing.checkout(CAMPAIGN, 'regular', { buyer: { name: '', phone: '0501234567' } })).rejects.toMatchObject({ code: 'BUYER_NAME' })
-      await expect(h.api.billing.checkout(CAMPAIGN, 'regular', { buyer: { name: 'א', phone: '12' } })).rejects.toMatchObject({ code: 'BUYER_PHONE' })
+      await expect(h.api.billing.checkout(CAMPAIGN, 'regular', { buyer: { name: 'ישראל כהן', phone: '12' } })).rejects.toMatchObject({ code: 'BUYER_PHONE' })
       await expect(h.api.billing.checkout(CAMPAIGN, 'org', { buyer })).rejects.toMatchObject({ code: 'PLAN_NOT_FOR_SALE' })
       expect(h.calls).toHaveLength(0)
     })

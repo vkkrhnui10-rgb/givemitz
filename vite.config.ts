@@ -117,7 +117,11 @@ __SECURITY__
 const hostHeaders = (): Plugin => ({
   name: 'host-headers',
   apply: 'build',
-  generateBundle() { this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS }) },
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS })
+    // The payment page returns to an address without special characters (Grow asks for that); the app itself lives after the '#'.
+    this.emitFile({ type: 'asset', fileName: '_redirects', source: '/pay/* /#/pay/:splat 302\n' })
+  },
 })
 /** ws-infra: CSP + security headers. enforce:'post' and listed after marketingPages, so every HTML asset is final here. */
 const securityHeaders = (supabase: string | null): Plugin => ({

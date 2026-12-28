@@ -103,6 +103,9 @@ describe('order status', () => {
       await expect(setup({ 'payment-status': status(order) }).billing.status(O)).rejects.toBeInstanceOf(UnavailableError)
     }
     await expect(setup({ 'payment-status': { body: {} } }).billing.status(O)).rejects.toBeInstanceOf(UnavailableError)
+    const s = setup({ 'payment-status': status({ order_id: O, state: 'PENDING', amount_agorot: 24900 }), 'payment-check': status({ order_id: O, state: 'VERIFIED', amount_agorot: 24900 }) })
+    expect((await s.billing.status(O)).state).toBe('PENDING')
+    expect((await s.billing.status(O, true)).state).toBe('VERIFIED') // "check again" asks the provider through the server
     await expect(setup({}).billing.status('nope')).rejects.toMatchObject({ code: 'INVALID_ID' })
     const up = setup({ 'payment-status': status({}) })
     expect((await up.billing.status(O.toUpperCase())).orderId).toBe(O)
@@ -186,11 +189,11 @@ describe('prices and the pending order on this device', () => {
     s.setItem(PENDING_ORDER_KEY, '{bad'); expect(readPendingOrder(s)).toBeNull()
   })
   it('buyer details: the phone is digits only (8 to 15), the name up to 100 characters', () => {
-    expect(cleanBuyer({ name: 'א'.repeat(100), phone: '0501234567' }).name).toHaveLength(100)
-    expect(() => cleanBuyer({ name: 'א'.repeat(101), phone: '0501234567' })).toThrow(RejectedError)
-    expect(() => cleanBuyer({ name: 'ישראל', phone: '0501234567x' })).toThrow(RejectedError)
-    expect(() => cleanBuyer({ name: 'ישראל', phone: 'x0501234567' })).toThrow(RejectedError)
+    expect(cleanBuyer({ name: `${'א'.repeat(50)} ${'א'.repeat(49)}`, phone: '0501234567' }).name).toHaveLength(100)
+    expect(() => cleanBuyer({ name: `${'א'.repeat(51)} ${'א'.repeat(49)}`, phone: '0501234567' })).toThrow(RejectedError)
+    expect(() => cleanBuyer({ name: 'ישראל כהן', phone: '0501234567x' })).toThrow(RejectedError)
+    expect(() => cleanBuyer({ name: 'ישראל כהן', phone: 'x0501234567' })).toThrow(RejectedError)
     expect(() => cleanBuyer(undefined)).toThrow(RejectedError)
-    expect(cleanBuyer({ name: 'ישראל', phone: '+972 (50) 123-4567' }).phone).toBe('+972501234567')
+    expect(cleanBuyer({ name: 'ישראל כהן', phone: '+972 (50) 123-4567' }).phone).toBe('0501234567')
   })
 })

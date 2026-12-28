@@ -866,7 +866,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
     billing: {
       checkout: (campaignId, plan, opts) => run('write', () => billing.checkout(campaignId, plan, opts)),
       quote: (campaignId) => run('read', () => billing.quote(campaignId)),
-      status: (orderId) => run('read', () => billing.status(orderId)),
+      status: (orderId, fresh) => run('read', () => billing.status(orderId, fresh)),
     },
   }
   return api

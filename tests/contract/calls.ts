@@ -94,8 +94,9 @@ export const CALLS: Call[] = [
   { name: 'studio.fonts', run: (a) => a.studio.fonts(C) },
   // ---- billing ----
   { name: 'billing.quote', run: (a) => a.billing.quote(C) },
-  { name: 'billing.checkout', run: (a) => a.billing.checkout(C, 'regular', { buyer: { name: 'הלל', phone: '050-1234567' } }) },
+  { name: 'billing.checkout', run: (a) => a.billing.checkout(C, 'regular', { buyer: { name: 'הלל כהן', phone: '050-1234567' } }) },
   { name: 'billing.status', run: (a) => a.billing.status(ORDER) },
+  { name: 'billing.status fresh', run: (a) => a.billing.status(ORDER, true) },
   { name: 'studio.history', run: (a) => a.studio.history(C, X) },
   { name: 'studio.historyGet', run: (a) => a.studio.historyGet(C, X, 1) },
   // ---- modules (R54) ----

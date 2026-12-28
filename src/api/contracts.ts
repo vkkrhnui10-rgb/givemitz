@@ -155,8 +155,8 @@ export interface GiveMitzApi {
     checkout(campaignId: string, plan: PlanId, opts?: CheckoutOptions): Promise<CheckoutResult>
     /** What the server will charge this campaign for each plan (includes an active campaign discount). */
     quote(campaignId: string): Promise<PriceQuote[]>
-    /** Server state of an order this account started (after returning from the payment page). */
-    status(orderId: string): Promise<OrderStatus>
+    /** Server state of an order this account started (after returning from the payment page). `fresh` also asks the payment provider. */
+    status(orderId: string, fresh?: boolean): Promise<OrderStatus>
   }
 }
 

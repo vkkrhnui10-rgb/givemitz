@@ -28,8 +28,8 @@
 **ב-staging זה עובד, אין מה לעשות.** שעון חינמי ב-Cloudflare (`givemitz-snapshot-clock`) קורא לשרת פעם בדקה. בפרודקשן צריך שעון כזה משלו, עם סוד חדש (RUNBOOK). אל תתקינו גם את המתזמן של R17: שניהם עושים אותה עבודה, וזה כפל קריאות.
 
 ## 6. Grow ו-Make במצב sandbox
-1. ב-Make: תרחיש sandbox שמקבל webhook מ-GiveMitz ופותח תשלום בדיקה ב-Grow.
-2. סודות Edge: `GIVEMITZ_GROW_MAKE_MODE=sandbox`, `GIVEMITZ_MAKE_CHECKOUT_WEBHOOK` (כתובת ה-webhook של Make), `GIVEMITZ_MAKE_CHECKOUT_SECRET`, `GIVEMITZ_GROW_MAKE_SIGNING_SECRET`, `GIVEMITZ_MAKE_WEBHOOK_HOSTS`, `GIVEMITZ_GROW_CHECKOUT_HOSTS`.
+1. ב-Make: לפתוח את התרחיש "GiveMitz: תשלומים (בדיקות)", ומתוך אחד ממודולי Grow ליצור חיבור חדש מסוג Grow Sandbox. לא לבחור את החיבור הקיים, הוא של החשבון החי.
+2. סוד אחד משותף, 32 תווים לפחות: ב-Make כמפתח ה-API של ה-webhook, ואותו ערך ב-Supabase בשם `GIVEMITZ_MAKE_CHECKOUT_SECRET`. ב-Supabase מוסיפים גם `GIVEMITZ_MAKE_CHECKOUT_WEBHOOK` (כתובת ה-webhook מ-Make) ו-`GIVEMITZ_GROW_MAKE_MODE=sandbox`.
 3. לכתוב לי "sandbox מוכן". אני מריץ תשלום בדיקה אחד מקצה לקצה. הקופה נשארת סגורה באתר עד שתחליט אחרת.
 
 ## 7. דומיין ו-Cloudflare

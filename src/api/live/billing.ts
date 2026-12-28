@@ -26,10 +26,12 @@ export const clearPendingOrder = (store: Storage) => { try { store.removeItem(PE
 /** Same rules the Edge applies; checked here so a typo never becomes an order. */
 export function cleanBuyer(b?: Buyer): Buyer {
   const name = (b?.name ?? '').trim().replace(/\s+/g, ' ')
-  const phone = (b?.phone ?? '').replace(/[\s()-]/g, '')
+  const phone = (b?.phone ?? '').replace(/[\s()-]/g, '').replace(/^\+?972/, '0')
+  // Grow opens a payment page only for a full name and an Israeli mobile; it takes letters, spaces and hyphens in the name
+  const words = name.replace(/[^\p{L}\p{M} -]/gu, '').trim().split(' ')
   // eslint-disable-next-line no-control-regex -- same control-character rule as the Edge
-  if (!name || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) throw new RejectedError('BUYER_NAME')
-  if (!/^\+?[0-9]{8,15}$/.test(phone)) throw new RejectedError('BUYER_PHONE')
+  if (words.length < 2 || words[0]!.length < 2 || words.at(-1)!.length < 2 || name.length > 100 || /[\x00-\x1f\x7f]/.test(name)) throw new RejectedError('BUYER_NAME')
+  if (!/^05[0-9]{8}$/.test(phone)) throw new RejectedError('BUYER_PHONE')
   return { name, phone }
 }
 
@@ -99,9 +101,10 @@ export function createLiveBilling(o: {
       return { status: 'redirect', url: link, orderId: r.order_id, amountAgorot: amount }
     },
 
-    async status(orderId: string): Promise<OrderStatus> {
+    /** `fresh`: the server also asks the payment provider about this order (for a payment whose notification never came). */
+    async status(orderId: string, fresh = false): Promise<OrderStatus> {
       if (!UUID.test(orderId)) throw new RejectedError('INVALID_ID')
-      const r = (await call('payment-status', { order_id: orderId }))?.order
+      const r = (await call(fresh ? 'payment-check' : 'payment-status', { order_id: orderId }))?.order
       if (r?.order_id !== orderId.toLowerCase() || !STATES.includes(r.state)) throw new UnavailableError('CHECKOUT_BAD_ANSWER')
       if (r.state !== 'PENDING') {
         // The order is settled: a later purchase for this campaign must be a NEW order, not a replay of this one.
