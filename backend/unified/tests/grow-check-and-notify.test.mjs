@@ -11,9 +11,9 @@ const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',campaign='bbbbbbbb-bbbb-4bbb-
 const origin='https://app.example.test',key='k'.repeat(40),LINK='100200_tok3nTok3nTok3n';
 const paid=(over={})=>({status:'שולם',statusCode:'2',sum:'249',transactionId:'987654321',transactionToken:'txTok3n',payerPhone:'0500000000',...over});
 const lookup=(txs=[paid()],over={})=>({paymentLinkProcessId:'100200',paymentLinkTransactions:[{processId:'1',customField:{cField1:order},transactions:txs}],...over});
-function boot({info=lookup(),link=LINK,mode='sandbox',state='PENDING',rpcError={},makeStatus=200,makeText=null,exception=null}={}){
+function boot({info=lookup(),link=LINK,mode='sandbox',hosts,state='PENDING',rpcError={},makeStatus=200,makeText=null,exception=null}={}){
  let handler;const calls=[],asked=[];let recorded=false;
- const env={GIVEMITZ_GROW_MAKE_MODE:mode,SUPABASE_URL:'https://project.supabase.test',SUPABASE_SERVICE_ROLE_KEY:'fake',GIVEMITZ_ALLOWED_ORIGINS:origin,GIVEMITZ_MAKE_CHECKOUT_WEBHOOK:'https://hook.eu1.make.com/qa',GIVEMITZ_MAKE_CHECKOUT_SECRET:key};
+ const env={GIVEMITZ_GROW_MAKE_MODE:mode,SUPABASE_URL:'https://project.supabase.test',SUPABASE_SERVICE_ROLE_KEY:'fake',GIVEMITZ_ALLOWED_ORIGINS:origin,GIVEMITZ_MAKE_CHECKOUT_WEBHOOK:'https://hook.eu1.make.com/qa',GIVEMITZ_MAKE_CHECKOUT_SECRET:key,GIVEMITZ_GROW_CHECKOUT_HOSTS:hosts};
  const sdk={auth:{getUser:async()=>({data:{user:{id:owner,email_confirmed_at:'2026-01-01'}}})},
   from:t=>{assert.equal(t,'payment_orders');return {select:c=>{assert.equal(c,'grow_link_id');return {eq:(k,v)=>{assert.equal(k,'id');return {maybeSingle:async()=>({data:v===order?{grow_link_id:link}:null})}}}}}},
   rpc:async(name,args)=>{if(name==='gm_s46_actor_allowed')return{data:true};calls.push({name,args});if(rpcError[name])return{data:null,error:rpcError[name]};
@@ -64,3 +64,13 @@ test('"check again" asks Grow once and answers from the ledger',async()=>{
  const foreign=boot({rpcError:{gm_grow_order_status:{code:'42501'}}});assert.equal((await foreign.browser({action:'payment-check',order_id:order})).status,403);assert.equal(foreign.asked.length,0);
  assert.equal((await boot().browser({action:'payment-check',order_id:'x'})).status,400);
 });
+test('real charges open only in live mode with real payment hosts, and say "live" to Make',async()=>{
+ for(const [mode,hosts] of [['live',''],['live','sandbox.meshulam.co.il'],['live','pay.example.test,sandbox.grow.link'],['LIVE','pay.example.test'],['production','pay.example.test']]){const h=boot({mode,hosts});assert.equal((await h.notify(note())).status,503,mode+' '+hosts);assert.equal(h.asked.length,0);}
+ const h=boot({mode:'live',hosts:'pay.example.test'});assert.equal((await h.notify(note())).status,200);assert.deepEqual(h.asked.map(a=>a.b.environment),['live','live']);
+});
+test('live mode never sends a buyer to a sandbox page, and the old signed door stays shut there',async()=>{
+ const h=boot({mode:'live',hosts:'pay.example.test'});
+ const r=await h.browser({action:'verified-payment',environment:'sandbox',status:'PAID',order_id:order,link_id:LINK,transaction_id:'1',amount_agorot:24900,currency:'ILS'});
+ assert.equal(r.status,403);assert.deepEqual(h.names(),[]);
+});
+test('a status code with a space around it is still "paid"',async()=>{const h=boot({info:lookup([paid({statusCode:' 2'})])});assert.equal((await h.notify(note())).status,200);assert.deepEqual(h.actions(),['check','approve']);});
