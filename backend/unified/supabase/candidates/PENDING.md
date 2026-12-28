@@ -8,7 +8,7 @@ next candidate (R77) wraps them in (select auth.jwt()) and indexes the profile F
 `campaign-api` NOT deployed yet (needs its own "כן"). It now also carries the R73/R74/R75 routes (`_shared/campaign-extras.mjs`;
 unit + real-SQL integration tests). Front end: add `extras` (and `quiz-live`) to `VITE_GM_ACCEPTED` only after that deploy.
 
-**28.12.2026:** R105 to R116 were applied on staging (migrations `r105_security_hardening`, `r106_true_results`, `r107_to_r116`), after the Edge deploy of the same day. Checked after: 442 of the 444 `gm_` functions of a fresh chain are equal on staging (missing: R99's helper; different: `gm_public_search_page`, see R117), no function is open to anon/authenticated, every table has RLS, no stuck payment.
+**28.12.2026:** R105 to R116 were applied on staging (migrations `r105_security_hardening`, `r106_true_results`, `r107_to_r116`) and then R117, after the Edge deploy of the same day. Checked after: 443 of the 444 `gm_` functions of a fresh chain are equal on staging after R117 (missing: the helper of R99, which staging does not need), no function is open to anon/authenticated, every table has RLS, no stuck payment.
 
 Apply each on a disposable database first, then staging, one at a time. Never edit an applied migration.
 
@@ -67,7 +67,7 @@ Apply each on a disposable database first, then staging, one at a time. Never ed
 | `r114_payment_received_outside_candidate.sql` | **a payment received by transfer, Bit or cash**: the operator records it with the amount and the receipt number, and the customer gets a paid package that they activate when they want. Adds one function, changes nothing. **STATUS: applied on staging 2026-12-28.** | R107; campaign-workspace of the same release | `tests/r114_test.sql`: PASS |
 | `r115_wheel_name_privacy_candidate.sql` | **the wheel's last spins follow the campaign's name privacy** (they sent full names to every participant, also in hidden mode) and leave removed profiles out. One function, same signature. **STATUS: applied on staging 2026-12-28.** | R74 | `tests/r115_test.sql`: PASS |
 | `r116_coupon_one_purchase_candidate.sql` | **a coupon discounts one purchase** (it kept discounting renewals and upgrades for 60 days). An unpaid checkout uses nothing; operator and organisation discounts stay. One trigger on verified orders. **STATUS: applied on staging 2026-12-28.** | R60 | `tests/r116_test.sql`: PASS |
-| `r117_search_page_published_only_candidate.sql` | **a campaign that was not published has no public search page.** Staging kept the first text of R44 (every status except DRAFT and CANCELLED answered). A database with the corrected R44 does not change. **STATUS: not applied.** | R44 | `tests/r117_test.sql`: PASS |
+| `r117_search_page_published_only_candidate.sql` | **a campaign that was not published has no public search page.** Staging kept the first text of R44 (every status except DRAFT and CANCELLED answered). A database with the corrected R44 does not change. **STATUS: applied on staging 2026-12-28.** | R44 | `tests/r117_test.sql`: PASS |
 
 After R72: deploy `campaign-api`, add `quiz-live` to `VITE_GM_ACCEPTED`. Optional secrets in docs/LIVE_QUIZ.md §7.
 R76 order: R72 first, then R76, then deploy `campaign-api` (the edge code works before R76 too: Space then opens the question at once and sound effects answer NOT_SUPPORTED).
