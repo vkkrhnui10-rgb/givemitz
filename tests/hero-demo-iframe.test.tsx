@@ -25,7 +25,7 @@ describe('home hero phone', () => {
     root = createRoot(host)
     act(() => root!.render(<Hero />))
     expect(host.querySelector('iframe')).toBeNull()
-    expect(host.querySelector('.phone__page')).not.toBeNull()
+    expect(host.querySelector('.hp__img')).not.toBeNull()
     const open = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('לנסות את דף הקמפיין'))
     expect(open, 'a button opens the real page').toBeTruthy()
     act(() => open!.click())
