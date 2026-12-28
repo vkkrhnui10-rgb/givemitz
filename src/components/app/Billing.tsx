@@ -133,6 +133,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
             <li><Check /> תשלום חד־פעמי לקמפיין הזה בלבד. בלי חידוש אוטומטי.</li>
             <li><Check /> {fixed ? 'המקומות מתווספים מיד. בגלל ההגרלה שאושרה, תאריך הסיום לא משתנה.' : runningPaid || upgrade ? (upgrade ? 'החבילה מתעדכנת מיד, ותאריך הסיום לא משתנה.' : '30 הימים מתווספים לסוף התקופה הנוכחית.') : 'אחרי התשלום מפעילים את הקמפיין מתי שרוצים, בלי תאריך אחרון. ימי הפעילות נספרים רק מההפעלה.'}</li>
             <li><Check /> התשלום מתבצע בעמוד מאובטח של חברת הסליקה. אנחנו לא רואים את פרטי האשראי.</li>
+            <li><Check /> אחרי הרכישה אין החזר כספי, מלבד מה שהחוק מחייב.</li>
           </ul>
           {(live ? canPay : api.mode === 'demo') && <CouponBox campaignId={c.id} onApplied={() => setQuoteRound((n) => n + 1)} />}
           {c.demo && <label className="bill__sim"><input type="checkbox" checked={simFail} onChange={(e) => setSimFail(e.target.checked)} /> הדגמה: לדמות תשלום שנכשל</label>}
