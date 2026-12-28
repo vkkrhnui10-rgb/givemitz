@@ -1,4 +1,5 @@
-// Sandbox only. ONE Make scenario (custom webhook, API key in x-make-apikey) is the only way to Grow. It answers three questions:
+// Sandbox by default. Real charges (mode "live") exist only when the owner sets GIVEMITZ_GROW_MAKE_MODE=live AND names Grow's real
+// payment hosts in GIVEMITZ_GROW_CHECKOUT_HOSTS; a sandbox host among them, or no host, keeps the door shut. ONE Make scenario (custom webhook, API key in x-make-apikey) is the only way to Grow. It answers three questions:
 // create (a payment link for one order), check (what Grow itself says about that link) and approve (tell Grow we recorded it).
 // Grow's own notification (/notify) carries no signature, so it is only a reason to run "check": nothing in it is trusted.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
@@ -21,6 +22,11 @@ async function readBody(req:Request|Response,max=MAX_BODY){
  return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
 }
 const MAKE_HOSTS='hook.eu1.make.com',GROW_HOSTS='sandbox.meshulam.co.il,sandbox.grow.link'; // sandbox defaults; the environment can replace them
+const MODE=env('GIVEMITZ_GROW_MAKE_MODE');
+const growHosts=env('GIVEMITZ_GROW_CHECKOUT_HOSTS').split(',').map(x=>x.trim()).filter(Boolean);
+if(MODE==='sandbox'&&!growHosts.length)growHosts.push(...GROW_HOSTS.split(','));
+/** Real money never meets a sandbox link, and a sandbox payment never opens a real package. */
+const modeOpen=MODE==='sandbox'||(MODE==='live'&&growHosts.length>0&&!growHosts.some(h=>/sandbox/i.test(h)));
 function secureUrl(value:unknown,hosts:string[]):value is string{
  if(typeof value!=='string'||value.length>2000)return false;
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&hosts.includes(u.hostname)&&!u.hash}catch{return false}
@@ -50,7 +56,7 @@ const list=(v:string)=>v.split(',').map(x=>x.trim()).filter(Boolean);
 async function askMake(body:Record<string,unknown>,max=MAX_BODY):Promise<any>{
  const hook=env('GIVEMITZ_MAKE_CHECKOUT_WEBHOOK'),key=env('GIVEMITZ_MAKE_CHECKOUT_SECRET');
  if(key.length<32||!secureUrl(hook,list(env('GIVEMITZ_MAKE_WEBHOOK_HOSTS')||MAKE_HOSTS)))throw new Error('MAKE_NOT_CONFIGURED');
- const r=await fetch(hook,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'content-type':'application/json','x-make-apikey':key},body:JSON.stringify({...body,environment:'sandbox'})});
+ const r=await fetch(hook,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'content-type':'application/json','x-make-apikey':key},body:JSON.stringify({...body,environment:MODE})});
  if(!r.ok)throw new Error('MAKE_REFUSED');
  return JSON.parse(await readBody(r,max));
 }
@@ -92,7 +98,7 @@ async function checkAtGrow(order:string,link:string):Promise<boolean>{
   if(String(process?.customField?.cField1??'').toLowerCase()!==order)continue;
   for(const t of Array.isArray(process.transactions)?process.transactions:[]){
    const amount=agorot(t?.sum),transaction=String(t?.transactionId??'');
-   if(String(t?.statusCode)!=='2'||!identifier(transaction)||!(amount>0))continue; // 2 = paid
+   if(String(t?.statusCode).trim()!=='2'||!identifier(transaction)||!(amount>0))continue; // 2 = paid
    const r=await accept({order_id:order,link_id:link,transaction_id:transaction,amount_agorot:amount,currency:'ILS'});
    if(r.status===503){done=false;continue;}
    // Only after our own record: until Grow gets this it repeats the notification, which is the retry we want.
@@ -122,8 +128,7 @@ Deno.serve(async(req:Request)=>{
  const origin=req.headers.get('origin')||'';const cors=origins.includes(origin)?origin:'';
  if(req.method==='OPTIONS')return cors?new Response(null,{status:204,headers:{'access-control-allow-origin':cors,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type','vary':'Origin'}}):fail(403,'FORBIDDEN');
  if(req.method!=='POST')return fail(405,'METHOD_NOT_ALLOWED',cors);
- // No production path in this candidate. Secrets must be installed in staging separately.
- if(env('GIVEMITZ_GROW_MAKE_MODE')!=='sandbox'||!env('SUPABASE_URL')||!env('SUPABASE_SERVICE_ROLE_KEY'))return fail(503,'UNAVAILABLE',cors);
+ if(!modeOpen||!env('SUPABASE_URL')||!env('SUPABASE_SERVICE_ROLE_KEY'))return fail(503,'UNAVAILABLE',cors);
  if(new URL(req.url).pathname.endsWith('/notify'))return origin?fail(403,'FORBIDDEN'):growNotification(req);
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return fail(400,'INVALID_INPUT',cors);
  try{
@@ -132,7 +137,7 @@ Deno.serve(async(req:Request)=>{
   if(b.action==='verified-payment'){
    if(origin||!await validSignature(req,raw))return fail(403,'FORBIDDEN');
    // The authenticated Make scenario MUST obtain these fields from a fresh Grow lookup, not from the incoming untrusted callback.
-   if(b.environment!=='sandbox'||b.status!=='PAID'||!uuid(b.order_id)||!identifier(b.link_id)||!identifier(b.transaction_id)||!Number.isSafeInteger(b.amount_agorot)||b.amount_agorot<=0||b.currency!=='ILS')return fail(400,'INVALID_INPUT');
+   if(MODE!=='sandbox'||b.environment!=='sandbox'||b.status!=='PAID'||!uuid(b.order_id)||!identifier(b.link_id)||!identifier(b.transaction_id)||!Number.isSafeInteger(b.amount_agorot)||b.amount_agorot<=0||b.currency!=='ILS')return fail(400,'INVALID_INPUT');
    const r=await accept(b);return result(r.status,r.data);
   }
   if(!cors)return fail(403,'FORBIDDEN');
@@ -158,7 +163,6 @@ Deno.serve(async(req:Request)=>{
   if(b.action!=='create-checkout'||!uuid(b.campaign_id)||!uuid(b.request_id)||!['regular','extended'].includes(b.plan_code)||typeof b.upgrade!=='boolean')return fail(400,'INVALID_INPUT',cors);
   // Buyer contact required by the Grow payment-link module; never store or echo it here.
   const buyer=growBuyer(b.buyer_name,b.buyer_phone);if(!buyer)return fail(400,'INVALID_INPUT',cors);
-  const growHosts=list(env('GIVEMITZ_GROW_CHECKOUT_HOSTS')||GROW_HOSTS);
   if(env('GIVEMITZ_MAKE_CHECKOUT_SECRET').length<32||!secureUrl(env('GIVEMITZ_MAKE_CHECKOUT_WEBHOOK'),list(env('GIVEMITZ_MAKE_WEBHOOK_HOSTS')||MAKE_HOSTS)))return fail(503,'UNAVAILABLE',cors);
   const order=await rpc('gm_prepare_grow_order',{p_owner:user.id,p_campaign:b.campaign_id,p_request:b.request_id,p_plan:b.plan_code,p_upgrade:b.upgrade});
   if(!order||!uuid(order.order_id)||(!Number.isSafeInteger(order.amount_agorot)||order.amount_agorot<100||order.amount_agorot>10000000)||order.plan_code!==b.plan_code||!['PENDING','VERIFIED','REFUNDED','CANCELLED'].includes(order.state))return fail(503,'UNAVAILABLE',cors);
