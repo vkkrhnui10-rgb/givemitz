@@ -131,7 +131,7 @@ export async function edgeNetwork(names: string[], db: () => Db) {
   // The only outside services a function may call here: Turnstile (always says human) and the Make checkout bridge (returns a Grow link).
   const outside = async (url: string | URL, init: RequestInit = {}) => {
     if (String(url).startsWith('https://challenges.cloudflare.com/')) return json({ success: true, hostname: new URL(ORIGIN).hostname })
-    if (String(url) === env('GIVEMITZ_MAKE_CHECKOUT_WEBHOOK')) { const b = JSON.parse(String(init.body)); return json({ order_id: b.order_id, link_id: 'link_1', checkout_url: 'https://pay.grow.test/p/link_1' }) }
+    if (String(url) === env('GIVEMITZ_MAKE_CHECKOUT_WEBHOOK')) { const b = JSON.parse(String(init.body)); return json({ order_id: b.order_id, link_id: '100200_tok3nTok3nTok3n', checkout_url: 'https://pay.grow.test/p/link_1' }) }
     if (new URL(String(url)).hostname === env('GIVEMITZ_R2_ACCOUNT_ID') + '.r2.cloudflarestorage.com' && (init.method ?? 'GET') === 'GET') return new Response(PROOF_PNG, { status: 200, headers: { 'content-type': 'image/png' } })
     throw new Error('Unexpected network call to ' + String(url))
   }

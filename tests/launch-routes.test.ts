@@ -32,10 +32,13 @@ describe('our WhatsApp number', () => {
 describe('buyer details for the receipt', () => {
   it('normalises spaces and phone punctuation, and refuses what the payment server would refuse', () => {
     expect(cleanBuyer({ name: ' דנה   כהן ', phone: '(050) 123-4567' })).toEqual({ name: 'דנה כהן', phone: '0501234567' })
-    expect(cleanBuyer({ name: 'Dana', phone: '+972501234567' }).phone).toBe('+972501234567')
-    expect(() => cleanBuyer({ name: 'x'.repeat(101), phone: '0501234567' })).toThrow()
-    expect(() => cleanBuyer({ name: 'דנה', phone: '050-12' })).toThrow()
-    expect(() => cleanBuyer({ name: 'דנה', phone: 'abc12345678' })).toThrow()
+    expect(cleanBuyer({ name: 'Dana Cohen', phone: '+972501234567' }).phone).toBe('0501234567')
+    expect(() => cleanBuyer({ name: `x${'x'.repeat(50)} ${'x'.repeat(50)}`, phone: '0501234567' })).toThrow()
+    expect(() => cleanBuyer({ name: 'דנה כהן', phone: '050-12' })).toThrow('BUYER_PHONE')
+    expect(() => cleanBuyer({ name: 'דנה כהן', phone: 'abc12345678' })).toThrow('BUYER_PHONE')
+    for (const name of ['דנה', 'ד כהן', 'דנה כ', '"" כהן']) expect(() => cleanBuyer({ name, phone: '0501234567' })).toThrow('BUYER_NAME')
+    expect(() => cleanBuyer({ name: 'דנה כהן', phone: '03-1234567' })).toThrow('BUYER_PHONE')
+    expect(cleanBuyer({ name: "ז'קלין בן-דוד", phone: '0501234567' }).name).toBe("ז'קלין בן-דוד")
   })
 })
 

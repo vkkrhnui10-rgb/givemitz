@@ -68,8 +68,9 @@ test('R50 is guarded, transactional and never widens grants',()=>{
 });
 test('R50: the webhook settles instead of activating; only a running paid period is applied at once',()=>{
  const hook=grow.slice(grow.indexOf("b.action==='verified-payment'"),grow.indexOf("if(!cors)return fail(403"));
- assert.match(hook,/gm_settle_verified_order/);
- assert.doesNotMatch(hook,/gm_apply_verified_order/);
+ assert.match(hook,/await accept\(b\)/);
+ assert.match(grow.slice(grow.indexOf('async function accept('),grow.indexOf('function linkParts')),/gm_settle_verified_order/);
+ assert.doesNotMatch(grow,/rpc\('gm_apply_verified_order/);
  const fn=r50.slice(r50.indexOf('CREATE FUNCTION public.gm_settle_verified_order'));
  assert.match(fn,/entitlement_kind='PAID' AND r\.entitlement_deadline_at>clock_timestamp\(\)/);
  assert.match(fn,/'activated',false/);

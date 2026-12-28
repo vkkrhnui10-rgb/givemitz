@@ -27,7 +27,7 @@ function boot({rpc={},env:extra={},make=null,user={}}={}){
  };
  const sdk={auth:{getUser:async()=>({data:{user:{id:owner,email_confirmed_at:'2026-01-01',...user}}})},rpc:async(name,args)=>{calls.push({name,args});return {data:answers[name]??null,error:null};}};
  runInNewContext(js,{Deno:{env:{get:k=>env[k]},serve:f=>handler=f},createClient:()=>sdk,Request,Response,Headers,URL,TextEncoder,TextDecoder,atob,AbortSignal,Uint8Array,crypto:webcrypto,console,
-  fetch:async(u,opts)=>{http.push({u,opts});const m=make??{status:200,body:{order_id:order,link_id:'link-1',checkout_url:url}};return new Response(JSON.stringify(m.body),{status:m.status});}});
+  fetch:async(u,opts)=>{http.push({u,opts});const m=make??{status:200,body:{order_id:order,link_id:'100200_tok3nTok3nTok3n',checkout_url:url}};return new Response(JSON.stringify(m.body),{status:m.status});}});
  const token='h.'+Buffer.from(JSON.stringify({sub:owner,role:'authenticated',aud:'authenticated',exp:Math.floor(Date.now()/1000)+600})).toString('base64url')+'.s';
  const browser=body=>handler(new Request('https://edge.test/grow-make-billing',{method:'POST',headers:{'content-type':'application/json',origin,authorization:'Bearer '+token},body:JSON.stringify(body)}));
  const signed=(body,key=secret)=>{const b=JSON.stringify(body),ts=String(Math.floor(Date.now()/1000));return handler(new Request('https://edge.test/grow-make-billing',{method:'POST',headers:{'content-type':'application/json','x-givemitz-timestamp':ts,'x-givemitz-signature':createHmac('sha256',key).update(ts+'.'+b).digest('hex')},body:b}));};
@@ -93,10 +93,10 @@ test('the checkout uses only a database order for the plan the owner picked, and
 });
 
 test('a failed or mismatched bridge answer never becomes the buyer\'s payment link',async()=>{
- const failed=boot({make:{status:500,body:{order_id:order,link_id:'link-1',checkout_url:url}}});
+ const failed=boot({make:{status:500,body:{order_id:order,link_id:'100200_tok3nTok3nTok3n',checkout_url:url}}});
  assert.equal((await failed.browser(checkout)).status,503);
  assert.deepEqual(failed.names(),['gm_prepare_grow_order']);
- for(const body of [{order_id:other,link_id:'link-1',checkout_url:url},{order_id:order,link_id:'bad link',checkout_url:url},{order_id:order,link_id:'link-1',checkout_url:'https://evil.test/pay'},null]){
+ for(const body of [{order_id:other,link_id:'100200_tok3nTok3nTok3n',checkout_url:url},{order_id:order,link_id:'bad link',checkout_url:url},{order_id:order,link_id:'100200_tok3nTok3nTok3n',checkout_url:'https://evil.test/pay'},null]){
   const h=boot({make:{status:200,body}});
   assert.equal((await h.browser(checkout)).status,503);
   assert.deepEqual(h.names(),['gm_prepare_grow_order']);
@@ -114,20 +114,20 @@ test('the bridge secret must be at least 32 characters; at exactly 32 it works',
  assert.deepEqual(short.names(),[]);
  const exact=boot({env:{GIVEMITZ_MAKE_CHECKOUT_SECRET:'a'.repeat(32)}});
  assert.equal((await exact.browser(checkout)).status,200);
- assert.equal(exact.http[0].opts.headers.authorization,'Bearer '+'a'.repeat(32));
+ assert.equal(exact.http[0].opts.headers['x-make-apikey'],'a'.repeat(32));
 });
 
 test('only a confirmed owner with a well-formed request reaches the order ledger',async()=>{
  const unconfirmed=boot({user:{email_confirmed_at:null}});
  assert.equal((await unconfirmed.browser(checkout)).status,403);
  assert.deepEqual(unconfirmed.names(),[]);
- for(const bad of [{action:'checkout'},{campaign_id:'x'},{request_id:'x'},{plan_code:'org'},{upgrade:'no'},{buyer_name:' '},{buyer_name:'א'.repeat(101)},{buyer_phone:'0500000000x'},{buyer_phone:'x0500000000'}]){
+ for(const bad of [{action:'checkout'},{campaign_id:'x'},{request_id:'x'},{plan_code:'org'},{upgrade:'no'},{buyer_name:' '},{buyer_name:'א '+'א'.repeat(99)+'א'},{buyer_name:'דנה'},{buyer_name:'ד כהן'},{buyer_phone:'031234567'},{buyer_phone:'0500000000x'},{buyer_phone:'x0500000000'}]){
   const h=boot();
   assert.equal((await h.browser({...checkout,...bad})).status,400,JSON.stringify(bad));
   assert.deepEqual(h.names(),[]);
  }
  const ok=boot();
- assert.equal((await ok.browser({...checkout,buyer_name:'  '+'א'.repeat(100)+' '})).status,200);
+ assert.equal((await ok.browser({...checkout,buyer_name:'  '+'א'.repeat(50)+' '+'א'.repeat(49)+' '})).status,200);
  const st=boot({rpc:{gm_grow_order_status:{order_id:order,state:'PENDING'}}});
  assert.equal((await st.browser({action:'payment-status',order_id:'x'})).status,400);
  assert.deepEqual(st.names(),[]);

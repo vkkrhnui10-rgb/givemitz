@@ -144,7 +144,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
             <span>{upgrade ? `שדרוג למסלול ${p.name}` : `מסלול ${p.name}`} · {c.name}</span>
             <b className="num">{amountLabel}</b>
           </div>
-          <Field label="שם מלא לקבלה">{(id, d) => <input id={id} aria-describedby={d} className="ui-input" required maxLength={100} autoComplete="name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />}</Field>
+          <Field label="שם פרטי ושם משפחה לקבלה">{(id, d) => <input id={id} aria-describedby={d} className="ui-input" required maxLength={100} autoComplete="name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />}</Field>
           <Field label="טלפון נייד" hint="לשם תישלח הקבלה, אם חברת הסליקה שולחת ב־SMS.">{(id, d) => <input id={id} aria-describedby={d} className="ui-input ui-input--ltr" required inputMode="tel" autoComplete="tel" dir="ltr" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} />}</Field>
           <label className="bill__agree"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /> <span>קראתי ואני מסכים/ה ל<a href="#/terms" target="_blank" rel="noopener">תנאי השימוש</a> ול<a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</span></label>
           {err && <Banner tone="danger">{err}</Banner>}

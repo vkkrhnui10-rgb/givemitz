@@ -83,7 +83,7 @@ function world(){
  const getUser=async t=>{const sub=JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub;return {data:{user:{id:sub,email_confirmed_at:'2026-01-01'}}};};
  const sdkRpc=async(name,args)=>{try{return {data:L.rpc(name,args),error:null}}catch(e){if(e.code)return {data:null,error:{code:e.code,message:e.message}};throw e}};
  // Fake Make checkout bridge: must be called with the bridge secret and the database amount; answers like the recorded fixture.
- const fetchImpl=async(u,opts)=>{http.push({u,opts});assert.equal(u,hook);assert.equal(opts.headers.authorization,`Bearer ${bridge}`);const b=JSON.parse(opts.body);assert.equal(b.environment,'sandbox');assert.equal(b.amount_agorot,L.orders.get(b.order_id).amount);return new Response(JSON.stringify(fixture('make-checkout-answer.json',{order_id:b.order_id})),{status:200});};
+ const fetchImpl=async(u,opts)=>{http.push({u,opts});assert.equal(u,hook);assert.equal(opts.headers['x-make-apikey'],bridge);const b=JSON.parse(opts.body);assert.equal(b.environment,'sandbox');assert.equal(b.amount_agorot,L.orders.get(b.order_id).amount);return new Response(JSON.stringify(fixture('make-checkout-answer.json',{order_id:b.order_id})),{status:200});};
  let billing;
  const src=readFileSync(new URL('../supabase/functions/grow-make-billing/index.ts',import.meta.url),'utf8');
  runInNewContext(stripTypeScriptTypes(src.replace(/^import .*;$/m,''),{mode:'strip'}),{Deno:{env:{get:k=>env[k]},serve:f=>billing=f},createClient:()=>({auth:{getUser},rpc:sdkRpc}),Request,Response,Headers,URL,TextEncoder,TextDecoder,atob,AbortSignal,Uint8Array,crypto:webcrypto,console,fetch:fetchImpl});

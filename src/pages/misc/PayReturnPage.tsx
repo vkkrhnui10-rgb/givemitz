@@ -36,7 +36,9 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
     tries.current = 0
     const tick = async () => {
       try {
-        const o = await api.billing.status(id)
+        // The provider's notification normally arrives within seconds. Ask the provider itself when the buyer presses
+        // "check again", and once at the end of the automatic checks.
+        const o = await api.billing.status(id, (round > 0 && tries.current === 0) || tries.current === TRIES - 1)
         if (gone) return
         // Paid = verified AND either applied (renewal, upgrade) or waiting for the organiser to activate.
         const settled = (o.state === 'VERIFIED' && (o.activated || !!o.activateBy || !!o.refundDue)) || o.state === 'CANCELLED' || o.state === 'REFUNDED'

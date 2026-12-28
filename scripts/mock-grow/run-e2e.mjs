@@ -64,7 +64,7 @@ const make = {
     const info = grow.handle('getPaymentProcessInfo', { processId: cb.data?.processId, processToken: cb.data?.processToken, pageCode: 'mock-page' })
     const t = info.status === 1 && info.data.transactions.find((x) => x.transactionId === cb.data.transactionId)
     if (!t || t.statusCode !== '2') return { status: 0, note: 'not paid at Grow: nothing sent' }
-    const msg = signedVerifiedPayment(SIGNING, { order_id: info.data.customField.cField1, link_id: info.data.processId, transaction_id: t.transactionId, amount_agorot: agorot(t.sum) }, Math.floor(Date.now() / 1000) + tsShift)
+    const msg = signedVerifiedPayment(SIGNING, { order_id: info.data.customField.cField1, link_id: `${info.data.processId}_${info.data.processToken}`, transaction_id: t.transactionId, amount_agorot: agorot(t.sum) }, Math.floor(Date.now() / 1000) + tsShift)
     dbg('deliver ->', msg.raw.slice(0, 120))
     const res = await fetch(`http://127.0.0.1:${P.fn}/`, { method: 'POST', headers: msg.headers, body: msg.raw })
     dbg('deliver <-', res.status)
@@ -76,15 +76,20 @@ const make = {
 }
 const makeTls = https.createServer({ key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) }, async (req, r) => {
   if (req.method !== 'POST' || req.url !== '/checkout') return send(r, 404, {})
-  if (req.headers.authorization !== `Bearer ${BRIDGE}`) return send(r, 401, {})
+  if (req.headers['x-make-apikey'] !== BRIDGE) return send(r, 401, {})
   const b = JSON.parse(await body(req))
+  if (b.action === 'check') { // Grow's payment-link lookup, in its payment-link shape
+    const i = grow.handle('getPaymentProcessInfo', { processId: b.process_id, processToken: b.process_token })
+    return i.status === 1 ? send(r, 200, { order_id: b.order_id, info: { paymentLinkProcessId: i.data.processId, paymentLinkTransactions: [{ customField: i.data.customField, transactions: i.data.transactions }] } }) : send(r, 502, {})
+  }
+  if (b.action === 'approve') { grow.handle('approveTransaction', { transactionId: b.transaction_id, transactionToken: b.transaction_token }); return send(r, 200, { order_id: b.order_id }) }
   dbg('make checkout', b.order_id)
   if (make.links.has(b.order_id)) return send(r, 200, make.links.get(b.order_id))
   const res = grow.handle('createPaymentProcess', fromForm(toForm({ pageCode: 'mock-page', userId: 'mock-user', sum: shekels(b.amount_agorot), description: `GiveMitz ${b.plan_code}`,
-    successUrl: `${ORIGIN}/#/pay/${b.order_id}`, cancelUrl: `${ORIGIN}/#/pay/${b.order_id}?cancel=1`, notifyUrl: `http://127.0.0.1:${P.grow}/make/notify`,
+    successUrl: b.success_url, cancelUrl: `${ORIGIN}/#/pay/${b.order_id}?cancel=1`, notifyUrl: `http://127.0.0.1:${P.grow}/make/notify`,
     cField1: b.order_id, pageField: { fullName: b.buyer_name, phone: b.buyer_phone } }).toString()))
   if (res.status !== 1) return send(r, 502, { error: res.err })
-  const answer = { order_id: b.order_id, link_id: res.data.processId, checkout_url: res.data.url }
+  const answer = { order_id: b.order_id, link_id: `${res.data.processId}_${res.data.processToken}`, checkout_url: res.data.url }
   make.links.set(b.order_id, answer)
   send(r, 200, answer)
 })
@@ -129,7 +134,7 @@ const billing = async (b) => { const r = await fetch(`http://127.0.0.1:${P.fn}/`
 const gwFn = async (name, b) => { const r = await fetch(`${GW}/functions/v1/${name}`, { method: 'POST', headers: { origin: ORIGIN, apikey: 'sb_publishable_local', authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, body: await r.json().catch(() => null) } }
 const campaign = (name) => sql(`select public.gm_create_campaign_s39('${owner}',jsonb_build_object('name','P10 e2e ${name}','org_kind','youth','competition','none','duration_hours',72,'start_mode','now','tasks',jsonb_build_array(jsonb_build_object('kind','custom','title','משימה','points',1,'repeat','unlimited'))))`)
 const checkout = (cid, plan = 'regular', upgrade = false) => billing({ action: 'create-checkout', campaign_id: cid, request_id: randomUUID(), plan_code: plan, upgrade, buyer_name: 'בודק תשלום', buyer_phone: '0500000000' })
-const linkOf = (orderId) => make.links.get(orderId)?.link_id
+const linkOf = (orderId) => make.links.get(orderId)?.link_id.split('_')[0] // Grow's own process id
 const results = []
 const check = (name, ok, detail) => { results.push([ok ? 'PASS' : 'FAIL', name, detail]); console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`) }
 const known = (name, gap, detail) => { results.push(['EXPECTED FAILURE', name, detail]); console.log(`EXPECTED FAILURE ${gap} ${name} ${detail}`) }
@@ -148,6 +153,19 @@ try {
   let act = await gwFn('campaign-api', { action: 'activate-paid', campaign_id: s1cid, order_id: s1order })
   check('S1 owner activates -> LIVE', act.status === 200 && sql(`select status from public.campaigns where id='${s1cid}'`) === 'LIVE', `${act.status} ${sql(`select status||' '||coalesce(plan_code,'') from public.campaigns where id='${s1cid}'`)}`)
   const dl = sql(`select entitlement_deadline_at from public.campaign_runs where campaign_id='${s1cid}'`)
+
+  // S1b the real route: Grow's unsigned notification only makes the function ask Grow; "check again" does the same without one
+  const notify = (orderId) => fetch(`http://127.0.0.1:${P.fn}/notify`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: toForm({ data: { paymentLinkProcessId: linkOf(orderId), customFields: { cField1: orderId } } }).toString() })
+  cid = campaign('s1b'); c = await checkout(cid)
+  let n = await notify(c.body.order_id)
+  st = await billing({ action: 'payment-status', order_id: c.body.order_id })
+  check('S1b notification for an unpaid link changes nothing', n.status === 200 && st.body?.order?.state === 'PENDING', `${n.status} ${st.body?.order?.state}`)
+  grow.pay(linkOf(c.body.order_id), 'paid'); await new Promise((r) => setTimeout(r, 5100)); n = await notify(c.body.order_id)
+  st = await billing({ action: 'payment-status', order_id: c.body.order_id })
+  check('S1b paid at Grow, then notified -> VERIFIED', n.status === 200 && st.body?.order?.state === 'VERIFIED', `${n.status} ${st.body?.order?.state}`)
+  cid = campaign('s1c'); c = await checkout(cid); grow.pay(linkOf(c.body.order_id), 'paid')
+  st = await billing({ action: 'payment-check', order_id: c.body.order_id })
+  check('S1c paid, no notification, "check again" -> VERIFIED', st.body?.order?.state === 'VERIFIED', JSON.stringify(st.body?.order?.state))
 
   // S3 the same Grow callback twice, after activation
   d = await make.deliver(cb)
