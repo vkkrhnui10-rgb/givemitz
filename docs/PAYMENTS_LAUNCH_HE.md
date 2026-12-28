@@ -13,9 +13,9 @@
 להוסיף `billing` רק אחרי תשלום sandbox מלא מקצה לקצה (כולל webhook חוזר), ובאישור של הלל.
 
 ## מה צריך להגדיר מחוץ לקוד (הלל בלבד)
-1. **Grow:** דף תשלום. כתובת החזרה אחרי תשלום מוצלח: `<הדומיין>/#/pay/{order_id}` (את `order_id` מעבירים מ־Make).
-2. **Make:** תרחיש יצירת קישור (מקבל `order_id`, `amount_agorot`, `plan_code`, `buyer_name`, `buyer_phone`, ומחזיר `order_id`, `link_id`, `checkout_url`), ותרחיש אישור שבודק מול Grow ושולח `verified-payment` חתום. פירוט החתימה ב־`backend/unified/docs/S40_FRONTEND_HANDOFF_HE.md`.
-3. **סודות Edge בדשבורד של Supabase** (לא בצ'אט): `GIVEMITZ_GROW_MAKE_MODE=sandbox`, `GIVEMITZ_MAKE_CHECKOUT_WEBHOOK`, `GIVEMITZ_MAKE_CHECKOUT_SECRET`, `GIVEMITZ_GROW_MAKE_SIGNING_SECRET`, `GIVEMITZ_MAKE_WEBHOOK_HOSTS`, `GIVEMITZ_GROW_CHECKOUT_HOSTS`, `GIVEMITZ_ALLOWED_ORIGINS`.
+1. **Grow:** חיבור Sandbox נפרד ב־Make (לא החיבור של החשבון החי). כתובת החזרה וכתובת העדכון נשלחות מהשרת עם כל קישור, אין מה להגדיר ב־Grow.
+2. **Make:** תרחיש אחד, "GiveMitz: תשלומים (בדיקות)", שעונה על שלוש פעולות: `create`, `check`, `approve`. הפירוט ב־`backend/unified/docs/S40_FRONTEND_HANDOFF_HE.md`.
+3. **סודות Edge בדשבורד של Supabase** (לא בצ'אט): `GIVEMITZ_GROW_MAKE_MODE=sandbox`, `GIVEMITZ_MAKE_CHECKOUT_WEBHOOK` (כתובת ה־webhook מ־Make), `GIVEMITZ_MAKE_CHECKOUT_SECRET` (32 תווים לפחות, אותו ערך כמו מפתח ה־API של ה־webhook ב־Make), `GIVEMITZ_ALLOWED_ORIGINS`. רשות: `GIVEMITZ_MAKE_WEBHOOK_HOSTS` ו־`GIVEMITZ_GROW_CHECKOUT_HOSTS` (יש ברירת מחדל בקוד). את `GIVEMITZ_GROW_MAKE_SIGNING_SECRET` לא מגדירים: בלעדיו הדלת הישנה של `verified-payment` סגורה.
 4. **משפטי:** תנאים, פרטיות, נגישות, מדיניות ביטול, מע"מ, הגרלות וקטינים.
 
 ## פערים שנמצאו בשרת (לא שונו כאן)

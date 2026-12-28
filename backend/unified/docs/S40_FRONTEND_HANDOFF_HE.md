@@ -29,22 +29,27 @@ POST `/functions/v1/grow-make-billing` עם JWT של בעלים מאומת, Orig
 
 תשובה `order` עם state, activated, amount_agorot, plan_code, checkout_url (אם עדיין PENDING). אין להסתמך על redirect כראיה לתשלום. הודעת הצלחה רק אחרי `activated:true`. טיפול ב־401/403/409/503 לפי החוזה, retry לפי ההנחיה בלי יצירת request_id חדש.
 
-### Make: שני תרחישים נפרדים
+### Make: תרחיש אחד, שלוש פעולות
 
-1. **Checkout bridge**: Custom Webhook מוגן באימות Bearer מול הסוד המשותף; דוחה requests שאינם sandbox. Edge שולח order_id, amount_agorot, currency=ILS, plan_code, environment=sandbox, buyer_name, buyer_phone. משתמשים במודול Grow Create Payment Link לחשבון Sandbox. ממירים אגורות לשקלים בדיוק פעם אחת. שומרים ב־Make Data Store מיפוי order_id → link_id + checkout_url + expected amount, מפעילים עיבוד סדרתי ומוודאים dedup לפי order_id לפני יצירת קישור. אם כבר יש קישור, מחזירים אותו. אם timeout אחרי שליחה ל־Grow, לא יוצרים מחדש לפני בירור הקישור הקיים. תשובת ה־Webhook ל־Edge: `{"order_id":"<UUID>","link_id":"<Grow ID>","checkout_url":"https://<approved-host>/..."}`. אין לשמור נתוני כרטיס או להכניס סודות ללוג. להקטין שמירת נתוני הקונה ב־Make ולהגביל גישה.
-2. **Payment receipt**: Grow callback נכנס ל־Make. הוא טריגר בלבד, לא הוכחת תשלום. מזהים את ההזמנה באמצעות מזהה קישור שנשמר ב־Data Store, ומבררים אצל Grow את העסקה/הקישור בעזרת חיבור החשבון. יש לוודא סטטוס תשלום סופי, חשבון merchant, סביבת sandbox, מזהה עסקה וקישור, סכום ומטבע; אין להעתיק ערכים לא מאומתים מה־callback. פעולת האישור אצל Grow, אם נדרשת לפי סוג הקישור, צריכה להיבדק מול תיעוד החשבון. לאחר בירור שולחים ל־Edge את הגוף המנורמל:
+(עודכן 28.12.2026. מחליף את התכנון הקודם של שני תרחישים וחתימת HMAC.)
 
-```json
-{"action":"verified-payment","environment":"sandbox","status":"PAID","order_id":"<UUID>","link_id":"<Grow ID>","transaction_id":"<Grow transaction>","amount_agorot":24900,"currency":"ILS"}
-```
+Webhook אחד, מוגן במפתח API של Make (הכותרת `x-make-apikey`, אותו ערך כמו `GIVEMITZ_MAKE_CHECKOUT_SECRET`). רק ה־Edge קורא לו. כל בקשה כוללת `environment:"sandbox"` ו־`action`:
 
-חתימה: `x-givemitz-timestamp` = Unix seconds בן 10 ספרות; `x-givemitz-signature` = HMAC-SHA256 hex lowercase על `timestamp + "." + raw_json`, עם GIVEMITZ_GROW_MAKE_SIGNING_SECRET. Make חייב לחתום על *אותם בתים בדיוק* שנשלחים ב־POST. אין Origin. Replay בתוך 300 שניות אינו מעניק זכאות נוספת; retry מאוחר עם timestamp חדש לאחר אימות מחודש. HTTP 200 עם activated=true הוא סיום; 503 נשמר ל־retry; 409 מועבר לבירור ידני. אין מסלול החזר כספי אוטומטי במועמד.
+1. **create**: `order_id`, `amount_agorot`, `price` (שקלים, מחושב ב־Edge), `currency`, `plan_code`, `title`, `buyer_name`, `buyer_phone`, `success_url`, `notify_url`. התרחיש יוצר קישור ב־Grow (כרטיס אשראי בלבד, תשלום אחד, `cField1` = מספר ההזמנה) ועונה `{"order_id":"<UUID>","link_id":"<id>_<token>","checkout_url":"https://<host>/..."}`.
+2. **check**: `order_id`, `process_id`, `process_token`. התרחיש שואל את Grow על הקישור ועונה `{"order_id":"<UUID>","info":{...}}`, כש־`info` הוא ה־`data` של Grow כמו שהוא. ה־Edge הוא שמחליט: הקישור של ההזמנה, `cField1` של ההזמנה, `statusCode` "2", והסכום בדיוק. סכום אחר או תשלום נוסף נרשמים כחריגה.
+3. **approve**: `order_id`, `transaction_id`, `transaction_token`. אישור קבלה ל־Grow, כדי שיפסיק לשלוח את העדכון שוב. כישלון כאן לא משנה את התשלום.
 
-ה־Make bridge הוא גבול אמון: אם Make חותם בלי לברר ב־Grow, האבטחה אינה מספקת. בדיקת חיבור אמיתי כוללת אימות זה.
+כל פעולה אחרת: 400. שגיאה של Grow: 502, בלי פרטים. אין Data Store ואין החלטות בתרחיש.
+
+**העדכון של Grow** מגיע ישירות ל־`/functions/v1/grow-make-billing/notify`. הוא לא חתום, ולכן הוא סימן לבדוק ולא הוכחה: לא קוראים ממנו סכום או סטטוס. הזמנה או קישור לא מוכרים מקבלים 200 שקט בלי פנייה ל־Make. בדיקה שנכשלה מחזירה 503, ו־Grow מנסה שוב.
+
+**"לבדוק שוב"** בדף החזרה שולח `{"action":"payment-check","order_id":"<UUID>"}`. אותה בדיקה מול Grow, לכל היותר פעם ב־20 שניות להזמנה.
+
+הדלת הישנה `verified-payment` (גוף חתום ב־HMAC) נשארה בקוד, וסגורה כל עוד `GIVEMITZ_GROW_MAKE_SIGNING_SECRET` לא מוגדר. לא להגדיר אותו.
 
 ### הגדרות סודות ופריסה
 
-ב־Supabase staging בלבד: GIVEMITZ_GROW_MAKE_MODE=sandbox, GIVEMITZ_ALLOWED_ORIGINS, GIVEMITZ_MAKE_CHECKOUT_WEBHOOK, GIVEMITZ_MAKE_CHECKOUT_SECRET, GIVEMITZ_GROW_MAKE_SIGNING_SECRET, GIVEMITZ_MAKE_WEBHOOK_HOSTS, GIVEMITZ_GROW_CHECKOUT_HOSTS. סודות נפרדים באורך 32 תווים לפחות, לא בצ'אט/פרונט/ZIP. SUPABASE_URL ו־SUPABASE_SERVICE_ROLE_KEY זמינים לפונקציה בלבד. `verify_jwt=false` עבור הפונקציה, עם בדיקת JWT עצמאית לבעלים ו־HMAC ל־callback. לא להפעיל live.
+ב־Supabase staging בלבד: GIVEMITZ_GROW_MAKE_MODE=sandbox, GIVEMITZ_ALLOWED_ORIGINS, GIVEMITZ_MAKE_CHECKOUT_WEBHOOK, GIVEMITZ_MAKE_CHECKOUT_SECRET (32 תווים לפחות). רשות: GIVEMITZ_MAKE_WEBHOOK_HOSTS, GIVEMITZ_GROW_CHECKOUT_HOSTS, לא בצ'אט/פרונט/ZIP. SUPABASE_URL ו־SUPABASE_SERVICE_ROLE_KEY זמינים לפונקציה בלבד. `verify_jwt=false` עבור הפונקציה, עם בדיקת JWT עצמאית לבעלים, ואימות מול Grow לכל עדכון. לא להפעיל live.
 
 ## סדר מיגרציות מועמד בלבד (לא db push אוטומטי)
 
@@ -54,7 +59,7 @@ s38_private_operations → s38_recurrence_batch → s39_a1_business_errors → s
 
 1. הרצה משולבת של המיגרציות ובדיקות PG שנותרו; אימות syntax/typecheck בסביבת Deno.
 2. הגדרת Origin של פרונט staging, Turnstile אמיתי, חשבונות בדיקה מאומתים, Cron/Vault והפעלת snapshot publisher. בדיקות HTTP + העלאת תמונה + CDN v2/purge; seed/delete והרצה כפולה. לא לשנות TTL 90s או delay 120s; מכסת free 10 נשארת.
-3. הקמת שני תרחישי Make וחיבור חשבון Grow Sandbox עם אימות merchant. בדיקת הזמנה וקישור אמיתיים, קבלה מאומתת, callback כפול, סכום שגוי ושדרוג. אין חיבור או חיוב אמיתי שבוצעו בסבב.
+3. הקמת תרחיש Make וחיבור חשבון Grow Sandbox עם אימות merchant. בדיקת הזמנה וקישור אמיתיים, קבלה מאומתת, callback כפול, סכום שגוי ושדרוג. אין חיבור או חיוב אמיתי שבוצעו בסבב.
 4. רק אחרי התוצאות הללו ניתן להכריז שהבקאנד מוכן לחיבור מלא. אין PASS מסחרי או פרודקשן.
 
 ## שחזור בדיקות

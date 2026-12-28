@@ -127,7 +127,7 @@
 | תמונת המצב הציבורית | Supabase Storage (`givemitz-public-snapshots`), נכתבת על ידי `snapshot-publisher` | כל דקה: Cloudflare Worker בשם `givemitz-snapshot-clock` שולח POST לפונקציה |
 | תמונות ולוגואים | Cloudflare R2 (דלי ציבורי ודלי פרטי להוכחות) | מהפונקציות `campaign-media` ו-`campaign-proof` |
 | הגנה מבוטים | Cloudflare Turnstile | הגדרה בדשבורד של Cloudflare |
-| תשלומים | Grow דרך Make, חזרה ב-webhook חתום ל-`grow-make-billing` | הגדרה ב-Make וב-Grow. כרגע sandbox בלבד |
+| תשלומים | Grow דרך Make. עדכון מ-Grow מגיע ל-`grow-make-billing/notify`, והשרת מאמת אותו מול Grow לפני שהוא פותח משהו | הגדרה ב-Make וב-Grow. כרגע sandbox בלבד |
 
 ייצור (production) עוד לא קיים. כל מה שכתוב כאן על staging חל גם על ייצור, עם מזהה פרויקט אחר.
 
@@ -174,7 +174,7 @@
 | Cloudflare Worker `givemitz-snapshot-clock` | `JOB_SECRET` | אותו ערך כמו `GIVEMITZ_SNAPSHOT_JOB_SECRET` |
 | Supabase › Vault | `givemitz_snapshot_job_secret` | שמור לתזמון ב-pg_cron (לא בשימוש כרגע) |
 | Cloudflare › Turnstile | Secret key | אותו ערך כמו `GIVEMITZ_TURNSTILE_SECRET` |
-| Make | סוד החתימה וכתובת ה-webhook | אותם ערכים כמו בסודות התשלום למעלה |
+| Make | מפתח ה-API של ה-webhook, וכתובת ה-webhook | אותם ערכים כמו `GIVEMITZ_MAKE_CHECKOUT_SECRET` ו-`GIVEMITZ_MAKE_CHECKOUT_WEBHOOK` |
 
 ### ערכים ציבוריים של האתר (לא סודות)
 
