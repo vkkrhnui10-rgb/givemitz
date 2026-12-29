@@ -15,7 +15,7 @@ const ROUTES: [string, string][] = [
   ['group', '#/c/demo/g/g2'],
   ['screen', '#/c/demo/tv'],
   ['start', '#/start'],
-  ['branches', '#/branches?noshirt'],
+  ['branches', '#/branches'],
   ['login', '#/login'],
   ['help', '#/help'],
   ['campaigns', '#/campaigns'],

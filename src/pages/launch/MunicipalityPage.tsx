@@ -141,8 +141,8 @@ export function MunicipalityPage() {
         <div className="container">
           <h2 id="mun-s" className="h2 rv">מה העירייה רואה,<b>ומה נשאר בבית הספר.</b></h2>
           <div className="mun-see__g">
-            <div className="rv"><h3>על הלוח של העיר</h3><ul><li><Check aria-hidden="true" />שם המוסד, כפי שהוא בחר</li><li><Check aria-hidden="true" />כמה משתתפים יש לו</li><li><Check aria-hidden="true" />כמה מעשים אושרו</li><li><Check aria-hidden="true" />ההתקדמות של כל העיר</li></ul></div>
-            <div className="rv"><h3>רק אצל המוסד</h3><ul><li><EyeOff aria-hidden="true" /><s>שמות של ילדים</s></li><li><EyeOff aria-hidden="true" /><s>תמונות ותוכן של דיווחים</s></li><li><EyeOff aria-hidden="true" /><s>כיתות וקבוצות</s></li><li><EyeOff aria-hidden="true" /><s>גישה לניהול המבצע</s></li></ul></div>
+            <div><h3>על הלוח של העיר</h3><ul><li><Check aria-hidden="true" />שם המוסד, כפי שהוא בחר</li><li><Check aria-hidden="true" />כמה משתתפים יש לו</li><li><Check aria-hidden="true" />כמה מעשים אושרו</li><li><Check aria-hidden="true" />ההתקדמות של כל העיר</li></ul></div>
+            <div><h3>רק אצל המוסד</h3><ul><li><EyeOff aria-hidden="true" /><s>שמות של ילדים</s></li><li><EyeOff aria-hidden="true" /><s>תמונות ותוכן של דיווחים</s></li><li><EyeOff aria-hidden="true" /><s>כיתות וקבוצות</s></li><li><EyeOff aria-hidden="true" /><s>גישה לניהול המבצע</s></li></ul></div>
           </div>
           <p className="mun-see__f rv">כל מוסד מצטרף רק אחרי שאישר מה משותף, ויכול לצאת בכל רגע.</p>
         </div>
@@ -163,7 +163,8 @@ export function MunicipalityPage() {
           </div>
           <div className="mun-msg">
             <p>{pitch}</p>
-            <button type="button" onClick={async () => { if (await copyText(pitch)) { setCopied(true); setTimeout(() => setCopied(false), 2500) } }}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}<span role="status">{copied ? 'הועתק' : 'העתקת ההודעה'}</span></button>
+            <button type="button" onClick={async () => { if (await copyText(pitch)) { setCopied(true); setTimeout(() => setCopied(false), 2500) } }}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{copied ? 'הועתק' : 'העתקת ההודעה'}</button>
+            <span className="sr-only" role="status">{copied ? 'ההודעה הועתקה' : ''}</span>
           </div>
         </div>
       </section>

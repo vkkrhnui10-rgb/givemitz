@@ -101,9 +101,9 @@ export function SchoolsPage() {
             <ul className="sch-b__wins">
               {CLASSES.map((c, i) => (
                 <li key={c.name}>
-                  <button type="button" className="sch-w" aria-pressed={lit.has(i)} aria-label={`כיתה ${c.name}, ${c.n} מעשים טובים`} onClick={() => toggle(i)}>
+                  <button type="button" className="sch-w" aria-pressed={lit.has(i)} onClick={() => toggle(i)}>
                     <span className="sch-w__glass" aria-hidden="true"><i /><i /><i /><em className="num">+{c.n}</em></span>
-                    <b>{c.name}</b>
+                    <b><span className="sr-only">כיתה </span>{c.name}</b><span className="sr-only">, {c.n} מעשים טובים</span>
                   </button>
                 </li>
               ))}

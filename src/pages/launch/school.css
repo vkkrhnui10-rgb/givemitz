@@ -16,7 +16,7 @@
 .sch-b__sign input { width: 100%; height: 58px; border: 0; border-bottom: 3px dashed var(--roof); background: none; color: var(--roof-2); font-size: clamp(20px, 2.7vw, 34px); font-weight: var(--fw-head); text-align: center; }
 .sch-b__sign input::placeholder { color: var(--roof-2); opacity: .9; font-weight: var(--fw-ui); font-size: .82em; }
 .sch-b__wins { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1.4vw, 20px) clamp(6px, 2vw, 28px); }
-.sch-w { display: grid; gap: 5px; width: 100%; text-align: center; border-radius: var(--r-xs); }
+.sch-w { position: relative; display: grid; gap: 5px; width: 100%; text-align: center; border-radius: var(--r-xs); }
 .sch-w b { font-size: clamp(14px, 1.3vw, 17px); font-weight: var(--fw-ui); }
 .sch-w__glass { position: relative; display: block; height: clamp(56px, 7.4vw, 92px); border: clamp(3px, .45vw, 6px) solid var(--white); border-radius: var(--r-2xs); overflow: hidden; background: linear-gradient(160deg, var(--win-off), var(--win-off-2)); box-shadow: 0 3px 0 var(--wall-line); transition: box-shadow .4s; }
 .sch-w__glass::before { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--win-on), var(--win-on-2)); opacity: 0; transition: opacity .35s; }

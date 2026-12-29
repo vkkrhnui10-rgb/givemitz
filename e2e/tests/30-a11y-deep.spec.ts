@@ -253,7 +253,7 @@ test('דילוג לתוכן בכל מסגרת של האתר', async ({ page, hea
   test.setTimeout(240_000)
   await createCampaign(page, health)
   const screens: [string, string][] = [
-    ['מחירים', '/#/pricing'], ['הצהרת נגישות', '/#/accessibility'], ['קהל: סניפים', '/#/for/youth-branches'], ['סניפים', '/#/branches?noshirt'],
+    ['מחירים', '/#/pricing'], ['הצהרת נגישות', '/#/accessibility'], ['קהל: סניפים', '/#/for/youth-branches'], ['סניפים', '/#/branches'],
     ['דף הבית', '/'], ['דשבורד', '/#/dashboard/demo/tasks'], ['הקמפיינים שלי', '/#/campaigns'], ['החשבון שלי', '/#/account'], ['מסך המורה', '/#/teach/demo'],
   ]
   const bad: string[] = []
