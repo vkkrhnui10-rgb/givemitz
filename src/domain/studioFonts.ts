@@ -34,3 +34,45 @@ export function fontMeta(f: StudioFont): FontMeta {
   const x = external.find((e) => e.sha256 === f.sha256)
   return x ? { group: x.group, style: x.style, cat: x.cat, src: x.src } : { group: f.name, style: 'רגיל', cat: OFL_CAT[f.family] ?? 'text', src: 'ofl' }
 }
+
+/* ---------- weights: one font, several thicknesses ---------- */
+export type Weight = 400 | 700 | 900
+const HEAVY: [string, number][] = [['דק מאוד', 200], ['דק', 250], ['קל', 300], ['רגיל', 400], ['מודגש', 700], ['כבד', 850], ['שחור', 900]]
+/** What a style name says: how thick, and what else it is (slanted, a sub-line). Widths carry no thickness. */
+function cut(style: string) {
+  const hit = HEAVY.find(([w]) => ` ${style} `.includes(` ${w} `))
+  return { heavy: hit?.[1] ?? 400, rest: hit ? style.replace(hit[0], '').trim() : style }
+}
+/** Thin to thick, for a list of one font's styles. */
+export const byThickness = (a: { style: string }, b: { style: string }) => cut(a.style).heavy - cut(b.style).heavy
+const slot = (heavy: number): Weight => (heavy < 600 ? 400 : heavy < 800 ? 700 : 900)
+export interface Thickness { weight: Weight; label: string; font: StudioFont }
+/**
+ * The thicknesses a line can take when the flyer is set in this font. A line stores 400, 700 or 900, so a font offers up to
+ * three at once, and the one chosen for the flyer always keeps its own place.
+ */
+export function thicknesses(f: StudioFont): Thickness[] {
+  const me = external.find((e) => e.sha256 === f.sha256)
+  if (!me) return []
+  const mine = cut(me.style), at = new Map<Weight, { far: number; label: string; font: StudioFont }>()
+  external.forEach((e, i) => {
+    const c = cut(e.style), w = slot(c.heavy)
+    if (e.src !== me.src || e.group !== me.group || c.rest !== mine.rest) return
+    const far = e === me ? -1 : Math.abs(c.heavy - w)
+    if (far < (at.get(w)?.far ?? Infinity)) at.set(w, { far, label: e.style, font: e === me ? f : EXTERNAL_FONTS[i] })
+  })
+  return ([400, 700, 900] as const).flatMap((weight) => { const x = at.get(weight); return x ? [{ weight, label: x.label, font: x.font }] : [] })
+}
+/** Google faces that hold every thickness in one file, up to the heaviest they have. */
+const VARIABLE: Record<string, Weight> = { Heebo: 900, Rubik: 900, Assistant: 900, FrankRuhlLibre: 900, NotoSansHebrew: 900, NotoSerifHebrew: 900, PlaypenSansHebrew: 900, Fredoka: 700, MiriamLibre: 700 }
+/** What the person may choose for one line. A font with a single thickness offers nothing. No font means the default, Heebo. */
+export function weightChoices(f: StudioFont | null): { weight: Weight; label: string }[] {
+  const own = f ? thicknesses(f) : []
+  const top = own.length ? 0 : VARIABLE[f?.family ?? 'Heebo'] ?? 0
+  const list = own.length ? own : ([[400, 'רגיל'], [700, 'מודגש'], [900, 'שחור']] as const).filter(([w]) => w <= top).map(([weight, label]) => ({ weight, label }))
+  return list.length > 1 ? list.map(({ weight, label }) => ({ weight, label })) : []
+}
+/** The thickness that draws exactly this face; null when the font has only one, and the number makes no difference. */
+export const weightOf = (f: StudioFont | null): Weight | null => (f ? thicknesses(f).find((x) => x.font === f)?.weight ?? null : null)
+/** The choice in force for a stored number: the nearest one the font has. */
+export const nearestWeight = <T extends { weight: Weight }>(list: T[], w: number): T | undefined => [...list].sort((a, b) => Math.abs(a.weight - w) - Math.abs(b.weight - w))[0]

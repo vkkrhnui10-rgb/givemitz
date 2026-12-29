@@ -8,7 +8,7 @@ import type { FlyerType, ProDoc, StudioDocMeta, StudioFont } from '../../../doma
 import { IconBtn, Skel } from '../../../components/ui/kit'
 import { ProThumb } from './Thumb'
 import { compose } from './compose'
-import { loadStudioFont } from './fonts'
+import { loadFlyerFace } from './fonts'
 import type { ProResources } from './proRender'
 import { FLYER_FONT, dateHe, loadFlyerFont } from './util'
 
@@ -40,7 +40,7 @@ export function DocCard({ cid, m, fonts, busy, onOpen, onCopy, onHistory }: { ci
       const doc = d.schema === 2 ? d : compose(d, { value: !!facts.value, unit: !!facts.unit, second: !!facts.second, third: !!facts.third })
       const byId = (id: string | null) => fonts.find((f) => f.id === id) ?? null
       await loadFlyerFont()
-      const [font, numberFont] = await Promise.all([loadStudioFont(byId(doc.base.fontId)), loadStudioFont(byId(doc.base.numberFontId))])
+      const [font, numberFont] = await Promise.all([loadFlyerFace(byId(doc.base.fontId)), loadFlyerFace(byId(doc.base.numberFontId))])
       const list: [string, string | null][] = [['background', doc.base.background], ['logo', doc.base.logo], ...doc.assets.map((a) => [a.id, a.data] as [string, string])]
       const imgs = Object.fromEntries(await Promise.all(list.map(async ([k, s]) => [k, await decodeImage(s).catch(() => null)] as const)))
       if (on) setPic({ doc, facts, res: { font: font ?? FLYER_FONT, numberFont: numberFont ?? FLYER_FONT, imgs } })

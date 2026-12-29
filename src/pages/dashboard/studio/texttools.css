@@ -20,3 +20,5 @@
 .pr__c button { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 .pr__c i { display: grid; place-items: center; height: 54px; border-radius: var(--r-sm); box-shadow: 0 0 0 1px var(--line); font-size: 22px; font-style: normal; font-weight: var(--fw-head); }
 .pr__c button[aria-pressed='true'] i { box-shadow: 0 0 0 3px var(--spark); }
+.tb__w { min-height: 40px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.tb__w:hover { background: var(--paper); }
