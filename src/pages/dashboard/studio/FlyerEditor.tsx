@@ -44,6 +44,7 @@ import { ExportSheet } from './ExportSheet'
 import { HistorySheet } from './HistorySheet'
 import { historyFor } from './history'
 import { loadStudioFont } from './fonts'
+type FontPeek = { k: 'fontId' | 'numberFontId'; id: string | null }
 import { FontPicker } from './FontPicker'
 import { ArtShelf, artUrl } from './ArtShelf'
 import type { Art } from './ArtShelf'
@@ -219,12 +220,16 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const [fonts, setFonts] = useState<StudioFont[]>([])
   useEffect(() => { let on = true; api.studio.fonts(c.id).then((f) => on && setFonts(f), () => {}); return () => { on = false } }, [c.id])
   const [fam, setFam] = useState({ font: FLYER_FONT, numberFont: FLYER_FONT, tick: 0 })
+  // A face under the pointer in the font list: drawn on the flyer only, never written to the design.
+  const [peek, setPeek] = useState<FontPeek | null>(null)
+  const textFont = peek?.k === 'fontId' ? peek.id : doc.base.fontId
+  const numFont = peek?.k === 'numberFontId' ? peek.id : doc.base.numberFontId
   useEffect(() => {
     let on = true
     const byId = (id: string | null) => fonts.find((f) => f.id === id) ?? null
-    Promise.all([loadFlyerFont(), loadStudioFont(byId(doc.base.fontId)), loadStudioFont(byId(doc.base.numberFontId))]).then(([, font, numberFont]) => on && setFam((x) => ({ font, numberFont, tick: x.tick + 1 })))
+    Promise.all([loadFlyerFont(), loadStudioFont(byId(textFont)), loadStudioFont(byId(numFont))]).then(([, font, numberFont]) => on && setFam((x) => ({ font, numberFont, tick: x.tick + 1 })))
     return () => { on = false }
-  }, [fonts, doc.base.fontId, doc.base.numberFontId])
+  }, [fonts, textFont, numFont])
 
   /* ---------- images ---------- */
   const imgKey = [doc.base.background?.length, doc.base.logo?.length, ...doc.assets.map((a) => `${a.id}:${a.data.length}`)].join('|')
@@ -702,7 +707,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         onLock={(v) => commit({ ...docRef.current, scene: docRef.current.scene.map((l) => (group.includes(l.id) ? { ...l, locked: v } : l)) })}
         onCopy={() => doCopy(group)} onDup={() => dupMany(group)} onDel={() => delMany(group)} />
     : layer
-    ? <ElemPanel key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
+    ? <ElemPanel onPeek={setPeek} key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
@@ -815,7 +820,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           {(() => { const v = doc.scene.find((l) => l.id === 'o-veil'); return v ? <Stepper label="שכבת הצבע על תמונת הרקע" suffix="%" value={Math.round(v.opacity * 100)} min={0} max={100} onLive={(x) => liveL('o-veil', { opacity: x / 100 })} onEnd={liveEnd} onStep={(x) => setL('o-veil', { opacity: x / 100 }, 'veil')} /> : null })()}
         </div>
       )}
-      {tool === 'fonts' && <FontsPanel fonts={fonts} doc={doc} onPick={(k, id) => setBase({ [k]: id } as Partial<FlyerDoc>)} />}
+      {tool === 'fonts' && <FontsPanel fonts={fonts} doc={doc} onPeek={setPeek} onPick={(k, id) => setBase({ [k]: id } as Partial<FlyerDoc>)} />}
       {tool === 'size' && (
         <div className="cv-p">
           <div className="cv-formats">
@@ -1115,13 +1120,13 @@ function AiPanel({ doc, facts, res, has, campaignLook, onPick, onReady }: ThumbA
   )
 }
 
-function FontsPanel({ fonts, doc, onPick }: { fonts: StudioFont[]; doc: ProDoc; onPick: (k: 'fontId' | 'numberFontId', id: string | null) => void }) {
+function FontsPanel({ fonts, doc, onPick, onPeek }: { fonts: StudioFont[]; doc: ProDoc; onPeek: (p: FontPeek | null) => void; onPick: (k: 'fontId' | 'numberFontId', id: string | null) => void }) {
   const [k, setK] = useState<'fontId' | 'numberFontId'>('fontId')
   return (
     <div className="cv-p">
       <Seg label="איזה גופן" items={[{ id: 'fontId', label: 'גופן הטקסטים' }, { id: 'numberFontId', label: 'גופן המספרים' }]} value={k} onChange={setK} />
       <p className="cv-hint">{k === 'fontId' ? 'חל על כל הטקסטים בפלייר. טקסט מסוים יכול לעבור לגופן המספרים מכלי הגופן שלו.' : 'חל על המספר הגדול ועל כל טקסט שבחרתם לו את גופן המספרים.'}</p>
-      <FontPicker fonts={fonts} value={doc.base[k]} sample={k === 'fontId' ? doc.base.content.headline : '1,240 3,600'} onPick={(id) => onPick(k, id)} />
+      <FontPicker fonts={fonts} value={doc.base[k]} sample={k === 'fontId' ? doc.base.content.headline : '1,240 3,600'} onPick={(id) => onPick(k, id)} onPeek={(id) => onPeek(id === undefined ? null : { k, id })} />
     </div>
   )
 }
@@ -1146,8 +1151,8 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
-  layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
+function ElemPanel({ onPeek, layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
+  onPeek: (p: FontPeek | null) => void; layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
   onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onBase: (b: Partial<FlyerDoc>) => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
@@ -1173,7 +1178,7 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
         <h3 className="cv-h">הגופן של הטקסט הזה</h3>
         <Seg label="גופן" items={[{ id: 'brand', label: 'גופן הטקסטים' }, { id: 'number', label: 'גופן המספרים' }]} value={l.font} onChange={(font) => set({ font })} />
         <span className="cv-h">{l.font === 'brand' ? 'גופן הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</span>
-        <FontPicker fonts={fonts} value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? null} sample={l.binding ? '1,240' : isContent(l) ? doc.base.content.headline : l.text} onPick={(id) => onBase({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: id } as Partial<FlyerDoc>)} />
+        <FontPicker fonts={fonts} value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? null} sample={l.binding ? '1,240' : isContent(l) ? doc.base.content.headline : l.text} onPick={(id) => onBase({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: id } as Partial<FlyerDoc>)} onPeek={(id) => onPeek(id === undefined ? null : { k: l.font === 'brand' ? 'fontId' : 'numberFontId', id })} />
         <p className="cv-hint">בכל פלייר יש שני גופנים, אחד לטקסטים ואחד למספרים. כל טקסט בוחר באיזה מהם הוא כתוב.</p>
       </>}
       {tool === 'size' && l.kind === 'text' && <>

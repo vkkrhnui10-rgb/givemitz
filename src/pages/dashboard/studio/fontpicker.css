@@ -8,3 +8,5 @@
 .fp__styles { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2) 0 var(--sp-1); }
 .cv-fonts .fp__chip { display: block; width: auto; min-height: 40px; padding: 4px var(--sp-3); }
 .cv-fonts .fp__chip b { font-size: 17px; font-weight: 400; }
+.fp__top { position: sticky; top: 0; z-index: 1; display: grid; gap: var(--sp-2); padding-bottom: var(--sp-2); background: var(--white); }
+.cv-fonts .fp__row[aria-pressed='true'] span::before { content: '✓ '; color: var(--ink); font-weight: 700; }
