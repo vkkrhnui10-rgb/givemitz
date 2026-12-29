@@ -17,7 +17,7 @@ export function Live({ src, look, width, tour, title }: Screen & { width: number
   useEffect(() => {
     const el = box.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => setSize({ k: el.clientWidth / width, h: (el.clientHeight * width) / el.clientWidth }))
+    const ro = new ResizeObserver(() => el.clientWidth && setSize({ k: el.clientWidth / width, h: (el.clientHeight * width) / el.clientWidth }))
     ro.observe(el)
     return () => ro.disconnect()
   }, [width])

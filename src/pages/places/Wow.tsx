@@ -64,7 +64,7 @@ export function Wow({ id, group = 'הקבוצה', children }: { id: string; /** 
       <DemoBoxEntry>{(open) => (
       <ul className="wow" ref={ref}>
         <Cell cls="box" t="קופסת הפתעה" d="עשו מעשה טוב, קיבלו קופסה. לא יודעים מה בפנים עד שפותחים." go="לפתוח אחת עכשיו" onClick={open}>{roll([box1, box2, box3], 'wow__r wow__r--box', 600, 600)}</Cell>
-        <Cell cls="quiz" t="חידון חי" d="כולם עונים באותו רגע, כל אחד מהטלפון שלו. הנקודות נכנסות לקמפיין." go="להנחות חידון ניסיון" onClick={() => void play()}>{roll([tvq1, tvq2, tvq3], 'wow__r wow__r--tv', 1280, 800)}{roll([phq1, phq2, phq3], 'wow__r wow__r--ph', 390, 800)}</Cell>
+        <Cell cls="quiz" t="חידון חי" d="כולם עונים באותו רגע, כל אחד מהטלפון שלו. הנקודות נכנסות לקמפיין." go="לפתוח חידון ניסיון" onClick={() => void play()}>{roll([tvq1, tvq2, tvq3], 'wow__r wow__r--tv', 1280, 800)}{roll([phq1, phq2, phq3], 'wow__r wow__r--ph', 390, 800)}</Cell>
         <Cell cls="board" t="המרוץ" d={`כל דיווח מזיז את הטבלה, ו${group} רואה מיד כמה חסר כדי לעקוף.`} go="לראות עקיפה" onClick={() => setPeek({ id: 'group-alerts', t: 'המרוץ' })}><img src={board} alt="" width={620} height={882} loading="lazy" decoding="async" /></Cell>
         <Cell cls="pod" t="דמויות ופודיום" d="לכל משתתף דמות משלו, והמובילים עומדים על הפודיום." go="לראות את הפודיום" onClick={() => setPeek({ id: 'avatars', t: 'דמויות ופודיום' })}><img src={podium} alt="" width={620} height={880} loading="lazy" decoding="async" /></Cell>
         <Cell cls="me" t="האזור שלי" d="דרגות, תגים, רצף ויעד אישי שרק המשתתף רואה." go="לראות אזור אישי" onClick={() => setPeek({ id: 'achievements', t: 'האזור שלי' })}><img src={me} alt="" width={620} height={816} loading="lazy" decoding="async" /></Cell>

@@ -13,6 +13,7 @@
 .aud__list { margin-top: 30px; border-top: 1.5px dashed rgb(var(--white-rgb) / .28); }
 .aud__list a { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 74px; padding: 12px 18px; border-bottom: 1.5px dashed rgb(var(--white-rgb) / .28); transition: background-color .3s; }
 .aud__list a.is-on { background: rgb(var(--white-rgb) / .09); } .aud__list b { display: block; font-size: 21px; font-weight: var(--fw-head); line-height: 1.25; } .aud__list small { display: block; margin-top: 2px; font-size: 16px; line-height: 1.4; color: var(--muted-on-ink); }
+.aud__list a.is-on small { color: rgb(var(--white-rgb) / .84); }
 .aud__list svg { flex: none; width: 20px; height: 20px; color: var(--spark); transition: translate .25s; } .aud__list a:is(:hover, .is-on) svg { translate: -5px 0; }
 
 .aud__foot { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 28px; margin-top: clamp(56px, 6vw, 90px); }
