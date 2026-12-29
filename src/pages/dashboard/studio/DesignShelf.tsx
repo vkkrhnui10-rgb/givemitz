@@ -3,22 +3,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Shuffle } from 'lucide-react'
 import { Btn } from '../../../components/ui/kit'
 import type { ProDoc, StudioFont } from '../../../domain/studio'
-import { artUrl } from './ArtShelf'
 import type { Has } from './compose'
-import { DESIGNS, MOMENTS, applyDesign, designImages, fontOf, picturesOf, type Design, type Moment } from './designs'
+import { DESIGNS, MOMENTS, applyDesign, designPicture, fontOf, type Design, type Moment } from './designs'
 import { loadFlyerFace } from './fonts'
 import type { ProResources } from './proRender'
 import { ProThumb } from './Thumb'
 
 export interface Ghost { doc: ProDoc; res: ProResources }
-type Pics = Record<string, HTMLImageElement | null>
-const loaded = new Map<string, Promise<HTMLImageElement | null>>()
-const picture = (url: string) => {
-  if (!loaded.has(url)) loaded.set(url, new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { loaded.delete(url); ok(null) }; im.src = url }))
-  return loaded.get(url)!
-}
-const pictures = async (x: Design, small: boolean): Promise<Pics> => Object.fromEntries(await Promise.all(picturesOf(x).map(async (id) => [id, await picture(small ? artUrl(id).replace('.webp', '-t.webp') : artUrl(id))] as const)))
-/** Stands for a picture while a design is only being looked at. */
+/** Stands for the picture while a design is only being looked at. */
 const HOLD = 'data:image/png;base64,AAAA'
 
 interface Args { doc: ProDoc; facts: Record<string, unknown>; res: ProResources; has: Has; fonts: StudioFont[]; onPick: (x: Design) => void; onPeek: (g: Ghost | null) => void }
@@ -26,7 +18,7 @@ interface Args { doc: ProDoc; facts: Record<string, unknown>; res: ProResources;
 function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: Design }) {
   const ref = useRef<HTMLButtonElement>(null), over = useRef(false)
   const [near, setNear] = useState(false)
-  const [kit, setKit] = useState<{ font: string; numberFont: string; pics: Pics } | null>(null)
+  const [kit, setKit] = useState<{ font: string; numberFont: string } | null>(null)
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return }
@@ -37,20 +29,16 @@ function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: De
   useEffect(() => {
     if (!near) return
     let on = true
-    void Promise.all([loadFlyerFace(fontOf(fonts, x.fonts[0])), loadFlyerFace(fontOf(fonts, x.fonts[1])), pictures(x, true)]).then(([font, numberFont, pics]) => on && setKit({ font, numberFont, pics }))
+    void Promise.all([loadFlyerFace(fontOf(fonts, x.fonts[0])), loadFlyerFace(fontOf(fonts, x.fonts[1]))]).then(([font, numberFont]) => on && setKit({ font, numberFont }))
     return () => { on = false }
   }, [near, fonts, x])
   const d = useMemo(() => applyDesign(doc, x, has, fonts, () => HOLD), [doc, x, has, fonts])
-  const look = (pics: Pics): ProResources => ({ font: kit!.font, numberFont: kit!.numberFont, imgs: designImages(d, x, res.imgs, pics) })
-  const show = () => {
-    if (!kit) return
-    over.current = true
-    onPeek({ doc: d, res: look(kit.pics) })
-    void pictures(x, false).then((full) => { if (over.current) onPeek({ doc: d, res: look(Object.fromEntries(Object.entries(full).map(([k, v]) => [k, v ?? kit.pics[k]]))) }) })
-  }
+  // A canvas draws like a picture; the drawing code only reads its size.
+  const look = (width: number): ProResources => ({ ...kit!, imgs: { ...res.imgs, background: designPicture(x, doc.base.format, width) as unknown as HTMLImageElement | null } })
+  const show = () => { if (kit) { over.current = true; onPeek({ doc: d, res: look(1080) }) } }
   const hide = () => { over.current = false; onPeek(null) }
   useEffect(() => () => { if (over.current) onPeek(null) }, [onPeek])
-  const small = useMemo(() => (kit ? look(kit.pics) : null), [kit, d, res.imgs]) // eslint-disable-line react-hooks/exhaustive-deps
+  const small = useMemo(() => (kit ? look(360) : null), [kit, d, res.imgs]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <button ref={ref} type="button" className="cv-tpl" onClick={() => { hide(); onPick(x) }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') show() }} onPointerLeave={hide} onFocus={(e) => { if (e.target.matches(':focus-visible')) show() }} onBlur={hide}>
       {small ? <ProThumb doc={d} facts={facts} res={small} width={180} /> : <i className="ds__wait" aria-hidden="true" />}

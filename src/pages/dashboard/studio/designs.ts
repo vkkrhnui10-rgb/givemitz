@@ -4,96 +4,86 @@
  * What a design adds carries the id prefix "u-rd-": the next design replaces it, and the person's own layers stay.
  */
 import { formats, normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
-import type { ColorRef, FlyerDoc, LayerId, ProDoc, ProGradient, ProLayer, ProShape, ProText, StudioFont } from '../../../domain/studio'
+import type { ColorRef, FlyerDoc, LayerId, ProDoc, ProLayer, ProShape, ProText, StudioFont } from '../../../domain/studio'
 import { weightOf } from '../../../domain/studioFonts'
-import art from '../../../domain/studioArt.json'
+import { artData, drawArt, isArt, type ArtName } from './designArt'
 import { compose, image, shape, type Has } from './compose'
-import type { ProResources } from './proRender'
 
 type Style = Partial<Pick<ProText, 'align' | 'color' | 'gradient' | 'shadow' | 'rotation' | 'spacing' | 'lineHeight' | 'font' | 'weight'>>
 /** Square coordinates (0..1): centre x, centre y, width, height, letter size. */
 type Place = [x: number, y: number, w: number, h: number, size: number, style?: Style]
 type Places = Partial<Record<LayerId, Place>>
-type Deco =
-  | { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape> }
-  | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean }
+type Deco = { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape> }
 export type Moment = 'daily' | 'open' | 'end' | 'holiday' | 'happy' | 'elegant'
 export const MOMENTS: [Moment, string][] = [['daily', 'סיכום יומי'], ['open', 'פתיחה'], ['end', 'סיום ותודה'], ['holiday', 'חגים ועונות'], ['happy', 'שמח'], ['elegant', 'מכובד']]
 export interface Design {
-  id: string; label: string; for: Moment[]; words: RegExp
-  bg?: string; palette: [bg: string, accent: string]; fonts: [text: string, number: string]
+  id: string; /** the picture behind, drawn for the size */ art?: ArtName; label: string; for: Moment[]; words: RegExp
+  palette: [bg: string, accent: string]; fonts: [text: string, number: string]
   places: Places; /** the message when the flyer has no number */ solo?: Place; deco?: Deco[]
 }
 
-const both = (from: ColorRef, to: ColorRef, angle = 90): ProGradient => ({ from, to, angle, fromOpacity: 1, toOpacity: 1 })
-const GOLD = both('#f6e2a0', '#c8922f')
 const box = (x: number, y: number, w: number, h: number, p?: Partial<ProShape>): Deco => ({ k: 'shape', at: [x, y, w, h], p })
-const disc = (x: number, y: number, w: number, p?: Partial<ProShape>): Deco => ({ k: 'shape', at: [x, y, w, w], p: { shape: 'ellipse', ...p } })
-const line = (x: number, y: number, w: number, fill: ColorRef, strokeWidth = 3): Deco => ({ k: 'shape', at: [x, y, w, 0.006], p: { shape: 'line', fill, stroke: fill, strokeWidth } })
-const pic = (id: string, x: number, y: number, w: number, rot = 0): Deco => ({ k: 'art', id, at: [x, y, w], rot })
 const right: Style = { align: 'right' }
+const to = (color: ColorRef, s: Style = {}): Style => ({ ...s, color })
 
+/* Sixteen pictures and one page of type. Each has its own reading order and its own place for the number; the picture says
+   something about doing good together, it is not a pattern behind centred lines. */
 export const DESIGNS: Design[] = [
-  { id: 'gala', label: 'ערב גאלה', for: ['elegant', 'end', 'daily'], words: /זהב|גאלה|יוקר|מכובד|אלגנט|שיא|הישג/, bg: 'bg-20', palette: ['#14141c', '#e8bd5a'], fonts: ['yavin-bold', 'yavin-black'],
-    places: { title: [0.4, 0.125, 0.5, 0.05, 42, { color: '#e8bd5a' }], headline: [0.38, 0.255, 0.6, 0.13, 104], value: [0.5, 0.47, 0.86, 0.29, 400, { gradient: GOLD }], unit: [0.5, 0.65, 0.76, 0.075, 62], second: [0.62, 0.75, 0.6, 0.05, 40], third: [0.62, 0.81, 0.6, 0.045, 36], footer: [0.64, 0.915, 0.5, 0.05, 38, { color: '#e8bd5a' }] } },
-  { id: 'block', label: 'בלוק', for: ['daily', 'open', 'happy'], words: /חזק|נועז|מספר|גדול|ענק|סיכום/, palette: ['#ffffff', '#ff5a3c'], fonts: ['leon-heavy', 'leon-heavy'],
-    places: { title: [0.5, 0.09, 0.66, 0.05, 42, { color: '#ffffff' }], value: [0.5, 0.315, 0.9, 0.32, 360, { color: '#ffffff' }], unit: [0.5, 0.53, 0.86, 0.075, 64, { color: '#1f2530' }], headline: [0.5, 0.735, 0.86, 0.12, 112], second: [0.5, 0.835, 0.82, 0.05, 40], third: [0.5, 0.885, 0.82, 0.04, 34], footer: [0.5, 0.945, 0.56, 0.045, 34, { color: '#c8391f' }] },
-    solo: [0.5, 0.33, 0.86, 0.36, 190, { color: '#ffffff' }], deco: [box(0.5, 0.31, 1, 0.62)] },
-  { id: 'water', label: 'צבעי מים', for: ['daily', 'happy'], words: /רגוע|ים|מים|קיץ|טורקיז|כחול/, bg: 'bg-72', palette: ['#ffffff', '#0b8499'], fonts: ['ella-bold', 'ella-bold'],
-    places: { title: [0.5, 0.215, 0.6, 0.05, 42, { color: '#0b8499' }], headline: [0.5, 0.325, 0.68, 0.12, 96], value: [0.5, 0.495, 0.7, 0.2, 280, { color: '#0b8499' }], unit: [0.5, 0.65, 0.68, 0.065, 54], second: [0.5, 0.735, 0.68, 0.045, 36], third: [0.5, 0.785, 0.68, 0.04, 32], footer: [0.5, 0.935, 0.6, 0.05, 40, { color: '#0a4d5c' }] },
-    deco: [box(0.5, 0.5, 0.8, 0.72, { fill: '@bg', opacity: 0.93, radius: 0.06 })] },
-  { id: 'sun', label: 'שמש', for: ['happy', 'open', 'daily'], words: /שמח|כיף|קיץ|שמש|אנרג/, palette: ['#fff1d2', '#f2542d'], fonts: ['nitzotz-expanded', 'nitzotz-extended'],
-    places: { headline: [0.5, 0.075, 0.86, 0.1, 88, { color: '#5b1a0e' }], title: [0.5, 0.31, 0.4, 0.045, 36, { color: '#ffffff' }], value: [0.5, 0.475, 0.59, 0.24, 280, { color: '#ffffff' }], unit: [0.5, 0.635, 0.48, 0.08, 48, { color: '#ffffff' }], second: [0.5, 0.875, 0.82, 0.045, 40, { color: '#5b1a0e' }], third: [0.5, 0.915, 0.82, 0.035, 32, { color: '#5b1a0e' }], footer: [0.5, 0.958, 0.56, 0.04, 32, { color: '#c23a17' }] },
-    solo: [0.5, 0.51, 0.54, 0.32, 130, { color: '#ffffff' }], deco: [disc(0.5, 0.49, 0.71, { opacity: 0.28 }), disc(0.5, 0.49, 0.64)] },
-  { id: 'clean', label: 'קו נקי', for: ['daily', 'elegant'], words: /נקי|פשוט|לבן|מינימל|בהיר/, bg: 'bg-17', palette: ['#ffffff', '#0e9c84'], fonts: ['manhattan-650', 'manhattan-850'],
-    places: { title: [0.5, 0.13, 0.5, 0.05, 44, { color: '#0e8a75' }], headline: [0.5, 0.245, 0.74, 0.13, 124], value: [0.5, 0.48, 0.86, 0.325, 520], unit: [0.5, 0.7, 0.78, 0.08, 76], second: [0.5, 0.785, 0.7, 0.05, 46], third: [0.5, 0.84, 0.6, 0.045, 40], footer: [0.44, 0.93, 0.44, 0.045, 38, { color: '#0e8a75' }] } },
-  { id: 'chalk', label: 'לוח גיר', for: ['daily', 'happy'], words: /כיתה|בית ספר|לוח|גיר|תלמיד/, bg: 'bg-13', palette: ['#14181b', '#ffd84d'], fonts: ['sn-girim', 'sn-girim'],
-    places: { title: [0.5, 0.12, 0.6, 0.055, 48, { color: '#8fe3cf' }], headline: [0.5, 0.25, 0.86, 0.14, 118], value: [0.5, 0.485, 0.88, 0.27, 330], unit: [0.5, 0.67, 0.84, 0.085, 72], second: [0.5, 0.775, 0.8, 0.055, 46], third: [0.5, 0.835, 0.8, 0.05, 40], footer: [0.5, 0.89, 0.56, 0.05, 42, { color: '#8fe3cf' }] },
-    deco: [box(0.5, 0.485, 0.92, 0.9, { fill: '@bg', opacity: 0.86, radius: 0.03 }), box(0.5, 0.485, 0.92, 0.9, { fill: '@bg', stroke: '#ffffff', strokeWidth: 4, radius: 0.03, opacity: 0.75, gradient: { from: '@bg', to: '@bg', angle: 0, fromOpacity: 0, toOpacity: 0 } })] },
-  { id: 'magazine', label: 'מגזין', for: ['elegant', 'daily'], words: /מגזין|כתבה|עיתון|ימין|צד/, palette: ['#f3efe6', '#c92f23'], fonts: ['yavin-black', 'yavin-black'],
-    places: { title: [0.5, 0.095, 0.84, 0.05, 40, right], headline: [0.5, 0.265, 0.84, 0.2, 150, { ...right, lineHeight: 0.98 }], value: [0.5, 0.535, 0.84, 0.31, 420, right], unit: [0.5, 0.71, 0.84, 0.07, 62, right], second: [0.5, 0.825, 0.84, 0.05, 40, right], third: [0.5, 0.875, 0.84, 0.045, 36, right], footer: [0.66, 0.94, 0.52, 0.045, 34, { ...right, color: '#c92f23' }] },
-    solo: [0.5, 0.47, 0.84, 0.5, 230, { ...right, lineHeight: 0.98 }], deco: [line(0.5, 0.14, 0.84, '#1f2530', 5), line(0.5, 0.775, 0.84, '#1f2530', 2)] },
-  { id: 'last', label: 'רגע אחרון', for: ['open', 'end'], words: /אחרון|נגמר|מהר|דקה|ספירה/, palette: ['#ffd400', '#111318'], fonts: ['manhattan-850', 'manhattan-850'],
-    places: { title: [0.5, 0.075, 0.6, 0.05, 44], headline: [0.5, 0.27, 0.9, 0.16, 170, { color: '#ffd400', rotation: -5 }], value: [0.5, 0.56, 0.9, 0.3, 520], unit: [0.5, 0.757, 0.86, 0.085, 84], second: [0.5, 0.835, 0.82, 0.05, 48], third: [0.5, 0.885, 0.82, 0.04, 40], footer: [0.5, 0.945, 0.56, 0.045, 38] },
-    solo: [0.5, 0.46, 0.92, 0.36, 330, { color: '#ffd400', rotation: -5 }], deco: [box(0.5, 0.27, 1.2, 0.23, { rotation: -5 })] },
-  { id: 'sunset', label: 'שקיעה', for: ['end', 'happy', 'daily'], words: /שקיעה|חם|כתום|קיץ|סוף/, bg: 'bg-68', palette: ['#ffd77a', '#7d1f3f'], fonts: ['futurism-bold', 'futurism-black'],
-    places: { title: [0.5, 0.115, 0.6, 0.05, 44, { color: '#7d1f3f' }], headline: [0.5, 0.235, 0.86, 0.13, 104, { color: '#3b1022' }], value: [0.5, 0.475, 0.9, 0.29, 340], unit: [0.5, 0.67, 0.84, 0.08, 66, { color: '#3b1022' }], second: [0.5, 0.77, 0.8, 0.05, 42, { color: '#3b1022' }], third: [0.5, 0.825, 0.8, 0.045, 38, { color: '#3b1022' }], footer: [0.5, 0.925, 0.56, 0.05, 40, { color: '#7d1f3f' }] } },
-  { id: 'party', label: 'חגיגת בלונים', for: ['happy', 'end'], words: /מסיב|בלונ|יום הולדת|חגיג|הגענו|יעד/, bg: 'bg-19', palette: ['#14141c', '#ff6a55'], fonts: ['futurism-black', 'yavin-black'],
-    places: { title: [0.42, 0.105, 0.56, 0.05, 44, { color: '#ffb3a6' }], headline: [0.5, 0.235, 0.84, 0.15, 124], value: [0.46, 0.455, 0.84, 0.23, 300, { gradient: both('#ffffff', '#ffb3a6') }], unit: [0.4, 0.61, 0.68, 0.07, 58], second: [0.3, 0.7, 0.5, 0.05, 34], third: [0.28, 0.75, 0.46, 0.045, 32], footer: [0.27, 0.87, 0.42, 0.05, 36, { color: '#ffb3a6' }] } },
-  { id: 'doodle', label: 'שרבוטים', for: ['happy', 'daily'], words: /ילד|ציור|שרבוט|כיתה|מצחיק/, bg: 'bg-42', palette: ['#ffffff', '#d63a78'], fonts: ['sn-shamenchik', 'sn-shamenchik'],
-    places: { title: [0.5, 0.215, 0.5, 0.05, 42, { color: '#1a7f86' }], headline: [0.5, 0.325, 0.74, 0.12, 108], value: [0.5, 0.5, 0.78, 0.27, 340], unit: [0.5, 0.655, 0.72, 0.07, 60], second: [0.5, 0.735, 0.62, 0.045, 38], third: [0.5, 0.785, 0.58, 0.04, 34], footer: [0.5, 0.85, 0.4, 0.04, 34, { color: '#1a7f86' }] } },
-  { id: 'sport', label: 'מגרש', for: ['daily', 'open', 'happy'], words: /ספורט|כדורגל|תחרות|אליפות|משחק|מרוץ/, palette: ['#0c3b2a', '#c9f24d'], fonts: ['sn-futball-bold', 'sn-futball-bold'],
-    places: { title: [0.5, 0.08, 0.6, 0.045, 40, { color: '#c9f24d' }], headline: [0.5, 0.205, 0.88, 0.12, 108], value: [0.5, 0.485, 0.62, 0.25, 260, { color: '#0c3b2a' }], unit: [0.5, 0.745, 0.86, 0.065, 58], second: [0.5, 0.83, 0.82, 0.045, 36], third: [0.5, 0.89, 0.82, 0.04, 34], footer: [0.5, 0.945, 0.56, 0.04, 34, { color: '#c9f24d' }] },
-    solo: [0.5, 0.485, 0.9, 0.3, 200], deco: [line(0.5, 0.485, 1.1, '#2f6b53', 6), disc(0.5, 0.485, 0.56, { fill: '@bg', stroke: '#2f6b53', strokeWidth: 6 }), box(0.5, 0.485, 0.68, 0.25, { radius: 0.12, rotation: -3 })] },
-  { id: 'candles', label: 'חנוכה', for: ['holiday', 'daily'], words: /חנוכה|נר|אורים|סופגני|סביבון/, palette: ['#16204d', '#ffcf66'], fonts: ['phantas-bold', 'phantas-bold'],
-    places: { title: [0.5, 0.1, 0.52, 0.05, 44, { color: '#ffcf66' }], headline: [0.5, 0.215, 0.76, 0.13, 116], value: [0.5, 0.39, 0.84, 0.235, 360, { gradient: both('#ffe9b0', '#f0a93a') }], unit: [0.5, 0.56, 0.8, 0.065, 60], second: [0.5, 0.63, 0.76, 0.05, 42], third: [0.5, 0.67, 0.76, 0.045, 36], footer: [0.5, 0.945, 0.5, 0.045, 38, { color: '#ffcf66' }] },
-    solo: [0.5, 0.4, 0.8, 0.36, 170], deco: [disc(0.5, 0.86, 1.02, { fill: '#24327a', opacity: 0.55 }), disc(0.5, 0.86, 0.7, { fill: '#32439a', opacity: 0.6 }), pic('el-01-07', 0.5, 0.805, 0.5), pic('el-00-04', 0.89, 0.87, 0.24, 10), pic('el-01-01', 0.105, 0.77, 0.17, -14)] },
-  { id: 'tishrei', label: 'תשרי', for: ['holiday', 'open'], words: /תשרי|שנה טובה|ראש השנה|רימון|דבש|כיפור/, palette: ['#fff4dd', '#c22f3a'], fonts: ['alte-mix', 'alte-wide'],
-    places: { title: [0.5, 0.105, 0.44, 0.05, 42, { color: '#9a5a12' }], headline: [0.5, 0.245, 0.56, 0.13, 100, { color: '#4a1a14' }], value: [0.5, 0.465, 0.84, 0.22, 270], unit: [0.5, 0.635, 0.82, 0.065, 56, { color: '#4a1a14' }], second: [0.5, 0.71, 0.76, 0.045, 38, { color: '#4a1a14' }], third: [0.5, 0.75, 0.7, 0.04, 34, { color: '#4a1a14' }], footer: [0.5, 0.875, 0.42, 0.05, 38, { color: '#9a5a12' }] },
-    deco: [box(0.5, 0.48, 0.94, 0.9, { fill: '@bg', stroke: '#d9a441', strokeWidth: 3, radius: 0.03 }), pic('el-18-09', 0.135, 0.145, 0.15, -10), pic('el-18-01', 0.865, 0.145, 0.15, 10), pic('el-18-03', 0.83, 0.835, 0.22), pic('el-18-04', 0.17, 0.83, 0.19, -6)] },
-  { id: 'winter', label: 'חורף', for: ['holiday', 'daily'], words: /חורף|גשם|קר|שלג|טבת|שבט/, bg: 'bg-74', palette: ['#dcefee', '#0d6274'], fonts: ['ella-bold', 'futurism-black'],
-    places: { title: [0.5, 0.1, 0.46, 0.05, 42, { color: '#0d6274' }], headline: [0.5, 0.225, 0.68, 0.13, 112], value: [0.5, 0.425, 0.84, 0.23, 280], unit: [0.5, 0.585, 0.8, 0.07, 60], second: [0.5, 0.665, 0.74, 0.05, 40], third: [0.5, 0.715, 0.7, 0.045, 36], footer: [0.5, 0.93, 0.5, 0.05, 40, { color: '#0d6274' }] },
-    deco: [pic('el-51-01', 0.13, 0.12, 0.23), pic('el-51-05', 0.87, 0.12, 0.23), pic('el-50-02', 0.84, 0.82, 0.24, 8), pic('el-50-14', 0.15, 0.82, 0.2, -8)] },
-  { id: 'dove', label: 'תודה מהלב', for: ['end', 'elegant'], words: /תודה|הוקרה|מודים|לב|אהבה/, palette: ['#f9d9d3', '#c8283c'], fonts: ['phantas-regular', 'phantas-bold'],
-    places: { headline: [0.5, 0.35, 0.7, 0.12, 112], title: [0.5, 0.955, 0.56, 0.045, 36, { color: '#8f1d2c' }], value: [0.5, 0.505, 0.74, 0.215, 310], unit: [0.5, 0.675, 0.7, 0.065, 58], second: [0.5, 0.745, 0.6, 0.045, 38], third: [0.5, 0.79, 0.5, 0.035, 32], footer: [0.5, 0.835, 0.4, 0.04, 36, { color: '#c8283c' }] },
-    solo: [0.5, 0.55, 0.72, 0.34, 170], deco: [disc(0.5, 0.47, 0.98, { fill: '#ffffff', opacity: 0.45 }), disc(0.5, 0.47, 0.9, { fill: '#ffffff' }), pic('el-75-02', 0.5, 0.185, 0.21)] },
-  { id: 'street', label: 'רחוב', for: ['open', 'happy'], words: /גרפיטי|רחוב|נוער|סניף|מגניב/, bg: 'bg-11', palette: ['#121217', '#ff4f9a'], fonts: ['sn-graffiti', 'sn-graffiti'],
-    places: { title: [0.5, 0.11, 0.6, 0.05, 44, { color: '#5fe3e0' }], headline: [0.5, 0.25, 0.88, 0.16, 140, { rotation: -3 }], value: [0.5, 0.49, 0.9, 0.27, 330, { gradient: both('#ff4f9a', '#ffc24b', 20) }], unit: [0.5, 0.675, 0.84, 0.08, 70], second: [0.5, 0.775, 0.8, 0.05, 44], third: [0.5, 0.83, 0.8, 0.045, 38], footer: [0.5, 0.925, 0.56, 0.05, 40, { color: '#5fe3e0' }] },
-    deco: [box(0.5, 0.5, 1, 1, { fill: '@bg', opacity: 0.74 })] },
-  { id: 'dream', label: 'ורוד', for: ['happy', 'end'], words: /ורוד|סגול|עדין|חלום/, bg: 'bg-70', palette: ['#f8dcf7', '#7a2a96'], fonts: ['futurism-bold', 'ella-bold'],
-    places: { title: [0.5, 0.115, 0.6, 0.05, 44, { color: '#7a2a96' }], headline: [0.5, 0.24, 0.86, 0.14, 122, { color: '#3a1450' }], value: [0.5, 0.475, 0.88, 0.27, 320], unit: [0.5, 0.665, 0.84, 0.08, 68, { color: '#3a1450' }], second: [0.5, 0.765, 0.8, 0.05, 42, { color: '#3a1450' }], third: [0.5, 0.82, 0.8, 0.045, 38, { color: '#3a1450' }], footer: [0.5, 0.925, 0.56, 0.05, 40, { color: '#7a2a96' }] } },
-  { id: 'night', label: 'לילה כחול', for: ['elegant', 'open', 'daily'], words: /לילה|כהה|כוכב|ירח|שבת/, palette: ['#171b4a', '#ffd96b'], fonts: ['leon-productbold', 'leon-heavy'],
-    places: { title: [0.5, 0.375, 0.6, 0.05, 42, { color: '#ffd96b' }], headline: [0.37, 0.215, 0.62, 0.16, 112], value: [0.5, 0.53, 0.88, 0.24, 320], unit: [0.5, 0.69, 0.84, 0.07, 58], second: [0.5, 0.785, 0.8, 0.05, 40], third: [0.5, 0.84, 0.8, 0.045, 36], footer: [0.5, 0.935, 0.52, 0.045, 38, { color: '#ffd96b' }] },
-    solo: [0.5, 0.6, 0.86, 0.36, 180],
-    deco: [disc(0.18, 1.12, 1.1, { fill: '#2c2a72' }), disc(0.92, 1.2, 1.1, { fill: '#3d2f80' }), disc(0.83, 0.17, 0.24), disc(0.775, 0.145, 0.21, { fill: '@bg' }),
-      ...([[0.1, 0.08, 9], [0.3, 0.06, 6], [0.55, 0.09, 8], [0.62, 0.3, 6], [0.93, 0.37, 8], [0.06, 0.43, 6], [0.95, 0.6, 6], [0.05, 0.68, 8]] as const).map(([x, y, r]) => disc(x, y, r / 540, { fill: '#ffffff', opacity: 0.8 }))] },
+  { id: 'city', label: 'השכונה', for: ['daily', 'open'], words: /שכונ|עיר|קהיל|רחוב|לילה|בית/, art: 'city', palette: ['#110e33', '#ffd45c'], fonts: ['yavin-bold', 'yavin-black'],
+    places: { headline: [0.513, 0.105, 0.84, 0.09, 84, right], value: [0.513, 0.305, 0.84, 0.29, 400, right], unit: [0.513, 0.49, 0.84, 0.07, 64, right], second: [0.513, 0.558, 0.84, 0.045, 38, right], third: [0.513, 0.605, 0.84, 0.04, 34, right], title: [0.7, 0.963, 0.48, 0.045, 36, to('#ffd45c', right)], footer: [0.33, 0.963, 0.3, 0.04, 28, { align: 'center' }] },
+    solo: [0.513, 0.33, 0.84, 0.5, 200, right] },
+  { id: 'ripple', label: 'אדוות', for: ['daily', 'open'], words: /אדוו|מים|טיפה|כחול|השפע|גל/, art: 'ripple', palette: ['#1238c4', '#ffffff'], fonts: ['ella-bold', 'manhattan-850'],
+    places: { headline: [0.513, 0.115, 0.84, 0.1, 88, right], value: [0.513, 0.35, 0.84, 0.35, 480, right], unit: [0.513, 0.575, 0.84, 0.07, 60, right], second: [0.72, 0.7, 0.43, 0.09, 40, right], third: [0.72, 0.785, 0.43, 0.06, 34, right], title: [0.72, 0.9, 0.43, 0.045, 36, right], footer: [0.72, 0.945, 0.43, 0.04, 30, right] },
+    solo: [0.513, 0.34, 0.84, 0.5, 180, right] },
+  { id: 'receipt', label: 'קבלה', for: ['daily', 'happy'], words: /קבלה|סיכום|רשימה|חשבון|מצחיק/, art: 'receipt', palette: ['#00a88f', '#00836f'], fonts: ['leon-bold', 'futurism-black'],
+    places: { title: [0.5, 0.118, 0.62, 0.05, 40, to('#00836f')], headline: [0.5, 0.222, 0.62, 0.13, 92, to('#1c2b33')], second: [0.5, 0.368, 0.62, 0.05, 38, to('#1c2b33', right)], third: [0.5, 0.425, 0.62, 0.045, 34, to('#1c2b33', right)], value: [0.5, 0.61, 0.64, 0.23, 280], unit: [0.5, 0.755, 0.62, 0.065, 52, to('#1c2b33')], footer: [0.5, 0.898, 0.6, 0.04, 32, to('#1c2b33')] },
+    solo: [0.5, 0.63, 0.62, 0.27, 120, to('#00836f')] },
+  { id: 'jar', label: 'צנצנת', for: ['daily', 'happy'], words: /צנצנ|גולות|אוסף|מצטבר|ילד|כיתה/, art: 'jar', palette: ['#c4f1df', '#0a4a3a'], fonts: ['futurism-bold', 'futurism-black'],
+    places: { headline: [0.513, 0.12, 0.84, 0.11, 104, to('#0a4a3a', right)], value: [0.705, 0.41, 0.46, 0.19, 250, to('#e0263c', right)], unit: [0.705, 0.565, 0.46, 0.12, 60, to('#0a4a3a', right)], second: [0.705, 0.695, 0.46, 0.09, 40, to('#0a4a3a', right)], third: [0.705, 0.785, 0.46, 0.06, 34, to('#0a4a3a', right)], title: [0.705, 0.86, 0.46, 0.045, 36, to('#0a4a3a', right)], footer: [0.705, 0.95, 0.46, 0.045, 32, to('#0a4a3a', right)] },
+    solo: [0.705, 0.54, 0.46, 0.48, 110, to('#0a4a3a', right)] },
+  { id: 'type', label: 'אותיות גדולות', for: ['elegant', 'daily'], words: /טיפוגרפ|אותיות|מודרני|נקי|פשוט|מינימל/, palette: ['#dcd4ff', '#2412c9'], fonts: ['manhattan-850', 'manhattan-850'],
+    places: { value: [0.24, 0.47, 0.86, 0.36, 600, { rotation: -90, align: 'left' }], headline: [0.715, 0.265, 0.46, 0.4, 170, { ...right, lineHeight: 0.95 }], unit: [0.715, 0.585, 0.46, 0.13, 72, to('#2412c9', right)], second: [0.715, 0.72, 0.46, 0.1, 46, right], third: [0.715, 0.8, 0.46, 0.05, 38, right], title: [0.715, 0.885, 0.46, 0.05, 44, to('#2412c9', right)], footer: [0.715, 0.94, 0.46, 0.045, 36, right] },
+    solo: [0.5, 0.43, 0.86, 0.72, 330, to('#2412c9', { ...right, lineHeight: 0.95 })] },
+  { id: 'tiles', label: 'אריחים', for: ['open', 'daily', 'happy'], words: /אריח|פסיפס|צבעוני|גאומטר|שמח/, art: 'tiles', palette: ['#ffffff', '#10309c'], fonts: ['leon-bold', 'futurism-black'],
+    places: { headline: [0.513, 0.585, 0.84, 0.1, 88, right], value: [0.62, 0.745, 0.63, 0.19, 250, to('#ff4f38', right)], unit: [0.62, 0.873, 0.63, 0.055, 46, right], second: [0.185, 0.735, 0.24, 0.16, 38, right], third: [0.185, 0.84, 0.24, 0.05, 30, right], title: [0.7, 0.945, 0.47, 0.045, 34, right], footer: [0.3, 0.945, 0.3, 0.04, 28, { align: 'center' }] },
+    solo: [0.513, 0.735, 0.84, 0.34, 170, right] },
+  { id: 'rays', label: 'זריחה', for: ['open', 'happy'], words: /זריח|שמש|פתיח|מתחיל|יוצאים|קיץ|אנרג/, art: 'rays', palette: ['#ff4a2b', '#7a0f0f'], fonts: ['yavin-black', 'manhattan-850'],
+    places: { title: [0.5, 0.075, 0.6, 0.045, 38, to('#ffffff')], headline: [0.5, 0.225, 0.9, 0.22, 140, to('#ffffff', { lineHeight: 0.95 })], value: [0.5, 0.645, 0.7, 0.26, 320], unit: [0.5, 0.825, 0.7, 0.06, 54, to('#7a0f0f')], second: [0.5, 0.885, 0.74, 0.045, 38, to('#7a0f0f')], third: [0.5, 0.925, 0.7, 0.035, 30, to('#7a0f0f')], footer: [0.5, 0.965, 0.6, 0.035, 30, to('#7a0f0f')] },
+    solo: [0.5, 0.71, 0.74, 0.36, 170, to('#7a0f0f')] },
+  { id: 'paper', label: 'חיתוכי נייר', for: ['happy', 'end'], words: /נייר|שכבות|ורוד|סגול|עדין|חלום/, art: 'paper', palette: ['#2b1a78', '#c2259a'], fonts: ['futurism-bold', 'futurism-black'],
+    places: { title: [0.5, 0.235, 0.46, 0.04, 34, to('#4727b8')], headline: [0.5, 0.33, 0.58, 0.13, 92, to('#2b1a78')], value: [0.5, 0.505, 0.62, 0.19, 230], unit: [0.5, 0.64, 0.58, 0.065, 50, to('#2b1a78')], second: [0.5, 0.705, 0.54, 0.045, 34, to('#2b1a78')], third: [0.5, 0.748, 0.5, 0.035, 30, to('#2b1a78')], footer: [0.5, 0.788, 0.42, 0.035, 28, to('#4727b8')] },
+    solo: [0.5, 0.52, 0.6, 0.42, 130, to('#c2259a')] },
+  { id: 'stamp', label: 'בול', for: ['elegant', 'end', 'daily'], words: /בול|דואר|נוף|טבע|הרים|מזכר/, art: 'stamp', palette: ['#263a8f', '#8f1d10'], fonts: ['yavin-bold', 'yavin-black'],
+    places: { value: [0.55, 0.255, 0.58, 0.2, 260, right], unit: [0.55, 0.385, 0.58, 0.055, 46, to('#3b1a08', right)], second: [0.55, 0.435, 0.58, 0.04, 34, to('#3b1a08', right)], third: [0.55, 0.475, 0.58, 0.035, 30, to('#3b1a08', right)], headline: [0.5, 0.726, 0.66, 0.07, 66, to('#ffffff')], title: [0.5, 0.815, 0.7, 0.045, 38, to('#263a8f')], footer: [0.5, 0.932, 0.6, 0.05, 38, to('#ffffff')] },
+    solo: [0.52, 0.3, 0.64, 0.3, 130, to('#8f1d10', right)] },
+  { id: 'arch', label: 'שער זהב', for: ['elegant', 'end'], words: /זהב|יוקר|מכובד|אלגנט|שער|ירושל|גאלה|תור/, art: 'arch', palette: ['#0a2f2b', '#f0cf7c'], fonts: ['phantas-regular', 'phantas-bold'],
+    places: { title: [0.5, 0.27, 0.42, 0.045, 36, to('#f0cf7c')], headline: [0.5, 0.37, 0.62, 0.13, 100], value: [0.5, 0.56, 0.66, 0.22, 310, { gradient: { from: '#fff0bd', to: '#cf9c3c', angle: 90, fromOpacity: 1, toOpacity: 1 } }], unit: [0.5, 0.715, 0.64, 0.07, 58], second: [0.5, 0.785, 0.64, 0.045, 38], third: [0.5, 0.835, 0.6, 0.04, 34], footer: [0.5, 0.915, 0.56, 0.045, 38, to('#f0cf7c')] },
+    solo: [0.5, 0.57, 0.62, 0.42, 150] },
+  { id: 'letter', label: 'מכתב תודה', for: ['end', 'elegant'], words: /תודה|הוקרה|מודים|מכתב|לב|אהבה/, art: 'letter', palette: ['#ffffff', '#d12a4d'], fonts: ['sn-free-hand', 'yavin-black'],
+    places: { title: [0.5, 0.125, 0.6, 0.045, 40, to('#a81b3c')], headline: [0.5, 0.235, 0.64, 0.15, 124], value: [0.5, 0.42, 0.62, 0.18, 230], unit: [0.5, 0.547, 0.62, 0.065, 58], second: [0.5, 0.615, 0.6, 0.05, 42], third: [0.5, 0.662, 0.5, 0.04, 36], footer: [0.5, 0.93, 0.6, 0.06, 50, to('#ffffff')] },
+    solo: [0.5, 0.39, 0.64, 0.42, 170] },
+  { id: 'clock', label: 'רגע אחרון', for: ['open', 'end'], words: /אחרון|נגמר|מהר|דקה|ספירה|שעון|זמן/, art: 'clock', palette: ['#ffd90f', '#17171c'], fonts: ['manhattan-850', 'manhattan-850'],
+    places: { headline: [0.513, 0.17, 0.84, 0.23, 230, { ...right, lineHeight: 0.9 }], value: [0.79, 0.53, 0.29, 0.2, 250, right], unit: [0.79, 0.675, 0.29, 0.1, 54, right], second: [0.79, 0.785, 0.29, 0.11, 40, right], third: [0.79, 0.87, 0.29, 0.05, 32, right], title: [0.79, 0.913, 0.29, 0.04, 34, right], footer: [0.79, 0.955, 0.29, 0.04, 30, right] },
+    solo: [0.513, 0.2, 0.84, 0.32, 300, { ...right, lineHeight: 0.9 }] },
+  { id: 'track', label: 'מספר חזה', for: ['open', 'daily', 'happy'], words: /ספורט|מרוץ|ריצה|תחרות|אליפות|מסלול|כדורגל/, art: 'track', palette: ['#1f8a5b', '#14265e'], fonts: ['manhattan-850', 'manhattan-850'],
+    places: { headline: [0.513, 0.128, 0.84, 0.16, 160, to('#ffffff', right)], title: [0.4885, 0.3725, 0.6, 0.06, 50, to('#ffffff', { rotation: -4 })], value: [0.502, 0.55, 0.74, 0.225, 330, { rotation: -4 }], unit: [0.5125, 0.7, 0.68, 0.06, 56, to('#d9482f', { rotation: -4 })], second: [0.513, 0.85, 0.84, 0.06, 52, to('#ffffff', right)], third: [0.513, 0.905, 0.84, 0.045, 40, to('#ffffff', right)], footer: [0.66, 0.953, 0.54, 0.04, 36, to('#ffffff', right)] },
+    solo: [0.504, 0.565, 0.72, 0.28, 200, to('#14265e', { rotation: -4 })] },
+  { id: 'confetti', label: 'הגענו!', for: ['happy', 'end'], words: /מסיב|חגיג|הגענו|יעד|קונפטי|ניצח|הצלח/, art: 'confetti', palette: ['#3f1fd1', '#ffce2e'], fonts: ['yavin-black', 'yavin-black'],
+    places: { headline: [0.5, 0.24, 0.84, 0.18, 136, { lineHeight: 0.95 }], value: [0.5, 0.475, 0.84, 0.25, 350, { rotation: -4 }], unit: [0.5, 0.66, 0.76, 0.07, 62], second: [0.5, 0.735, 0.66, 0.045, 40], third: [0.5, 0.785, 0.6, 0.04, 34], title: [0.5, 0.88, 0.5, 0.045, 40, to('#ffce2e')], footer: [0.5, 0.935, 0.42, 0.045, 34] },
+    solo: [0.5, 0.46, 0.84, 0.52, 220, { rotation: -4 }] },
+  { id: 'candles', label: 'חנוכה', for: ['holiday', 'daily'], words: /חנוכה|נר|אורים|סופגני|סביבון/, art: 'candles', palette: ['#150f38', '#ffcf5c'], fonts: ['phantas-bold', 'phantas-bold'],
+    places: { headline: [0.5, 0.11, 0.86, 0.12, 112], value: [0.5, 0.32, 0.86, 0.26, 380], unit: [0.5, 0.495, 0.84, 0.07, 66], second: [0.5, 0.56, 0.78, 0.045, 42], third: [0.5, 0.602, 0.7, 0.035, 34], title: [0.7, 0.963, 0.48, 0.045, 38, to('#ffcf5c', right)], footer: [0.33, 0.963, 0.3, 0.04, 30] },
+    solo: [0.5, 0.33, 0.86, 0.48, 210, to('#ffcf5c')] },
+  { id: 'pomegranate', label: 'תשרי', for: ['holiday', 'open'], words: /תשרי|שנה טובה|ראש השנה|רימון|דבש|כיפור|סוכות/, art: 'pomegranate', palette: ['#ffc9b8', '#a30d30'], fonts: ['alte-normal', 'alte-wide'],
+    places: { headline: [0.593, 0.12, 0.68, 0.13, 100, to('#4d0719', right)], value: [0.513, 0.31, 0.84, 0.2, 250, right], unit: [0.62, 0.45, 0.62, 0.065, 58, to('#4d0719', right)], second: [0.78, 0.61, 0.3, 0.12, 40, to('#4d0719', right)], third: [0.8, 0.705, 0.26, 0.06, 34, to('#4d0719', right)], title: [0.81, 0.875, 0.24, 0.07, 36, to('#a30d30', right)], footer: [0.81, 0.945, 0.24, 0.05, 32, to('#4d0719', right)] },
+    solo: [0.55, 0.27, 0.76, 0.4, 170, to('#a30d30', right)] },
+  { id: 'umbrellas', label: 'חורף', for: ['holiday', 'daily'], words: /חורף|גשם|קר|מטרי|טבת|שבט/, art: 'umbrellas', palette: ['#14506b', '#ffd25e'], fonts: ['ella-bold', 'futurism-black'],
+    places: { title: [0.513, 0.075, 0.84, 0.045, 38, to('#ffd25e', right)], headline: [0.513, 0.165, 0.84, 0.11, 104, right], value: [0.513, 0.36, 0.84, 0.25, 350, right], unit: [0.513, 0.53, 0.84, 0.07, 62, right], second: [0.513, 0.6, 0.84, 0.045, 40, right], third: [0.513, 0.645, 0.84, 0.04, 34, right], footer: [0.5, 0.962, 0.4, 0.045, 34, to('#14506b')] },
+    solo: [0.513, 0.36, 0.84, 0.46, 190, right], deco: [box(0.5, 0.962, 0.46, 0.058, { fill: '#ffffff', radius: 0.5 })] },
 ]
 
 const PRE = 'u-rd-'
 export const isDesignLayer = (l: ProLayer) => l.id.startsWith(PRE)
-const ART = new Map((art as { id: string; w: number; h: number }[]).map((a) => [a.id, a]))
-/** The library pictures a design is made of. */
-export const picturesOf = (x: Design) => [...(x.bg ? [x.bg] : []), ...(x.deco ?? []).flatMap((d) => (d.k === 'art' ? [d.id] : []))]
 export const fontOf = (fonts: StudioFont[], family: string) => fonts.find((f) => f.family === family) ?? null
 
 const LEFT_OVER: Record<'badge' | 'logo', Place> = { badge: [0.86, 0.06, 0.2, 0.045, 30], logo: [0.12, 0.075, 0.15, 0.09, 40] }
@@ -102,23 +92,21 @@ const LEFT_OVER: Record<'badge' | 'logo', Place> = { badge: [0.86, 0.06, 0.2, 0.
 const sum = (s: string) => { let h = s.length; for (let i = 0; i < s.length; i += 997) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36) }
 export function withoutDesign(d: ProDoc): ProDoc {
   if (!d.scene.some(isDesignLayer)) return d
-  const own = !!d.base.background && d.scene.some((l) => l.id === `${PRE}bg-${sum(d.base.background!)}`)
+  const own = !!d.base.background && d.scene.some((l) => l.id.split('-').slice(0, 4).join('-') === `${PRE}bg-${sum(d.base.background!)}`)
   const scene = d.scene.filter((l) => !isDesignLayer(l) && !(own && (l.id === 'photo' || l.id === 'o-veil')))
   return { ...d, base: own ? { ...d.base, background: null } : d.base, scene, assets: d.assets.filter((a) => scene.some((l) => l.kind === 'image' && l.source === a.id)) }
 }
 
-/**
- * The flyer in a design. `data` gives a library picture as an image address the document can hold; a picture that did not
- * arrive is left out and the design still stands on its colours. The person's words, format, logo and own layers stay.
- */
-export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont[], data: (id: string) => string | null): ProDoc {
+const ratio = (f: FlyerDoc['format']) => formats[f][1] / formats[f][0]
+const mark = (background: string | null, id: string) => `${PRE}bg-${background ? sum(background) : 'none'}-${id}`
+/** The flyer in a design. The person's words, size, logo and own layers stay; without a picture the design stands on its colours. */
+export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont[], data: (name: ArtName, ratio: number) => string | null = artData): ProDoc {
   const d = withoutDesign(from)
   // Composed as a square, then brought to the flyer's own size.
-  const [W, H] = formats.square
   const number = !!has.value
   const places: Places = { ...LEFT_OVER, ...x.places }
   if (!number) places.headline = x.solo ?? [0.5, 0.48, Math.min(0.84, x.places.value![2]), 0.36, 170, x.places.headline![5]]
-  const background = x.bg ? data(x.bg) : null
+  const background = x.art ? data(x.art, 1) : null
   const palette = { bg: x.palette[0], accent: x.palette[1] }
   const base: FlyerDoc = validateDocument({
     ...d.base, format: 'square', palette, background, fontId: fontOf(fonts, x.fonts[0])?.id ?? null, numberFontId: fontOf(fonts, x.fonts[1])?.id ?? null,
@@ -128,48 +116,42 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
     if (l.kind !== 'text') return l
     const face = fontOf(fonts, x.fonts[l.font === 'number' ? 1 : 0])
     const p = places[l.binding as LayerId]
-    return { ...l, size: p?.[4] ?? l.size, lineHeight: l.id === 'value' ? 0.85 : l.lineHeight, weight: weightOf(face) ?? 400, color: l.id === 'value' ? '@accent' : l.id === 'badge' ? '@onAccent' : '@fg', gradient: null, ...p?.[5] }
+    return { ...l, ...(p && { x: p[0], y: p[1], w: p[2], h: p[3] }), size: p?.[4] ?? l.size, lineHeight: l.id === 'value' ? 0.85 : l.lineHeight, weight: weightOf(face) ?? 400, color: l.id === 'value' ? '@accent' : l.id === 'badge' ? '@onAccent' : '@fg', gradient: null, ...p?.[5] }
   })
-  const under: ProLayer[] = [], assets = [...d.assets]
+  const under: ProLayer[] = []
   if (background) {
     under.push(image('photo', { x: 0.5, y: 0.5, w: 1, h: 1, source: 'background' }))
     under.push(shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, gradient: { from: '@bg', to: '@bg', angle: 90, fromOpacity: 0.5, toOpacity: 0.95 } }))
   }
   // Always one marked layer, so the next template knows this look came from a design.
-  under.push(shape(`${PRE}bg-${background ? sum(background) : 'none'}`, { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, locked: true }))
-  ;(x.deco ?? []).forEach((k, i) => {
-    const id = `${PRE}${x.id}-${i}`
-    if (k.k === 'shape') { const [sx, y, w, h] = k.at; under.push(shape(id, { x: sx, y, w, h, ...k.p })); return }
-    const a = ART.get(k.id), url = data(k.id)
-    if (!a || !url || assets.length >= 12) return
-    const [sx, y, w] = k.at, aid = `a-${x.id}-${i}`
-    if (!assets.some((q) => q.id === aid)) assets.push({ id: aid, data: url })
-    under.push(image(id, { x: sx, y, w, h: (w * W * (a.h / a.w)) / H, source: aid, fit: 'contain', rotation: k.rot ?? 0 }))
-  })
+  under.push(shape(mark(background, x.id), { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, locked: true }))
+  ;(x.deco ?? []).forEach((k, i) => { const [sx, y, w, h] = k.at; under.push(shape(`${PRE}${x.id}-${i}`, { x: sx, y, w, h, ...k.p })) })
   const extras = d.scene.filter((l) => l.id.startsWith('u-') && l.id !== 'u-bggrad')
-  const n = reformat({ schema: 2, base, scene: [...under, ...texts], assets }, d.base.format)
-  return { ...n, scene: [...n.scene, ...extras] }
+  const n = reformat({ schema: 2, base, scene: [...under, ...texts], assets: d.assets }, d.base.format, data)
+  // A status is read at arm's length and has the room: its small lines grow.
+  const tall = d.base.format === 'story' ? n.scene.map((l) => (l.kind === 'text' && !['value', 'headline'].includes(l.id) ? { ...l, size: Math.round(l.size * 1.18) } : l)) : n.scene
+  return { ...n, scene: [...tall, ...extras] }
 }
 
-/** Drawing a design before it is applied: pictures by their address, not copied into a document. */
-export function designImages(doc: ProDoc, x: Design, own: ProResources['imgs'], pics: Record<string, HTMLImageElement | null>): ProResources['imgs'] {
-  const out: ProResources['imgs'] = { ...own, background: x.bg ? pics[x.bg] : null }
-  ;(x.deco ?? []).forEach((k, i) => { if (k.k === 'art' && doc.assets.some((a) => a.id === `a-${x.id}-${i}`)) out[`a-${x.id}-${i}`] = pics[k.id] })
-  return out
-}
+/** What to draw behind a design that is only being looked at. */
+export const designPicture = (x: Design, format: FlyerDoc['format'], width: number) => (x.art ? drawArt(x.art, ratio(format), width) : null)
 
 export const designsFor = (prompt: string) => DESIGNS.filter((x) => x.words.test(prompt))
 
 /**
  * Another size of the same flyer: every layer stays as the person left it. What is round stays round, a picture keeps its
- * shape, and what stands inside a big circle moves with the circle.
+ * shape, what stands inside a big circle moves with the circle, and a design's own picture is drawn anew for the size.
  */
-export function reformat(d: ProDoc, format: FlyerDoc['format']): ProDoc {
+export function reformat(d: ProDoc, format: FlyerDoc['format'], data: (name: ArtName, ratio: number) => string | null = artData): ProDoc {
   const [W, was] = formats[d.base.format], [, now] = formats[format], k = was / now
   if (k === 1) return d
   const round = (l: ProLayer) => l.kind === 'shape' && l.shape === 'ellipse' && Math.abs((l.w * W) / (l.h * was) - 1) < 0.02
   const ring = d.scene.filter((l) => round(l) && l.visible && l.w > 0.5 && l.y - l.h / 2 > -0.04 && l.y + l.h / 2 < 1.04).sort((a, b) => b.w - a.w)[0]
   const inside = (l: ProLayer) => !!ring && l.h < 0.9 && l.id !== ring.id && Math.abs(l.y - ring.y) < ring.h / 2 && Math.abs(l.x - ring.x) < ring.w / 2
   const keeps = (l: ProLayer) => round(l) || (l.kind === 'image' && l.id !== 'photo' && l.h < 0.98)
-  return { ...d, base: { ...d.base, format }, scene: d.scene.map((l) => (inside(l) ? { ...l, y: ring!.y + (l.y - ring!.y) * k, h: Math.max(0.005, l.h * k) } : keeps(l) ? { ...l, h: l.h * k } : l)) }
+  const own = d.base.background ? d.scene.find((l) => l.id.startsWith(`${PRE}bg-${sum(d.base.background!)}-`)) : undefined
+  const art = own ? DESIGNS.find((x) => own.id.endsWith(`-${x.id}`))?.art : undefined
+  const background = (art && isArt(art) && data(art, ratio(format))) || d.base.background
+  const same = own && background !== d.base.background ? mark(background, DESIGNS.find((x) => x.art === art)!.id) : own?.id
+  return { ...d, base: { ...d.base, format, background }, scene: d.scene.map((l) => (l === own ? { ...l, id: same! } : inside(l) ? { ...l, y: ring!.y + (l.y - ring!.y) * k, h: Math.max(0.005, l.h * k) } : keeps(l) ? { ...l, h: l.h * k } : l)) }
 }
