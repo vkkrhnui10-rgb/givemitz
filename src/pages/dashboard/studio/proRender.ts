@@ -62,6 +62,22 @@ export function layoutText(c: CanvasRenderingContext2D, l: ProText, t: string, w
   return { size: sz, lines: ls, width, height }
 }
 
+/* Big numbers with thickness. A design asks for it with a marker layer; taking the number's gradient off takes the finish off. */
+const FINISH = {
+  gold: { face: [[0, '#fff6c9'], [0.26, '#f8d468'], [0.5, '#d9952b'], [0.55, '#ffeaa0'], [0.78, '#eab043'], [1, '#a9671a']], side: ['#8a4f12', '#4e2a08'], edge: 'rgba(255,250,222,.85)', cast: 'rgba(2,8,24,.6)' },
+  white: { face: [[0, '#ffffff'], [0.55, '#ffffff'], [1, '#d3e6ff']], side: ['#2f62cc', '#1c3c98'], edge: 'rgba(255,255,255,.9)', cast: 'rgba(16,24,90,.45)' },
+} as const
+const finishOf = (d: ProDoc, l: ProLayer) => l.kind === 'text' && l.gradient && ['value', 'second-num'].includes(l.id) ? (d.scene.some((x) => x.id === 'u-rd-fx-gold') ? FINISH.gold : d.scene.some((x) => x.id === 'u-rd-fx-white') ? FINISH.white : null) : null
+function solid(c: CanvasRenderingContext2D, f: (typeof FINISH)[keyof typeof FINISH], line: string, x: number, y: number, size: number) {
+  const deep = Math.max(3, Math.round(size * 0.042)), k = c.getTransform().a
+  c.save(); c.shadowColor = f.cast; c.shadowBlur = size * 0.1 * k; c.shadowOffsetY = size * 0.05 * k; c.fillStyle = f.side[1]; c.fillText(line, x, y + deep); c.restore()
+  for (let i = deep; i > 0; i--) { c.fillStyle = i > deep * 0.45 ? f.side[1] : f.side[0]; c.fillText(line, x, y + i) }
+  const g = c.createLinearGradient(0, y - size * 0.4, 0, y + size * 0.36)
+  for (const [q, color] of f.face) g.addColorStop(q, color)
+  c.fillStyle = g; c.fillText(line, x, y)
+  c.strokeStyle = f.edge; c.lineWidth = Math.max(1, size * 0.006); c.lineJoin = 'round'; c.strokeText(line, x, y)
+}
+
 export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<string, unknown>, res: ProResources, scale = 1) {
   const [W, H] = formats[d.base.format]
   const s = Math.max(0.1, Math.min(1, scale))
@@ -84,12 +100,13 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
         const t = wordsOf(d, facts, raw as ProText)
         if (!t) continue
         const box = layoutText(c, l, t, w, h, l.font === 'number' ? res.numberFont : res.font)
-        c.beginPath(); c.rect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8); c.clip()
+        const fin = finishOf(d, raw), pad = fin ? box.size * 0.3 : l.shadow ? l.shadow.blur * 2 + 44 : 4 // a shadow is not cut at the box
+        c.beginPath(); c.rect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2); c.clip()
         if (l.scrim) { c.save(); c.globalAlpha = l.opacity * 0.7; c.fillStyle = contrast(l.color, '#000000') >= contrast(l.color, '#ffffff') ? '#ffffff' : '#000000'; c.beginPath(); c.roundRect((l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 - box.width : -box.width / 2) - 14, -box.height / 2 - 8, box.width + 28, box.height + 16, 14); c.fill(); c.restore() }
         c.fillStyle = l.gradient ? grad(c, l.gradient, w, h) : l.color
         if (l.shadow) { c.shadowColor = l.shadow.color; c.shadowBlur = l.shadow.blur; c.shadowOffsetX = l.shadow.x; c.shadowOffsetY = l.shadow.y }
         const x = l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 : 0
-        box.lines.forEach((line, i) => c.fillText(line, x, (i - (box.lines.length - 1) / 2) * box.size * l.lineHeight))
+        box.lines.forEach((line, i) => { const y = (i - (box.lines.length - 1) / 2) * box.size * l.lineHeight; if (fin) solid(c, fin, line, x, y, box.size); else c.fillText(line, x, y) })
       } else if (l.kind === 'image') {
         const im = res.imgs[l.source]
         if (!im) continue
