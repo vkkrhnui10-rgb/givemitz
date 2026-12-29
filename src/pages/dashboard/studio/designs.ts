@@ -50,7 +50,7 @@ export const DESIGNS: Design[] = [
   { id: 'day', label: 'מעבר צבע', for: ['daily', 'end', 'open', 'happy'], words: /סיכום|יום|מספר|תהילים|צבע|נקי|מודרני|שעות|אחרון|ספירה/, art: 'day', finish: 'white', palette: ['#3f55d8', '#ffffff'], fonts: ['uriah-regular', 'yavin-black'],
     places: { title: [0.5, 0.062, 0.56, 0.05, 40, heavy('#ffffff')], headline: [0.5, 0.135, 0.56, 0.075, 70, heavy('#ffffff')], value: [0.5, 0.34, 0.9, 0.31, 500, { gradient: WHITE }], unit: [0.5, 0.54, 0.9, 0.125, 210, heavy('#ffffff')], second: [0.31, 0.728, 0.46, 0.16, 84, heavy('#ffffff', { align: 'right', lineHeight: 1 })], third: [0.5, 0.835, 0.8, 0.035, 32, heavy('#ffffff')], footer: [0.5, 0.915, 0.86, 0.1, 92, ink('#ffffff')], logo: [0.09, 0.086, 0.14, 0.145, 40] },
     twin: [0.755, 0.722, 0.38, 0.2, 300, { gradient: WHITE }], solo: [0.5, 0.5, 0.88, 0.56, 300, heavy('#ffffff')], bsd: [0.89, 0.05, 0.14, 0.045, 32, heavy('#ffffff', { align: 'right' })],
-    deco: [box(0.068, 0.07, 0.22, 0.2, { fill: '#ffffff', radius: 0.18 }, 'logo'), box(0.5, 0.628, 0.9, 0.006, { shape: 'line', fill: '#ffffff', stroke: '#ffffff', strokeWidth: 3, opacity: 0.45 }, 'second')] },
+    deco: [box(0.068, 0.07, 0.22, 0.2, { fill: '#ffffff', radius: 0.18 }, 'logo'), box(0.5, 0.628, 0.9, 0.01, { shape: 'line', fill: '#ffffff', stroke: '#ffffff', strokeWidth: 3, opacity: 0.45 }, 'second')] },
 ]
 
 const PRE = 'u-rd-'
