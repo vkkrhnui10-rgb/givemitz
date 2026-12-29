@@ -14,14 +14,14 @@ type Style = Partial<Pick<ProText, 'align' | 'color' | 'gradient' | 'shadow' | '
 /** Square coordinates (0..1): centre x, centre y, width, height, letter size. */
 type Place = [x: number, y: number, w: number, h: number, size: number, style?: Style]
 type Places = Partial<Record<LayerId, Place>>
-/** `only: 'logo'` stands behind a logo, and is left out when there is none. */
-type Deco = { id?: string; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape>; only?: 'logo' }
+/** `only` parts are there for a logo, or for the campaign's own photograph, and are left out without one. */
+type Deco = { id?: string; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape>; only?: 'logo' | 'photo' }
 export type Moment = 'daily' | 'open' | 'end' | 'holiday' | 'happy' | 'elegant'
 export const MOMENTS: [Moment, string][] = [['daily', 'סיכום יומי'], ['open', 'פתיחה'], ['end', 'סיום ותודה'], ['holiday', 'חגים ועונות'], ['happy', 'שמח'], ['elegant', 'מכובד']]
 export interface Design {
   id: string; /** the picture behind, drawn for the size */ art?: ArtName; label: string; for: Moment[]; words: RegExp
   palette: [bg: string, accent: string]; fonts: [text: string, number: string]
-  places: Places; /** the message when the flyer has no number */ solo?: Place; /** a second big number: the figure inside the second line, its words stay in the line's own place */ twin?: Place; /** the corner line */ bsd?: Place; /** where the logo and the name go when there is a logo */ brand?: Places; /** the campaign's own photograph, if it has one, takes the place of our picture */ photo?: boolean; deco?: Deco[]
+  places: Places; /** the message when the flyer has no number */ solo?: Place; /** a second big number: the figure inside the second line, its words stay in the line's own place */ twin?: Place; /** the corner line */ bsd?: Place; /** where a logo stands in for the campaign's name */ brand?: Place; /** the campaign's own photograph, if it has one, takes the place of our picture */ photo?: boolean; deco?: Deco[]
 }
 
 const both = (from: ColorRef, to: ColorRef, angle = 0): ProGradient => ({ from, to, angle, fromOpacity: 1, toOpacity: 1 })
@@ -40,20 +40,20 @@ const NAVY = '#0f3f6e', PALE = '#c7eafb', BLUE = '#152fb6'
 /* The way campaign flyers here are really made: the number takes the page, one line says what it is, and the rest is quiet. */
 export const DESIGNS: Design[] = [
   { id: 'day', label: 'מעבר צבע', for: ['daily', 'end', 'open', 'happy'], words: /סיכום|יום|מספר|תהילים|צבע|נקי|מודרני/, art: 'day', palette: ['#3f6bd6', '#ffffff'], fonts: ['uriah-regular', 'yavin-black'],
-    places: { headline: [0.5, 0.068, 0.62, 0.07, 62, heavy('#ffffff')], title: [0.5, 0.128, 0.62, 0.045, 38, heavy('#ffffff')], value: [0.5, 0.325, 0.92, 0.36, 460, SOFT], unit: [0.5, 0.518, 0.86, 0.1, 86, ink('#ffffff')], second: [0.5, 0.815, 0.86, 0.085, 76, ink('#ffffff')], third: [0.5, 0.868, 0.7, 0.035, 32, ink('#ffffff')], footer: [0.5, 0.932, 0.8, 0.095, 88, heavy('#ffffff')], logo: [0.088, 0.08, 0.13, 0.12, 40] },
+    places: { headline: [0.5, 0.068, 0.62, 0.07, 62, heavy('#ffffff')], title: [0.5, 0.128, 0.62, 0.045, 38, heavy('#ffffff')], value: [0.5, 0.325, 0.92, 0.36, 460, SOFT], unit: [0.5, 0.518, 0.86, 0.1, 86, ink('#ffffff')], second: [0.5, 0.815, 0.86, 0.085, 76, ink('#ffffff')], third: [0.5, 0.868, 0.7, 0.035, 32, ink('#ffffff')], footer: [0.5, 0.932, 0.8, 0.095, 88, heavy('#ffffff')], logo: [0.09, 0.086, 0.14, 0.145, 40] },
     twin: [0.5, 0.672, 0.7, 0.24, 300, SOFT], solo: [0.5, 0.48, 0.88, 0.6, 240, { ...heavy('#ffffff'), ...SOFT }], bsd: [0.89, 0.05, 0.14, 0.045, 32, heavy('#ffffff', { align: 'right' })],
     deco: [box(0.068, 0.07, 0.22, 0.2, { fill: '#ffffff', radius: 0.18 }, 'logo')] },
-  { id: 'card', label: 'כרטיס לבן', for: ['open', 'daily', 'end'], words: /שעות|אחרון|ספירה|נגמר|לבן|פשוט|כחול/, art: 'card', palette: ['#1a4fd0', '#ffffff'], fonts: ['uriah-regular', 'yavin-black'],
-    places: { title: [0.5, 0.125, 0.72, 0.08, 70, ink(BLUE)], headline: [0.5, 0.215, 0.8, 0.1, 92, ink(BLUE)], value: [0.5, 0.44, 0.84, 0.36, 560, ink(BLUE)], unit: [0.5, 0.665, 0.8, 0.1, 92, ink(BLUE)], second: [0.5, 0.765, 0.8, 0.07, 62, ink(BLUE)], third: [0.5, 0.822, 0.7, 0.04, 36, ink(BLUE)], footer: [0.5, 0.878, 0.78, 0.09, 80, heavy(BLUE)], logo: [0.14, 0.14, 0.14, 0.11, 40] },
-    solo: [0.5, 0.52, 0.82, 0.56, 230, heavy(BLUE)], bsd: [0.88, 0.03, 0.16, 0.05, 40, ink('#ffffff', { align: 'right' })] },
+  { id: 'card', label: 'כרטיס לבן', for: ['open', 'daily', 'end'], words: /שעות|אחרון|ספירה|נגמר|לבן|פשוט|כחול/, art: 'card', palette: ['#1a4fd0', '#ffffff'], fonts: ['futurism-bold', 'yavin-black'],
+    places: { title: [0.5, 0.125, 0.62, 0.05, 44, ink(BLUE)], headline: [0.5, 0.205, 0.64, 0.09, 82, ink(BLUE)], value: [0.5, 0.44, 0.84, 0.36, 560, ink(BLUE)], unit: [0.5, 0.668, 0.8, 0.085, 74, ink(BLUE)], second: [0.5, 0.752, 0.8, 0.055, 46, ink(BLUE)], third: [0.5, 0.822, 0.7, 0.04, 36, ink(BLUE)], footer: [0.5, 0.878, 0.78, 0.09, 80, heavy(BLUE)], logo: [0.15, 0.158, 0.15, 0.155, 40] },
+    solo: [0.5, 0.52, 0.82, 0.56, 230, heavy(BLUE)], bsd: [0.88, 0.032, 0.16, 0.045, 32, ink('#ffffff', { align: 'right' })] },
   { id: 'gold', label: 'זהב על תמונה', for: ['elegant', 'end', 'open', 'holiday'], words: /זהב|תמונה|יוקר|מכובד|אלגנט|כהה|לילה|תודה|שותפ/, art: 'dusk', photo: true, palette: [NAVY, '#f3bf4e'], fonts: ['yavin-black', 'manhattan-650'],
     places: { title: [0.5, 0.1, 0.27, 0.11, 54, ink(NAVY)], headline: [0.5, 0.262, 0.84, 0.09, 80, ink('#ffffff')], value: [0.5, 0.478, 0.86, 0.35, 540, { gradient: both('#ffd56b', '#d99a35') }], unit: [0.5, 0.717, 0.87, 0.092, 132, ink(PALE)], second: [0.5, 0.805, 0.8, 0.055, 46, ink('#ffffff')], third: [0.5, 0.853, 0.7, 0.04, 34, ink('#ffffff')], footer: [0.5, 0.91, 0.42, 0.05, 40, ink('#ffffff')] },
-    brand: { logo: [0.5, 0.082, 0.2, 0.1, 40], title: [0.5, 0.158, 0.27, 0.035, 28, ink(NAVY)] }, solo: [0.5, 0.53, 0.84, 0.52, 230, { gradient: both('#ffd56b', '#d99a35') }],
-    deco: [veil(NAVY, 0.12, 1, 0.36, 0.72), box(0.5, 0.86, 1, 0.284, { fill: NAVY }), frame('#e0ab4b'), box(0.5, 0.09, 0.32, 0.2, { fill: PALE, radius: 0.05 }), box(0.18, 0.91, 0.18, 0.004, { shape: 'line', fill: '#e0ab4b', stroke: '#e0ab4b', strokeWidth: 2 }), box(0.82, 0.91, 0.18, 0.004, { shape: 'line', fill: '#e0ab4b', stroke: '#e0ab4b', strokeWidth: 2 })] },
+    brand: [0.5, 0.093, 0.28, 0.165, 40], solo: [0.5, 0.53, 0.84, 0.52, 230, { gradient: both('#ffd56b', '#d99a35') }],
+    deco: [veil(NAVY, 0.12, 1, 0.36, 0.72), box(0.5, 0.86, 1, 0.284, { fill: NAVY }), frame('#e0ab4b'), box(0.5, 0.09, 0.32, 0.2, { fill: PALE, radius: 0.05 }), box(0.18, 0.91, 0.18, 0.006, { shape: 'line', fill: '#e0ab4b', stroke: '#e0ab4b', strokeWidth: 2 }), box(0.82, 0.91, 0.18, 0.006, { shape: 'line', fill: '#e0ab4b', stroke: '#e0ab4b', strokeWidth: 2 })] },
   { id: 'sky', label: 'שמיים', for: ['happy', 'end', 'open', 'daily'], words: /שמיים|בהיר|הגענו|יעד|אחוז|שמח|תמונה|בוקר/, art: 'sky', photo: true, palette: ['#e2f5fd', NAVY], fonts: ['nitzotz-normal', 'nitzotz-condensed'],
     places: { title: [0.5, 0.105, 0.7, 0.055, 48, ink(NAVY)], headline: [0.5, 0.24, 0.86, 0.17, 210, ink(NAVY)], value: [0.5, 0.468, 0.86, 0.29, 420, { gradient: both('#e9c453', '#a8733a') }], unit: [0.5, 0.65, 0.84, 0.08, 74, ink(NAVY)], second: [0.795, 0.835, 0.215, 0.17, 38, ink('#ffffff', { rotation: -6 })], third: [0.36, 0.78, 0.52, 0.045, 38, ink(NAVY)], footer: [0.36, 0.85, 0.54, 0.12, 64, ink(NAVY)] },
-    brand: { logo: [0.5, 0.093, 0.26, 0.085, 40], title: [0.5, 0.155, 0.6, 0.035, 30, ink(NAVY)] }, solo: [0.5, 0.45, 0.86, 0.5, 230, ink(NAVY)],
-    deco: [veil('#ffffff', 0.3, 0.78), frame('#ffffff'), box(0.795, 0.835, 0.27, 0.27, { shape: 'ellipse', fill: NAVY }), box(0.795, 0.835, 0.248, 0.248, { shape: 'ellipse', fill: NAVY, stroke: '#e0ab4b', strokeWidth: 3 })] },
+    brand: [0.5, 0.108, 0.3, 0.13, 40], solo: [0.5, 0.45, 0.86, 0.5, 230, ink(NAVY)],
+    deco: [veil('#ffffff', 0.3, 0.78), { ...veil('#ffffff', 0.72, 0.45), only: 'photo' }, frame('#ffffff'), box(0.795, 0.835, 0.27, 0.27, { shape: 'ellipse', fill: NAVY }), box(0.795, 0.835, 0.248, 0.248, { shape: 'ellipse', fill: NAVY, stroke: '#e0ab4b', strokeWidth: 3 })] },
 ]
 
 const PRE = 'u-rd-'
@@ -78,7 +78,7 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   const d = withoutDesign(from)
   // Composed as a square, then brought to the flyer's own size.
   const number = !!has.value
-  const places: Places = { ...LEFT_OVER, ...x.places, ...(d.base.logo ? x.brand : undefined) }
+  const places: Places = { ...LEFT_OVER, ...x.places, ...(d.base.logo && x.brand ? { logo: x.brand } : undefined) }
   if (!number) places.headline = x.solo ?? [0.5, 0.48, Math.min(0.84, x.places.value![2]), 0.36, 170, x.places.headline![5]]
   const mine = x.photo ? d.base.background : null
   const background = mine ?? (x.art ? data(x.art, 1) : null)
@@ -90,6 +90,7 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   const texts = compose({ ...base, theme: 'youth' }, has).scene.filter((l) => l.kind === 'text' || l.id === 'logo' || l.id === 'o-badge').flatMap((l) => (l.id === 'second' && x.twin ? [{ ...l, id: 'second-num', font: 'number' as const } as ProLayer, { ...l, id: 'second-cap' }] : [l])).map((l): ProLayer => {
     if (l.kind !== 'text') return l
     const face = fontOf(fonts, x.fonts[l.font === 'number' ? 1 : 0])
+    if (l.id === 'title' && x.brand && d.base.logo) l = { ...l, visible: false }
     const p = l.id === 'second-num' ? x.twin : places[l.binding as LayerId]
     return { ...l, ...(p && { x: p[0], y: p[1], w: p[2], h: p[3] }), size: p?.[4] ?? l.size, lineHeight: l.id === 'value' ? 0.85 : l.lineHeight, weight: weightOf(face) ?? 400, color: l.id === 'value' ? '@accent' : l.id === 'badge' ? '@onAccent' : '@fg', gradient: null, ...p?.[5] }
   })
@@ -100,7 +101,7 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   }
   // Always one marked layer, so the next template knows this look came from a design.
   under.push(shape(mark(mine ? null : background, x.id), { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, locked: true }))
-  ;(x.deco ?? []).forEach((k, i) => { if (k.only === 'logo' && !d.base.logo) return; const [sx, y, w, h] = k.at; under.push(shape(`${PRE}${x.id}-${k.id ?? i}`, { x: sx, y, w, h, ...k.p })) })
+  ;(x.deco ?? []).forEach((k, i) => { if ((k.only === 'logo' && !d.base.logo) || (k.only === 'photo' && !mine)) return; const [sx, y, w, h] = k.at; under.push(shape(`${PRE}${x.id}-${k.id ?? i}`, { x: sx, y, w, h, ...k.p })) })
   const extras = d.scene.filter((l) => l.id.startsWith('u-') && l.id !== 'u-bggrad')
   if (x.bsd) { const [bx, y, w, h, size, st] = x.bsd; texts.push(text(`${PRE}bsd`, { x: bx, y, w, h, size, text: 'בס"ד', direction: 'rtl', weight: 400, ...st })) }
   const n = reformat({ schema: 2, base, scene: [...under, ...texts], assets: d.assets }, d.base.format, data)

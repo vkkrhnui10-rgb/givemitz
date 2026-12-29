@@ -16,7 +16,7 @@ const day: Draw = (c, H) => {
 /** A white card in a bright frame. */
 const card: Draw = (c, H) => {
   wash(c, H, [0, 0, W, 0], [[0, '#1a28b4'], [0.5, '#0077ff'], [1, '#00cfff']])
-  c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(46, 66, W - 92, H - 146, 54); c.fill()
+  c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(46, H * 0.061, W - 92, H * 0.939 - 80, 54); c.fill()
 }
 /** Clouds: smooth noise in several sizes, stretched sideways the way a sky is. The same sky every time. */
 function clouds(c: C, H: number, light: [number, number, number], low: number, high: number, seed: number) {
