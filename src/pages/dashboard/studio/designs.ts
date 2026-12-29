@@ -5,6 +5,7 @@
  */
 import { formats, normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
 import type { ColorRef, FlyerDoc, LayerId, ProDoc, ProGradient, ProLayer, ProShape, ProText, StudioFont } from '../../../domain/studio'
+import { weightOf } from '../../../domain/studioFonts'
 import art from '../../../domain/studioArt.json'
 import { compose, image, shape, type Has } from './compose'
 import type { ProResources } from './proRender'
@@ -125,9 +126,9 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   }) as FlyerDoc
   const texts = compose({ ...base, theme: 'youth' }, has).scene.filter((l) => l.kind === 'text' || l.id === 'logo' || l.id === 'o-badge').map((l): ProLayer => {
     if (l.kind !== 'text') return l
-    // The faces are cut in their own weights; asking for another one only smears them.
+    const face = fontOf(fonts, x.fonts[l.font === 'number' ? 1 : 0])
     const p = places[l.binding as LayerId]
-    return { ...l, size: p?.[4] ?? l.size, lineHeight: l.id === 'value' ? 0.85 : l.lineHeight, weight: 400, color: l.id === 'value' ? '@accent' : l.id === 'badge' ? '@onAccent' : '@fg', gradient: null, ...p?.[5] }
+    return { ...l, size: p?.[4] ?? l.size, lineHeight: l.id === 'value' ? 0.85 : l.lineHeight, weight: weightOf(face) ?? 400, color: l.id === 'value' ? '@accent' : l.id === 'badge' ? '@onAccent' : '@fg', gradient: null, ...p?.[5] }
   })
   const under: ProLayer[] = [], assets = [...d.assets]
   if (background) {

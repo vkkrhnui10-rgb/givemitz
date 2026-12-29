@@ -22,7 +22,7 @@ import { ExportSheet } from './ExportSheet'
 import { ProThumb } from './Thumb'
 import { DocCard } from './DocCard'
 import { compose } from './compose'
-import { loadStudioFont } from './fonts'
+import { loadFlyerFace } from './fonts'
 import type { ProResources } from './proRender'
 import { LOOKS, TEMPLATE_LOOK } from './render'
 import { LAYOUT_LABEL, readLayout, templateDoc } from './layouts'
@@ -121,7 +121,7 @@ function FlyerHome() {
     let on = true
     const b = auto?.doc.base
     const byId = (id: string | null | undefined) => fonts.find((f) => f.id === id) ?? null
-    Promise.all([decodeImage(b?.background ?? null).catch(() => null), decodeImage(b?.logo ?? null).catch(() => null), loadStudioFont(byId(b?.fontId)), loadStudioFont(byId(b?.numberFontId))])
+    Promise.all([decodeImage(b?.background ?? null).catch(() => null), decodeImage(b?.logo ?? null).catch(() => null), loadFlyerFace(byId(b?.fontId)), loadFlyerFace(byId(b?.numberFontId))])
       .then(([background, logo, font, numberFont]) => on && setRes({ font, numberFont, imgs: { background, logo } }))
     return () => { on = false }
   }, [auto?.doc.base, fonts, fontTick])

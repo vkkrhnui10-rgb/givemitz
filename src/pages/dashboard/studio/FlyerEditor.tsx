@@ -43,12 +43,12 @@ import { DesignShelf, type Ghost } from './DesignShelf'
 import { PALETTES } from './pairs'
 import { TextBar, TypeOver } from './TextTools'
 import './texttools.css'
-import { fontMeta } from '../../../domain/studioFonts'
+import { fontMeta, nearestWeight, weightChoices, weightOf, type Weight } from '../../../domain/studioFonts'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
 import { HistorySheet } from './HistorySheet'
 import { historyFor } from './history'
-import { loadStudioFont } from './fonts'
+import { loadFlyerFace } from './fonts'
 import { FontPicker, PairShelf, type FontPeek } from './FontPicker'
 import { ArtShelf, artUrl } from './ArtShelf'
 import type { Art } from './ArtShelf'
@@ -234,7 +234,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   useEffect(() => {
     let on = true
     const byId = (id: string | null) => fonts.find((f) => f.id === id) ?? null
-    Promise.all([loadFlyerFont(), loadStudioFont(byId(textFont)), loadStudioFont(byId(numFont))]).then(([, font, numberFont]) => on && setFam((x) => ({ font, numberFont, tick: x.tick + 1 })))
+    Promise.all([loadFlyerFont(), loadFlyerFace(byId(textFont)), loadFlyerFace(byId(numFont))]).then(([, font, numberFont]) => on && setFam((x) => ({ font, numberFont, tick: x.tick + 1 })))
     return () => { on = false }
   }, [fonts, textFont, numFont])
 
@@ -281,9 +281,10 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     if (!canvas.current) return
     const scale = Math.min(1, Math.max(0.3, (fw * (window.devicePixelRatio || 1)) / W))
     // What is being typed is drawn by the field over it, not twice.
-    const now = typing ? patchLayer(doc, typing, { visible: false }) : doc
+    const seen = peek ? inFont(doc, peek, fonts) : doc
+    const now = typing ? patchLayer(seen, typing, { visible: false }) : seen
     try { paintPro(canvas.current, ghost?.doc ?? now, facts, ghost?.res ?? res, scale) } catch { /* an impossible mid-edit state is not painted */ }
-  }, [doc, facts, res, fw, W, ghost, typing])
+  }, [doc, facts, res, fw, W, ghost, typing, peek, fonts])
 
   /* ---------- select, move, resize, rotate ---------- */
   type Drag = { kind: 'move'; id: string; dx: number; dy: number; ox: number; oy: number } | { kind: 'resize'; id: string; h: Handle; l: ProLayer }
@@ -735,8 +736,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         onLock={(v) => commit({ ...docRef.current, scene: docRef.current.scene.map((l) => (group.includes(l.id) ? { ...l, locked: v } : l)) })}
         onCopy={() => doCopy(group)} onDup={() => dupMany(group)} onDel={() => delMany(group)} />
     : layer
-    ? <ElemPanel onPeek={setPeek} key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
-        onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd} onBase={(b) => setBase(b)}
+    ? <ElemPanel onPeek={setPeek} onFont={(p) => commit(inFont(docRef.current, p, fonts))} onTry={(w) => setGhost(w ? { doc: patchLayer(docRef.current, layer.id, { weight: w }), res } : null)} key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
+        onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd}
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
       {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} fonts={fonts} onDesign={takeDesign} onGhost={setGhost} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
@@ -858,7 +859,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           {(() => { const v = doc.scene.find((l) => l.id === 'o-veil'); return v ? <Stepper label="שכבת הצבע על תמונת הרקע" suffix="%" value={Math.round(v.opacity * 100)} min={0} max={100} onLive={(x) => liveL('o-veil', { opacity: x / 100 })} onEnd={liveEnd} onStep={(x) => setL('o-veil', { opacity: x / 100 }, 'veil')} /> : null })()}
         </div>
       )}
-      {tool === 'fonts' && <FontsPanel fonts={fonts} doc={doc} onPair={(p) => setBase(p)} onPeek={setPeek} onPick={(k, id) => setBase({ [k]: id } as Partial<FlyerDoc>)} />}
+      {tool === 'fonts' && <FontsPanel fonts={fonts} doc={doc} onPair={(p) => commit(inFont(docRef.current, p, fonts))} onPeek={setPeek} onPick={(k, id, exact) => commit(inFont(docRef.current, { [k]: id, exact }, fonts))} />}
       {tool === 'size' && (
         <div className="cv-p">
           <div className="cv-formats">
@@ -919,7 +920,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         </button>
         {wide && layer?.kind === 'text' && !multi && !layer.locked && (() => {
           const f = fonts.find((x) => x.id === (layer.font === 'number' ? doc.base.numberFontId : doc.base.fontId))
-          return <TextBar l={layer} family={layer.font === 'number' ? res.numberFont : res.font} fontName={f ? fontMeta(f).group : 'Heebo'} color={show(layer.gradient?.from ?? layer.color)} bold={f ? null : layer.weight === 900}
+          return <TextBar l={layer} family={layer.font === 'number' ? res.numberFont : res.font} fontName={f ? fontMeta(f).group : 'Heebo'} color={show(layer.gradient?.from ?? layer.color)} weights={weightChoices(f ?? null)}
             set={(p, k) => setL(layer.id, p, k)} onFont={() => openE('font')} onColor={() => openE('color')} onEffects={() => openE('effects')} />
         })()}
         <span className="cv__hist">
@@ -1069,6 +1070,12 @@ const thumbCache = new Map<string, string>()
 const thumbOf = (b: (typeof BACKDROPS)[number]) => { let u = thumbCache.get(b.id); if (!u) { u = renderBackdrop(b, 160); thumbCache.set(b.id, u) } return u }
 
 /* ---------- panels ---------- */
+/** The flyer in another font. An exact thickness goes to every line of that font; otherwise each line keeps its own, in the new font's cuts. */
+const inFont = (d: ProDoc, { exact, ...ids }: FontPeek, fonts: StudioFont[]): ProDoc => {
+  const to = (id: string | null | undefined) => (exact && id ? weightOf(fonts.find((f) => f.id === id) ?? null) : null)
+  const w = { brand: to(ids.fontId), number: to(ids.numberFontId) }
+  return { ...d, base: { ...d.base, ...ids }, scene: d.scene.map((l) => (l.kind === 'text' && w[l.font] ? { ...l, weight: w[l.font]! } : l)) }
+}
 /** Mouse resting on a choice shows it; leaving takes it back. */
 const rest = (on: () => void, off: () => void) => ({ onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') on() }, onPointerLeave: off })
 /** The flyer in other colours: what follows the palette changes by itself, and a text in its own shade joins it. White and ink stay, they sit on coloured shapes. */
@@ -1163,7 +1170,7 @@ function AiPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onDesign, 
   )
 }
 
-function FontsPanel({ fonts, doc, onPick, onPeek, onPair }: { onPair: (p: FontPeek) => void; fonts: StudioFont[]; doc: ProDoc; onPeek: (p: FontPeek | null) => void; onPick: (k: 'fontId' | 'numberFontId', id: string | null) => void }) {
+function FontsPanel({ fonts, doc, onPick, onPeek, onPair }: { onPair: (p: FontPeek) => void; fonts: StudioFont[]; doc: ProDoc; onPeek: (p: FontPeek | null) => void; onPick: (k: 'fontId' | 'numberFontId', id: string | null, exact: boolean) => void }) {
   const [k, setK] = useState<'fontId' | 'numberFontId'>('fontId')
   return (
     <div className="cv-p">
@@ -1171,7 +1178,7 @@ function FontsPanel({ fonts, doc, onPick, onPeek, onPair }: { onPair: (p: FontPe
       <h3 className="cv-h">כל הגופנים</h3>
       <Seg label="איזה גופן" items={[{ id: 'fontId', label: 'גופן הטקסטים' }, { id: 'numberFontId', label: 'גופן המספרים' }]} value={k} onChange={setK} />
       <p className="cv-hint">{k === 'fontId' ? 'חל על כל הטקסטים בפלייר. טקסט מסוים יכול לעבור לגופן המספרים מכלי הגופן שלו.' : 'חל על המספר הגדול ועל כל טקסט שבחרתם לו את גופן המספרים.'}</p>
-      <FontPicker fonts={fonts} value={doc.base[k]} sample={k === 'fontId' ? doc.base.content.headline : '1,240 3,600'} onPick={(id) => onPick(k, id)} onPeek={(id) => onPeek(id === undefined ? null : { [k]: id })} />
+      <FontPicker fonts={fonts} value={doc.base[k]} sample={k === 'fontId' ? doc.base.content.headline : '1,240 3,600'} onPick={(id, exact) => onPick(k, id, exact)} onPeek={(id, exact) => onPeek(id === undefined ? null : { [k]: id, exact })} />
     </div>
   )
 }
@@ -1196,15 +1203,22 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ onPeek, layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onBase, onImage, onMove, onDup, onDel, onCopyStyle }: {
-  onPeek: (p: FontPeek | null) => void; layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
+function ElemPanel({ onPeek, onFont, onTry, layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onImage, onMove, onDup, onDel, onCopyStyle }: {
+  onPeek: (p: FontPeek | null) => void; onFont: (p: FontPeek) => void; onTry: (w: Weight | null) => void; layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
-  onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onBase: (b: Partial<FlyerDoc>) => void; onImage: (f?: File) => void
+  onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
 }) {
   const tokens: { v: ColorRef; label: string }[] = [{ v: '@accent', label: 'צבע ההדגשה' }, { v: '@fg', label: 'צבע הטקסט' }, { v: '@bg', label: 'צבע הרקע' }]
   const palette = [...new Set(['#ffffff', '#1f2530', ...Object.values(LOOKS).map((x) => x.accent), '#ff5a6e', '#2f6bff'])]
   const removable = isFree(l) || l.id.startsWith('o-')
+  const choices = l.kind === 'text' ? weightChoices(fonts.find((f) => f.id === (l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId)) ?? null) : []
+  const weights = l.kind === 'text' && choices.length > 0 && <>
+    <h3 className="cv-h">משקל השורה הזאת</h3>
+    <div className="ui-seg" role="group" aria-label="משקל השורה הזאת">
+      {choices.map((x) => <button key={x.weight} type="button" className={`cv-wt is-${x.weight}`} aria-pressed={nearestWeight(choices, l.weight) === x} onClick={() => { onTry(null); set({ weight: x.weight }) }} {...rest(() => onTry(x.weight), () => onTry(null))}>{x.label}</button>)}
+    </div>
+  </>
   return (
     <div className="cv-p">
       {tool === 'edit' && l.kind === 'text' && <>
@@ -1222,9 +1236,10 @@ function ElemPanel({ onPeek, layer: l, tool, doc, facts, draft, fonts, show, use
         {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהקמפיין, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}
         <h3 className="cv-h">הגופן של הטקסט הזה</h3>
         <Seg label="גופן" items={[{ id: 'brand', label: 'גופן הטקסטים' }, { id: 'number', label: 'גופן המספרים' }]} value={l.font} onChange={(font) => set({ font })} />
-        <span className="cv-h">{l.font === 'brand' ? 'גופן הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</span>
-        <FontPicker fonts={fonts} value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? null} sample={isContent(l) ? doc.base.content[l.binding as 'title'] || doc.base.content.headline : l.font === 'number' ? '1,240 3,600' : l.binding ? doc.base.content.headline : l.text} onPick={(id) => onBase({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: id } as Partial<FlyerDoc>)} onPeek={(id) => onPeek(id === undefined ? null : { [l.font === 'brand' ? 'fontId' : 'numberFontId']: id })} />
-        <p className="cv-hint">בכל פלייר יש שני גופנים, אחד לטקסטים ואחד למספרים. כל טקסט בוחר באיזה מהם הוא כתוב.</p>
+        {weights}
+        <h3 className="cv-h">{l.font === 'brand' ? 'גופן כל הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</h3>
+        <FontPicker fonts={fonts} value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? null} sample={isContent(l) ? doc.base.content[l.binding as 'title'] || doc.base.content.headline : l.font === 'number' ? '1,240 3,600' : l.binding ? doc.base.content.headline : l.text} onPick={(id, exact) => onFont({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: id, exact })} onPeek={(id, exact) => onPeek(id === undefined ? null : { [l.font === 'brand' ? 'fontId' : 'numberFontId']: id, exact })} />
+        <p className="cv-hint">בכל פלייר יש שני גופנים, אחד לטקסטים ואחד למספרים. כל שורה בוחרת באיזה מהם היא כתובה, ובאיזה משקל.</p>
       </>}
       {tool === 'size' && l.kind === 'text' && <>
         <Stepper label="גודל האות" value={l.size} min={10} max={600} onLive={(v) => onLive({ size: v })} onEnd={onLiveEnd} onStep={(v) => set({ size: v }, `size:${l.id}`)} />
@@ -1236,10 +1251,7 @@ function ElemPanel({ onPeek, layer: l, tool, doc, facts, draft, fonts, show, use
         {l.gradient && <Stepper label="כיוון המעבר" suffix="°" value={l.gradient.angle} min={0} max={360} onLive={(v) => onLive({ gradient: { ...l.gradient!, angle: v } })} onEnd={onLiveEnd} onStep={(v) => set({ gradient: { ...l.gradient!, angle: v } })} />}
       </>}
       {tool === 'format' && l.kind === 'text' && <>
-        <h3 className="cv-h">עובי</h3>
-        <div className="ui-seg" role="group" aria-label="עובי">
-          {([[400, 'רגיל'], [700, 'בולט'], [900, 'כבד']] as const).map(([w, t]) => <button key={w} type="button" className={`cv-wt is-${w}`} aria-pressed={l.weight === w} onClick={() => set({ weight: w })}>{t}</button>)}
-        </div>
+        {weights}
         <h3 className="cv-h">יישור</h3>
         <div className="ui-seg cv-seg-ico" role="group" aria-label="יישור הטקסט">
           {([['right', AlignRight, 'ימין'], ['center', AlignCenter, 'מרכז'], ['left', AlignLeft, 'שמאל']] as const).map(([a, I, t]) => <button key={a} type="button" aria-pressed={l.align === a} aria-label={`יישור ל${t}`} onClick={() => set({ align: a })}><I aria-hidden="true" /></button>)}

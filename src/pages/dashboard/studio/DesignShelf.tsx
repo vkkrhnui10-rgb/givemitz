@@ -6,7 +6,7 @@ import type { ProDoc, StudioFont } from '../../../domain/studio'
 import { artUrl } from './ArtShelf'
 import type { Has } from './compose'
 import { DESIGNS, MOMENTS, applyDesign, designImages, fontOf, picturesOf, type Design, type Moment } from './designs'
-import { loadStudioFont } from './fonts'
+import { loadFlyerFace } from './fonts'
 import type { ProResources } from './proRender'
 import { ProThumb } from './Thumb'
 
@@ -37,7 +37,7 @@ function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: De
   useEffect(() => {
     if (!near) return
     let on = true
-    void Promise.all([loadStudioFont(fontOf(fonts, x.fonts[0])), loadStudioFont(fontOf(fonts, x.fonts[1])), pictures(x, true)]).then(([font, numberFont, pics]) => on && setKit({ font, numberFont, pics }))
+    void Promise.all([loadFlyerFace(fontOf(fonts, x.fonts[0])), loadFlyerFace(fontOf(fonts, x.fonts[1])), pictures(x, true)]).then(([font, numberFont, pics]) => on && setKit({ font, numberFont, pics }))
     return () => { on = false }
   }, [near, fonts, x])
   const d = useMemo(() => applyDesign(doc, x, has, fonts, () => HOLD), [doc, x, has, fonts])

@@ -182,3 +182,20 @@ describe('finished designs', async () => {
     expect(designsFor('תודה לכל המשתתפים').map((x) => x.id)).toContain('dove')
   })
 })
+
+describe('one font, several thicknesses', async () => {
+  const { EXTERNAL_FONTS, thicknesses, weightChoices, weightOf } = await import('../src/domain/studioFonts')
+  const f = (family: string) => EXTERNAL_FONTS.find((x) => x.family === family)!
+  it('gathers the cuts of a family, and keeps the chosen one in its place', () => {
+    expect(thicknesses(f('yavin-regular')).map((x) => [x.weight, x.font.family])).toEqual([[400, 'yavin-regular'], [700, 'yavin-bold'], [900, 'yavin-black']])
+    expect(thicknesses(f('leon-thin')).map((x) => x.font.family)).toEqual(['leon-thin', 'leon-bold', 'leon-heavy'])
+    expect(thicknesses(f('leon-productbold')).map((x) => x.font.family)).toEqual(['leon-productregular', 'leon-productbold', 'leon-productheavy'])
+    expect(thicknesses(f('ella-italic')).map((x) => x.font.family)).toEqual(['ella-italic', 'ella-bolditalic'])
+    for (const x of EXTERNAL_FONTS) expect(thicknesses(x).find((t) => t.weight === weightOf(x))?.font).toBe(x)
+  })
+  it('widths are not thicknesses, and a font with one cut offers no choice', () => {
+    expect(weightChoices(f('nitzotz-superwide'))).toEqual([])
+    expect(weightChoices(f('sn-balon'))).toEqual([])
+    expect(weightChoices(null).map((x) => x.weight)).toEqual([400, 700, 900])
+  })
+})

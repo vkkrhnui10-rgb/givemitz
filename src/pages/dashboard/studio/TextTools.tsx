@@ -1,15 +1,16 @@
 /** Editing a text where it stands: a bar with the things people change most, and typing straight on the flyer. */
 import { useEffect, useMemo, useRef } from 'react'
-import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, Minus, Plus, Sparkles } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, ChevronDown, Minus, Plus, Sparkles } from 'lucide-react'
 import { IconBtn } from '../../../components/ui/kit'
 import type { ProText } from '../../../domain/studio'
+import { nearestWeight, type Weight } from '../../../domain/studioFonts'
 import { layoutText } from './proRender'
 
 const NEXT = { right: 'center', center: 'left', left: 'right' } as const
 const ICON = { right: AlignRight, center: AlignCenter, left: AlignLeft }
 
-export function TextBar({ l, fontName, family, color, bold, set, onFont, onColor, onEffects }: {
-  l: ProText; fontName: string; family: string; color: string; /** null when the face has one weight only */ bold: boolean | null
+export function TextBar({ l, fontName, family, color, weights, set, onFont, onColor, onEffects }: {
+  l: ProText; fontName: string; family: string; color: string; /** empty when the font has one thickness */ weights: { weight: Weight; label: string }[]
   set: (p: Partial<ProText>, key?: string) => void; onFont: () => void; onColor: () => void; onEffects: () => void
 }) {
   const A = ICON[l.align]
@@ -20,7 +21,9 @@ export function TextBar({ l, fontName, family, color, bold, set, onFont, onColor
       <button type="button" className="tb__font" onClick={onFont} title="החלפת גופן"><span style={{ fontFamily: `"${family}"` }}>{fontName}</span><ChevronDown aria-hidden="true" /></button>
       <span className="tb__size"><IconBtn label="הקטנת הטקסט" onClick={() => size(-step)}><Minus /></IconBtn><b className="num" aria-label="גודל">{Math.round(l.size)}</b><IconBtn label="הגדלת הטקסט" onClick={() => size(step)}><Plus /></IconBtn></span>
       <button type="button" className="tb__color" aria-label="צבע הטקסט" title="צבע הטקסט" onClick={onColor}><i style={{ background: color }} /></button>
-      {bold !== null && <IconBtn label={bold ? 'טקסט רגיל' : 'טקסט מודגש'} aria-pressed={bold} onClick={() => set({ weight: bold ? 400 : 900 })}><Bold /></IconBtn>}
+      {weights.length > 0 && <select className="tb__w" aria-label="משקל השורה" title="משקל השורה" value={nearestWeight(weights, l.weight)?.weight} onChange={(e) => set({ weight: Number(e.target.value) as Weight })}>
+        {weights.map((x) => <option key={x.weight} value={x.weight}>{x.label}</option>)}
+      </select>}
       <IconBtn label="יישור" onClick={() => set({ align: NEXT[l.align] })}><A /></IconBtn>
       <IconBtn label="אפקטים" onClick={onEffects}><Sparkles /></IconBtn>
     </div>

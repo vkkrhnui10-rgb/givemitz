@@ -2,8 +2,8 @@
  *  family one press away. A face is downloaded only when its row comes near the screen. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FlyerDoc, StudioFont } from '../../../domain/studio'
-import { fontMeta } from '../../../domain/studioFonts'
-import { loadStudioFont } from './fonts'
+import { byThickness, fontMeta } from '../../../domain/studioFonts'
+import { loadStudioFace } from './fonts'
 import { PAIRS } from './pairs'
 import { FLYER_FONT } from './util'
 import './fontpicker.css'
@@ -11,14 +11,18 @@ import './fontpicker.css'
 const CATS: [string, string][] = [['all', 'הכל'], ['text', 'קריאים'], ['display', 'כותרות'], ['hand', 'כתב יד'], ['kids', 'ילדים'], ['sport', 'ספורט']]
 const ORDER = ['hafontia', 'uriah', 'michol', 'ofl']
 
-type Peek = (id: string | null | undefined) => void
+/** `exact` is a thickness the person pointed at, for all the lines; without it the lines keep theirs. */
+type Pick1 = (id: string | null, exact: boolean) => void
+type Peek = (id: string | null | undefined, exact?: boolean) => void
 /** Mouse or keyboard resting on a face shows it on the flyer; leaving puts the chosen one back. A finger just picks. */
-const peeks = (peek: Peek, id: string | null) => ({
-  onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') peek(id) },
+const peeks = (peek: Peek, id: string | null, exact: boolean) => ({
+  onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') peek(id, exact) },
   onPointerLeave: () => peek(undefined),
-  onFocus: (e: React.FocusEvent) => { if (e.target.matches(':focus-visible')) peek(id) },
+  onFocus: (e: React.FocusEvent) => { if (e.target.matches(':focus-visible')) peek(id, exact) },
   onBlur: () => peek(undefined),
 })
+/** Thicknesses of one font, or also widths and slants. */
+const kind = (faces: { f: StudioFont; style: string }[]) => (new Set(faces.map((x) => x.style.replace(/דק מאוד|דק|קל|רגיל|מודגש|כבד|שחור/, '').trim())).size === 1 ? 'משקלים' : 'סגנונות')
 const RECENT = 'gm.flyer.fonts.recent'
 const readRecent = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(RECENT) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 3) : [] } catch { return [] } }
 
@@ -27,25 +31,25 @@ function Face({ f, children, on, onClick, cls, peek }: { peek: Peek; f: StudioFo
   const [fam, setFam] = useState('')
   useEffect(() => {
     let live = true
-    const load = () => { void loadStudioFont(f).then((x) => live && setFam(x)) }
+    const load = () => { void loadStudioFace(f).then((x) => live && setFam(x)) }
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') { load(); return () => { live = false } }
     const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); load() } }, { rootMargin: '200px' })
     io.observe(el)
     return () => { live = false; io.disconnect() }
   }, [f])
-  return <button ref={ref} type="button" className={cls} aria-pressed={on} onClick={onClick} {...peeks(peek, f.id)}>{children(fam ? { fontFamily: `"${fam}"` } : undefined)}</button>
+  return <button ref={ref} type="button" className={cls} aria-pressed={on} onClick={onClick} {...peeks(peek, f.id, cls === 'fp__chip')}>{children(fam ? { fontFamily: `"${fam}"` } : undefined)}</button>
 }
 
-export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: StudioFont[]; value: string | null; sample: string; onPick: (id: string | null) => void; onPeek: Peek }) {
+export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: StudioFont[]; value: string | null; sample: string; onPick: Pick1; onPeek: Peek }) {
   const [recent, setRecent] = useState(readRecent)
   // The list may close under the pointer (another tool, another layer): never leave a preview behind.
   const peekRef = useRef(onPeek)
   peekRef.current = onPeek
   useEffect(() => () => peekRef.current(undefined), [])
-  const pick = (id: string | null) => {
+  const pick = (id: string | null, exact = false) => {
     onPeek(undefined)
-    onPick(id)
+    onPick(id, exact)
     if (!id) return
     const next = [id, ...recent.filter((x) => x !== id)].slice(0, 3)
     setRecent(next)
@@ -71,6 +75,7 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: St
       if (!by.has(key)) by.set(key, { key, name: m.group, cat: m.cat, src: m.src, faces: [] })
       by.get(key)!.faces.push({ f, style: m.style })
     }
+    for (const g of by.values()) g.faces.sort(byThickness)
     return [...by.values()].sort((a, b) => ORDER.indexOf(a.src) - ORDER.indexOf(b.src))
   }, [fonts])
   const shown = groups.filter((g) => (cat === 'all' || g.cat === cat) && (!q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase())))
@@ -85,10 +90,10 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: St
       </div>
       </div>
       {used.length > 0 && <div className="fp__styles" role="group" aria-label="בשימוש לאחרונה">
-        {used.map((f) => <Face key={f.id} peek={onPeek} cls="fp__chip" f={f} on={value === f.id} onClick={() => pick(f.id)}>{(style) => <b style={style}>{fontMeta(f).group} {fontMeta(f).style}</b>}</Face>)}
+        {used.map((f) => <Face key={f.id} peek={onPeek} cls="fp__chip" f={f} on={value === f.id} onClick={() => pick(f.id, true)}>{(style) => <b style={style}>{fontMeta(f).group} {fontMeta(f).style}</b>}</Face>)}
       </div>}
       <ul className="cv-fonts">
-        {cat === 'all' && !q && <li><button type="button" className="fp__row" aria-pressed={value === null} onClick={() => pick(null)} {...peeks(onPeek, null)}><em style={{ fontFamily: `"${FLYER_FONT}"` }}>{words}</em><span>Heebo · ברירת המחדל</span></button></li>}
+        {cat === 'all' && !q && <li><button type="button" className="fp__row" aria-pressed={value === null} onClick={() => pick(null)} {...peeks(onPeek, null, false)}><em style={{ fontFamily: `"${FLYER_FONT}"` }}>{words}</em><span>Heebo · ברירת המחדל</span></button></li>}
         {shown.map((g) => {
           const main = g.faces.find((x) => x.style === 'רגיל') ?? g.faces[0]
           const chosen = g.faces.find((x) => x.f.id === value)
@@ -96,10 +101,10 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: St
           return (
             <li key={g.key}>
               <Face peek={onPeek} cls="fp__row" f={(chosen ?? main).f} on={!!chosen} onClick={() => { setOpen(g.key); if (!chosen) pick(main.f.id) }}>
-                {(style) => <><em style={style}>{words}</em><span>{g.name}{g.faces.length > 1 ? ` · ${g.faces.length} סגנונות` : ''}</span></>}
+                {(style) => <><em style={style}>{words}</em><span>{g.name}{g.faces.length > 1 ? ` · ${g.faces.length} ${kind(g.faces)}` : ''}</span></>}
               </Face>
-              {opened && <div className="fp__styles" role="group" aria-label={`סגנונות של ${g.name}`}>
-                {g.faces.map((x) => <Face key={x.f.id} peek={onPeek} cls="fp__chip" f={x.f} on={value === x.f.id} onClick={() => pick(x.f.id)}>{(style) => <b style={style}>{x.style}</b>}</Face>)}
+              {opened && <div className="fp__styles" role="group" aria-label={`${kind(g.faces)} של ${g.name}`}>
+                {g.faces.map((x) => <Face key={x.f.id} peek={onPeek} cls="fp__chip" f={x.f} on={value === x.f.id} onClick={() => pick(x.f.id, true)}>{(style) => <b style={style}>{x.style}</b>}</Face>)}
               </div>}
             </li>
           )
@@ -114,14 +119,14 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: St
 }
 
 /** Faces to look at on the flyer without choosing them. */
-export type FontPeek = Partial<Pick<FlyerDoc, 'fontId' | 'numberFontId'>>
+export type FontPeek = Partial<Pick<FlyerDoc, 'fontId' | 'numberFontId'>> & { exact?: boolean }
 /** Two faces that go together, one press for the whole flyer. */
 export function PairShelf({ fonts, value, onPair, onPeek }: { fonts: StudioFont[]; value: Pick<FlyerDoc, 'fontId' | 'numberFontId'>; onPair: (p: FontPeek) => void; onPeek: (p: FontPeek | null) => void }) {
   const [fam, setFam] = useState<Record<string, string>>({})
   const list = useMemo(() => PAIRS.flatMap(([name, t, n]) => { const a = fonts.find((f) => f.family === t), b = fonts.find((f) => f.family === n); return a && b ? [{ name, a, b }] : [] }), [fonts])
   useEffect(() => {
     let on = true
-    for (const f of new Set(list.flatMap((p) => [p.a, p.b]))) void loadStudioFont(f).then((x) => on && setFam((m) => ({ ...m, [f.id]: x })))
+    for (const f of new Set(list.flatMap((p) => [p.a, p.b]))) void loadStudioFace(f).then((x) => on && setFam((m) => ({ ...m, [f.id]: x })))
     return () => { on = false }
   }, [list])
   if (!list.length) return null
@@ -129,7 +134,7 @@ export function PairShelf({ fonts, value, onPair, onPeek }: { fonts: StudioFont[
     <div className="pr">
       <h3 className="cv-h">זוגות שעובדים יחד</h3>
       <div className="pr__g">
-        {list.map(({ name, a, b }) => { const p = { fontId: a.id, numberFontId: b.id }; return (
+        {list.map(({ name, a, b }) => { const p = { fontId: a.id, numberFontId: b.id, exact: true }; return (
           <button key={name} type="button" className="ui-tile" aria-pressed={value.fontId === a.id && value.numberFontId === b.id} onClick={() => { onPeek(null); onPair(p) }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onPeek(p) }} onPointerLeave={() => onPeek(null)}>
             <em style={{ fontFamily: `"${fam[a.id] ?? ''}"` }}>מעשה טוב</em><b className="num" style={{ fontFamily: `"${fam[b.id] ?? ''}"` }}>1,240</b><small>{name}</small>
           </button>) })}
