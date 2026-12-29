@@ -90,6 +90,13 @@
   --qz-school: #0f2433; --qz-school-2: #1d5070;
   --qz-calm: #1d2a33; --qz-calm-2: #3a5363;
 
+  /* audience pages: each page is one drawn place. Scenery only, never text, unless noted. */
+  --dusk-1: #12172e; --dusk-2: #2b2f5e; --dusk-3: #7a4a72; --dusk-4: #e58a63; /* the branch at evening, sky top to horizon */
+  --hill: #0c1020; --hill-2: #191f3d; --ember: #ff8a3d; --ember-2: #ffd36b; --pole: #c9cfe0;
+  --wall: #f6ead7; --wall-2: #e6d3b6; --wall-line: #d3bb97; --roof: #bf5038; --roof-2: #96392a; --win-off: #51657b; --win-off-2: #405266; --win-on: #ffdc7c; --win-on-2: #ffb84a; --tree: #4f9b6a; --tree-2: #3a7d53; --morning: #cfe6fb; /* the school at morning */
+  --sign: #0a4fae; --sign-2: #083d88; --map-land: #eef0e6; --map-park: #cbe2bd; --map-water: #b7dcef; --map-block: #dcdfd2; /* the city map; --sign carries white text (7.6:1) */
+  --day-1: #ffb88a; --day-2: #a9dcff; --day-3: #5db4f5; --day-4: #ffd27a; --day-5: #6a4a9c; --day-6: #141a3a; --day-pink: #c2185b; --day-pink-soft: #ffe3ee; /* one day, sunrise to night; --day-pink carries white text (5.9:1) */
+
   /* ranking marks (crowns, podium, medals) */
   --medal-1: #d9a400;        /* gold */
   --medal-2: #9aa3b2;        /* silver */

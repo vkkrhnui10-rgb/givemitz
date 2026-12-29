@@ -29,8 +29,8 @@ describe('acceptance run 2026-12-10 fixes', () => {
     visible.forEach((v, i) => expect(labels[i].startsWith(v)).toBe(true))
   })
 
-  it('branches step numbers use the AA text teal', () => {
-    expect(read('src/pages/branches/branches.css')).toMatch(/\.brsteps__n \{[^}]*color: var\(--spark-ink\)/)
+  it('step numbers of the audience pages use the AA text teal', () => {
+    expect(read('src/pages/launch/audience.css')).toMatch(/\.aud-num \{[^}]*color: var\(--spark-ink\)/)
     for (const bg of ['#ffffff', token('paper')]) expect(ratio(token('spark-ink'), bg)).toBeGreaterThanOrEqual(4.5)
   })
 

@@ -10,6 +10,7 @@ import { DEMO_CITY_SLUG, MODE_SHORT, cityApi, cityLink, normalizeInviteCode, val
 import { AppBar } from '../../components/app/common'
 import { Badge, Btn, DemoBadge, Empty, Field, Skel, StateScreen, useToast, BackLink } from '../../components/ui/kit'
 import { go } from '../../lib/router'
+import { AFTER_LOGIN_KEY } from '../../lib/afterLogin'
 import { useAsync } from '../../lib/useAsync'
 import { CityForm, defaultSpec } from './CityForm'
 import { CITY_DRAFT_KEY } from './generatorCity'
@@ -39,7 +40,7 @@ export function CityHubPage() {
     </StateScreen>
   )
   if (!acc.loading && !acc.data) return (
-    <StateScreen icon={<Landmark />} color="sky" title="צריך להתחבר" actions={<><Btn variant="dark" href="#/login">התחברות</Btn><Btn variant="ghost" href={cityLink.view(DEMO_CITY_SLUG)}>מבצע עירוני לדוגמה</Btn></>}>
+    <StateScreen icon={<Landmark />} color="sky" title="צריך להתחבר" actions={<><Btn variant="dark" href="#/login" onClick={() => { if (location.hash.includes('new=1')) try { sessionStorage.setItem(AFTER_LOGIN_KEY, '#/city?new=1') } catch { /* back to the campaigns instead */ } }}>התחברות</Btn><Btn variant="ghost" href={cityLink.view(DEMO_CITY_SLUG)}>מבצע עירוני לדוגמה</Btn></>}>
       מבצע עירוני שמור בחשבון של מי שמארגן אותו.
     </StateScreen>
   )

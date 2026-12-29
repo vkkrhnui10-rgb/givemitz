@@ -2,6 +2,7 @@
  * One landing page per audience (ws-commerce, package 3): #/for/<slug>, served for search engines as /for/<slug>/
  * with its own head tags (scripts/marketing-pages.ts). Content: src/content/audiences.ts (real capabilities only).
  */
+import { Suspense, lazy, type ComponentType } from 'react'
 import { Award, BarChart3, CalendarClock, CheckCheck, Coins, EyeOff, FileSpreadsheet, Images, Link2, ListChecks, MonitorPlay, Plus, Smartphone, Target, Users } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -12,7 +13,18 @@ import './audience.css'
 
 const ICON: Record<CapabilityId, typeof Award> = { tasks: ListChecks, approval: CheckCheck, groups: Users, screen: MonitorPlay, links: Link2, team: Users, privacy: EyeOff, profiles: Smartphone, export: FileSpreadsheet, certificate: Award, studio: Images, goals: Target, doubleHour: CalendarClock, free: Coins }
 
+/** Audiences with a page drawn for them. Each is its own chunk, so the shared template stays light. */
+const OWN: Record<string, ComponentType> = {
+  municipalities: lazy(() => import('./MunicipalityPage').then((m) => ({ default: m.MunicipalityPage }))),
+  'good-deeds-day': lazy(() => import('./GoodDeedsDayPage').then((m) => ({ default: m.GoodDeedsDayPage }))),
+}
+
 export function AudiencePage({ slug }: { slug: string }) {
+  const Own = Object.hasOwn(OWN, slug) ? OWN[slug] : null
+  return Own ? <Suspense fallback={<div className="route-wait" aria-busy="true" />}><Own /></Suspense> : <Shared slug={slug} />
+}
+
+function Shared({ slug }: { slug: string }) {
   const a = audienceBySlug(slug)
   if (!a) return <NotFoundPage />
   const org = a.slug === 'national-organizations'

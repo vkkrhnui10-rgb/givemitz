@@ -1,0 +1,117 @@
+/* The branch at evening: a parade ground, four poles, a fire. Deeds raise the flags (--h, 0 to 1). */
+.cmp { position: relative; isolation: isolate; color: var(--white); background: linear-gradient(var(--dusk-1) 0%, var(--dusk-2) 42%, var(--dusk-3) 70%, var(--dusk-4) 92%); overflow: clip; }
+.cmp__stars { position: absolute; inset: 40px 0 50%; z-index: -1; opacity: .8; background:
+  radial-gradient(circle at 12% 30%, var(--white) 1px, transparent 1.6px), radial-gradient(circle at 26% 62%, var(--white) 1px, transparent 1.6px), radial-gradient(circle at 41% 18%, var(--white) 1.4px, transparent 2px),
+  radial-gradient(circle at 63% 44%, var(--white) 1px, transparent 1.6px), radial-gradient(circle at 77% 15%, var(--white) 1.4px, transparent 2px), radial-gradient(circle at 90% 55%, var(--white) 1px, transparent 1.6px), radial-gradient(circle at 53% 72%, var(--white) 1px, transparent 1.6px); background-size: 520px 300px; }
+.cmp__top { padding-top: clamp(40px, 5vw, 76px); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px clamp(32px, 6vw, 96px); align-items: end; }
+.cmp__t { font-size: clamp(46px, 7.4vw, 112px); line-height: .98; grid-row: span 2; }
+.cmp__t b { color: var(--ember-2); }
+.cmp__lead { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.6; color: rgb(var(--white-rgb) / .92); }
+.cmp__name { display: grid; gap: 8px; }
+.cmp__name span { font-size: 15.5px; font-weight: var(--fw-ui); }
+.cmp__name input { height: 60px; padding-inline: 20px; border: 2px solid rgb(var(--white-rgb) / .75); border-radius: var(--r-md); background: rgb(var(--ink-deep-rgb) / .55); color: var(--white); font-size: 22px; font-weight: var(--fw-head); width: 100%; }
+.cmp__name input::placeholder { color: rgb(var(--white-rgb) / .72); font-weight: var(--fw-text); }
+.cmp__name input:focus-visible { outline: 3px solid var(--ember-2); outline-offset: 2px; }
+
+.cmp__scene { position: relative; margin-top: clamp(28px, 4vw, 48px); }
+/* two hills in front of the glow: the ground the poles stand on */
+.cmp__scene::before, .cmp__scene::after { content: ''; position: absolute; inset-inline: -10%; bottom: 0; z-index: -1; }
+.cmp__scene::before { height: 230px; background: var(--hill-2); clip-path: ellipse(62% 100% at 30% 100%); }
+.cmp__scene::after { height: 160px; background: var(--hill); clip-path: ellipse(75% 100% at 62% 100%); }
+.cmp__board { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; padding-inline: var(--gutter); font-size: 17px; text-align: center; }
+.cmp__board b { font-weight: var(--fw-head); color: var(--white); }
+.cmp__board span { color: var(--ember-2); }
+.cmp__poles { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 3vw, 56px); width: min(100% - 24px, 980px); margin-inline: auto; padding-bottom: 26px; }
+.cmp__poles li { display: grid; justify-items: center; }
+.cmp-pole { position: relative; width: 100%; height: clamp(250px, 38vh, 370px); margin-top: 18px; }
+.cmp-pole::before { content: ''; position: absolute; inset-block: 0; right: 50%; width: 5px; translate: 50% 0; border-radius: var(--r-3xs); background: linear-gradient(90deg, var(--pole), var(--white) 40%, var(--pole)); }
+.cmp-pole::after { content: ''; position: absolute; top: -9px; right: 50%; width: 13px; height: 13px; translate: 50% 0; border-radius: 50%; background: var(--ember-2); }
+.cmp-pole__up { position: absolute; right: 50%; bottom: 0; width: 50%; transform: translateY(calc(var(--pole-h, -190px) * var(--h))); transition: transform 1.1s cubic-bezier(.2,.9,.25,1.1); }
+.cmp-pole { container-type: size; }
+.cmp-pole__up { --pole-h: calc(-100cqh + 76px); }
+.cmp-pole__up b { position: absolute; top: 6px; left: calc(100% + 10px); font-size: clamp(20px, 2.4vw, 32px); font-weight: var(--fw-head); line-height: 1.3; }
+.is-lead .cmp-pole__up b { color: var(--ember-2); }
+/* the cloth: nine strips, each a beat behind the one before it, make one wave */
+.cmp-flag { display: flex; width: min(100%, 118px); height: clamp(40px, 5.6vw, 66px); margin-inline-end: auto; translate: -3px 0; }
+.cmp-flag i { flex: 1; margin-inline-end: -.5px; background: color-mix(in srgb, var(--c) calc(100% - var(--n) * 1.1%), var(--ink-deep)); animation: cmp-wave 1.9s ease-in-out infinite; animation-delay: calc(var(--n) * -.09s); }
+@keyframes cmp-wave { 0%, 100% { transform: translateY(calc(var(--n) * -.3px)); filter: brightness(1.1); } 50% { transform: translateY(calc(var(--n) * .5px)); filter: brightness(.9); } }
+.cmp__plus { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding-inline: 14px; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); font-size: 15px; font-weight: var(--fw-ui); transition: transform .15s; }
+.cmp__plus:active { transform: scale(.94); }
+.cmp__plus svg { width: 18px; height: 18px; }
+.cmp__tribe { width: 100%; min-width: 0; height: 44px; margin-top: 8px; border: 0; border-bottom: 2px dashed rgb(var(--white-rgb) / .6); background: none; color: var(--white); font-size: clamp(16px, 1.7vw, 21px); font-weight: var(--fw-head); text-align: center; }
+.cmp__fire { position: absolute; bottom: 150px; right: 50%; width: 46px; height: 60px; translate: 50% 0; scale: 1.25; }
+.cmp__fire::before { content: ''; position: absolute; inset: -190px -320px -80px; background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 42%, transparent), transparent); animation: cmp-glow 2.6s ease-in-out infinite; }
+.cmp__fire i { position: absolute; bottom: 6px; left: 50%; width: 34px; height: 52px; margin-left: -17px; border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%; background: var(--ember); transform-origin: 50% 100%; animation: cmp-fl 1.1s ease-in-out infinite alternate; }
+.cmp__fire i:nth-of-type(2) { width: 22px; height: 36px; margin-left: -11px; background: var(--ember-2); animation-duration: .8s; }
+.cmp__fire i:nth-of-type(3) { width: 10px; height: 18px; margin-left: -5px; background: var(--white); animation-duration: .6s; }
+.cmp__fire s { position: absolute; bottom: 0; left: -6px; width: 58px; height: 9px; border-radius: var(--r-2xs); background: var(--roof-2); rotate: 14deg; }
+.cmp__fire s + s { rotate: -14deg; }
+@keyframes cmp-fl { from { transform: scale(1, .92) rotate(-3deg); } to { transform: scale(.9, 1.1) rotate(4deg); } }
+@keyframes cmp-glow { 50% { opacity: .72; } }
+.cmp__go { background: var(--hill); padding-block: 26px clamp(40px, 5vw, 64px); }
+.cmp__go .container { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; }
+.cmp__go p { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 16.5px; }
+
+/* what used to take the night, and what replaces it */
+.cmp-nights { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); }
+.cmp-nights li { display: grid; gap: 4px; padding-block: 18px; border-bottom: 1.5px solid var(--line); }
+.cmp-nights s { font-size: 17px; color: var(--muted); text-decoration-color: var(--coral); text-decoration-thickness: 2px; }
+.cmp-nights li > span { font-size: clamp(19px, 1.9vw, 24px); font-weight: var(--fw-ui); line-height: 1.35; }
+
+/* the trail: one path through six evenings */
+.cmp-trail { padding-block: var(--section-y); background: var(--hill); color: var(--white); }
+.cmp-trail .lead { color: var(--muted-on-ink); }
+.cmp-trail ol { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; margin-top: clamp(44px, 6vw, 84px); }
+.cmp-trail ol::before { content: ''; position: absolute; top: 7px; inset-inline: 0; height: 0; border-top: 3px dashed var(--ember); }
+.cmp-trail li { position: relative; padding-top: 34px; }
+.cmp-trail li:nth-child(even) { margin-top: 46px; padding-top: 0; }
+.cmp-trail li::before { content: ''; position: absolute; top: 0; inset-inline-start: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--ember-2); box-shadow: 0 0 0 6px var(--hill), 0 0 26px 8px color-mix(in srgb, var(--ember) 55%, transparent); }
+.cmp-trail li:nth-child(even)::before { top: -46px; }
+.cmp-trail li:nth-child(even)::after { content: ''; position: absolute; top: -24px; inset-inline-start: 7px; height: 18px; border-inline-start: 3px dashed var(--ember); }
+.cmp-trail li > span { font-size: 15px; color: var(--ember-2); font-weight: var(--fw-ui); }
+.cmp-trail h3 { margin-top: 4px; font-size: 22px; font-weight: var(--fw-head); line-height: 1.2; }
+.cmp-trail li p { margin-top: 8px; font-size: 15.5px; line-height: 1.6; color: var(--muted-on-ink); }
+
+/* the real one */
+.cmp-story { background: var(--ink-deep); color: var(--white); }
+.cmp-story figure { position: relative; max-height: 620px; overflow: hidden; }
+.cmp-story img { width: 100%; height: 100%; max-height: 620px; object-fit: cover; object-position: 50% 40%; }
+.cmp-story figure::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, var(--ink-deep)); }
+.cmp-story__in { position: relative; margin-top: clamp(-120px, -7vw, -40px); padding-bottom: var(--section-y); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: end; }
+.cmp-story__n b { display: block; font-size: clamp(76px, 13vw, 200px); line-height: .9; font-weight: var(--fw-head); color: var(--ember-2); letter-spacing: -.03em; }
+.cmp-story__n span { display: block; margin-top: 14px; font-size: clamp(18px, 1.8vw, 24px); }
+.cmp-story__in > div > p { margin-top: 18px; font-size: 17.5px; line-height: 1.7; color: var(--muted-on-ink); }
+.cmp-story__q { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; border-top: 1px solid var(--ink-line); padding-top: 30px; }
+.cmp-story__q blockquote { margin: 0; font-size: 18px; line-height: 1.5; }
+.cmp-story__q blockquote::before { content: '״'; display: block; height: 26px; font-size: 48px; line-height: 1; color: var(--ember); }
+
+.cmp-when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px clamp(24px, 4vw, 64px); margin-top: clamp(30px, 4vw, 52px); }
+.cmp-when div { border-top: 3px solid var(--spark); padding-top: 16px; }
+.cmp-when dt { font-size: 23px; font-weight: var(--fw-head); }
+.cmp-when dd { margin: 6px 0 0; font-size: 17px; line-height: 1.6; color: var(--text-2); }
+
+.cmp-price { padding-block: var(--section-y); background: var(--sun-soft); }
+.cmp-price__in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px clamp(28px, 6vw, 96px); align-items: center; }
+.cmp-price__in > div:first-child p { margin-top: 16px; max-width: 34em; font-size: 17.5px; line-height: 1.65; color: var(--text-2); }
+.cmp-price__tag b { display: block; font-size: clamp(72px, 9vw, 132px); line-height: 1; font-weight: var(--fw-head); }
+.cmp-price__tag span { font-size: 16.5px; }
+.cmp-price__tag a { display: block; width: fit-content; margin-top: 10px; padding-block: 6px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 1000px) {
+  .cmp-trail ol { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline-start: 8px; }
+  .cmp-trail ol::before { top: 8px; bottom: 60px; inset-inline: 15px auto; height: auto; border-top: 0; border-inline-start: 3px dashed var(--ember); }
+  .cmp-trail li, .cmp-trail li:nth-child(even) { margin: 0; padding: 0 44px 34px 0; padding-inline: 44px 0; }
+  .cmp-trail li:nth-child(even)::before { top: 0; } .cmp-trail li:nth-child(even)::after { display: none; }
+  .cmp-story__q { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .cmp__top, .cmp-nights, .cmp-story__in, .cmp-price__in { grid-template-columns: minmax(0, 1fr); }
+  .cmp__t { grid-row: auto; }
+  .cmp-when { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .cmp-pole { height: 250px; }
+  .cmp-pole__up { width: 50%; }
+  .cmp-pole__up b { left: calc(100% + 6px); }
+  .cmp__plus { padding-inline: 0; width: 48px; } .cmp__plus span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 560px) { .cmp-story__q { grid-template-columns: minmax(0, 1fr); gap: 18px; } .cmp__go .pl-two { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .cmp-flag i, .cmp__fire i, .cmp__fire::before { animation: none; } .cmp-pole__up { transition: none; } }

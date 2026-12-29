@@ -1,252 +1,189 @@
-import { ArrowLeft, Award, BarChart3, BookOpen, CalendarHeart, Camera, CheckCheck, EyeOff, FileSpreadsheet, HandHeart, Images, Megaphone, MonitorPlay, Plus, Puzzle, ShieldCheck, Smartphone, Swords, Target, Users, Wifi } from 'lucide-react'
-import { MessagesPhone, type Msg } from '../branches/MessagesPhone'
+/**
+ * For schools: the building itself. Every window is a class; a class that did good lights up, and the whole school is one goal.
+ * The visitor writes the name of the school on the sign, and the button opens the wizard with the name filled in.
+ */
+import { useEffect, useState } from 'react'
+import { Check, MonitorPlay } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { planById } from '../../config/plans'
+import { seedWizard } from '../../lib/seedWizard'
+import { Faq, PlacesNav, still, useOnScreen, waTo } from '../places/shared'
 import { LaunchShell } from './LaunchShell'
+import './school.css'
 
-const DEMO = '#/c/demo'
+const GOAL = 2000
+const GRADES = ['ו׳', 'ה׳', 'ד׳', 'ג׳', 'ב׳', 'א׳']
+/** 18 classes on three floors, two grades a floor. Example numbers that add up to the goal. */
+const BASE = [96, 126, 104, 118, 88, 134, 111, 121, 101, 109, 113, 92, 130, 99, 123, 107, 115]
+const CLASSES = [...BASE, GOAL - BASE.reduce((a, b) => a + b, 0)].map((n, i) => ({ n, name: `${GRADES[Math.floor(i / 3)]}${(i % 3) + 1}` }))
+const ORDER = [7, 2, 15, 10, 4, 13, 0]
+const fmt = (n: number) => new Intl.NumberFormat('en-US').format(n)
 
-const occasions = [
-  { i: CalendarHeart, c: 'var(--sun)', t: 'לקראת חג', d: 'חנוכה, פורים, ימי זיכרון ויום העצמאות. כל כיתה בוחרת איך היא מוסיפה אור, והיעד הבית ספרי מתמלא מול העיניים.' },
-  { i: Users, c: 'var(--spark)', t: 'שנת מצוות', d: 'שכבה שלמה צוברת מצוות ומעשים טובים לקראת בר ובת המצווה, עם טבלה משותפת לכל הכיתות.' },
-  { i: HandHeart, c: 'var(--coral)', t: 'שבוע חסד ונתינה', d: 'עזרה בבית, מילה טובה לחבר, ביקור אצל סבא וסבתא. התלמידים מדווחים בקצרה והמחנכת מאשרת.' },
-  { i: Wifi, c: 'var(--sky)', t: 'כשלומדים מרחוק', d: 'בתקופות חירום, כשאין לימודים רגילים, המבצע שומר על הקשר של הכיתה ונותן לתלמידים משהו טוב לעשות.' },
-  { i: BookOpen, c: 'var(--sun)', t: 'קריאה ולימוד', d: 'דקות קריאה, פרקי משנה או תהילים. כל דיווח מתקדם לעבר יעד אחד של כל בית הספר.' },
-  { i: Swords, c: 'var(--spark)', t: 'כיתה מול כיתה', d: 'תחרות ידידותית בין כיתות או בין שכבות, עם טבלה שמתעדכנת ומסך גדול להפסקה הגדולה.' },
+/** The campaign week, written the way a school writes a week. */
+const HOURS = ['לפני הצלצול', 'שיעור מחנכת', 'הפסקה גדולה', 'בבית']
+const WEEK: { d: string; h: [string, string, string, string]; hot: number }[] = [
+  { d: 'ראשון', h: ['פתיחה במסדר, היעד עולה על המסך', 'כל כיתה סורקת את ה־QR שלה', 'הטבלה מתעדכנת במסדרון', 'מעשה טוב ראשון'], hot: 0 },
+  { d: 'שני', h: ['משימת היום על הלוח', 'חידה אחת, תשובה אחת לכיתה', 'מסך גדול', 'עוזרים בבית ומדווחים'], hot: 1 },
+  { d: 'שלישי', h: ['משימת היום על הלוח', 'המחנכת מאשרת דיווחים', 'שעת כפל: כל מעשה שווה פי 2', 'דקות קריאה'], hot: 2 },
+  { d: 'רביעי', h: ['עדכון ליעד בכריזה', 'משימה של כל הכיתה יחד', 'מסך גדול', 'חידון חי, כל אחד מהבית'], hot: 3 },
+  { d: 'חמישי', h: ['היום האחרון, כולם נכנסים', 'משלימים דיווחים', 'ספירה לאחור על המסך', 'מודעת סיכום להורים'], hot: 2 },
+  { d: 'שישי', h: ['טקס סיום ותעודות', 'מילה טובה לכל תלמיד', '', ''], hot: 0 },
 ]
 
-const calm = [
-  { i: EyeOff, t: 'פרטיות התלמידים', d: 'תלמידים לא נרשמים עם מייל, טלפון או סיסמה. בוחרים שם תצוגה וכיתה. בדף הציבורי אפשר להציג רק ראשי תיבות, או להסתיר את השמות לגמרי.' },
-  { i: CheckCheck, t: 'שום נקודה בלי אישור', d: 'דיווח של תלמיד מחכה לאישור של המחנכת או של הרכז לפני שהוא נכנס לטבלה. אתם מחליטים מה נספר.' },
-  { i: Smartphone, t: 'בלי אפליקציה ובלי הדרכה', d: 'נכנסים מקישור בקבוצת הכיתה או מ־QR שתלוי על הלוח. עובד בכל טלפון וגם במחשבי בית הספר.' },
+const asks: [string, string][] = [
+  ['אילו פרטים אתם אוספים על התלמידים?', 'שם תצוגה וכיתה. בלי מייל, בלי טלפון ובלי סיסמה. בדף הציבורי אפשר להציג ראשי תיבות או להסתיר שמות לגמרי.'],
+  ['ואם תלמיד ידווח על משהו שלא קרה?', 'בכל משימה אתם בוחרים: נספרת מיד, או מחכה לאישור המחנכת. דיווח שלא מתאים פשוט לא מאשרים.'],
+  ['כמה עבודה זה למורות?', 'מחנכת רואה רק את הכיתה שלה, ומאשרת כמה דיווחים בבת אחת. את הניקוד והטבלאות המערכת עושה לבד.'],
 ]
 
-const roles = [
-  { t: 'מנהלת או רכז חברתי', r: 'מנהלים את המבצע', d: 'בונים את המשימות והיעד, מזמינים את המחנכים ורואים את כל בית הספר במקום אחד.' },
-  { t: 'מחנכת כיתה', r: 'מלווה כיתה אחת', d: 'רואה את התלמידים של הכיתה שלה ומאשרת את הדיווחים שלהם, גם מהטלפון.' },
-  { t: 'תלמידים', r: 'עושים טוב', d: 'מדווחים בכמה שניות, רואים איך הכיתה מתקדמת ומקבלים תעודת השתתפות בסוף.' },
+const year: [string, string][] = [
+  ['ספטמבר', 'פותחים שנה עם מילה טובה'], ['אוקטובר', 'אחרי החגים, חוזרים ביחד'], ['נובמבר', 'חודש הקריאה'], ['דצמבר', 'מוסיפים אור בחנוכה'], ['ינואר', 'שבוע חסד ונתינה'],
+  ['פברואר', 'שומרים על הסביבה בט״ו בשבט'], ['מרץ', 'משמחים אחרים בפורים'], ['אפריל', 'יום המעשים הטובים'], ['מאי', 'תודה למי שמשרתים'], ['יוני', 'מסכמים שנה ומוקירים'],
 ]
 
-const steps = [
-  ['01', 'בונים מבצע', 'שם, משימות, יעד וכיתות. את רשימת הכיתות אפשר להדביק ישר מאקסל.'],
-  ['02', 'מזמינים ושולחים', 'מזמינים את המחנכים בקישור אישי, ושולחים לכל כיתה קישור או QR משלה.'],
-  ['03', 'מציגים ומסכמים', 'מקרינים את המרוץ בטקס או בהפסקה, ובסוף מורידים את רשימת המשתתפים לאקסל.'],
-]
-
-/** What goes to the class groups: examples only, drawn in a phone that is marked as an example. */
-const schoolMsgs: Msg[] = [
-  { id: 'start', i: Megaphone, t: 'פתיחת המבצע', d: 'כל כיתה מקבלת קישור משלה',
-    body: <><b>המבצע של בית הספר מתחיל! 🎉</b><p>כל מעשה טוב שתעשו השבוע מקרב אותנו ליעד של כל בית הספר: 2,000 מעשים טובים.</p><p>נכנסים מהקישור של הכיתה, בוחרים שם ומתחילים.</p><span className="mph__link">כניסה למבצע</span></> },
-  { id: 'classes', i: BarChart3, t: 'כיתה מול כיתה', d: 'טבלה שמתעדכנת כל יום',
-    body: <><b>מי מובילה היום? 📊</b><ol className="mph__rank"><li><span>ו׳2</span><em className="num">412</em></li><li><span>ו׳1</span><em className="num">398</em></li><li><span>ה׳3</span><em className="num">351</em></li></ol><p>ו׳1, רק 14 נקודות מהמקום הראשון!</p></> },
-  { id: 'task', i: Target, t: 'משימת היום', d: 'משימה קטנה שכולם יכולים',
-    body: <><b>📌 משימת היום</b><p>להגיד תודה למישהו שלא מצפה לזה: לנהג, לשומר, לעובדת הניקיון.</p><p>מדווחים בקישור, והמחנכת מאשרת.</p></> },
-  { id: 'riddle', i: Puzzle, t: 'חידה לכיתה', d: 'פותרים ביחד בהפסקה',
-    body: <><b>🧩 חידת הכיתות</b><p>ככל שלוקחים ממני יותר, אני נעשה גדול יותר. מה אני?</p><p>כל כיתה שולחת תשובה אחת באתר. 50 נקודות לכל כיתה שעונה נכון.</p></> },
-  { id: 'guess', i: Camera, t: 'זהה את המורה', d: 'תמונת ילדות, והכיתות מנחשות',
-    body: <><b>📸 זהה את המורה</b><span className="mph__pic" aria-hidden="true"><svg viewBox="0 0 120 90"><rect width="120" height="90" rx="10" /><circle cx="60" cy="36" r="16" /><path d="M30 90c4-20 16-30 30-30s26 10 30 30" /><text x="60" y="43" textAnchor="middle">?</text></svg></span><p>מי המורה שבתמונה מכיתה א׳? רמז: מלמדת אצלנו מדעים 🔬</p><p>הכיתה הראשונה שמנחשת נכון באתר מקבלת 100 נקודות.</p></> },
-  { id: 'goal', i: Target, t: 'התקדמות ליעד', d: 'כל בית הספר רואה את אותו יעד',
-    body: <><b>🎯 עברנו את חצי הדרך!</b><p>1,040 מעשים טובים מתוך 2,000. עוד שלושה ימים, ואנחנו שם.</p></> },
-  { id: 'parents', i: ShieldCheck, t: 'עדכון להורים', d: 'שקיפות, בלי פרטים אישיים',
-    body: <><b>הורים יקרים,</b><p>השבוע הילדים משתתפים במבצע מעשים טובים של בית הספר. נרשמים רק עם שם תצוגה וכיתה, בלי טלפון ובלי מייל.</p><p>מוזמנים להציץ בהתקדמות בדף המבצע.</p></> },
-]
-
-const after = [
-  { i: Award, t: 'תעודה לכל תלמיד', d: 'תעודת השתתפות עם הנקודות שאושרו, מוכנה להורדה ולשיתוף.' },
-  { i: Images, t: 'פליירים מוכנים', d: 'סטודיו עם תבניות בצבעי המבצע והמספרים של היום, לשליחה בקבוצות הכיתה.' },
-  { i: FileSpreadsheet, t: 'רשימה לאקסל', d: 'כל המשתתפים והנקודות שלהם בקובץ אחד, לסיכום ולהוקרה בטקס.' },
-]
+const inside = ['טבלת כיתות שמתעדכנת לבד', 'חידון חי מכל טלפון', 'מסך גדול לאולם ולמסדרון', 'קישור ו־QR לכל כיתה', 'מבצע תהילים וספירת ספרים', 'דקות לימוד וקריאה', 'משימות עם תמונה', 'תעודת השתתפות לכל תלמיד', 'מודעות והודעות מוכנות', 'רשימת משתתפים לאקסל', 'כמה תלמידים על מכשיר אחד', 'השתתפות במבצע של כל העיר']
 
 const faqs: [string, string][] = [
-  ['צריך אישור הורים?', 'זה תלוי בנהלים של בית הספר. מהתלמידים אנחנו מבקשים כמה שפחות: שם תצוגה וכיתה. מומלץ לעדכן את ההורים לפני שהמבצע יוצא לדרך.'],
-  ['אפשר בלי תחרות בין כיתות?', 'בוודאי. אפשר להציב יעד אחד לכל בית הספר, שכולם מתקדמים אליו יחד, בלי דירוג.'],
-  ['כמה זמן לוקח להקים?', 'שאלון קצר של כמה דקות, ואתם בפנים. את השאר משלימים בדשבורד בקצב שלכם, ואם רוצים, אנחנו עוזרים בהקמה הראשונה.'],
-  ['מה ההורים רואים?', 'את הדף הציבורי של המבצע: היעד, ההתקדמות והטבלה בין הכיתות. שמות מוצגים רק לפי מה שבחרתם.'],
-  ['אפשר לנסות לפני שמשלמים?', 'כן. פותחים בחינם, עם עד 10 משתתפים ל־72 שעות. מתאים לניסיון עם כיתה אחת או עם צוות המורים.'],
-  ['ומה אם יש לנו כמה בתי ספר ברשת?', 'בשביל זה יש מסלול ארגוני, עם כמה קמפיינים במקביל וליווי אישי. דברו איתנו.'],
-]
-
-/** every part of the platform a school gets, in one grid (school explainer) */
-const ALL: [string, string, string][] = [
-  ['🎮', 'חידון חי', 'כל הכיתות עונות מהטלפון, המסך הגדול מציג שאלות, פודיום ותגובות. מעבר לשאלה הבאה בלחיצה על רווח.'],
-  ['🏆', 'דירוג כיתות ותלמידים', 'לוח תוצאות חי לכיתות ולמובילים, עם מדליות זהב, כסף וארד.'],
-  ['📖', 'מבצע תהילים', 'כל תלמיד מקבל פרק פנוי, קורא באתר או בספר, וסופרים ספרים שלמים יחד.'],
-  ['🎟️', 'הגרלה יומית', 'כל משימה מאושרת היא כרטיס. מגרילים מול כולם, ואפשר להקליט את ההגרלה.'],
-  ['🎁', 'קופסאות הפתעה', 'פרסים קטנים ונדירים שנפתחים אחרי הישגים, בלי הימורים.'],
-  ['⚡', 'אתגר יומי ושעת כפל', 'משימה מודגשת כל יום, וחלון זמן שבו כל מעשה טוב שווה פי 2.'],
-  ['📸', 'דיווח עם תמונה', 'תלמיד מדווח בשנייה, והמורה מאשרת. התמונות נשמרות באחסון פרטי.'],
-  ['📺', 'מסך גדול לאירוע', 'מסך הקרנה למסדר הבוקר או לאולם, מתעדכן לבד.'],
-  ['🖨️', 'סטודיו ופליירים', 'מודעות, תעודות והודעות לקבוצות הכיתה, מוכנים להדפסה ולשליחה.'],
-  ['🏙️', 'מבצע עירוני', 'כמה בתי ספר יחד, עם לוח עירוני משותף ודירוג בין המוסדות.'],
-  ['👩‍🏫', 'מורים וצוות', 'כל מורה רואה את הכיתה שלו ומאשר דיווחים, בלי לראות נתונים של אחרים.'],
-  ['🔒', 'פרטיות לילדים', 'בלי הרשמה ובלי סיסמה. מספיק שם פרטי או כינוי.'],
+  ['צריך אישור הורים?', 'זה תלוי בנהלים של בית הספר. מהתלמידים מבקשים כמה שפחות: שם תצוגה וכיתה. מומלץ לעדכן את ההורים לפני שהמבצע יוצא לדרך.'],
+  ['אפשר בלי תחרות בין כיתות?', 'כן. אפשר להציב יעד אחד לכל בית הספר, שכולם מתקדמים אליו יחד בלי דירוג.'],
+  ['ומה עם תלמידים בלי טלפון?', 'אפשר לדווח מטאבלט אחד בכיתה או ממחשב בבית הספר, כל תלמיד בפרופיל שלו. גם הורים יכולים לדווח.'],
+  ['כמה זמן לוקח להקים?', 'שאלון קצר של כמה דקות, ואתם בפנים. את רשימת הכיתות אפשר להדביק מאקסל.'],
+  ['מה ההורים רואים?', 'את הדף הציבורי: היעד, ההתקדמות והטבלה בין הכיתות. שמות מוצגים רק לפי מה שבחרתם.'],
+  ['יש לנו כמה בתי ספר ברשת. אפשר?', 'כן. בשביל זה יש מסלול ארגוני עם כמה קמפיינים במקביל וליווי. דברו איתנו.'],
 ]
 
 export function SchoolsPage() {
+  const [name, setName] = useState('')
+  const [lit, setLit] = useState<Set<number>>(() => new Set())
+  const [ok, setOk] = useState(false)
+  const [front, onScreen] = useOnScreen<HTMLDivElement>(0.2)
   const ext = planById('extended')
+  const sum = CLASSES.reduce((a, c, i) => a + (lit.has(i) ? c.n : 0), 0)
+  const full = lit.size === CLASSES.length
+
+  // A few classes light up by themselves; the rest wait for the visitor.
+  useEffect(() => {
+    if (!onScreen) return
+    if (still()) { setLit((s) => (s.size ? s : new Set(ORDER))); return }
+    const ts = ORDER.map((c, i) => setTimeout(() => setLit((s) => new Set(s).add(c)), 500 + i * 420))
+    return () => ts.forEach(clearTimeout)
+  }, [onScreen])
+
+  const toggle = (i: number) => setLit((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
+  const school = name.trim()
+  const open = () => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: 'group' })
+
   return (
-    <LaunchShell title="מבצע בית ספרי עם GiveMitz · כיתות, מעשים טובים ויעד משותף" cta="פתחו מבצע בחינם">
-      <section className="brhero lpsch-hero">
-        <div className="container">
-          <p className="eyebrow rv">למנהלות, למנהלים ולרכזי חינוך חברתי</p>
-          <h1 className="h-display brhero__title rv" style={{ ['--i' as string]: 1 }}>
-            המבצע שכל בית הספר
-            <b>מדבר עליו בהפסקה</b>
-          </h1>
-          <p className="brhero__lead rv" style={{ ['--i' as string]: 2 }}>
-            כיתות שמתחרות במעשים טובים, בלימוד ובחסד. יעד אחד לכל בית הספר. מסך גדול לטקס ולהפסקה הגדולה.
-            <br />
-            עם GiveMitz מקבלים <strong>אתר מבצע משלכם</strong>, בלי טבלאות אקסל ובלי לספור נקודות ביד.
-          </p>
-          <div className="brhero__ctas rv" style={{ ['--i' as string]: 3 }}>
-            <Button href={brand.startHref} variant="dark" size="lg">פתחו מבצע לבית הספר</Button>
-            <Button href={DEMO} variant="white" size="lg">צפו במבצע לדוגמה</Button>
+    <LaunchShell title="מבצע לבית הספר עם GiveMitz: כיתות, מעשים טובים ויעד משותף" cta="פתחו מבצע בחינם">
+      <PlacesNav here="schools" />
+      <section className="sch" aria-labelledby="sch-t">
+        <div className="container sch__top">
+          <h1 id="sch-t" className="h-display sch__t">כשכיתה עושה טוב,<b>כל בית הספר נדלק.</b></h1>
+          <div>
+            <p className="sch__lead">מבצע של כמה ימים שבו כל כיתה צוברת מעשים טובים, לימוד וחסד, וכל בית הספר מתקדם ליעד אחד. בלי טבלאות אקסל ובלי לרדוף אחרי דפי מעקב.</p>
+            <div className="pl-two">
+              <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>{school ? `פותחים מבצע ל${school}` : 'פתחו מבצע בחינם'}</Button>
+              <Button href="#/c/demo/tv" variant="white" size="lg">המסך הגדול לדוגמה</Button>
+            </div>
           </div>
+        </div>
+
+        <div ref={front} className={`sch-b${full ? ' is-full' : ''}`}>
+          <div className="sch-b__goal">
+            <p role="status"><b className="num">{fmt(sum)}</b> <span>מתוך <span className="num">{fmt(GOAL)}</span> מעשים טובים</span></p>
+            <i aria-hidden="true"><u style={{ transform: `scaleX(${sum / GOAL})` }} /></i>
+            <small>{full ? 'כל הכיתות בפנים. הגענו ליעד!' : <>לחצו על כיתה כדי להדליק אותה <span className="pl-ex">לדוגמה</span></>}</small>
+          </div>
+          <div className="sch-b__roof" aria-hidden="true" />
+          <div className="sch-b__wall">
+            <label className="sch-b__sign"><span className="sr-only">שם בית הספר</span><input value={name} maxLength={26} onChange={(e) => setName(e.target.value)} placeholder="כתבו כאן את שם בית הספר" autoComplete="off" /></label>
+            <ul className="sch-b__wins">
+              {CLASSES.map((c, i) => (
+                <li key={c.name}>
+                  <button type="button" className="sch-w" aria-pressed={lit.has(i)} aria-label={`כיתה ${c.name}, ${c.n} מעשים טובים`} onClick={() => toggle(i)}>
+                    <span className="sch-w__glass" aria-hidden="true"><i /><i /><i /><em className="num">+{c.n}</em></span>
+                    <b>{c.name}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="sch-b__door" aria-hidden="true"><i /><i /></div>
+          </div>
+          <div className="sch-b__ground" aria-hidden="true"><s /><s /><s /><s /></div>
         </div>
       </section>
 
-      <section className="brsec" aria-labelledby="sc-calm">
+      <section className="sch-week" aria-labelledby="sch-w">
         <div className="container">
-          <h2 id="sc-calm" className="h2 rv">מה שמנהלים<b>שואלים קודם.</b></h2>
-          <div className="lpcalm">
-            {calm.map((c, n) => (
-              <div key={c.t} className="rv" style={{ ['--i' as string]: n }}>
-                <c.i aria-hidden="true" />
-                <h3>{c.t}</h3>
-                <p>{c.d}</p>
+          <h2 id="sch-w" className="h2 rv">מערכת השעות<b>של שבוע המבצע.</b></h2>
+          <p className="lead rv">רוב היום הלימודים נמשכים כרגיל. המבצע נכנס בסדקים: דקה במסדר, דקה בשיעור מחנכת, מסך בהפסקה.</p>
+          <div className="sch-tt" role="table" aria-label="דוגמה לשבוע מבצע בבית הספר">
+            <div role="row" className="sch-tt__h"><span role="columnheader">יום</span>{HOURS.map((h) => <span key={h} role="columnheader">{h}</span>)}</div>
+            {WEEK.map((w) => (
+              <div role="row" key={w.d}>
+                <b role="rowheader">{w.d}</b>
+                {w.h.map((x, i) => <span role="cell" key={i} className={i === w.hot ? 'is-hot' : undefined} data-h={HOURS[i]}>{x}</span>)}
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="brsec" aria-labelledby="sc-occ">
+      <section className="pl-sec" aria-labelledby="sch-j">
         <div className="container">
-          <h2 id="sc-occ" className="h2 rv">תמיד יש סיבה<b>למבצע בית ספרי</b></h2>
-          <div className="brocc">
-            {occasions.map((o, n) => (
-              <article key={o.t} className="brocc__card rv" style={{ ['--i' as string]: n % 3, ['--c' as string]: o.c }}>
-                <span className="brocc__ic"><o.i aria-hidden="true" /></span>
-                <h3>{o.t}</h3>
-                <p>{o.d}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="brsec" aria-labelledby="sc-msgs">
-        <div className="container">
-          <h2 id="sc-msgs" className="h2 rv">מה יוצא<b>לקבוצות הכיתה?</b></h2>
-          <p className="lead rv" style={{ ['--i' as string]: 1 }}>הודעות קצרות שמחזיקות את כל בית הספר בעניין, מהפתיחה ועד הטקס. חלקן מחכות לכם מוכנות בסטודיו עם המספרים של המבצע, ואת כולן אתם שולחים מה-WhatsApp שלכם.</p>
-          <div className="rv" style={{ ['--i' as string]: 2 }}><MessagesPhone items={schoolMsgs} group="כיתה ו׳1" members="תלמידים ומחנכת" av="ו" /></div>
-        </div>
-      </section>
-
-      <section className="brdark" aria-labelledby="sc-roles">
-        <div className="container">
-          <h2 id="sc-roles" className="h2 on-ink rv">כל אחד<b>עם התפקיד שלו.</b></h2>
-          <div className="lproles">
-            {roles.map((r, n) => (
-              <article key={r.t} className="rv" style={{ ['--i' as string]: n }}>
-                <b>{r.t}</b>
-                <span>{r.r}</span>
-                <p>{r.d}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="brsec" aria-labelledby="sc-all">
-        <div className="container">
-          <h2 id="sc-all" className="h2 rv">כל מה שיש<b>בפנים.</b></h2>
-          <p className="scall__lead rv">כל תוספת נדלקת בלחיצה, ואפשר לראות איך היא נראית בדף לפני שמפעילים.</p>
-          <ul className="scall">
-            {ALL.map(([e, t, d], i) => <li key={t} className="scall__i rv" style={{ ['--i' as string]: i % 6 }}><span aria-hidden="true">{e}</span><h3>{t}</h3><p>{d}</p></li>)}
-          </ul>
-        </div>
-      </section>
-
-      <section className="brsec" aria-labelledby="sc-steps">
-        <div className="container">
-          <h2 id="sc-steps" className="h2 rv">מרעיון<b>למבצע שרץ.</b></h2>
-          <ol className="brsteps">
-            {steps.map(([n, t, d], i) => (
-              <li key={n} className="brsteps__s rv" style={{ ['--i' as string]: i }}>
-                <span className="brsteps__n num">{n}</span>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </li>
-            ))}
+          <h2 id="sch-j" className="h2 rv">מעשה טוב אחד,<b>משלושה מקומות.</b></h2>
+          <p className="lead rv">נסו: אתם המחנכת. אשרו את הדיווח וראו מה קורה על המסך.</p>
+          <ol className="sch-j">
+            <li>
+              <p className="sch-j__who">נועם, ו׳2</p>
+              <div className="sch-j__card"><small>הדיווח של נועם</small><p>עזרתי לתלמיד חדש למצוא את הכיתה וישבתי לידו בהפסקה</p><span className="sch-j__st">{ok ? 'אושר, 20 נקודות' : 'מחכה למחנכת'}</span></div>
+            </li>
+            <li>
+              <p className="sch-j__who">המחנכת, מהטלפון</p>
+              <div className="sch-j__card sch-j__card--t"><small>דיווח חדש מהכיתה שלך</small><p>נועם עזר לתלמיד חדש</p>
+                <button type="button" onClick={() => setOk((x) => !x)} aria-pressed={ok}><Check aria-hidden="true" /> {ok ? 'אושר' : 'אישור'}</button></div>
+            </li>
+            <li>
+              <p className="sch-j__who">המסך במסדרון</p>
+              <div className="sch-j__card sch-j__card--s" role="status">
+                {(ok ? [['ו׳2', 418], ['ו׳1', 412], ['ה׳3', 351]] : [['ו׳1', 412], ['ו׳2', 398], ['ה׳3', 351]]).map(([c, n], i) => <p key={c} className={c === 'ו׳2' ? 'is-us' : undefined}><span className="num">{i + 1}</span><b>{c}</b><em className="num">{n}</em></p>)}
+              </div>
+            </li>
           </ol>
+          <Button href="#/c/demo/tv" variant="ghost"><MonitorPlay aria-hidden="true" className="sch-ic" /> לראות את המסך האמיתי</Button>
         </div>
       </section>
 
-      <section className="brsec" aria-labelledby="sc-after">
+      <section className="sch-ask" aria-labelledby="sch-a">
         <div className="container">
-          <h2 id="sc-after" className="h2 rv">ובסוף המבצע<b>יש מה להראות.</b></h2>
-          <div className="lpcalm">
-            {after.map((c, n) => (
-              <div key={c.t} className="rv" style={{ ['--i' as string]: n }}>
-                <c.i aria-hidden="true" />
-                <h3>{c.t}</h3>
-                <p>{c.d}</p>
-              </div>
-            ))}
-          </div>
-          <div className="lpscreen rv">
-            <MonitorPlay aria-hidden="true" />
-            <div><b>מסך גדול לטקס ולהפסקה</b><p>מקרינים את המרוץ בין הכיתות מכל מחשב בבית הספר. הטבלה והיעד מתעדכנים לבד.</p></div>
-            <Button href="#/c/demo/tv" variant="white" size="sm">צפו במסך לדוגמה</Button>
-          </div>
+          <h2 id="sch-a" className="h2 rv">מה שהמנהלת<b>תשאל אתכם.</b></h2>
+          <dl>{asks.map(([q, a]) => <div key={q} className="rv"><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
         </div>
       </section>
 
-      <section className="brsec" aria-labelledby="sc-price">
+      <section className="pl-sec" aria-labelledby="sch-y">
         <div className="container">
-          <h2 id="sc-price" className="h2 rv">כמה זה עולה<b>לבית ספר?</b></h2>
-          <div className="lpplan rv" style={{ ['--i' as string]: 1 }}>
-            <div>
-              <p>לרוב בתי הספר מתאים <b>המסלול המורחב</b>: עד <span className="num">{ext.participants}</span> משתתפים ל־30 ימים. משלמים פעם אחת על המבצע, בלי מנוי ובלי חידוש אוטומטי.</p>
-              <p>מתחילים בחינם, ומשדרגים מהדשבורד רק כשהמבצע יוצא לכל הכיתות. הקישור והנתונים נשארים.</p>
-              <p><a href="#/pricing" className="lplink">כל המסלולים והמחירים <ArrowLeft aria-hidden="true" /></a></p>
-            </div>
-            <div className="lpplan__price"><b>₪{ext.price}</b><span>למבצע אחד</span></div>
-          </div>
+          <h2 id="sch-y" className="h2 rv">יש סיבה טובה<b>בכל חודש.</b></h2>
+          <ol className="sch-year">{year.map(([m, t]) => <li key={m} className="rv"><span>{m}</span>{m === 'אפריל' ? <a href="#/for/good-deeds-day">{t}</a> : <b>{t}</b>}</li>)}</ol>
         </div>
       </section>
 
-      <section className="faq" id="faq" aria-labelledby="faq-title">
-        <div className="container faq__grid">
-          <div className="faq__side"><h2 id="faq-title" className="h2 rv">שאלות<b>נפוצות.</b></h2></div>
-          <div className="faq__list rv" style={{ ['--i' as string]: 1 }}>
-            {faqs.map(([q, a], i) => (
-              <details key={q} className="faq__item" open={i === 0}>
-                <summary><span>{q}</span><span className="faq__pm" aria-hidden="true"><Plus /></span></summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="brfinal">
-        <div className="container">
-          <div className="brfinal__band rv">
-            <div>
-              <h2 className="brfinal__t">החודש הבא יכול להיות החודש הכי טוב של בית הספר.</h2>
-              <p>GiveMitz נולדה בסניף אחד, במבצע של כמה ימים שהגיע ליותר מ־40,000 פרקי תהילים. עכשיו כל בית ספר יכול להרים מבצע משלו.</p>
-              <p><b><ShieldCheck aria-hidden="true" className="lpinl" /> אתם קובעים את הכללים. אנחנו נותנים את הכלים.</b></p>
-            </div>
-            <div className="brfinal__act">
-              <Button href={brand.startHref} variant="dark" size="lg" icon={<ArrowLeft />}>פתחו מבצע בחינם</Button>
-              <a className="brfinal__wa" href={brand.waHref} target="_blank" rel="noopener noreferrer">רוצים לשמוע עוד לפני שמתחילים? דברו איתנו בוואטסאפ</a>
+      <section className="sch-price" aria-labelledby="sch-p">
+        <div className="container sch-price__in">
+          <div>
+            <h2 id="sch-p" className="h2 rv">מבצע אחד,<b>מחיר אחד.</b></h2>
+            <p className="sch-price__n rv"><b className="num">₪{ext.price}</b><span>עד <span className="num">{ext.participants}</span> תלמידים, 30 ימים. משלמים פעם אחת, בלי מנוי ובלי חידוש אוטומטי.</span></p>
+            <p className="rv">מתחילים בחינם עם כיתה קטנה או עם חדר המורים: עד 10 משתתפים ל־72 שעות. <a href="#/pricing">כל המסלולים</a></p>
+            <div className="pl-two rv">
+              <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>{school ? `פותחים מבצע ל${school}` : 'פתחו מבצע בחינם'}</Button>
+              <Button href={waTo(`היי, אני מ${school || 'בית ספר ___'} ורוצה לשמוע על מבצע לבית הספר`)} variant="ghost" size="lg">שאלה בוואטסאפ</Button>
             </div>
           </div>
+          <ul className="sch-in rv">{inside.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       </section>
+      <Faq items={faqs} title={<>עוד דברים<b>ששואלים.</b></>} />
     </LaunchShell>
   )
 }

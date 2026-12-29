@@ -7,7 +7,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SkipLink } from '../src/components/ui/a11y'
 import { ProfileMenu } from '../src/components/app/ProfileMenu'
-import { ShirtEntrance } from '../src/pages/branches/ShirtEntrance'
 import { parse } from '../src/lib/router'
 
 let root: Root | null = null
@@ -60,23 +59,3 @@ describe('תפריט הפרופיל', () => {
   })
 })
 
-describe('פתיחת דף הסניפים (חולצה)', () => {
-  it('חלון מודאלי: הפוקוס מתחיל ב"דילוג", Tab לא יוצא לדף שמאחור, ואין "כפתורים" בלי מקלדת', async () => {
-    document.body.insertAdjacentHTML('beforeend', '<a id="behind" href="#/x">קישור בדף</a>')
-    await mount(<ShirtEntrance />)
-    const d = host.querySelector<HTMLElement>('.sh')!
-    expect(d.getAttribute('role')).toBe('dialog')
-    expect(d.getAttribute('aria-modal')).toBe('true')
-    const skip = d.querySelector<HTMLButtonElement>('.sh__skip')!
-    expect(document.activeElement).toBe(skip)
-    // אין בתוך החלון אלמנט עם תפקיד שאי אפשר להגיע אליו במקלדת
-    expect(d.querySelectorAll('[role="button"]').length).toBe(0)
-    act(() => { key(skip, 'Tab') })
-    expect(d.contains(document.activeElement)).toBe(true)
-    act(() => { key(skip, 'Tab', true) })
-    expect(d.contains(document.activeElement)).toBe(true)
-    // Escape פותח את הדף (כמו "דילוג")
-    act(() => { key(document.activeElement ?? document.body, 'Escape') })
-    expect(sessionStorage.getItem('givemitz:shirt-seen')).toBe('1')
-  })
-})

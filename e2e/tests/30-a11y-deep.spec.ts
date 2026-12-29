@@ -27,7 +27,7 @@ test('ציבורי: דף הבית, שיווק, משפטי, התחברות', asyn
   const rows: Row[] = []
   const pages: [string, string][] = [
     ['דף הבית', '/'], ['מחירים', '/#/pricing'], ['בתי ספר', '/#/schools'], ['קהל: סניפים', '/#/for/youth-branches'],
-    ['קהל: בתי ספר', '/#/for/school-principals'], ['סניפים', '/#/branches'], ['מרכז הדרכה', '/#/help'], ['התחברות', '/#/login'],
+    ['קהל: בתי ספר', '/#/for/school-principals'], ['סניפים', '/#/branches'], ['עיריות', '/#/for/municipalities'], ['יום המעשים הטובים', '/#/for/good-deeds-day'], ['מרכז הדרכה', '/#/help'], ['התחברות', '/#/login'],
     ['תנאי שימוש', '/#/terms'], ['פרטיות', '/#/privacy'], ['הצהרת נגישות', '/#/accessibility'], ['דף שלא קיים', '/#/nothing-here'],
     ['חידון: הצטרפות בקוד', '/#/q'], ['הרשמה (תחילת האשף)', '/#/start'],
   ]

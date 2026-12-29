@@ -102,6 +102,8 @@ export function Footer() {
               <a href="#examples">דוגמאות לקמפיינים</a>
               <a href="#/branches">לסניפי תנועות נוער</a>
               <a href="#/schools">לבתי ספר</a>
+              <a href="#/for/municipalities">לעיריות ולמועצות</a>
+              <a href="#/for/good-deeds-day">ליום המעשים הטובים</a>
               <a href="#/pricing">מסלולים ומחירים</a>
             </div>
             <div>

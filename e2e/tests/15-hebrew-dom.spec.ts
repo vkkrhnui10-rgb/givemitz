@@ -82,6 +82,8 @@ const SCREENS: [string, string][] = [
   ['מחירים', '/#/pricing'],
   ['בתי ספר', '/#/schools'],
   ['סניפים', '/#/branches'],
+  ['עיריות', '/#/for/municipalities'],
+  ['יום המעשים הטובים', '/#/for/good-deeds-day'],
   ['עזרה', '/#/help'],
   ['רכישות', '/#/purchases'],
   ['הצטרפות לחידון', '/#/q'],
