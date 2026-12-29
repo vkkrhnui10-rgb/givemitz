@@ -42,3 +42,4 @@ dist-public
 # mutation testing (stryker/): sandboxes and reports, never committed
 .stryker-tmp*/
 reports/mutation/
+public/studio-fonts/x-*.woff2

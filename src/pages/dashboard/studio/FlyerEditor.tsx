@@ -43,7 +43,8 @@ import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
 import { HistorySheet } from './HistorySheet'
 import { historyFor } from './history'
-import { fontNote, loadStudioFont } from './fonts'
+import { loadStudioFont } from './fonts'
+import { FontPicker } from './FontPicker'
 import { FLYER_FONT, isCode, loadFlyerFont, studioError, timeHe } from './util'
 
 type Meta = { id: string; version: number; name: string }
@@ -1093,27 +1094,11 @@ function AiPanel({ doc, facts, res, has, campaignLook, onPick, onReady }: ThumbA
 
 function FontsPanel({ fonts, doc, onPick }: { fonts: StudioFont[]; doc: ProDoc; onPick: (k: 'fontId' | 'numberFontId', id: string | null) => void }) {
   const [k, setK] = useState<'fontId' | 'numberFontId'>('fontId')
-  const [fams, setFams] = useState<Record<string, string>>({})
-  useEffect(() => {
-    let on = true
-    Promise.all(fonts.map((f) => loadStudioFont(f).then((fam) => [f.id, fam] as const))).then((r) => on && setFams(Object.fromEntries(r)))
-    return () => { on = false }
-  }, [fonts])
-  const cur = doc.base[k]
   return (
     <div className="cv-p">
       <Seg label="איזה גופן" items={[{ id: 'fontId', label: 'גופן הטקסטים' }, { id: 'numberFontId', label: 'גופן המספרים' }]} value={k} onChange={setK} />
       <p className="cv-hint">{k === 'fontId' ? 'חל על כל הטקסטים בפלייר. טקסט מסוים יכול לעבור לגופן המספרים מכלי הגופן שלו.' : 'חל על המספר הגדול ועל כל טקסט שבחרתם לו את גופן המספרים.'}</p>
-      <ul className="cv-fonts">
-        <li><button type="button" aria-pressed={cur === null} onClick={() => onPick(k, null)} style={{ fontFamily: `"${FLYER_FONT}"` }}><b>Heebo</b><span>ברירת המחדל, נקי ומודרני</span><em>אבג 1,240</em></button></li>
-        {fonts.map((f) => (
-          <li key={f.id}><button type="button" aria-pressed={cur === f.id} onClick={() => onPick(k, f.id)} style={fams[f.id] ? { fontFamily: `"${fams[f.id]}"` } : undefined}>
-            <b>{f.name}</b><span>{fontNote(f.family)}</span><em>אבג 1,240</em>
-          </button></li>
-        ))}
-      </ul>
-      {fonts.length === 0 && <p className="cv-hint">עוד אין גופנים נוספים ברשימה המאושרת של האתר. אחרי שיירשמו, הם יופיעו כאן.</p>}
-      <p className="cv-hint">כל הגופנים ברישיון חופשי לשימוש מסחרי (SIL Open Font License).</p>
+      <FontPicker fonts={fonts} value={doc.base[k]} sample={k === 'fontId' ? doc.base.content.headline : '1,240 3,600'} onPick={(id) => onPick(k, id)} />
     </div>
   )
 }
@@ -1164,12 +1149,8 @@ function ElemPanel({ layer: l, tool, doc, facts, draft, fonts, show, used, onTex
         {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהקמפיין, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}
         <h3 className="cv-h">הגופן של הטקסט הזה</h3>
         <Seg label="גופן" items={[{ id: 'brand', label: 'גופן הטקסטים' }, { id: 'number', label: 'גופן המספרים' }]} value={l.font} onChange={(font) => set({ font })} />
-        <label className="cv-field"><span className="cv-h">{l.font === 'brand' ? 'גופן הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</span>
-          <select className="ui-select" value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? ''} onChange={(e) => onBase({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: e.target.value || null } as Partial<FlyerDoc>)}>
-            <option value="">Heebo (ברירת מחדל)</option>
-            {fonts.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </label>
+        <span className="cv-h">{l.font === 'brand' ? 'גופן הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</span>
+        <FontPicker fonts={fonts} value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? null} sample={l.binding ? '1,240' : isContent(l) ? doc.base.content.headline : l.text} onPick={(id) => onBase({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: id } as Partial<FlyerDoc>)} />
         <p className="cv-hint">בכל פלייר יש שני גופנים, אחד לטקסטים ואחד למספרים. כל טקסט בוחר באיזה מהם הוא כתוב.</p>
       </>}
       {tool === 'size' && l.kind === 'text' && <>

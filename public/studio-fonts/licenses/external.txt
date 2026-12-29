@@ -1,0 +1,5 @@
+Fonts x-*.woff2 (not stored in the repository).
+- Hafontia (hafontia.com) faces: used on the owner's statement of 29.12.2026 that the company's manager approved it.
+  The files supplied carry a trial licence; keep the written approval.
+- Michol (Hadva Shiran, shiranmichol@gmail.com): free for personal and commercial use; no derived fonts, no exclusivity.
+- OH Uriah Mash (ot-hayim.co.il): free for personal and commercial use under the project's licence.

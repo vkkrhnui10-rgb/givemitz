@@ -8,7 +8,7 @@ import type { StudioDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta, Stud
 import { HISTORY_KEEP } from '../domain/studio'
 import { validateDocument } from 'gm/studio/editor-model.mjs'
 import { validatePro } from 'gm/studio/pro-model.mjs'
-import { BUNDLED_FONTS } from '../domain/studioFonts'
+import { BUNDLED_FONTS, EXTERNAL_FONTS } from '../domain/studioFonts'
 import { NetworkError, RejectedError, type StudioApi } from './contracts'
 
 const wait = (ms = 220 + Math.random() * 260) => new Promise((r) => setTimeout(r, ms))
@@ -151,7 +151,7 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       return { id, currentVersion: cur.version, ...structuredClone(r) }
     },
     features: () => ({ proSave: true }),
-    async fonts() { await wait(60); return BUNDLED_FONTS.map(({ note: _n, ...f }) => f) },
+    async fonts() { await wait(60); return [...EXTERNAL_FONTS, ...BUNDLED_FONTS.map(({ note: _n, ...f }) => f)] },
     async brand(cid) {
       await wait(120)
       try { const s = JSON.parse(localStorage.getItem(bkey(cid)) ?? 'null'); if (s && Number.isInteger(s.version)) return { brand: s.brand, version: s.version, canEdit: true } } catch { /* ignore */ }

@@ -9,7 +9,6 @@ import { BUNDLED_FONTS } from '../../../domain/studioFonts'
 import { FLYER_FONT } from './util'
 
 export { BUNDLED_FONTS }
-export const fontNote = (family: string) => BUNDLED_FONTS.find((f) => f.family === family)?.note ?? ''
 
 const cache = new Map<string, Promise<string>>()
 /** Loads a registry font and returns the CSS family to draw with. Falls back to the default font on any problem. */
