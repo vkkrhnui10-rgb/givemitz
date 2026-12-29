@@ -45,6 +45,8 @@ import { HistorySheet } from './HistorySheet'
 import { historyFor } from './history'
 import { loadStudioFont } from './fonts'
 import { FontPicker } from './FontPicker'
+import { ArtShelf, artUrl } from './ArtShelf'
+import type { Art } from './ArtShelf'
 import { FLYER_FONT, isCode, loadFlyerFont, studioError, timeHe } from './util'
 
 type Meta = { id: string; version: number; name: string }
@@ -420,10 +422,14 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
 
   /* ---------- adding and changing layers ---------- */
   const layer = sel ? doc.scene.find((l) => l.id === sel) : undefined
-  const setBackground = (url: string) => {
+  /** A picture under the flyer. A library background also says whether it is light or dark: the colours follow it, and
+   *  the colour layer over it stays faint so the drawing is seen. */
+  const setBackground = (url: string, tone?: 'light' | 'dark') => {
     const d = docRef.current
     const scene = d.scene.some((l) => l.id === 'photo') ? d.scene : [image('photo', { x: 0.5, y: 0.5, w: 1, h: 1, source: 'background' }), shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', gradient: { from: '@bg', to: '@bg', angle: 90, fromOpacity: 0.5, toOpacity: 0.95 } }), ...d.scene]
-    commit({ ...d, base: { ...d.base, background: url }, scene: scene.map((l) => (l.id === 'photo' ? { ...l, visible: true } : l)) })
+    const palette = tone ? { ...d.base.palette, bg: tone === 'light' ? '#ffffff' : '#14141c' } : d.base.palette
+    const layers = tone ? d.base.layers.map((l) => ({ ...l, color: l.id === 'value' || l.id === 'badge' ? palette.accent : textColor(palette.bg) })) : d.base.layers
+    commit({ ...d, base: { ...d.base, background: url, palette, layers }, scene: scene.map((l) => (l.id === 'photo' ? { ...l, visible: true } : l.id === 'o-veil' ? { ...l, opacity: tone ? 0.15 : 1 } : l)) })
   }
   const addImage = async (file: File | undefined, as: 'layer' | 'background' | 'logo' | 'replace') => {
     if (!file) return
@@ -446,6 +452,21 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       commit({ ...d, assets: [...d.assets, { id: aid, data: url }], scene: [...d.scene, image(id, { x: 0.5, y: 0.5, w, h, source: aid, fit: 'cover', radius: 0.04 })] })
       select(id)
     } catch (e) { toast(hebrewOr(e, 'לא הצלחנו לקרוא את התמונה'), 'err') }
+  }
+  /** A background or a drawing from the library: the file is read from our own site and goes into the design like an upload. */
+  const addArt = async (a: Art) => {
+    try {
+      const r = await fetch(artUrl(a.id))
+      if (!r.ok) throw Error()
+      const url = await importImage(new File([await r.blob()], `${a.id}.webp`, { type: 'image/webp' }), a.kind === 'bg' ? 1400 : 560)
+      if (a.kind === 'bg') { setBackground(url, a.tone); return }
+      const d = docRef.current
+      if (d.assets.length >= 12 || url.length > Math.min(sizeEstimate(d).remaining, 1_200_000)) { toast('אין מקום לעוד תמונה בעיצוב הזה. אפשר להסיר אחת ולנסות שוב.', 'err'); return }
+      const aid = `a-${Math.random().toString(36).slice(2, 9)}`, id = newId()
+      const w = 0.26, h = Math.min(0.5, (w * W * (a.h / a.w)) / H)
+      commit({ ...d, assets: [...d.assets, { id: aid, data: url }], scene: [...d.scene, image(id, { x: 0.5, y: 0.5, w, h, source: aid, fit: 'contain', radius: 0 })] })
+      select(id)
+    } catch (e) { toast(hebrewOr(e, 'לא הצלחנו להביא את התמונה. נסו שוב.'), 'err') }
   }
   const dup = () => {
     const l = layer
@@ -737,6 +758,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <button type="button" className="ui-tile" aria-label="מסגרת מעוגלת" onClick={() => addShape('frameRound')}><i className="is-round is-out" /></button>
             <button type="button" className="ui-tile" aria-label="טבעת" onClick={() => addShape('ring')}><i className="is-ellipse is-out" /></button>
           </div>
+          <ArtShelf kind="el" onPick={addArt} />
           {STICKERS.map(([t, list]) => (
             <div key={t} className="cv-stickset">
               <h3 className="cv-h">{t}</h3>
@@ -749,8 +771,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         <div className="cv-p">
           <label className="cv-upload"><ImagePlus aria-hidden="true" /><span><b>העלאת תמונה לפלייר</b><small>PNG, JPEG או WebP. אפשר עד 12 תמונות בעיצוב.</small></span>
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { addImage(e.target.files?.[0], 'layer'); e.target.value = '' }} /></label>
+          <ArtShelf kind="bg" onPick={addArt} />
           <div className="cv-field">
-            <div className="cv-field__top"><span className="cv-h">רקעים מוכנים</span></div>
+            <div className="cv-field__top"><span className="cv-h">רקעים פשוטים בצבע</span></div>
             <p className="cv-hint">לחיצה מציבה את הרקע מתחת לפלייר. אפשר להחליף בכל רגע, ואת עוצמת שכבת הצבע משנים בצבעים.</p>
             <div className="cv-backs">{BACKDROPS.map((b) => <button key={b.id} type="button" onClick={() => setBackground(renderBackdrop(b, 1400))}><img alt="" src={thumbOf(b)} width={120} height={120} loading="lazy" /><small>{b.label}</small></button>)}</div>
           </div>
