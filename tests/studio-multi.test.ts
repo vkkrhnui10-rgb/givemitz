@@ -180,7 +180,7 @@ describe('finished designs', async () => {
   })
   it('are found by the words of a request', () => {
     expect(designsFor('סיכום יום').map((x) => x.id)).toContain('day')
-    expect(designsFor('הגענו ליעד').map((x) => x.id)).toContain('dawn')
+    expect(designsFor('הגענו ליעד').map((x) => x.id)).toContain('sky')
     expect(designsFor('משהו יוקרתי').map((x) => x.id)).toContain('gold')
   })
   it('the campaign’s own photograph takes the place of our sky, and stays when the design goes', () => {
