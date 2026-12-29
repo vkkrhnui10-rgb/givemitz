@@ -137,7 +137,7 @@ describe('unsaved copy on this device', () => {
 })
 
 describe('finished designs', async () => {
-  const { DESIGNS, applyDesign, designsFor, isDesignLayer, reformat, withoutDesign } = await import('../src/pages/dashboard/studio/designs')
+  const { DESIGNS, applyDesign, designsFor, isDesignLayer, reformat, suited, withoutDesign } = await import('../src/pages/dashboard/studio/designs')
   const { EXTERNAL_FONTS } = await import('../src/domain/studioFonts')
   const PIC = 'data:image/png;base64,iVBORw0KGgo='
   const all = { value: true, unit: true, second: true, third: true }
@@ -177,6 +177,22 @@ describe('finished designs', async () => {
     near(c.w * 1080, c.h * 1920)
     expect(reformat(s, 'square').scene.map((l) => +l.h.toFixed(9))).toEqual(red.scene.map((l) => +l.h.toFixed(9)))
     expect(() => validatePro(s)).not.toThrow()
+  })
+  it('a short number gets a wide face and its own places; a long one, or one with more lines, keeps the ordinary places', () => {
+    for (const x of DESIGNS) {
+      const two = suited(x, { value: '2', unit: 'שעות!' })
+      expect(two.fonts[1]).toBe(x.short.number)
+      for (const f of ['square', 'portrait', 'story'] as const) {
+        const n = applyDesign(withScene([], f), two, { value: true, unit: true }, EXTERNAL_FONTS, () => PIC)
+        expect(() => validatePro(n), `${x.id} ${f}`).not.toThrow()
+        const y = (id: string) => n.scene.find((l) => l.id === id)!.y
+        expect(y('headline')).toBeLessThan(y('value')); expect(y('value')).toBeLessThan(y('unit')); expect(y('unit')).toBeLessThan(y('footer'))
+      }
+      expect(suited(x, { value: '21,300' }).fonts).toEqual(x.fonts)
+      expect(suited(x, { value: '21,300', second: '311 מעשים' })).toBe(x)
+      expect(suited(x, {})).toBe(x)
+      expect(suited(x, { value: '24', second: '311 מעשים' }).places).toEqual(x.places)
+    }
   })
   it('are found by the words of a request', () => {
     expect(designsFor('סיכום יום').map((x) => x.id)).toContain('day')

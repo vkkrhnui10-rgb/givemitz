@@ -4,7 +4,7 @@ import { Shuffle } from 'lucide-react'
 import { Btn } from '../../../components/ui/kit'
 import type { ProDoc, StudioFont } from '../../../domain/studio'
 import type { Has } from './compose'
-import { DESIGNS, MOMENTS, applyDesign, designPicture, fontOf, type Design, type Moment } from './designs'
+import { DESIGNS, MOMENTS, applyDesign, designPicture, fontOf, suited, type Design, type Moment } from './designs'
 import { loadFlyerFace } from './fonts'
 import type { ProResources } from './proRender'
 import { ProThumb } from './Thumb'
@@ -15,7 +15,8 @@ const HOLD = 'data:image/png;base64,AAAA'
 
 interface Args { doc: ProDoc; facts: Record<string, unknown>; res: ProResources; has: Has; fonts: StudioFont[]; onPick: (x: Design) => void; onPeek: (g: Ghost | null) => void }
 
-function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: Design }) {
+function Card({ x: plain, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: Design }) {
+  const x = useMemo(() => suited(plain, facts), [plain, facts])
   const ref = useRef<HTMLButtonElement>(null), over = useRef(false)
   const [near, setNear] = useState(false)
   const [kit, setKit] = useState<{ font: string; numberFont: string } | null>(null)
@@ -40,7 +41,7 @@ function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: De
   useEffect(() => () => { if (over.current) onPeek(null) }, [onPeek])
   const small = useMemo(() => (kit ? look(360) : null), [kit, d, res.imgs]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <button ref={ref} type="button" className="cv-tpl" onClick={() => { hide(); onPick(x) }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') show() }} onPointerLeave={hide} onFocus={(e) => { if (e.target.matches(':focus-visible')) show() }} onBlur={hide}>
+    <button ref={ref} type="button" className="cv-tpl" onClick={() => { hide(); onPick(plain) }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') show() }} onPointerLeave={hide} onFocus={(e) => { if (e.target.matches(':focus-visible')) show() }} onBlur={hide}>
       {small ? <ProThumb doc={d} facts={facts} res={small} width={180} /> : <i className="ds__wait" aria-hidden="true" />}
       <span>{x.label}</span>
     </button>

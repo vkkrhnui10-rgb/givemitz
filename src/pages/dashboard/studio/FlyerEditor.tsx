@@ -38,7 +38,7 @@ import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyO
 import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
-import { applyDesign, designsFor, reformat, withoutDesign, type Design } from './designs'
+import { applyDesign, designsFor, reformat, suited, withoutDesign, type Design } from './designs'
 import { DesignShelf, type Ghost } from './DesignShelf'
 import { PALETTES } from './pairs'
 import { TextBar, TypeOver } from './TextTools'
@@ -573,7 +573,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const applyTemplate = (t: Template) => { const d = docRef.current; commit(tplDoc(d, t, has)) }
   /** A finished design: its picture is drawn here and goes into the flyer, so a saved flyer needs nothing else. */
   const takeDesign = (x: Design) => {
-    const n = applyDesign(docRef.current, x, has, fonts)
+    const n = applyDesign(docRef.current, suited(x, facts), has, fonts)
     if (sizeEstimate(n).remaining <= 0) { toast('העיצוב הזה לא נכנס יחד עם התמונות שכבר בפלייר. אפשר להסיר תמונה ולנסות שוב.', 'err'); return }
     setTyping(null); select(null)
     commit(n)
