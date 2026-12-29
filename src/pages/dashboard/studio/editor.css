@@ -349,3 +349,4 @@
 .cv-backs button:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
 .cv-backs small { font-size: var(--fs-xs); font-weight: var(--fw-meta); }
 @media (prefers-reduced-motion: reduce) { .cv-backs img { transition: none; } }
+@media (max-width: 359px) { .cv__name { overflow: hidden; } .cv__name b { display: none; } .cv__name small { white-space: nowrap; overflow: hidden; } }

@@ -38,7 +38,7 @@ import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyO
 import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
-import { applyDesign, designsFor, picturesOf, reformat, withoutDesign, type Design } from './designs'
+import { applyDesign, designsFor, reformat, suited, withoutDesign, type Design } from './designs'
 import { DesignShelf, type Ghost } from './DesignShelf'
 import { PALETTES } from './pairs'
 import { TextBar, TypeOver } from './TextTools'
@@ -571,24 +571,12 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
 
   /* ---------- templates, palette, size ---------- */
   const applyTemplate = (t: Template) => { const d = docRef.current; commit(tplDoc(d, t, has)) }
-  /** A finished design: its pictures are read from our own site and go into the flyer, so a saved flyer needs nothing else. */
-  const [taking, setTaking] = useState(false)
-  const takeDesign = async (x: Design) => {
-    if (taking) return
-    setTaking(true)
-    try {
-      const got = new Map(await Promise.all(picturesOf(x).map(async (id) => {
-        try {
-          const r = await fetch(artUrl(id))
-          return [id, r.ok ? await importImage(new File([await r.blob()], `${id}.webp`, { type: 'image/webp' }), id.startsWith('bg') ? 1280 : 420) : null] as const
-        } catch { return [id, null] as const }
-      })))
-      const d = docRef.current
-      const n = applyDesign(d, x, has, fonts, (id) => got.get(id) ?? null)
-      if (sizeEstimate(n).remaining <= 0) { toast('העיצוב הזה לא נכנס יחד עם התמונות שכבר בפלייר. אפשר להסיר תמונה ולנסות שוב.', 'err'); return }
-      setTyping(null); select(null)
-      commit(n)
-    } finally { setTaking(false) }
+  /** A finished design: its picture is drawn here and goes into the flyer, so a saved flyer needs nothing else. */
+  const takeDesign = (x: Design) => {
+    const n = applyDesign(docRef.current, suited(x, facts), has, fonts)
+    if (sizeEstimate(n).remaining <= 0) { toast('העיצוב הזה לא נכנס יחד עם התמונות שכבר בפלייר. אפשר להסיר תמונה ולנסות שוב.', 'err'); return }
+    setTyping(null); select(null)
+    commit(n)
   }
   const setPalette = (p: Partial<FlyerDoc['palette']>, key?: string) => {
     const d = docRef.current, palette = { ...d.base.palette, ...p }

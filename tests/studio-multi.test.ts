@@ -137,7 +137,7 @@ describe('unsaved copy on this device', () => {
 })
 
 describe('finished designs', async () => {
-  const { DESIGNS, applyDesign, designsFor, isDesignLayer, reformat, withoutDesign } = await import('../src/pages/dashboard/studio/designs')
+  const { DESIGNS, applyDesign, designsFor, isDesignLayer, reformat, suited, withoutDesign } = await import('../src/pages/dashboard/studio/designs')
   const { EXTERNAL_FONTS } = await import('../src/domain/studioFonts')
   const PIC = 'data:image/png;base64,iVBORw0KGgo='
   const all = { value: true, unit: true, second: true, third: true }
@@ -155,7 +155,7 @@ describe('finished designs', async () => {
     }
   })
   it('one replaces another and leaves nothing behind; a background the person chose stays', () => {
-    const d = withScene([]), a = DESIGNS.find((x) => x.id === 'gala')!, b = DESIGNS.find((x) => x.id === 'candles')!
+    const d = withScene([]), a = DESIGNS.find((x) => x.id === 'gold')!, b = DESIGNS.find((x) => x.id === 'day')!
     const once = applyDesign(d, b, all, EXTERNAL_FONTS, () => PIC)
     const after = applyDesign(applyDesign(d, a, all, EXTERNAL_FONTS, () => PIC), b, all, EXTERNAL_FONTS, () => PIC)
     expect(after).toEqual(once)
@@ -167,7 +167,9 @@ describe('finished designs', async () => {
     expect(withoutDesign({ ...own, base: { ...own.base, background: mine } }).base.background).toBe(mine)
   })
   it('another size keeps every change, and circles stay round', () => {
-    const d = applyDesign(withScene([]), DESIGNS.find((x) => x.id === 'sun')!, all, EXTERNAL_FONTS, () => PIC)
+    const plain = applyDesign(withScene([]), DESIGNS.find((x) => x.id === 'day')!, all, EXTERNAL_FONTS, () => PIC)
+    const d = { ...plain, scene: [...plain.scene, shape('u-ring', { x: 0.5, y: 0.5, w: 0.6, h: 0.6, shape: 'ellipse' })] }
+    expect(reformat(d, 'story', (name, r) => `${PIC.slice(0, -1)}${name}${Math.round(r * 9)}=`).base.background).toContain('day16')
     const red = { ...d, scene: d.scene.map((l) => (l.id === 'headline' ? { ...l, color: '#ff0000' } as ProText : l)) }
     const s = reformat(red, 'story')
     expect((s.scene.find((l) => l.id === 'headline') as ProText).color).toBe('#ff0000')
@@ -176,10 +178,33 @@ describe('finished designs', async () => {
     expect(reformat(s, 'square').scene.map((l) => +l.h.toFixed(9))).toEqual(red.scene.map((l) => +l.h.toFixed(9)))
     expect(() => validatePro(s)).not.toThrow()
   })
+  it('a short number gets a wide face and its own places; a long one, or one with more lines, keeps the ordinary places', () => {
+    for (const x of DESIGNS) {
+      const two = suited(x, { value: '2', unit: 'שעות!' })
+      expect(two.fonts[1]).toBe(x.short.number)
+      for (const f of ['square', 'portrait', 'story'] as const) {
+        const n = applyDesign(withScene([], f), two, { value: true, unit: true }, EXTERNAL_FONTS, () => PIC)
+        expect(() => validatePro(n), `${x.id} ${f}`).not.toThrow()
+        const y = (id: string) => n.scene.find((l) => l.id === id)!.y
+        expect(y('headline')).toBeLessThan(y('value')); expect(y('value')).toBeLessThan(y('unit')); expect(y('unit')).toBeLessThan(y('footer'))
+      }
+      expect(suited(x, { value: '21,300' }).fonts).toEqual(x.fonts)
+      expect(suited(x, { value: '21,300', second: '311 מעשים' })).toBe(x)
+      expect(suited(x, {})).toBe(x)
+      expect(suited(x, { value: '24', second: '311 מעשים' }).places).toEqual(x.places)
+    }
+  })
   it('are found by the words of a request', () => {
-    expect(designsFor('חנוכה, סופגניות').map((x) => x.id)).toContain('candles')
-    expect(designsFor('יום אחרון למבצע').map((x) => x.id)).toContain('last')
-    expect(designsFor('תודה לכל המשתתפים').map((x) => x.id)).toContain('dove')
+    expect(designsFor('סיכום יום').map((x) => x.id)).toContain('day')
+    expect(designsFor('הגענו ליעד').map((x) => x.id)).toContain('sky')
+    expect(designsFor('משהו יוקרתי').map((x) => x.id)).toContain('gold')
+  })
+  it('the campaign’s own photograph takes the place of our sky, and stays when the design goes', () => {
+    const d = withScene([]), photo = 'data:image/png;base64,iVBORw0KGgoAAAA=', x = DESIGNS.find((q) => q.id === 'gold')!
+    const n = applyDesign({ ...d, base: { ...d.base, background: photo } }, x, all, EXTERNAL_FONTS, () => PIC)
+    expect(n.base.background).toBe(photo)
+    expect(reformat(n, 'story', () => PIC).base.background).toBe(photo)
+    expect(withoutDesign(n).base.background).toBe(photo)
   })
 })
 
