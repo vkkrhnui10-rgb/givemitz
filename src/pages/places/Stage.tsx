@@ -60,8 +60,8 @@ export function Stage({ page, wide, phone, open = '#/c/demo' }: { /** the look o
     <div className="stg" ref={ref}>
       <svg className="stg__arc" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 260V110C420 0 1020 0 1440 110V260Z" fill="var(--ink)" /></svg>
       <div className="stg__in">
-        <div className="stg-pc" inert><p aria-hidden="true"><i /><i /><i /><span dir="ltr">givemitz</span></p><div className="stg-pc__s">{seen && big && <Live src={url(w.hash, 'pc')} look={w.look} width={1280} title="דף הקמפיין במחשב, לדוגמה" />}</div></div>
-        <div className="stg-ph" inert><div className="stg-ph__s">{seen && <Live src={url('#/c/demo', 'ph')} look={phone ?? page ?? {}} width={390} tour title="דף הקמפיין בטלפון, לדוגמה" />}</div></div>
+        <div className="stg-pc" inert><p aria-hidden="true"><i /><i /><i /><span dir="ltr">givemitz</span></p><div className="stg-pc__s">{seen && big && <Live src={url(w.hash, 'pc')} look={{ ...w.look, plain: true }} width={1440} title="דף הקמפיין במחשב, לדוגמה" />}</div></div>
+        <div className="stg-ph" inert><div className="stg-ph__s">{seen && <Live src={url('#/c/demo', 'ph')} look={{ ...(phone ?? page), plain: true }} width={390} tour title="דף הקמפיין בטלפון, לדוגמה" />}</div></div>
         <a className="stg__open" href={open} tabIndex={-1} aria-hidden="true" />
       </div>
       <p className="stg__ex"><span>זה הדף האמיתי. המספרים והמשתתפים לדוגמה.</span><a href={open}>להיכנס ולנסות</a></p>

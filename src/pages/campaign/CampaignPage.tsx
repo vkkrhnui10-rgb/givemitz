@@ -634,7 +634,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain }: { c: Cam
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
       {s && live && !peek && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
-        {hasScene(c.template) ? <Scene template={c.template} /> : <><div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Floaters /></>}
+        {plain ? null : hasScene(c.template) ? <Scene template={c.template} /> : <><div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Floaters /></>}
         <div className="container cp__heroin">
           <div className="cp__top">
             <a href="#" className="cp__brand" aria-label="GiveMitz"><WordMark /></a>
@@ -799,7 +799,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain }: { c: Cam
       <div className="cp__install"><InstallBtn label="להוסיף את הקמפיין למסך הבית" /></div>
       <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
 
-      {live && tasks.length > 0 && (
+      {live && !plain && tasks.length > 0 && (
         <div className={`cp__dock${!me.active && heroGo.inView ? ' is-off' : ''}`}>{/* never two big buttons one above the other: it comes when the first one leaves the screen */}
           <button onClick={() => setQuick(true)}><Sparkles size={19} /> {compete ? 'דיווח וצבירת נקודות' : 'דיווח על מעשה טוב'}</button>
           {me.active && <span className="cp__dockme"><b className="num">{num(me.approved)}</b> נק׳{me.waiting > 0 && <> · <span className="num">{me.waiting}</span> ממתינות</>}</span>}

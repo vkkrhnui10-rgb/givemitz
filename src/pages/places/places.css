@@ -27,12 +27,13 @@
 /* ---------- the stage: the real page on a computer and on a phone ---------- */
 .stg { position: relative; margin-top: clamp(38px, 4.4vw, 60px); padding-inline: var(--gutter); overflow: clip; }
 .stg__arc { position: absolute; inset: auto 0 -2px; width: 100%; height: 62%; }
-.stg__in { position: relative; width: min(100%, 1120px); margin-inline: auto; }
-.stg-pc { width: 83%; margin-inline: 0 auto; border-radius: var(--r); overflow: hidden; background: var(--white); box-shadow: 0 0 0 1px rgb(var(--ink-deep-rgb) / .12), 0 50px 90px -34px rgb(var(--ink-deep-rgb) / .65); }
-.stg-pc > p { display: flex; align-items: center; gap: 7px; height: 36px; padding-inline: 14px; direction: ltr; background: var(--line-2); } .stg-pc > p i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-dash); } .stg-pc > p span { margin-inline: auto; padding: 3px 60px; border-radius: var(--r-xs); background: var(--white); font-size: 13px; color: var(--muted); }
-.stg-pc__s { aspect-ratio: 16 / 9.6; background: var(--ink-deep); }
-.stg-ph { position: absolute; left: 0; bottom: -30px; width: 22.5%; padding: 8px; border-radius: var(--r-device); background: var(--ink-deep); box-shadow: inset 0 0 0 1.5px rgb(var(--white-rgb) / .26), 0 40px 60px -20px rgb(var(--ink-deep-rgb) / .75); }
-.stg-ph__s { aspect-ratio: 390 / 800; border-radius: var(--r-xl); overflow: hidden; background: var(--ink-deep); }
+.stg__in { position: relative; display: flex; direction: ltr; gap: clamp(16px, 2.4vw, 30px); width: min(100%, 1080px); height: clamp(430px, 46vw, 600px); margin-inline: auto; }
+.stg-ph, .stg-pc { direction: rtl; }
+.stg-pc { order: 2; flex: 1; min-width: 0; display: flex; flex-direction: column; border-radius: var(--r); overflow: hidden; background: var(--white); box-shadow: 0 0 0 1px rgb(var(--ink-deep-rgb) / .12), 0 34px 60px -30px rgb(var(--ink-deep-rgb) / .55); }
+.stg-pc > p { display: flex; flex: none; align-items: center; gap: 7px; height: 36px; padding-inline: 14px; direction: ltr; background: var(--line-2); } .stg-pc > p i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-dash); } .stg-pc > p span { margin-inline: auto; padding: 3px 60px; border-radius: var(--r-xs); background: var(--white); font-size: 13px; color: var(--muted); }
+.stg-pc__s { flex: 1; min-height: 0; background: var(--ink-deep); }
+.stg-ph { order: 1; flex: none; height: 100%; aspect-ratio: 390 / 800; padding: 8px; border-radius: var(--r-device); background: var(--ink-deep); box-shadow: inset 0 0 0 1.5px rgb(var(--white-rgb) / .26), 0 34px 50px -22px rgb(var(--ink-deep-rgb) / .65); }
+.stg-ph__s { height: 100%; border-radius: var(--r-xl); overflow: hidden; background: var(--ink-deep); }
 .stg-live { position: relative; width: 100%; height: 100%; overflow: hidden; opacity: 0; transition: opacity .5s; } .stg-live.is-on { opacity: 1; }
 .stg-live iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: var(--paper); }
 .stg__open { position: absolute; inset: 0; z-index: 2; border-radius: var(--r); }
@@ -103,7 +104,7 @@
 }
 @media (max-width: 640px) {
   /* a phone shows the phone: the big screen would be too small to read */
-  .stg-pc { display: none; } .stg-ph { position: relative; bottom: auto; width: min(84%, 316px); margin-inline: auto; } .stg__ex { padding-top: 24px; }
+  .stg__in { height: auto; justify-content: center; } .stg-pc { display: none; } .stg-ph { width: min(84%, 316px); height: auto; } .stg__ex { padding-top: 24px; }
   .pl-try { flex-direction: column; } .pl-try input { flex: none; text-align: center; background: var(--paper); } .pl-hero .btn { width: 100%; }
   .br-tribes { display: grid; grid-template-columns: 1fr 1fr; } .br-tribes span { grid-column: 1 / -1; } .br-tribes input { width: 100%; }
   .br-story__q, .pl-steps, .mun-see, .pl-ideas, .day-calc { grid-template-columns: minmax(0, 1fr); } .pl-tabs { width: 100%; } .pl-tabs button { flex: 1 1 auto; padding-inline: 10px; }
