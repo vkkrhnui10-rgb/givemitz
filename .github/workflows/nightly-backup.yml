@@ -1,0 +1,53 @@
+# גיבוי לילי מוצפן של המסד ל-Cloudflare R2, ובדיקה של המרחק מגבולות החבילה החינמית של Supabase.
+# כבוי: שום דבר לא רץ עד שמגדירים במאגר את המשתנה GM_BACKUP_ENABLED=true ואת הסודות (docs/BACKUP_RESTORE_HE.md, סעיף 0).
+# כשמשהו נכשל, או כשעברנו 70% מגבול, הריצה נצבעת באדום ו-GitHub שולח מייל. היומן ציבורי, ולכן אין בו שום פרט על הנתונים.
+name: Nightly backup and limits
+
+on:
+  schedule:
+    - cron: '23 0 * * *' # 02:23 בחורף, 03:23 בקיץ
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Encrypted backup
+    if: vars.GM_BACKUP_ENABLED == 'true' && github.ref == 'refs/heads/claude/integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: backup
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/backup/nightly.sh
+        env:
+          GM_BACKUP_DB_URL: ${{ secrets.GM_BACKUP_DB_URL }}
+          GM_BACKUP_PASSPHRASE: ${{ secrets.GM_BACKUP_PASSPHRASE }}
+          GM_BACKUP_S3_ENDPOINT: ${{ secrets.GM_BACKUP_S3_ENDPOINT }}
+          GM_BACKUP_BUCKET: ${{ vars.GM_BACKUP_BUCKET || 'givemitz-backups' }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.GM_BACKUP_R2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.GM_BACKUP_R2_SECRET }}
+  limits:
+    name: Distance from the free plan limits
+    if: vars.GM_BACKUP_ENABLED == 'true' && github.ref == 'refs/heads/claude/integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: backup
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - env:
+          PGURL: ${{ secrets.GM_BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          out=$(docker run --rm -i --network host -e PGURL postgres:17-alpine sh -c 'psql "$PGURL" -X -At -v ON_ERROR_STOP=1 -v warn=70 -f -' < scripts/backup/limits.sql)
+          if [ -n "$out" ]; then echo "::error::Getting close to a limit of the free plan"; echo "$out"; exit 1; fi
+          echo "All limits are under 70%."

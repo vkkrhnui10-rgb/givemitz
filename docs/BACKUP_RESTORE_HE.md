@@ -7,6 +7,23 @@
 
 הכלים לא מכילים סיסמה או מפתח. מחרוזת החיבור נכנסת רק דרך משתנה סביבה, במחשב שלכם.
 
+## 0. גיבוי לילי אוטומטי (כבוי עד שמדליקים)
+`.github/workflows/nightly-backup.yml` מריץ כל לילה את `scripts/backup/nightly.sh`: גיבוי מלא, הצפנה (AES-256) עוד לפני שמשהו נכתב לדיסק, בדיקה שהקובץ נפתח ושלם, והעלאה לדלי פרטי ב-Cloudflare R2. קובץ נמחק אחרי 28 ימים, אבל 7 האחרונים תמיד נשארים. עבודה שנייה (`scripts/backup/limits.sql`) בודקת את המרחק מגבולות החבילה החינמית. כישלון, או מעבר של 70%, צובע את הריצה באדום ו-GitHub שולח מייל.
+
+**הפעלה (הלל בלבד מדביק סודות):**
+1. Cloudflare › R2: דלי **פרטי** בשם `givemitz-backups` (בלי Public access), ומפתח API עם Object Read & Write לדלי הזה בלבד.
+2. GitHub › Settings › Environments › New environment: `backup`, ורק הענף `claude/integration` מורשה.
+3. סודות **בתוך הסביבה `backup`**: `GM_BACKUP_DB_URL` (Session pooler, של סביבת האמת), `GM_BACKUP_PASSPHRASE` (20 תווים ומעלה), `GM_BACKUP_S3_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `GM_BACKUP_R2_KEY_ID`, `GM_BACKUP_R2_SECRET`.
+4. משתנה של **המאגר** (לא של הסביבה): `GM_BACKUP_ENABLED` = `true`.
+5. Actions › Nightly backup and limits › Run workflow, ובודקים ששתי העבודות ירוקות.
+
+**⚠️ בלי הסיסמה `GM_BACKUP_PASSPHRASE` אי אפשר לפתוח אף גיבוי.** שומרים אותה גם במנהל סיסמאות, לא רק ב-GitHub.
+
+**פתיחה של גיבוי** (הסיסמה מוקלדת, לא בשורת הפקודה): `gpg -d givemitz-….dump.gpg > givemitz.dump`, ואז השחזור שבסעיף 1.
+
+**נבדק ב-29.12.2026** על מסד מקומי זמני: גיבוי, פתיחה, שחזור, וכל 137 הטבלאות זהות; מחיקת ישנים; סיסמה קצרה, מסד לא זמין, קובץ חתוך ומספר טבלאות נמוך נעצרים בשגיאה. **לא נבדק:** R2 אמיתי, Postgres 17 של Supabase, והגישה לסכמה `auth` שם. הריצה הראשונה (שלב 5) בודקת אותם.
+GitHub מכבה משימות מתוזמנות במאגר ציבורי אחרי 60 ימים בלי פעילות, ושולח על זה מייל. אם הוא הגיע: Actions › Enable workflow.
+
 ## מה צריך פעם אחת
 - `psql` ו-`pg_dump` גרסה 17 (כמו ה-Postgres של הפרויקט), ו-Python 3.
 - מחרוזת החיבור: בדשבורד של Supabase › Project Settings › Database › Connection string › **Session pooler** (או Direct). מעתיקים אותה עם הסיסמה של מסד הנתונים.
