@@ -1,23 +1,20 @@
 /**
- * For youth movement branches: an evening parade. Every tribe is a flag, and deeds raise it. The visitor types the name of the
- * branch and its tribes, the page becomes their campaign, and the button opens the wizard with all of it filled in.
+ * For youth movement branches. The visitor types the name of the branch and its tribes, sees them on the real screens, and the
+ * button opens the wizard with all of it filled in.
  */
-import { useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Check } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { planById } from '../../config/plans'
 import { seedWizard } from '../../lib/seedWizard'
 import photo from '../../assets/img/ariel-photo.webp'
 import { LaunchShell } from '../launch/LaunchShell'
-import { Faq, PlacesNav, still, useOnScreen, waTo } from '../places/shared'
+import { Faq, Final, Ink, Line, PlacesNav, waTo } from '../places/shared'
+import { Stage } from '../places/Stage'
 import { MessagesPhone } from './MessagesPhone'
-import './camp.css'
 
-const DEMO = '#/c/demo'
-const TOP = 60
-const FLAGS = ['var(--spark)', 'var(--sun)', 'var(--coral)', 'var(--sky)']
-const START = [31, 38, 26, 34]
+const PTS = [1515, 1175, 905, 775]
 
 const trail = [
   ['ראשון', 'יוצאים לדרך', 'הקישור נוחת בקבוצות השבטים. נכנסים בלחיצה, בוחרים שם ושבט, ומדווחים את המעשה הראשון.'],
@@ -56,125 +53,80 @@ const faqs: [string, string][] = [
   ['אפשר עזרה בהקמה?', 'כן. כתבו לנו בוואטסאפ ונעבור על זה יחד.'],
 ]
 
-const Flag = ({ c }: { c: string }) => <span className="cmp-flag" style={{ ['--c' as string]: c }} aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ['--n' as string]: i }} />)}</span>
-
 export function BranchesPage() {
   const [name, setName] = useState('')
   const [tribes, setTribes] = useState(['נבטים', 'ניצנים', 'מעלות', 'מעפילים'])
-  const [deeds, setDeeds] = useState(START)
-  const [mine, setMine] = useState(false) // the visitor took over: the example stops playing by itself
-  const [scene, onScreen] = useOnScreen<HTMLDivElement>()
   const plan = planById('regular')
-
-  useEffect(() => {
-    if (!onScreen || mine || still()) return
-    const t = setInterval(() => setDeeds((d) => (Math.max(...d) >= TOP - 2 ? START : d.map((x) => x + Math.floor(Math.random() * 3)))), 1500)
-    return () => clearInterval(t)
-  }, [onScreen, mine])
-
-  const raise = (i: number) => { setMine(true); setDeeds((d) => d.map((x, k) => (k === i ? (x >= TOP ? x : Math.min(TOP, x + 4)) : x))) }
-  const lead = deeds.indexOf(Math.max(...deeds))
   const branch = name.trim()
   const open = () => seedWizard({ orgKind: 'youth', name: branch ? `המבצע של סניף ${branch}` : '', groups: tribes, competition: 'group' })
+  const go = branch ? `פתחו את המבצע של ${branch}` : 'פתחו מבצע לסניף'
 
   return (
     <LaunchShell title="מבצע לסניף עם GiveMitz: תחרות בין השבטים ומעשים טובים" cta="הקימו מבצע">
       <PlacesNav here="branches" />
-      <section className="cmp" aria-labelledby="cmp-t">
-        <div className="container cmp__top">
-          <h1 id="cmp-t" className="h-display cmp__t">השבט שלכם<b>עולה הלילה.</b></h1>
-          <p className="cmp__lead">מבצע לסניף שבו כל מעשה טוב מרים את הדגל של השבט. החניכים מדווחים מהטלפון, המדריכים מאשרים, וכל הסניף רואה מי עולה.</p>
-          <label className="cmp__name">
-            <span>איך קוראים לסניף שלכם?</span>
-            <input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="למשל: אריאל" autoComplete="off" />
-          </label>
-        </div>
-
-        <div ref={scene} className="cmp__scene">
-          <div className="cmp__stars" aria-hidden="true" />
-          <p className="cmp__board"><b>{branch ? `המבצע של סניף ${branch}` : 'המבצע של הסניף'}</b><span>מוביל עכשיו: {tribes[lead]?.trim() || 'השבט שלכם'}</span></p>
-          <ul className="cmp__poles">
-            {tribes.map((t, i) => (
-              <li key={i} className={i === lead ? 'is-lead' : undefined} style={{ ['--h' as string]: Math.min(1, deeds[i] / TOP) }}>
-                <div className="cmp-pole" aria-hidden="true"><div className="cmp-pole__up"><Flag c={FLAGS[i]} /><b className="num">{deeds[i]}</b></div></div>
-                <button type="button" className="cmp__plus" onClick={() => raise(i)} aria-label={`עוד מעשה טוב לשבט ${t}`}><Plus aria-hidden="true" /><span>מעשה טוב</span></button>
-                <input className="cmp__tribe" value={t} maxLength={12} aria-label={`שם השבט ה-${i + 1}`} onChange={(e) => { setMine(true); setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y))) }} />
-              </li>
-            ))}
-          </ul>
-          <div className="cmp__fire" aria-hidden="true"><i /><i /><i /><s /><s /></div>
-        </div>
-        <div className="cmp__go">
-          <div className="container">
-            <p>החליפו את השמות לשבטים שלכם. <span className="pl-ex">המספרים לדוגמה</span></p>
-            <div className="pl-two">
-              <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>{branch ? `פותחים מבצע לסניף ${branch}` : 'פתחו את המבצע הזה'}</Button>
-              <Button href={DEMO} variant="ghost-light" size="lg">כך זה נראה לחניך</Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="pl-sec" aria-labelledby="cmp-n">
-        <div className="container cmp-nights">
-          <h2 id="cmp-n" className="h2 rv">מבצע טוב לא אמור<b>לגמור לכם את הלילה.</b></h2>
-          <ul>
-            {nights.map(([was, now]) => <li key={was} className="rv"><s>{was}</s><span>{now}</span></li>)}
-          </ul>
-        </div>
-      </section>
-
-      <section className="cmp-trail" aria-labelledby="cmp-tr">
+      <section className="pl-hero" aria-labelledby="br-t">
         <div className="container">
-          <h2 id="cmp-tr" className="h2 rv">שבוע אחד,<b>וכל ערב קורה בו משהו.</b></h2>
-          <p className="lead rv">כך יכול להיראות מבצע של שבוע. אתם בוחרים מה נכנס ומתי.</p>
-          <ol>
-            {trail.map(([d, t, x]) => <li key={d} className="rv"><span>{d}</span><h3>{t}</h3><p>{x}</p></li>)}
-          </ol>
+          <h1 id="br-t" className="pl-hero__t">המבצע שהסניף שלכם<b>ידבר עליו <em>כל השנה</em></b></h1>
+          <p className="pl-hero__p">תחרות בין השבטים שבה כל פרק תהילים, כל לימוד וכל מעשה טוב שווים נקודות. החניכים מדווחים מהטלפון, המדריכים מאשרים, וכולם רואים מי מוביל.</p>
+          <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
+          <div className="br-tribes" role="group" aria-label="השבטים שלכם"><span>השבטים שלכם:</span>{tribes.map((t, i) => <input key={i} value={t} maxLength={10} aria-label={`שבט ${i + 1}`} onChange={(e) => setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y)))} />)}</div>
+        </div>
+        <Stage title={branch ? `סניף ${branch}` : 'המבצע של הסניף'} kick="עכשיו במבצע" photo={photo} units={tribes.map((t, i) => ({ name: t.trim() || `שבט ${i + 1}`, n: PTS[i] }))} now={1960} goal={3000} label="מעשים טובים" />
+      </section>
+
+      <Ink id="br-l">
+        <h2 id="br-l" className="h2 rv">שבוע אחד,<b>וכל ערב קורה בו משהו.</b></h2>
+        <Line items={trail.map(([k, t, d]) => ({ k, t, d }))} />
+      </Ink>
+
+      <section className="pl-sec" aria-labelledby="br-n">
+        <div className="container pl-split">
+          <h2 id="br-n" className="h2 rv">מבצע טוב לא אמור<b>לגמור לכם את הלילה.</b></h2>
+          <ul className="pl-swap">{nights.map(([was, now]) => <li key={was}><s>{was}</s><span>{now}</span></li>)}</ul>
         </div>
       </section>
 
-      <section className="pl-sec" aria-labelledby="cmp-m">
+      <section className="pl-white" aria-labelledby="br-m">
         <div className="container">
-          <h2 id="cmp-m" className="h2 rv">מה נוחת<b>בקבוצת השבט.</b></h2>
-          <p className="lead rv">הודעות קצרות שמחזיקות את כולם בעניין. חלקן מחכות מוכנות עם המספרים של המבצע, ואתם שולחים מהוואטסאפ שלכם.</p>
-          <div className="rv"><MessagesPhone group={branch ? `סניף ${branch}` : 'קבוצת הסניף'} /></div>
+          <h2 id="br-m" className="h2 rv">מה נוחת<b>בקבוצת השבט.</b></h2>
+          <MessagesPhone group={branch ? `סניף ${branch}` : 'קבוצת הסניף'} />
         </div>
       </section>
 
-      <section className="cmp-story" aria-labelledby="cmp-s">
-        <figure><img src={photo} width={1000} height={444} alt="חניכי סניף אריאל קריית מלאכי בחולצות כחולות, מרימים ידיים במגרש הכדורסל" loading="lazy" decoding="async" /></figure>
-        <div className="container cmp-story__in">
-          <p className="cmp-story__n rv"><b className="num">40,000</b><span>פרקי תהילים. שישה שבטים. כארבעה ימים.</span></p>
+      <section className="pl-sec" aria-labelledby="br-r">
+        <div className="container">
+          <h2 id="br-r" className="h2 rv">מתי מרימים<b>מבצע?</b></h2>
+          <ul className="pl-ideas">{reasons.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ul>
+        </div>
+      </section>
+
+      <section className="br-story" aria-labelledby="br-s">
+        <img src={photo} width={1000} height={444} alt="חניכי סניף אריאל קריית מלאכי בחולצות כחולות, מרימים ידיים במגרש הכדורסל" loading="lazy" decoding="async" />
+        <div className="container">
+          <p className="br-story__n"><b className="num">40,000</b><span>פרקי תהילים. שישה שבטים. כארבעה ימים.</span></p>
           <div>
-            <h2 id="cmp-s" className="h2 rv">זה התחיל בסניף אחד<b>שלא יכול היה להיפגש.</b></h2>
-            <p className="rv">במבצע עם כלביא, כשאי אפשר היה לקיים פעילות רגילה, קם בסניף אריאל קריית מלאכי ״מבצע סיירת עם כלביא״: תהילים, מעשים טובים, חידות בקבוצות וכפתורי הפתעה, ותחרות בין ששת השבטים. מהמבצע הזה נולדה GiveMitz.</p>
+            <h2 id="br-s" className="h2 rv">זה התחיל בסניף אחד<b>שלא יכול היה להיפגש.</b></h2>
+            <p className="is-t">במבצע עם כלביא, כשאי אפשר היה לקיים פעילות רגילה, קם בסניף אריאל קריית מלאכי ״מבצע סיירת עם כלביא״: תהילים, מעשים טובים, חידות וכפתורי הפתעה, ותחרות בין ששת השבטים. מהמבצע הזה נולדה GiveMitz.</p>
           </div>
-          <div className="cmp-story__q" role="group" aria-label="תגובות מהמבצע">{quotes.map((q) => <blockquote key={q} className="rv">{q}</blockquote>)}</div>
+          <div className="br-story__q" role="group" aria-label="תגובות מהמבצע">{quotes.map((q) => <blockquote key={q}>״{q}״</blockquote>)}</div>
         </div>
       </section>
 
-      <section className="pl-sec" aria-labelledby="cmp-r">
+      <section className="pl-sec" aria-labelledby="br-p">
         <div className="container">
-          <h2 id="cmp-r" className="h2 rv">מתי מרימים<b>מבצע?</b></h2>
-          <dl className="cmp-when">{reasons.map(([t, d]) => <div key={t} className="rv"><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
-        </div>
-      </section>
-
-      <section className="cmp-price" aria-labelledby="cmp-p">
-        <div className="container cmp-price__in">
-          <div>
-            <h2 id="cmp-p" className="h2 rv">כמה זה עולה<b>לסניף?</b></h2>
-            <p className="rv">מנסים בחינם עם עד 10 משתתפים ל־72 שעות, למשל עם צוות המדריכים. כשהמבצע יוצא לכל החניכים משלמים פעם אחת על המבצע הזה, בלי מנוי.</p>
-          </div>
-          <p className="cmp-price__tag rv"><b className="num">₪{plan.price}</b><span>למבצע אחד, עד <span className="num">{plan.participants}</span> חניכים, 30 ימים</span><a href="#/pricing">סניף גדול יותר? כל המסלולים</a></p>
-          <div className="pl-two rv">
-            <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>{branch ? `פותחים מבצע לסניף ${branch}` : 'פתחו מבצע לסניף'}</Button>
-            <Button href={waTo(`היי, אני מסניף ${branch || '___'} ורוצה לשמוע על מבצע לסניף`)} variant="ghost" size="lg">התייעצות בוואטסאפ</Button>
+          <h2 id="br-p" className="h2 rv">מבצע אחד,<b>תשלום אחד.</b></h2>
+          <div className="pl-price">
+            <div className="pl-price__n"><b className="num">₪{plan.price}</b><p>לכל המבצע, עד <span className="num">{plan.participants}</span> חניכים, 30 ימים. בלי מנוי.</p><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>{go}</Button></div>
+            <div><ul>{['תחרות בין השבטים ומסך גדול', 'חידות, כפתורי הפתעה ושעת כפל', 'חידון חי מכל טלפון', 'מדריך לכל שבט שמאשר דיווחים', 'מודעות והודעות מוכנות', 'תעודה לכל חניך'].map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul><a className="pl-a" href="#/pricing">סניף גדול יותר? כל המסלולים</a></div>
           </div>
         </div>
       </section>
-      <Faq items={faqs} title={<>מה שואלים<b>לפני שמתחילים.</b></>} />
+      <div className="pl-gap" />
+      <Faq items={faqs} />
+      <Final t="הסניף שלכם" b="יכול להתחיל הערב." p="מנסים בחינם עם צוות המדריכים, עד 10 משתתפים ל־72 שעות. משלמים רק כשהמבצע יוצא לכל החניכים.">
+        <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>{go}</Button>
+        <a className="final__link" href={waTo(`היי, אני מסניף ${branch || '___'} ורוצה לשמוע על מבצע לסניף`)}>להתייעץ בוואטסאפ</a>
+      </Final>
     </LaunchShell>
   )
 }
