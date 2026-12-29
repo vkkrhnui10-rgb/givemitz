@@ -8,6 +8,9 @@ import './styles/system.css'
 import App from './App'
 import { registerShell } from './features/participant/pwa' // ws-participant: PWA app shell
 
+// frameElement is only readable when the page around us is ours; anywhere else the scrollbar stays.
+try { if (window.frameElement) document.documentElement.classList.add('in-phone') } catch { /* someone else's page */ }
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
