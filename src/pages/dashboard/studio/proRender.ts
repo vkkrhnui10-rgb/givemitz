@@ -40,6 +40,11 @@ function lines(c: CanvasRenderingContext2D, t: string, width: number) {
   }
   return out
 }
+/** A line's words. A design may set the figure of a line apart from its words ("94 | מעשים טובים"): two layers, one fact. */
+function wordsOf(d: ProDoc, facts: Record<string, unknown>, l: ProText): string {
+  const t = textFor(d, facts, l) ?? '', m = /^([\d,.%]+)\s+(.*)$/s.exec(t)
+  return l.id === 'second-num' ? m?.[1] ?? '' : l.id === 'second-cap' ? m?.[2] ?? t : t
+}
 /** Fits text in its box: shrinks to 10px at the least, then clips rather than fail. */
 export function layoutText(c: CanvasRenderingContext2D, l: ProText, t: string, w: number, h: number, font: string) {
   c.textAlign = l.align; c.textBaseline = 'middle'
@@ -76,7 +81,7 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
     try {
       c.translate(l.x * W, l.y * H); c.rotate((l.rotation * Math.PI) / 180); c.globalAlpha = l.opacity
       if (l.kind === 'text') {
-        const t = textFor(d, facts, raw)
+        const t = wordsOf(d, facts, raw as ProText)
         if (!t) continue
         const box = layoutText(c, l, t, w, h, l.font === 'number' ? res.numberFont : res.font)
         c.beginPath(); c.rect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8); c.clip()
@@ -104,7 +109,7 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
     c.save(); c.fillStyle = alpha(ink === '#ffffff' ? '#ffffff' : '#1f2530', 0.16); c.beginPath(); c.roundRect(W / 2 - 170, H - 72, 340, 46, 23); c.fill()
     c.fillStyle = ink; c.font = `700 24px "${res.font}", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText('נתוני הקבוצה בלבד', W / 2, H - 49); c.restore()
   }
-  c.save(); c.globalAlpha = 0.5; c.fillStyle = ink; c.font = `600 22px "${res.font}", system-ui, sans-serif`; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const framed = d.scene.some((l) => l.id === 'o-frame' && l.visible) // inside the frame, not on its line
+  c.save(); c.globalAlpha = 0.5; c.fillStyle = ink; c.font = `600 22px "${res.font}", system-ui, sans-serif`; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const framed = d.scene.some((l) => (l.id === 'o-frame' || (l.id.startsWith('u-rd-') && l.id.endsWith('-frame'))) && l.visible) // inside the frame, not on its line
   c.fillText('givemitz', framed ? 70 : 44, H - (framed ? 68 : 34)); c.restore()
 }
 

@@ -34,7 +34,7 @@ function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: De
   }, [near, fonts, x])
   const d = useMemo(() => applyDesign(doc, x, has, fonts, () => HOLD), [doc, x, has, fonts])
   // A canvas draws like a picture; the drawing code only reads its size.
-  const look = (width: number): ProResources => ({ ...kit!, imgs: { ...res.imgs, background: designPicture(x, doc.base.format, width) as unknown as HTMLImageElement | null } })
+  const look = (width: number): ProResources => ({ ...kit!, imgs: { ...res.imgs, background: designPicture(x, doc.base.format, width, res.imgs.background) as unknown as HTMLImageElement | null } })
   const show = () => { if (kit) { over.current = true; onPeek({ doc: d, res: look(1080) }) } }
   const hide = () => { over.current = false; onPeek(null) }
   useEffect(() => () => { if (over.current) onPeek(null) }, [onPeek])
@@ -58,7 +58,7 @@ export function DesignShelf({ only, ...a }: Args & { only?: Design[] }) {
         <div className="ds__h"><h3 className="cv-h">עיצובים מוכנים</h3><Btn size="sm" variant="soft" onClick={surprise}><Shuffle aria-hidden="true" /> הפתעה</Btn></div>
         <div className="fp__cats" role="group" aria-label="סוג העיצוב">
           <button type="button" aria-pressed={m === 'all'} onClick={() => setM('all')}>הכל</button>
-          {MOMENTS.map(([id, t]) => <button key={id} type="button" aria-pressed={m === id} onClick={() => setM(id)}>{t}</button>)}
+          {MOMENTS.filter(([id]) => DESIGNS.some((x) => x.for.includes(id))).map(([id, t]) => <button key={id} type="button" aria-pressed={m === id} onClick={() => setM(id)}>{t}</button>)}
         </div>
       </>}
       <div className="cv-tpls">{list.map((x) => <Card key={x.id} x={x} {...a} />)}</div>
