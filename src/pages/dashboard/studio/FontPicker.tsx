@@ -1,9 +1,10 @@
 /** Choosing a flyer font out of many: style tabs, a search, every face drawn with the flyer's own words, and the weights of a
  *  family one press away. A face is downloaded only when its row comes near the screen. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { StudioFont } from '../../../domain/studio'
+import type { FlyerDoc, StudioFont } from '../../../domain/studio'
 import { fontMeta } from '../../../domain/studioFonts'
 import { loadStudioFont } from './fonts'
+import { PAIRS } from './pairs'
 import { FLYER_FONT } from './util'
 import './fontpicker.css'
 
@@ -108,6 +109,31 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: St
       {fonts.length === 0 && <p className="cv-hint">עוד אין גופנים נוספים ברשימה המאושרת של האתר. אחרי שיירשמו, הם יופיעו כאן.</p>}
       <p className="cv-hint">במחשב: מעבר עם העכבר מציג את הגופן על הפלייר, ולחיצה קובעת אותו.</p>
       <p className="cv-hint">גופנים: הפונטיה, מכחול (חדוה שירן), אות.חיים ו-Google Fonts.</p>
+    </div>
+  )
+}
+
+/** Faces to look at on the flyer without choosing them. */
+export type FontPeek = Partial<Pick<FlyerDoc, 'fontId' | 'numberFontId'>>
+/** Two faces that go together, one press for the whole flyer. */
+export function PairShelf({ fonts, value, onPair, onPeek }: { fonts: StudioFont[]; value: Pick<FlyerDoc, 'fontId' | 'numberFontId'>; onPair: (p: FontPeek) => void; onPeek: (p: FontPeek | null) => void }) {
+  const [fam, setFam] = useState<Record<string, string>>({})
+  const list = useMemo(() => PAIRS.flatMap(([name, t, n]) => { const a = fonts.find((f) => f.family === t), b = fonts.find((f) => f.family === n); return a && b ? [{ name, a, b }] : [] }), [fonts])
+  useEffect(() => {
+    let on = true
+    for (const f of new Set(list.flatMap((p) => [p.a, p.b]))) void loadStudioFont(f).then((x) => on && setFam((m) => ({ ...m, [f.id]: x })))
+    return () => { on = false }
+  }, [list])
+  if (!list.length) return null
+  return (
+    <div className="pr">
+      <h3 className="cv-h">זוגות שעובדים יחד</h3>
+      <div className="pr__g">
+        {list.map(({ name, a, b }) => { const p = { fontId: a.id, numberFontId: b.id }; return (
+          <button key={name} type="button" className="ui-tile" aria-pressed={value.fontId === a.id && value.numberFontId === b.id} onClick={() => { onPeek(null); onPair(p) }} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onPeek(p) }} onPointerLeave={() => onPeek(null)}>
+            <em style={{ fontFamily: `"${fam[a.id] ?? ''}"` }}>מעשה טוב</em><b className="num" style={{ fontFamily: `"${fam[b.id] ?? ''}"` }}>1,240</b><small>{name}</small>
+          </button>) })}
+      </div>
     </div>
   )
 }

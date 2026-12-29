@@ -1,0 +1,48 @@
+/** Editing a text where it stands: a bar with the things people change most, and typing straight on the flyer. */
+import { useEffect, useMemo, useRef } from 'react'
+import { AlignCenter, AlignLeft, AlignRight, Bold, ChevronDown, Minus, Plus, Sparkles } from 'lucide-react'
+import { IconBtn } from '../../../components/ui/kit'
+import type { ProText } from '../../../domain/studio'
+import { layoutText } from './proRender'
+
+const NEXT = { right: 'center', center: 'left', left: 'right' } as const
+const ICON = { right: AlignRight, center: AlignCenter, left: AlignLeft }
+
+export function TextBar({ l, fontName, family, color, bold, set, onFont, onColor, onEffects }: {
+  l: ProText; fontName: string; family: string; color: string; /** null when the face has one weight only */ bold: boolean | null
+  set: (p: Partial<ProText>, key?: string) => void; onFont: () => void; onColor: () => void; onEffects: () => void
+}) {
+  const A = ICON[l.align]
+  const size = (by: number) => set({ size: Math.max(10, Math.min(600, Math.round(l.size + by))) }, `size:${l.id}`)
+  const step = l.size >= 100 ? 8 : l.size >= 48 ? 4 : 2
+  return (
+    <div className="tb" role="toolbar" aria-label="עיצוב הטקסט">
+      <button type="button" className="tb__font" onClick={onFont} title="החלפת גופן"><span style={{ fontFamily: `"${family}"` }}>{fontName}</span><ChevronDown aria-hidden="true" /></button>
+      <span className="tb__size"><IconBtn label="הקטנת הטקסט" onClick={() => size(-step)}><Minus /></IconBtn><b className="num" aria-label="גודל">{Math.round(l.size)}</b><IconBtn label="הגדלת הטקסט" onClick={() => size(step)}><Plus /></IconBtn></span>
+      <button type="button" className="tb__color" aria-label="צבע הטקסט" title="צבע הטקסט" onClick={onColor}><i style={{ background: color }} /></button>
+      {bold !== null && <IconBtn label={bold ? 'טקסט רגיל' : 'טקסט מודגש'} aria-pressed={bold} onClick={() => set({ weight: bold ? 400 : 900 })}><Bold /></IconBtn>}
+      <IconBtn label="יישור" onClick={() => set({ align: NEXT[l.align] })}><A /></IconBtn>
+      <IconBtn label="אפקטים" onClick={onEffects}><Sparkles /></IconBtn>
+    </div>
+  )
+}
+
+/** The text itself, typed on the flyer: the same face, size and colour as the drawing under it. */
+export function TypeOver({ l, value, max, oneLine, family, color, W, H, scale, onChange, onEnd }: {
+  l: ProText; value: string; max: number; oneLine: boolean; family: string; color: string; W: number; H: number; scale: number; onChange: (v: string) => void; onEnd: () => void
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => { const el = ref.current; el?.focus(); el?.select() }, [])
+  const fit = useMemo(() => {
+    const c = document.createElement('canvas').getContext('2d')
+    return c ? layoutText(c, l, value || ' ', l.w * W, l.h * H, family) : { size: l.size, height: l.size * l.lineHeight }
+  }, [l, value, family, W, H])
+  return (
+    <span className="ty" style={{ left: `${(l.x - l.w / 2) * 100}%`, top: `${(l.y - l.h / 2) * 100}%`, width: `${l.w * 100}%`, height: `${l.h * 100}%`, transform: l.rotation ? `rotate(${l.rotation}deg)` : undefined }} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+      <textarea ref={ref} dir={l.direction} aria-label="כתיבה על הפלייר" value={value} maxLength={max} rows={1} spellCheck={false}
+        style={{ fontFamily: `"${family}"`, fontWeight: l.weight, fontSize: fit.size * scale, lineHeight: l.lineHeight, letterSpacing: l.spacing * scale, textAlign: l.align, color, caretColor: color, height: Math.max(fit.height, fit.size * l.lineHeight) * scale + 2 }}
+        onChange={(e) => onChange(oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value)} onBlur={onEnd}
+        onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (oneLine || e.ctrlKey || e.metaKey))) { e.preventDefault(); e.stopPropagation(); onEnd() } }} />
+    </span>
+  )
+}
