@@ -869,7 +869,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             ))}
           </div>
           <Toggle2 label="קווי עזר על הפלייר: שלישים ושוליים בטוחים" on={grid} onChange={setGrid} />
-          <p className="cv-hint">"סטטוס" מתאים לסטטוס ב-WhatsApp. במעבר גודל חלקי התבנית מסתדרים מחדש, ומה שהוספתם נשאר במקומו היחסי.</p>
+          <p className="cv-hint">"סטטוס" מתאים לסטטוס ב-WhatsApp. במעבר גודל כל מה ששיניתם נשאר.</p>
         </div>
       )}
       {tool === 'layers' && (
