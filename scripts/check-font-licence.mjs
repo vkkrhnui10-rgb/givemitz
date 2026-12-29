@@ -39,7 +39,7 @@ for (const dir of dirs) {
     const size = statSync(f).size
     if (rel.startsWith('studio-fonts/')) {
       const fam = name.replace(/\.\w+$/, '').toLowerCase()
-      if (!/\.woff2$/i.test(name) || !studioLicences.includes(fam)) problems.push(`studio font without a licence file: ${rel}`)
+      if (!/\.woff2$/i.test(name) || !(studioLicences.includes(fam) || (/^x-/.test(fam) && studioLicences.includes('external')))) problems.push(`studio font without a licence file: ${rel}`)
       bytes.studio += size
       continue
     }

@@ -16,8 +16,8 @@ import { parse } from '../src/lib/router'
 const texts = (a: (typeof AUDIENCES)[number]) => [a.title, a.description, a.ogTitle, a.ogLine, a.eyebrow, a.h1, a.h1b, a.lead, ...a.uses.flatMap((u) => [u.t, u.d]), ...a.steps.flat(), ...a.faqs.flat()]
 
 describe('audience content', () => {
-  it('ten audiences with unique friendly slugs that the router opens', () => {
-    expect(AUDIENCES.map((a) => a.slug)).toEqual(['youth-branches', 'branch-managers', 'counselors', 'school-principals', 'social-education', 'yeshivot', 'nonprofits', 'communities', 'national-organizations', 'families'])
+  it('twelve audiences with unique friendly slugs that the router opens', () => {
+    expect(AUDIENCES.map((a) => a.slug)).toEqual(['youth-branches', 'branch-managers', 'counselors', 'school-principals', 'social-education', 'yeshivot', 'nonprofits', 'communities', 'national-organizations', 'families', 'municipalities', 'good-deeds-day'])
     for (const a of AUDIENCES) expect(parse(`#/for/${a.slug}`)).toEqual({ name: 'audience', slug: a.slug })
     expect(parse('#/for/../../etc')).toEqual({ name: 'notfound' })
     expect(parse('#/for/')).toEqual({ name: 'notfound' })

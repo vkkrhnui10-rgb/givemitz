@@ -1,0 +1,70 @@
+/**
+ * The product itself, not a drawing of it: the real campaign page (the example campaign), on a computer and on a phone, dressed with the
+ * name and the groups the visitor types (src/lib/framedDraft.ts). It runs live: clock, goal, deeds that pop up. A press opens it.
+ */
+import { useEffect, useRef, useState } from 'react'
+import { useOnScreen, still } from './shared'
+
+interface Screen { src: string; look: object }
+
+/** One framed page at its true width, scaled to the place it has here. */
+export function Live({ src, look, width, tour, title }: Screen & { width: number; tour?: boolean; title: string }) {
+  const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
+  const [size, setSize] = useState<{ k: number; h: number } | null>(null)
+  const [ready, setReady] = useState(false)
+  const last = useRef(look); last.current = look
+  const dress = () => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: last.current }, window.location.origin)
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => el.clientWidth && setSize({ k: el.clientWidth / width, h: (el.clientHeight * width) / el.clientWidth }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [width])
+  useEffect(() => {
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.t === 'gm-ready') { dress(); setTimeout(() => setReady(true), 900) } }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
+  const key = JSON.stringify(look)
+  useEffect(() => { const t = setTimeout(dress, 120); return () => clearTimeout(t) }, [key])
+  // the phone walks through the page by itself: the opening, the results, the missions, and back
+  useEffect(() => {
+    if (!tour || !ready || still()) return
+    let i = 0
+    const t = setInterval(() => {
+      const w = frame.current?.contentWindow, d = frame.current?.contentDocument
+      if (!w || !d) return
+      i = (i + 1) % 3
+      const at = i === 0 ? null : d.querySelector(i === 1 ? '.cp__board' : '#tasks, .cp__tasks, .cp__sec')
+      w.scrollTo({ top: at ? at.getBoundingClientRect().top + w.scrollY - 70 : 0, behavior: 'smooth' })
+    }, 5200)
+    return () => clearInterval(t)
+  }, [tour, ready])
+  return (
+    <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box}>
+      {size && <iframe ref={frame} title={title} src={src} tabIndex={-1} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
+    </div>
+  )
+}
+
+const url = (hash: string, id: string) => `${window.location.pathname}?stage=${id}${hash}`
+
+export function Stage({ page, wide, phone, open = '#/c/demo' }: { /** the look of both screens */ page?: object; wide?: { hash: string; look: object }; phone?: object; open?: string }) {
+  const [ref, on] = useOnScreen<HTMLDivElement>(0.05)
+  const [seen, setSeen] = useState(false)
+  const [big] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-width: 641px)').matches)
+  useEffect(() => { if (on && !seen) { const t = setTimeout(() => setSeen(true), 250); return () => clearTimeout(t) } }, [on, seen])
+  const w = wide ?? { hash: '#/c/demo', look: page ?? {} }
+  return (
+    <div className="stg" ref={ref}>
+      <svg className="stg__arc" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 260V110C420 0 1020 0 1440 110V260Z" fill="var(--ink)" /></svg>
+      <div className="stg__in">
+        <div className="stg-pc" inert><p aria-hidden="true"><i /><i /><i /><span dir="ltr">givemitz</span></p><div className="stg-pc__s">{seen && big && <Live src={url(w.hash, 'pc')} look={{ ...w.look, plain: true }} width={1440} title="דף הקמפיין במחשב, לדוגמה" />}</div></div>
+        <div className="stg-ph" inert><div className="stg-ph__s">{seen && <Live src={url('#/c/demo', 'ph')} look={{ ...(phone ?? page), plain: true }} width={390} tour title="דף הקמפיין בטלפון, לדוגמה" />}</div></div>
+        <a className="stg__open" href={open} tabIndex={-1} aria-hidden="true" />
+      </div>
+      <p className="stg__ex"><span>זה הדף האמיתי. המספרים והמשתתפים לדוגמה.</span><a href={open}>להיכנס ולנסות</a></p>
+    </div>
+  )
+}

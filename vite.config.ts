@@ -120,7 +120,10 @@ const hostHeaders = (): Plugin => ({
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS })
     // The payment page returns to an address without special characters (Grow asks for that); the app itself lives after the '#'.
-    this.emitFile({ type: 'asset', fileName: '_redirects', source: '/pay/* /#/pay/:splat 302\n' })
+    this.emitFile({ type: 'asset', fileName: '_redirects', source: '/pay/* /#/pay/:splat 302\n/c/* / 200\n' })
+    // Without a 404.html Pages answers a missing file with index.html (200). During a rollout that HTML was cached as the
+    // stylesheet, "immutable", and the site stayed unstyled. A missing file is now a 404; a mistyped page goes home.
+    this.emitFile({ type: 'asset', fileName: '404.html', source: '<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/"><title>הדף לא נמצא</title></head><body><p><a href="/">לדף הבית</a></p></body></html>' })
   },
 })
 /** ws-infra: CSP + security headers. enforce:'post' and listed after marketingPages, so every HTML asset is final here. */

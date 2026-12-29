@@ -11,11 +11,11 @@ import '../branches/branches.css'
 import './launch.css'
 
 /** Shared frame for the launch pages: the same sticky bar as the branches page, and the site footer. */
-export function LaunchShell({ title, cta = 'פתחו קמפיין בחינם', ctaHref = brand.startHref, children }: { title: string; cta?: string; ctaHref?: string; children: ReactNode }) {
+export function LaunchShell({ title, cta = 'פתחו קמפיין בחינם', ctaHref = brand.startHref, skin, children }: { title: string; cta?: string; ctaHref?: string; /** class with this page's own colours */ skin?: string; children: ReactNode }) {
   useReveal()
   useEffect(() => { document.title = title }, [title])
   return (
-    <>
+    <div className={skin}>
       <SkipLink />
       <header className="brh">
         <div className="container brh__in">
@@ -25,6 +25,6 @@ export function LaunchShell({ title, cta = 'פתחו קמפיין בחינם', c
       </header>
       <main id="main" className="br">{children}</main>
       <Footer />
-    </>
+    </div>
   )
 }

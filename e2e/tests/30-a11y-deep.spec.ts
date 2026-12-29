@@ -27,7 +27,7 @@ test('ציבורי: דף הבית, שיווק, משפטי, התחברות', asyn
   const rows: Row[] = []
   const pages: [string, string][] = [
     ['דף הבית', '/'], ['מחירים', '/#/pricing'], ['בתי ספר', '/#/schools'], ['קהל: סניפים', '/#/for/youth-branches'],
-    ['קהל: בתי ספר', '/#/for/school-principals'], ['סניפים', '/#/branches'], ['מרכז הדרכה', '/#/help'], ['התחברות', '/#/login'],
+    ['קהל: בתי ספר', '/#/for/school-principals'], ['סניפים', '/#/branches'], ['עיריות', '/#/for/municipalities'], ['יום המעשים הטובים', '/#/for/good-deeds-day'], ['מרכז הדרכה', '/#/help'], ['התחברות', '/#/login'],
     ['תנאי שימוש', '/#/terms'], ['פרטיות', '/#/privacy'], ['הצהרת נגישות', '/#/accessibility'], ['דף שלא קיים', '/#/nothing-here'],
     ['חידון: הצטרפות בקוד', '/#/q'], ['הרשמה (תחילת האשף)', '/#/start'],
   ]
@@ -253,7 +253,7 @@ test('דילוג לתוכן בכל מסגרת של האתר', async ({ page, hea
   test.setTimeout(240_000)
   await createCampaign(page, health)
   const screens: [string, string][] = [
-    ['מחירים', '/#/pricing'], ['הצהרת נגישות', '/#/accessibility'], ['קהל: סניפים', '/#/for/youth-branches'], ['סניפים', '/#/branches?noshirt'],
+    ['מחירים', '/#/pricing'], ['הצהרת נגישות', '/#/accessibility'], ['קהל: סניפים', '/#/for/youth-branches'], ['סניפים', '/#/branches'],
     ['דף הבית', '/'], ['דשבורד', '/#/dashboard/demo/tasks'], ['הקמפיינים שלי', '/#/campaigns'], ['החשבון שלי', '/#/account'], ['מסך המורה', '/#/teach/demo'],
   ]
   const bad: string[] = []

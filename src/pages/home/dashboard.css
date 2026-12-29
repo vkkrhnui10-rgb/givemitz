@@ -18,3 +18,4 @@
 @keyframes sealSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .seal__ring { animation: none; } }
 @media (max-width: 640px) { .seal { width: 104px; height: 104px; top: -52px; } .seal__g { font-size: 44px; padding-bottom: 12px; } }
+.dash__pic { margin-bottom: clamp(20px, 3vw, 36px); border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -36px rgb(var(--ink-deep-rgb) / .5); } .dash__pic img { width: 100%; height: auto; }

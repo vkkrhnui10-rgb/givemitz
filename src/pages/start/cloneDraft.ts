@@ -1,5 +1,6 @@
 import type { Campaign } from '../../domain/app'
-import { DRAFT_KEY, type Draft } from './StartPage'
+import type { Draft } from './StartPage'
+import { DRAFT_KEY } from '../../lib/seedWizard'
 import { localDay } from '../../lib/localDay'
 
 /**

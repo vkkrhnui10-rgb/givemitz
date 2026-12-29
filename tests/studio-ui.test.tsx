@@ -78,7 +78,7 @@ describe('studio tab', () => {
     expect(cv.querySelector<HTMLInputElement>('.cv-toggle input, [role="switch"]')).toBeTruthy()
     await act(async () => { btn(cv, 'ביטול הבחירה').click() }); await tick(50)
     await act(async () => { btn(el.querySelector('.cv__bar')!, 'גופנים').click() }); await tick(300)
-    expect(cv.querySelectorAll('.cv-fonts li').length).toBe(18)
+    expect(cv.querySelectorAll('.cv-fonts li').length).toBeGreaterThan(40)
     await act(async () => { cv.querySelectorAll<HTMLButtonElement>('.cv-fonts button')[2].click() }); await tick(50)
     await act(async () => { cv.querySelector<HTMLButtonElement>('.cv__save')!.click() })
     await tick(1200)

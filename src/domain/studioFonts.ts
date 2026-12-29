@@ -4,6 +4,7 @@
  * a live deployment offers the ones the operator registered in the approved font registry (same path and SHA-256).
  */
 import type { StudioFont } from './studio'
+import external from './externalFonts.json'
 
 export const BUNDLED_FONTS: (StudioFont & { note: string })[] = [
   { id: 'c3194137-6d35-475a-8a40-fd7d5567d86a', family: 'Heebo', name: 'Heebo', note: 'נקי ומודרני', path: '/studio-fonts/Heebo.woff2', sha256: 'e3796007d2d4c0817c3e24552cada6745e8024e1b12818186c5b1476d76f933f', license: 'SIL OFL 1.1, see /studio-fonts/licenses/heebo.txt' },
@@ -23,3 +24,13 @@ export const BUNDLED_FONTS: (StudioFont & { note: string })[] = [
   { id: '8a6757f0-9f41-4761-8ecb-7ca25b12f20e', family: 'NotoSerifHebrew', name: 'Noto Serif Hebrew', note: 'תורני ומכובד', path: '/studio-fonts/NotoSerifHebrew.woff2', sha256: '756ede64879299d1410d7735b6f196e538150242122e2da821eeb90d23003774', license: 'SIL OFL 1.1, see /studio-fonts/licenses/notoserifhebrew.txt' },
   { id: '3d186868-3d14-4c54-8e01-cde589a31e2e', family: 'NotoSansHebrew', name: 'Noto Sans Hebrew', note: 'ניטרלי', path: '/studio-fonts/NotoSansHebrew.woff2', sha256: '82cc24de0adcddcb4a144775656e490cb0e45f4dcdfcc03a6595c37bb3487c33', license: 'SIL OFL 1.1, see /studio-fonts/licenses/notosanshebrew.txt' },
   { id: '7fc983ae-74f5-4b89-86a9-84da424fd77a', family: 'Alef', name: 'Alef', note: 'פשוט ונקי', path: '/studio-fonts/Alef.woff2', sha256: 'b3481c29929bf45f13fca5a5056719c4ac3ba7a6c74595b10f101ec77619f9ca', license: 'SIL OFL 1.1, see /studio-fonts/licenses/alef.txt' },]
+
+/** The flyer studio's extra faces (Hafontia, Michol, Ot-Hayim). The files are not in this repository: scripts/fetch-fonts.mjs
+ *  brings them from storage before a build. `group` and `style` are what the picker shows. */
+export interface FontMeta { group: string; style: string; cat: string; src: string }
+export const EXTERNAL_FONTS: StudioFont[] = external.map((f) => ({ id: f.id, family: f.family, name: `${f.group} ${f.style}`, path: `/studio-fonts/${f.file}`, sha256: f.sha256, license: `ראו /studio-fonts/licenses/external.txt (${f.src})` }))
+const OFL_CAT: Record<string, string> = { AmaticSC: 'hand', PlaypenSansHebrew: 'hand', Fredoka: 'kids', VarelaRound: 'kids', SecularOne: 'display', SuezOne: 'display', Karantina: 'display' }
+export function fontMeta(f: StudioFont): FontMeta {
+  const x = external.find((e) => e.sha256 === f.sha256)
+  return x ? { group: x.group, style: x.style, cat: x.cat, src: x.src } : { group: f.name, style: 'רגיל', cat: OFL_CAT[f.family] ?? 'text', src: 'ofl' }
+}

@@ -3,13 +3,6 @@ import { Button } from '../../components/ui/Button'
 import { Logo } from '../../components/ui/Logo'
 import { brand } from '../../config/brand'
 import './closing.css'
-import p1 from '../../assets/img/people/p1.jpg'
-import p2 from '../../assets/img/people/p2.jpg'
-import p3 from '../../assets/img/people/p3.jpg'
-import p4 from '../../assets/img/people/p4.jpg'
-
-// placeholder portraits: replace with real, consenting participants before launch
-const peoplePhotos = [p1, p2, p3, p4]
 
 const faqs = [
   ['צריך לדעת לבנות אתרים?', 'ממש לא. GiveMitz מיועדת גם למי שמעולם לא בנה אתר. עונים על כמה שאלות ומקבלים דף קמפיין שאפשר להתאים בקלות.'],
@@ -65,11 +58,6 @@ export function FinalCta() {
             </p>
           </div>
           <div className="final__act">
-            <div className="final__people" aria-hidden="true">
-              {peoplePhotos.map((src, i) => (
-                <i key={i}><img src={src} alt="" loading="lazy" decoding="async" /></i>
-              ))}
-            </div>
             <p className="final__who">
               אתם מביאים את האנשים ואת המטרה.
               <br />
@@ -102,6 +90,8 @@ export function Footer() {
               <a href="#examples">דוגמאות לקמפיינים</a>
               <a href="#/branches">לסניפי תנועות נוער</a>
               <a href="#/schools">לבתי ספר</a>
+              <a href="#/for/municipalities">לעיריות ולמועצות</a>
+              <a href="#/for/good-deeds-day">ליום המעשים הטובים</a>
               <a href="#/pricing">מסלולים ומחירים</a>
             </div>
             <div>

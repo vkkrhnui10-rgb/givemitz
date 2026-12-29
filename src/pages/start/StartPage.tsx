@@ -14,6 +14,7 @@ import { AppBar, TASK_META } from '../../components/app/common'
 import { Badge, Banner, Btn, Confetti, copyText, useToast, waHref } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { slugify } from '../../lib/slug'
+import { DRAFT_KEY } from '../../lib/seedWizard'
 import { Glyph } from './glyphs'
 import './start.css'
 import { dayStartIso, localDay } from '../../lib/localDay'
@@ -35,6 +36,8 @@ export type Draft = {
   plan: PlanId
   durationHours: number
   description?: string
+  /** Filled on an audience page (src/lib/seedWizard.ts): the wizard skips what is known and keeps the groups that were typed. */
+  fromPage?: boolean
   /** Set when the draft was cloned from an existing campaign (name of the source). */
   cloneOf?: string
   /** tasks of the original beyond the 12 a new campaign takes, and whether a copied task was a quiz (its question is not copied) */
@@ -67,7 +70,6 @@ function presetFor(focus: Focus, org?: OrgKind) {
   return PRESETS.find((p) => p.id === id)!
 }
 
-export const DRAFT_KEY = 'givemitz:wizard-draft'
 const today = () => localDay()
 const blankGroups = (): Group[] => COLORS.slice(0, 3).map((color, i) => ({ id: `g${i + 1}`, name: '', color }))
 const mkTask = (k: TaskKind): Task => ({ id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, kind: k, title: TASK_META[k].title, points: TASK_META[k].points, repeat: 'daily', approval: k === 'volunteer' || k === 'group' ? 'manual' : 'auto', active: true })
@@ -146,10 +148,11 @@ export function StartPage() {
   const finishSetup = (hours: number) => {
     const pr = presetFor(d.focus ?? 'mixed', d.orgKind)
     const keep = d.competition
+    const mine = d.fromPage && d.groups.filter((g) => g.name.trim()).length >= 2 ? d.groups : null
     applyPreset(pr, true)
     setD((p) => {
       const w = GROUP_WORD(p.orgKind)
-      const groups = pr.groups.length ? p.groups : LETTERS.map((l, i) => ({ id: `g${i + 1}`, name: `${w} ${l}`, color: COLORS[i % 4] }))
+      const groups = mine ? mine : pr.groups.length ? p.groups : LETTERS.map((l, i) => ({ id: `g${i + 1}`, name: `${w} ${l}`, color: COLORS[i % 4] }))
       return { ...p, competition: keep, groups, durationHours: hours, goalTarget: firstGoal(p.goalLabel, hours, p.orgKind) }
     })
   }
@@ -186,8 +189,10 @@ export function StartPage() {
   const exit = () => { window.location.hash = '' }
   const back = () => (step <= 1 ? exit() : setStep(step - 1))
 
+  /** The first question that is still open: an audience page may have answered who it is for, and what for. */
+  const first = !d.fromPage || !d.orgKind ? 1 : d.focus ? 3 : 2
   const showAccount = authed === false && step === 0
-  if (authed === true && step === 0) setTimeout(() => setStep(1))
+  if (authed === true && step === 0) setTimeout(() => setStep(first))
   // while sign-in is checked (and the moment before step 1): the page already has its landmark and heading
   const waiting = authed === null || (!showAccount && step === 0 && !created)
 
@@ -212,7 +217,7 @@ export function StartPage() {
             <span className="st__pill">חינם · עד 10 משתתפים · בלי כרטיס אשראי</span>
             <h1>פותחים קמפיין בכמה דקות</h1>
             <p className="st__sub">נרשמים, עונים על כמה שאלות קצרות, והקמפיין מוכן לשיתוף.</p>
-            <button className="st__google" onClick={async () => { try { await api.auth.signInWithGoogle('#/start'); setAuthed(true); setStep(1) } catch (x) { toast(errorText(x), 'err') } }}>
+            <button className="st__google" onClick={async () => { try { await api.auth.signInWithGoogle('#/start'); setAuthed(true); setStep(first) } catch (x) { toast(errorText(x), 'err') } }}>
               <GoogleMark />
               המשך עם Google
             </button>
@@ -234,7 +239,7 @@ export function StartPage() {
                 // came here from an invite (or another flow) that asked to sign in first: go back there, not into the wizard
                 const back = afterLogin()
                 if (back) { clearAfterLogin(); window.location.hash = back; return }
-                setAuthed(true); setStep(1)
+                setAuthed(true); setStep(first)
               } catch (x) { toast(errorText(x), 'err') }
             }}>
               <label>אימייל<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="name@example.com" aria-invalid={errs.email ? true : undefined} aria-describedby={errs.email ? 'st-email-err' : undefined} onInput={() => errs.email && setErrs((x) => ({ ...x, email: undefined }))} /></label>
