@@ -13,7 +13,7 @@ import { FORMATS, FORMAT_LABEL } from '../../../domain/studio'
 import { Banner, Btn, IconBtn, Skel, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 import { exportPro } from './proRender'
-import { recompose } from './compose'
+import { reformat } from './designs'
 import { loadStudioFont } from './fonts'
 import { downloadBlob, loadFlyerFont, shareBlob, studioError, timeHe } from './util'
 
@@ -37,8 +37,7 @@ export function ExportSheet({ doc, name, fonts, onClose }: { doc: ProDoc; name: 
         const d = await api.studio.draft(c.id, doc.base.type)
         await loadFlyerFont()
         const facts = factsFor({ metrics: d.metrics, group_scoped: d.groupScoped })
-        const has = { value: !!facts.value, unit: !!facts.unit, second: !!facts.second, third: !!facts.third }
-        const v: ProDoc = validatePro(format === doc.base.format ? doc : recompose(doc, { ...doc.base, format }, has))
+        const v: ProDoc = validatePro(format === doc.base.format ? doc : reformat(doc, format))
         const byId = (id: string | null) => fonts.find((f) => f.id === id) ?? null
         const [font, numberFont] = await Promise.all([loadStudioFont(byId(v.base.fontId)), loadStudioFont(byId(v.base.numberFontId))])
         const list: [string, string | null][] = [['background', v.base.background], ['logo', v.base.logo], ...v.assets.map((a) => [a.id, a.data] as [string, string])]
@@ -82,7 +81,7 @@ export function ExportSheet({ doc, name, fonts, onClose }: { doc: ProDoc; name: 
           <div className="sd-exp__sizes" role="radiogroup" aria-label="גודל">
             {FORMATS.map((f) => <button key={f} type="button" className="ui-tile" role="radio" aria-checked={format === f} onClick={() => { if (f !== format) { setPng(null); setOk(false); setFormat(f as StudioFormat) } }}><b>{FORMAT_LABEL[f].t}</b><small className="num" dir="ltr">{FORMAT_LABEL[f].d}</small></button>)}
           </div>
-          {format !== doc.base.format && <p className="sd-exp__note">בגודל הזה חלקי התבנית מסתדרים מחדש, ומה שהוספתם נשאר במקומו היחסי. העיצוב השמור לא משתנה.</p>}
+          {format !== doc.base.format && <p className="sd-exp__note">העיצוב מותאם לגודל הזה, וכל מה ששיניתם נשאר. העיצוב השמור לא משתנה.</p>}
           {draft?.provisional && <Banner tone="warn">התוצאות עוד לא סופיות, ועל הפלייר כתוב "עד כה".</Banner>}
           {png && (
             <label className={`sd-exp__check${ok ? ' is-on' : ''}`}>

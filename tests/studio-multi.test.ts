@@ -136,45 +136,49 @@ describe('unsaved copy on this device', () => {
   })
 })
 
-describe('ready designs', async () => {
-  const { READY, applyReady, isReadyLayer } = await import('../src/pages/dashboard/studio/ready')
-  it('are valid in every size, keep the person’s own layers, replace their own decorations, and leave the texts uncovered', () => {
+describe('finished designs', async () => {
+  const { DESIGNS, applyDesign, designsFor, isDesignLayer, reformat, withoutDesign } = await import('../src/pages/dashboard/studio/designs')
+  const { EXTERNAL_FONTS } = await import('../src/domain/studioFonts')
+  const PIC = 'data:image/png;base64,iVBORw0KGgo='
+  const all = { value: true, unit: true, second: true, third: true }
+  it('are valid in every size, with and without a number, with and without their pictures, and keep the person’s own layers', () => {
     for (const f of ['square', 'portrait', 'story'] as const) {
       const d = withScene([text('u-mine', { x: 0.5, y: 0.5, w: 0.3, h: 0.1, text: 'שלי' })], f)
-      for (const r of READY) {
-        const n = applyReady(d, r, { value: true, unit: true })
-        expect(() => validatePro(n), `${r.id} ${f}`).not.toThrow()
-        expect(n.base.theme).toBe(r.look)
+      for (const x of DESIGNS) for (const has of [all, {}]) for (const pic of [PIC, null]) {
+        const n = applyDesign(d, x, has, EXTERNAL_FONTS, () => pic)
+        expect(() => validatePro(n), `${x.id} ${f}`).not.toThrow()
         expect(n.scene.some((l) => l.id === 'u-mine')).toBe(true)
-        const deco = n.scene.filter(isReadyLayer)
-        expect(deco.length).toBeGreaterThan(0)
-        const again = applyReady(n, READY[0], { value: true, unit: true })
-        expect(again.scene.filter(isReadyLayer).length).toBe(applyReady(d, READY[0], { value: true, unit: true }).scene.filter(isReadyLayer).length)
-        // the tag has its own place: it touches no template text, with or without a number
-        for (const has of [{ value: true, unit: true, second: true, third: true }, {}]) {
-          const m = applyReady(d, r, has), tag = m.scene.find((l) => isReadyLayer(l) && l.kind === 'shape')!
-          for (const t of m.scene.filter((l) => l.kind === 'text' && l.binding && l.visible && l.binding !== 'badge' && (has.value || !['value', 'unit', 'second', 'third'].includes(l.binding))))
-            expect(Math.abs(tag.y - t.y) + 0.001 >= (tag.h + t.h) / 2 - 0.012, `${r.id} ${f} tag on ${t.id}`).toBe(true)
-        }
-        // stickers never sit on a template text
-        const texts = n.scene.filter((l) => l.kind === 'text' && l.binding && l.visible)
-        for (const s of deco.filter((l) => l.kind === 'text' && l.w < 0.2)) {
-          for (const t of texts) {
-            const over = Math.abs(s.x - t.x) < (s.w + t.w) / 2 && Math.abs(s.y - t.y) < (s.h + t.h) / 2
-            expect(over, `${r.id} ${f} sticker on ${t.id}`).toBe(false)
-          }
-        }
+        expect(n.base.content).toEqual(d.base.content)
+        expect(n.base.fontId, `${x.id} text face`).toBeTruthy()
+        expect(n.base.numberFontId, `${x.id} number face`).toBeTruthy()
       }
     }
   })
-})
-
-describe('words of a request name a moment', async () => {
-  const { readyFor } = await import('../src/pages/dashboard/studio/ready')
-  it('finds Hanukkah, the last day and thanks, and nothing for plain words', () => {
-    expect(readyFor('חנוכה, לילה עם אורות').map((r) => r.id)).toEqual(['hanukkah'])
-    expect(readyFor('יום אחרון למבצע').map((r) => r.id)).toEqual(['lastday'])
-    expect(readyFor('תודה לכל המשתתפים').map((r) => r.id)).toEqual(['thanks'])
-    expect(readyFor('נקי ופשוט')).toEqual([])
+  it('one replaces another and leaves nothing behind; a background the person chose stays', () => {
+    const d = withScene([]), a = DESIGNS.find((x) => x.id === 'gala')!, b = DESIGNS.find((x) => x.id === 'candles')!
+    const once = applyDesign(d, b, all, EXTERNAL_FONTS, () => PIC)
+    const after = applyDesign(applyDesign(d, a, all, EXTERNAL_FONTS, () => PIC), b, all, EXTERNAL_FONTS, () => PIC)
+    expect(after).toEqual(once)
+    const clean = withoutDesign(after)
+    expect(clean.scene.some(isDesignLayer)).toBe(false)
+    expect(clean.assets).toEqual([])
+    expect(withoutDesign(applyDesign(d, a, all, EXTERNAL_FONTS, () => PIC)).base.background).toBeNull()
+    const own = applyDesign(d, a, all, EXTERNAL_FONTS, () => PIC), mine = 'data:image/png;base64,iVBORw0KGgoAAAA='
+    expect(withoutDesign({ ...own, base: { ...own.base, background: mine } }).base.background).toBe(mine)
+  })
+  it('another size keeps every change, and circles stay round', () => {
+    const d = applyDesign(withScene([]), DESIGNS.find((x) => x.id === 'sun')!, all, EXTERNAL_FONTS, () => PIC)
+    const red = { ...d, scene: d.scene.map((l) => (l.id === 'headline' ? { ...l, color: '#ff0000' } as ProText : l)) }
+    const s = reformat(red, 'story')
+    expect((s.scene.find((l) => l.id === 'headline') as ProText).color).toBe('#ff0000')
+    const c = s.scene.find((l) => l.kind === 'shape' && l.shape === 'ellipse')!
+    near(c.w * 1080, c.h * 1920)
+    expect(reformat(s, 'square').scene.map((l) => +l.h.toFixed(9))).toEqual(red.scene.map((l) => +l.h.toFixed(9)))
+    expect(() => validatePro(s)).not.toThrow()
+  })
+  it('are found by the words of a request', () => {
+    expect(designsFor('חנוכה, סופגניות').map((x) => x.id)).toContain('candles')
+    expect(designsFor('יום אחרון למבצע').map((x) => x.id)).toContain('last')
+    expect(designsFor('תודה לכל המשתתפים').map((x) => x.id)).toContain('dove')
   })
 })
