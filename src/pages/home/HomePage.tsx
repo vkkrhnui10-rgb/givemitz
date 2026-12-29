@@ -7,7 +7,7 @@ import { HowItWorks } from './HowItWorks'
 import { Showcase } from './Showcase'
 import { Orgs } from './Orgs'
 import { Experience } from './Experience'
-import { Advanced } from './Advanced'
+import { Wow } from '../places/Wow'
 import { LiveQuiz } from './LiveQuiz'
 import { Tools } from './Tools'
 import { DashboardTeaser } from './DashboardTeaser'
@@ -28,9 +28,9 @@ export function HomePage() {
         <Experience />
         <Showcase />
         <Orgs />
-        <Tools />
+        <section className="home-wow" aria-labelledby="wow-title"><div className="container"><Wow id="wow-title" /></div></section>
         <LiveQuiz />
-        <Advanced />
+        <Tools />
         <CtaBand />
         <Audiences />
         <DashboardTeaser />

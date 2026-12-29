@@ -28,8 +28,6 @@
 .final__text p { margin-top: 22px; max-width: 26em; font-size: var(--fs-lead); line-height: 1.55; }
 .final__text strong { font-weight: var(--fw-head); color: inherit; }
 .final__act { display: grid; justify-items: start; gap: 14px; }
-.final__people { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
-.final__people i { display: grid; place-items: center; width: 42px; height: 42px; margin-inline-start: -10px; border-radius: 50%; border: 3px solid var(--spark); font-style: normal; font-weight: var(--fw-head); color: var(--on-color); box-shadow: 0 0 0 1px rgb(var(--ink-deep-rgb) / .2); }
 .final__who { font-size: 17px; line-height: 1.5; }
 .final__who b { font-weight: var(--fw-head); color: inherit; }
 .final__link { font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
@@ -72,7 +70,4 @@
 .final__who, .final__fine { color: rgb(var(--white-rgb) / .92); }
 .final__link { color: var(--white); }
 .final__card :focus-visible { outline-color: var(--white); } /* the blue ring is too faint on teal */
-.final__people i { border-color: var(--spark-deep); box-shadow: 0 0 0 1px rgb(var(--white-rgb) / .35); }
 
-.final__people i { overflow: hidden; background: var(--white); padding: 0; }
-.final__people i img { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -7,18 +7,19 @@ import { useState } from 'react'
 import { Check, Copy, EyeOff } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { copyText } from '../../components/ui/kit'
-import { DEMO_CITY_SLUG, cityLink } from '../../api/city'
+import { DEMO_CITY_SLUG, cityLink, type CityMode } from '../../api/city'
 import { audienceBySlug } from '../../content/audiences'
 import { CITY_DRAFT_KEY, CITY_TEMPLATES } from '../../features/city/generatorCity'
-import { Faq, Final, Ink, PlacesNav, waTo } from '../places/shared'
-import { Stage, fmt, type Unit } from '../places/Stage'
+import { Faq, Final, Ink, PlacesNav, fmt, waTo } from '../places/shared'
+import { Stage } from '../places/Stage'
+import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 
 type Mode = 'schools' | 'movements' | 'goal'
-const MODES: Record<Mode, { t: string; kick: string; tpl: string; units: Unit[]; now: number; note: string }> = {
-  schools: { t: 'בין בתי הספר', kick: 'תחרות בין בתי ספר', tpl: 'lib-city-schools', now: 6240, units: [{ name: 'רמות', n: 9.4 }, { name: 'הגפן', n: 8.5 }, { name: 'אורות', n: 7.2 }, { name: 'שקד', n: 6.3 }], note: 'הדירוג לפי ממוצע למשתתף, כדי שגם בית ספר קטן יוכל לנצח.' },
-  movements: { t: 'בין תנועות הנוער', kick: 'תחרות בין תנועות נוער', tpl: 'lib-city-movements', now: 4180, units: [{ name: 'סניף הגבעה', n: 8.8 }, { name: 'סניף הפארק', n: 8.1 }, { name: 'סניף המרכז', n: 6.9 }, { name: 'סניף הנחל', n: 5.4 }], note: 'סניפים מכל התנועות באותה טבלה, לפי ממוצע למשתתף.' },
-  goal: { t: 'כל העיר למטרה אחת', kick: 'כל העיר יחד', tpl: 'lib-city-goal', now: 7415, units: [{ name: 'בתי ספר', n: 3610 }, { name: 'תנועות נוער', n: 1495 }, { name: 'קהילות', n: 1420 }, { name: 'עמותות', n: 890 }], note: 'בלי דירוג ובלי מנצחים. כל מעשה בכל שכונה מקרב את אותו יעד.' },
+const MODES: Record<Mode, { t: string; tpl: string; city: CityMode; units: string[]; d: string }> = {
+  schools: { t: 'בין בתי הספר', tpl: 'lib-city-schools', city: 'schools', units: ['בית ספר רמות', 'בית ספר הגפן', 'תלמוד תורה נחלת', 'אולפנת הדר', 'בית ספר אורות', 'בית ספר שקד'], d: 'כל בתי הספר בעיר בתחרות אחת של מעשים טובים, לימוד וחסד.' },
+  movements: { t: 'בין תנועות הנוער', tpl: 'lib-city-movements', city: 'movements', units: ['סניף הגבעה', 'סניף הפארק', 'סניף המרכז', 'סניף הנחל', 'סניף הדקל', 'סניף האורן'], d: 'סניפים מכל התנועות בעיר, בחסד, בהתנדבות ובלימוד.' },
+  goal: { t: 'כל העיר למטרה אחת', tpl: 'lib-city-goal', city: 'city_goal', units: ['בתי הספר', 'תנועות הנוער', 'בתי הכנסת', 'העמותות', 'הגנים', 'מועדוני הוותיקים'], d: 'בלי תחרות: כל מעשה בכל שכונה מקרב את אותו יעד.' },
 }
 
 const road: [string, string][] = [
@@ -57,13 +58,17 @@ export function MunicipalityPage() {
           <div className="pl-try"><input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לעיר או למועצה?" aria-label="שם העיר או המועצה" autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה</Button></div>
           <div className="pl-tabs" role="group" aria-label="מי משתתף">{(Object.keys(MODES) as Mode[]).map((k) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].t}</button>)}</div>
         </div>
-        <Stage title={city ? `${city} עושה טוב` : 'העיר שלכם עושה טוב'} kick={m.kick} units={m.units} dec={mode === 'goal' ? 0 : 1} together={mode === 'goal'} now={m.now} goal={10000} label="מעשים טובים" note={m.note} />
+        <Stage open={cityLink.view(DEMO_CITY_SLUG)}
+          wide={{ hash: cityLink.view(DEMO_CITY_SLUG), look: { name: city ? `${city} עושה טוב` : 'העיר שלכם עושה טוב', cityName: city || 'העיר שלכם', mode: m.city, unitNames: m.units, description: m.d, messages: [] } }}
+          phone={{ name: m.units[0], description: city ? `חלק מהמבצע העירוני של ${city}.` : 'חלק מהמבצע העירוני.', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳3', 'ד׳1'], goalValue: 1467, goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 }, plain: true }} />
       </section>
 
       <Ink id="mu-r">
-        <h2 id="mu-r" className="h2 rv">מההחלטה<b>ועד המסך בכיכר.</b></h2>
+        <div className="pl-how__h"><h2 id="mu-r" className="h2 rv">מה זה בעצם?<b>לוח אחד לכל העיר.</b></h2><p>כל בית ספר, סניף או קהילה מקבלים אתר מבצע משלהם. מעליהם העירייה פותחת לוח עירוני שמחבר את כולם, ורואה את כל העיר במספר אחד.</p></div>
         <ol className="pl-steps">{road.map(([t, d], i) => <li key={t}><b className="num">{String(i + 1).padStart(2, '0')}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
       </Ink>
+
+      <section className="pl-sec wow--paper" aria-labelledby="mu-w"><div className="container"><Wow id="mu-w" group="כל מוסד" /></div></section>
 
       <section className="pl-sec mun-fair" aria-labelledby="mu-f">
         <div className="container pl-split">

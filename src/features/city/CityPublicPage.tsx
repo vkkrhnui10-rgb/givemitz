@@ -4,11 +4,12 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Landmark, Megaphone, MonitorPlay, RefreshCw, Share2, Users } from 'lucide-react'
-import { MODE_LABEL, cityForPublic, cityLink, cityShareUrl, metricName, type CityView } from '../../api/city'
+import { MODE_LABEL, cityForPublic, cityLink, cityShareUrl, metricName, type CityPublic, type CityView } from '../../api/city'
 import { Banner, Btn, DemoBadge, StateScreen, ago, copyText, num, useToast, waHref } from '../../components/ui/kit'
 import { WordMark } from '../../components/ui/Logo'
 import { Fairness, GoalMeter, UnitBoard } from './parts'
 import { day } from './text'
+import { useFramedDraft } from '../../lib/framedDraft'
 import './city.css'
 
 export function useCityView(slug: string) {
@@ -23,8 +24,18 @@ export function useCityView(slug: string) {
   return { view, retry }
 }
 
+export type CityLook = Partial<Pick<CityPublic['city'], 'name' | 'cityName' | 'mode' | 'description'>> & { unitNames?: string[]; messages?: string[] }
+const dressCity = (d: CityPublic, { unitNames: u, messages: m, ...look }: CityLook): CityPublic => ({
+  ...d, city: { ...d.city, ...look },
+  units: u ? d.units.slice(0, u.length).map((x, i) => ({ ...x, name: u[i] })) : d.units,
+  messages: m ? m.map((text) => ({ text, at: null })) : d.messages,
+})
+
 export function CityPublicPage({ slug }: { slug: string }) {
-  const { view, retry } = useCityView(slug)
+  const { view: read, retry } = useCityView(slug)
+  // the example city, dressed by the page for cities: its name, who takes part, and the names of the units
+  const draft = useFramedDraft<CityLook>()
+  const view = read.status === 'ready' && draft && read.data.demo ? { ...read, data: dressCity(read.data, draft) } : read
   const toast = useToast()
   useEffect(() => { if (view.status === 'ready') document.title = `${view.data.city.name} · ${view.data.city.cityName}` }, [view])
   if (view.status === 'loading') return <div className="cty cty--pub" aria-busy="true" aria-label="טוען" />

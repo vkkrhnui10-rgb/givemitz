@@ -114,3 +114,4 @@
 .show__grid--one { grid-template-columns: minmax(0, 560px); justify-content: center; }
 .scard--static:hover { transform: none; box-shadow: 0 0 0 1px var(--ink); }
 @media (max-width: 640px) { .show__grid.show__grid--one .scard { flex-basis: 100%; } }
+.scard__body .scard__badge { margin-bottom: 14px; } .scard__body .scard__tags { margin-bottom: 18px; }

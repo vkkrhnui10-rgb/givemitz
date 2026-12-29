@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { brand } from '../../config/brand'
+import step1 from '../../assets/img/real/step-1.webp'
+import step2 from '../../assets/img/real/step-2.webp'
+import step3 from '../../assets/img/real/step-3.webp'
 import './places.css'
 
 export type Place = 'branches' | 'schools' | 'city' | 'day'
@@ -63,10 +66,22 @@ export const Ink = ({ id, children }: { id: string; children: ReactNode }) => (
   </section>
 )
 
-/** Moments along one line: six evenings of a branch, the hours of one day. */
-export const Line = ({ items }: { items: { k: string; t: string; d: string; n?: string }[] }) => (
-  <ol className="pl-line">{items.map((x) => <li key={x.k}><span className="num">{x.k}</span><h3>{x.t}</h3><p>{x.d}</p>{x.n && <b className="num">{x.n}</b>}</li>)}</ol>
-)
+/** What it is and how it works, in three real screens: the wizard, the missions, the reports that wait for a yes. */
+export function How({ id, what, who, head }: { id: string; what: ReactNode; /** who joins: "החניכים", "התלמידים" */ who: string; /** who approves */ head: string }) {
+  const steps: [string, string, string, string][] = [
+    [step1, 'עונים על חמש שאלות, והאתר מוכן', 'בוחרים מה מעודדים, מי משתתף ולכמה זמן. מקבלים אתר עם השם, המשימות והקבוצות שלכם. את הכל אפשר לשנות.', 'שאלון ההקמה בטלפון'],
+    [step2, `שולחים קישור, ו${who} מדווחים`, 'נכנסים מהוואטסאפ, בוחרים שם וקבוצה, ולוחצים "עשיתי!" על מה שעשו. בלי אפליקציה, בלי מייל ובלי סיסמה.', 'המשימות בדף הקמפיין, עם כפתור עשיתי'],
+    [step3, `${head} מאשרים, וכולם רואים`, 'כל אישור מוסיף נקודות לקבוצה ומקרב את כולם ליעד. הטבלה, האחוזים והמסך הגדול מתעדכנים לבד.', 'רשימת הדיווחים שמחכים לאישור'],
+  ]
+  return (
+    <>
+      <div className="pl-how__h"><h2 id={id} className="h2 rv">מה זה בעצם?<b>אתר מבצע משלכם.</b></h2><p>{what}</p></div>
+      <ol className="pl-how">
+        {steps.map(([img, t, d, alt], i) => <li key={t}><div className="pl-how__p"><img src={img} alt={alt} width={560} height={933} loading="lazy" decoding="async" /></div><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}
+      </ol>
+    </>
+  )
+}
 
 export const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -82,3 +97,5 @@ export function useOnScreen<T extends Element>(threshold = 0.25) {
   }, [threshold])
   return [ref, on] as const
 }
+
+export const fmt = (n: number, d = 0) => new Intl.NumberFormat('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n)

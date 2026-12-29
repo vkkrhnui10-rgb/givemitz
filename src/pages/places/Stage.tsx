@@ -1,71 +1,70 @@
 /**
- * The product itself, carrying the visitor's own name: the big screen (as in src/pages/screen) and the campaign page on a phone
- * (as in src/pages/campaign), on the slate arc of the home page. Drawn with the same shapes, sizes and colours; example numbers.
+ * The product itself, not a drawing of it: the real campaign page (the example campaign), on a computer and on a phone, dressed with the
+ * name and the groups the visitor types (src/lib/framedDraft.ts). It runs live: clock, goal, deeds that pop up. A press opens it.
  */
-import { useEffect, useState } from 'react'
-import { Share2, Sparkles, Timer, Trophy, User } from 'lucide-react'
-import { LogoMark as Logo } from '../../components/ui/Logo'
-import { Qr } from '../../components/app/Qr'
-import { link } from '../../lib/router'
-import { still, useOnScreen } from './shared'
+import { useEffect, useRef, useState } from 'react'
+import { useOnScreen, still } from './shared'
 
-export type Unit = { name: string; n: number }
-const C = ['sky', 'sun', 'coral', 'spark']
-export const fmt = (n: number, d = 0) => new Intl.NumberFormat('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n)
+interface Screen { src: string; look: object }
 
-interface Props {
-  title: string; kick: string; units: Unit[]; now: number; goal: number; label: string
-  photo?: string
-  /** decimals of the units' numbers (averages) */
-  dec?: number
-  /** no ranks, no leader: everyone together */
-  together?: boolean
-  /** the small print under the units, as on the real board */
-  note?: string
-  /** a campaign of one day: hours on the clock, no days */
-  oneDay?: boolean
+/** One framed page at its true width, scaled to the place it has here. */
+export function Live({ src, look, width, tour, title }: Screen & { width: number; tour?: boolean; title: string }) {
+  const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
+  const [size, setSize] = useState<{ k: number; h: number } | null>(null)
+  const [ready, setReady] = useState(false)
+  const last = useRef(look); last.current = look
+  const dress = () => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: last.current }, window.location.origin)
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => setSize({ k: el.clientWidth / width, h: (el.clientHeight * width) / el.clientWidth }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [width])
+  useEffect(() => {
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.t === 'gm-ready') { dress(); setTimeout(() => setReady(true), 900) } }
+    window.addEventListener('message', on)
+    return () => window.removeEventListener('message', on)
+  }, [])
+  const key = JSON.stringify(look)
+  useEffect(() => { const t = setTimeout(dress, 120); return () => clearTimeout(t) }, [key])
+  // the phone walks through the page by itself: the opening, the results, the missions, and back
+  useEffect(() => {
+    if (!tour || !ready || still()) return
+    let i = 0
+    const t = setInterval(() => {
+      const w = frame.current?.contentWindow, d = frame.current?.contentDocument
+      if (!w || !d) return
+      i = (i + 1) % 3
+      const at = i === 0 ? null : d.querySelector(i === 1 ? '.cp__board' : '#tasks, .cp__tasks, .cp__sec')
+      w.scrollTo({ top: at ? at.getBoundingClientRect().top + w.scrollY - 70 : 0, behavior: 'smooth' })
+    }, 5200)
+    return () => clearInterval(t)
+  }, [tour, ready])
+  return (
+    <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box}>
+      {size && <iframe ref={frame} title={title} src={src} tabIndex={-1} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
+    </div>
+  )
 }
 
-export function Stage({ title, kick, units, now, goal, label, photo, dec = 0, together, note, oneDay }: Props) {
-  const [ref, on] = useOnScreen<HTMLDivElement>(0.2)
-  const [t, setT] = useState(0)
-  useEffect(() => { if (!on || still()) return; const i = setInterval(() => setT((x) => x + 1), 1000); return () => clearInterval(i) }, [on])
-  const live = Math.min(goal, now + Math.floor(t / 3))
-  const pct = Math.min(100, Math.round((live / goal) * 100))
-  const list = units.map((u, i) => ({ ...u, c: C[i % 4] })).sort((a, b) => (together ? 0 : b.n - a.n))
-  const top = Math.max(...units.map((u) => u.n), 1)
-  const s = (oneDay ? 3600 * 4 : 86400 * 2 + 3600 * 23) + 59 * 60 + 40 - t
-  const clock: [string, string][] = [...(oneDay ? [] : [[String(Math.floor(s / 86400)), 'ימים'] as [string, string]]), [String(Math.floor((s % 86400) / 3600)).padStart(2, '0'), 'שעות'], [String(Math.floor((s % 3600) / 60)).padStart(2, '0'), 'דקות'], [String(s % 60).padStart(2, '0'), 'שניות']]
-  const bg = <span className="stg-bg" aria-hidden="true">{photo && <img src={photo} alt="" />}</span>
+const url = (hash: string, id: string) => `${window.location.pathname}?stage=${id}${hash}`
+
+export function Stage({ page, wide, phone, open = '#/c/demo' }: { /** the look of both screens */ page?: object; wide?: { hash: string; look: object }; phone?: object; open?: string }) {
+  const [ref, on] = useOnScreen<HTMLDivElement>(0.05)
+  const [seen, setSeen] = useState(false)
+  const [big] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-width: 641px)').matches)
+  useEffect(() => { if (on && !seen) { const t = setTimeout(() => setSeen(true), 250); return () => clearTimeout(t) } }, [on, seen])
+  const w = wide ?? { hash: '#/c/demo', look: page ?? {} }
   return (
     <div className="stg" ref={ref}>
       <svg className="stg__arc" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 260V110C420 0 1020 0 1440 110V260Z" fill="var(--ink)" /></svg>
-      <div className="stg__in" role="img" aria-label={`כך זה נראה במערכת: ${title}. ${fmt(now)} מתוך ${fmt(goal)} ${label}. המספרים לדוגמה.`}>
-        <div className="stg-tv" aria-hidden="true"><div className="stg-tv__s">
-          {bg}
-          <p className="stg-k"><i />{kick} · לדוגמה</p>
-          <p className="stg-tv__t">{title}</p>
-          <p className="stg-tv__big"><small>הושג עד כה</small><b className="num">{fmt(live)}</b><span>מתוך <b className="num">{fmt(goal)}</b> {label}</span></p>
-          <div className="stg-goal"><i><u style={{ transform: `scaleX(${pct / 100})` }} /></i><b className="num" style={{ insetInlineStart: `${pct}%` }}>{pct}%</b></div>
-          <ol className="stg-teams">{list.map((u, i) => <li key={u.c} style={{ ['--c' as string]: `var(--${u.c})`, ['--p' as string]: u.n / top }}>{!together && <i className="num">{i + 1}</i>}<span>{u.name}</span><b className="num">{fmt(u.n, dec)}</b></li>)}</ol>
-          <div className="stg-foot">
-            <div className="stg-join"><Qr value={link.shareUrl('demo')} label="" download={false} /><p><b>סרקו והצטרפו</b><span dir="ltr">givemitz</span></p></div>
-            {note && <p className="stg-note">{note}</p>}
-          </div>
-        </div></div>
-        <div className="stg-ph" aria-hidden="true"><div className="stg-ph__s">
-          <div className="stg-ph__goal"><p><span>הושג עד כה</span><b className="num">{fmt(live)}</b></p><i><u style={{ transform: `scaleX(${pct / 100})` }} /></i><em className="num" style={{ insetInlineStart: `clamp(12%, ${pct}%, 88%)` }}>{pct}%</em></div>
-          <div className="stg-ph__h">{bg}
-            <div className="stg-ph__top"><Logo tone="light" /><span><User /> כניסה למשתתפים</span></div>
-            <p className="stg-k"><i />{together ? 'כולם יחד' : 'התחרות בעיצומה'}</p>
-            <p className="stg-ph__w">ברוכים הבאים</p>
-            <p className="stg-ph__t">{title}</p>
-            <div className="stg-ph__clk"><p><Timer /> הזמן שנותר</p><div>{clock.map(([v, l]) => <span key={l}><b className="num">{v}</b><small>{l}</small></span>)}</div></div>
-            <div className="stg-ph__cta"><b><Sparkles /> דיווח וצבירת נקודות</b><span><Share2 /></span></div>
-          </div>
-          <div className="stg-ph__board"><p><span><Trophy /></span>לוח התוצאות</p><ol>{list.map((u, i) => <li key={u.c} style={{ ['--c' as string]: `var(--${u.c})`, ['--p' as string]: u.n / top }}><i className="num">{together ? '' : i + 1}</i><span>{u.name}</span><b className="num">{fmt(u.n, dec)}</b></li>)}</ol></div>
-        </div></div>
+      <div className="stg__in">
+        <div className="stg-pc" inert><p aria-hidden="true"><i /><i /><i /><span dir="ltr">givemitz</span></p><div className="stg-pc__s">{seen && big && <Live src={url(w.hash, 'pc')} look={w.look} width={1280} title="דף הקמפיין במחשב, לדוגמה" />}</div></div>
+        <div className="stg-ph" inert><div className="stg-ph__s">{seen && <Live src={url('#/c/demo', 'ph')} look={phone ?? page ?? {}} width={390} tour title="דף הקמפיין בטלפון, לדוגמה" />}</div></div>
+        <a className="stg__open" href={open} tabIndex={-1} aria-hidden="true" />
       </div>
+      <p className="stg__ex"><span>זה הדף האמיתי. המספרים והמשתתפים לדוגמה.</span><a href={open}>להיכנס ולנסות</a></p>
     </div>
   )
 }

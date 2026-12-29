@@ -8,20 +8,10 @@ import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { planById } from '../../config/plans'
 import { seedWizard } from '../../lib/seedWizard'
-import { Faq, Final, Ink, PlacesNav, waTo } from '../places/shared'
+import { Faq, Final, How, Ink, PlacesNav, waTo } from '../places/shared'
 import { Stage } from '../places/Stage'
+import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
-
-/** The campaign week, written the way a school writes a week. */
-const HOURS = ['לפני הצלצול', 'שיעור מחנכת', 'הפסקה גדולה', 'בבית']
-const WEEK: { d: string; h: [string, string, string, string]; hot: number }[] = [
-  { d: 'ראשון', h: ['פתיחה במסדר, היעד עולה על המסך', 'כל כיתה סורקת את ה־QR שלה', 'הטבלה מתעדכנת במסדרון', 'מעשה טוב ראשון'], hot: 0 },
-  { d: 'שני', h: ['משימת היום על הלוח', 'חידה אחת, תשובה אחת לכיתה', 'מסך גדול', 'עוזרים בבית ומדווחים'], hot: 1 },
-  { d: 'שלישי', h: ['משימת היום על הלוח', 'המחנכת מאשרת דיווחים', 'שעת כפל: כל מעשה שווה פי 2', 'דקות קריאה'], hot: 2 },
-  { d: 'רביעי', h: ['עדכון ליעד בכריזה', 'משימה של כל הכיתה יחד', 'מסך גדול', 'חידון חי, כל אחד מהבית'], hot: 3 },
-  { d: 'חמישי', h: ['היום האחרון, כולם נכנסים', 'משלימים דיווחים', 'ספירה לאחור על המסך', 'מודעת סיכום להורים'], hot: 2 },
-  { d: 'שישי', h: ['טקס סיום ותעודות', 'מילה טובה לכל תלמיד', '', ''], hot: 0 },
-]
 
 const asks: [string, string][] = [
   ['אילו פרטים אתם אוספים על התלמידים?', 'שם תצוגה וכיתה. בלי מייל, בלי טלפון ובלי סיסמה. בדף הציבורי אפשר להציג ראשי תיבות או להסתיר שמות לגמרי.'],
@@ -63,25 +53,21 @@ export function SchoolsPage() {
           <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
           <p className="pl-sub"><span>בלי אפליקציה</span><span>בלי פרטים של תלמידים</span><a href="#/c/demo/tv">המסך האמיתי, לדוגמה</a></p>
         </div>
-        <Stage title={school || 'המבצע של בית הספר'} kick="שבוע של מעשים טובים" units={[{ name: 'ו׳1', n: 412 }, { name: 'ו׳2', n: 398 }, { name: 'ה׳3', n: 351 }, { name: 'ד׳1', n: 306 }]} now={1467} goal={2000} label="מעשים טובים" />
+        <Stage page={{ name: school || 'המבצע של בית הספר', description: 'כל כיתה מוסיפה, וכל בית הספר מתקדם ליעד אחד.', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳3', 'ד׳1'], goalValue: 1467, goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 }, plain: true }} />
       </section>
 
-      <Ink id="sc-j">
-        <div className="pl-ink__h"><h2 id="sc-j" className="h2 rv">מעשה טוב אחד,<b>משלושה מקומות.</b></h2><p>נסו: אתם המחנכת. אשרו, וראו מה קורה על המסך.</p></div>
+      <Ink id="sc-h"><How id="sc-h" what="בית הספר מקבל אתר למבצע שלו. התלמידים מדווחים מה עשו, המחנכת מאשרת, כל דיווח מוסיף נקודות לכיתה, וכל בית הספר מתקדם ליעד אחד." who="התלמידים" head="המחנכות" /></Ink>
+
+      <section className="pl-sec wow--paper" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" /></div></section>
+
+      <section className="pl-sec" aria-labelledby="sc-j">
+        <div className="container">
+        <div className="pl-ink__h pl-ink__h--on"><h2 id="sc-j" className="h2 rv">מעשה טוב אחד,<b>משלושה מקומות.</b></h2><p>נסו: אתם המחנכת. אשרו, וראו מה קורה על המסך.</p></div>
         <ol className="sch-j">
           <li><p>נועם, ו׳2</p><div className="sch-j__c"><small>הדיווח של נועם</small><p>עזרתי לתלמיד חדש למצוא את הכיתה וישבתי לידו בהפסקה</p><em className={ok ? 'is-ok' : undefined}>{ok ? 'אושר, 20 נקודות' : 'מחכה למחנכת'}</em></div></li>
           <li><p>המחנכת, מהטלפון</p><div className="sch-j__c"><small>דיווח חדש מהכיתה שלך</small><p>נועם עזר לתלמיד חדש</p><button type="button" onClick={() => setOk((x) => !x)} aria-pressed={ok}><Check aria-hidden="true" /> {ok ? 'אושר' : 'אישור'}</button></div></li>
           <li><p>המסך במסדרון</p><div className="sch-j__c sch-j__s" role="status">{board.map(([c, n], i) => <div key={c} className={c === 'ו׳2' ? 'is-us' : undefined}><span className="num">{i + 1}</span><span>{c}</span><span className="num">{n}</span></div>)}</div></li>
         </ol>
-      </Ink>
-
-      <section className="pl-sec" aria-labelledby="sc-w">
-        <div className="container">
-          <h2 id="sc-w" className="h2 rv">הלימודים נמשכים.<b>המבצע נכנס בין לבין.</b></h2>
-          <div className="sch-tt" role="table" aria-label="דוגמה לשבוע מבצע בבית הספר">
-            <div role="row" className="sch-tt__h"><span role="columnheader">יום</span>{HOURS.map((h) => <span key={h} role="columnheader">{h}</span>)}</div>
-            {WEEK.map((w) => <div role="row" key={w.d}><b role="rowheader">{w.d}</b>{w.h.map((x, i) => <span role="cell" key={i} className={i === w.hot ? 'is-hot' : undefined} data-h={HOURS[i]}>{x}</span>)}</div>)}
-          </div>
         </div>
       </section>
 
@@ -104,7 +90,7 @@ export function SchoolsPage() {
           <h2 id="sc-p" className="h2 rv">מבצע אחד,<b>תשלום אחד.</b></h2>
           <div className="pl-price">
             <div className="pl-price__n"><b className="num">₪{ext.price}</b><p>לכל המבצע, עד <span className="num">{ext.participants}</span> תלמידים, 30 ימים. בלי מנוי ובלי חידוש אוטומטי.</p><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>{school ? `פתחו מבצע ל${school}` : 'פתחו מבצע לבית הספר'}</Button></div>
-            <div><ul>{inside.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul><a className="pl-a" href="#/pricing">כל המסלולים</a></div>
+            <div><p className="pl-inc">מה כלול, בלי תוספת תשלום</p><ul>{inside.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul><a className="pl-a" href="#/pricing">כל המסלולים</a></div>
           </div>
         </div>
       </section>

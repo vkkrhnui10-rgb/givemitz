@@ -44,6 +44,7 @@ import { WheelPublicCard } from '../../features/wheel/Wheel'
 import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
+import { framed, useFramedDraft } from '../../lib/framedDraft'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import { hasScene, Scene } from './Scene'
 import { useInView } from '../../components/ui/useInView'
@@ -73,28 +74,15 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
 }
 
 /** The dashboard's design preview sends the unsaved draft (same origin, from the parent frame only): the page shows it at once. */
-type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes'>> & { groupNames?: string[] }
+type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes' | 'goal' | 'entitlement'>> & { groupNames?: string[]; /** the number reached so far, and a page without the city badge (audience pages) */ goalValue?: number; plain?: boolean }
 const withDraft = (c: Campaign, d: Draft | null): Campaign => {
   if (!d) return c
-  const { groupNames: gn, ...look } = d
+  const { groupNames: gn, goalValue: _v, plain: _p, ...look } = d
   return { ...c, ...look, ...(gn?.length ? { groups: c.groups.map((g, i) => (gn[i] ? { ...g, name: gn[i] } : g)) } : {}) }
 }
-const framed = () => window.parent !== window
-function useDraft(): Draft | null {
-  const [d, setD] = useState<Draft | null>(null)
-  useEffect(() => {
-    if (!framed()) return
-    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === window.parent && e.data?.t === 'gm-draft' && typeof e.data.draft === 'object') setD(e.data.draft) }
-    window.addEventListener('message', on)
-    window.parent.postMessage({ t: 'gm-ready' }, window.location.origin)
-    return () => window.removeEventListener('message', on)
-  }, [])
-  return d
-}
-
 export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry, refresh } = usePublicView(slug)
-  const draft = useDraft()
+  const draft = useFramedDraft<Draft>()
   const camp = view.status === 'ready' ? view.campaign : null
   const shown = useMemo(() => (camp ? peekTasks(withDraft(camp, draft), peekId()) : null), [camp, draft])
   const settle = useSettle(camp && camp.state !== 'cancelled' ? camp.id : null, camp?.demo)
@@ -116,7 +104,7 @@ export function CampaignPage({ slug }: { slug: string }) {
     <>
       {/* one quiet screen from the first moment until the page is whole: it is never swapped for another one on the way */}
       {(view.status === 'loading' || !settle.settled) && <PageWait />}
-      {view.status === 'ready' && <Live c={shown!} view={view} refresh={refresh} settling={!settle.settled} cityBadge={settle.badge} />}
+      {view.status === 'ready' && <Live c={shown!} view={draft?.goalValue !== undefined && view.snapshot ? { ...view, snapshot: { ...view.snapshot, goalValue: draft.goalValue } } : view} refresh={refresh} settling={!settle.settled} cityBadge={draft?.plain ? null : settle.badge} plain={draft?.plain} />}
     </>
   )
 }
@@ -423,7 +411,7 @@ function peekTasks(c: Campaign, peek: string | undefined): Campaign {
     : peek === 'quiz' && t.id === 'd5' ? { ...t, description: 'כמה נרות מדליקים בחנוכה, בלי השמש?', quiz: true, quizOptions: ['36', '44', '8', '28'] } : t)) }
 }
 
-function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null }) {
+function Live({ c, view, refresh, settling = false, cityBadge, plain }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null; plain?: boolean }) {
   const toast = useToast()
   const online = useOnline()
   useKeepPlace('.cp', '.cp__board, .cp__mewrap, .cp__grid, .cp__sec, .cp__card')
@@ -661,7 +649,7 @@ function Live({ c, view, refresh, settling = false, cityBadge }: { c: Campaign; 
             <p className="cp__welcome">ברוכים הבאים</p>
             <h1 className={c.name.length > 34 ? 'is-long' : undefined}>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
-            <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />{/* ws-city */}
+            {!plain && <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />}{/* ws-city */}
             {endsAt ? <Clock endsAt={endsAt} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
             <div className="cp__ctas">
               <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? setQuick(true) : over ? toBoard() : toTasks())}><Sparkles size={19} /> {over ? 'למצב בסוף הקמפיין' : me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>

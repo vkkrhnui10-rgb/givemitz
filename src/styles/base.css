@@ -99,9 +99,7 @@ html.anim .scard__tags li, html.anim .h3c__n { opacity: 0; transform: scale(.6);
 html.anim .rv.in .h3c__n { opacity: 1; transform: none; transition: transform .7s cubic-bezier(.34,1.56,.64,1) .45s, opacity .3s .45s; }
 html.anim .rv.in .scard__tags li { opacity: 1; transform: none; transition: transform .6s cubic-bezier(.34,1.56,.64,1) calc(.5s + var(--k, 0) * 90ms), opacity .3s calc(.5s + var(--k, 0) * 90ms); }
 .scard__tags li:nth-child(2) { --k: 1 } .scard__tags li:nth-child(3) { --k: 2 }
-html.anim .aud__phone .ph__bar i { transform: scaleX(0); transform-origin: 100% 50%; transition: transform 1.4s var(--ease-out) .6s; }
-html.anim .aud__phone.in .ph__bar i { transform: none; }
-@media (prefers-reduced-motion: reduce) { html.anim .scard__tags li, html.anim .h3c__n, html.anim .aud__phone .ph__bar i { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html.anim .scard__tags li, html.anim .h3c__n { opacity: 1; transform: none; } }
 
 /* touch: never let decorative layers or animations capture a swipe */
 @media (pointer: coarse) {

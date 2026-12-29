@@ -1,18 +1,30 @@
-// finish 4 (perf): the cover is 120 px tall under a 60% dark layer, so the 560 px copy is enough
-import photo from '../../assets/img/ariel-photo-560.webp'
+/** Who it is for: every line opens the page made for that audience, and the phone beside it shows the real campaign page in a look that suits them. */
+import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Live } from '../places/Stage'
+import { still, useOnScreen } from '../places/shared'
 import './aud.css'
 
-const who = [
-  ['תנועות נוער', 'מבצעי מצוות, תהילים, חסד ותחרויות בין שבטים, גם כשכל חניך בבית.'],
-  ['בתי ספר ומוסדות חינוך', 'מבצעי לימוד, אתגרים בין כיתות ופעילויות שמחברות סביב מטרה.'],
-  ['ישיבות ומוסדות תורה', 'הספקים אישיים וקבוצתיים, חזרות, לימוד משותף ויעדי התמדה.'],
-  ['עמותות וארגוני חסד', 'מגייסים מתנדבים, מציבים יעדי עשייה ומתעדים שעות התנדבות.'],
-  ['קהילות, יישובים ורשויות', 'שכונות, משפחות ומוסדות ביוזמות משותפות של חסד ועזרה הדדית.'],
+const base = { coverUrl: '', logoUrl: '', plain: true }
+const who: { t: string; d: string; href: string; look: object }[] = [
+  { t: 'תנועות נוער', d: 'תחרות בין השבטים, גם כשכל חניך בבית.', href: '#/branches', look: { plain: true, name: 'המבצע של הסניף', description: 'כל מעשה טוב מקדם את השבט.', groupNames: ['נבטים', 'ניצנים', 'מעלות', 'מעפילים'] } },
+  { t: 'בתי ספר', d: 'כל כיתה מוסיפה, ויעד אחד לכל בית הספר.', href: '#/schools', look: { ...base, template: 'happy', name: 'המבצע של בית הספר', description: 'כל כיתה מוסיפה, וכולנו מתקדמים.', groupNames: ['ו׳1', 'ו׳2', 'ה׳3', 'ד׳1'] } },
+  { t: 'עיריות ומועצות', d: 'כל המוסדות בעיר על לוח אחד.', href: '#/for/municipalities', look: { ...base, template: 'night', name: 'עיר שעושה טוב', description: 'כל העיר למטרה אחת.', groupNames: ['בתי ספר', 'תנועות נוער', 'קהילות', 'עמותות'] } },
+  { t: 'יום המעשים הטובים', d: 'יום אחד, כמה שיותר מעשים.', href: '#/for/good-deeds-day', look: { ...base, template: 'goodday', name: 'יום המעשים הטובים', description: 'כל אחד מוסיף מעשה, והמספר עולה.', groupNames: ['צפון', 'מרכז', 'דרום', 'ירושלים'] } },
+  { t: 'ישיבות ומוסדות תורה', d: 'הספקים, חזרות ויעד התמדה משותף.', href: '#/for/yeshivot', look: { ...base, template: 'luxury', name: 'מבצע התמדה', description: 'כל סדר וכל חזרה נספרים.', groupNames: ['שיעור א׳', 'שיעור ב׳', 'שיעור ג׳', 'שיעור ד׳'] } },
+  { t: 'עמותות וקהילות', d: 'מתנדבים, משפחות ושכונות ביוזמה אחת.', href: '#/for/nonprofits', look: { ...base, template: 'garden', name: 'שבוע של נתינה', description: 'כל שעה של התנדבות נספרת.', groupNames: ['איסוף מזון', 'ביקורים', 'שיפוצים', 'הסעות'] } },
 ]
 
 export function Audiences() {
+  const [ref, on] = useOnScreen<HTMLElement>(0.15)
+  const [seen, setSeen] = useState(false)
+  const [k, setK] = useState(0)
+  const [held, setHeld] = useState(false)
+  useEffect(() => { if (on) setSeen(true) }, [on])
+  useEffect(() => { if (!on || held || still()) return; const t = setInterval(() => setK((x) => (x + 1) % who.length), 4600); return () => clearInterval(t) }, [on, held])
+  const pick = (i: number) => { setHeld(true); setK(i) }
   return (
-    <section className="aud on-ink" id="audiences" aria-labelledby="aud-title">
+    <section className="aud on-ink" id="audiences" aria-labelledby="aud-title" ref={ref}>
       <svg className="aud__arc aud__arc--top" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 0H1440V120C1080 20 360 20 0 120Z" fill="var(--white)" />
       </svg>
@@ -24,43 +36,23 @@ export function Audiences() {
             למי GiveMitz
             <b>מתאימה?</b>
           </h2>
-          <p className="aud__lead rv" style={{ ['--i' as string]: 1 }}>
-            <strong>כל קהילה יכולה לעשות משהו גדול.</strong> מבצעים לתנועות נוער, לבתי ספר, לישיבות, לעמותות וליישובים, בלי ידע טכנולוגי ובלי שעות של הכנות.
-          </p>
+          <p className="aud__lead">בוחרים עיצוב, והקמפיין מרגיש כאילו נבנה רק בשבילכם. לכל קהל יש גם דף משלו עם כל מה שצריך לדעת.</p>
+          <ul className="aud__list" onMouseLeave={() => setHeld(false)}>
+            {who.map((w, i) => (
+              <li key={w.t}>
+                <a href={w.href} className={i === k ? 'is-on' : undefined} onMouseEnter={() => pick(i)} onFocus={() => pick(i)}>
+                  <span><b>{w.t}</b><small>{w.d}</small></span><ArrowLeft aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-
-        <div className="aud__phone rv" data-drift="0.06" aria-hidden="true">
-          <div className="ph__notch" />
-          <div className="ph__cover"><img src={photo} alt="" loading="lazy" decoding="async" /><span>סניף אריאל קריית מלאכי</span></div>
-          <div className="ph__body">
-            <p className="ph__big">21,300<small> פרקי תהילים</small></p>
-            <div className="ph__bar"><i /></div>
-            <ul className="ph__tasks">
-              <li><b>א</b>קריאת פרק תהילים<em>+1</em></li>
-              <li><b>ב</b>שיעור קצר בפרשה<em>+1</em></li>
-              <li><b>ג</b>מעשה טוב לחבר<em>+1</em></li>
-            </ul>
-            <span className="ph__btn">דיווח על משימה</span>
-          </div>
-        </div>
-
-        <ul className="aud__list">
-          {who.map(([t, d], i) => (
-            <li key={t} className="aud__item rv" style={{ ['--i' as string]: i }}>
-              <span>
-                <b>{t}</b>
-                <small>{d}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="aud__phone" inert><div className="aud__screen">{seen && <Live src={`${window.location.pathname}?aud=1#/c/demo`} look={who[k].look} width={390} title="דף קמפיין לדוגמה" />}</div></div>
       </div>
 
       <div className="container aud__foot">
         <p className="aud__fl" />
-        <p className="aud__ft">
-          ויש לכם רעיון אחר? <b>GiveMitz נבנית כדי להתאים את הקמפיין לרעיון שלכם, ולא להפך.</b>
-        </p>
+        <p className="aud__ft">ויש לכם רעיון אחר?<b>GiveMitz נבנית כדי להתאים את הקמפיין לרעיון שלכם, ולא להפך.</b></p>
         <p className="aud__fl" />
       </div>
       <svg className="aud__arc aud__arc--bot" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">

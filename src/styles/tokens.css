@@ -91,13 +91,13 @@
   --qz-calm: #1d2a33; --qz-calm-2: #3a5363;
 
   /* the Good Deeds Day page: the day's own colours take the place of slate and teal (src/pages/places/places.css, .pl--day) */
-  --day-pink: #b8086f;       /* buttons and marks, under white text (6.6:1) */
-  --day-pink-hover: #9c0860;
-  --day-pink-ink: #a00068;   /* text on white and on --day-pink-soft */
+  --day-pink: #c2185b;       /* the campaign theme "goodday"; white text on it 5.9:1 */
+  --day-pink-hover: #a5124c;
+  --day-pink-ink: #a8105a;   /* text on white and on --day-pink-soft */
   --day-pink-soft: #fde8f3;
-  --day-plum: #47124f;       /* takes the place of --ink */
-  --day-plum-2: #5a1b63; --day-plum-3: #6d2a77; --day-plum-deep: #2f0a36;
-  --day-orange: #f0861f; --day-red: #e03020;
+  --day-plum: #5a0f3c;       /* takes the place of --ink */
+  --day-plum-2: #6e164b; --day-plum-3: #84245c; --day-plum-deep: #3d0a29;
+  --day-orange: #ffd23f; --day-red: #ff5a6e;
   --day-paper: #fdf7fa;
 
   /* ranking marks (crowns, podium, medals) */

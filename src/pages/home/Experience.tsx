@@ -7,8 +7,8 @@ export function Experience() {
     <section className="xp" id="experience" aria-labelledby="xp-title">
       <div className="container xp__wrap">
         <h2 id="xp-title" className="h2 rv">
-          לא עוד טופס משימות.
-          <b>מבצע שכולם רוצים להשתתף בו.</b>
+          כל מעשה טוב נספר.
+          <b>וכולם רוצים להוסיף עוד אחד.</b>
         </h2>
         <div className="xp__cols">
           <p className="xp__p rv" style={{ ['--i' as string]: 1 }}>
@@ -19,7 +19,7 @@ export function Experience() {
           </p>
         </div>
         <div className="rv" style={{ ['--i' as string]: 3 }}>
-          <Button href="#examples" size="lg" icon={<ArrowLeft />}>
+          <Button href="#/c/demo" size="lg" icon={<ArrowLeft />}>
             הציצו בקמפיין לדוגמה
           </Button>
         </div>

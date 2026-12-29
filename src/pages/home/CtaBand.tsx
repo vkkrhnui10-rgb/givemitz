@@ -16,7 +16,7 @@ export function CtaBand() {
           <ArrowLeft className="ctab__arrow" aria-hidden="true" />
           <div className="ctab__btns">
             <Button href={brand.startHref} variant="dark" size="lg"><span className="ctab__l">פתחו קמפיין בחינם</span><span className="ctab__s">פתחו קמפיין</span></Button>
-            <Button href="#examples" variant="white" size="lg">קמפיין לדוגמה</Button>
+            <Button href="#/c/demo" variant="white" size="lg">קמפיין לדוגמה</Button>
           </div>
         </div>
       </div>

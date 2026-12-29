@@ -11,6 +11,7 @@ const links = [
   { href: '#features', label: 'יכולות' },
   { href: '#audiences', label: 'למי זה מתאים' },
   { href: '#/branches', label: 'לסניפים' },
+  { href: '#/schools', label: 'לבתי ספר' },
   { href: '#pricing', label: 'מחירים' },
   { href: '#faq', label: 'שאלות' },
 ]

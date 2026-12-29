@@ -10,20 +10,10 @@ import { planById } from '../../config/plans'
 import { seedWizard } from '../../lib/seedWizard'
 import photo from '../../assets/img/ariel-photo.webp'
 import { LaunchShell } from '../launch/LaunchShell'
-import { Faq, Final, Ink, Line, PlacesNav, waTo } from '../places/shared'
+import { Faq, Final, How, Ink, PlacesNav, waTo } from '../places/shared'
 import { Stage } from '../places/Stage'
+import { Wow } from '../places/Wow'
 import { MessagesPhone } from './MessagesPhone'
-
-const PTS = [1515, 1175, 905, 775]
-
-const trail = [
-  ['ראשון', 'יוצאים לדרך', 'הקישור נוחת בקבוצות השבטים. נכנסים בלחיצה, בוחרים שם ושבט, ומדווחים את המעשה הראשון.'],
-  ['שני', 'חידת הלילה', 'כל שבט מתלבט יחד בקבוצה ושולח תשובה אחת. פתאום מדברים בקבוצה גם מי ששותקים כל השנה.'],
-  ['שלישי', 'כפתור הפתעה', 'עשר דקות, בלי התראה מוקדמת. מי שבפנים מוסיף נקודות לשבט.'],
-  ['רביעי', 'שעת כפל', 'המקום האחרון מתעורר. שעה אחת שבה כל מעשה טוב שווה כפול, והטבלה יכולה להתהפך.'],
-  ['חמישי', 'חידון חי', 'כל אחד מהבית, כולם באותה שאלה. בלי חדר, בלי מקרן ובלי הסעות.'],
-  ['מוצ״ש', 'מכריזים בסניף', 'הדגל המנצח, כמה עשינו ביחד, ותעודה לכל חניך. הסיכום כבר מוכן.'],
-]
 
 const nights = [
   ['טבלת אקסל שמתעדכנת בחצות', 'הניקוד מתעדכן לבד אחרי כל אישור'],
@@ -71,13 +61,12 @@ export function BranchesPage() {
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
           <div className="br-tribes" role="group" aria-label="השבטים שלכם"><span>השבטים שלכם:</span>{tribes.map((t, i) => <input key={i} value={t} maxLength={10} aria-label={`שבט ${i + 1}`} onChange={(e) => setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y)))} />)}</div>
         </div>
-        <Stage title={branch ? `סניף ${branch}` : 'המבצע של הסניף'} kick="עכשיו במבצע" photo={photo} units={tribes.map((t, i) => ({ name: t.trim() || `שבט ${i + 1}`, n: PTS[i] }))} now={1960} goal={3000} label="מעשים טובים" />
+        <Stage page={{ name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} />
       </section>
 
-      <Ink id="br-l">
-        <h2 id="br-l" className="h2 rv">שבוע אחד,<b>וכל ערב קורה בו משהו.</b></h2>
-        <Line items={trail.map(([k, t, d]) => ({ k, t, d }))} />
-      </Ink>
+      <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה בזמן אמת מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
+
+      <section className="pl-sec wow--paper" aria-labelledby="br-w"><div className="container"><Wow id="br-w" group="השבט" /></div></section>
 
       <section className="pl-sec" aria-labelledby="br-n">
         <div className="container pl-split">
@@ -88,7 +77,7 @@ export function BranchesPage() {
 
       <section className="pl-white" aria-labelledby="br-m">
         <div className="container">
-          <h2 id="br-m" className="h2 rv">מה נוחת<b>בקבוצת השבט.</b></h2>
+          <h2 id="br-m" className="h2 rv">מה נוחת<b>בקבוצת הסניף.</b></h2>
           <MessagesPhone group={branch ? `סניף ${branch}` : 'קבוצת הסניף'} />
         </div>
       </section>
@@ -117,7 +106,7 @@ export function BranchesPage() {
           <h2 id="br-p" className="h2 rv">מבצע אחד,<b>תשלום אחד.</b></h2>
           <div className="pl-price">
             <div className="pl-price__n"><b className="num">₪{plan.price}</b><p>לכל המבצע, עד <span className="num">{plan.participants}</span> חניכים, 30 ימים. בלי מנוי.</p><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>{go}</Button></div>
-            <div><ul>{['תחרות בין השבטים ומסך גדול', 'חידות, כפתורי הפתעה ושעת כפל', 'חידון חי מכל טלפון', 'מדריך לכל שבט שמאשר דיווחים', 'מודעות והודעות מוכנות', 'תעודה לכל חניך'].map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul><a className="pl-a" href="#/pricing">סניף גדול יותר? כל המסלולים</a></div>
+            <div><p className="pl-inc">מה כלול, בלי תוספת תשלום</p><ul>{['תחרות בין השבטים ומסך גדול', 'קופסאות הפתעה, חידות ומשימות בזק', 'חידון חי מכל טלפון', 'מדריך לכל שבט שמאשר דיווחים', 'מודעות והודעות מוכנות', 'תעודה לכל חניך'].map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul><a className="pl-a" href="#/pricing">סניף גדול יותר? כל המסלולים</a></div>
           </div>
         </div>
       </section>
