@@ -128,9 +128,7 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   ;(x.deco ?? []).forEach((k, i) => { const [sx, y, w, h] = k.at; under.push(shape(`${PRE}${x.id}-${i}`, { x: sx, y, w, h, ...k.p })) })
   const extras = d.scene.filter((l) => l.id.startsWith('u-') && l.id !== 'u-bggrad')
   const n = reformat({ schema: 2, base, scene: [...under, ...texts], assets: d.assets }, d.base.format, data)
-  // A status is read at arm's length and has the room: its small lines grow.
-  const tall = d.base.format === 'story' ? n.scene.map((l) => (l.kind === 'text' && !['value', 'headline'].includes(l.id) ? { ...l, size: Math.round(l.size * 1.18) } : l)) : n.scene
-  return { ...n, scene: [...tall, ...extras] }
+  return { ...n, scene: [...n.scene, ...extras] }
 }
 
 /** What to draw behind a design that is only being looked at. */
@@ -149,9 +147,12 @@ export function reformat(d: ProDoc, format: FlyerDoc['format'], data: (name: Art
   const ring = d.scene.filter((l) => round(l) && l.visible && l.w > 0.5 && l.y - l.h / 2 > -0.04 && l.y + l.h / 2 < 1.04).sort((a, b) => b.w - a.w)[0]
   const inside = (l: ProLayer) => !!ring && l.h < 0.9 && l.id !== ring.id && Math.abs(l.y - ring.y) < ring.h / 2 && Math.abs(l.x - ring.x) < ring.w / 2
   const keeps = (l: ProLayer) => round(l) || (l.kind === 'image' && l.id !== 'photo' && l.h < 0.98)
+  // A status is read at arm's length and has the room: a design's small lines grow with it, and shrink back.
+  const g = !d.scene.some(isDesignLayer) ? 1 : (format === 'story' ? 1.18 : 1) / (d.base.format === 'story' ? 1.18 : 1)
+  const grown = (l: ProLayer): ProLayer => (g !== 1 && l.kind === 'text' && l.binding && !['value', 'headline'].includes(l.id) ? { ...l, size: Math.max(10, Math.round(l.size * g)) } : l)
   const own = d.base.background ? d.scene.find((l) => l.id.startsWith(`${PRE}bg-${sum(d.base.background!)}-`)) : undefined
   const art = own ? DESIGNS.find((x) => own.id.endsWith(`-${x.id}`))?.art : undefined
   const background = (art && isArt(art) && data(art, ratio(format))) || d.base.background
   const same = own && background !== d.base.background ? mark(background, DESIGNS.find((x) => x.art === art)!.id) : own?.id
-  return { ...d, base: { ...d.base, format, background }, scene: d.scene.map((l) => (l === own ? { ...l, id: same! } : inside(l) ? { ...l, y: ring!.y + (l.y - ring!.y) * k, h: Math.max(0.005, l.h * k) } : keeps(l) ? { ...l, h: l.h * k } : l)) }
+  return { ...d, base: { ...d.base, format, background }, scene: d.scene.map(grown).map((l) => (l === own ? { ...l, id: same! } : inside(l) ? { ...l, y: ring!.y + (l.y - ring!.y) * k, h: Math.max(0.005, l.h * k) } : keeps(l) ? { ...l, h: l.h * k } : l)) }
 }
