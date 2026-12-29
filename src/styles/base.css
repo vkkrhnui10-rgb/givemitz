@@ -2,7 +2,7 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 96px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 96px; }
 /* a page of ours inside one of our phone previews: a phone has no scrollbar, and a Windows one takes 17px of its width */
 html.in-phone { scrollbar-width: none; }
 html.in-phone::-webkit-scrollbar { display: none; }
