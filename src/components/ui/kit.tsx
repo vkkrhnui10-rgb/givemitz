@@ -149,8 +149,10 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
       }
     }
     document.addEventListener('keydown', k)
+    // What opened the dialog may hold the page still itself (the flyer editor does): give back what was there.
+    const held = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = ''; prev?.focus?.() }
+    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = held; prev?.focus?.() }
   }, [open])
   // One dialog can move to its next step (the join sheet turns into "הפרופיל מוכן"). The button that had focus is gone then,
   // and focus fell to the page behind the dialog, so a keyboard user was outside the sheet. Bring it back to the new step.
