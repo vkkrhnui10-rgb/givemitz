@@ -13,6 +13,13 @@ Deno.serve(async req=>{const origin=req.headers.get('origin')||'',headers={'cont
   if(b.action==='brand-save'&&(!Number.isSafeInteger(b.version)||b.version<0||b.version>2147483646||!Object.hasOwn(b,'brand')||(b.brand!==null&&(typeof b.brand!=='object'||Array.isArray(b.brand)))))return fail('INVALID_INPUT',400);
   const result=await api.rpc('gm_s48_brand',{p_actor:actor,p_campaign:b.campaign_id,p_action:b.action.slice(6),p_version:b.action==='brand-save'?b.version:null,p_brand:b.action==='brand-save'?b.brand:null});if(result.error){const code=result.error.code;return fail(code==='42501'?'FORBIDDEN':code==='23514'?'LIMIT_OR_CONFLICT':['22023','22P02'].includes(code)?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:code==='23514'?409:['22023','22P02'].includes(code)?400:503)}return reply(result.data);
  }
+ // R119: templates of the platform. Who may write is decided by the SQL function (gm_template_editors).
+ if(b&&typeof b==='object'&&!Array.isArray(b)&&typeof b.action==='string'&&['template-list','template-get','template-save','template-delete'].includes(b.action)){
+  const a=b.action.slice(9),write=a==='save'||a==='delete';
+  if(!uuid(b.campaign_id)||(a!=='list'&&!uuid(b.id))||(write&&(!Number.isSafeInteger(b.version)||b.version<0||b.version>2147483646))||(a==='save'&&(typeof b.name!=='string'||b.name.length>60||typeof b.moment!=='string'||b.moment.length>20||typeof b.active!=='boolean'||(b.document!=null&&(typeof b.document!=='object'||Array.isArray(b.document))))))return fail('INVALID_INPUT',400);
+  const save=a==='save',result=await api.rpc('gm_r119_template',{p_actor:actor,p_campaign:b.campaign_id,p_action:a,p_id:a==='list'?null:b.id,p_version:write?b.version:null,p_name:save?b.name:null,p_moment:save?b.moment:null,p_active:save?b.active:null,p_document:save?b.document??null:null});
+  if(result.error){const code=result.error.code;return fail(code==='42501'?'FORBIDDEN':code==='23514'?'LIMIT_OR_CONFLICT':['22023','22P02'].includes(code)?'INVALID_INPUT':'UNAVAILABLE',code==='42501'?403:code==='23514'?409:['22023','22P02'].includes(code)?400:503)}return reply(result.data);
+ }
  if(b&&typeof b==='object'&&!Array.isArray(b)&&['history-list','history-get'].includes(b.action)){
   if(!uuid(b.campaign_id)||!uuid(b.id)||(b.action==='history-get'&&(!Number.isSafeInteger(b.version)||b.version<1||b.version>2147483646)))return fail('INVALID_INPUT',400);
   // R53: history serves schema-1 and schema-2 documents, so it no longer depends on the schema-2 save flag.

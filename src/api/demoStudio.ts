@@ -5,7 +5,7 @@
 import type { Campaign, Report, Snapshot } from '../domain/app'
 import { localDay } from '../lib/localDay'
 import type { StudioDoc, FlyerDraft, FlyerType, MessageType, StudioDocMeta, StudioHistoryApi, StudioRevision } from '../domain/studio'
-import { HISTORY_KEEP } from '../domain/studio'
+import { HISTORY_KEEP, type ProDoc, type TemplateMeta } from '../domain/studio'
 import { validateDocument } from 'gm/studio/editor-model.mjs'
 import { validatePro } from 'gm/studio/pro-model.mjs'
 import { BUNDLED_FONTS, EXTERNAL_FONTS } from '../domain/studioFonts'
@@ -14,6 +14,10 @@ import { NetworkError, RejectedError, type StudioApi } from './contracts'
 const wait = (ms = 220 + Math.random() * 260) => new Promise((r) => setTimeout(r, ms))
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine)
 const key = (cid: string) => `givemitz:demo:studio:${cid}`
+const TKEY = 'givemitz:demo:studio-templates'
+type TRow = TemplateMeta & { document: ProDoc }
+const readT = (): TRow[] => { try { const r = JSON.parse(localStorage.getItem(TKEY) ?? '[]'); return Array.isArray(r) ? r : [] } catch { return [] } }
+const writeT = (rows: TRow[]) => { try { localStorage.setItem(TKEY, JSON.stringify(rows)) } catch { throw new RejectedError('STUDIO_DEMO_STORAGE_FULL') } }
 const bkey = (cid: string) => `givemitz:demo:studio-brand:${cid}`
 type Row = StudioDocMeta & { document: StudioDoc }
 const read = (cid: string): Row[] => { try { return JSON.parse(localStorage.getItem(key(cid)) ?? '[]') } catch { return [] } }
@@ -149,6 +153,25 @@ export function createDemoStudio(src: { get: (id: string) => Promise<Campaign | 
       const r = (readHist(cid)[id] ?? []).find((x) => x.version === version)
       if (!r) throw new RejectedError('STUDIO_NOT_FOUND')
       return { id, currentVersion: cur.version, ...structuredClone(r) }
+    },
+    async templates() { if (!online()) throw new NetworkError(); await wait(80); return { canEdit: true, items: readT().map(({ document: _d, ...m }) => m) } },
+    async template(_cid, id) { await wait(80); const r = readT().find((x) => x.id === id); if (!r) throw new RejectedError('STUDIO_NOT_FOUND'); return structuredClone(r.document) },
+    async saveTemplate(_cid, v) {
+      if (!online()) throw new NetworkError()
+      await wait()
+      const rows = readT(), cur = rows.find((x) => x.id === v.id), document = v.document ?? cur?.document
+      if ((cur?.version ?? 0) !== v.version) throw new RejectedError('LIMIT_OR_CONFLICT')
+      if (!document) throw new RejectedError('STUDIO_INVALID_DESIGN')
+      try { validatePro(document) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') }
+      const { document: _d, ...meta } = v, m: TemplateMeta = { ...meta, name: v.name.trim(), version: v.version + 1 }
+      writeT(cur ? rows.map((x) => (x.id === v.id ? { ...m, document } : x)) : [{ ...m, document }, ...rows])
+      return m
+    },
+    async removeTemplate(_cid, id, version) {
+      await wait()
+      const rows = readT(), cur = rows.find((x) => x.id === id)
+      if (!cur || cur.version !== version) throw new RejectedError('LIMIT_OR_CONFLICT')
+      writeT(rows.filter((x) => x.id !== id))
     },
     features: () => ({ proSave: true }),
     async fonts() { await wait(60); return [...EXTERNAL_FONTS, ...BUNDLED_FONTS.map(({ note: _n, ...f }) => f)] },

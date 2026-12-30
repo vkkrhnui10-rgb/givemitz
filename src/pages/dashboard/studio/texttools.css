@@ -22,3 +22,16 @@
 .pr__c button[aria-pressed='true'] i { box-shadow: 0 0 0 3px var(--spark); }
 .tb__w { min-height: 40px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .tb__w:hover { background: var(--paper); }
+/* templates made in the editor */
+.tpl { display: grid; gap: var(--sp-1); align-content: start; min-width: 0; }
+.cv-tpls { align-items: start; } .tpl .cv-tpl { width: 100%; } .tpl.is-off .sd-thumb { opacity: .55; }
+.tpl__do { display: flex; gap: var(--sp-1); }
+.tpl-maker { display: grid; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r); background: var(--paper); }
+.tpl-maker > div:first-child { display: grid; gap: 3px; } .tpl-maker b { font-size: var(--fs-sm); overflow-wrap: anywhere; } .tpl-maker small { color: var(--muted); font-size: var(--fs-xs); line-height: 1.45; }
+.tpl-maker__do { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.tpl-save { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+.tpl-save__see { display: flex; justify-content: center; align-items: flex-end; gap: var(--sp-4); padding: var(--sp-4); border-radius: var(--r); background: var(--paper); }
+.tpl-save__see figure { display: grid; gap: var(--sp-2); justify-items: center; margin: 0; flex: 0 1 200px; min-width: 0; } .tpl-save__see .is-story { flex-basis: 124px; }
+.tpl-save__see .sd-thumb { width: 100%; height: auto; border-radius: var(--r-sm); } .tpl-save__see figcaption { color: var(--muted); font-size: var(--fs-xs); }
+.tpl-save__f { display: grid; gap: var(--sp-2); } .tpl-save__f b, .tpl-save__on b { font-size: var(--fs-sm); } .tpl-save__cats { flex-wrap: wrap; }
+.tpl-save__on { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); } .tpl-save__on > div { display: grid; gap: 3px; } .tpl-save__on small { color: var(--muted); font-size: var(--fs-xs); }

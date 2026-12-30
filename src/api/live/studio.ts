@@ -10,7 +10,7 @@ import { validatePro } from 'gm/studio/pro-model.mjs'
 import { validateFontAsset } from 'gm/studio/font-registry.mjs'
 import type { StudioApi } from '../contracts'
 import { RejectedError, UncertainError, UnavailableError } from '../contracts'
-import { FLYER_TYPES, HISTORY_KEEP, MESSAGE_TYPES, type FlyerDraft, type FlyerType, type MessageType, type StudioDoc, type StudioDocMeta, type StudioFont, type StudioHistoryApi, type StudioRevision, type StudioRevisions } from '../../domain/studio'
+import { FLYER_TYPES, HISTORY_KEEP, MESSAGE_TYPES, TEMPLATE_MOMENTS, TEMPLATE_NAME_MAX, type ProDoc, type TemplateMeta, type FlyerDraft, type FlyerType, type MessageType, type StudioDoc, type StudioDocMeta, type StudioFont, type StudioHistoryApi, type StudioRevision, type StudioRevisions } from '../../domain/studio'
 
 type Run = <T>(kind: 'read' | 'write', fn: () => Promise<T>) => Promise<T>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -20,6 +20,12 @@ export function metaFrom(x: unknown): StudioDocMeta {
   const r = x as Record<string, unknown>
   if (!r || typeof r.id !== 'string' || !UUID.test(r.id) || typeof r.name !== 'string' || !Number.isSafeInteger(r.version) || (r.version as number) < 1) throw new UnavailableError('STUDIO_INVALID_ANSWER')
   return { id: r.id.toLowerCase(), name: r.name, version: r.version as number, updatedAt: typeof r.updated_at === 'string' ? r.updated_at : undefined }
+}
+
+export function templateFrom(x: unknown): TemplateMeta {
+  const r = x as Record<string, unknown>
+  if (!r || typeof r.id !== 'string' || !UUID.test(r.id) || typeof r.name !== 'string' || r.name.length > TEMPLATE_NAME_MAX || typeof r.active !== 'boolean' || !(TEMPLATE_MOMENTS as readonly unknown[]).includes(r.moment) || !version(r.version)) throw new UnavailableError('STUDIO_INVALID_ANSWER')
+  return { id: r.id.toLowerCase(), name: r.name, moment: r.moment as TemplateMeta['moment'], active: r.active, version: r.version }
 }
 
 export function draftFrom(x: unknown, type: FlyerType): FlyerDraft {
@@ -154,6 +160,32 @@ export function createLiveStudio(deps: { run: Run; scopeFor: (id: string) => Pro
     brand: (campaignId) => run('read', async () => {
       const s = validateBrandState(await editor(campaignId, 'brand-get'))
       return { brand: s.brand, version: s.version, canEdit: s.can_edit }
+    }),
+    templates: (campaignId) => run('read', async () => {
+      const r = await editor(campaignId, 'template-list')
+      if (typeof r?.can_edit !== 'boolean' || !Array.isArray(r.items)) throw new UnavailableError('STUDIO_INVALID_ANSWER')
+      return { canEdit: r.can_edit, items: r.items.map(templateFrom) }
+    }),
+    template: (campaignId, id, v) => run('read', async () => {
+      need(id)
+      const r = await editor(campaignId, 'template-get', { id: id.toLowerCase() })
+      // A template that was saved again meanwhile is read as it is now: the picture on the card follows at the next opening.
+      if (String(r?.id).toLowerCase() !== id.toLowerCase() || !version(r.version) || r.version < v) throw new UnavailableError('STUDIO_INVALID_ANSWER')
+      try { return validatePro(r.document) as ProDoc } catch { throw new UnavailableError('STUDIO_INVALID_ANSWER') }
+    }),
+    saveTemplate: (campaignId, v) => run('write', async () => {
+      need(v.id)
+      const name = v.name.trim()
+      if (!name || name.length > TEMPLATE_NAME_MAX || !Number.isSafeInteger(v.version) || v.version < 0) throw new RejectedError('STUDIO_INVALID_SAVE')
+      if (v.document) { try { validatePro(v.document) } catch { throw new RejectedError('STUDIO_INVALID_DESIGN') } }
+      const m = templateFrom(await editor(campaignId, 'template-save', { id: v.id.toLowerCase(), version: v.version, name, moment: v.moment, active: v.active, document: v.document }))
+      if (m.id !== v.id.toLowerCase() || m.version !== v.version + 1) throw new UncertainError('SAVE_UNCONFIRMED')
+      return m
+    }),
+    removeTemplate: (campaignId, id, v) => run('write', async () => {
+      need(id)
+      const r = await editor(campaignId, 'template-delete', { id: id.toLowerCase(), version: v })
+      if (r?.deleted !== true) throw new UncertainError('DELETE_UNCONFIRMED')
     }),
     features: () => ({ proSave }),
     fonts: (campaignId) => run('read', async () => {

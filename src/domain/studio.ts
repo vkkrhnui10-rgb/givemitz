@@ -85,6 +85,16 @@ export type StudioDoc = FlyerDoc | ProDoc
 /** A licensed font from the approved registry (hosted with the app under /studio-fonts/, checked by SHA-256). */
 export interface StudioFont { id: string; family: string; name: string; path: string; sha256: string; license: string }
 
+/* ---------- templates made in the editor (R119) ---------- */
+export type TemplateMoment = 'daily' | 'open' | 'end' | 'holiday' | 'happy' | 'elegant'
+export const TEMPLATE_MOMENTS: readonly TemplateMoment[] = ['daily', 'open', 'end', 'holiday', 'happy', 'elegant']
+export const TEMPLATE_NAME_MAX = 60
+/** The server keeps up to 900 KB of a template; what we send stays a little under it. */
+export const TEMPLATE_MAX = 860_000
+/** A finished flyer kept for every campaign. `active` false: only those who may edit templates see it. */
+export interface TemplateMeta { id: string; name: string; moment: TemplateMoment; active: boolean; version: number }
+export interface TemplateList { canEdit: boolean; items: TemplateMeta[] }
+
 /* ---------- server version history (R28/R53, studio-editor history-list / history-get) ---------- */
 /** The server keeps at most this many earlier versions of one design (same author, same group scope). */
 export const HISTORY_KEEP = 5
