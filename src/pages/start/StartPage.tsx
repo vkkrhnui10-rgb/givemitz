@@ -249,7 +249,7 @@ export function StartPage() {
               <button className="st__go" type="submit">המשך</button>
             </form>
             {verifySent && <p className="st__sent" role="status">שלחנו קישור אימות אל <b dir="ltr">{verifySent}</b>. לחצו עליו, ונמשיך מאותה נקודה. הטיוטה שמורה בדפדפן הזה.</p>}
-            <p className="st__fine">כבר יש לכם חשבון? <a href="#/login">התחברות</a>. בהרשמה אתם מאשרים את <a href="#/terms">תנאי השימוש</a>.</p>
+            <p className="st__fine">כבר יש לכם חשבון? <a href="#/login">התחברות</a>. בהרשמה אתם מאשרים את <a href="#/terms">תנאי השימוש</a> ואת <a href="#/privacy">מדיניות הפרטיות</a>.</p>
           </div>
         )}
 
