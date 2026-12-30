@@ -4,7 +4,7 @@
 .clr ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
 .clr li { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; aspect-ratio: 4 / 3; border-radius: var(--r-sm); background: rgb(var(--white-rgb) / .07); }
 .clr li > svg { width: 26px; height: 26px; opacity: .4; }
-.clr li.is-on { background: var(--sky); animation: clr-on .5s cubic-bezier(.2, 1.7, .4, 1); }
+.clr li.is-on { background: var(--sky-ink); animation: clr-on .5s cubic-bezier(.2, 1.7, .4, 1); }
 .clr li.c1 { background: var(--coral-ink); } .clr li.c2 { background: var(--spark-ink); } .clr li.c3 { background: var(--sky-deep); }
 .clr li i { display: grid; place-items: center; width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--white); color: var(--ink-deep); font-style: normal; font-size: 18px; font-weight: var(--fw-head); }
 .clr li b { font-size: 13px; font-weight: var(--fw-ui); }
