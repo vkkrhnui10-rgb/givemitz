@@ -13,6 +13,6 @@
 .clr__pop svg { flex: none; width: 22px; height: 22px; } .clr__pop em { font-style: normal; padding: 1px 10px; border-radius: var(--r-pill); background: var(--sun); }
 .clr__pop.is-all { background: var(--sun); }
 @keyframes clr-on { from { transform: scale(.7); } }
-@keyframes clr-pop { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+@keyframes clr-pop { from { transform: translateY(14px) scale(.8); } }
 @media (max-width: 640px) { .clr ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .clr__pop { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .clr li.is-on, .clr__pop { animation: none; } }

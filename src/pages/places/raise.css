@@ -8,6 +8,6 @@
 .raise .raise__w { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin-top: 12px; padding: 7px 14px; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 16px; line-height: 1.3; animation: raise-in .5s cubic-bezier(.2, 1.6, .4, 1); }
 .raise__w b { font-weight: var(--fw-head); } .raise__w em { font-style: normal; font-weight: var(--fw-head); }
 @keyframes raise-up { from { transform: translateY(8px) scale(1.12); } }
-@keyframes raise-in { from { opacity: 0; transform: translateY(12px) scale(.85); } }
+@keyframes raise-in { from { transform: translateY(12px) scale(.7); } }
 .raise + .pl-try, .raise + .pl-tabs { margin-top: 22px !important; }
 @media (prefers-reduced-motion: reduce) { .raise__n > b, .raise .raise__w { animation: none; } .raise__b i { transition: none; } }
