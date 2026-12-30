@@ -11,12 +11,9 @@ import tvq2 from '../../assets/img/quiz/tv-2.webp'
 import tvq4 from '../../assets/img/quiz/tv-4.webp'
 import phq2 from '../../assets/img/quiz/ph-2.webp'
 import phq3 from '../../assets/img/quiz/ph-3.webp'
-import open1 from '../../assets/img/real/open-1.webp'
-import open2 from '../../assets/img/real/open-2.webp'
-import open3 from '../../assets/img/real/open-3.webp'
-import open4 from '../../assets/img/real/open-4.webp'
-import open5 from '../../assets/img/real/open-5.webp'
-import open6 from '../../assets/img/real/open-6.webp'
+import boxVideo from '../../assets/img/real/box-open.mp4'
+import boxStart from '../../assets/img/real/box-open.webp'
+import boxReward from '../../assets/img/real/box-reward.webp'
 import board from '../../assets/img/real/board.webp'
 import podium from '../../assets/img/real/podium.webp'
 import me from '../../assets/img/real/me.webp'
@@ -46,15 +43,25 @@ export function usePractice() {
 type FeatId = 'race' | 'quiz' | 'box' | 'flash' | 'me' | 'tv'
 interface Feat { id: FeatId; t: string; d: string; go: string }
 const ORDER: FeatId[] = ['race', 'quiz', 'box', 'flash', 'me', 'tv']
-/** The opening as it happens: it waits, charges, bursts, and three rewards come out. [frame, how long it stays] */
-const OPENING: [string, number][] = [[open1, 1700], [open2, 650], [open3, 420], [open4, 1700], [open5, 1700], [open6, 2300]]
+/** The real opening, recorded from the system: the box, the burst and what comes out. It plays only while it is looked at. */
+function Opening({ on }: { on: boolean }) {
+  const v = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const el = v.current
+    if (!el) return
+    el.muted = true // React does not write the attribute, and a phone plays by itself only what is muted
+    if (on) void Promise.resolve(el.play?.()).catch(() => { /* low power mode: the first picture stays */ })
+    else el.pause?.()
+  }, [on])
+  if (still()) return <img src={boxReward} alt="" width={1080} height={770} />
+  return <video ref={v} src={boxVideo} poster={boxStart} width={1080} height={770} muted loop playsInline preload="auto" />
+}
 const pic = (src: string, w: number, h: number, cls?: string) => <img key={src} src={src} alt="" width={w} height={h} loading="lazy" decoding="async" className={cls} />
 
 export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזור גם מחר?', children }: { /** the end of the question in the title: what it makes them do */ more?: string; /** not for these readers */ hide?: FeatId[]; id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; /** what matters most to these readers comes first */ first?: FeatId[]; children?: ReactNode }) {
   const [ref, on] = useOnScreen<HTMLDivElement>(0.3)
   const [i, setI] = useState(0)
   const [k, setK] = useState(0)
-  const [shot, setShot] = useState(0)
   const [auto, setAuto] = useState(true)
   const [peek, setPeek] = useState<Peek | null>(null)
   const tabs = useRef<HTMLDivElement>(null)
@@ -69,11 +76,8 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
   }
   const list = [...(first ?? []), ...ORDER.filter((x) => !first?.includes(x) && !hide?.includes(x))].map((x) => feats[x])
   const f = list[i]
-  useEffect(() => { if (!on || !auto || still()) return; const t = setTimeout(() => setI((x) => (x + 1) % list.length), list[i].id === 'box' ? 8600 : 5600); return () => clearTimeout(t) }, [on, auto, i, list.length])
+  useEffect(() => { if (!on || !auto || still()) return; const t = setTimeout(() => setI((x) => (x + 1) % list.length), list[i].id === 'box' ? 9100 : 5600); return () => clearTimeout(t) }, [on, auto, i, list.length])
   useEffect(() => { setK(0); if (!on || still()) return; const t = setInterval(() => setK((x) => x + 1), 1900); return () => clearInterval(t) }, [on, i])
-  const inBox = list[i].id === 'box'
-  useEffect(() => { setShot(0) }, [i])
-  useEffect(() => { if (!on || !inBox || still()) return; const t = setTimeout(() => setShot((x) => (x + 1) % OPENING.length), OPENING[shot][1]); return () => clearTimeout(t) }, [on, inBox, shot])
   const pick = (n: number, focus = false) => {
     setAuto(false); setI(n)
     const b = tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[n]
@@ -86,7 +90,7 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
   }
   const art = (id: FeatId) => id === 'race' ? <>{pic(board, 620, 882)}{pic(podium, 620, 880)}</>
     : id === 'quiz' ? <><span className="wow__tv">{pic([tvq2, tvq4][k % 2], 1120, 700)}</span><span className="wow__ph">{pic([phq2, phq3][k % 2], 351, 720)}</span></>
-    : id === 'box' ? <span className="wow__box">{OPENING.map(([s], n) => pic(s, 1400, 1000, n === shot ? 'is-on' : undefined))}</span>
+    : id === 'box' ? <span className="wow__box"><Opening on={on} /></span>
     : id === 'flash' ? <>{pic(flash, 330, 526)}{pic(riddle, 330, 531)}</>
     : id === 'me' ? pic(me, 620, 816)
     : <span className="wow__tv">{pic(tv, 1200, 675)}</span>

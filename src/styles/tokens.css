@@ -50,6 +50,10 @@
   --danger-ink: #c0263a;     /* error text, destructive buttons (white, --coral-soft) */
   --danger-deep: #7d1424;    /* body text on --coral-soft, error toast surface */
   --danger-line: #f3c3ca;    /* destructive button outline */
+  --shirt: #cfe1f4;          /* the light blue of a youth movement shirt (branches page) */
+  --shirt-hi: #e2edf9;       /* its collar, in the light */
+  --shirt-lo: #9fbbd9;       /* its folds and the inside of the neck */
+  --cord: #1b2233;           /* the dark cord it is tied with */
   --focus: #4a84ff;          /* focus ring: >= 3:1 on white, paper, ink, ink-deep, spark-soft and sky-soft */
   --line-input: #8a93a0;     /* outline of text fields and switches: 3.1:1 on white (WCAG 1.4.11 non-text contrast) */
   --line-dash: #cfd5dd;      /* dashed dividers and empty-slot outlines on paper/white */

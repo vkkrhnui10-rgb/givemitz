@@ -1,15 +1,21 @@
-/* branches: the blue shirt, its cord, and the real branch right under it */
-.bh { position: relative; padding-top: clamp(150px, 15vw, 220px); text-align: center; background: var(--sky-ink); color: var(--white); overflow: clip; }
-.bh__lace { position: absolute; top: 0; left: 50%; width: clamp(230px, 24vw, 350px); translate: -50% 0; overflow: visible; } .bh__in { fill: var(--sky-deep); } .bh__edge { fill: none; stroke: color-mix(in srgb, var(--sky-ink) 72%, var(--white)); stroke-width: 9; stroke-linejoin: round; } .bh__hole { fill: var(--sky-deep); stroke: var(--white); stroke-width: 2.5; }
-.bh__cord { fill: none; stroke: var(--white); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: bh-cord 1s .15s var(--ease-out) both; } .bh__cord.is-end { animation: bh-cord .5s 1s var(--ease-out) both; }
-@keyframes bh-cord { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* branches: the light blue shirt, tied with its dark cord, and the real branch right under it */
+.bh { position: relative; padding-top: clamp(196px, 20.5vw, 306px); text-align: center; background: var(--shirt); color: var(--cord); overflow: clip; }
+.bh__lace { position: absolute; top: 0; left: 50%; width: clamp(380px, 40vw, 590px); translate: -50% 0; overflow: visible; }
+.bh__neck { fill: var(--shirt-lo); } .bh__hem { fill: none; stroke: var(--shirt-lo); stroke-width: 2; stroke-dasharray: 7 5; } .bh__fold { stroke: var(--shirt-lo); stroke-width: 2.5; }
+.bh__col { fill: var(--shirt-hi); stroke: var(--shirt-lo); stroke-width: 2.5; stroke-linejoin: round; }
+.bh__eye { fill: var(--cord); stroke: var(--white); stroke-width: 4.5; }
+.bh__lace g path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: bh-cord .42s calc(.15s + var(--i) * .17s) var(--ease-out) both; }
+.bh__cord { stroke: var(--cord); stroke-width: 11; } .bh__sh { stroke: rgb(var(--ink-deep-rgb) / .2); stroke-width: 12; translate: 3px 5px; } .bh__weave { stroke: rgb(var(--white-rgb) / .2); stroke-width: 2.5; translate: -2px -1px; }
+.bh__tips { fill: var(--muted-2); stroke: var(--cord); stroke-width: 1.5; animation: bh-tip .3s 1.75s both; }
+@keyframes bh-cord { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bh-tip { from { opacity: 0; } }
 .bh .container { position: relative; }
 .bh h1 { font-size: clamp(34px, 4.4vw, 66px); font-weight: var(--fw-light); line-height: 1.08; } .bh h1 b { display: block; font-size: 1.36em; line-height: 1; font-weight: var(--fw-head); letter-spacing: -.015em; color: inherit; text-wrap: balance; }
-.bh .container > p { max-width: 33em; margin: 20px auto 0; font-size: var(--fs-lead); line-height: 1.5; } .bh .br-tribes { color: var(--white); } .bh .br-tribes input { box-shadow: none; }
+.bh .container > p { max-width: 33em; margin: 20px auto 0; font-size: var(--fs-lead); line-height: 1.5; } .bh .br-tribes { color: inherit; } .bh .br-tribes input { box-shadow: none; }
 .bh .btn { width: auto; }
 .bh + .br-story { margin-top: 0; }
-.br-night { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; margin-top: clamp(28px, 3.6vw, 48px); } .br-night > div { padding: clamp(24px, 3vw, 44px); } .br-night > div:first-child { border-start-start-radius: var(--r-xl); border-end-start-radius: var(--r-xl); background: var(--line-2); color: var(--text-2); } .br-night > div + div { border-radius: var(--r-xl); background: var(--sky-ink); color: var(--white); box-shadow: var(--sh-2); }
-.br-night h3 { font-size: 20px; font-weight: var(--fw-ui); } .br-night > div + div h3 { font-size: 26px; font-weight: var(--fw-head); } .br-night ul { display: grid; gap: 14px; margin-top: 18px; } .br-night li { font-size: 18px; line-height: 1.45; } .br-night > div + div li { display: flex; gap: 12px; font-size: clamp(18px, 1.6vw, 21px); font-weight: var(--fw-ui); } .br-night li svg { flex: none; width: 24px; height: 24px; margin-top: 2px; color: var(--sun); }
+.br-night { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; margin-top: clamp(28px, 3.6vw, 48px); } .br-night > div { padding: clamp(24px, 3vw, 44px); } .br-night > div:first-child { border-start-start-radius: var(--r-xl); border-end-start-radius: var(--r-xl); background: var(--line-2); color: var(--text-2); } .br-night > div + div { border-radius: var(--r-xl); background: var(--cord); color: var(--white); box-shadow: var(--sh-2); }
+.br-night h3 { font-size: 20px; font-weight: var(--fw-ui); } .br-night > div + div h3 { font-size: 26px; font-weight: var(--fw-head); } .br-night ul { display: grid; gap: 14px; margin-top: 18px; } .br-night li { font-size: 18px; line-height: 1.45; } .br-night > div + div li { display: flex; gap: 12px; font-size: clamp(18px, 1.6vw, 21px); font-weight: var(--fw-ui); } .br-night li svg { flex: none; width: 24px; height: 24px; margin-top: 2px; color: var(--shirt); }
 @media (max-width: 860px) { .br-night { grid-template-columns: minmax(0, 1fr); } .br-night > div:first-child { border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: 44px; } .br-night > div + div { margin-top: -20px; } }
-@media (max-width: 640px) { .bh { padding-top: 168px; } .bh .btn { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { .bh__cord, .bh__cord.is-end { animation: none; } }
+@media (max-width: 640px) { .bh { padding-top: 204px; } .bh .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .bh__lace g path, .bh__tips { animation: none; } }

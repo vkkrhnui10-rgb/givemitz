@@ -35,20 +35,22 @@ const faqs: [string, string][] = [
   ['אפשר עזרה בהקמה?', 'כן. כתבו לנו בוואטסאפ ונעבור על זה יחד.'],
 ]
 
-/** The collar of a movement shirt: the white cord is threaded through the holes and tied when the page opens. */
-const HOLES = [[88, 22], [108, 62], [128, 102], [148, 142]] as const
-const Lace = () => {
-  const L = HOLES.map(([x, y]) => [x, y]), R = HOLES.map(([x, y]) => [400 - x, y])
-  const thread = (a: number[][], b: number[][]) => `M${a[0]}` + [1, 2, 3].map((i) => `L${(i % 2 ? b : a)[i]}`).join('')
-  return (
-    <svg className="bh__lace" viewBox="0 0 400 250" aria-hidden="true">
-      <path className="bh__in" d="M52 -10H348L200 214Z" /><path className="bh__edge" d="M52 -10L200 214L348 -10" />
-      <path className="bh__cord" pathLength={1} d={`${thread(L, R)}`} /><path className="bh__cord" pathLength={1} d={`${thread(R, L)}`} />
-      <path className="bh__cord is-end" pathLength={1} d={`M${L[3]}C176 172 214 178 224 206S214 236 220 246`} /><path className="bh__cord is-end" pathLength={1} d={`M${R[3]}C224 172 186 178 176 206S188 232 180 242`} />
-      {[...L, ...R].map(([x, y]) => <circle key={`${x}${y}`} className="bh__hole" cx={x} cy={y} r={7} />)}
-    </svg>
-  )
-}
+/** The neck of a movement shirt: an open collar, eyelets, and a dark cord that crosses twice, ties across, and hangs from the top holes. */
+const CORDS = [
+  // from the back to the front, the way it is really threaded
+  'M252 150H348', 'M348 150L268 100', 'M252 150L332 100', 'M332 100L244 50', 'M268 100L356 50',
+  'M244 50C214 14 186 30 183 78C180 130 190 176 180 262', 'M356 50C386 14 416 32 418 78C420 128 408 170 416 236',
+]
+const Lace = () => (
+  <svg className="bh__lace" viewBox="0 0 600 300" aria-hidden="true">
+    <path className="bh__neck" d="M206 -12H394L300 214Z" />
+    <path className="bh__fold" d="M300 206V300" /><path className="bh__hem" d="M196 -12L292 214M404 -12L308 214" />
+    <path className="bh__col" d="M206 -12L276 62L176 104L88 40L104 -12Z" /><path className="bh__col" d="M394 -12L324 62L424 104L512 40L496 -12Z" />
+    {[[244, 50], [356, 50], [268, 100], [332, 100], [252, 150], [348, 150]].map(([x, y]) => <circle key={`${x}-${y}`} className="bh__eye" cx={x} cy={y} r={8.5} />)}
+    {CORDS.map((d, i) => <g key={d} style={{ ['--i' as string]: i }}><path className="bh__sh" pathLength={1} d={d} /><path className="bh__cord" pathLength={1} d={d} /><path className="bh__weave" pathLength={1} d={d} /></g>)}
+    <g className="bh__tips"><rect x={174.5} y={256} width={11} height={27} rx={3} transform="rotate(5 180 262)" /><rect x={410.5} y={230} width={11} height={27} rx={3} transform="rotate(-5 416 236)" /></g>
+  </svg>
+)
 
 export function BranchesPage() {
   const [name, setName] = useState('')
