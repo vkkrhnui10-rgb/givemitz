@@ -7,30 +7,24 @@
 import { formats } from 'gm/studio/editor-model.mjs'
 import type { ColorRef, ProDoc, ProGradient, ProImage, ProLayer, ProShape, ProText } from '../../../domain/studio'
 import { newId, shape, text } from './compose'
+import { boxInk, seenBox, type Box, type InkOf } from './ink'
 import { BACKDROP, isFact, removeLayer } from './proEdit'
 
-export type Box = { x0: number; y0: number; x1: number; y1: number }
 export type Edge = 'right' | 'centerX' | 'left' | 'top' | 'centerY' | 'bottom'
 
-/** The upright box around one layer, rotation included (0..1 of the flyer). */
-export function boxOf(d: ProDoc, l: ProLayer): Box {
-  const [W, H] = formats[d.base.format]
-  const a = (l.rotation * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a))
-  const hw = (l.w * W) / 2, hh = (l.h * H) / 2
-  const bw = (hw * c + hh * s) / W, bh = (hw * s + hh * c) / H
-  return { x0: l.x - bw, y0: l.y - bh, x1: l.x + bw, y1: l.y + bh }
-}
+/** The upright box around what is seen of a layer; without `ink`, around its whole box (0..1 of the flyer). */
+export const boxOf = (d: ProDoc, l: ProLayer, ink?: InkOf): Box => seenBox(d, l, ink?.(l) ?? boxInk(d, l))
 /** The box around several layers. */
-export function boxAround(d: ProDoc, ids: string[]): Box | null {
+export function boxAround(d: ProDoc, ids: string[], ink?: InkOf): Box | null {
   const ls = d.scene.filter((l) => ids.includes(l.id))
   if (!ls.length) return null
-  const bs = ls.map((l) => boxOf(d, l))
+  const bs = ls.map((l) => boxOf(d, l, ink))
   return { x0: Math.min(...bs.map((b) => b.x0)), y0: Math.min(...bs.map((b) => b.y0)), x1: Math.max(...bs.map((b) => b.x1)), y1: Math.max(...bs.map((b) => b.y1)) }
 }
 /** Layers whose middle is inside a box: what a drag on an empty part of the flyer picks. */
-export function layersIn(d: ProDoc, b: Box): string[] {
+export function layersIn(d: ProDoc, b: Box, ink?: InkOf): string[] {
   const x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1)
-  return d.scene.filter((l) => l.visible && !l.locked && !BACKDROP.has(l.id) && l.x >= x0 && l.x <= x1 && l.y >= y0 && l.y <= y1).map((l) => l.id)
+  return d.scene.filter((l) => { if (!l.visible || l.locked || BACKDROP.has(l.id)) return false; const s = boxOf(d, l, ink), x = (s.x0 + s.x1) / 2, y = (s.y0 + s.y1) / 2; return x >= x0 && x <= x1 && y >= y0 && y <= y1 }).map((l) => l.id)
 }
 /** Everything that can be picked: what Ctrl+A selects. */
 export const pickable = (d: ProDoc) => d.scene.filter((l) => l.visible && !l.locked && !BACKDROP.has(l.id)).map((l) => l.id)
@@ -42,11 +36,11 @@ export const moveMany = (d: ProDoc, ids: string[], dx: number, dy: number): ProD
   map(d, ids, (l) => ({ x: Math.max(-0.5, Math.min(1.5, l.x + dx)), y: Math.max(-0.5, Math.min(1.5, l.y + dy)) }))
 
 /** One layer lines up with the flyer; several line up with each other (the box around them). */
-export function align(d: ProDoc, ids: string[], edge: Edge): ProDoc {
-  const g = ids.length > 1 ? boxAround(d, ids) : { x0: 0, y0: 0, x1: 1, y1: 1 }
+export function align(d: ProDoc, ids: string[], edge: Edge, ink?: InkOf, margin = 0): ProDoc {
+  const g = ids.length > 1 ? boxAround(d, ids, ink) : { x0: margin, y0: margin, x1: 1 - margin, y1: 1 - margin }
   if (!g) return d
   return map(d, ids, (l) => {
-    const b = boxOf(d, l)
+    const b = boxOf(d, l, ink)
     switch (edge) {
       case 'left': return { x: l.x + (g.x0 - b.x0) }
       case 'right': return { x: l.x + (g.x1 - b.x1) }
@@ -59,11 +53,11 @@ export function align(d: ProDoc, ids: string[], edge: Edge): ProDoc {
 }
 
 /** Even gaps between three or more layers, the first and last stay put. */
-export function distribute(d: ProDoc, ids: string[], axis: 'x' | 'y'): ProDoc {
+export function distribute(d: ProDoc, ids: string[], axis: 'x' | 'y', ink?: InkOf): ProDoc {
   const ls = d.scene.filter((l) => ids.includes(l.id) && !l.locked)
   if (ls.length < 3) return d
   const lo = axis === 'x' ? 'x0' : 'y0', hi = axis === 'x' ? 'x1' : 'y1'
-  const items = ls.map((l) => ({ l, b: boxOf(d, l) })).sort((a, b) => a.b[lo] + a.b[hi] - (b.b[lo] + b.b[hi]))
+  const items = ls.map((l) => ({ l, b: boxOf(d, l, ink) })).sort((a, b) => a.b[lo] + a.b[hi] - (b.b[lo] + b.b[hi]))
   const span = items[items.length - 1].b[hi] - items[0].b[lo]
   const sizes = items.reduce((s, i) => s + (i.b[hi] - i.b[lo]), 0)
   const gap = (span - sizes) / (items.length - 1)
