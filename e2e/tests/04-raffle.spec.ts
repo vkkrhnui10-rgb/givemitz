@@ -11,8 +11,9 @@ test('כרטיסי הגרלה והגרלה', async ({ page, health }) => {
 
   await page.goto(dashboard.replace(/\/?$/, '/features'))
   await skipTour(page)
-  // לשונית התוספות נפתחת ב"פועלות אצלי"; ההגרלה עוד לא פועלת, אז עוברים ל"כל התוספות"
+  // לשונית התוספות נפתחת ב"כל התוספות"; כל נושא סגור עד שלוחצים עליו
   await page.getByRole('tab', { name: 'כל התוספות' }).click()
+  await page.locator('summary', { hasText: 'הגרלות ופרסים' }).click()
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'הגרלות', level: 2 }) })
   await card.scrollIntoViewIfNeeded()
   await expect(card.getByText(/כרטיס אחד היום/)).toBeVisible()

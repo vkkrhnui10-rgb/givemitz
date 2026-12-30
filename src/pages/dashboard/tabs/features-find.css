@@ -1,6 +1,3 @@
-.ft__find { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 8px var(--s-4, 16px); margin-inline: calc(var(--s-4, 16px) * -1); background: var(--paper); }
-.ft__jump { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.ft__jump button { flex: none; min-height: 44px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--white); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 
 /* everything is visible; the recommended ones carry a star and come first in their group */
 .ft__active { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
@@ -22,6 +19,33 @@
 .ft__star { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; padding: 2px 9px; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 12px; font-weight: var(--fw-head); line-height: 1.5; vertical-align: 2px; white-space: nowrap; }
 .ft__star svg { fill: currentColor; }
 .ft__starline { display: flex; align-items: center; gap: 8px; margin: 0; } .ft__starline .ft__star { margin: 0; }
-/* the star of a big add-on sits on its heading line, at the far end */
-.ft__starred { position: relative; } .ft__starred > .ft__star { position: absolute; inset-inline-end: 0; top: 6px; margin: 0; }
 .ft__t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+
+/* what is worth adding, and why: said before the long list */
+.ft__rec { display: grid; align-content: start; gap: 4px; padding: clamp(16px, 3vw, 24px); border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); }
+.ft__rec h2 { font-size: 20px; font-weight: var(--fw-head); color: var(--ink); }
+.ft__rec > p { font-size: 15px; color: var(--text-2); }
+.ft__rec ul { display: grid; margin-top: 8px; padding: 0; list-style: none; }
+.ft__rec li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 12px; border-top: 1px solid var(--line); }
+.ft__recico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--paper); color: var(--ink); }
+.ft__recico svg { width: 20px; height: 20px; }
+.ft__rect { display: grid; gap: 2px; }
+.ft__rect b { font-size: 16px; font-weight: var(--fw-head); color: var(--ink); }
+.ft__rect small { font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.ft__rec li.is-on .ft__recico { background: var(--spark); color: var(--on-color); }
+.ft__find[hidden] { display: none; }
+/* first what every campaign needs and what suits you, side by side; then the subjects, closed */
+.ft__top2 { display: grid; gap: 14px; } @media (min-width: 1000px) { .ft__top2 { grid-template-columns: 1fr 1fr; } }
+.ft__rec--you { border: 2px solid var(--sun); background: var(--sun-soft); } .ft__rec--you li { border-color: rgb(var(--ink-rgb) / .14); } .ft__rec--you .ft__recico { background: var(--white); }
+.ft__find { display: grid; grid-template-columns: 1fr minmax(0, 340px); align-items: center; gap: 10px 20px; margin-top: 14px; } .ft__more { font-size: 20px; font-weight: var(--fw-head); color: var(--ink); }
+.ft__accs { display: grid; gap: 10px; }
+.ft__acc { border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); }
+.ft__acc > summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 76px; padding: 14px 18px; border-radius: inherit; list-style: none; cursor: pointer; } .ft__acc > summary::-webkit-details-marker { display: none; }
+.ft__acc > summary:hover { background: var(--paper); } .ft__acc > summary > .ft__ico { background: var(--c); color: var(--ink-deep); }
+.ft__acct { display: grid; gap: 1px; } .ft__acct b { font-size: 18px; font-weight: var(--fw-head); color: var(--ink); } .ft__acct small { font-size: 15px; color: var(--text-2); }
+.ft__chev { grid-column: 4; width: 22px; height: 22px; color: var(--muted); transition: rotate .25s; } .ft__acc[open] > summary .ft__chev { rotate: 180deg; }
+.ft__accb { display: grid; gap: 18px; padding: 4px 18px 20px; } .ft__accb > .ft__grid { margin-top: 0; }
+.ft__acc.is-page { border: 0; background: none; } .ft__acc.is-page > summary { display: none; } .ft__acc.is-page > .ft__accb { padding: 0; }
+.ft__accb [hidden] { display: none; }
+@media (max-width: 640px) { .ft__find { grid-template-columns: minmax(0, 1fr); } .ft__acc > summary { padding: 12px 14px; gap: 12px; } .ft__accb { padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .ft__chev { transition: none; } }

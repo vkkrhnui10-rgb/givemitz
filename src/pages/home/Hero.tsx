@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import '../../components/emergency.css'
+import { isPreview, setPreview, useEmergency } from '../../lib/emergency'
 import { ArrowLeft, Gift, PlayCircle } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -59,9 +61,11 @@ export function Hero() {
   const { ref, inView } = useInView<HTMLDivElement>()
   const [still] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 
+  const war = useEmergency()
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="container hero__copy">
+        {war && <p className="hero__wartag"><i aria-hidden="true" /><b>{war}</b> כולם מתגייסים{isPreview() && <button type="button" onClick={() => setPreview('')}>לתצוגה רגילה</button>}</p>}
         <h1 id="hero-title" className="hero__title rv">
           <b>
             <span className="hero__nw">מערכת{tileRow('hero__tiles hero__tiles--m')}</span> <span className="hero__nw hero__l2">גיוס ההמונים</span>

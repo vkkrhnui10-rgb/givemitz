@@ -1,0 +1,6 @@
+/* cities: white and the city's blue; the city's own page is the picture */
+.mh { padding-top: clamp(40px, 4.6vw, 72px); text-align: center; background: var(--white); --ink: var(--sky-deep); overflow: clip; }
+.mh h1 { font-size: clamp(34px, 4.4vw, 66px); font-weight: var(--fw-light); line-height: 1.08; } .mh h1 b { display: block; font-size: 1.28em; line-height: 1.02; font-weight: var(--fw-head); letter-spacing: -.015em; color: var(--sky-deep); text-wrap: balance; }
+.mh .container > p { max-width: 36em; margin: 20px auto 0; font-size: var(--fs-lead); line-height: 1.55; color: var(--text-2); } .mh .pl-tabs { margin-top: 18px; } .mh .pl-try { box-shadow: 0 0 0 1px var(--line), 0 20px 44px -18px rgb(var(--ink-rgb) / .35); }
+.mh .stg__ex { color: rgb(var(--white-rgb) / .86); }
+@media (max-width: 640px) { .mh .btn { width: 100%; } }

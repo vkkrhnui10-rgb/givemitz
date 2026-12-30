@@ -67,6 +67,7 @@ export const CALLS: Call[] = [
   // ---- control (operator) ----
   { name: 'control.overview', run: (a) => a.control.overview() },
   { name: 'control.health', run: (a) => a.control.health() },
+  { name: 'control.setEmergency', run: (a) => a.control.setEmergency!('מלחמת התקומה') },
   { name: 'control.accounts', run: (a) => a.control.accounts(0) },
   { name: 'control.suspend', run: (a) => a.control.suspend(U(32), true, 'הפרת תנאים') },
   { name: 'control.campaigns', run: (a) => a.control.campaigns() },

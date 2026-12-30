@@ -750,6 +750,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (!/^\d{6}$/.test(code)) throw new RejectedError('MFA_CODE')
         try { await deps.session.mfa.verify(factorId, code) } catch { throw new RejectedError('MFA_CODE') }
       },
+      setEmergency: (name) => run('write', async () => { await (await acct()).api.control('emergency-set', { name }) }),
       overview: () => run('read', async () => {
         const r = await (await acct()).api.control('overview')
         const n = (x: unknown) => Number(x) || 0

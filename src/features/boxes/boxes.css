@@ -190,9 +190,9 @@
 [data-phase='ready'] .bx-op__stage::before,
 [data-phase='ready'] .bx-op__stage::after { content: ''; position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 0; translate: -50% -50%; }
 [data-phase='ready'] .bx-op__stage::before {
-  width: min(150vw, 980px); aspect-ratio: 1; border-radius: 50%;
+  width: min(150vw, 640px); aspect-ratio: 1; border-radius: 50%; /* fades out inside the 560px column: a wider one is cut by it in a straight line */
   background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--sun) 34%, transparent) 0 7deg, transparent 7deg 22deg);
-  -webkit-mask-image: radial-gradient(circle, transparent 0, transparent 17%, black 27%, transparent 62%); mask-image: radial-gradient(circle, transparent 0, transparent 17%, black 27%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle closest-side, transparent 30%, black 58%, transparent 88%); mask-image: radial-gradient(circle closest-side, transparent 30%, black 58%, transparent 88%);
   animation: bx-rays 46s linear infinite, bx-rays-in 1.4s ease-out both;
 }
 [data-phase='ready'] .bx-op__stage::after {

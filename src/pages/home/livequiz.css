@@ -1,4 +1,4 @@
-/* home: the live quiz inside a campaign, in four real pictures */
+/* home: the live quiz inside a campaign, playing by itself */
 .lq { padding-block: clamp(56px, 7vw, 104px); background: var(--white); }
 .lq__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: clamp(28px, 5vw, 80px); }
 .lq__txt { display: grid; justify-items: start; gap: 18px; }
@@ -15,12 +15,6 @@
 .lq__btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 6px; }
 .lq__btns a { display: inline-flex; align-items: center; min-height: 44px; color: var(--spark-ink); font-weight: var(--fw-ui); text-decoration: underline; }
 .lq__txt small { color: var(--muted); font-size: 14px; }
-/* the big screen, and a player's phone in front of it: the same moment on both */
-.lq__show { position: relative; padding-block-end: clamp(24px, 4vw, 56px); padding-inline-start: 14%; }
-.lq__tv, .lq__ph { position: relative; overflow: hidden; background: var(--ink-deep); }
-.lq__tv { aspect-ratio: 16 / 10; border: clamp(5px, .7vw, 9px) solid var(--ink-deep); border-radius: var(--r-lg); box-shadow: var(--sh-3); }
-.lq__ph { position: absolute; bottom: 0; inset-inline-start: 0; width: 25%; min-width: 96px; aspect-ratio: 390 / 800; border: 5px solid var(--ink-deep); border-radius: var(--r-lg); box-shadow: 0 0 0 1.5px rgb(var(--white-rgb) / .35), var(--sh-3); }
-.lq__show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
-.lq__show img.is-on { opacity: 1; }
 @media (max-width: 900px) { .lq__in { grid-template-columns: minmax(0, 1fr); } .lq__show { order: -1; } }
-@media (prefers-reduced-motion: reduce) { .lq__show img, .lq__steps button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lq__steps button { transition: none; } }
+.lq__home { justify-self: start; padding: 8px 18px; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 18px; font-weight: var(--fw-head); }

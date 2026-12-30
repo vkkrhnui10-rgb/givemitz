@@ -2,7 +2,7 @@ import { count } from '../../lib/count'
 import { KeepCode } from '../../features/participant/KeepCode'
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
+import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
@@ -45,6 +45,7 @@ import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import { framed, useFramedDraft } from '../../lib/framedDraft'
+import { PopCard } from '../../components/campaign/PopCard'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import { hasScene, Scene } from './Scene'
 import { useInView } from '../../components/ui/useInView'
@@ -74,11 +75,11 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
 }
 
 /** The dashboard's design preview sends the unsaved draft (same origin, from the parent frame only): the page shows it at once. */
-type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes' | 'goal' | 'entitlement'>> & { groupNames?: string[]; /** the number reached so far, and a page without the city badge (audience pages) */ goalValue?: number; plain?: boolean }
+type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes' | 'goal' | 'entitlement'>> & { groupNames?: string[]; /** the missions, as a page for schools or branches shows them */ taskNames?: [Task['kind'], string, number][]; /** the number reached so far, and a page without the city badge (audience pages) */ goalValue?: number; plain?: boolean }
 const withDraft = (c: Campaign, d: Draft | null): Campaign => {
   if (!d) return c
-  const { groupNames: gn, goalValue: _v, plain: _p, ...look } = d
-  return { ...c, ...look, ...(gn?.length ? { groups: c.groups.map((g, i) => (gn[i] ? { ...g, name: gn[i] } : g)) } : {}) }
+  const { groupNames: gn, taskNames: tn, goalValue: _v, plain: _p, ...look } = d
+  return { ...c, ...look, ...(tn ? { tasks: c.tasks.slice(0, tn.length).map((t, i) => ({ ...t, kind: tn[i][0], title: tn[i][1], points: tn[i][2] })) } : {}), ...(gn?.length ? { groups: c.groups.map((g, i) => (gn[i] ? { ...g, name: gn[i] } : g)) } : {}) }
 }
 export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry, refresh } = usePublicView(slug)
@@ -104,7 +105,7 @@ export function CampaignPage({ slug }: { slug: string }) {
     <>
       {/* one quiet screen from the first moment until the page is whole: it is never swapped for another one on the way */}
       {(view.status === 'loading' || !settle.settled) && <PageWait />}
-      {view.status === 'ready' && <Live c={shown!} view={draft?.goalValue !== undefined && view.snapshot ? { ...view, snapshot: { ...view.snapshot, goalValue: draft.goalValue } } : view} refresh={refresh} settling={!settle.settled} cityBadge={draft?.plain ? null : settle.badge} plain={draft?.plain} />}
+      {view.status === 'ready' && <Live c={shown!} view={draft?.goalValue !== undefined && view.snapshot ? { ...view, snapshot: { ...view.snapshot, goalValue: draft.goalValue } } : view} refresh={refresh} settling={!settle.settled} cityBadge={draft?.plain ? null : settle.badge} plain={draft?.plain} quiet={!!draft?.taskNames} framed={draft?.plain ? { tasks: draft.taskNames?.map((t) => t[1]) } : undefined} />}
     </>
   )
 }
@@ -227,9 +228,9 @@ type OwnEv = { id: string; name: string; task: string; points: number; join?: bo
 // Natural rhythm: one card at a time, never a fixed beat. A real new event shows within a couple of seconds.
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 
-function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv | null; recent: FeedEv[]; own: OwnEv | null; example: boolean }) {
+function LivePops({ latest, recent, own, example: _example, loop }: { latest: FeedEv | null; recent: FeedEv[]; own: OwnEv | null; example: boolean; loop?: { tasks?: string[] } }) {
   const [item, setItem] = useState<PopItem | null>(null)
-  const [off, setOff] = useState(() => { try { return sessionStorage.getItem('givemitz:pops') === 'off' } catch { return false } })
+  const [off, setOff] = useState(() => { if (loop) return false; try { return sessionStorage.getItem('givemitz:pops') === 'off' } catch { return false } })
   const seq = useRef(0)
   const busy = useRef(false)
   const queue = useRef<{ f: FeedEv; fresh: boolean; self?: boolean }[]>([])
@@ -258,27 +259,23 @@ function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv |
   useEffect(() => { if (!off && own) push({ id: own.id, name: own.name, task: own.task, points: own.points, at: Date.now() }, true, true, 350) }, [own?.id, off]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (off) return
-    const first = later(() => { const l = recentRef.current.slice(0, 12); if (l.length) push(l[0], false) }, rnd(2500, 5000))
+    const first = later(() => { const l = recentRef.current.slice(0, 12); if (l.length) push(loop?.tasks ? { ...l[0], task: loop.tasks[0] } : l[0], !!loop) }, loop ? 1500 : rnd(2500, 5000))
     void first
+    // A screen on one of our pages has no new reports coming in: the example's reports pop one after another, under the page's own missions.
+    let i = 0
+    const again = loop ? window.setInterval(() => {
+      const l = recentRef.current, f = l[++i % Math.max(1, l.length)]
+      if (f) push({ ...f, id: `${f.id}~${i}`, task: loop.tasks?.[i % loop.tasks.length] ?? f.task }, true)
+    }, 6000) : 0
     const all = timers.current
-    return () => { all.forEach((x) => window.clearTimeout(x)); all.clear() }
+    return () => { window.clearInterval(again); all.forEach((x) => window.clearTimeout(x)); all.clear() }
   }, [off]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (off || !item) return null
   const { key, f, fresh, self, leaving } = item
   return (
-    <div className="pops" role="group" aria-label="עדכונים מהקמפיין">{/* not announced: a screen reader would be stopped at every deed */}
-      <div className={`pop${leaving ? ' is-out' : ''}${self ? ' is-self' : ''}`} key={key}>
-        <div className="pop__in">
-          <span className="pop__av" aria-hidden="true"><NameAvatar name={f.name} size={32} /></span>
-          <span className="pop__t">
-            <b>{self ? 'את/ה' : f.name}{self ? <i className="pop__tag pop__tag--new">רק לך</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
-            <span className="pop__task">{f.task}</span>
-          </span>
-          {f.points > 0 && <em className="num">+{f.points}</em>}
-          <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={12} /></button>
-        </div>
-      </div>
+    <div className={loop ? 'pops pops--framed' : 'pops'} role="group" aria-label="עדכונים מהקמפיין">{/* not announced: a screen reader would be stopped at every deed */}
+      <PopCard key={key} name={self ? 'את/ה' : f.name} task={f.task} points={f.points} tag={loop ? 'לדוגמה' : self ? 'רק לך' : fresh ? 'חדש' : undefined} self={self} leaving={leaving} onHide={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }} />
     </div>
   )
 }
@@ -411,7 +408,7 @@ function peekTasks(c: Campaign, peek: string | undefined): Campaign {
     : peek === 'quiz' && t.id === 'd5' ? { ...t, description: 'כמה נרות מדליקים בחנוכה, בלי השמש?', quiz: true, quizOptions: ['36', '44', '8', '28'] } : t)) }
 }
 
-function Live({ c, view, refresh, settling = false, cityBadge, plain }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null; plain?: boolean }) {
+function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, framed }: { /** shown inside a screen on one of our pages: the reports keep popping there, one after another */ framed?: { tasks?: string[] }; /** no pop-ups: the example's reports name other missions than the ones shown */ quiet?: boolean; c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null; plain?: boolean }) {
   const toast = useToast()
   const online = useOnline()
   useKeepPlace('.cp', '.cp__board, .cp__mewrap, .cp__grid, .cp__sec, .cp__card')
@@ -632,7 +629,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain }: { c: Cam
       <NetPill online={online} />
       <Confetti fire={fire} />
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
-      {s && live && !peek && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
+      {s && live && !peek && (!quiet || framed) && <LivePops latest={quiet ? null : stream.latest} recent={stream.shown} own={own} example={isExample} loop={framed} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         {plain ? null : hasScene(c.template) ? <Scene template={c.template} /> : <><div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Floaters /></>}
         <div className="container cp__heroin">

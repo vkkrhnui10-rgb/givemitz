@@ -16,6 +16,7 @@ const StartPage = lazy(() => import('./pages/start/StartPage').then((m) => ({ de
 const DashboardPage = lazy(() => import('./pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const CampaignsPage = lazy(() => import('./pages/misc/CampaignsPage').then((m) => ({ default: m.CampaignsPage })))
 const ScreenPage = lazy(() => import('./pages/screen/ScreenPage').then((m) => ({ default: m.ScreenPage })))
+const EmergencyPage = lazy(() => import('./pages/emergency/EmergencyPage').then((m) => ({ default: m.EmergencyPage })))
 const ControlPage = lazy(() => import('./pages/control/ControlPage').then((m) => ({ default: m.ControlPage })))
 const StaffPage = lazy(() => import('./pages/misc/StaffPage').then((m) => ({ default: m.StaffPage })))
 const PayReturnPage = lazy(() => import('./pages/misc/PayReturnPage').then((m) => ({ default: m.PayReturnPage })))
@@ -72,10 +73,11 @@ export default function App() {
         {r.name === 'staff' && <StaffPage key={r.id} id={r.id} />}
         {r.name === 'screen' && <ScreenPage key={r.slug} slug={r.slug} />}
         {r.name === 'control' && <ControlPage />}
+        {r.name === 'emergency' && <EmergencyPage />}
         {r.name === 'pay' && <PayReturnPage key={r.orderId ?? ''} orderId={r.orderId} />}
         {r.name === 'pricing' && <PricingPage />}
         {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} />}
-        {r.name === 'schools' && <SchoolsPage />}
+        {r.name === 'schools' && <SchoolsPage key={r.remote ? 'remote' : 'all'} remote={r.remote} />}
         {r.name === 'generator' && <GeneratorPage />}
         {r.name === 'pack' && <PackPage key={r.id} id={r.id} />}
         {r.name === 'duplicate' && <DuplicatePage key={r.id} id={r.id} />}

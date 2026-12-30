@@ -34,7 +34,7 @@ const ALLOW = new Set(('GiveMitz WhatsApp Google Gmail Excel CSV PDF QR URL Inst
   + 'Webhook TXT WCAG Turnstile Heebo Polin Bingo Outfit Ctrl Shift Enter Delete Esc Tab Alt Cmd xlsx xls csv MB KB GB')
   .split(' '))
 /** תוכן שמצטט מקורות (שאלות חידון, ספריית רעיונות, מילים שהמשתמש עשוי לכתוב): רק כללי הפיסוק. */
-const CONTENT = /[\\/](quiz[\\/](bank|samples)|generator[\\/](catalog|library|analyze|refine))\.ts$/
+const CONTENT = /[\\/](quiz[\\/](bank|samples)|generator[\\/](catalog|library|analyze|refine)|content[\\/]praise)\.ts$/
 
 type Hit = { file: string; line: number; rule: string; text: string }
 const hits: Hit[] = []

@@ -71,10 +71,12 @@ test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוס
   await page.goto(dashboard.replace(/\/?$/, '/features'))
   await skipTour(page)
   const mine = page.getByRole('tab', { name: /^פועלות אצלי/ })
+  await expect(page.getByRole('tab', { name: 'כל התוספות' })).toHaveAttribute('aria-selected', 'true')
+  await mine.click()
   await expect(mine).toHaveAttribute('aria-selected', 'true')
   await checkPage(page, health, 'דשבורד: תוספות פועלות')
+  await expect.poll(() => activeCount(page)).toBeGreaterThan(0) // המספר מופיע אחרי שהרשימה נטענת
   const before = await activeCount(page)
-  expect(before).toBeGreaterThan(0)
   const streak = page.getByRole('region', { name: 'תוספות שפועלות בקמפיין' }).getByRole('switch', { name: 'רצף יומי פעיל' })
   await expect(streak).toBeChecked()
   await streak.click()
@@ -94,6 +96,7 @@ test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוס
   await page.getByRole('searchbox', { name: 'חיפוש יכולת' }).fill('')
 
   // הגרלה: הדיווח המאושר הוא כרטיס
+  await page.locator('summary', { hasText: 'הגרלות ופרסים' }).click()
   const card = page.locator('section', { has: page.getByRole('heading', { name: 'הגרלות', level: 2 }) })
   await card.scrollIntoViewIfNeeded()
   await expect(card.getByText(/כרטיס אחד היום/)).toBeVisible()

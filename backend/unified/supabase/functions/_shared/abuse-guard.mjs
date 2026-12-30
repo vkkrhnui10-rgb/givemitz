@@ -51,7 +51,7 @@ export function campaignApiRoute(b){
   case 'participant-live-join':case 'participant-live-state':case 'participant-live-media':return {route:'live',cred:tok(b.device_token)};
   case 'public-live-lookup':return {route:'lookup',cred:null};
   case 'public-live-screen':case 'public-live-teasers':return {route:'read',cred:null};
-  case 'public-get':case 'public-list':return {route:'read',cred:null};
+  case 'public-get':case 'public-list':case 'emergency':return {route:'read',cred:null};
   default:return a.startsWith('participant-')?{route:'read',cred:null}:null;
  }
 }

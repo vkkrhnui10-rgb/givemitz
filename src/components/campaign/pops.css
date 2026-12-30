@@ -1,0 +1,64 @@
+/* The small cards that pop at the side when someone reports: on the campaign page, and (with sample names) on the pages that explain it. */
+.pops { position: fixed; z-index: 45; right: calc(20px + env(safe-area-inset-right)); left: auto; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; width: min(226px, calc(100vw - 24px)); pointer-events: none; }
+/* ws-unity: the live pops never sit over an open sheet (they used to float above its scrim) */
+body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
+/* keyboard users: while something has keyboard focus (other than a pop's own close button), the pops step out of sight so they never
+   cover the focused link. They stay in the accessibility tree (no visibility/display change), so a screen reader can still reach them. */
+body:has(:focus-visible:not(.pop__x)) .pops { opacity: 0; clip-path: inset(50%); }
+body:has(:focus-visible:not(.pop__x)) .pop { pointer-events: none; }
+.pop { display: grid; grid-template-rows: 1fr; width: 100%; pointer-events: auto; animation: pop-in .6s cubic-bezier(.16,1,.3,1) both; transition: grid-template-rows .4s ease .12s, opacity .4s ease, transform .4s cubic-bezier(.5,0,.75,0); }
+.pop.is-out { grid-template-rows: 0fr; opacity: 0; transform: translateX(115%); }
+/* a card that holds the keyboard stands still and on screen, never caught half way through sliding in */
+.pop:focus-within { animation: none; }
+.pop__in { position: relative; min-height: 0; overflow: visible; display: flex; align-items: flex-start; gap: 10px; margin-top: 7px; padding: 8px 10px 8px 9px; border-radius: var(--r-xs); background: var(--white); color: var(--ink); box-shadow: 0 12px 30px rgba(15,20,35,.22); border: 1px solid var(--line); border-inline-start: 5px solid var(--accent); }
+.pop.is-out .pop__in { margin-top: 0; padding-block: 0; border-width: 0; }
+.pop__t { flex: 1; display: grid; min-width: 0; line-height: 1.35; gap: 1px; }
+.pop__t b { display: flex; align-items: center; gap: 6px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop__tag { flex: none; font-style: normal; padding: 0 7px; border-radius: var(--r-2xs); background: var(--spark-soft); color: var(--spark-ink); font-size: 10.5px; font-weight: 700; line-height: 17px; }
+.pop__tag--new { background: var(--spark-soft); color: var(--ok-deep); }
+.pop__task { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop__t small { font-size: 11.5px; color: var(--muted); }
+.pop em { flex: none; align-self: flex-start; font-style: normal; font-size: 15px; font-weight: 800; color: var(--spark-ink); padding: 2px 8px; border-radius: var(--r-2xs); background: var(--spark-soft); }
+.pop__x { position: absolute; top: -7px; left: -7px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--white); color: var(--muted); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.pop:hover .pop__x, .pop__x:focus-visible { opacity: 1; }
+@media (hover: none) { .pop__x { opacity: .9; } }
+@keyframes pop-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { 0% { opacity: 0; transform: translateX(115%); grid-template-rows: 0fr; } 30% { grid-template-rows: 1fr; } 100% { opacity: 1; transform: none; grid-template-rows: 1fr; } }
+@media (max-width: 640px) {
+  .pops { right: 12px; left: 12px; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; transform: none; align-items: stretch; }
+  body:has(.cp__dock) .pops { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  body:has(.cp__dock.is-off) .pops { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .pop { animation-name: pop-up; }
+  .pop.is-out { transform: translateY(24px); }
+  .pop__in { align-items: center; gap: 8px; margin-top: 0; padding: 4px 10px 4px 4px; border-radius: var(--r-btn); border-inline-start-width: 4px; }
+  .pop__t { display: flex; align-items: baseline; gap: 6px; }
+  .pop__t b { flex: 0 1 auto; min-width: 0; font-size: 14px; }
+  .pop__task { flex: 1 1 0; min-width: 0; font-size: 13px; }
+  .pop__t small { flex: none; }
+  .pop em { align-self: center; font-size: 13px; padding: 1px 7px; }
+  .pop__tag { font-size: 10px; line-height: 15px; padding: 0 5px; }
+  .pop__x, .pop__x:hover { position: static; order: 1; flex: none; width: 36px; height: 36px; border: 0; background: none; opacity: 1; }
+}
+@media (max-width: 640px) { .pops .pop:nth-last-child(n+3) { display: none; } }
+@media (max-height: 500px) { .pops { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; transition: none; } }
+/* inside a screen on one of our pages the whole campaign page is shown small, so its cards are drawn larger to be read */
+@media (min-width: 900px) { .pops.pops--framed { zoom: 1.7; } }
+@media (max-width: 420px) { .pops.pops--framed { zoom: 1.3; } }
+.pops--framed .pop { animation: pop-framed .75s cubic-bezier(.2, 1.5, .34, 1) both; }
+.pops--framed .pop em { animation: pop-face .55s .36s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes pop-framed { from { opacity: 0; transform: translateY(70px) scale(.72); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes pop-face { from { opacity: 0; transform: scale(.2) rotate(-18deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pops--framed .pop, .pops--framed .pop em { animation: none; } }
+
+/* the same one-line card, on a picture of a phone */
+.pop.pop--phone { animation-name: pop-up; }
+.pop--phone.is-out { transform: translateY(24px); }
+.pop--phone .pop__in { align-items: center; gap: 8px; margin-top: 0; padding: 4px 10px 4px 4px; border-radius: var(--r-btn); border-inline-start-width: 4px; }
+.pop--phone .pop__t { display: flex; align-items: baseline; gap: 6px; }
+.pop--phone .pop__t b { flex: 0 1 auto; min-width: 0; font-size: 14px; }
+.pop--phone .pop__task { flex: 1 1 0; min-width: 0; font-size: 13px; }
+.pop--phone .pop__t small { flex: none; }
+.pop--phone em { align-self: center; font-size: 13px; padding: 1px 7px; }
+.pop--phone .pop__tag { font-size: 10px; line-height: 15px; padding: 0 5px; }
+.pop--phone .pop__x, .pop--phone .pop__x:hover { position: static; order: 1; flex: none; width: 36px; height: 36px; border: 0; background: none; opacity: 1; }

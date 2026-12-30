@@ -1,0 +1,4 @@
+.town { --on: var(--sky-deep); --off: color-mix(in srgb, var(--sky-deep) 14%, var(--white)); --bg: var(--white); position: relative; height: clamp(130px, 15vw, 220px); border-bottom: 5px solid var(--on); }
+.town svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--off); } .town__cut { fill: var(--bg); }
+.town__on { position: absolute; inset: 0; clip-path: inset(0 0 0 calc(100% - var(--p))); transition: clip-path 1s var(--ease-out); } .town__on svg { fill: var(--on); }
+@media (prefers-reduced-motion: reduce) { .town__on { transition: none; } }

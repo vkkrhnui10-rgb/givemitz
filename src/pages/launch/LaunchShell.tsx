@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { EmergencyBar } from '../../components/EmergencyBar'
 import { useEffect } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Logo } from '../../components/ui/Logo'
@@ -23,6 +24,7 @@ export function LaunchShell({ title, cta = 'פתחו קמפיין בחינם', c
           <Logo />
         </div>
       </header>
+      <EmergencyBar />
       <main id="main" className="br">{children}</main>
       <Footer />
     </div>

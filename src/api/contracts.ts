@@ -113,6 +113,8 @@ export interface GiveMitzApi {
   }
   /** Platform operator console. Live only; every call needs an aal2 (MFA) session and an operator account on the server. */
   control: {
+    /** platform emergency switch (R122): the war's name, or '' to turn it off for everybody. Live only. */
+    setEmergency?(name: string): Promise<void>
     mfaState(): Promise<MfaState>
     enrollMfa(): Promise<{ factorId: string; qrSvg: string; secret: string }>
     verifyMfa(factorId: string, code: string): Promise<void>

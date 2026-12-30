@@ -79,6 +79,11 @@ Deno.serve(async req=>{
     if(!uuid(c)||typeof b.reason!=='string'||b.reason.trim().length<5||b.reason.length>300||/[\u0000-\u001f\u007f]/.test(b.reason))return fail('INVALID_INPUT',400);
     return reply(await rpc('gm_r82_operator_view',{p_actor:actor,p_campaign:c.toLowerCase(),p_reason:b.reason.trim()}));
    }
+   // R122: the platform's emergency switch. An empty name turns it off.
+   if(action==='emergency-set'){
+    if(typeof b.name!=='string'||b.name.length>40||/[\u0000-\u001f\u007f]/.test(b.name))return fail('INVALID_INPUT',400);
+    return reply(await rpc('gm_r122_emergency_set',{p_actor:actor,p_name:b.name.trim()}));
+   }
    // R84: the recommended add-ons per kind of organization, set by the operator
    if(action==='kind-defaults')return reply(await rpc('gm_r84_kind_defaults_get',{p_actor:actor}));
    if(action==='kind-defaults-set'){

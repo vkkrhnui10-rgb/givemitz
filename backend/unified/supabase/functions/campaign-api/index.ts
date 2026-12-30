@@ -311,6 +311,11 @@ const route=async(req:Request):Promise<Response>=>{
       response.headers.set('retry-after','60');
       return response;
     }
+    // R122: the war's name while the platform is in emergency mode, '' otherwise (and '' before R122 is applied)
+    if(b.action==='emergency'){
+      const {data,error}=await api.rpc('gm_r122_emergency_get');
+      return respond({name:!error&&typeof data==='string'?data:''},200,origin);
+    }
     if(b.action==='public-list'){
       const lim=Math.min(24,Math.max(1,Number(b.limit)||12));
       const {data,error}=await api.from('campaigns').select('slug,name,org_kind,status,created_at')

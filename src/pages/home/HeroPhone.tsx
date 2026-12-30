@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { demoParticipants, demoTasks } from '../../mocks/demoCampaign'
+import { PopCard } from '../../components/campaign/PopCard'
 import pageImg from '../../assets/img/campaign-page.webp'
 
 // The picture of the real campaign page, with the parts that move on the real page drawn live over it: the clock, the shared
@@ -24,21 +25,21 @@ function PhoneClock({ run }: { run: boolean }) {
 
 export function HeroPhone({ run }: { run: boolean }) {
   const [n, setN] = useState(0) // deeds that came up so far
-  const [pop, setPop] = useState<'on' | 'out' | null>(null)
+  const [shown, setShown] = useState(0) // cards on the picture right now: the newest under the one before it
   useEffect(() => {
     if (!run) return
     let t = 0
     const wait = (fn: () => void, ms: number) => { t = window.setTimeout(fn, ms) }
     const show = () => {
       if (document.hidden) { wait(show, 3000); return }
-      setN((x) => x + 1); setPop('on')
-      wait(() => { setPop('out'); wait(show, rnd(1100, 2400)) }, rnd(3200, 4600)) // never a fixed beat
+      setN((x) => x + 1); setShown((x) => Math.min(2, x + 1))
+      wait(show, rnd(2200, 3400)) // never a fixed beat
     }
-    wait(show, 1400)
-    return () => { window.clearTimeout(t); setPop(null) }
+    wait(show, 1200)
+    return () => { window.clearTimeout(t); setShown(0) }
   }, [run])
-  const done = DONE + (n % 100), at = n - 1
-  const who = demoParticipants[(at * 5 + 2) % demoParticipants.length], deed = demoTasks[(at * 3 + 2) % demoTasks.length]
+  const done = DONE + (n % 100)
+  const cards = [n - 2, n - 1].filter((at) => at >= 0).slice(-shown || 2)
   return (
     <div className="hp" aria-hidden="true">
       <img className="hp__img" src={pageImg} alt="" width={616} height={1232} decoding="async" />
@@ -49,10 +50,13 @@ export function HeroPhone({ run }: { run: boolean }) {
         <span className="num" style={{ insetInlineStart: `${(done / BONUS) * 100}%` }}>{Math.round((done / GOAL) * 100)}<small>%</small></span>
       </div>
       <PhoneClock run={run} />
-      {pop && at >= 0 && (
-        <p key={n} className={`hp__pop${pop === 'out' ? ' is-out' : ''}`}>
-          <b>{who.displayName}</b><i>חדש</i><span>{deed.title}</span><em className="num">+{deed.points}</em>
-        </p>
+      {shown > 0 && (
+        <div className="hp__pop pops--framed" inert>
+          {cards.map((at) => {
+            const who = demoParticipants[(at * 5 + 2) % demoParticipants.length], deed = demoTasks[(at * 3 + 2) % demoTasks.length]
+            return <PopCard key={at} name={who.displayName} task={deed.title} points={deed.points} tag="חדש" onHide={() => setShown(0)} />
+          })}
+        </div>
       )}
     </div>
   )

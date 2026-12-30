@@ -1,0 +1,60 @@
+.wa { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: clamp(440px, 62vh, 580px); border-radius: var(--r); overflow: hidden; background: var(--chat-bg); text-align: start; direction: rtl; box-shadow: var(--sh-1); }
+.wa__head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--chat-head); border-bottom: 1px solid var(--line-2); }
+.wa__head > span:last-child { display: grid; min-width: 0; }
+.wa__head b { font-size: 15.5px; font-weight: var(--fw-head); color: var(--ink); }
+.wa__head small { font-size: 12.5px; color: var(--muted); }
+.wa__av { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--spark); color: var(--on-color); font-weight: var(--fw-head); }
+.wa__chat { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  background-image: radial-gradient(var(--chat-dot) 1.4px, transparent 1.6px), radial-gradient(var(--chat-dot) 1.4px, transparent 1.6px); background-size: 34px 34px; background-position: 0 0, 17px 17px; }
+.wa__day { align-self: center; padding: 3px 12px; border-radius: var(--r-xs); background: var(--white); color: var(--muted); font-size: 12px; box-shadow: var(--sh-1); }
+/* in a Hebrew chat what you receive sits on the right, what you sent on the left */
+.wa__msg { position: relative; align-self: flex-start; display: grid; gap: 3px; flex: none; max-width: 86%; padding: 6px 9px 4px; border-radius: var(--r-xs); border-start-start-radius: var(--r-2xs); background: var(--white); box-shadow: 0 1px 1px rgba(15, 20, 35, .14); color: var(--ink); font-size: 14.5px; line-height: 1.45; }
+.wa__msg.is-me { align-self: flex-end; background: var(--chat-me); border-start-start-radius: var(--r-xs); border-start-end-radius: var(--r-2xs); }
+.wa__msg p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.wa__msg img { display: block; width: 100%; max-width: 270px; height: auto; border-radius: var(--r-2xs); }
+.wa__from { font-size: 13px; font-weight: var(--fw-head); color: var(--spark-ink); }
+.wa__from[data-hue='1'] { color: var(--ok-deep); }
+.wa__from[data-hue='2'] { color: var(--chat-name-a); }
+.wa__from[data-hue='3'] { color: var(--chat-name-b); }
+.wa__link { display: block; padding: 8px 10px; border-radius: var(--r-2xs); background: rgb(15 20 35 / .06); color: var(--chat-name-a); font-size: 13.5px; font-weight: var(--fw-ui); }
+.wa__time { justify-self: end; display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; line-height: 1; }
+.wa__time svg { width: 15px; height: 15px; color: var(--chat-tick); }
+.wa__react { position: absolute; bottom: -11px; inset-inline-start: 8px; padding: 0 6px; border-radius: var(--r-pill); background: var(--white); border: 1px solid var(--line-2); font-size: 12px; line-height: 20px; }
+.wa__msg:has(.wa__react) { margin-bottom: 10px; }
+.wa__card { display: grid; justify-items: center; gap: 2px; min-width: 230px; padding: 18px 14px 14px; border-radius: var(--r-2xs); background: linear-gradient(160deg, var(--chat-card-a), var(--chat-card-b)); color: var(--white); text-align: center; }
+.wa__card small { font-size: 12px; font-weight: var(--fw-ui); }
+.wa__card b { font-size: 62px; line-height: .95; font-weight: var(--fw-head); }
+.wa__card b + span { margin-bottom: 8px; font-size: 14px; }
+.wa__bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; color: var(--muted); }
+.wa__bar svg { flex: none; width: 20px; height: 20px; }
+.wa__bar span { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 6px 14px; border-radius: var(--r-pill); background: var(--white); font-size: 14px; }
+
+
+/* the quiz for everybody: one dark stage, so it reads as an evening and not as one more feature */
+.allq__in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(24px, 4vw, 56px); padding: clamp(24px, 4vw, 56px); border-radius: var(--r-xl, 28px); background: var(--ink); color: var(--white); }
+.allq__in > * { min-width: 0; }
+.allq__in .h2, .allq__in .h2 b { color: var(--white); }
+.allq__in p { margin-top: 14px; font-size: 18px; line-height: 1.6; }
+.allq__in ul { display: grid; gap: 10px; margin-top: 20px; padding: 0; list-style: none; }
+.allq__in li { padding-inline-start: 18px; border-inline-start: 3px solid var(--spark); font-size: 16px; line-height: 1.5; }
+@media (max-width: 900px) { .allq__in { grid-template-columns: minmax(0, 1fr); padding: 22px 16px; } }
+.wa__av { overflow: hidden; }
+.wa__av img { width: 100%; height: 100%; object-fit: cover; }
+.allq__in p.allq__home { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 19px; font-weight: var(--fw-head); }
+.allq__home svg { flex: none; width: 22px; height: 22px; }
+/* the wall is the chat itself, edge to edge: messages of every width, larger than on a phone so they are read from the chair */
+.praise { margin-top: var(--section-y); padding-block: clamp(64px, 8vw, 110px); background-color: var(--chat-bg); background-image: radial-gradient(var(--chat-dot) 1.6px, transparent 1.8px), radial-gradient(var(--chat-dot) 1.6px, transparent 1.8px); background-size: 40px 40px; background-position: 0 0, 20px 20px; }
+.praise__wall { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 22px); align-items: start; margin-top: clamp(28px, 3.4vw, 48px); }
+.praise__wall .wa__msg { grid-column: span 5; max-width: none; padding: 16px 20px 12px; border-radius: 0 var(--r) var(--r) var(--r); border-start-start-radius: 0; border-start-end-radius: var(--r); background: var(--white); box-shadow: 0 2px 3px rgb(var(--ink-deep-rgb) / .16); font-size: clamp(17px, 1.45vw, 21px); line-height: 1.45; }
+.praise__wall > :nth-child(1) .wa__msg { grid-column: 1 / span 6; } .praise__wall > :nth-child(2) .wa__msg { grid-column: 7 / span 6; background: var(--chat-me); }
+.praise__wall > :nth-child(3) .wa__msg { grid-column: 1 / span 4; background: var(--chat-me); } .praise__wall > :nth-child(4) .wa__msg { grid-column: 5 / span 8; }
+.praise__wall > :nth-child(5) .wa__msg { grid-column: 1 / span 7; } .praise__wall > :nth-child(6) .wa__msg { grid-column: 8 / span 5; background: var(--chat-me); }
+.praise__wall .wa__msg::before { content: ''; position: absolute; top: 0; inset-inline-start: -10px; border: 6px solid transparent; border-top-color: var(--white); border-inline-end-color: var(--white); }
+.praise__wall > :is(:nth-child(2), :nth-child(3), :nth-child(6)) .wa__msg::before { border-top-color: var(--chat-me); border-inline-end-color: var(--chat-me); }
+.praise__wall .wa__time { font-size: 13px; }
+@media (max-width: 860px) { .praise__wall { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; } .praise__wall .wa__msg { max-width: 92%; } .praise__wall > :nth-child(even) .wa__msg { align-self: flex-end; } }
+/* what people wrote arrives as messages do: one after the other, each popping into its place when the wall comes into sight */
+.praise__wall .wa__msg { opacity: 0; transform: translateY(36px) scale(.7); transform-origin: 100% 100%; }
+.praise__wall.is-in .wa__msg { animation: wa-arrive .55s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(var(--i) * .35s); }
+@keyframes wa-arrive { from { opacity: 0; transform: translateY(36px) scale(.7); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .praise__wall .wa__msg { opacity: 1; transform: none; } .praise__wall.is-in .wa__msg { animation: none; } }

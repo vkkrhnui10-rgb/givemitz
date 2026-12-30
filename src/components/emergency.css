@@ -1,0 +1,9 @@
+.emg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin: 0; padding: 11px 16px; background: var(--sky-soft); color: var(--sky-deep); text-align: center; font-size: 17px; border-block: 4px solid var(--sky-ink); }
+.emg b { font-size: 21px; font-weight: var(--fw-head); color: var(--sky-ink); }
+.emg i { width: 11px; height: 11px; border-radius: 50%; background: var(--sky-ink); animation: emg-beat 1.6s ease-in-out infinite; }
+@keyframes emg-beat { 50% { transform: scale(1.5); opacity: .4; } }
+/* the openings stay light and hopeful; the call itself is in the flag's blue */
+:root[data-emergency] :is(.bh, .mh, .sc-hero, .gd-hero) h1 b { color: var(--sky-ink); }
+:root[data-emergency] .bh .bh__tag { background: var(--sky-ink); color: var(--white); }
+@media (prefers-reduced-motion: reduce) { .emg i { animation: none; } }
+.emg button, .hero__wartag button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--sky-deep); color: var(--white); font: inherit; font-size: 15px; font-weight: var(--fw-head); cursor: pointer; }
