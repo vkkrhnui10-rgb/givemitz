@@ -5,7 +5,8 @@ import './pops.css'
 
 export function PopCard({ name, av, task, points, tag, self, leaving, onHide }: { name: string; av?: string; task: string; points: number; tag?: string; self?: boolean; leaving?: boolean; onHide: () => void }) {
   return (
-    <div className={`pop${leaving ? ' is-out' : ''}${self ? ' is-self' : ''}`}>
+    // A card on its way out is off the screen: it must not be able to hold the keyboard.
+    <div className={`pop${leaving ? ' is-out' : ''}${self ? ' is-self' : ''}`} inert={leaving}>
       <div className="pop__in">
         <span className="pop__av" aria-hidden="true"><NameAvatar name={av ?? name} size={32} /></span>
         <span className="pop__t">
