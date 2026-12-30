@@ -1200,20 +1200,23 @@ function PeekBar({ id, c, ready, onSeen }: { id: string; c: Campaign; ready: boo
     if (!ready) return
     let later: ReturnType<typeof setTimeout> | undefined, t: ReturnType<typeof setTimeout> | undefined, tries = 0
     // some parts load their own data first: look again for a few seconds before saying it is not here
+    // the window around the frame uncovers the page only now, already at the add-on
+    const here = () => { if (framed()) window.parent.postMessage({ t: 'gm-at' }, location.origin) }
     const find = () => {
       const el = [...document.querySelectorAll<HTMLElement>('[data-peek]')].find((x) => (x.dataset.peek ?? '').split(' ').includes(id) && x.getBoundingClientRect().height > 0)
-      if (!el && ++tries < 8) { t = setTimeout(find, 400); return }
+      if (!el && ++tries < 32) { t = setTimeout(find, 100); return }
       setFound(!!el)
-      if (!el) return
+      if (!el) { here(); return }
       el.classList.add('is-peek')
       later = setTimeout(() => seen.current(), 2200)
       const aim = (n: number) => {
-        el.scrollIntoView({ behavior: n || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: el.getBoundingClientRect().height > innerHeight * 0.6 ? 'start' : 'center' })
-        if (n < 3) t = setTimeout(() => { const b = el.getBoundingClientRect(); if (b.top < 40 || b.top > innerHeight * 0.7) aim(n + 1) }, 1100)
+        el.scrollIntoView({ behavior: 'instant', block: el.getBoundingClientRect().height > innerHeight * 0.6 ? 'start' : 'center' })
+        // what loads above it moves it: put it back in place while the page is still covered, then once more
+        if (n < 4) t = setTimeout(() => { const b = el.getBoundingClientRect(); if (n < 2 || b.top < 40 || b.top > innerHeight * 0.7) aim(n + 1); if (n === 2) here() }, n < 2 ? 90 : 700)
       }
       aim(0)
     }
-    t = setTimeout(find, 500)
+    find()
     return () => { clearTimeout(t); clearTimeout(later) }
   }, [id, ready])
   if (framed()) return null // the window around the frame already says what this is

@@ -4,3 +4,6 @@ button.ft__peek { appearance: none; border: 0; font-family: inherit; cursor: poi
 .pk__phone iframe { position: absolute; inset-block-start: 0; left: 0; width: 390px; height: calc(100% / var(--s)); border: 0; transform: scale(var(--s)); transform-origin: 0 0; }
 .pk__phone:has(iframe:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 380px) { .pk__phone { --s: .66; } }
+.pk__wait { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; gap: 14px; padding: 22px; background: var(--paper); transition: opacity .2s, visibility .2s; }
+.pk__phone.is-there .pk__wait { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .pk__wait { transition: none; } }
