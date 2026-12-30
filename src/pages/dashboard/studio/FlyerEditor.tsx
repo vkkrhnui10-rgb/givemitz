@@ -814,7 +814,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
               <div className="cv-field__top"><label htmlFor={`cv-t-${k}`}>{LAYER_LABEL[k]}</label><span className="num">{doc.base.content[k].length}/{TEXT_MAX[k]}</span></div>
               {k === 'headline'
                 ? <textarea id={`cv-t-${k}`} className="ui-textarea" rows={2} value={doc.base.content[k]} maxLength={TEXT_MAX[k]} onChange={(e) => setText(k, e.target.value)} />
-                : <input id={`cv-t-${k}`} className="ui-input" value={doc.base.content[k]} maxLength={TEXT_MAX[k]} placeholder={k === 'badge' ? 'למשל: שבוע 2' : undefined} onChange={(e) => setText(k, e.target.value)} />}
+                : <textarea id={`cv-t-${k}`} className="ui-textarea" rows={1} value={doc.base.content[k]} maxLength={TEXT_MAX[k]} placeholder={k === 'badge' ? 'למשל: שבוע 2' : undefined} onChange={(e) => setText(k, e.target.value)} />}
             </div>
           ))}
           <FactsBox draft={draft} err={draftErr} onRefresh={loadDraft} />
@@ -1028,7 +1028,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             onDoubleClick={(e) => { const p = rel(e); const id = hitTest(p.x, p.y, false); const l = doc.scene.find((x) => x.id === id); if (!l) return; if (l.id !== sel) select(l.id); if (isFact(l)) { toast('זה מספר מהקמפיין, והוא מתעדכן לבד.', 'info'); return } if (wide && l.kind === 'text' && !l.locked) { setTyping(l.id); return } if (etoolsFor(l).includes('edit')) openE('edit') }}>
             <canvas ref={canvas} role="img" aria-label={`פלייר: ${doc.base.content.headline}`} />
             {typing && layer?.id === typing && layer.kind === 'text' && (
-              <TypeOver l={layer} value={isContent(layer) ? doc.base.content[layer.binding as 'title'] : layer.text} max={isContent(layer) ? TEXT_MAX[layer.binding as 'title'] : 500} oneLine={!!layer.binding && layer.binding !== 'headline'}
+              <TypeOver l={layer} value={isContent(layer) ? doc.base.content[layer.binding as 'title'] : layer.text} max={isContent(layer) ? TEXT_MAX[layer.binding as 'title'] : 500}
                 family={familyOf(layer, res)} color={show(layer.gradient?.from ?? layer.color)} W={W} H={H} scale={fw / W}
                 onChange={(v) => { if (isContent(layer)) setText(layer.binding as (typeof EDITABLE)[number], v); else setL(layer.id, { text: v }, `t:${layer.id}`) }} onEnd={() => setTyping(null)} />
             )}
@@ -1302,9 +1302,9 @@ function ElemPanel({ shown, sizeTo, onAlign, onPeek, onFont, onAllFont, onTry, l
         {isContent(l)
           ? (l.binding === 'headline'
             ? <textarea className="ui-textarea" aria-label={layerName(l)} rows={3} autoFocus value={doc.base.content.headline} maxLength={TEXT_MAX.headline} onChange={(e) => onText('headline', e.target.value)} />
-            : <input className="ui-input" aria-label={layerName(l)} autoFocus value={doc.base.content[l.binding as 'title']} maxLength={TEXT_MAX[l.binding as 'title']} onChange={(e) => onText(l.binding as 'title', e.target.value)} />)
+            : <textarea className="ui-textarea" rows={1} aria-label={layerName(l)} autoFocus value={doc.base.content[l.binding as 'title']} maxLength={TEXT_MAX[l.binding as 'title']} onChange={(e) => onText(l.binding as 'title', e.target.value)} />)
           : <textarea className="ui-textarea" aria-label="הטקסט" rows={3} autoFocus value={l.text} maxLength={500} onChange={(e) => set({ text: e.target.value }, `t:${l.id}`)} />}
-        <p className="cv-hint">{isContent(l) ? 'זה טקסט של התבנית, והוא נשמר תמיד. ' : 'Enter יורד שורה. '}התיבה מקטינה את האותיות לבד כשהטקסט ארוך.</p>
+        <p className="cv-hint">{isContent(l) && 'זה טקסט של התבנית, והוא נשמר תמיד. '}Enter יורד שורה. התיבה מקטינה את האותיות לבד כשהטקסט ארוך.</p>
       </>}
       {tool === 'edit' && l.kind === 'image' && (l.id === 'logo'
         ? <ImageBox label="לוגו" value={doc.base.logo} onPick={onImage} onClear={() => set({ visible: false })} />

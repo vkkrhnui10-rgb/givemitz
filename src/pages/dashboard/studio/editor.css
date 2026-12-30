@@ -357,3 +357,5 @@ html:has(.cv), body:has(.cv) { overflow: hidden; }
 .cv-backs button:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
 .cv-backs small { font-size: var(--fs-xs); font-weight: var(--fw-meta); }
 @media (prefers-reduced-motion: reduce) { .cv-backs img { transition: none; } }
+/* one line to start with; Enter adds another and the handle stretches it */
+.cv-p .ui-textarea[rows='1'] { min-height: 48px; }

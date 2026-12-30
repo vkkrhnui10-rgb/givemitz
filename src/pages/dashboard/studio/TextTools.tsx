@@ -60,8 +60,8 @@ function SizeBox({ value, onSize }: { value: number; onSize: (v: number) => void
 }
 
 /** The text itself, typed on the flyer: the same face, size and colour as the drawing under it. */
-export function TypeOver({ l, value, max, oneLine, family, color, W, H, scale, onChange, onEnd }: {
-  l: ProText; value: string; max: number; oneLine: boolean; family: string; color: string; W: number; H: number; scale: number; onChange: (v: string) => void; onEnd: () => void
+export function TypeOver({ l, value, max, family, color, W, H, scale, onChange, onEnd }: {
+  l: ProText; value: string; max: number; family: string; color: string; W: number; H: number; scale: number; onChange: (v: string) => void; onEnd: () => void
 }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   useEffect(() => { const el = ref.current; el?.focus(); el?.select() }, [])
@@ -73,8 +73,8 @@ export function TypeOver({ l, value, max, oneLine, family, color, W, H, scale, o
     <span className="ty" style={{ left: `${(l.x - l.w / 2) * 100}%`, top: `${(l.y - l.h / 2) * 100}%`, width: `${l.w * 100}%`, height: `${l.h * 100}%`, transform: l.rotation ? `rotate(${l.rotation}deg)` : undefined }} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       <textarea ref={ref} dir={l.direction} aria-label="כתיבה על הפלייר" value={value} maxLength={max} rows={1} spellCheck={false}
         style={{ fontFamily: `"${family}"`, fontWeight: l.weight, fontSize: fit.size * scale, lineHeight: l.lineHeight, letterSpacing: l.spacing * scale, textAlign: l.align, color, caretColor: color, height: Math.max(fit.height, fit.size * l.lineHeight) * scale + 2 }}
-        onChange={(e) => onChange(oneLine ? e.target.value.replace(/\n/g, ' ') : e.target.value)} onBlur={onEnd}
-        onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (oneLine || e.ctrlKey || e.metaKey))) { e.preventDefault(); e.stopPropagation(); onEnd() } }} />
+        onChange={(e) => onChange(e.target.value)} onBlur={onEnd}
+        onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); e.stopPropagation(); onEnd() } }} />
     </span>
   )
 }
