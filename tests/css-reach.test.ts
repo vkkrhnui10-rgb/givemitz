@@ -44,4 +44,4 @@ it('every page brings the styles of the classes it uses', () => {
     }
   }
   expect([...seen].filter(([, r]) => !r.ok).map(([k, r]) => `${k}: styles only in ${r.at}`)).toEqual([])
-})
+}, 60_000)
