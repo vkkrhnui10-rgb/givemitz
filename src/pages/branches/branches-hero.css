@@ -1,12 +1,17 @@
 /* branches: the light blue shirt, tied with its dark cord, and the real branch right under it */
-.bh { position: relative; padding-top: clamp(196px, 20.5vw, 306px); text-align: center; background: var(--shirt); color: var(--cord); overflow: clip; }
+.bh { --top: clamp(196px, 20.5vw, 306px); position: relative; padding-top: calc(var(--top) + 22px); text-align: center; background: var(--shirt); color: var(--cord); overflow: clip; }
+/* the chest of the blue shirt the lace is tied on, with its stitched edge */
+.bh::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--top); background: var(--sky-deep); box-shadow: inset 0 -7px 0 var(--sky-deep), inset 0 -9px 0 rgb(var(--white-rgb) / .35), 0 6px 18px rgb(var(--ink-deep-rgb) / .14); }
 .bh__lace { position: absolute; top: 0; left: 50%; width: clamp(380px, 40vw, 590px); translate: -50% 0; overflow: visible; }
-.bh__neck { fill: var(--shirt-lo); } .bh__hem { fill: none; stroke: var(--shirt-lo); stroke-width: 2; stroke-dasharray: 7 5; } .bh__fold { stroke: var(--shirt-lo); stroke-width: 2.5; }
-.bh__col { fill: var(--shirt-hi); stroke: var(--shirt-lo); stroke-width: 2.5; stroke-linejoin: round; }
-.bh__eye { fill: var(--cord); stroke: var(--white); stroke-width: 4.5; }
+.bh__neck { fill: rgb(var(--ink-deep-rgb) / .5); } .bh__hem, .bh__stitch { fill: none; stroke: rgb(var(--white-rgb) / .34); stroke-width: 1.6; stroke-dasharray: 6 4; } .bh__fold { stroke: rgb(var(--ink-deep-rgb) / .35); stroke-width: 3; }
+.bh__col { fill: var(--sky-deep); stroke: rgb(var(--white-rgb) / .22); stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 6px 5px rgb(var(--ink-deep-rgb) / .35)); }
+.bh__eye { fill: var(--ink-deep); stroke: var(--line); stroke-width: 5; }
 .bh__run path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
-.bh__cord { stroke: var(--cord); stroke-width: 11; } .bh__sh { stroke: rgb(var(--ink-deep-rgb) / .2); stroke-width: 12; translate: 3px 5px; } .bh__weave { stroke: rgb(var(--white-rgb) / .2); stroke-width: 2.5; translate: -2px -1px; }
-.bh__tip { fill: var(--muted-2); stroke: var(--cord); stroke-width: 1.5; }
+/* a round red lace: its darker rim, its body, the light along its top, and the weave once it is tied */
+.bh__sh { stroke: rgb(var(--ink-deep-rgb) / .34); stroke-width: 12; translate: 4px 7px; }
+.bh__edge { stroke: var(--coral-ink); stroke-width: 12; } .bh__cord { stroke: var(--coral); stroke-width: 8; translate: -.6px -.9px; } .bh__shine { stroke: rgb(var(--white-rgb) / .42); stroke-width: 2.4; translate: -1.6px -2px; }
+.bh__braid { fill: none; stroke: var(--coral-ink); stroke-width: 8; stroke-dasharray: 1.6 4.4; opacity: 0; transition: opacity .6s; } .bh__lace.is-tied .bh__braid { opacity: .55; }
+.bh__tip { fill: var(--muted-on-ink); stroke: var(--muted); stroke-width: 1.4; } .bh__ridge { stroke: var(--muted); stroke-width: 1.4; } .bh__glint { stroke: var(--white); stroke-width: 2.6; stroke-linecap: round; }
 .bh__lace.is-tied .bh__pull { animation: bh-tie .9s var(--ease-out); transform-origin: 300px 50px; transform-box: view-box; }
 @keyframes bh-tie { 25% { transform: scale(.975, .94); } 55% { transform: scale(1.008, 1.02); } 80% { transform: scale(.998, .995); } }
 .bh .container { position: relative; }
@@ -17,6 +22,6 @@
 .br-night { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; margin-top: clamp(28px, 3.6vw, 48px); } .br-night > div { padding: clamp(24px, 3vw, 44px); } .br-night > div:first-child { border-start-start-radius: var(--r-xl); border-end-start-radius: var(--r-xl); background: var(--line-2); color: var(--text-2); } .br-night > div + div { border-radius: var(--r-xl); background: var(--cord); color: var(--white); box-shadow: var(--sh-2); }
 .br-night h3 { font-size: 20px; font-weight: var(--fw-ui); } .br-night > div + div h3 { font-size: 26px; font-weight: var(--fw-head); } .br-night ul { display: grid; gap: 14px; margin-top: 18px; } .br-night li { font-size: 18px; line-height: 1.45; } .br-night > div + div li { display: flex; gap: 12px; font-size: clamp(18px, 1.6vw, 21px); font-weight: var(--fw-ui); } .br-night li svg { flex: none; width: 24px; height: 24px; margin-top: 2px; color: var(--shirt); }
 @media (max-width: 860px) { .br-night { grid-template-columns: minmax(0, 1fr); } .br-night > div:first-child { border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: 44px; } .br-night > div + div { margin-top: -20px; } }
-@media (max-width: 640px) { .bh { padding-top: 204px; } .bh .btn { width: 100%; } }
+@media (max-width: 640px) { .bh { --top: 196px; } .bh .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .bh__lace.is-tied .bh__pull { animation: none; } }
 .bh .bh__tag { display: inline-block; margin: 0 auto 14px; padding: 8px 20px; border-radius: var(--r-pill); background: var(--cord); color: var(--white); font-size: clamp(18px, 2.2vw, 26px); font-weight: var(--fw-head); }
