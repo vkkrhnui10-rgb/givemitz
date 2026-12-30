@@ -24,7 +24,7 @@ import { decodeImage, importImage } from 'gm/studio/editor-render.mjs'
 import { resolveColor, sizeEstimate, snapPosition, validatePro } from 'gm/studio/pro-model.mjs'
 import { contrast, textColor } from 'gm/studio/brand-model.mjs'
 import { api } from '../../../api'
-import type { ColorRef, FlyerDoc, FlyerDraft, ProDoc, ProLayer, ProShadow, ProShape, ProText, StudioBrand, StudioDoc, StudioDocMeta, StudioFont, StudioFormat, StudioTheme } from '../../../domain/studio'
+import type { ColorRef, FlyerDoc, FlyerDraft, ProDoc, ProLayer, ProShadow, ProShape, ProText, StudioBrand, StudioDoc, StudioDocMeta, StudioFont, StudioFormat, StudioTheme, TemplateMeta } from '../../../domain/studio'
 import { EDITABLE, FORMATS, FORMAT_LABEL, LAYER_LABEL, TEXT_MAX, TYPE_LABEL } from '../../../domain/studio'
 import { Banner, Btn, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, cx, useToast } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
@@ -40,6 +40,8 @@ import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
 import { applyDesign, designsFor, picturesOf, reformat, withoutDesign, type Design } from './designs'
 import { DesignShelf, type Ghost } from './DesignShelf'
+import { blankPage, fromTemplate, isQr } from './ownTemplates'
+import { SaveTemplate, TemplateCards, TemplateMaker, useTemplates, type Templates } from './TemplateShelf'
 import { PALETTES } from './pairs'
 import { TextBar, TypeOver } from './TextTools'
 import './texttools.css'
@@ -534,7 +536,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     if (d.assets.length >= 12) { toast('אין מקום לעוד תמונה בעיצוב הזה.', 'err'); return }
     let data: string
     try { data = qrDataUrl(link.shareUrl(c.slug, groupId)) } catch { toast('לא הצלחנו ליצור את הקוד', 'err'); return }
-    const aid = `a-${Math.random().toString(36).slice(2, 9)}`, ar = W / H, w = 0.26
+    const aid = `qr-${Math.random().toString(36).slice(2, 9)}`, ar = W / H, w = 0.26
     const img = image(newId(), { x: 0.5, y: 0.5, w, h: w * ar, source: aid, fit: 'contain', radius: 0.06 })
     const cap = text(newId(), { x: 0.5, y: 0.5 + (w * ar) / 2 + 0.035, w: 0.5, h: 0.05, text: groupId ? 'סורקים ומצטרפים לקבוצה' : 'סורקים ומצטרפים', size: 40, weight: 700, color: '@fg', direction: 'rtl' })
     commit({ ...d, assets: [...d.assets, { id: aid, data }], scene: [...d.scene, img, cap] })
@@ -590,6 +592,20 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       commit(n)
     } finally { setTaking(false) }
   }
+  /* templates made in the editor: a copy for this flyer, or the template itself for whoever may edit it */
+  const templates = useTemplates(c.id)
+  const [tplId, setTplEdit] = useState<TemplateMeta | null>(null)
+  // As the list has it now: hiding it meanwhile made a new version, and a deleted one is no longer being edited.
+  const tplEdit = templates.items.find((x) => x.id === tplId?.id) ?? null
+  const [tplSave, setTplSave] = useState(false)
+  const takeOwn = (t: ProDoc, words: 'flyer' | 'template' = 'flyer') => {
+    const n = fromTemplate(docRef.current, t, has, fonts, words)
+    if (n.scene.length > 60 || n.assets.length > 12 || sizeEstimate(n).remaining <= 0) { toast('התבנית הזאת לא נכנסת יחד עם מה שכבר הוספתם לפלייר. אפשר להסיר תמונה או רכיב ולנסות שוב.', 'err'); return false }
+    setTyping(null); select(null); commit(n)
+    return true
+  }
+  // The joining codes of this campaign, also where one was copied: they never enter a template.
+  const codes = useMemo(() => { const s = new Set<string>(); if (tplSave && doc.assets.length) for (const g of [undefined, ...c.groups.map((x) => x.id)]) { try { s.add(qrDataUrl(link.shareUrl(c.slug, g))) } catch { /* no code */ } } for (const a of doc.assets) if (isQr(a.id)) s.add(a.data); return s }, [tplSave, doc.assets, c.groups, c.slug])
   const setPalette = (p: Partial<FlyerDoc['palette']>, key?: string) => {
     const d = docRef.current, palette = { ...d.base.palette, ...p }
     commit({ ...d, base: { ...d.base, palette, layers: d.base.layers.map((l) => ({ ...l, color: l.id === 'value' || l.id === 'badge' ? palette.accent : textColor(palette.bg) })) } }, key)
@@ -740,7 +756,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd}
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
-      {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} fonts={fonts} onDesign={takeDesign} onGhost={setGhost} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate} />}
+      {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} fonts={fonts} onDesign={takeDesign} onGhost={setGhost} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate}
+        cid={c.id} demo={c.demo === true} templates={templates} editing={tplEdit} onOwn={(t) => { if (takeOwn(t)) setTplEdit(null) }} onEditOwn={(m, t) => { if (takeOwn(t, 'template')) setTplEdit(m) }} onSaveOwn={() => setTplSave(true)} onStopOwn={() => setTplEdit(null)} onBlank={() => { setTyping(null); select(null); commit(blankPage(docRef.current)) }} />}
       {tool === 'ai' && <AiPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} fonts={fonts} onDesign={takeDesign} onGhost={setGhost} />}
       {tool === 'text' && (
         <div className="cv-p">
@@ -905,6 +922,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <Btn variant="dark" busy={saving} onClick={save}><Check /> שמירה</Btn>
             {meta.version > 0 && <Btn variant="danger" onClick={() => setDelOpen(true)}><Trash2 /> מחיקת העיצוב</Btn>}
           </div>
+          {templates.canEdit && <Btn variant="soft" onClick={() => setTplSave(true)}><LayoutTemplate /> שמירה כתבנית לכל הקמפיינים</Btn>}
           {histApi && !histOff && meta.version > 1 && <Btn variant="ghost" onClick={() => setHistOpen(true)}><History /> גרסאות קודמות</Btn>}
           {wide && <Btn size="sm" variant="ghost" onClick={() => setKeysOpen(true)}><Keyboard /> קיצורי מקלדת</Btn>}
         </div>
@@ -1061,6 +1079,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           onUnavailable={() => setHistOff(true)}
           onClose={() => setHistOpen(false)} />
       )}
+      {tplSave && <SaveTemplate cid={c.id} doc={doc} facts={facts} res={res} has={has} fonts={fonts} codes={codes} editing={tplEdit} onClose={() => setTplSave(false)}
+        onDone={(m) => { setTplSave(false); setTplEdit(m); void templates.reload() }} />}
       {exportOpen && <ExportSheet doc={doc} name={meta.name} fonts={fonts} onClose={() => setExportOpen(false)} />}
     </div>
   )
@@ -1090,7 +1110,8 @@ const inPalette = (d: ProDoc, palette: FlyerDoc['palette']): ProDoc => ({
 })
 type ThumbArgs = { doc: ProDoc; facts: Record<string, unknown>; res: ProResources; has: Has }
 const tplDoc = (from: ProDoc, t: Template, has: Has) => { const d = withoutDesign(from); return recompose(d, applyLayout(applyLook(d.base, t.look), t.layout, !!has.value), has) }
-function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onDesign, onGhost, pinned, canPin, canEdit, pinning, onPin }: ThumbArgs & {
+function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onDesign, onGhost, pinned, canPin, canEdit, pinning, onPin, cid, demo, templates, editing, onOwn, onEditOwn, onSaveOwn, onStopOwn, onBlank }: ThumbArgs & {
+  cid: string; demo: boolean; templates: Templates; editing: TemplateMeta | null; onOwn: (t: ProDoc) => void; onEditOwn: (m: TemplateMeta, t: ProDoc) => void; onSaveOwn: () => void; onStopOwn: () => void; onBlank: () => void
   campaignLook: StudioTheme; onPick: (t: Template) => void; fonts: StudioFont[]; onDesign: (x: Design) => void; onGhost: (g: Ghost | null) => void; pinned: boolean; canPin: boolean; canEdit: boolean; pinning: boolean; onPin: () => void
 }) {
   const layout = layoutOf(doc.base)
@@ -1101,7 +1122,9 @@ function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onD
   const lays = useMemo(() => LAYOUTS.map((l) => ({ l, d: tplDoc(doc, { look: doc.base.theme, layout: l }, has) })), [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="cv-p">
-      <DesignShelf doc={still} facts={facts} res={res} has={has} fonts={fonts} onPick={onDesign} onPeek={onGhost} />
+      {templates.canEdit && <TemplateMaker editing={editing} onSave={onSaveOwn} onBlank={onBlank} onStop={onStopOwn} />}
+      <DesignShelf doc={still} facts={facts} res={res} has={has} fonts={fonts} onPick={onDesign} onPeek={onGhost}
+        mine={(m) => <TemplateCards moment={m} cid={cid} demo={demo} doc={still} facts={facts} res={res} has={has} fonts={fonts} list={templates} onPick={onOwn} onEdit={onEditOwn} onPeek={onGhost} />} />
       <h3 className="cv-h">סגנון</h3>
       <div className="cv-tpls">
         {looks.map(({ look, d }) => (

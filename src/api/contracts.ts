@@ -6,7 +6,7 @@
 import type { Campaign, CampaignState, FeatureId, FeatureState, PlanId, Profile, Report, Snapshot, Task } from '../domain/app'
 import type { ModulesApi } from './modules'
 import type { ParticipantKitApi } from './participantKit'
-import type { FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions, StudioDoc, StudioFont, StudioHistoryApi } from '../domain/studio'
+import type { FlyerDraft, FlyerType, MessageOpts, MessageType, StudioBrand, StudioDocMeta, StudioMessage, StudioOptions, StudioDoc, StudioFont, ProDoc, TemplateList, TemplateMeta, StudioHistoryApi } from '../domain/studio'
 
 export interface Account { id: string; name: string; email: string; /** live: activation requires a verified email (server rule) */ emailVerified?: boolean }
 
@@ -181,6 +181,12 @@ export interface StudioApi extends StudioHistoryApi {
   saveBrand(campaignId: string, brand: NonNullable<StudioBrand['brand']>, version: number): Promise<StudioBrand>
   /** Fonts from the approved registry (licensed, hosted with the app). */
   fonts(campaignId: string): Promise<StudioFont[]>
+  /** Templates made in the editor. Everyone in the campaign's studio reads the active ones; `canEdit` is the server's answer. */
+  templates(campaignId: string): Promise<TemplateList>
+  template(campaignId: string, id: string, version: number): Promise<ProDoc>
+  /** version 0 creates. document null keeps the stored one (a new name, hiding). Never holds a logo or numbers. */
+  saveTemplate(campaignId: string, v: TemplateMeta & { document: ProDoc | null }): Promise<TemplateMeta>
+  removeTemplate(campaignId: string, id: string, version: number): Promise<void>
   /** proSave: saving schema-2 (layered) designs is accepted for this campaign's deployment. */
   features(campaignId: string): { proSave: boolean }
 }

@@ -1,5 +1,5 @@
 /** Finished designs, each drawn with this flyer's own words and numbers. Resting on one shows it on the flyer; a press takes it. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Shuffle } from 'lucide-react'
 import { Btn } from '../../../components/ui/kit'
 import type { ProDoc, StudioFont } from '../../../domain/studio'
@@ -59,7 +59,7 @@ function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: De
   )
 }
 
-export function DesignShelf({ only, ...a }: Args & { only?: Design[] }) {
+export function DesignShelf({ only, mine, ...a }: Args & { only?: Design[]; /** the templates made in the editor, first in the grid */ mine?: (m: Moment | 'all') => ReactNode }) {
   const [m, setM] = useState<Moment | 'all'>('all')
   const last = useRef('')
   const list = only ?? DESIGNS.filter((x) => m === 'all' || x.for.includes(m))
@@ -73,7 +73,7 @@ export function DesignShelf({ only, ...a }: Args & { only?: Design[] }) {
           {MOMENTS.map(([id, t]) => <button key={id} type="button" aria-pressed={m === id} onClick={() => setM(id)}>{t}</button>)}
         </div>
       </>}
-      <div className="cv-tpls">{list.map((x) => <Card key={x.id} x={x} {...a} />)}</div>
+      <div className="cv-tpls">{mine?.(m)}{list.map((x) => <Card key={x.id} x={x} {...a} />)}</div>
     </div>
   )
 }

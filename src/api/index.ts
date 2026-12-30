@@ -138,6 +138,10 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       brand: async (cid) => (await pick(cid)).studio.brand(cid),
       saveBrand: async (cid, b, v) => (await pick(cid)).studio.saveBrand(cid, b, v),
       fonts: async (cid) => (await pick(cid)).studio.fonts(cid),
+      templates: async (cid) => (await pick(cid)).studio.templates(cid),
+      template: async (cid, id, v) => (await pick(cid)).studio.template(cid, id, v),
+      saveTemplate: async (cid, v) => (await pick(cid)).studio.saveTemplate(cid, v),
+      removeTemplate: async (cid, id, v) => (await pick(cid)).studio.removeTemplate(cid, id, v),
       history: async (cid, id) => (await pick(cid)).studio.history(cid, id),
       historyGet: async (cid, id, v) => (await pick(cid)).studio.historyGet(cid, id, v),
       // A demo campaign saves everything locally; a live one only what this deployment accepted.

@@ -4,7 +4,7 @@
  * What a design adds carries the id prefix "u-rd-": the next design replaces it, and the person's own layers stay.
  */
 import { formats, normalizeLayer, validateDocument } from 'gm/studio/editor-model.mjs'
-import type { ColorRef, FlyerDoc, LayerId, ProDoc, ProGradient, ProLayer, ProShape, ProText, StudioFont } from '../../../domain/studio'
+import type { ColorRef, FlyerDoc, LayerId, ProDoc, ProGradient, ProLayer, ProShape, ProText, StudioFont, TemplateMoment } from '../../../domain/studio'
 import { weightOf } from '../../../domain/studioFonts'
 import art from '../../../domain/studioArt.json'
 import { compose, image, shape, type Has } from './compose'
@@ -17,7 +17,7 @@ type Places = Partial<Record<LayerId, Place>>
 type Deco =
   | { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape> }
   | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean }
-export type Moment = 'daily' | 'open' | 'end' | 'holiday' | 'happy' | 'elegant'
+export type Moment = TemplateMoment
 export const MOMENTS: [Moment, string][] = [['daily', 'סיכום יומי'], ['open', 'פתיחה'], ['end', 'סיום ותודה'], ['holiday', 'חגים ועונות'], ['happy', 'שמח'], ['elegant', 'מכובד']]
 export interface Design {
   id: string; label: string; for: Moment[]; words: RegExp
@@ -99,7 +99,7 @@ export const fontOf = (fonts: StudioFont[], family: string) => fonts.find((f) =>
 const LEFT_OVER: Record<'badge' | 'logo', Place> = { badge: [0.86, 0.06, 0.2, 0.045, 30], logo: [0.12, 0.075, 0.15, 0.09, 40] }
 
 /** A background that came with a design leaves with it; one the person chose stays. The mark is a short sum kept in the design's own layer id. */
-const sum = (s: string) => { let h = s.length; for (let i = 0; i < s.length; i += 997) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36) }
+export const sum = (s: string) => { let h = s.length; for (let i = 0; i < s.length; i += 997) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36) }
 export function withoutDesign(d: ProDoc): ProDoc {
   if (!d.scene.some(isDesignLayer)) return d
   const own = !!d.base.background && d.scene.some((l) => l.id === `${PRE}bg-${sum(d.base.background!)}`)
