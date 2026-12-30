@@ -288,9 +288,12 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     const scale = Math.min(1, Math.max(0.3, (fw * (window.devicePixelRatio || 1)) / W))
     // What is being typed is drawn by the field over it, not twice.
     const seen = peek ? inFont(doc, peek, fonts) : doc
-    const now = typing ? patchLayer(seen, typing, { visible: false }) : seen
+    const now = typing && typing === sel ? patchLayer(seen, typing, { visible: false }) : seen
     try { paintPro(canvas.current, ghost?.doc ?? now, facts, ghost?.res ?? res, scale) } catch { /* an impossible mid-edit state is not painted */ }
-  }, [doc, facts, res, fw, W, ghost, typing, peek, fonts])
+  }, [doc, facts, res, fw, W, ghost, typing, sel, peek, fonts])
+  // Choosing something else closes the field. The field is removed before it can say it lost focus, so without this the line
+  // that was being typed stayed hidden on the flyer until it was pressed again.
+  useEffect(() => { if (typing && typing !== sel) setTyping(null) }, [typing, sel])
 
   /* ---------- select, move, resize, rotate ---------- */
   // What the hand touches goes by the letters that are seen, not by the invisible box around them.
