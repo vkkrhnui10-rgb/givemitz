@@ -11,6 +11,11 @@ on:
         description: 'לאישור הפריסה הקלידו את מזהה פרויקט ה-staging: npzqmbtnmmdonupjpvlz'
         required: true
         type: string
+      only:
+        description: 'שמות הפונקציות לפריסה, עם רווח ביניהם. ריק = כל הפונקציות'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ env:
 
 jobs:
   deploy:
-    name: Deploy all functions (--no-verify-jwt)
+    name: Deploy functions (--no-verify-jwt)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -65,10 +70,17 @@ jobs:
       - name: List the functions to deploy
         id: list
         working-directory: backend/unified/supabase/functions
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           names=""
+          for w in $ONLY; do
+            case "$w" in *[!a-z0-9-]*) echo "::error::שם פונקציה לא תקין. לא נפרס כלום."; exit 1 ;; esac
+            [ -f "$w/index.ts" ] || { echo "::error::$w לא קיימת. לא נפרס כלום."; exit 1; }
+          done
           for d in */; do
             n="${d%/}"
+            if [ -n "$ONLY" ]; then case " $ONLY " in *" $n "*) ;; *) continue ;; esac; fi
             case "$n" in _*) continue ;; esac   # _shared is imported by the functions, not deployed on its own
             [ -f "$n/index.ts" ] || { echo "::error::$n has no index.ts"; exit 1; }
             names="$names $n"
