@@ -1,14 +1,18 @@
-/** Everything else the system does, at a glance: a name and a picture each, no paragraphs. Only what is really there. */
-import { Award, CalendarCheck, Dices, Flag, HandHelping, Image, ListChecks, MessageCircle, Palette, Target, Timer, UserCheck, type LucideIcon } from 'lucide-react'
+/** Everything else the system does, at a glance: a colour, a picture and a name each. Only what is really there. */
+import { Award, BellRing, BookOpen, CalendarDays, CheckCheck, Download, Flag, Gift, HelpCircle, Image, Medal, Palette, Target, Timer, Trophy, Users, type LucideIcon } from 'lucide-react'
 import './more.css'
 
-const MORE: [LucideIcon, string][] = [
-  [Timer, 'שעת כפל'], [Dices, 'הגרלות פרסים'], [CalendarCheck, 'אתגר יומי'], [HandHelping, 'מבצע תהילים'], [Flag, 'אבני דרך'], [Award, 'תעודה לכל משתתף'],
-  [Image, 'מודעות שנוצרות לבד'], [MessageCircle, 'הודעות לוואטסאפ'], [Target, 'יעד משותף'], [UserCheck, 'מדריך לכל קבוצה'], [ListChecks, 'אישור דיווחים יחד'], [Palette, 'עיצוב בצבעים שלכם'],
+type Tone = 'coral' | 'sun' | 'spark' | 'sky'
+const MORE: [string, LucideIcon, Tone][] = [
+  ['הגרלות', Gift, 'coral'], ['תחרות בין קבוצות', Trophy, 'sun'], ['שעת כפל', Timer, 'spark'], ['חידות ושאלות', HelpCircle, 'sky'],
+  ['הישגים ותגים', Medal, 'sun'], ['מבצע תהילים', BookOpen, 'coral'], ['צוות ומדריכי קבוצות', Users, 'sky'], ['אישור דיווחים', CheckCheck, 'spark'],
+  ['מודעות שנוצרות לבד', Image, 'coral'], ['הודעות מוכנות לוואטסאפ', BellRing, 'sun'], ['עיצוב אישי', Palette, 'spark'], ['יעד משותף', Target, 'sky'],
+  ['אבני דרך', Flag, 'sun'], ['לוח זמנים וספירה לאחור', CalendarDays, 'coral'], ['תעודה לכל משתתף', Award, 'sky'], ['ייצוא לאקסל', Download, 'spark'],
 ]
 export const More = () => (
   <div className="more">
-    <p className="more__t"><b>ויש עוד הרבה.</b> <a href="#/c/demo">להיכנס לקמפיין לדוגמה</a></p>
-    <ul>{MORE.map(([I, t]) => <li key={t}><I aria-hidden="true" />{t}</li>)}</ul>
+    <h3 className="more__t">ועוד הרבה <b>כלים שעושים כיף</b></h3>
+    <ul>{MORE.map(([t, I, c]) => <li key={t} style={{ ['--c' as string]: `var(--${c})`, ['--on' as string]: c === 'spark' ? 'var(--on-color)' : 'var(--ink-deep)' }}><i aria-hidden="true"><I /></i><span>{t}</span></li>)}</ul>
+    <p><a href="#/c/demo">להיכנס לקמפיין לדוגמה</a></p>
   </div>
 )

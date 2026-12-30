@@ -75,8 +75,8 @@ test('מנהל: אשף, משימות, אישור דיווח, הגרלה ותוס
   await mine.click()
   await expect(mine).toHaveAttribute('aria-selected', 'true')
   await checkPage(page, health, 'דשבורד: תוספות פועלות')
+  await expect.poll(() => activeCount(page)).toBeGreaterThan(0) // המספר מופיע אחרי שהרשימה נטענת
   const before = await activeCount(page)
-  expect(before).toBeGreaterThan(0)
   const streak = page.getByRole('region', { name: 'תוספות שפועלות בקמפיין' }).getByRole('switch', { name: 'רצף יומי פעיל' })
   await expect(streak).toBeChecked()
   await streak.click()
