@@ -17,7 +17,6 @@
 .wow__tabs i.is-long { animation-duration: 9.1s; }
 .wow__x { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; padding: 14px clamp(20px, 3vw, 44px) clamp(22px, 2.6vw, 34px); } .wow__x p { flex: 1 1 300px; max-width: 31em; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.45; }
 .wow__x button { display: inline-flex; align-items: center; gap: 9px; min-height: 54px; padding-inline: 24px; border-radius: var(--r-btn); background: var(--white); color: var(--ink-deep); font-size: 18px; font-weight: var(--fw-ui); } .wow__x button:hover svg { translate: -4px 0; } .wow__x svg { width: 18px; height: 18px; transition: translate .2s; }
-.wow__m { margin-top: 22px; font-size: 17px; line-height: 1.6; color: var(--text-2); } .wow__m a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 5px; }
 .wow__modal { width: min(100%, 390px); height: min(66vh, 720px); margin-inline: auto; border-radius: var(--r-lg); overflow: hidden; background: var(--paper); }
 .home-wow { padding-block: var(--section-y); background: var(--white); }
 @media (max-width: 860px) {
@@ -34,4 +33,7 @@
   .wow__p--quiz .wow__art { container-type: size; }
   .wow__p--quiz .lqz--pair { flex: 0 1 auto; width: min(100%, 760px, (100cqh - 52px) * 1.4545 + 170px); padding-block-end: 52px; padding-inline-start: 170px; }
   .wow__p--quiz .lqz__ph.qz-stage { width: 156px; }
+}
+@media (max-width: 860px) {
+  .wow__p--quiz .lqz__ph.qz-stage { width: 160px; min-width: 0; padding: 6px; gap: 6px; } .wow__p--quiz .lqz__ph .lqz__q { padding: 7px; font-size: 12.5px; } .wow__p--quiz .lqz__pad { gap: 6px; } .wow__p--quiz .lqz__pad span { font-size: 12px; } .wow__p--quiz .lqz__head { font-size: 13px; } .wow__p--quiz .lqz__msg b { font-size: 18px; } .wow__p--quiz .lqz__msg span { font-size: 13px; }
 }

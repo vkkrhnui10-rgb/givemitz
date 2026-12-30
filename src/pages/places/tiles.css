@@ -1,0 +1,10 @@
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 18px); margin: clamp(28px, 3.6vw, 50px) 0 0; padding: 0; list-style: none; }
+.tiles li { position: relative; grid-column: span 2; display: flex; flex-direction: column; justify-content: flex-end; min-height: clamp(210px, 19vw, 270px); padding: clamp(20px, 2.2vw, 32px); border-radius: var(--r-lg); overflow: hidden; background: var(--sun); color: var(--ink-deep); }
+.tiles--5 li:nth-child(-n+2), .tiles--4 li { grid-column: span 3; }
+.tiles li:nth-child(6n+2) { background: var(--sky-ink); color: var(--white); } .tiles li:nth-child(6n+3) { background: var(--spark); color: var(--on-color); } .tiles li:nth-child(6n+4) { background: var(--coral); } .tiles li:nth-child(6n+5) { background: var(--ink); color: var(--white); } .tiles li:nth-child(6n) { background: var(--sky-soft); }
+.tiles svg { flex: none; margin-block-end: auto; width: clamp(40px, 4.4vw, 64px); height: auto; stroke-width: 1.6; }
+.tiles h3 { padding-top: 14px; font-size: clamp(23px, 2.2vw, 32px); line-height: 1.1; font-weight: var(--fw-head); color: inherit; } .tiles p { margin-top: 8px; font-size: clamp(16px, 1.25vw, 18px); line-height: 1.45; color: inherit; }
+@media (max-width: 860px) {
+  .tiles, .tiles.tiles--5 { grid-template-columns: 1fr 1fr; } .tiles li, .tiles--5 li:nth-child(-n+2), .tiles--4 li { grid-column: auto; min-height: 212px; padding: 16px; } .tiles h3 { font-size: 21px; } .tiles p { font-size: 15.5px; }
+  .tiles--5 li:first-child, .tiles--3 li:first-child { grid-column: 1 / -1; min-height: 170px; }
+}

@@ -43,7 +43,7 @@
 .pl-ink__arc { position: absolute; top: calc(100% - 1px); inset-inline: 0; width: 100%; height: clamp(40px, 6vw, 90px); }
 .pl-ink + * { padding-top: calc(var(--section-y) + 60px) !important; }
 .pl-ink .lead { color: var(--muted-on-ink); } 
-.pl-how__h { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px clamp(28px, 5vw, 88px); align-items: end; } .pl-how__h > p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.6; color: var(--white); }
+.pl-how__h { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px clamp(28px, 5vw, 88px); align-items: end; } .pl-how__h > p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.6; color: var(--white); }
 .pl-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(22px, 3.4vw, 52px); margin-top: clamp(34px, 4.4vw, 60px); } .pl-how li { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-content: start; }
 .pl-how__p { grid-column: 1 / -1; justify-self: stretch; margin-bottom: 20px; }
 .pl-how li > span { grid-row: span 2; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-btn); background: var(--spark); color: var(--on-color); font-size: 20px; font-weight: var(--fw-head); } .pl-how h3 { font-size: 23px; line-height: 1.22; font-weight: var(--fw-head); } .pl-how li > p { font-size: 17px; line-height: 1.6; color: var(--muted-on-ink); }
@@ -102,3 +102,7 @@
 .pl-inc { margin-bottom: 8px; font-size: 20px; font-weight: var(--fw-head); }
 /* the two light sections share the heading row of the dark one, so their paragraph takes the page's ink, not white */
 .praise .pl-how__h > p, .when .pl-how__h > p { color: var(--ink); }
+/* two full grounds meet edge to edge */
+.praise + .pl-white, .pl-white + .praise, .pl-ink + .pl-white, .br-story + .praise, .praise + .pl-ink { margin-top: 0; }
+.praise + .pl-ink { padding-top: var(--section-y); }
+.pl-final .final__text { padding-inline-end: 24px; } .pl-final .final__h { font-size: clamp(32px, 3.8vw, 54px); }

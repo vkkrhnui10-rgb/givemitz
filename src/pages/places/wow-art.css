@@ -12,7 +12,7 @@
 @keyframes bxp-call { 0%, 60%, 100% { transform: none; } 66% { transform: rotate(-4deg) scale(1.05); } 72% { transform: rotate(4deg) scale(1.05); } 78% { transform: rotate(-2deg); } 84% { transform: rotate(1deg); } }
 .bxp button { position: relative; margin: 0 16px; min-height: 56px; border: 0; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font: inherit; font-size: 20px; font-weight: var(--fw-head); cursor: pointer; }
 .bxs__fall { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
-.bxs__fall u { position: absolute; top: -16px; left: calc(var(--i) * 4.6%); width: 10px; height: 16px; border-radius: 3px; background: var(--coral); animation: bxs-fall 2.2s linear infinite; animation-delay: calc(var(--i) * -.37s); }
+.bxs__fall u { position: absolute; top: -16px; left: calc(var(--i) * 4.6%); width: 10px; height: 16px; border-radius: var(--r-3xs); background: var(--coral); animation: bxs-fall 2.2s linear infinite; animation-delay: calc(var(--i) * -.37s); }
 .bxs__fall u:nth-child(3n) { background: var(--sky); } .bxs__fall u:nth-child(3n+1) { background: var(--white); }
 @keyframes bxs-fall { to { transform: translate(24px, 600px) rotate(540deg); } }
 .fls { justify-content: space-between; gap: 6px; background: linear-gradient(170deg, var(--coral-ink), var(--ink-deep) 85%); }

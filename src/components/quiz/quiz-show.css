@@ -50,6 +50,9 @@
 @media (max-width: 640px) { .lqz--pair { padding-inline-start: 0; } }
 @container (max-width: 460px) {
   .lqz__tv.qz-stage { aspect-ratio: auto; min-height: 100cqw; }
-  .lqz__ph.qz-stage { display: none; }
+  /* on a phone the player's phone is the picture */
+  .lqz--pair .lqz__tv.qz-stage { display: none; }
+  .lqz__ph.qz-stage { position: relative; bottom: auto; width: min(78cqw, 280px); max-width: none; margin-inline: auto; padding: 10px; gap: 10px; }
+  .lqz__ph .lqz__q { padding: 14px 10px; font-size: 18px; } .lqz__pad { gap: 10px; } .lqz__pad span { font-size: 16px; } .lqz__head { font-size: 16px; } .lqz__msg b { font-size: 24px; } .lqz__msg span { font-size: 16px; }
   .lqz__snd { inset-inline: 0; justify-content: center; }
 }

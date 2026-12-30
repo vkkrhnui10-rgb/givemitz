@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useOnScreen } from './shared'
 import { PRAISE } from '../../content/praise'
 import { Bubble } from './Chat'
+import { Tiles } from './Tiles'
 import { QuizShow } from '../../components/quiz/QuizShow'
 import './chat.css'
 
@@ -14,7 +15,7 @@ export function Praise() {
   return (
     <section className="pl-sec praise" aria-labelledby="pl-praise">
       <div className="container">
-        <div className="pl-how__h"><h2 id="pl-praise" className="h2 rv">מה כתבו לנו<b>על המבצע שממנו זה התחיל.</b></h2><p>הודעות אמיתיות שקיבלנו על "סיירת עם כלביא", מבצע של סניף אחד. מהרעיון ההוא נולדה GiveMitz.</p></div>
+        <div className="pl-how__h"><h2 id="pl-praise" className="h2 rv">מה כתבו לנו<b>אחרי המבצע הראשון.</b></h2><p>הודעות אמיתיות שקיבלנו על "סיירת עם כלביא", מבצע של סניף אחד. מהרעיון ההוא נולדה GiveMitz.</p></div>
         <div ref={ref} className={`praise__wall${seen ? ' is-in' : ''}`}>{PRAISE.map((p, i) => <div key={p.id} style={{ display: 'contents', ['--i' as string]: i }}><Bubble p={p} /></div>)}</div>
       </div>
     </section>
@@ -22,10 +23,10 @@ export function Praise() {
 }
 
 export const When = ({ id, items }: { id: string; items: [string, string][] }) => (
-  <section className="pl-sec when" aria-labelledby={id}>
+  <section className="pl-white when" aria-labelledby={id}>
     <div className="container">
       <div className="pl-how__h"><h2 id={id} className="h2 rv">גיוס המונים,<b>רק שאוספים מעשים טובים.</b></h2><p>כמו בקמפיין גיוס: יש יעד, יש זמן קצוב, כולם מצטרפים מקישור ורואים את המספר עולה. ומתי כדאי להרים מבצע כזה?</p></div>
-      <dl className="when__list">{items.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+      <Tiles items={items} />
     </div>
   </section>
 )

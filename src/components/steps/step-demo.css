@@ -28,3 +28,4 @@
 .sdm ul > li > span { display: grid; grid-column: auto; margin: 0; padding: 0; min-width: 30px; border-radius: 50%; font-size: 0; }
 .sdm p { grid-column: auto; line-height: 1.4; }
 .sdm__do span { font-size: 17px; }
+.sdm .sdm__q { display: block; width: auto; height: auto; background: none; color: inherit; font-size: 21px; } .sdm .sdm__do { color: var(--white); } .sdm .sdm__do b, .sdm .sdm__sum b { width: auto; height: auto; }

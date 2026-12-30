@@ -4,7 +4,7 @@
 .sc-hero__in > div > p { max-width: 32em; margin-top: 20px; font-size: var(--fs-lead); line-height: 1.55; color: var(--text-2); }
 .sc-hero .pl-try { width: 100%; margin: 28px 0 0; box-shadow: 0 0 0 1px var(--line), 0 18px 36px -20px rgb(var(--ink-rgb) / .35); }
 .sc-hero__s { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font-size: 16.5px; color: var(--text-2); } .sc-hero__s li { display: flex; align-items: center; gap: 7px; } .sc-hero__s svg { width: 18px; height: 18px; color: var(--spark-ink); }
-.sc-hero__p { position: relative; padding: clamp(22px, 2.8vw, 42px) clamp(20px, 2.4vw, 36px) clamp(64px, 7vw, 104px) clamp(34px, 5vw, 76px); border-radius: var(--r-xl); background: var(--sun); } .sc-hero__p .dv-pc { max-width: none; } .sc-hero__p .dv-ph { position: absolute; bottom: clamp(18px, 2vw, 30px); left: clamp(14px, 1.8vw, 26px); width: clamp(124px, 13.5vw, 196px); padding: 6px; border-radius: var(--r-xl); } .sc-hero__p .dv-ph img { border-radius: var(--r-lg); }
+.sc-hero__p { position: relative; padding: clamp(22px, 2.8vw, 42px) clamp(20px, 2.4vw, 36px) clamp(64px, 7vw, 104px) clamp(48px, 8.4vw, 132px); border-radius: var(--r-xl); background: var(--sun); } .sc-hero__p .dv-pc { max-width: none; } .sc-hero__p .dv-ph { position: absolute; bottom: clamp(18px, 2vw, 30px); left: clamp(14px, 1.8vw, 26px); width: clamp(124px, 13.5vw, 196px); padding: 6px; border-radius: var(--r-xl); } .sc-hero__p .dv-ph img { border-radius: var(--r-lg); }
 .sc-h > p { color: var(--text-2) !important; }
 
 .sc-ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(24px, 4vw, 64px); align-items: center; margin-top: clamp(28px, 3.6vw, 50px); } .sc-ways > div:first-child { display: grid; gap: 12px; }
@@ -19,14 +19,13 @@
 
 .sc-other { margin-top: 18px; text-align: center; color: var(--text-2); }
 .sc-other a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 5px; }
-.sc-steps li { border-top: 0; padding-top: 0; } .sc-steps .sdm { margin-bottom: 18px; }
+.sc-steps .sdm { margin-bottom: 22px; }
 /* for principals: who the page speaks to, the dark room where the cameras come on, and what each of the two gets */
 .sc-hero__in > div > p.sc-hero__for { display: inline-block; margin: 0 0 14px; padding: 7px 18px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-size: 17px; font-weight: var(--fw-head); }
 .sc-on { padding-block: var(--section-y); background: var(--ink); color: var(--white); } .sc-on .h2, .sc-on .h2 b { color: var(--white); }
 .sc-on__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
 .sc-on__in > div > p { margin-top: 18px; font-size: var(--fs-lead); line-height: 1.55; }
 .sc-on__in > div:not(.clr) li { margin-top: 16px; padding-inline-start: 16px; border-inline-start: 4px solid var(--sun); font-size: 17px; line-height: 1.45; } .sc-on__in > div:not(.clr) li b { display: block; font-size: 22px; font-weight: var(--fw-head); }
-.sc-who { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: clamp(28px, 3.6vw, 50px); }
-.sc-who > div { padding: clamp(24px, 3vw, 40px); border-radius: var(--r-xl); background: var(--sky-soft); } .sc-who > div + div { background: var(--sun-soft); }
-.sc-who h3 { font-size: clamp(25px, 2.4vw, 32px); font-weight: var(--fw-head); } .sc-who li { display: flex; gap: 12px; margin-top: 18px; font-size: 17px; line-height: 1.5; } .sc-who li b { display: block; font-size: 20px; font-weight: var(--fw-head); } .sc-who svg { flex: none; width: 24px; height: 24px; margin-top: 2px; }
-@media (max-width: 860px) { .sc-on__in, .sc-who { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .sc-on__in { grid-template-columns: minmax(0, 1fr); } }
+.sc-next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; } .sc-next a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; color: var(--white); font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 5px; }
+@media (max-width: 640px) { .sc-hero__p { display: flex; justify-content: center; padding: 24px 16px; } .sc-hero__p .dv-pc { display: none; } .sc-hero__p .dv-ph { position: static; width: min(76%, 270px); } }

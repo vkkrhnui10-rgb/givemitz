@@ -13,6 +13,7 @@ import podium from '../../assets/img/real/podium.webp'
 import me from '../../assets/img/real/me.webp'
 import tv from '../../assets/img/real/tv.webp'
 import { Live } from './Stage'
+import { More } from './More'
 import { BoxPhone, FlashPhone } from './WowArt'
 import { still, useOnScreen } from './shared'
 import './wow.css'
@@ -89,7 +90,7 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
           </div>
         )
       }}</DemoBoxEntry>
-      {children ?? <p className="wow__m"><b>ויש גם:</b> שעת כפל, אתגר יומי, הגרלות, מבצע תהילים, אבני דרך, תעודה לכל משתתף ומודעות מוכנות לשיתוף. <a href="#/c/demo">להיכנס לקמפיין לדוגמה</a></p>}
+      {children ?? <More />}
       {peek && (
         <Modal open onClose={() => setPeek(null)} title={peek.t} sub="הדף האמיתי, עם משתתפים לדוגמה. אפשר ללחוץ ולנסות, שום דבר לא נשמר.">
           <div className="wow__modal"><Live src={`${window.location.pathname}?wow=${peek.id}#/c/demo?peek=${peek.id}`} look={{ plain: true }} width={390} title={peek.t} /></div>

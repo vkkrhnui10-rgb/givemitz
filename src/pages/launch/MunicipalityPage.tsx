@@ -18,6 +18,7 @@ import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import { Praise, When } from '../places/Extras'
+import { Tiles } from '../places/Tiles'
 import './municipality.css'
 
 type Mode = 'schools' | 'movements' | 'goal'
@@ -68,7 +69,7 @@ export function MunicipalityPage() {
       <section className="pl-sec" aria-labelledby="mu-g">
         <div className="container">
           <h2 id="mu-g" className="h2 rv">מה יוצא<b>לעיר מזה?</b></h2>
-          <ol className="pl-road pl-road--3 mu-gets">{gets.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ol>
+          <Tiles items={gets} />
           <Rows items={[
             { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מתחלף לבד בין הדירוג, היעד וההודעות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <Pc src={cityTv} w={1360} h={765} alt="המסך העירוני הגדול: בתי הספר המובילים בעיר" /> },
           ]} />

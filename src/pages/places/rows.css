@@ -17,17 +17,25 @@
   .rows__r, .rows__r:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 24px; } .rows__r:nth-child(even) .rows__x { order: 0; } .rows__p { min-height: 0; padding: 26px 16px; } .rows__p > .dv-pc { flex-basis: 100%; } .rows__p { flex-wrap: wrap; } .dv-ph { width: min(62vw, 232px); }
   .pl-ask { grid-template-columns: minmax(0, 1fr); } .pl-next .btn { width: 100%; }
 }
-.pl-road { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.6vw, 40px); margin-top: clamp(30px, 4vw, 54px); } .pl-road--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.pl-road li { padding-top: 20px; border-top: 4px solid var(--ink); } .pl-road b { font-size: 32px; line-height: 1; font-weight: var(--fw-head); } .pl-road h3 { margin-top: 10px; font-size: 23px; line-height: 1.2; font-weight: var(--fw-head); } .pl-road p { margin-top: 7px; font-size: 17.5px; line-height: 1.55; color: var(--text-2); }
-@media (max-width: 860px) { .pl-road { grid-template-columns: 1fr 1fr; } } @media (max-width: 640px) { .pl-road, .pl-road--3 { grid-template-columns: minmax(0, 1fr); } }
+.pl-road { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.2vw, 34px); margin-top: clamp(30px, 4vw, 54px); } .pl-road--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* a sequence is drawn as a path: big stops on one dashed line */
+.pl-road li { position: relative; } .pl-road li > b { position: relative; z-index: 1; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--ink); color: var(--white); font-size: 36px; line-height: 1; font-weight: var(--fw-head); }
+.pl-road li:nth-child(2) > b { background: var(--sun); color: var(--ink-deep); } .pl-road li:nth-child(3) > b { background: var(--coral); color: var(--ink-deep); } .pl-road li:nth-child(4) > b { background: var(--spark); color: var(--on-color); }
+.pl-road:not(.sc-steps) li:not(:last-child)::before { content: ''; position: absolute; top: 37px; inset-inline: 92px calc(-1 * clamp(18px, 2.2vw, 34px) + 16px); border-top: 3px dashed var(--line-dash); }
+.pl-road li > h3 { margin-top: 20px; font-size: clamp(23px, 1.9vw, 28px); line-height: 1.15; font-weight: var(--fw-head); } .pl-road li > p { margin-top: 8px; font-size: 17.5px; line-height: 1.5; color: var(--text-2); }
+@media (max-width: 860px) {
+  .pl-road, .pl-road--3 { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .pl-road:not(.sc-steps) li { display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 18px; align-content: start; } .pl-road li > b { width: 60px; height: 60px; font-size: 28px; } .pl-road:not(.sc-steps) li > b { grid-row: span 2; } .pl-road:not(.sc-steps) li > h3 { margin-top: 4px; }
+  .pl-road:not(.sc-steps) li:not(:last-child)::before { top: 66px; bottom: -22px; inset-inline: 28px auto; border-top: 0; border-inline-start: 3px dashed var(--line-dash); }
+}
 
 /* the sections come alive: the picture rises into place, and what happens there pops over it */
 .rows__p { position: relative; }
 .rows__p > :not(.rows__pop) { transition: transform .9s var(--ease-out), opacity .6s; }
 .rows__r.is-wait .rows__p > :not(.rows__pop) { transform: translateY(56px) scale(.95); opacity: 0; }
-.rows__pop { position: absolute; z-index: 4; bottom: 14px; max-width: calc(100% - 28px); padding: 10px 16px; border-radius: var(--r-pill); background: var(--white); color: var(--ink); font-size: 15px; font-weight: var(--fw-ui); box-shadow: 0 14px 30px -10px rgb(var(--ink-deep-rgb) / .45); animation: rows-pop 2.4s var(--ease-out) both; }
-.rows__pop--0 { inset-inline-start: 14px; } .rows__pop--1 { inset-inline-end: 14px; }
+.rows__pop { position: absolute; z-index: 4; bottom: 22px; inset-inline: 0; width: fit-content; max-width: calc(100% - 28px); margin-inline: auto; padding: 10px 16px; border-radius: var(--r-pill); background: var(--white); color: var(--ink); font-size: 15px; font-weight: var(--fw-ui); box-shadow: 0 14px 30px -10px rgb(var(--ink-deep-rgb) / .45); animation: rows-pop 2.4s var(--ease-out) both; }
 @keyframes rows-pop { 0% { opacity: 0; transform: translateY(18px) scale(.9); } 14%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .rows__pop { animation: none; } .rows__p > * { transition: none; } }
-.rows__card { position: absolute; z-index: 3; bottom: 12px; width: min(226px, 80%); }
-.rows__card--0 { inset-inline-start: 8px; } .rows__card--1 { inset-inline-end: 8px; }
+.rows__card { position: absolute; z-index: 3; bottom: 20px; inset-inline: 0; width: min(206px, 80%); margin-inline: auto; } .rows__card .pop__x { display: none; }
+.rows__dev { position: relative; display: flex; justify-content: center; width: 100%; max-width: 720px; }
+.rows__dev:has(.dv-card--wide) { max-width: 640px; }
