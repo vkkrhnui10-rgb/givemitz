@@ -24,6 +24,8 @@ import { Live } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import { AllQuiz, Praise, When } from '../places/Extras'
+import { ClassRoom } from './ClassRoom'
+import { Tools } from '../home/Tools'
 import './schools.css'
 
 const TASKS: [TaskKind, string, number][] = [['event', 'שיעור בזום', 10], ['torah', 'הגשתי את המטלה של היום', 20], ['torah', 'קראתי עשרים דקות', 15], ['good-deed', 'עזרתי לחבר להתחבר', 25], ['quiz', 'חידת היום', 25], ['custom', 'סידרתי פינת לימוד', 10]]
@@ -55,9 +57,17 @@ const START: [string, string][] = [
   ['שולחים קוד לכל כיתה', 'התלמיד מקליד את הקוד ובוחר את השם שלו מהרשימה. בלי מייל ובלי סיסמה.'],
   ['מתחילים מחר בבוקר', 'המשימות כבר מוכנות. משנים מה שרוצים.'],
 ]
-const WHEN: [string, string, string[]][] = [
-  ['באמצע השנה', 'שבוע או שבועיים, עם התחלה וסוף', ['חזרה לפני מבחנים', 'חודש קריאה', 'להגיע בזמן, כל הכיתה', 'לחזור לשגרה אחרי החגים']],
-  ['בחופשות', 'הקשר עם הכיתה נשאר, בלי לחץ', ['פרק ביום בספר טוב', 'דף חזרה קטן', 'עזרה בבית והתנדבות', 'חידון שבועי לכל השכבה']],
+const FOR_HEAD: [string, string][] = [
+  ['תמונה של כל בית הספר', 'נוכחות לכל כיתה, היום ובשבוע האחרון. כיתה שנחלשת רואים מיד.'],
+  ['משהו טוב לספר להורים', 'במקום עוד הודעה על משמעת: הילדים שלכם עושים טוב, והנה המספר.'],
+  ['בלי להעמיס על הצוות', 'המורה מסמנת נוכחות בלחיצה ומאשרת דיווחים יחד.'],
+  ['פרטיות של תלמידים', 'אוספים שם וכיתה בלבד. אפשר להציג ראשי תיבות.'],
+]
+const FOR_LEAD: [string, string][] = [
+  ['הכל מוכן מהרגע הראשון', 'משימות, ניקוד וקבוצות לפי כיתות. משנים מה שרוצים.'],
+  ['מודעות והודעות לבד', 'המערכת מכינה עיצובים עם המספרים של היום, לשליחה לכיתות.'],
+  ['שיאים לאורך הדרך', 'חידון של כל בית הספר, משימות בזק וקופסאות הפתעה.'],
+  ['סיכום ותעודות', 'בסוף יש מספרים להציג, ותעודה לכל תלמיד.'],
 ]
 const asks: [string, string][] = [
   ['אילו פרטים נאספים על התלמידים?', 'שם וכיתה, זה הכל. בדף הציבורי אפשר להציג ראשי תיבות, או להסתיר שמות לגמרי.'],
@@ -91,7 +101,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
           <div>
             {war ? <><h1 id="sc-t">{hw.a}<b>{hw.b}</b></h1><p>{hw.p}</p></> : remote
               ? <><h1 id="sc-t">לומדים מהבית.<b>והכיתה נשארת יחד.</b></h1><p>נוכחות בלחיצה, מטלות ששוות נקודות לכיתה וחידון חי שבו שומעים את המורה. כל תלמיד נכנס מהטלפון או מהמחשב שלו.</p></>
-              : <><h1 id="sc-t">ליגת הכיתות.<b>קמפיין ותחרות לבית הספר.</b></h1><p>כל כיתה צוברת נקודות על משימות שאתם בוחרים, וכולם רואים מי מוביל. לעידוד בין הכיתות, למעשים טובים, לחופשה או לכל מטרה אחרת.</p></>}
+              : <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">התלמידים בבית?<b>תנו להם סיבה להיכנס.</b></h1><p>מבצע אחד של כל בית הספר: כל כניסה לזום, כל מעשה טוב וכל פרק תהילים שווים נקודות לכיתה. הילדים מחזקים את העם מהבית, ורוצים להיות בשיעור כי הכיתה צריכה אותם.</p></>}
             <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" />{go}</div>
             <ul className="sc-hero__s"><li><Check aria-hidden="true" />עד 10 משתתפים בחינם</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />רק שם וכיתה</li></ul>
           </div>
@@ -101,6 +111,34 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
           </div>
         </div>
       </section>
+
+      {!remote && <>
+      <section className="sc-on" aria-labelledby="sc-on">
+        <div className="container sc-on__in">
+          <div>
+            <h2 id="sc-on" className="h2 rv">מסכים כבויים<b>נדלקים.</b></h2>
+            <p>ילד שיושב לבד בבית לא צריך עוד תזכורת. הוא צריך להרגיש שמחכים לו, ושיש לו מה לתרום. כשכל כניסה וכל מעשה טוב מקדמים את הכיתה, החברים עצמם קוראים לו להצטרף.</p>
+            <ul>
+              <li><b>נכנסים לזום</b>כי כל נוכחות מזיזה את הטבלה.</li>
+              <li><b>עושים טוב בבית</b>עזרה להורים, טלפון לסבתא, חבילה לחייל.</li>
+              <li><b>מחזקים את העם</b>תהילים ולימוד, של כל בית הספר יחד.</li>
+            </ul>
+          </div>
+          <ClassRoom />
+        </div>
+      </section>
+
+      <section className="pl-white" aria-labelledby="sc-who">
+        <div className="container">
+          <h2 id="sc-who" className="h2 rv">מה זה נותן<b>לכם.</b></h2>
+          <div className="sc-who">
+            <div><h3>למנהלים ולמנהלות</h3><ul>{FOR_HEAD.map(([t, d]) => <li key={t}><Check aria-hidden="true" /><span><b>{t}</b>{d}</span></li>)}</ul></div>
+            <div><h3>לרכזים ולרכזות</h3><ul>{FOR_LEAD.map(([t, d]) => <li key={t}><Check aria-hidden="true" /><span><b>{t}</b>{d}</span></li>)}</ul></div>
+          </div>
+          <div className="pl-next">{go}<a className="pl-a" href={waTo(`היי, אני מ${school || 'בית ספר ___'}, ורוצה לראות איך המבצע עובד אצלנו`)}>לתאם הדגמה קצרה בוואטסאפ</a></div>
+        </div>
+      </section>
+      </>}
 
       <section className="pl-sec" aria-labelledby="sc-d">
         <div className="container">
@@ -127,13 +165,6 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
         </div>
       </section>
 
-      <section className="pl-sec" aria-labelledby="sc-y">
-        <div className="container">
-          <h2 id="sc-y" className="h2 rv">וכשחוזרים לכיתה,<b>ממשיכים להשתמש.</b></h2>
-          <div className="sc-when">{WHEN.map(([t, d, l]) => <div key={t}><h3>{t}</h3><p>{d}</p><ul>{l.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div>
-        </div>
-      </section>
-
       <When id="sc-when" items={war ? WAR_WHEN : [
         ['בלמידה מרחוק', 'נוכחות, משימות וחידון חי, ודרך לדעת מי באמת איתנו.'],
         ['בשבוע חסד', 'כל כיתה אוספת מעשים טובים, לניקוד או למען מטרה.'],
@@ -146,6 +177,8 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       <Praise />
 
       <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'flash', 'me']} hide={['tv', 'quiz']} /></div></section>
+
+      <Tools />
 
       <section className="pl-sec" aria-labelledby="sc-s">
         <div className="container">

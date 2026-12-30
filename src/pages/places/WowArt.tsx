@@ -22,13 +22,18 @@ export function BoxPhone({ onTouch }: { onTouch: () => void }) {
     void Promise.resolve(el.play()).catch(() => setState('done'))
   }
   return (
-    <div className={`wph bxp is-${state}`}>
+    <div className={`bxs is-${state}`}>
+    <i className="bxs__rays" aria-hidden="true" />
+    {state === 'done' && <span className="bxs__fall" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <u key={i} style={{ ['--i' as string]: i }} />)}</span>}
+    <div className="wph bxp">
+      <p className="bxp__bar" aria-hidden="true"><span className="num">9:41</span><i /></p>
       <p className="bxp__t">{state === 'shut' ? 'קיבלתם קופסה!' : 'בפנים מחכה לכם…'}</p>
       <div className="bxp__v">
         {state === 'done' ? <img src={boxReward} alt="" width={1080} height={770} />
           : <video ref={v} src={boxVideo} poster={boxStart} width={1080} height={770} muted playsInline preload="auto" onEnded={() => setState('done')} />}
       </div>
       <button type="button" onClick={open}>{state === 'shut' ? 'לחצו לפתוח 🎁' : state === 'done' ? 'לפתוח עוד פעם' : 'נפתחת…'}</button>
+    </div>
     </div>
   )
 }

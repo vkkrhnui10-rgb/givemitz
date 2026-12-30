@@ -1,0 +1,18 @@
+.clr { width: 100%; max-width: 640px; padding: clamp(14px, 2vw, 22px); border-radius: var(--r-xl); background: var(--ink-deep); color: var(--white); box-shadow: 0 34px 60px -30px rgb(var(--ink-deep-rgb) / .8), 0 0 0 1px rgb(var(--white-rgb) / .16); }
+.clr__top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 16px; }
+.clr__top span { padding: 3px 12px; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .14); } .clr__top span b { font-weight: var(--fw-head); color: var(--sun); }
+.clr ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+.clr li { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; aspect-ratio: 4 / 3; border-radius: var(--r-sm); background: rgb(var(--white-rgb) / .07); }
+.clr li > svg { width: 26px; height: 26px; opacity: .4; }
+.clr li.is-on { background: var(--sky); animation: clr-on .5s cubic-bezier(.2, 1.7, .4, 1); }
+.clr li.c1 { background: var(--coral-ink); } .clr li.c2 { background: var(--spark-ink); } .clr li.c3 { background: var(--sky-deep); }
+.clr li i { display: grid; place-items: center; width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--white); color: var(--ink-deep); font-style: normal; font-size: 18px; font-weight: var(--fw-head); }
+.clr li b { font-size: 13px; font-weight: var(--fw-ui); }
+.clr li.is-on > svg { position: absolute; top: 6px; inset-inline-end: 6px; width: 14px; height: 14px; opacity: .9; }
+.clr__pop { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; margin: 0; padding: 8px 16px; border-radius: var(--r-md); background: var(--white); color: var(--ink-deep); font-size: 17px; font-weight: var(--fw-head); text-align: center; animation: clr-pop .45s cubic-bezier(.2, 1.7, .4, 1); }
+.clr__pop svg { flex: none; width: 22px; height: 22px; } .clr__pop em { font-style: normal; padding: 1px 10px; border-radius: var(--r-pill); background: var(--sun); }
+.clr__pop.is-all { background: var(--sun); }
+@keyframes clr-on { from { transform: scale(.7); } }
+@keyframes clr-pop { from { opacity: 0; transform: translateY(14px) scale(.9); } }
+@media (max-width: 640px) { .clr ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } .clr__pop { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .clr li.is-on, .clr__pop { animation: none; } }
