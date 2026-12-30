@@ -38,10 +38,8 @@ const faqs: [string, string][] = [
 ]
 
 /** The neck of a movement shirt: blue collar, metal eyelets, and one red lace threaded from end to end, led by its metal tip. */
-const LACE = 'M170 262C192 204 170 140 177 82C183 36 218 22 244 50L332 100L252 150H348L268 100L356 50C382 22 417 36 423 82C430 140 405 188 424 236'
-const EYES = [[244, 50], [356, 50], [268, 100], [332, 100], [252, 150], [348, 150]]
-/** the metal end of the lace */
-const Tip = () => <><rect className="bh__tip" x={-6.5} y={-4} width={13} height={33} rx={5} /><path className="bh__ridge" d="M-6 3H6M-6 8H6" /><path className="bh__glint" d="M-2.5 11V25" /></>
+const HOLES = [[244, 50], [356, 50], [268, 100], [332, 100], [252, 150], [348, 150]]
+const LACE = 'M180 262C190 176 180 130 183 78C186 30 214 14 244 50L332 100L252 150H348L268 100L356 50C386 14 416 32 418 78C420 128 408 170 416 236'
 function Lace() {
   const svg = useRef<SVGSVGElement>(null)
   useEffect(() => {
@@ -64,17 +62,17 @@ function Lace() {
   }, [])
   return (
     <svg className="bh__lace" viewBox="0 0 600 300" aria-hidden="true" ref={svg}>
-      <path className="bh__neck" d="M212 -12H388L300 210Z" />
-      <path className="bh__fold" d="M300 206V300" /><path className="bh__hem" d="M200 -12L291 214M400 -12L309 214" />
-      <path className="bh__col" d="M212 -12L268 52C236 88 190 104 148 108C128 66 108 24 104 -12Z" /><path className="bh__col" d="M388 -12L332 52C364 88 410 104 452 108C472 66 492 24 496 -12Z" />
-      <path className="bh__stitch" d="M200 -12L252 50C224 78 190 94 154 98C138 62 122 24 118 -12M400 -12L348 50C376 78 410 94 446 98C462 62 478 24 482 -12" />
-      {EYES.map(([x, y]) => <circle key={`${x}-${y}`} className="bh__eye" cx={x} cy={y} r={9} />)}
+      <path className="bh__neck" d="M206 -12H394L300 214Z" />
+      <path className="bh__fold" d="M300 206V300" /><path className="bh__hem" d="M196 -12L292 214M404 -12L308 214" />
+      <path className="bh__col" d="M206 -12L276 62L176 104L88 40L104 -12Z" /><path className="bh__col" d="M394 -12L324 62L424 104L512 40L496 -12Z" />
+      {HOLES.map(([x, y]) => <circle key={`${x}-${y}`} className="bh__eye" cx={x} cy={y} r={8.5} />)}
       <g className="bh__pull">
-        <g className="bh__run">{['bh__sh', 'bh__edge', 'bh__cord', 'bh__shine'].map((c) => <path key={c} className={c} pathLength={1} d={LACE} />)}</g>
-        <path className="bh__braid" d={LACE} />
-        <g transform="translate(170 262) rotate(22)"><Tip /></g>
-        <g className="bh__head" transform="translate(424 236) rotate(-18)"><Tip /></g>
+        <g className="bh__run"><path className="bh__sh" pathLength={1} d={LACE} /><path className="bh__cord" pathLength={1} d={LACE} /><path className="bh__shine" pathLength={1} d={LACE} /></g>
+        <rect className="bh__tip" x={174.5} y={256} width={11} height={27} rx={3} transform="rotate(5 180 262)" />
+        <g className="bh__head" transform="translate(416 236) rotate(-7)"><rect className="bh__tip" x={-5.5} y={-6} width={11} height={27} rx={3} /></g>
       </g>
+      <path className="bh__braid" d={LACE} />
+      {HOLES.map(([x, y]) => <g key={`r${x}-${y}`} className="bh__rim"><circle cx={x} cy={y} r={10} /><circle cx={x} cy={y} r={12.4} /></g>)}
     </svg>
   )
 }

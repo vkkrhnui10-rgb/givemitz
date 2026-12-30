@@ -212,7 +212,8 @@
 .hp__clk { position: absolute; inset: 422px 24px auto; display: grid; grid-template-columns: repeat(4, 60px); justify-content: space-between; text-align: center; }
 .hp__clk b { font-size: 27px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-color); }
 /* the same card that pops on a real campaign page, standing on the picture of it */
-.hp__pop { position: absolute; z-index: 5; inset: auto 10px 82px; }
+.hp__pop { position: absolute; z-index: 5; inset: auto 8px 82px auto; width: 82%; display: flex; flex-direction: column; font-family: var(--font-sans); text-align: start; }
+.hp__pop .pop__x { display: none; }
 @keyframes hp-up { 35% { transform: scale(1.18); } }
 .phone__try { position: absolute; z-index: 5; inset: auto 14px 20px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border: 0; border-radius: var(--r-md); background: var(--spark); color: var(--text); font: inherit; font-size: 16px; font-weight: var(--fw-ui); cursor: pointer; }
 .phone__try svg { width: 20px; height: 20px; }
