@@ -30,3 +30,9 @@
   .wow__p--race .wow__art > img { max-width: calc(50% - 6px); }
 }
 @media (prefers-reduced-motion: reduce) { .wow__art, .wow__tabs i { animation: none; } .wow__p { transition: none; } }
+/* the quiz is sized by the room above the words, so the player's phone never hangs over them */
+@media (min-width: 861px) {
+  .wow__p--quiz .wow__art { container-type: size; }
+  .wow__p--quiz .lqz--pair { flex: 0 1 auto; width: min(100%, 760px, (100cqh - 52px) * 1.4545 + 170px); padding-block-end: 52px; padding-inline-start: 170px; }
+  .wow__p--quiz .lqz__ph { width: 156px; }
+}

@@ -21,7 +21,7 @@ export type Route =
   | { name: 'terms' }
   | { name: 'privacy' }
   | { name: 'accessibility' }
-  | { name: 'schools' }
+  | { name: 'schools'; remote?: boolean }
   | { name: 'purchases' } // ws-commerce
   | { name: 'account' }
   | { name: 'audience'; slug: string } // ws-commerce: /for/<slug> landing pages
@@ -73,7 +73,7 @@ export function parse(hash: string): Route {
     case 'terms': return { name: 'terms' }
     case 'privacy': return { name: 'privacy' }
     case 'accessibility': return { name: 'accessibility' }
-    case 'schools': return { name: 'schools' }
+    case 'schools': return b === 'remote' ? { name: 'schools', remote: true } : { name: 'schools' }
     // ---- ws-generator ----
     case 'new': return { name: 'generator' }
     case 'pack': return b ? { name: 'pack', id: b } : { name: 'notfound' }

@@ -7,6 +7,7 @@ import { BarChart3, Camera, Puzzle, Rocket, Sparkles, Zap } from 'lucide-react'
 import riddle from '../../assets/img/chat/riddle.webp'
 import place from '../../assets/img/chat/place.webp'
 import who from '../../assets/img/chat/who.webp'
+import photo from '../../assets/img/ariel-photo.webp'
 import { GroupChat, type Post } from '../places/Chat'
 
 const TABS = [
@@ -20,7 +21,7 @@ const TABS = [
 
 const POSTS: Post[] = [
   { id: 'tease', day: 'מוצאי שבת', me: true, time: '21:10', text: 'שבוע טוב סניף ❤️‍🔥\nהחשיפה של המבצע הענק מחר ב-10:00 😁😁\nבינתיים תשארו מסוקרנים 😉', react: '👀 14' },
-  { id: 'start', day: 'יום ראשון', me: true, time: '10:00', text: '🚨 זה קורה עכשיו! 🚨\nהמבצע הכי מטורף של השנה יוצא לדרך! 🎉\n\n🏆 מה מחכה לכם?\n🍕 כל יום מגש פיצה לזוכה בהגרלה היומית\n🔥 ערב צ׳יפס ונקניקיות לשבט המנצח\n⚡ כפתורים סודיים, חידות, תהילים ואווירה אש\n\nהזמן רץ, ורק שבט אחד יגיע לפסגה!', link: 'כניסה למבצע של הסניף', react: '🔥 32' },
+  { id: 'start', day: 'יום ראשון', me: true, time: '10:00', text: '🚨 זה קורה עכשיו! 🚨\nכל הסניף יוצא למבצע תהילים ומעשים טובים, לחיזוק העם ולהצלחה במלחמה 🇮🇱\n\nמה עושים?\n📖 אומרים פרקי תהילים\n🤝 עושים מעשים טובים: עזרה בבית, ביקור אצל מי שלבד, חסד לשכנים\n📲 נכנסים לקישור, בוחרים שם ושבט, ואחרי כל פרק או מעשה לוחצים "עשיתי!"\n\nכל דיווח מצטרף למספר של כל הסניף ומקדם גם את השבט שלכם.\n\n🍕 כל יום מגש פיצה לזוכה בהגרלה היומית\n🔥 ערב צ׳יפס ונקניקיות לשבט המוביל\n\nכל פרק וכל מעשה נחשבים. יוצאים לדרך יחד 💪', link: 'כניסה למבצע של הסניף', react: '🔥 32' },
   { id: 'r1', from: 'מדריכת מעלות', time: '10:02', text: 'מעלות!!! מי נכנסת ראשונה? 😍' },
   { id: 'r1b', from: 'יואב · מעוז', time: '10:03', text: 'מעוז לוקחים את זה, תרשמו 💪🔥', react: '💪 9' },
   { id: 'r1c', from: 'אמא של הילה', time: '10:11', text: 'איזה רעיון מקסים!! הילה כבר ביקשה טלפון 😅', react: '❤️ 18' },
@@ -86,7 +87,7 @@ export function MessagesPhone({ group = 'קבוצת הסניף' }: { group?: str
       <div className="mph__phone">
         <span className="mph__tag">דוגמה להמחשה</span>
         <div className="mph__screen" id="mph-panel" role="tabpanel" aria-labelledby={`mph-t-${m.id}`}>
-          <GroupChat title={group} members="קומונרית, מדריכים וחניכים" av="ס" posts={POSTS} at={m.id} />
+          <GroupChat title={group} members="קומונרית, מדריכים וחניכים" av={<img src={photo} alt="" />} posts={POSTS} at={m.id} />
         </div>
       </div>
     </div>

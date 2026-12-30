@@ -18,5 +18,6 @@
 @media (max-width: 640px) { .sc-ways button { padding: 16px; gap: 14px; } .sc-hero .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .sc-ways button { transition: none; } }
 .sc-live--pc { aspect-ratio: 16 / 10.4; } .sc-live--ph { aspect-ratio: 390 / 800; border-radius: var(--r-device); overflow: hidden; background: var(--white); }
-.pops.pops--in { position: absolute; z-index: 3; top: auto; bottom: 16px; right: 16px; left: auto; transform: none; width: min(240px, 62%); align-items: stretch; }
-@media (max-width: 640px) { .pops.pops--in { right: 10px; bottom: 10px; left: auto; width: 62%; } }
+
+.sc-other { margin-top: 18px; text-align: center; color: var(--text-2); }
+.sc-other a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 5px; }

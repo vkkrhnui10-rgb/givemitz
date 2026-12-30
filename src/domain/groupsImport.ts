@@ -2,7 +2,7 @@
  * Group list import: a pasted column (also straight from Excel / Google Sheets) or a one-column CSV/TXT file.
  * Only names are imported — never people. First column only; header row, BOM and quotes are handled.
  */
-export const MAX_GROUPS = 12
+export const MAX_GROUPS = 40
 export const MAX_NAME = 20
 const HEADERS = new Set(['name', 'group', 'groups', 'קבוצה', 'קבוצות', 'שם', 'שם קבוצה', 'שבט', 'כיתה'])
 

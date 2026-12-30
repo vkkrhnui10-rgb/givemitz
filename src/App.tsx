@@ -75,7 +75,7 @@ export default function App() {
         {r.name === 'pay' && <PayReturnPage key={r.orderId ?? ''} orderId={r.orderId} />}
         {r.name === 'pricing' && <PricingPage />}
         {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} />}
-        {r.name === 'schools' && <SchoolsPage />}
+        {r.name === 'schools' && <SchoolsPage key={r.remote ? 'remote' : 'all'} remote={r.remote} />}
         {r.name === 'generator' && <GeneratorPage />}
         {r.name === 'pack' && <PackPage key={r.id} id={r.id} />}
         {r.name === 'duplicate' && <DuplicatePage key={r.id} id={r.id} />}

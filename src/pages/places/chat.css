@@ -35,8 +35,8 @@
 .praise__wall .wa__msg { align-self: stretch; max-width: none; }
 .praise__wall { padding: 18px; border-radius: var(--r); background: var(--chat-bg); columns: 3 260px; display: block; column-gap: 14px; }
 .praise__wall .wa__msg { display: grid; break-inside: avoid; margin-bottom: 14px; font-size: 15px; }
-.when__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 40px; margin: 28px 0 0; }
-.when__list div { padding: 20px 0; border-top: 2px solid var(--ink); }
+.when__list { display: flex; flex-wrap: wrap; gap: 0 40px; margin: 28px 0 0; }
+.when__list div { flex: 1 1 calc(33.333% - 40px); min-width: min(260px, 100%); padding: 20px 0; border-top: 2px solid var(--ink); }
 .when__list dt { font-size: 24px; font-weight: var(--fw-head); line-height: 1.2; }
 .when__list dd { margin: 6px 0 0; color: var(--muted); }
 
@@ -48,3 +48,5 @@
 .allq__in ul { display: grid; gap: 10px; margin-top: 20px; padding: 0; list-style: none; }
 .allq__in li { padding-inline-start: 18px; border-inline-start: 3px solid var(--spark); font-size: 16px; line-height: 1.5; }
 @media (max-width: 900px) { .allq__in { grid-template-columns: minmax(0, 1fr); padding: 22px 16px; } }
+.wa__av { overflow: hidden; }
+.wa__av img { width: 100%; height: 100%; object-fit: cover; }

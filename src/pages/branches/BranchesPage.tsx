@@ -2,7 +2,7 @@
  * For youth movement branches. The visitor types the name of the branch and its tribes, sees them on the real screens, and the
  * button opens the wizard with all of it filled in.
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -10,11 +10,10 @@ import { planById } from '../../config/plans'
 import { seedWizard } from '../../lib/seedWizard'
 import photo from '../../assets/img/ariel-photo.webp'
 import { LaunchShell } from '../launch/LaunchShell'
-import { Faq, Final, How, Ink, PlacesNav, waTo } from '../places/shared'
+import { Faq, Final, How, Ink, PlacesNav, still, waTo } from '../places/shared'
 import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { Praise, When } from '../places/Extras'
-import { SidePops } from '../places/SidePops'
 import { MessagesPhone } from './MessagesPhone'
 import './branches-hero.css'
 
@@ -36,22 +35,42 @@ const faqs: [string, string][] = [
   ['אפשר עזרה בהקמה?', 'כן. כתבו לנו בוואטסאפ ונעבור על זה יחד.'],
 ]
 
-/** The neck of a movement shirt: an open collar, eyelets, and a dark cord that crosses twice, ties across, and hangs from the top holes. */
-const CORDS = [
-  // from the back to the front, the way it is really threaded
-  'M252 150H348', 'M348 150L268 100', 'M252 150L332 100', 'M332 100L244 50', 'M268 100L356 50',
-  'M244 50C214 14 186 30 183 78C180 130 190 176 180 262', 'M356 50C386 14 416 32 418 78C420 128 408 170 416 236',
-]
-const Lace = () => (
-  <svg className="bh__lace" viewBox="0 0 600 300" aria-hidden="true">
-    <path className="bh__neck" d="M206 -12H394L300 214Z" />
-    <path className="bh__fold" d="M300 206V300" /><path className="bh__hem" d="M196 -12L292 214M404 -12L308 214" />
-    <path className="bh__col" d="M206 -12L276 62L176 104L88 40L104 -12Z" /><path className="bh__col" d="M394 -12L324 62L424 104L512 40L496 -12Z" />
-    {[[244, 50], [356, 50], [268, 100], [332, 100], [252, 150], [348, 150]].map(([x, y]) => <circle key={`${x}-${y}`} className="bh__eye" cx={x} cy={y} r={8.5} />)}
-    {CORDS.map((d, i) => <g key={d} style={{ ['--i' as string]: i }}><path className="bh__sh" pathLength={1} d={d} /><path className="bh__cord" pathLength={1} d={d} /><path className="bh__weave" pathLength={1} d={d} /></g>)}
-    <g className="bh__tips"><rect x={174.5} y={256} width={11} height={27} rx={3} transform="rotate(5 180 262)" /><rect x={410.5} y={230} width={11} height={27} rx={3} transform="rotate(-5 416 236)" /></g>
-  </svg>
-)
+/** The neck of a movement shirt: an open collar, eyelets, and one dark lace that is threaded from end to end, led by its tip. */
+const LACE = 'M180 262C190 176 180 130 183 78C186 30 214 14 244 50L332 100L252 150H348L268 100L356 50C386 14 416 32 418 78C420 128 408 170 416 236'
+function Lace() {
+  const svg = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    const el = svg.current, path = el?.querySelector<SVGPathElement>('.bh__cord'), tip = el?.querySelector<SVGGElement>('.bh__head')
+    if (!el || !path?.getTotalLength || !tip || still()) return
+    const len = path.getTotalLength(), lines = el.querySelectorAll<SVGPathElement>('.bh__run path')
+    let raf = 0, from = 0
+    const draw = (t: number) => {
+      from ||= t
+      const x = Math.min(1, Math.max(0, (t - from - 250) / 2600))
+      const at = (0.5 - Math.cos(Math.PI * x) / 2) * len // a hand pulling: slow to start, slow to arrive
+      lines.forEach((l) => { l.style.strokeDashoffset = String(1 - at / len) })
+      const a = path.getPointAtLength(Math.max(0, at - 1)), b = path.getPointAtLength(Math.min(len, at + 1)), head = path.getPointAtLength(at)
+      tip.setAttribute('transform', `translate(${head.x} ${head.y}) rotate(${(Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI - 90})`)
+      if (x < 1) raf = requestAnimationFrame(draw)
+      else el.classList.add('is-tied') // the last pull: the lace tightens once and settles
+    }
+    draw(performance.now())
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return (
+    <svg className="bh__lace" viewBox="0 0 600 300" aria-hidden="true" ref={svg}>
+      <path className="bh__neck" d="M206 -12H394L300 214Z" />
+      <path className="bh__fold" d="M300 206V300" /><path className="bh__hem" d="M196 -12L292 214M404 -12L308 214" />
+      <path className="bh__col" d="M206 -12L276 62L176 104L88 40L104 -12Z" /><path className="bh__col" d="M394 -12L324 62L424 104L512 40L496 -12Z" />
+      {[[244, 50], [356, 50], [268, 100], [332, 100], [252, 150], [348, 150]].map(([x, y]) => <circle key={`${x}-${y}`} className="bh__eye" cx={x} cy={y} r={8.5} />)}
+      <g className="bh__pull">
+        <g className="bh__run"><path className="bh__sh" pathLength={1} d={LACE} /><path className="bh__cord" pathLength={1} d={LACE} /><path className="bh__weave" pathLength={1} d={LACE} /></g>
+        <rect className="bh__tip" x={174.5} y={256} width={11} height={27} rx={3} transform="rotate(5 180 262)" />
+        <g className="bh__head" transform="translate(416 236) rotate(-7)"><rect className="bh__tip" x={-5.5} y={-6} width={11} height={27} rx={3} /></g>
+      </g>
+    </svg>
+  )
+}
 
 export function BranchesPage() {
   const [name, setName] = useState('')
@@ -95,7 +114,7 @@ export function BranchesPage() {
         ['בחודש ארגון', 'כל הסניף כבר בתחרות, ועכשיו גם המעשים הטובים נספרים.'],
         ['לפני חג', 'שבוע או שבועיים של אווירה, עם יעד שמגיעים אליו יחד.'],
         ['בחופש', 'כשאין בית ספר ואין שגרה, יש לחניכים סיבה להיכנס כל יום.'],
-        ['בתקופה קשה', 'כשאי אפשר להיפגש או כשרוצים לתת כוח, כל אחד עושה מהבית וזה מצטבר.'],
+        ['בזמן מלחמה', 'תהילים ומעשים טובים לחיזוק העם ולהצלחה במלחמה. כל אחד מהבית, וזה מצטבר.'],
         ['לזכר או לרפואה', 'מעשים טובים, תהילים ולימוד לשם אדם יקר, עם מספר שגדל מול העיניים.'],
         ['בפתיחת שנה', 'דרך להכניס את השבטים החדשים לעניינים כבר בשבוע הראשון.'],
       ]} />
@@ -130,7 +149,6 @@ export function BranchesPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={faqs} />
-      <SidePops deeds={['אמרתי פרק תהילים', 'עזרתי בבית', 'למדתי חצי שעה', 'ביקרתי חבר', 'סידרתי את הסניף']} />
       <Final t="הסניף שלכם" b="יכול להתחיל הערב." p="מנסים בחינם עם צוות המדריכים, עד 10 משתתפים ל־72 שעות. משלמים רק כשהמבצע יוצא לכל החניכים.">
         <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>{go}</Button>
         <a className="final__link" href={waTo(`היי, אני מסניף ${branch || '___'} ורוצה לשמוע על מבצע לסניף`)}>להתייעץ בוואטסאפ</a>

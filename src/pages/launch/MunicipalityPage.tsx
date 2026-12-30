@@ -16,7 +16,6 @@ import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import { Praise, When } from '../places/Extras'
-import { SidePops } from '../places/SidePops'
 import './municipality.css'
 
 type Mode = 'schools' | 'movements' | 'goal'
@@ -85,7 +84,7 @@ export function MunicipalityPage() {
         ['ביום המעשים הטובים', 'מאגדים את כל מה שקורה בעיר למספר אחד.'],
         ['ביום העיר', 'כל בית ספר, תנועה ושכונה לוקחים חלק באותה חגיגה.'],
         ['לפני חג', 'מבצע התנדבות ונתינה שכל העיר רואה.'],
-        ['בתקופה קשה', 'מקום אחד לתושבים שרוצים לעזור.'],
+        ['בזמן מלחמה', 'תהילים ומעשים טובים של כל העיר, לחיזוק העם ולהצלחה במלחמה.'],
         ['לזכר', 'מבצע עירוני לשם אדם או אנשים שהעיר רוצה לזכור.'],
       ]} />
       <Praise />
@@ -104,7 +103,6 @@ export function MunicipalityPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={page.faqs} />
-      <SidePops deeds={['ביקרתי שכן מבוגר', 'תרמתי מזון', 'ניקינו פינה בשכונה', 'עזרתי לזר ברחוב', 'התנדבתי שעה']} />
       <Final t={city || 'העיר שלכם'} b="יכולה להתחיל החודש." p="המחיר נקבע לפי מספר המוסדות והמשתתפים. ספרו לנו על העיר ונחזור עם הצעה.">
         <Button href={ask} variant="dark" size="lg">קבלו הצעה בוואטסאפ</Button>
         <a className="final__link" href="#/start" onClick={open}>לפתוח מבצע לבד</a>

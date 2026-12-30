@@ -1,7 +1,6 @@
 /**
- * For schools. First of all it runs a stretch of learning from home: who was in the lesson, who handed in, who drifted away, and a race
- * between the classes that makes them want to. The same campaign also works in the middle of the year and in a break. The screens are the
- * system's own (src/features/schools, the campaign page on a computer at home), with example classes.
+ * For schools, two pages over the same system. #/schools is the general one: a campaign and a race between classes, any time of the year.
+ * #/schools/remote is about learning from home: who was in the lesson, who handed in, who drifted away. The screens are the system's own.
  */
 import { useState } from 'react'
 import { Check, HandHeart, Target, Trophy } from 'lucide-react'
@@ -22,7 +21,6 @@ import { Live } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import { AllQuiz, Praise, When } from '../places/Extras'
-import { SidePops } from '../places/SidePops'
 import './schools.css'
 
 const TASKS: [TaskKind, string, number][] = [['event', 'שיעור בזום', 10], ['torah', 'הגשתי את המטלה של היום', 20], ['torah', 'קראתי עשרים דקות', 15], ['good-deed', 'עזרתי לחבר להתחבר', 25], ['quiz', 'חידת היום', 25], ['custom', 'סידרתי פינת לימוד', 10]]
@@ -42,10 +40,16 @@ const DAY: Row[] = [
   { when: '14:00', t: 'הכיתות מתחרות, גם מרחוק', tone: 'sun', pops: ['🔥 ו׳2 בראש הטבלה', 'עוד 20 נקודות ועוקפים!', 'ה׳2 מתקרבת…'], d: 'כל נקודה מזיזה את הטבלה. פתאום יש סיבה להזכיר לחבר להיכנס לשיעור, כי חסרות לכיתה עוד עשרים נקודות כדי לעקוף.', pic: <Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות והאזור האישי של התלמידה, במחשב" /> },
   { when: 'ובכל רגע', t: 'ההנהלה רואה את כל בית הספר', tone: 'spark', pops: ['נוכחות היום: 93%', 'ה׳1: ירידה השבוע', 'ו׳2: כולם כאן 👏'], d: 'נוכחות לכל כיתה, היום ובשבעת הימים האחרונים. כיתה שמתחילה לרדת בולטת לעין עוד לפני שהשבוע נגמר.', pic: <Card src={attendance} w={1100} h={568} wide alt="טבלת נוכחות לפי כיתה: נוכחות היום ושבעה ימים אחרונים" /> },
 ]
+const YEAR: Row[] = [
+  { when: 'פותחים', t: 'כל כיתה היא קבוצה', tone: 'sun', pops: ['ו׳2 כבר בפנים', 'ה׳1 הצטרפה', '312 תלמידים'], d: 'מעלים את רשימת הכיתות, בוחרים משימות וקובעים התחלה וסוף. כל תלמיד נכנס מהקישור ומוצא את השם שלו.', pic: <Pc src={tasksPc} w={1360} h={850} alt="דף המשימות כפי שתלמיד רואה אותו, עם כפתור עשיתי" /> },
+  { when: 'מתחרים', t: 'כל נקודה מזיזה את הטבלה', tone: 'coral', pops: ['🔥 ו׳2 בראש הטבלה', 'עוד 20 נקודות ועוקפים!', 'ה׳2 מתקרבת…'], d: 'כולם רואים מי מוביל ומה חסר כדי לעקוף. פתאום יש על מה לדבר בהפסקה.', pic: <Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות והאזור האישי של תלמידה" /> },
+  { when: 'המורה', t: 'מאשרת ומעודדת בדקה', tone: 'sky', pops: [['נועה', 'עזרתי לחברה', 25], ['איתי', 'קראתי עשרים דקות', 15], 'צ׳ופר לאביב ⭐'], d: 'כל מורה רואה את הכיתה שלה: מאשרת את הדיווחים יחד, ונותנת צ׳ופר למי שהתאמץ.', pic: <Phone src={teacher} w={640} h={1385} alt="מסך המורה: רשימת הכיתה וכפתורי אישור וצ׳ופר" /> },
+  { when: 'ההנהלה', t: 'רואה את כל בית הספר', tone: 'spark', pops: ['ו׳2: כולם משתתפים 👏', 'ה׳1: ירידה השבוע', '4,280 משימות יחד'], d: 'תמונה אחת של כל הכיתות. כיתה שמתחילה לרדת בולטת לעין כשעוד אפשר לעזור לה.', pic: <Card src={attendance} w={1100} h={568} wide alt="טבלה לפי כיתה בשבעה הימים האחרונים" /> },
+]
 const START: [string, string][] = [
   ['מעלים את רשימת הכיתות', 'קובץ אקסל עם שם וכיתה. ת״ז, טלפון ומייל לא נשלחים בכלל.'],
   ['שולחים קוד לכל כיתה', 'התלמיד מקליד את הקוד ובוחר את השם שלו מהרשימה. בלי מייל ובלי סיסמה.'],
-  ['מתחילים מחר בבוקר', 'המשימות ללמידה מרחוק כבר מוכנות. משנים מה שרוצים.'],
+  ['מתחילים מחר בבוקר', 'המשימות כבר מוכנות. משנים מה שרוצים.'],
 ]
 const WHEN: [string, string, string[]][] = [
   ['באמצע השנה', 'שבוע או שבועיים, עם התחלה וסוף', ['חזרה לפני מבחנים', 'חודש קריאה', 'להגיע בזמן, כל הכיתה', 'לחזור לשגרה אחרי החגים']],
@@ -66,43 +70,47 @@ const faqs: [string, string][] = [
   ['יש לנו כמה בתי ספר ברשת. אפשר?', 'כן. בשביל זה יש מסלול ארגוני עם כמה קמפיינים במקביל וליווי. דברו איתנו.'],
 ]
 
-export function SchoolsPage() {
+export function SchoolsPage({ remote = false }: { remote?: boolean }) {
   const [name, setName] = useState('')
   const [way, setWay] = useState<Way>('race')
   const ext = planById('extended'), school = name.trim()
   const open = () => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
-  const hero = { ...WAYS.race.look, name: school ? `ליגת הכיתות · ${school}` : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true }
+  const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true }
   const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
 
   return (
-    <LaunchShell title="למידה מרחוק ותחרות בין כיתות עם GiveMitz: נוכחות, מטלות וחידון חי" cta="פתחו מבצע בחינם">
+    <LaunchShell title={remote ? 'למידה מרחוק עם GiveMitz: נוכחות, מטלות וחידון חי' : 'קמפיין ותחרות כיתות לבית הספר עם GiveMitz'} cta="פתחו מבצע בחינם">
       <PlacesNav here="schools" />
       <section className="sc-hero" aria-labelledby="sc-t">
         <div className="container sc-hero__in">
           <div>
-            <h1 id="sc-t">ליגת הכיתות.<b>קמפיין ותחרות לבית הספר.</b></h1>
-            <p>כל כיתה צוברת נקודות על משימות שאתם בוחרים, וכולם רואים מי מוביל. ללמידה מרחוק, לעידוד בין הכיתות, לחופשה או לכל מטרה אחרת.</p>
+            {remote
+              ? <><h1 id="sc-t">לומדים מהבית.<b>והכיתה נשארת יחד.</b></h1><p>נוכחות בלחיצה, מטלות ששוות נקודות לכיתה וחידון חי שבו שומעים את המורה. כל תלמיד נכנס מהטלפון או מהמחשב שלו.</p></>
+              : <><h1 id="sc-t">ליגת הכיתות.<b>קמפיין ותחרות לבית הספר.</b></h1><p>כל כיתה צוברת נקודות על משימות שאתם בוחרים, וכולם רואים מי מוביל. לעידוד בין הכיתות, למעשים טובים, לחופשה או לכל מטרה אחרת.</p></>}
             <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" />{go}</div>
             <ul className="sc-hero__s"><li><Check aria-hidden="true" />עד 10 משתתפים בחינם</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />רק שם וכיתה</li></ul>
           </div>
           <div className="sc-hero__p">
             <div className="dv-pc" inert><span aria-hidden="true"><i /><i /><i /></span><div className="sc-live sc-live--pc"><Live src={`${window.location.pathname}?stage=shp#/c/demo`} width={1280} title="דף הבית של הקמפיין במחשב, לדוגמה" look={hero} /></div></div>
             <div className="dv-ph" inert><div className="sc-live sc-live--ph"><Live src={`${window.location.pathname}?stage=shm#/c/demo`} width={390} title="דף הבית של הקמפיין בטלפון, לדוגמה" look={hero} /></div></div>
-            <SidePops inline deeds={[TASKS[0][1], TASKS[1][1], TASKS[2][1], TASKS[3][1]]} />
           </div>
         </div>
       </section>
 
       <section className="pl-sec" aria-labelledby="sc-d">
         <div className="container">
-          <div className="pl-how__h sc-h"><h2 id="sc-d" className="h2 rv">יום אחד של למידה מרחוק,<b>מהבוקר עד הערב.</b></h2><p>במקום לרדוף אחרי תלמידים בוואטסאפ, הכל קורה במקום אחד: אצל התלמיד, אצל המורה ואצל ההנהלה.</p></div>
-          <Rows items={DAY} />
-          <div className="pl-next"><p>מחר בבוקר זה יכול לעבוד אצלכם.</p>{go}</div>
+          {remote
+            ? <div className="pl-how__h sc-h"><h2 id="sc-d" className="h2 rv">יום אחד של למידה מרחוק,<b>מהבוקר עד הערב.</b></h2><p>במקום לרדוף אחרי תלמידים בוואטסאפ, הכל קורה במקום אחד: אצל התלמיד, אצל המורה ואצל ההנהלה.</p></div>
+            : <div className="pl-how__h sc-h"><h2 id="sc-d" className="h2 rv">מבצע אחד,<b>וכל בית הספר בפנים.</b></h2><p>אתם קובעים על מה צוברים נקודות. המערכת סופרת, מציגה את הטבלה ומראה למורים מה קורה.</p></div>}
+          <Rows items={remote ? DAY : YEAR} />
+          <div className="pl-next"><p>{remote ? 'מחר בבוקר זה יכול לעבוד אצלכם.' : 'השבוע הבא יכול להיראות אחרת.'}</p>{go}</div>
+          <p className="sc-other">{remote ? <>מחפשים תחרות כיתות רגילה, בבית הספר? <a href="#/schools">לדף הכללי לבתי ספר</a></> : <>לומדים עכשיו מהבית? <a href="#/schools/remote">לדף הלמידה מרחוק</a></>}</p>
         </div>
       </section>
 
       <AllQuiz id="sc-q" title="באמצע הקמפיין:" strong="חידון של כל בית הספר." text="ערב אחד שבו כל הכיתות באותו חדר, גם כשכל תלמיד בבית שלו. את השאלות אתם כותבים, על החומר, על החג או על בית הספר." />
 
+      {!remote && <>
       <section className="pl-white" aria-labelledby="sc-f">
         <div className="container">
           <h2 id="sc-f" className="h2 rv">שלוש דרכים<b>להפעיל את בית הספר.</b></h2>
@@ -126,9 +134,10 @@ export function SchoolsPage() {
         ['בשבוע חסד', 'כל כיתה אוספת מעשים טובים, לניקוד או למען מטרה.'],
         ['לפני חג', 'כמה ימים של אווירה בבית הספר, עם משהו לעשות גם בבית.'],
         ['בחופשה', 'הקשר עם התלמידים נשאר גם כשאין שיעורים.'],
-        ['בתקופה קשה', 'כולם עושים יחד משהו טוב, גם כל אחד מהבית.'],
+        ['בזמן מלחמה', 'תהילים ומעשים טובים לחיזוק העם ולהצלחה במלחמה, גם כל אחד מהבית.'],
         ['לזכר או לרפואה', 'מעשים טובים לשם אדם יקר מקהילת בית הספר.'],
       ]} />
+      </>}
       <Praise />
 
       <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'flash', 'me']} hide={['tv', 'quiz']} /></div></section>
@@ -152,7 +161,6 @@ export function SchoolsPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={faqs} />
-      <SidePops after={700} deeds={['קראתי לאח הקטן', 'עזרתי בבית', 'סיימתי את המשימה', 'התקשרתי לחבר', 'עזרתי לשכנה']} />
       <Final t="השבוע הבא" b="יכול להיראות אחרת." p="מתחילים בחינם עם חדר המורים או עם כיתה קטנה, עד 10 משתתפים ל־72 שעות.">
         <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
         <a className="final__link" href={waTo(`היי, אני מ${school || 'בית ספר ___'} ורוצה לשמוע על GiveMitz לבית הספר`)}>שאלה בוואטסאפ</a>

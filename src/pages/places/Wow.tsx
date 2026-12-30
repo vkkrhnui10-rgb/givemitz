@@ -100,7 +100,7 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
               {list.map((x, n) => <button key={x.id} type="button" role="tab" id={`${id}-t-${x.id}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} onClick={() => pick(n)}>{x.t}{n === i && auto && on && <i key={i} className={x.id === 'box' ? 'is-long' : undefined} aria-hidden="true" />}</button>)}
             </div>
             <div className={`wow__p wow__p--${f.id}`} role="tabpanel" id={`${id}-p`} aria-labelledby={`${id}-t-${f.id}`}>
-              <div className="wow__art" key={f.id} aria-hidden="true">{art(f.id)}</div>
+              <div className="wow__art" key={f.id} aria-hidden={f.id === 'quiz' ? undefined : true} onPointerDown={f.id === 'quiz' ? () => setAuto(false) : undefined}>{art(f.id)}</div>
               <div className="wow__x"><p>{f.d}</p><button type="button" onClick={() => { setAuto(false); act[f.id]() }}>{f.go}<ArrowLeft aria-hidden="true" /></button></div>
             </div>
           </div>

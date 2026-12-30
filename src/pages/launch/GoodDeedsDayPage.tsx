@@ -15,7 +15,6 @@ import { Card, Rows, type Row } from '../places/Rows'
 import { Faq, Final, PlacesNav, fmt, waTo } from '../places/shared'
 import { GroupChat } from '../places/Chat'
 import { Praise, When } from '../places/Extras'
-import { SidePops } from '../places/SidePops'
 import { Live, Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
@@ -115,7 +114,7 @@ export function GoodDeedsDayPage() {
       <When id="gd-when" items={[
         ['ביום המעשים הטובים', 'כל הארץ כבר מדברת על זה, והפרסום שלכם רק מצטרף.'],
         ['ביום העיר או בחג', 'אירוע שכבר קיים מקבל משהו שכל אחד יכול לעשות בעצמו.'],
-        ['בתקופה קשה', 'כשאנשים מחפשים איך לעזור, נותנים להם מקום אחד ומספר משותף.'],
+        ['בזמן מלחמה', 'תהילים ומעשים טובים לחיזוק העם ולהצלחה במלחמה, במקום אחד ובמספר משותף.'],
         ['לזכר או לרפואה', 'מעשים טובים שנאספים לשם אדם יקר, וכולם רואים כמה הצטברו.'],
       ]} />
       <Praise />
@@ -133,7 +132,6 @@ export function GoodDeedsDayPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={page.faqs} />
-      <SidePops deeds={TASKS.map((t) => t[1])} />
       <Final t="יום אחד" b="שיזכרו אצלכם." p="אפשר להתחיל בחינם עם הצוות, עד 10 משתתפים ל־72 שעות, ולהרחיב לכולם כשמוכנים.">
         <Button href={ask} variant="dark" size="lg">קבלו הצעה ליום שלכם</Button>
         <a className="final__link" href={brand.startHref} onClick={open}>לפתוח יום לניסיון</a>

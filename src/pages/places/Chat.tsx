@@ -26,7 +26,7 @@ export function Bubble({ p }: { p: Post }) {
   )
 }
 
-export function GroupChat({ title, members, av, posts, at }: { title: string; members: string; av: string; posts: Post[]; /** the message the chat stands at */ at?: string }) {
+export function GroupChat({ title, members, av, posts, at }: { title: string; members: string; av: ReactNode; posts: Post[]; /** the message the chat stands at */ at?: string }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = box.current, m = at ? el?.querySelector<HTMLElement>(`[data-post="${at}"]`) : null
