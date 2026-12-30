@@ -30,6 +30,9 @@ export function setPreview(name: string) {
   tell()
 }
 
+/** shown in this browser only, so this browser may switch it off from anywhere */
+export const isPreview = () => preview() !== ''
+
 /** what the operator just published, so this screen shows it without a reload */
 export function published(name: string) { server = clean(name); setPreview('') }
 

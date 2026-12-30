@@ -6,3 +6,4 @@
 :root[data-emergency] :is(.bh, .mh, .sc-hero, .gd-hero) h1 b { color: var(--sky-ink); }
 :root[data-emergency] .bh .bh__tag { background: var(--sky-ink); color: var(--white); }
 @media (prefers-reduced-motion: reduce) { .emg i { animation: none; } }
+.emg button, .hero__wartag button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--sky-deep); color: var(--white); font: inherit; font-size: 15px; font-weight: var(--fw-head); cursor: pointer; }
