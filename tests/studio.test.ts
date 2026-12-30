@@ -14,7 +14,8 @@ import type { FlyerDoc } from '../src/domain/studio'
 import { LAYOUTS, layoutOf, suggestTemplates, templateDoc } from '../src/pages/dashboard/studio/layouts'
 import { LOOKS } from '../src/pages/dashboard/studio/render'
 import { compose, hasExtras, recompose, syncBase, text } from '../src/pages/dashboard/studio/compose'
-import { hitLayer, moveLayer } from '../src/pages/dashboard/studio/proEdit'
+import { moveLayer } from '../src/pages/dashboard/studio/proEdit'
+import { boxInk, hitAt } from '../src/pages/dashboard/studio/ink'
 import { validatePro } from 'gm/studio/pro-model.mjs'
 import { applyLayout } from '../src/pages/dashboard/studio/layouts'
 import { applyLook } from '../src/pages/dashboard/studio/render'
@@ -196,9 +197,9 @@ describe('layers (schema 2)', () => {
     const base = { ...makeDocument(DRAFT, { theme: 'premium', format: 'square' }), background: null }
     const pro = compose(base, { value: true, unit: true })
     const v = pro.scene.find((l) => l.id === 'value')!
-    expect(hitLayer(pro, v.x, v.y)).toBe('value')
+    expect(hitAt(pro, v.x, v.y, (l) => boxInk(pro, l))).toBe('value')
     // inside a frame (not on its line) a tap goes through it
-    expect(hitLayer(pro, 0.5, 0.97)).not.toBe('o-frame')
+    expect(hitAt(pro, 0.5, 0.97, (l) => boxInk(pro, l))).not.toBe('o-frame')
     const back = moveLayer(pro, 'value', 'back')
     expect(back.scene[0].id).toBe('value')
   })

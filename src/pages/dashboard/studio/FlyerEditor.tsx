@@ -21,7 +21,7 @@ import type { LucideIcon } from 'lucide-react'
 import { hebrewOr } from '../../../lib/errors'
 import { formats, factsFor, validateDocument } from 'gm/studio/editor-model.mjs'
 import { decodeImage, importImage } from 'gm/studio/editor-render.mjs'
-import { resolveColor, sizeEstimate, snapPosition, validatePro } from 'gm/studio/pro-model.mjs'
+import { resolveColor, sizeEstimate, validatePro } from 'gm/studio/pro-model.mjs'
 import { contrast, textColor } from 'gm/studio/brand-model.mjs'
 import { api } from '../../../api'
 import type { ColorRef, FlyerDoc, FlyerDraft, ProDoc, ProLayer, ProShadow, ProShape, ProText, StudioBrand, StudioDoc, StudioDocMeta, StudioFont, StudioFormat, StudioTheme, TemplateMeta } from '../../../domain/studio'
@@ -33,8 +33,9 @@ import { BACKDROPS, renderBackdrop } from './backgrounds'
 import { LAYOUTS, LAYOUT_LABEL, applyLayout, layoutOf, lookOrder, readLayout, suggestTemplates, writeLayout, type Template } from './layouts'
 import { compose, hasExtras, image, newId, recompose, shape, syncBase, text, type Has } from './compose'
 import { paintPro, type ProResources } from './proRender'
-import { BACKDROP, hitLayer, isContent, isFact, isFree, layerName, moveLayer, patchLayer, removeLayer } from './proEdit'
-import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors, type Box, type Clip, type ComboId, type Edge, type Style } from './multi'
+import { BACKDROP, isContent, isFact, isFree, layerName, moveLayer, patchLayer, removeLayer } from './proEdit'
+import { boxInk, freeSide, hitAt, inkOf, onLayer, scaled, sized, snapSeen, widened, type Box, type InkOf } from './ink'
+import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors, type Clip, type ComboId, type Edge, type Style } from './multi'
 import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
@@ -266,7 +267,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     return () => ro.disconnect()
   }, [])
   const pad = wide ? 56 : 26
-  const fit = Math.max(160, Math.min(area.w - pad * 2, ((area.h - pad * 2) * W) / H))
+  // Room above the flyer for the bar of the chosen element, so it never covers the design.
+  const padY = wide ? 58 : sheet ? 20 : 54
+  const fit = Math.max(160, Math.min(area.w - pad * 2, ((area.h - padY * 2) * W) / H))
   // Zoom on a computer: 1 is "fit to the screen"; the stage scrolls when the flyer is bigger than it.
   const [zoom, setZoom] = useState(1)
   const z = zoom
@@ -289,7 +292,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   }, [doc, facts, res, fw, W, ghost, typing, peek, fonts])
 
   /* ---------- select, move, resize, rotate ---------- */
-  type Drag = { kind: 'move'; id: string; dx: number; dy: number; ox: number; oy: number } | { kind: 'resize'; id: string; h: Handle; l: ProLayer }
+  // What the hand touches goes by the letters that are seen, not by the invisible box around them.
+  const ink: InkOf = useCallback((l) => inkOf(docRef.current, l, facts, res), [facts, res])
+  const px = W / Math.max(1, fw) // flyer pixels in one pixel of the screen
+  const hitTest = (x: number, y: number, touch: boolean) => hitAt(docRef.current, x, y, ink, (touch ? 16 : 7) * px)
+  const [hover, setHover] = useState<string | null>(null)
+  const [holding, setHolding] = useState<Handle | 'move' | null>(null)
+  type Drag = { kind: 'move'; id: string; dx: number; dy: number; ox: number; oy: number; /** what a tap without a move means */ tap: string | null; again: boolean } | { kind: 'resize'; id: string; h: Handle; l: ProLayer; ox: number; oy: number }
     | { kind: 'group'; ids: string[]; hit: string; ox: number; oy: number } | { kind: 'marquee'; ox: number; oy: number; bx: Box | null }
   const drag = useRef<(Drag & { start: ProDoc; moved: boolean; pointer: number }) | null>(null)
   const [guides, setGuides] = useState<{ x: number[]; y: number[] }>({ x: [], y: [] })
@@ -318,7 +327,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const onTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 2 || !wrap.current) return
     const d = drag.current
-    if (d) { drag.current = null; if (d.moved) { docRef.current = d.start; setDoc(d.start) } setGuides({ x: [], y: [] }); setMarq(null) }
+    if (d) { drag.current = null; if (d.moved) { docRef.current = d.start; setDoc(d.start) } cancelDrag() }
     const m = touchMid(e.touches)
     pinchLive.current = true
     pinch.current = { d0: Math.max(10, m.d), z0: zoom, mx: m.x, my: m.y, sl: wrap.current.scrollLeft, st: wrap.current.scrollTop }
@@ -338,14 +347,14 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const onDown = (e: React.PointerEvent) => {
     if (pinch.current || (drag.current && drag.current.pointer !== e.pointerId)) return
     const t = e.target as HTMLElement
-    if (t.closest?.('[data-ctx]')) return
     const h = t.closest?.('[data-h]')?.getAttribute('data-h') as Handle | null
-    const p = rel(e)
+    const p = rel(e), touch = e.pointerType !== 'mouse'
+    setHover(null)
     const cur = sel ? doc.scene.find((x) => x.id === sel) : undefined
     if (h && cur && !cur.locked) {
-      drag.current = { kind: 'resize', id: cur.id, h, l: { ...cur }, start: doc, moved: false, pointer: e.pointerId }
+      drag.current = { kind: 'resize', id: cur.id, h, l: { ...cur }, ox: p.x, oy: p.y, start: doc, moved: false, pointer: e.pointerId }
     } else {
-      const hit = hitLayer(doc, p.x, p.y)
+      const hit = hitTest(p.x, p.y, touch)
       if (styleClip) {
         const t = hit ? doc.scene.find((x) => x.id === hit) : undefined
         if (t && canTakeStyle(styleClip, t)) { commit(applyStyle(doc, [t.id], styleClip)); select(t.id); toast('הסגנון הודבק') }
@@ -358,31 +367,45 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         frame.current?.setPointerCapture?.(e.pointerId)
         return
       }
+      // Pressing on the chosen element always takes hold of it, even where something else lies on top; a plain tap there picks what is on top.
+      const mine = cur && !cur.locked && !addMode ? ink(cur) : null
+      if (cur && mine && hit !== cur.id && onLayer(doc, cur, p.x, p.y, mine, 7 * px)) {
+        drag.current = { kind: 'move', id: cur.id, dx: p.x - cur.x, dy: p.y - cur.y, ox: p.x, oy: p.y, tap: hit, again: false, start: doc, moved: false, pointer: e.pointerId }
+        frame.current?.setPointerCapture?.(e.pointerId)
+        return
+      }
       if (!hit) {
         drag.current = { kind: 'marquee', ox: p.x, oy: p.y, bx: null, start: doc, moved: false, pointer: e.pointerId }
         frame.current?.setPointerCapture?.(e.pointerId)
         return
       }
       const l = doc.scene.find((x) => x.id === hit)!
-      if (hit !== sel) select(hit)
+      const again = hit === sel
+      if (!again) select(hit)
       if (l.locked) { drag.current = null; return }
-      drag.current = { kind: 'move', id: hit, dx: p.x - l.x, dy: p.y - l.y, ox: p.x, oy: p.y, start: doc, moved: false, pointer: e.pointerId }
+      drag.current = { kind: 'move', id: hit, dx: p.x - l.x, dy: p.y - l.y, ox: p.x, oy: p.y, tap: hit, again, start: doc, moved: false, pointer: e.pointerId }
     }
     frame.current?.setPointerCapture?.(e.pointerId)
   }
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current
-    if (!d || d.pointer !== e.pointerId) return
+    if (!d) {
+      if (e.pointerType !== 'mouse') return
+      const p = rel(e), on = (e.target as HTMLElement).closest?.('[data-h]') ? null : hitTest(p.x, p.y, false)
+      if (on !== hover) setHover(on)
+      return
+    }
+    if (d.pointer !== e.pointerId) return
     const p = rel(e)
     // A small wobble of a finger is a tap, not a move.
-    if (!d.moved && d.kind !== 'resize' && Math.hypot(p.x - d.ox, p.y - d.oy) < 0.008) return
-    d.moved = true
+    if (!d.moved && Math.hypot(p.x - d.ox, p.y - d.oy) * fw < (e.pointerType === 'mouse' ? 3 : 7)) return
+    if (!d.moved) { d.moved = true; if (d.kind !== 'marquee') setHolding(d.kind === 'resize' ? d.h : 'move') }
     let next: ProDoc
     if (d.kind === 'marquee') { d.bx = { x0: d.ox, y0: d.oy, x1: p.x, y1: p.y }; setMarq(d.bx); return }
     if (d.kind === 'group') {
       next = moveMany(d.start, d.ids, p.x - d.ox, p.y - d.oy)
     } else if (d.kind === 'move') {
-      const sn = snapPosition(docRef.current, d.id, p.x - d.dx, p.y - d.dy, 0.012)
+      const sn = snapSeen(docRef.current, d.id, p.x - d.dx, p.y - d.dy, ink, e.ctrlKey || e.metaKey ? 0 : Math.min(0.012, 6 / fw))
       setGuides(sn.guides)
       next = patchLayer(docRef.current, d.id, { x: Math.max(-0.5, Math.min(1.5, sn.x)), y: Math.max(-0.5, Math.min(1.5, sn.y)) })
     } else if (d.h === 'rot') {
@@ -392,22 +415,10 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       for (const snap of [-180, -90, 0, 90, 180]) if (Math.abs(a - snap) < 4) a = snap
       next = patchLayer(docRef.current, d.id, { rotation: Math.round(a) })
     } else {
-      // In the layer's own (rotated) frame: corners scale the whole layer, text with it; sides change the width.
-      const l = d.l, rad = (-l.rotation * Math.PI) / 180, fwd = (l.rotation * Math.PI) / 180
-      const dx = (p.x - l.x) * W, dy = (p.y - l.y) * H
-      const lx = (dx * Math.cos(rad) - dy * Math.sin(rad)) / W, ly = (dx * Math.sin(rad) + dy * Math.cos(rad)) / H
-      const back = (ox: number, oy: number) => ({ x: l.x + (ox * W * Math.cos(fwd) - oy * H * Math.sin(fwd)) / W, y: l.y + (ox * W * Math.sin(fwd) + oy * H * Math.cos(fwd)) / H })
-      if (d.h === 'w' || d.h === 'e') {
-        const w = Math.max(0.03, Math.min(2, d.h === 'e' ? lx + l.w / 2 : l.w / 2 - lx))
-        next = patchLayer(docRef.current, d.id, { w, ...back(((d.h === 'e' ? 1 : -1) * (w - l.w)) / 2, 0) })
-      } else {
-        const sx = d.h.includes('w') ? -1 : 1, sy = d.h.includes('n') ? -1 : 1
-        const f = Math.max(0.1, Math.min(6, Math.max((lx * sx + l.w / 2) / l.w, (ly * sy + l.h / 2) / l.h)))
-        const w = Math.max(0.01, Math.min(2, l.w * f)), hh = Math.max(0.01, Math.min(2, l.h * f))
-        const patch: Partial<ProLayer> = { w, h: hh, ...back((sx * (w - l.w)) / 2, (sy * (hh - l.h)) / 2) }
-        if (l.kind === 'text') (patch as Partial<ProText>).size = Math.max(10, Math.min(600, Math.round(l.size * f)))
-        next = patchLayer(docRef.current, d.id, patch)
-      }
+      // Corners scale everything from the opposite corner; the sides of a text break it into lines at the same size.
+      const n = ink(d.l) ?? boxInk(d.start, d.l)
+      const patch = d.h === 'w' || d.h === 'e' ? widened(d.start, d.l, n, d.h, p.x, p.y, facts, res) : scaled(d.start, d.l, n, d.h as 'nw', p.x, p.y)
+      next = patchLayer(docRef.current, d.id, patch)
     }
     docRef.current = next
     setDoc(next)
@@ -417,23 +428,33 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     if (pinchLive.current || Date.now() - pinchEnd.current < 350) { drag.current = null; return }
     const d = drag.current
     if (!d || d.pointer !== e.pointerId) {
-      if ((e.target as HTMLElement).closest?.('[data-ctx]')) return
       const p = rel(e)
-      if (!hitLayer(doc, p.x, p.y)) select(null)
+      if (!hitTest(p.x, p.y, e.pointerType !== 'mouse')) select(null)
       return
     }
     drag.current = null
+    setHolding(null)
     setGuides({ x: [], y: [] })
     if (d.kind === 'marquee') {
       setMarq(null)
-      if (d.moved && d.bx) { const ids = layersIn(doc, d.bx); pickMany(addMode ? [...new Set([...group, ...(sel ? [sel] : []), ...ids])] : ids) }
+      if (d.moved && d.bx) { const ids = layersIn(doc, d.bx, ink); pickMany(addMode ? [...new Set([...group, ...(sel ? [sel] : []), ...ids])] : ids) }
       else if (!addMode) select(null)
       return
     }
     // A tap (no move) on one of several picked layers picks just that one.
     if (d.kind === 'group' && !d.moved) { select(d.hit); return }
+    // A handle that was only tapped is not in the way of what lies under it.
+    if (d.kind === 'resize' && !d.moved) { const p = rel(e), under = hitTest(p.x, p.y, e.pointerType !== 'mouse'); if (under && under !== d.id) select(under); return }
+    if (d.kind === 'move' && !d.moved) {
+      if (d.tap && d.tap !== d.id) { select(d.tap); return }
+      const l = d.again ? doc.scene.find((x) => x.id === d.id) : undefined
+      // A second tap on a text writes in it.
+      if (l?.kind === 'text' && !isFact(l) && !l.locked) { if (wide) setTyping(l.id); else openE('edit') }
+      return
+    }
     if (d.moved && !same(d.start, docRef.current)) { lastKey.current = null; setPast((p) => [...p, d.start].slice(-80)); setFuture([]) }
   }
+  const cancelDrag = () => { drag.current = null; setHolding(null); setGuides({ x: [], y: [] }); setMarq(null) }
   const openTool = (t: Tool) => { setSel(null); setGroup([]); setTool(t); setSheet(true) }
   const openE = (t: ETool) => { setEtool(t); setSheet(true) }
 
@@ -728,17 +749,26 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const removable = (l: ProLayer) => isFree(l) || l.id.startsWith('o-')
 
   /* selection box (rotated with its layer) and its floating bar */
-  const box = layer && layer.visible ? { left: (layer.x - layer.w / 2) * 100, top: (layer.y - layer.h / 2) * 100, width: layer.w * 100, height: layer.h * 100, rot: layer.rotation } : null
-  const ctxBelow = !!box && box.top < 16
+  const PAD = 6 // screen pixels between the letters and the frame
+  const frameOf = (l: ProLayer, whole = false) => {
+    const n = (whole ? null : ink(l)) ?? boxInk(doc, l), pad = whole ? 0 : PAD * px
+    const w = Math.max(n.x1 - n.x0 + 2 * pad, 18 * px), h = Math.max(n.y1 - n.y0 + 2 * pad, 18 * px), cx = (n.x0 + n.x1) / 2, cy = (n.y0 + n.y1) / 2
+    // Placed by the layer's middle, so it turns together with it.
+    return { n, w: w / px, h: h / px, style: { left: l.x * fw, top: (l.y * H) / px, width: w / px, height: h / px, marginLeft: (cx - w / 2) / px, marginTop: (cy - h / 2) / px, transformOrigin: `${(w / 2 - cx) / px}px ${(h / 2 - cy) / px}px`, transform: l.rotation ? `rotate(${l.rotation}deg)` : undefined } }
+  }
+  // While a side is dragged the frame is the line's width, so it stays under the hand.
+  const box = layer && layer.visible ? frameOf(layer, layer.kind === 'text' && (holding === 'w' || holding === 'e')) : null
+  const turn = box && layer && !layer.locked && !holding ? freeSide(doc, layer, box.n, ink, 26 * px) : null
+  const over = hover && hover !== sel && !group.includes(hover) && !holding && !typing && !ghost ? doc.scene.find((l) => l.id === hover) : undefined
   const multi = group.length > 1
-  const gb = multi ? boxAround(doc, group) : null
+  const gb = multi ? boxAround(doc, group, ink) : null
   const gbox = gb ? { left: gb.x0 * 100, top: gb.y0 * 100, width: (gb.x1 - gb.x0) * 100, height: (gb.y1 - gb.y0) * 100 } : null
   const used = usedColors(doc)
   const panelTitle = multi ? `${group.length} רכיבים` : layer ? layerName(layer) : tool0.label
 
   const panel: ReactNode = multi
     ? <GroupPanel doc={doc} ids={group} show={show} used={used} styleClip={styleClip}
-        onAlign={(e) => commit(align(docRef.current, group, e))} onDistribute={(a) => commit(distribute(docRef.current, group, a))}
+        onAlign={(e) => commit(align(docRef.current, group, e, ink))} onDistribute={(a) => commit(distribute(docRef.current, group, a, ink))}
         onColor={(v, k) => commit({ ...docRef.current, scene: docRef.current.scene.map((l) => (!group.includes(l.id) || l.locked ? l : l.kind === 'text' ? { ...l, color: v, gradient: null } : l.kind === 'shape' ? (l.shape === 'line' ? { ...l, stroke: v, fill: v } : { ...l, fill: v, gradient: null }) : l)) }, k)}
         onOpacity={(v, live_) => { const n = { ...docRef.current, scene: docRef.current.scene.map((l) => (group.includes(l.id) && !l.locked ? { ...l, opacity: v } : l)) }; if (live_) live(n); else commit(n) }} onLiveEnd={liveEnd}
         onPasteStyle={() => { if (styleClip) { commit(applyStyle(docRef.current, group, styleClip)); setStyleClip(null) } }}
@@ -754,6 +784,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     : layer
     ? <ElemPanel onPeek={setPeek} onFont={(p) => commit(inFont(docRef.current, p, fonts))} onTry={(w) => setGhost(w ? { doc: patchLayer(docRef.current, layer.id, { weight: w }), res } : null)} key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd}
+        shown={ink(layer)?.size ?? 0} sizeTo={(v) => { const l = docRef.current.scene.find((q) => q.id === layer.id); return l?.kind === 'text' ? sized(docRef.current, l, v, facts, res) : {} }} onAlign={(e) => commit(align(docRef.current, [layer.id], e, ink, layer.kind === 'shape' ? 0 : 0.05))}
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
     : <>
       {tool === 'templates' && <TemplatesPanel doc={doc} facts={facts} res={res} has={has} campaignLook={campaignLook} onPick={applyTemplate} fonts={fonts} onDesign={takeDesign} onGhost={setGhost} pinned={isPinned} canPin={!!brand} pinning={pinning} canEdit={!!brand?.canEdit} onPin={pinTemplate}
@@ -939,6 +970,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         {wide && layer?.kind === 'text' && !multi && !layer.locked && (() => {
           const f = fonts.find((x) => x.id === (layer.font === 'number' ? doc.base.numberFontId : doc.base.fontId))
           return <TextBar l={layer} family={layer.font === 'number' ? res.numberFont : res.font} fontName={f ? fontMeta(f).group : 'Heebo'} color={show(layer.gradient?.from ?? layer.color)} weights={weightChoices(f ?? null)}
+            size={Math.round(ink(layer)?.size ?? layer.size)} onSize={(v) => setL(layer.id, sized(docRef.current, layer, v, facts, res), `size:${layer.id}`)}
             set={(p, k) => setL(layer.id, p, k)} onFont={() => openE('font')} onColor={() => openE('color')} onEffects={() => openE('effects')} />
         })()}
         <span className="cv__hist">
@@ -982,8 +1014,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         <div ref={wrap} className="cv__stage" onPointerDown={(e) => { if (e.target === e.currentTarget && !drag.current && !pinch.current) select(null) }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           <div ref={frame} className={cx('cv__frame', sel && 'has-sel')} style={{ width: fw, height: (fw * H) / W }} dir="ltr" tabIndex={0}
             aria-label="הפלייר. לחיצה בוחרת שכבה, גרירה מזיזה, הידיות משנות גודל ומסובבות, חיצים מזיזים, Delete מסיר"
-            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { drag.current = null; setGuides({ x: [], y: [] }); setMarq(null) }}
-            onDoubleClick={(e) => { const p = rel(e); const id = hitLayer(doc, p.x, p.y); const l = doc.scene.find((x) => x.id === id); if (!l) return; select(l.id); if (isFact(l)) { toast('זה מספר מהקמפיין, והוא מתעדכן לבד.', 'info'); return } if (wide && l.kind === 'text' && !l.locked) { setTyping(l.id); return } if (etoolsFor(l).includes('edit')) openE('edit') }}>
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={cancelDrag} onPointerLeave={() => setHover(null)}
+            onDoubleClick={(e) => { const p = rel(e); const id = hitTest(p.x, p.y, false); const l = doc.scene.find((x) => x.id === id); if (!l) return; if (l.id !== sel) select(l.id); if (isFact(l)) { toast('זה מספר מהקמפיין, והוא מתעדכן לבד.', 'info'); return } if (wide && l.kind === 'text' && !l.locked) { setTyping(l.id); return } if (etoolsFor(l).includes('edit')) openE('edit') }}>
             <canvas ref={canvas} role="img" aria-label={`פלייר: ${doc.base.content.headline}`} />
             {typing && layer?.id === typing && layer.kind === 'text' && (
               <TypeOver l={layer} value={isContent(layer) ? doc.base.content[layer.binding as 'title'] : layer.text} max={isContent(layer) ? TEXT_MAX[layer.binding as 'title'] : 500} oneLine={!!layer.binding && layer.binding !== 'headline'}
@@ -993,35 +1025,19 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             {grid && <span className="cv__grid" aria-hidden="true"><i className="is-v1" /><i className="is-v2" /><i className="is-h1" /><i className="is-h2" /><b /></span>}
             {guides.x.map((g, i) => <span key={`x${i}`} className="cv__guide is-x" style={{ left: `${g * 100}%` }} aria-hidden="true" />)}
             {guides.y.map((g, i) => <span key={`y${i}`} className="cv__guide is-y" style={{ top: `${g * 100}%` }} aria-hidden="true" />)}
+            {over && <span className="cv__hov" style={frameOf(over).style} aria-hidden="true" />}
             {box && layer && !typing && !ghost && (
-              <span className={cx('cv__sel', layer.locked && 'is-locked')} style={{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%`, transform: box.rot ? `rotate(${box.rot}deg)` : undefined }}>
+              <span className={cx('cv__sel', layer.locked && 'is-locked', holding && 'is-held')} style={box.style}>
                 {!layer.locked && <>
                   {(['nw', 'ne', 'sw', 'se'] as Handle[]).map((h) => <i key={h} data-h={h} className={`is-${h}`} />)}
-                  {layer.id !== 'logo' && (['w', 'e'] as Handle[]).map((h) => <i key={h} data-h={h} className={`is-${h}`} />)}
-                  <i data-h="rot" className="is-rot" title="סיבוב"><RotateCw aria-hidden="true" /></i>
+                  {layer.id !== 'logo' && box.h >= 26 && (['w', 'e'] as Handle[]).map((h) => <i key={h} data-h={h} className={`is-${h}`} />)}
+                  {turn && <i data-h="rot" className={`is-rot is-at-${turn}`} title="סיבוב"><RotateCw aria-hidden="true" /></i>}
                 </>}
-                <span className={cx('cv__ctx', ctxBelow && 'is-below')} data-ctx="1" dir="rtl" style={box.rot ? { rotate: `${-box.rot}deg` } : undefined}>
-                  {etools.includes('edit') && layer.kind === 'text' && <Btn size="sm" variant="soft" onClick={() => openE('edit')}><Pencil aria-hidden="true" /> עריכה</Btn>}
-                  {!isFact(layer) && <IconBtn label="שכפול" onClick={dup}><Copy /></IconBtn>}
-                  <IconBtn label="העתקת סגנון" onClick={() => copyStyle(layer)}><Paintbrush /></IconBtn>
-                  <IconBtn label="בחירה של כמה רכיבים" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></IconBtn>
-                  <IconBtn label={layer.locked ? 'שחרור' : 'נעילה'} onClick={() => setL(layer.id, { locked: !layer.locked })}>{layer.locked ? <Unlock /> : <Lock />}</IconBtn>
-                  <IconBtn label="קדימה" onClick={() => commit(moveLayer(doc, layer.id, 'front'))}><BringToFront /></IconBtn>
-                  <IconBtn label={removable(layer) ? 'מחיקה' : 'הסתרה'} onClick={del}>{removable(layer) ? <Trash2 /> : <EyeOff />}</IconBtn>
-                </span>
               </span>
             )}
-            {multi && group.map((id) => { const l = doc.scene.find((x) => x.id === id); if (!l) return null; const b = boxOf(doc, l); return <span key={id} className="cv__gm" style={{ left: `${b.x0 * 100}%`, top: `${b.y0 * 100}%`, width: `${(b.x1 - b.x0) * 100}%`, height: `${(b.y1 - b.y0) * 100}%` }} aria-hidden="true" /> })}
+            {multi && group.map((id) => { const l = doc.scene.find((x) => x.id === id); if (!l) return null; const b = boxOf(doc, l, ink); return <span key={id} className="cv__gm" style={{ left: `${b.x0 * 100}%`, top: `${b.y0 * 100}%`, width: `${(b.x1 - b.x0) * 100}%`, height: `${(b.y1 - b.y0) * 100}%` }} aria-hidden="true" /> })}
             {gbox && (
-              <span className="cv__sel is-group" style={{ left: `${gbox.left}%`, top: `${gbox.top}%`, width: `${gbox.width}%`, height: `${gbox.height}%` }}>
-                <span className={cx('cv__ctx', gbox.top < 16 && 'is-below')} data-ctx="1" dir="rtl">
-                  <Btn size="sm" variant="soft" onClick={() => { setSheet(true) }}><AlignCenterHorizontal aria-hidden="true" /> יישור</Btn>
-                  <IconBtn label="שכפול" onClick={() => dupMany(group)}><Copy /></IconBtn>
-                  <IconBtn label="העתקה" onClick={() => doCopy(group)}><ClipboardPaste /></IconBtn>
-                  <IconBtn label="הוספה והסרה מהבחירה" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></IconBtn>
-                  <IconBtn label="מחיקה" onClick={() => delMany(group)}><Trash2 /></IconBtn>
-                </span>
-              </span>
+              <span className="cv__sel is-group" style={{ left: `${gbox.left}%`, top: `${gbox.top}%`, width: `${gbox.width}%`, height: `${gbox.height}%` }} />
             )}
             {marq && <span className="cv__marq" aria-hidden="true" style={{ left: `${Math.min(marq.x0, marq.x1) * 100}%`, top: `${Math.min(marq.y0, marq.y1) * 100}%`, width: `${Math.abs(marq.x1 - marq.x0) * 100}%`, height: `${Math.abs(marq.y1 - marq.y0) * 100}%` }} />}
           </div>
@@ -1032,6 +1048,25 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             </div>
           )}
         </div>
+        {(layer || multi) && !typing && !ghost && !(sheet && !wide) && (
+          <div className={cx('cv__acts', holding && 'is-held')} role="toolbar" aria-label={multi ? 'פעולות על הרכיבים שנבחרו' : 'פעולות על הרכיב'}>
+            {multi ? <>
+              <Btn size="sm" variant="soft" onClick={() => setSheet(true)}><AlignCenterHorizontal aria-hidden="true" /> יישור</Btn>
+              <IconBtn label="שכפול" onClick={() => dupMany(group)}><Copy /></IconBtn>
+              <IconBtn label="העתקה" onClick={() => doCopy(group)}><ClipboardPaste /></IconBtn>
+              <IconBtn label="הוספה והסרה מהבחירה" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></IconBtn>
+              <IconBtn label="מחיקה" onClick={() => delMany(group)}><Trash2 /></IconBtn>
+            </> : layer && <>
+              {etools.includes('edit') && layer.kind === 'text' && !layer.locked && <Btn size="sm" variant="soft" onClick={() => { if (wide) setTyping(layer.id); else openE('edit') }}><Pencil aria-hidden="true" /> עריכה</Btn>}
+              {!isFact(layer) && <IconBtn label="שכפול" onClick={dup}><Copy /></IconBtn>}
+              <IconBtn label="העתקת סגנון" onClick={() => copyStyle(layer)}><Paintbrush /></IconBtn>
+              <IconBtn label="בחירה של כמה רכיבים" aria-pressed={addMode} onClick={() => setAddMode((v) => !v)}><SquareDashedMousePointer /></IconBtn>
+              {(wide || layer.locked) && <IconBtn label={layer.locked ? 'שחרור' : 'נעילה'} onClick={() => setL(layer.id, { locked: !layer.locked })}>{layer.locked ? <Unlock /> : <Lock />}</IconBtn>}
+              {wide && <IconBtn label="קדימה" onClick={() => commit(moveLayer(doc, layer.id, 'front'))}><BringToFront /></IconBtn>}
+              <IconBtn label={removable(layer) ? 'מחיקה' : 'הסתרה'} onClick={del}>{removable(layer) ? <Trash2 /> : <EyeOff />}</IconBtn>
+            </>}
+          </div>
+        )}
         {!wide && zoom !== 1 && <Btn size="sm" variant="dark" className="cv__fit" onClick={() => zoomBy(0)}><Maximize aria-hidden="true" /> {Math.round(zoom * 100)}% · חזרה לגודל המסך</Btn>}
         {wide && (
           <div className="cv__zoom" role="group" aria-label="זום">
@@ -1226,8 +1261,8 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ onPeek, onFont, onTry, layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onImage, onMove, onDup, onDel, onCopyStyle }: {
-  onPeek: (p: FontPeek | null) => void; onFont: (p: FontPeek) => void; onTry: (w: Weight | null) => void; layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
+function ElemPanel({ shown, sizeTo, onAlign, onPeek, onFont, onTry, layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onImage, onMove, onDup, onDel, onCopyStyle }: {
+  /** the size the letters are really drawn at */ shown: number; sizeTo: (v: number) => Partial<ProText>; onAlign: (e: Edge) => void; onPeek: (p: FontPeek | null) => void; onFont: (p: FontPeek) => void; onTry: (w: Weight | null) => void; layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
   onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
@@ -1265,8 +1300,8 @@ function ElemPanel({ onPeek, onFont, onTry, layer: l, tool, doc, facts, draft, f
         <p className="cv-hint">בכל פלייר יש שני גופנים, אחד לטקסטים ואחד למספרים. כל שורה בוחרת באיזה מהם היא כתובה, ובאיזה משקל.</p>
       </>}
       {tool === 'size' && l.kind === 'text' && <>
-        <Stepper label="גודל האות" value={l.size} min={10} max={600} onLive={(v) => onLive({ size: v })} onEnd={onLiveEnd} onStep={(v) => set({ size: v }, `size:${l.id}`)} />
-        <p className="cv-hint">טקסט ארוך מוקטן לבד כדי להיכנס בתיבה. לתיבה גדולה יותר גוררים את הידיות.</p>
+        <Stepper label="גודל האות" value={Math.round(shown || l.size)} min={10} max={600} onLive={(v) => onLive(sizeTo(v))} onEnd={onLiveEnd} onStep={(v) => set(sizeTo(v), `size:${l.id}`)} />
+        <p className="cv-hint">אפשר גם לגרור פינה של המסגרת. גרירה של הצד שוברת את הטקסט לשורות באותו גודל.</p>
       </>}
       {tool === 'color' && l.kind === 'text' && <>
         <Swatches label="צבע הטקסט" value={l.color} tokens={tokens} used={used} colors={palette} show={show} onPick={(v, k) => set({ color: v, gradient: null }, k)} />
@@ -1316,9 +1351,9 @@ function ElemPanel({ onPeek, onFont, onTry, layer: l, tool, doc, facts, draft, f
         <h3 className="cv-h">יישור לעמוד</h3>
         <div className="cv-grid3">
           {([
-            ['ימין', AlignEndVertical, { x: 1 - l.w / 2 }], ['מרכז', AlignCenterVertical, { x: 0.5 }], ['שמאל', AlignStartVertical, { x: l.w / 2 }],
-            ['למעלה', AlignStartHorizontal, { y: l.h / 2 }], ['באמצע', AlignCenterHorizontal, { y: 0.5 }], ['למטה', AlignEndHorizontal, { y: 1 - l.h / 2 }],
-          ] as const).map(([t, I, p]) => <button key={t} type="button" className="ui-tile" disabled={l.locked} onClick={() => set(p)}><I aria-hidden="true" />{t}</button>)}
+            ['ימין', AlignEndVertical, 'right'], ['מרכז', AlignCenterVertical, 'centerX'], ['שמאל', AlignStartVertical, 'left'],
+            ['למעלה', AlignStartHorizontal, 'top'], ['באמצע', AlignCenterHorizontal, 'centerY'], ['למטה', AlignEndHorizontal, 'bottom'],
+          ] as const).map(([t, I, e]) => <button key={t} type="button" className="ui-tile" disabled={l.locked} onClick={() => onAlign(e)}><I aria-hidden="true" />{t}</button>)}
         </div>
         <Stepper label="סיבוב" suffix="°" value={Math.round(l.rotation)} min={-180} max={180} onLive={(v) => onLive({ rotation: v })} onEnd={onLiveEnd} onStep={(v) => set({ rotation: v })} />
         <h3 className="cv-h">מיקום וגודל מדויקים</h3>

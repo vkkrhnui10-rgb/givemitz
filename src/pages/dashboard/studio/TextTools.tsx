@@ -1,5 +1,5 @@
 /** Editing a text where it stands: a bar with the things people change most, and typing straight on the flyer. */
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, ChevronDown, Minus, Plus, Sparkles } from 'lucide-react'
 import { IconBtn } from '../../../components/ui/kit'
 import type { ProText } from '../../../domain/studio'
@@ -9,17 +9,17 @@ import { layoutText } from './proRender'
 const NEXT = { right: 'center', center: 'left', left: 'right' } as const
 const ICON = { right: AlignRight, center: AlignCenter, left: AlignLeft }
 
-export function TextBar({ l, fontName, family, color, weights, set, onFont, onColor, onEffects }: {
-  l: ProText; fontName: string; family: string; color: string; /** empty when the font has one thickness */ weights: { weight: Weight; label: string }[]
+export function TextBar({ l, size: now, onSize, fontName, family, color, weights, set, onFont, onColor, onEffects }: {
+  l: ProText; /** as drawn */ size: number; onSize: (v: number) => void; fontName: string; family: string; color: string; /** empty when the font has one thickness */ weights: { weight: Weight; label: string }[]
   set: (p: Partial<ProText>, key?: string) => void; onFont: () => void; onColor: () => void; onEffects: () => void
 }) {
   const A = ICON[l.align]
-  const size = (by: number) => set({ size: Math.max(10, Math.min(600, Math.round(l.size + by))) }, `size:${l.id}`)
-  const step = l.size >= 100 ? 8 : l.size >= 48 ? 4 : 2
+  const size = (by: number) => onSize(now + by)
+  const step = now >= 100 ? 8 : now >= 48 ? 4 : 2
   return (
     <div className="tb" role="toolbar" aria-label="עיצוב הטקסט">
       <button type="button" className="tb__font" onClick={onFont} title="החלפת גופן"><span style={{ fontFamily: `"${family}"` }}>{fontName}</span><ChevronDown aria-hidden="true" /></button>
-      <span className="tb__size"><IconBtn label="הקטנת הטקסט" onClick={() => size(-step)}><Minus /></IconBtn><b className="num" aria-label="גודל">{Math.round(l.size)}</b><IconBtn label="הגדלת הטקסט" onClick={() => size(step)}><Plus /></IconBtn></span>
+      <span className="tb__size"><IconBtn label="הקטנת הטקסט" onClick={() => size(-step)}><Minus /></IconBtn><SizeBox value={now} onSize={onSize} /><IconBtn label="הגדלת הטקסט" onClick={() => size(step)}><Plus /></IconBtn></span>
       <button type="button" className="tb__color" aria-label="צבע הטקסט" title="צבע הטקסט" onClick={onColor}><i style={{ background: color }} /></button>
       {weights.length > 0 && <select className="tb__w" aria-label="משקל השורה" title="משקל השורה" value={nearestWeight(weights, l.weight)?.weight} onChange={(e) => set({ weight: Number(e.target.value) as Weight })}>
         {weights.map((x) => <option key={x.weight} value={x.weight}>{x.label}</option>)}
@@ -28,6 +28,13 @@ export function TextBar({ l, fontName, family, color, weights, set, onFont, onCo
       <IconBtn label="אפקטים" onClick={onEffects}><Sparkles /></IconBtn>
     </div>
   )
+}
+
+/** The size can be typed too: Enter or leaving the field takes it. */
+function SizeBox({ value, onSize }: { value: number; onSize: (v: number) => void }) {
+  const [t, setT] = useState<string | null>(null)
+  const take = () => { const v = Number(t); if (t !== null && Number.isFinite(v) && v >= 10) onSize(Math.min(600, v)); setT(null) }
+  return <input className="tb__n num" inputMode="numeric" dir="ltr" aria-label="גודל האות" value={t ?? value} maxLength={3} onFocus={(e) => e.target.select()} onChange={(e) => setT(e.target.value.replace(/\D/g, ''))} onBlur={take} onKeyDown={(e) => { if (e.key === 'Enter') { take(); e.currentTarget.blur() } }} />
 }
 
 /** The text itself, typed on the flyer: the same face, size and colour as the drawing under it. */
