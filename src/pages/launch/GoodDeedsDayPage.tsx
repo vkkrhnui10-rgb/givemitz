@@ -22,14 +22,16 @@ import { LaunchShell } from './LaunchShell'
 import './good-day.css'
 
 type Who = 'city' | 'school' | 'youth' | 'org'
-const WHO: { id: Who; t: string; kind: OrgKind; name: string; all: string; place: string }[] = [
-  { id: 'city', t: 'עיר או מועצה', kind: 'community', name: 'יום המעשים הטובים בעיר', all: 'כל העיר', place: 'איך קוראים לעיר?' },
-  { id: 'school', t: 'בית ספר', kind: 'school', name: 'יום המעשים הטובים בבית הספר', all: 'כל בית הספר', place: 'איך קוראים לבית הספר?' },
-  { id: 'youth', t: 'תנועת נוער', kind: 'youth', name: 'יום המעשים הטובים בסניף', all: 'כל הסניף', place: 'איך קוראים לסניף?' },
-  { id: 'org', t: 'ארגון או קהילה', kind: 'nonprofit', name: 'יום המעשים הטובים אצלנו', all: 'כל הקהילה', place: 'איך קוראים לארגון?' },
+const WHO: { id: Who; t: string; kind: OrgKind; name: string; all: string; place: string; teams: string }[] = [
+  { id: 'city', t: 'עיר או מועצה', kind: 'community', name: 'יום המעשים הטובים בעיר', all: 'כל העיר', place: 'איך קוראים לעיר?', teams: 'בתי הספר, תנועות הנוער והשכונות' },
+  { id: 'school', t: 'בית ספר', kind: 'school', name: 'יום המעשים הטובים בבית הספר', all: 'כל בית הספר', place: 'איך קוראים לבית הספר?', teams: 'הכיתות' },
+  { id: 'youth', t: 'תנועת נוער', kind: 'youth', name: 'יום המעשים הטובים בסניף', all: 'כל הסניף', place: 'איך קוראים לסניף?', teams: 'השבטים' },
+  { id: 'org', t: 'ארגון או קהילה', kind: 'nonprofit', name: 'יום המעשים הטובים אצלנו', all: 'כל הקהילה', place: 'איך קוראים לארגון?', teams: 'הקבוצות' },
 ]
 const TEAMS: Record<Who, string[]> = { city: ['בתי ספר', 'תנועות נוער', 'שכונות', 'עמותות'], school: ['כיתות ו׳', 'כיתות ה׳', 'כיתות ד׳', 'כיתות ג׳'], youth: ['נבטים', 'ניצנים', 'מעלות', 'מעפילים'], org: ['צפון', 'מרכז', 'דרום', 'ירושלים'] }
 const TASKS: [TaskKind, string, number][] = [['volunteer', 'ביקרתי שכן מבוגר', 1], ['good-deed', 'עזרתי לזר ברחוב', 1], ['good-deed', 'תרמתי מזון או ציוד', 1], ['group', 'ניקינו פינה בשכונה', 1], ['custom', 'התקשרתי למי שלבד', 1], ['good-deed', 'אפיתי למישהו', 1]]
+/** sample standings for the picture of the competition, labelled as a sample on the page */
+const RACE = [1240, 1105, 690, 377]
 const prep: [string, string][] = [
   ['שבועיים לפני', 'פותחים את היום, בוחרים משימות מהסט המוכן ומגייסים פרסים להגרלות.'],
   ['שבוע לפני', 'מפרסמים בכל מקום: שלטים עם קוד, קבוצות וואטסאפ, בתי ספר ועסקים.'],
@@ -62,13 +64,31 @@ export function GoodDeedsDayPage() {
       <section className="gd-hero" aria-labelledby="gd-t">
         <div className="container">
           <h1 id="gd-t">יום אחד. {own || w.all}.<b>כמה שיותר מעשים טובים.</b></h1>
-          <p>מפרסמים בכל מקום, כולם יוצאים לעשות טוב, מדווחים מהטלפון, ובערב מכריזים על המספר ומגרילים פרסים.</p>
+          <p>{who === 'org' ? 'יעד משותף אחד' : `תחרות אחת בין ${w.teams}`}. כולם עושים טוב ומדווחים מהטלפון, המספר עולה מול העיניים, ובערב מכריזים ומגרילים פרסים.</p>
           <div className="pl-tabs" role="group" aria-label="מי אתם">{WHO.map((x) => <button key={x.id} type="button" aria-pressed={who === x.id} onClick={() => setWho(x.id)}>{x.t}</button>)}</div>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder={w.place} aria-label={w.place} autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה ליום שלכם</Button></div>
           <a className="pl-a" href={brand.startHref} onClick={open}>או פתחו יום לניסיון בחינם, עד 10 משתתפים</a>
         </div>
         <Stage page={dayLook} />
       </section>
+
+      {who !== 'org' && (
+        <section className="pl-sec" aria-labelledby="gd-r">
+          <div className="container gd-race">
+            <div>
+              <h2 id="gd-r" className="h2 rv">תחרות טובה<b>מוציאה את כולם מהבית.</b></h2>
+              <p>כל קבוצה רואה בכל רגע איפה היא, וכמה חסר לה כדי לעקוף. מי שרוצה לנצח עושה עוד מעשה, ומביא עוד חבר.</p>
+              <ul><li><Check aria-hidden="true" />טבלה חיה בדף ובמסך הגדול</li><li><Check aria-hidden="true" />יעד משותף לכולם, לצד התחרות</li><li><Check aria-hidden="true" />פרס לקבוצה המנצחת והגרלות למדווחים</li></ul>
+              <Button href={ask} variant="dark" size="lg">רוצים תחרות כזו אצלנו</Button>
+            </div>
+            <figure>
+              <figcaption>{own || w.all}: כך זה נראה בצהריים (לדוגמה)</figcaption>
+              <ol>{TEAMS[who].map((t, i) => <li key={t} style={{ ['--w' as string]: `${RACE[i] / RACE[0] * 100}%` }}><b>{t}</b><span className="num">{fmt(RACE[i])}</span><i aria-hidden="true" /></li>)}</ol>
+              <p>ביחד: <b className="num">{fmt(RACE.reduce((a, b) => a + b, 0))}</b> מעשים טובים, מתוך יעד של <span className="num">5,000</span></p>
+            </figure>
+          </div>
+        </section>
+      )}
 
       <section className="pl-sec" aria-labelledby="gd-h">
         <div className="container">

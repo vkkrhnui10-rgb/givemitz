@@ -21,7 +21,7 @@ import { QuizShow } from '../../components/quiz/QuizShow'
 import { Live } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
-import { Praise, When } from '../places/Extras'
+import { AllQuiz, Praise, When } from '../places/Extras'
 import { SidePops } from '../places/SidePops'
 import './schools.css'
 
@@ -100,6 +100,8 @@ export function SchoolsPage() {
           <div className="pl-next"><p>מחר בבוקר זה יכול לעבוד אצלכם.</p>{go}</div>
         </div>
       </section>
+
+      <AllQuiz id="sc-q" title="באמצע הקמפיין:" strong="חידון של כל בית הספר." text="ערב אחד שבו כל הכיתות באותו חדר, גם כשכל תלמיד בבית שלו. את השאלות אתם כותבים, על החומר, על החג או על בית הספר." />
 
       <section className="pl-white" aria-labelledby="sc-f">
         <div className="container">

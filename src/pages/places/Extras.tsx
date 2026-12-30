@@ -1,6 +1,7 @@
 /** Two sections the audience pages share: what people wrote about the campaign it all started from, and when to run one. */
 import { PRAISE } from '../../content/praise'
 import { Bubble } from './Chat'
+import { QuizShow } from '../../components/quiz/QuizShow'
 import './chat.css'
 
 export const Praise = () => (
@@ -17,6 +18,26 @@ export const When = ({ id, items }: { id: string; items: [string, string][] }) =
     <div className="container">
       <div className="pl-how__h"><h2 id={id} className="h2 rv">גיוס המונים,<b>רק שאוספים מעשים טובים.</b></h2><p>כמו בקמפיין גיוס: יש יעד, יש זמן קצוב, כולם מצטרפים מקישור ורואים את המספר עולה. ומתי כדאי להרים מבצע כזה?</p></div>
       <dl className="when__list">{items.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
+    </div>
+  </section>
+)
+
+/** The peak of a campaign: one quiz for everybody at once, each from home, hearing the host. */
+export const AllQuiz = ({ id, title, strong, text }: { id: string; title: string; strong: string; text: string }) => (
+  <section className="pl-sec allq" aria-labelledby={id}>
+    <div className="container">
+      <div className="allq__in">
+        <div>
+          <h2 id={id} className="h2">{title}<b>{strong}</b></h2>
+          <p>{text}</p>
+          <ul>
+            <li>כל אחד מצטרף מהבית, מהטלפון שלו, בלי אפליקציה.</li>
+            <li>שומעים את המנחה בזמן אמת, והטבלה זזה אחרי כל שאלה.</li>
+            <li>הנקודות נכנסות לתחרות, ויכולות להפוך אותה ברגע.</li>
+          </ul>
+        </div>
+        <QuizShow phone />
+      </div>
     </div>
   </section>
 )

@@ -9,3 +9,18 @@
 .gd-when { display: grid; grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr); gap: 10px clamp(24px, 4vw, 64px); align-items: baseline; margin-top: clamp(36px, 4.4vw, 64px); padding: clamp(24px, 3vw, 42px); border-radius: var(--r-xl); background: var(--spark-soft); } .gd-when h3 { font-size: clamp(24px, 2.3vw, 33px); line-height: 1.15; font-weight: var(--fw-head); } .gd-when p { font-size: 19px; line-height: 1.6; }
 @media (max-width: 860px) { .gd-night .container, .gd-when { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .gd-hero { background: linear-gradient(var(--white) 78%, var(--spark-soft) 78%); } }
+
+/* the competition, shown before anything else is explained */
+.gd-race { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.gd-race p { margin-top: 14px; font-size: 18px; line-height: 1.6; color: var(--text-2); }
+.gd-race ul { display: grid; gap: 10px; margin: 20px 0 24px; padding: 0; list-style: none; }
+.gd-race ul li { display: flex; align-items: center; gap: 10px; }
+.gd-race ul svg { width: 20px; height: 20px; flex: none; color: var(--spark-ink); }
+.gd-race figure { margin: 0; padding: clamp(18px, 3vw, 32px); border-radius: var(--r-lg); background: var(--white); border: 2px solid var(--ink); }
+.gd-race figcaption { font-weight: var(--fw-head); color: var(--ink); }
+.gd-race ol { display: grid; gap: 16px; margin: 18px 0 0; padding: 0; list-style: none; }
+.gd-race ol li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 16px; }
+.gd-race ol i { grid-column: 1 / -1; height: 12px; width: var(--w); border-radius: var(--r-pill); background: var(--ink); }
+.gd-race ol li:first-child i { background: var(--spark); }
+.gd-race figure p { margin-top: 20px; font-size: 16px; }
+@media (max-width: 860px) { .gd-race { grid-template-columns: minmax(0, 1fr); } }
