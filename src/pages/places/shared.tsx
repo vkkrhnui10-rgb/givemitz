@@ -2,9 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { brand } from '../../config/brand'
-import step1 from '../../assets/img/real/step-1.webp'
-import step2 from '../../assets/img/real/step-2.webp'
-import step3 from '../../assets/img/real/step-3.webp'
+import { StepDemo, type StepWords } from '../../components/steps/StepDemo'
 import './places.css'
 
 export type Place = 'branches' | 'schools' | 'city' | 'day'
@@ -68,16 +66,17 @@ export const Ink = ({ id, children }: { id: string; children: ReactNode }) => (
 
 /** What it is and how it works, in three real screens: the wizard, the missions, the reports that wait for a yes. */
 export function How({ id, what, who, head }: { id: string; what: ReactNode; /** who joins: "החניכים", "התלמידים" */ who: string; /** who approves */ head: string }) {
-  const steps: [string, string, string, string][] = [
-    [step1, 'עונים על חמש שאלות, והאתר מוכן', 'בוחרים מה מעודדים, מי משתתף ולכמה זמן. מקבלים אתר עם השם, המשימות והקבוצות שלכם. את הכל אפשר לשנות.', 'שאלון ההקמה בטלפון'],
-    [step2, `שולחים קישור, ו${who} מדווחים`, 'נכנסים מהוואטסאפ, בוחרים שם וקבוצה, ולוחצים "עשיתי!" על מה שעשו. בלי אפליקציה, בלי מייל ובלי סיסמה.', 'המשימות בדף הקמפיין, עם כפתור עשיתי'],
-    [step3, `${head} מאשרים, וכולם רואים`, 'כל אישור מוסיף נקודות לקבוצה ומקרב את כולם ליעד. הטבלה, האחוזים והמסך הגדול מתעדכנים לבד.', 'רשימת הדיווחים שמחכים לאישור'],
+  const words: StepWords = { pick: ['מעשים טובים', 'הגעה לפעולה', 'לימוד'], msg: 'מבצע הסניף יצא לדרך! נכנסים מכאן', done: 'באתי לפעולה', rows: ['נועה · עזרתי בבית', 'איתי · הבאתי חבר'], total: [196, 231], unit: 'נקודות לשבט' }
+  const steps: [string, string][] = [
+    ['עונים על חמש שאלות, והאתר מוכן', 'בוחרים מה מעודדים, מי משתתף ולכמה זמן. מקבלים אתר עם השם, המשימות והקבוצות שלכם. את הכל אפשר לשנות.'],
+    [`שולחים קישור, ו${who} מדווחים`, 'נכנסים מהוואטסאפ, בוחרים שם וקבוצה, ולוחצים "עשיתי!" על מה שעשו. בלי אפליקציה, בלי מייל ובלי סיסמה.'],
+    [`${head} מאשרים, וכולם רואים`, 'כל אישור מוסיף נקודות לקבוצה ומקרב את כולם ליעד. הטבלה, האחוזים והמסך הגדול מתעדכנים לבד.'],
   ]
   return (
     <>
       <div className="pl-how__h"><h2 id={id} className="h2 rv">מה זה בעצם?<b>אתר מבצע משלכם.</b></h2><p>{what}</p></div>
       <ol className="pl-how">
-        {steps.map(([img, t, d, alt], i) => <li key={t}><div className="pl-how__p"><img src={img} alt={alt} width={560} height={933} loading="lazy" decoding="async" /></div><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}
+        {steps.map(([t, d], i) => <li key={t}><div className="pl-how__p"><StepDemo step={i as 0 | 1 | 2} words={words} /></div><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}
       </ol>
     </>
   )

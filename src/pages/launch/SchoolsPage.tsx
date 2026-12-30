@@ -19,6 +19,7 @@ import teacher from '../../assets/img/school/teacher.webp'
 import { Pc, Phone, Rows, Card, type Row } from '../places/Rows'
 import { Faq, Final, PlacesNav, waTo } from '../places/shared'
 import { QuizShow } from '../../components/quiz/QuizShow'
+import { StepDemo, type StepWords } from '../../components/steps/StepDemo'
 import { Live } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
@@ -48,6 +49,7 @@ const YEAR: Row[] = [
   { when: 'המורה', t: 'מאשרת ומעודדת בדקה', tone: 'sky', pops: [['נועה', 'עזרתי לחברה', 25], ['איתי', 'קראתי עשרים דקות', 15], 'צ׳ופר לאביב ⭐'], d: 'כל מורה רואה את הכיתה שלה: מאשרת את הדיווחים יחד, ונותנת צ׳ופר למי שהתאמץ.', pic: <Phone src={teacher} w={640} h={1385} alt="מסך המורה: רשימת הכיתה וכפתורי אישור וצ׳ופר" /> },
   { when: 'ההנהלה', t: 'רואה את כל בית הספר', tone: 'spark', pops: ['ו׳2: כולם משתתפים 👏', 'ה׳1: ירידה השבוע', '4,280 משימות יחד'], d: 'תמונה אחת של כל הכיתות. כיתה שמתחילה לרדת בולטת לעין כשעוד אפשר לעזור לה.', pic: <Card src={attendance} w={1100} h={568} wide alt="טבלה לפי כיתה בשבעה הימים האחרונים" /> },
 ]
+const SC_WORDS: StepWords = { pick: ['נוכחות בזום', 'מעשים טובים', 'קריאה'], msg: 'המבצע של בית הספר יצא לדרך!', done: 'הגשתי את המטלה', rows: ['נועה · הגשתי מטלה', 'איתי · קראתי 20 דקות'], total: [412, 447], unit: 'נקודות לו׳2' }
 const START: [string, string][] = [
   ['מעלים את רשימת הכיתות', 'קובץ אקסל עם שם וכיתה. ת״ז, טלפון ומייל לא נשלחים בכלל.'],
   ['שולחים קוד לכל כיתה', 'התלמיד מקליד את הקוד ובוחר את השם שלו מהרשימה. בלי מייל ובלי סיסמה.'],
@@ -148,7 +150,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       <section className="pl-sec" aria-labelledby="sc-s">
         <div className="container">
           <h2 id="sc-s" className="h2 rv">מתחילים<b>בשלושה צעדים.</b></h2>
-          <ol className="pl-road pl-road--3">{START.map(([t, d], i) => <li key={t}><b className="num">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
+          <ol className="pl-road pl-road--3 sc-steps">{START.map(([t, d], i) => <li key={t}><StepDemo step={i as 0 | 1 | 2} words={SC_WORDS} /><b className="num">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
         </div>
       </section>
 

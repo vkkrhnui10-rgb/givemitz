@@ -1,15 +1,13 @@
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
-import step1 from '../../assets/img/real/step-1.webp'
-import step2 from '../../assets/img/real/step-2.webp'
-import step3 from '../../assets/img/real/step-3.webp'
+import { StepDemo } from '../../components/steps/StepDemo'
 import './how.css'
 
 const three = [
-  [step1, 'מספרים לנו על המבצע', 'איך קוראים למבצע? מי משתתף? אילו משימות תרצו להציע? עונים על חמש שאלות קצרות, בוחרים פעילויות ומגדירים את המטרה. אנחנו דואגים לשאר.'],
-  [step2, 'שולחים קישור, והם מדווחים', 'המשתתפים נכנסים מהוואטסאפ, רואים את המשימות ולוחצים "עשיתי!". בלי אפליקציה, בלי מייל ובלי סיסמה.'],
-  [step3, 'מאשרים, וכולם רואים את ההתקדמות', 'כל אישור מוסיף נקודות לקבוצה ומקרב את כולם ליעד. הטבלה והמסך הגדול מתעדכנים לבד, ואתם מנהלים הכול ממקום אחד.'],
+  ['מספרים לנו על המבצע', 'איך קוראים למבצע? מי משתתף? אילו משימות תרצו להציע? עונים על חמש שאלות קצרות, בוחרים פעילויות ומגדירים את המטרה. אנחנו דואגים לשאר.'],
+  ['שולחים קישור, והם מדווחים', 'המשתתפים נכנסים מהוואטסאפ, רואים את המשימות ולוחצים "עשיתי!". בלי אפליקציה, בלי מייל ובלי סיסמה.'],
+  ['מאשרים, וכולם רואים את ההתקדמות', 'כל אישור מוסיף נקודות לקבוצה ומקרב את כולם ליעד. הטבלה והמסך הגדול מתעדכנים לבד, ואתם מנהלים הכול ממקום אחד.'],
 ]
 
 export function HowItWorks() {
@@ -26,9 +24,9 @@ export function HowItWorks() {
           </p>
         </div>
         <ol className="how__three">
-          {three.map(([img, t, d], i) => (
+          {three.map(([t, d], i) => (
             <li key={t} className="h3c rv" style={{ ['--i' as string]: i }}>
-              <div className="h3c__p"><img src={img} alt="" width={560} height={933} loading="lazy" decoding="async" /></div>
+              <div className="h3c__p"><StepDemo step={i as 0 | 1 | 2} /></div>
               <span className="h3c__n num">{String(i + 1).padStart(2, '0')}</span>
               <h3>{t}</h3>
               <p>{d}</p>

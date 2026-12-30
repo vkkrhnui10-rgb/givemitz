@@ -21,3 +21,4 @@
 
 .sc-other { margin-top: 18px; text-align: center; color: var(--text-2); }
 .sc-other a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-ui); color: var(--spark-ink); text-decoration: underline; text-underline-offset: 5px; }
+.sc-steps li { border-top: 0; padding-top: 0; } .sc-steps .sdm { margin-bottom: 18px; }
