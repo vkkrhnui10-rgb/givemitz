@@ -5,7 +5,7 @@ import {resolveCapabilities,routeAllowed} from '../integration/feature-policy.mj
 const src=readFileSync(new URL('../supabase/functions/campaign-workspace/index.ts',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../supabase/candidates/r84_kind_defaults_candidate.sql',import.meta.url),'utf8');
 test('R84 operator routes are under control- (after the aal2 gate); the owner read is campaign scoped', ()=>{
- const gate=src.indexOf("if(claims.aal!=='aal2'||claims.sub!==actor)return fail('MFA_REQUIRED',403);");
+ const gate=src.indexOf("if((claims.aal!=='aal2'&&action!=='emergency-set')||claims.sub!==actor)return fail('MFA_REQUIRED',403);");
  assert.ok(gate>0);
  for(const r of ["action==='kind-defaults'","action==='kind-defaults-set'"]){assert.ok(src.indexOf(r)>gate,r);}
  assert.match(src,/b\.action==='kind-defaults'\)return reply\(await rpc\('gm_r84_kind_defaults_for',args\)\)/);

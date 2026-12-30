@@ -21,7 +21,7 @@ export function EmergencyPage() {
       await api.control.setEmergency!(value)
       published(value)
       setNote(value ? 'מצב חירום פעיל לכל המבקרים.' : 'מצב חירום כבוי לכולם.')
-    } catch { setNote('ההפעלה לא אושרה. צריך להתחבר בחשבון המפעיל ולעבור אימות דו-שלבי בדף הבקרה (#/control).') }
+    } catch { setNote('ההפעלה לא אושרה. צריך להתחבר לאתר עם החשבון שרשום כמפעיל המערכת.') }
   }
   return (
     <main id="main" className="esw">
