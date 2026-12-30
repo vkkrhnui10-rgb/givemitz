@@ -5,7 +5,7 @@ import {resolveCapabilities,routeAllowed} from '../integration/feature-policy.mj
 const src=readFileSync(new URL('../supabase/functions/campaign-workspace/index.ts',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../supabase/candidates/r82_operator_view_candidate.sql',import.meta.url),'utf8');
 test('R82 routes live under control- (aal2 checked before any control action)', ()=>{
- const gate=src.indexOf("if(claims.aal!=='aal2'||claims.sub!==actor)return fail('MFA_REQUIRED',403);");
+ const gate=src.indexOf("if((claims.aal!=='aal2'&&action!=='emergency-set')||claims.sub!==actor)return fail('MFA_REQUIRED',403);");
  assert.ok(gate>0);
  for(const r of ["action==='raffle-waiting'","action==='campaign-view'"]){const i=src.indexOf(r);assert.ok(i>gate,r);}
 });
@@ -22,4 +22,10 @@ test('R82 SQL: service role only, audited view, no participant names', ()=>{
  assert.match(sql,/REVOKE ALL ON FUNCTION public\.gm_r82_operator_view\(uuid,uuid,text\) FROM PUBLIC,anon,authenticated/);
  assert.match(sql,/INSERT INTO public\.gm_operator_audit\(actor_id,action,metadata\)/);
  assert.doesNotMatch(sql,/alias/);assert.doesNotMatch(sql,/email/);
+});
+
+test('the emergency switch is the only control route that opens without a second factor',()=>{
+ assert.equal(src.match(/claims\.aal/g).length,1);
+ assert.equal(src.match(/action!=='[^']+'\)\|\|claims\.sub/g).join(),"action!=='emergency-set')||claims.sub");
+ assert.match(src,/rpc\('gm_r122_emergency_set',\{p_actor:actor,/); // the operator row is still checked, with the signed-in user
 });
