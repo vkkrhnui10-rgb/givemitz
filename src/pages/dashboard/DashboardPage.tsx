@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AvatarsOn } from '../../features/quiz/avatars' // the manager always sees animals, never letters or blank circles
 import { ProfileMenu } from '../../components/app/ProfileMenu'
 import { ArrowRight, BarChart3, Bell, Brush, Eye, FolderOpen, Gamepad2, HelpCircle, LayoutGrid, ListChecks, Lock, MoreHorizontal, Palette, RefreshCw, SearchX, Share2, Sparkles, Users, Tv } from 'lucide-react'
-import { useAddons } from '../../features/addons/addons'
+import { quizFor } from '../../api/quiz'
 import { api, RejectedError } from '../../api'
 import { errorText } from '../../lib/errors'
 import type { Campaign } from '../../domain/app'
@@ -104,7 +104,6 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
   useFocusAboveBar('.dsh__bnav')
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
-  const quizOn = useAddons(id).includes('live-quiz') // add-on chosen by the owner (layout only; before any early return)
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
 
   if (camp.loading && !c) return <ShellSkeleton />
@@ -126,7 +125,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   const pending = (reports.data ?? []).filter((r) => r.status === 'pending').length
   const go = (t: string) => { window.location.hash = to(t) }
   const to = (t: string) => link.dashboard(c.id, t === 'overview' ? undefined : t)
-  const nav = NAV.filter((x) => x.id !== 'quiz' || quizOn || tab === 'quiz')
+  const nav = NAV.filter((x) => x.id !== 'quiz' || !!quizFor(c) || tab === 'quiz') // the quiz is a column of its own, not an add-on
   const shareGroup = c.groups.find((g) => g.id === shareG)
   const url = link.shareUrl(c.slug, shareGroup?.id)
   const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, extend: () => setExt(true), share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }

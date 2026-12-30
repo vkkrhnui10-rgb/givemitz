@@ -5,7 +5,7 @@
  */
 import { createContext, useContext, useEffect, type ReactNode } from 'react'
 
-export type AddonKey = 'live-quiz' | 'boxes' | 'tehillim' | 'raffle' | 'wheel'
+export type AddonKey = 'boxes' | 'tehillim' | 'raffle' | 'wheel'
 export interface AddonReport { key: AddonKey; on: boolean; status?: string; /** things waiting for the manager (approvals, prizes to hand) */ todo?: number }
 const Ctx = createContext<((r: AddonReport) => void) | null>(null)
 

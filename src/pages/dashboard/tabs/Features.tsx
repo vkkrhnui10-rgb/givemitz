@@ -19,12 +19,10 @@ import { extrasFor } from '../../../api/extras'
 import { TehillimFeatureCard } from '../../../features/tehillim/TehillimCard'
 import { raffleDrawsFor } from '../../../api/raffleDraws'
 import { RaffleDrawsOwner } from '../../../features/raffle/RaffleDrawsOwner'
-import { AddonsHead } from '../../../features/addons/AddonsHead' // add-ons center
 import { liveBoxesAccepted } from '../../../api/boxes'
 import { AddonReports, type AddonKey, type AddonReport } from '../../../features/addons/report'
-import { Gamepad2, BookOpen } from 'lucide-react'
+import { BookOpen, ChevronDown } from 'lucide-react'
 import { SubTabs } from '../../../components/ui/kit'
-import { quizFor } from '../../../api/quiz'
 import { operatorView } from '../../../api/operatorView'
 // ---- ws-participant ----
 import { AdvancedTasksCard, DoubleHourCard, ProofPolicyCard } from '../../../features/participant/OwnerCards'
@@ -55,15 +53,15 @@ const META: Record<FeatureId, Meta> = {
   wheel: { t: 'גלגל מזל', d: 'סיבוב יומי עם פרסים קטנים.', icon: Dices, c: 'coral', pv: '' },
   draw: { t: 'הגרלות', d: 'הגרלה בין המשתתפים בסוף הקמפיין.', icon: Award, c: 'sun', pv: '' },
 }
-type BigKey = 'live-quiz' | 'boxes' | 'catch' | 'tehillim' | 'raffle' | 'wheel'
-const BIGS: BigKey[] = ['live-quiz', 'boxes', 'catch', 'tehillim', 'raffle', 'wheel']
+type BigKey = 'boxes' | 'catch' | 'tehillim' | 'raffle' | 'wheel'
+const BIGS: BigKey[] = ['boxes', 'catch', 'tehillim', 'raffle', 'wheel']
 const isBig = (k: string): k is BigKey => (BIGS as string[]).includes(k)
-const BIG_LABEL: Record<BigKey, string> = { 'live-quiz': 'חידונים חיים', boxes: 'קופסאות הפתעה', catch: 'תפיסה יומית', tehillim: 'מבצע תהילים', raffle: 'הגרלות', wheel: 'גלגל מזל' }
-const BIG_ANCHOR: Record<BigKey, (c: { demo: boolean }, draws: boolean) => string> = { 'live-quiz': () => 'ad-h', boxes: () => 'ft-boxes', catch: () => 'ft-catch', tehillim: () => 'ft-th', raffle: (c, d) => (c.demo || !d ? 'ft-raffle' : 'ft-draws'), wheel: () => 'ft-wheel' }
+const BIG_LABEL: Record<BigKey, string> = { boxes: 'קופסאות הפתעה', catch: 'תפיסה יומית', tehillim: 'מבצע תהילים', raffle: 'הגרלות', wheel: 'גלגל מזל' }
+const BIG_ANCHOR: Record<BigKey, (c: { demo: boolean }, draws: boolean) => string> = { boxes: () => 'ft-boxes', catch: () => 'ft-catch', tehillim: () => 'ft-th', raffle: (c, d) => (c.demo || !d ? 'ft-raffle' : 'ft-draws'), wheel: () => 'ft-wheel' }
 /** What to start with, by the kind of group running the campaign (first three that are usable here are shown). */
 const REC: Record<string, (FeatureId | BigKey)[]> = {
-  school: ['live-quiz', 'raffle', 'achievements', 'daily-challenge', 'streak', 'milestones'],
-  youth: ['live-quiz', 'raffle', 'daily-challenge', 'group-alerts', 'hall-of-fame', 'boxes'],
+  school: ['raffle', 'achievements', 'daily-challenge', 'streak', 'milestones'],
+  youth: ['raffle', 'daily-challenge', 'group-alerts', 'hall-of-fame', 'boxes'],
   community: ['tehillim', 'milestones', 'announcements', 'goals', 'raffle'],
   nonprofit: ['milestones', 'goals', 'announcements', 'hall-of-fame'],
   family: ['streak', 'wheel', 'goals', 'prizes', 'achievements'],
@@ -75,7 +73,6 @@ const REC_LEAD: Record<string, string> = {
 }
 /** why it is worth adding: one line, said next to the recommendation */
 const WHY: Partial<Record<FeatureId | BigKey, string>> = {
-  'live-quiz': 'באמצע הקמפיין כולם עונים מהבית, שומעים את המנחה, והנקודות נכנסות לתחרות.',
   raffle: 'כל דיווח מקרב לפרס, ולכן גם מי שלא מוביל ממשיך לדווח.',
   'daily-challenge': 'נותן סיבה לחזור כל יום: משימה אחת שווה כפול.',
   'group-alerts': 'כשקבוצה עוקפת קבוצה כולם שומעים, והתחרות מתעוררת.',
@@ -91,11 +88,17 @@ const WHY: Partial<Record<FeatureId | BigKey, string>> = {
   prizes: 'כשיודעים מה מחכה בסוף, משקיעים יותר.',
 }
 const Star1 = () => <span className="ft__star"><Star size={13} aria-hidden="true" /> מומלץ</span>
-const GROUPS: { t: string; ids: FeatureId[] }[] = [
-  { t: 'אתגרים ומשחק', ids: ['daily-challenge', 'surprise-button', 'flash', 'quiz', 'bonus'] },
-  { t: 'הישגים ויעדים', ids: ['achievements', 'streak', 'milestones', 'goals', 'hall-of-fame'] },
-  { t: 'תקשורת', ids: ['announcements', 'group-alerts'] },
-  { t: 'פרסים', ids: ['prizes'] },
+/** What every campaign needs, whoever runs it. */
+const BASE: FeatureId[] = ['milestones', 'achievements', 'announcements', 'group-alerts']
+/** Everything else stands closed, by subject; one tap opens a subject and the rest of the list moves down. */
+type Group = { t: string; d: string; icon: LucideIcon; c: string; ids: FeatureId[]; bigs: BigKey[]; words?: string }
+const GROUPS: Group[] = [
+  { t: 'הגרלות ופרסים', d: 'מה מחכה למי שמשתתף', icon: Ticket, c: 'sun', ids: ['prizes'], bigs: ['raffle', 'wheel'] },
+  { t: 'קופסאות והפתעות', d: 'משהו לפתוח אחרי דיווח', icon: Gift, c: 'coral', ids: ['surprise-button'], bigs: ['boxes', 'catch'] },
+  { t: 'אתגרים ומשחק', d: 'סיבה להיכנס גם היום', icon: Zap, c: 'sky', ids: ['daily-challenge', 'flash', 'quiz', 'bonus'], bigs: [], words: 'שעת כפל תמונה הוכחה' },
+  { t: 'הישגים ויעדים', d: 'כל אחד מתקדם גם מול עצמו', icon: Medal, c: 'spark', ids: ['achievements', 'streak', 'milestones', 'goals', 'hall-of-fame'], bigs: [] },
+  { t: 'תהילים יחד', d: 'כל אחד לוקח פרק והספר מתמלא', icon: BookOpen, c: 'sky', ids: [], bigs: ['tehillim'] },
+  { t: 'הודעות ועדכונים', d: 'מה כולם רואים בראש הדף', icon: Megaphone, c: 'spark', ids: ['announcements', 'group-alerts'], bigs: [] },
 ]
 
 export function FeaturesTab() {
@@ -103,7 +106,7 @@ export function FeaturesTab() {
   const draws = raffleDrawsFor(c) // real daily/final draws (live, accepted)
   const extrasOn = !!extrasFor(c) // R73/R74 live (server applied + build accepted 'extras')
   // in a real campaign the raffle cards stay visible and locked until the server supports them (the demo has the working raffle card)
-  const groups = c.demo ? GROUPS : GROUPS.map((g) => (g.t === 'פרסים' ? { ...g, ids: [...g.ids, 'raffle-tickets', 'draw'] as FeatureId[] } : g))
+  const groups = c.demo ? GROUPS : GROUPS.map((g) => (g.t === 'הגרלות ופרסים' ? { ...g, ids: [...g.ids, 'raffle-tickets', 'draw'] as FeatureId[] } : g))
   const caps = capsOf(c)
   const mods = modulesFor(c)
   const [dcBusy, setDcBusy] = useState(false)
@@ -162,9 +165,9 @@ export function FeaturesTab() {
   // Raffles are managed on a page of their own inside the tab. The cards stay mounted and only the rest is hidden.
   const [page, setPage] = useState<BigKey | null>(null)
   const manage = (k: BigKey) => { if (k !== 'raffle') { jump(BIG_ANCHOR[k](c, !!draws)); return } setMode('add'); setQ(''); setPage(k); window.scrollTo(0, 0) }
-  useLayoutEffect(() => { if (!target) return; document.getElementById(target)?.scrollIntoView({ behavior: 'instant', block: 'start' }); setTarget(null) }, [target])
+  useLayoutEffect(() => { if (!target) return; const el = document.getElementById(target), acc = el?.closest('details'); if (acc) acc.open = true; el?.scrollIntoView({ behavior: 'instant', block: 'start' }); setTarget(null) }, [target])
   // ---- recommended for this kind of campaign: the first three that can really be used here ----
-  const usableBig = (k: BigKey) => k === 'raffle' ? c.demo || !!draws || extrasOn : k === 'wheel' || k === 'tehillim' ? c.demo || extrasOn : k === 'boxes' || k === 'catch' ? c.demo || liveBoxesAccepted() : !!quizFor(c)
+  const usableBig = (k: BigKey) => k === 'raffle' ? c.demo || !!draws || extrasOn : k === 'wheel' || k === 'tehillim' ? c.demo || extrasOn : c.demo || liveBoxesAccepted()
   const usableFlag = (id: FeatureId) => {
     const f0 = list?.find((x) => x.id === id)
     if (!f0 || f0.legalApproved === false || f0.available === false) return false
@@ -173,10 +176,10 @@ export function FeaturesTab() {
     return !PER_TASK.includes(id) && id !== 'bonus'
   }
   const recList = (serverRec ?? REC[c.orgKind] ?? REC.other) as (FeatureId | BigKey)[]
-  const recAll = recList.filter((k) => !(c.competition === 'none' && (k === 'group-alerts' || k === 'hall-of-fame')))
+  const base = BASE.filter((id) => !(c.competition === 'none' && id === 'group-alerts') && usableFlag(id))
+  const recAll = recList.filter((k) => k in BIG_LABEL || k in META).filter((k) => !base.includes(k as FeatureId)).filter((k) => !(c.competition === 'none' && (k === 'group-alerts' || k === 'hall-of-fame')))
     .filter((k) => (isBig(k) ? usableBig(k) : usableFlag(k as FeatureId))).slice(0, serverRec ? 6 : 3)
   const recIds = recAll.filter((k): k is FeatureId => !isBig(k))
-  const recBig = recAll.filter(isBig)
   // everything is on the page; what suits this kind of campaign gets a star and comes first in its group
   const starFirst = <T extends string>(ids: T[]) => [...ids].sort((x, y) => Number(recAll.includes(y as FeatureId)) - Number(recAll.includes(x as FeatureId)))
   // ---- one feature card ----
@@ -216,51 +219,60 @@ export function FeaturesTab() {
 
   // ---- the big cards (their own sections), by key; rendered once ----
   const BIG: Record<BigKey, { words: string; el: React.ReactNode }> = {
-    'live-quiz': { words: 'חידונים חיים שעשועון', el: <AddonsHead c={c} /> },
     boxes: { words: 'קופסאות הפתעה', el: <BoxesFeatureCard c={c} /> },
     catch: { words: 'תפיסה יומית', el: <CatchFeatureCard c={c} /> },
     tehillim: { words: 'תהילים קריאה פרק קראתי ספר', el: <TehillimFeatureCard c={c} /> },
     raffle: { words: 'הגרלות גלגל מזל כרטיסים הגרלה יומית סופית תקנון', el: <><RaffleFeatureCard c={c} />{draws && <RaffleDrawsOwner c={c} r={draws} save={save} />}</> },
     wheel: { words: 'גלגל מזל סיבוב יומי', el: <WheelFeatureCard c={c} /> },
   }
-  const bigs = starFirst(Object.keys(BIG) as BigKey[])
 
   // ---- "פועלות אצלי": every add-on that is on, one short row each (flags from the server list, big add-ons from their reports) ----
   const activeFlags = (list ?? []).filter((f) => META[f.id] && (f.id === 'daily-challenge' && liveDaily ? modulesOf(c)?.dailyChallengeOn === true : f.enabled))
   const activeBig = (Object.values(reports) as AddonReport[]).filter((r) => r.on)
   const activeCount = activeFlags.length + activeBig.length
-  const view = mode ?? (list && activeCount > 0 ? 'active' : 'add')
+  const view = mode ?? 'add'
   const isOn = (k: FeatureId | BigKey) => isBig(k) ? !!reports[k as AddonKey]?.on : activeFlags.some((f) => f.id === k)
-  const turnOn = (id: FeatureId) => (id === 'daily-challenge' && liveDaily ? setDaily(true) : set(id, true))
-  const BIG_ICON: Record<AddonKey, LucideIcon> = { 'live-quiz': Gamepad2, boxes: Gift, tehillim: BookOpen, raffle: Ticket, wheel: Dices }
-  const BIG_C: Record<AddonKey, string> = { 'live-quiz': 'spark', boxes: 'coral', tehillim: 'sky', raffle: 'sun', wheel: 'coral' }
+  const BIG_ICON: Record<AddonKey, LucideIcon> = { boxes: Gift, tehillim: BookOpen, raffle: Ticket, wheel: Dices }
+  const BIG_C: Record<AddonKey, string> = { boxes: 'coral', tehillim: 'sky', raffle: 'sun', wheel: 'coral' }
+
+  /** one add-on in a short list: what it is, why, and one thing to press */
+  const row = (k: FeatureId | BigKey) => {
+    const on = isOn(k), big = isBig(k)
+    const name = big ? BIG_LABEL[k] : META[k as FeatureId].t
+    const I = big ? (k === 'catch' ? Gift : BIG_ICON[k as AddonKey]) : META[k as FeatureId].icon
+    return (
+      <li key={k} className={on ? 'is-on' : ''}>
+        <span className="ft__recico" aria-hidden="true"><I /></span>
+        <span className="ft__rect"><b>{name}</b><small>{WHY[k] ?? (big ? '' : META[k as FeatureId].d)}</small></span>
+        {big ? <Btn size="sm" variant={on ? 'ghost' : 'dark'} aria-label={`${on ? 'ניהול' : 'להגדרה'}: ${name}`} onClick={() => manage(k as BigKey)}>{on ? 'ניהול' : 'להגדרה'}</Btn>
+          : <Toggle checked={on} label={name} disabled={busy === k || (k === 'daily-challenge' && dcBusy)} onChange={(v) => (k === 'daily-challenge' && liveDaily ? setDaily(v) : set(k as FeatureId, v))} />}
+      </li>
+    )
+  }
 
   return (
     <AddonReports onReport={onReport}>
     <div className="ui-stack">
       {page && <div className="ft__back"><Btn size="sm" variant="ghost" onClick={() => { setPage(null); setMode(null) }}><ArrowRight size={16} aria-hidden="true" /> חזרה לכל התוספות</Btn></div>}
-      {!page && <SubTabs label="תוספות" value={view} onChange={(v) => setMode(v)} items={[{ id: 'active', label: `פועלות אצלי${list ? ` (${activeCount})` : ''}` }, { id: 'add', label: 'כל התוספות' }]} />}
-      {!page && list && recAll.length > 0 && !q && (
-        <section className="ft__rec" aria-labelledby="ft-rec">
-          <h2 id="ft-rec">מה כדאי להוסיף</h2>
-          <p>{REC_LEAD[c.orgKind] ?? REC_LEAD.other} לא חייבים הכול: שתיים או שלוש מספיקות.</p>
-          <ul>
-            {recAll.map((k) => {
-              const on = isOn(k), big = isBig(k)
-              const name = big ? BIG_LABEL[k] : META[k as FeatureId].t
-              const I = big ? (k === 'catch' ? Gift : BIG_ICON[k as AddonKey]) : META[k as FeatureId].icon
-              return (
-                <li key={k} className={on ? 'is-on' : ''}>
-                  <span className="ft__recico" aria-hidden="true"><I /></span>
-                  <span className="ft__rect"><b>{name}</b><small>{WHY[k] ?? (big ? '' : META[k as FeatureId].d)}</small></span>
-                  {on ? <Badge tone="spark">פועל</Badge>
-                    : big ? <Btn size="sm" variant="dark" aria-label={`להגדרה: ${name}`} onClick={() => manage(k as BigKey)}>להגדרה</Btn>
-                    : <Btn size="sm" variant="dark" aria-label={`להפעיל: ${name}`} disabled={busy === k || (k === 'daily-challenge' && dcBusy)} onClick={() => turnOn(k as FeatureId)}>להפעיל</Btn>}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+      {!page && <SubTabs label="תוספות" value={view} onChange={(v) => setMode(v)} items={[{ id: 'add', label: 'כל התוספות' }, { id: 'active', label: `פועלות אצלי${list ? ` (${activeCount})` : ''}` }]} />}
+      {!page && view === 'add' && !list && <><Skel h={180} /><Skel h={180} /></>}
+      {!page && view === 'add' && list && !q && (
+        <div className="ft__top2">
+          {base.length > 0 && (
+            <section className="ft__rec" aria-labelledby="ft-base">
+              <h2 id="ft-base">הבסיס של כל קמפיין</h2>
+              <p>עם אלה כל קמפיין מרגיש חי. מדליקים ושוכחים.</p>
+              <ul>{base.map(row)}</ul>
+            </section>
+          )}
+          {recAll.length > 0 && (
+            <section className="ft__rec ft__rec--you" aria-labelledby="ft-rec">
+              <h2 id="ft-rec">מתאים במיוחד לכם</h2>
+              <p>{REC_LEAD[c.orgKind] ?? REC_LEAD.other} אחת או שתיים מספיקות.</p>
+              <ul>{recAll.map(row)}</ul>
+            </section>
+          )}
+        </div>
       )}
       {!page && view === 'active' && (
         <section className="ft__mine" aria-label="תוספות שפועלות בקמפיין">
@@ -290,24 +302,30 @@ export function FeaturesTab() {
       )}
       <div className={`ui-stack${view !== 'add' ? ' ft__off' : ''}`}>
       <div className="ft__find" role="search" hidden={!!page}>
-        <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
+        <h2 className="ft__more">רוצים לגוון? יש עוד</h2>
+        <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: למשל קופסה, פרס, תהילים" aria-label="חיפוש יכולת" />
       </div>
 
-      <div className="ui-stack">
-          {!page && !q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), ...bigs.filter((k) => k !== 'live-quiz').map((k) => ({ t: BIG_LABEL[k], id: BIG_ANCHOR[k](c, !!draws) }))].map((x) => <button key={x.id} type="button" onClick={() => (x.id === BIG_ANCHOR.raffle(c, !!draws) ? manage('raffle') : jump(x.id))}>{x.t}</button>)}</div>}
-          {groups.map((g) => (
-            <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!page || (!!q.trim() && !g.ids.some(hit))}>
-              <h2 id={`ft-${g.t}`} className="ft__h">{g.t}</h2>
-              <div className="ft__grid">
-                {starFirst(g.ids.filter(hit)).map(card)}
-                {g.t === 'אתגרים ומשחק' && <><AdvancedTasksCard c={c} onOpenTasks={() => go('tasks')} /><DoubleHourCard onOpen={() => go('overview')} /><ProofPolicyCard c={c} /></>}
-              </div>
-            </section>
-          ))}
-          {bigs.map((k) => <div key={k} className={recBig.includes(k) ? 'ft__starred' : undefined} hidden={page ? k !== page : !extraHit(BIG[k].words)}>{recBig.includes(k) && <Star1 />}{BIG[k].el}</div>)}
-          <section aria-labelledby="ft-next" hidden={!!page}>
-            <h2 id="ft-next" className="ft__h">{shopMgr ? 'חנות פרסים' : 'בדרך אלינו'}</h2>
-            {!shopMgr && <p className="ft__lead">יכולות בדרך. הן יופיעו כאן לבד כשיהיו מוכנות.</p>}
+      <div className="ft__accs">
+          {groups.map((g) => {
+            const here = !!page && g.bigs.includes(page), found = g.ids.some(hit) || g.bigs.some((k) => extraHit(BIG[k].words)) || extraHit(g.words ?? g.t)
+            const n = g.ids.filter(isOn).length + g.bigs.filter(isOn).length
+            return (
+              <details key={g.t} className={`ft__acc${here ? ' is-page' : ''}`} hidden={page ? !here : !!q.trim() && !found} open={here || !!q.trim() || undefined}>
+                <summary><span className="ft__ico" style={{ ['--c' as string]: `var(--${g.c})` }} aria-hidden="true"><g.icon /></span><span className="ft__acct"><b>{g.t}</b><small>{g.d}</small></span>{n > 0 && <Badge tone="spark">{n === 1 ? 'אחת פועלת' : `${n} פועלות`}</Badge>}<ChevronDown className="ft__chev" aria-hidden="true" /></summary>
+                <div className="ft__accb">
+                  {g.ids.length > 0 && <div className="ft__grid" hidden={!!page}>
+                    {starFirst(g.ids.filter((id) => hit(id) || extraHit(g.words ?? ''))).map(card)}
+                    {g.t === 'אתגרים ומשחק' && <><AdvancedTasksCard c={c} onOpenTasks={() => go('tasks')} /><DoubleHourCard onOpen={() => go('overview')} /><ProofPolicyCard c={c} /></>}
+                  </div>}
+                  {starFirst(g.bigs).map((k) => <div key={k} hidden={page ? k !== page : !extraHit(BIG[k].words)}>{BIG[k].el}</div>)}
+                </div>
+              </details>
+            )
+          })}
+          <details className="ft__acc" hidden={!!page || !!q.trim()}>
+            <summary><span className="ft__ico" style={{ ['--c' as string]: 'var(--sun)' }} aria-hidden="true"><Store /></span><span className="ft__acct"><b>{shopMgr ? 'חנות פרסים' : 'בדרך אלינו'}</b><small>{shopMgr ? 'קונים פרסים בנקודות שצברו' : 'יופיעו כאן לבד כשיהיו מוכנות'}</small></span><ChevronDown className="ft__chev" aria-hidden="true" /></summary>
+            <div className="ft__accb">
             <div className="ft__grid">
               {NEXT.filter((n) => !((c.demo || extrasOn) && n.t === 'גלגל מזל')).map((n) => {
                 // Reward shop: the server reports whether this deployment has it (capabilities.reward_shop) and whether it
@@ -328,7 +346,8 @@ export function FeaturesTab() {
                 )
               })}
             </div>
-          </section>
+            </div>
+          </details>
       </div>
       </div>
       {shopOpen && <RewardShopModal onClose={() => setShopOpen(false)} />}
