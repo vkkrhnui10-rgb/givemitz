@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { GoogleMark } from '../../components/ui/Logo'
-import { ArrowLeft, BookOpen, Compass, Mail, MessageCircle } from 'lucide-react'
+import { ArrowLeft, BookOpen, Compass, MessageCircle, Phone } from 'lucide-react'
 import { brand } from '../../config/brand'
+import { business } from '../../config/business'
 import { api } from '../../api'
 import { AppBar } from '../../components/app/common'
 import { Banner, Btn, StateScreen } from '../../components/ui/kit'
@@ -35,6 +36,7 @@ export function LoginPage() {
             <label className="ui-field"><span className="ui-field__label">סיסמה</span><input className="ui-input ui-input--ltr" name="pw" type="password" required autoComplete="current-password" /></label>
             {err && <Banner tone="danger">{err}</Banner>}
             <Btn type="submit" size="lg" block busy={busy}>התחברות <ArrowLeft /></Btn>
+            {api.auth.requestReset && <a className="mx__forgot" href="#/reset">שכחתי סיסמה</a>}
           </form>
           <p className="mx__fine">עוד אין לכם חשבון? <a href="#/start">פותחים קמפיין בחינם</a></p>
         </div>
@@ -101,7 +103,7 @@ export function HelpPage({ guide }: { guide?: string } = {}) {
         <div className="ui-grid-3">
           <a className="ui-card mx__ch" href="#/start"><BookOpen /><b>מדריך התחלה</b><span>חמש דקות מאפס לקמפיין</span></a>
           <a className="ui-card mx__ch" href={brand.waHref} target="_blank" rel="noopener noreferrer"><MessageCircle /><b>WhatsApp</b><span>מענה בשעות הפעילות</span></a>
-          <a className="ui-card mx__ch" href="mailto:hello@givemitz.app"><Mail /><b>אימייל</b><span>hello@givemitz.app</span></a>
+          <a className="ui-card mx__ch" href={business.phoneHref}><Phone /><b>טלפון</b><span dir="ltr">{business.phone}</span></a>
         </div>
       </main>
     </div>

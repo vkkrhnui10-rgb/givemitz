@@ -46,10 +46,11 @@ describe('launch pages', () => {
     expect([...h.querySelectorAll('a')].some((a) => a.getAttribute('href') === '#/start')).toBe(true)
     expect(await a11y(h)).toEqual([])
   })
-  it.each(['terms', 'privacy', 'accessibility'] as const)('%s: marked as a draft for legal review', async (doc) => {
+  it.each(['terms', 'privacy', 'accessibility'] as const)('%s: whole text, marked as the pre-launch wording', async (doc) => {
     const h = await render(createElement(LegalPage, { doc }))
-    expect(h.querySelector('.lgl__draft')?.textContent).toContain('טיוטה לבדיקה משפטית')
-    expect(h.querySelectorAll('mark').length).toBeGreaterThan(0)
+    expect(h.querySelector('.lgl__draft')?.textContent).toContain('הנוסח שלפני ההשקה')
+    expect(h.textContent).not.toMatch(/\[[^\]]*[א-ת][^\]]*\]/) // no blanks left for a customer to see
+    expect(h.querySelector('mark')).toBeNull()
     expect(await a11y(h)).toEqual([])
   })
   it('payment return in a demo build never claims a payment', async () => {

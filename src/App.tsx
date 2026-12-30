@@ -1,5 +1,6 @@
 import { Suspense, lazy, useLayoutEffect } from 'react'
 import { HelpPage, LoginPage, NotFoundPage } from './pages/misc/MiscPages'
+import { ResetPage } from './pages/misc/ResetPage'
 import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
 
@@ -56,6 +57,7 @@ export default function App() {
   return (
     <ToastProvider>
       {r.name === 'login' && <LoginPage />}
+      {r.name === 'reset' && <ResetPage />}
       {r.name === 'help' && <HelpPage guide={r.guide} />}
       {r.name === 'notfound' && <NotFoundPage />}
       {/* ws-infra: a route that fails to load or crashes shows a Hebrew state with reload, never a blank page */}

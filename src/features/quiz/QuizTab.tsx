@@ -66,6 +66,7 @@ export function QuizTab({ c }: { c: Campaign }) {
           <Menu label="עוד דרכים להתחיל" items={[{ label: 'מהמאגר המוכן', icon: <Library />, run: () => setBank(true) }, { label: 'הדבקת שאלות', note: 'מ-Word, מוואטסאפ, מאקסל או מ-AI', icon: <ClipboardPaste />, run: () => setPaste(true) }]} />
         </div>}
       </header>
+      {qa.mode !== 'demo' && c.privacy !== 'full' && <p className="qt__meta">בחידון יופיעו {c.privacy === 'initials' ? 'רק האותיות הראשונות של השמות' : 'מספרי שחקנים במקום שמות'}, לפי הגדרת הפרטיות של הקמפיין. <a href={link.dashboard(c.id, 'people')}>לשינוי</a></p>}
       {err && <Banner tone="danger" action={<Btn size="sm" variant="ghost" onClick={load}>לנסות שוב</Btn>}>{err}</Banner>}
       {rescue && !edit && <Banner tone="info" action={<span className="qt__two"><Btn size="sm" variant="dark" onClick={() => { setEdit(rescue); setRescue(null) }}>להמשיך</Btn><Btn size="sm" variant="ghost" onClick={() => { dropBackup(c.id); setRescue(null) }}>לוותר</Btn></span>}>יש שינויים שלא נשמרו ב"{rescue.title || 'חידון חדש'}". הם שמורים במכשיר הזה.</Banner>}
       {live.map((r) => (

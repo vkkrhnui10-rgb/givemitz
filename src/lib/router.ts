@@ -6,6 +6,7 @@ export type Route =
   | { name: 'start' }
   | { name: 'branches' }
   | { name: 'login' }
+  | { name: 'reset' }
   | { name: 'campaigns' }
   | { name: 'dashboard'; id?: string; tab?: string; sub?: string }
   | { name: 'campaign'; slug: string }
@@ -61,6 +62,7 @@ export function parse(hash: string): Route {
     case 'start': return { name: 'start' }
     case 'branches': return { name: 'branches' }
     case 'login': return { name: 'login' }
+    case 'reset': return { name: 'reset' }
     case 'campaigns': return { name: 'campaigns' }
     case 'dashboard': return { name: 'dashboard', id: b || undefined, tab: c || undefined, sub: d || undefined }
     case 'c': return b && c === 'g' && d ? { name: 'group', slug: b, group: d } : b && c === 'tv' ? { name: 'screen', slug: b } : b ? { name: 'campaign', slug: b } : { name: 'notfound' }
