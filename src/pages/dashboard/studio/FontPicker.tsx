@@ -41,7 +41,7 @@ function Face({ f, children, on, onClick, cls, peek }: { peek: Peek; f: StudioFo
   return <button ref={ref} type="button" className={cls} aria-pressed={on} onClick={onClick} {...peeks(peek, f.id, cls === 'fp__chip')}>{children(fam ? { fontFamily: `"${fam}"` } : undefined)}</button>
 }
 
-export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: StudioFont[]; value: string | null; sample: string; onPick: Pick1; onPeek: Peek }) {
+export function FontPicker({ fonts, value, sample, onPick, onPeek, children }: { children?: React.ReactNode; fonts: StudioFont[]; value: string | null; sample: string; onPick: Pick1; onPeek: Peek }) {
   const [recent, setRecent] = useState(readRecent)
   // The list may close under the pointer (another tool, another layer): never leave a preview behind.
   const peekRef = useRef(onPeek)
@@ -83,6 +83,7 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: St
   const used = cat === 'all' && !q ? recent.flatMap((id) => fonts.find((f) => f.id === id) ?? []) : []
   return (
     <div className="fp" onKeyDown={walk}>
+      {children}
       <div className="fp__top">
       <input className="ui-input" type="search" aria-label="חיפוש גופן" placeholder="חיפוש גופן" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="fp__cats" role="group" aria-label="סגנון">
@@ -119,7 +120,7 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek }: { fonts: St
 }
 
 /** Faces to look at on the flyer without choosing them. */
-export type FontPeek = Partial<Pick<FlyerDoc, 'fontId' | 'numberFontId'>> & { exact?: boolean }
+export type FontPeek = Partial<Pick<FlyerDoc, 'fontId' | 'numberFontId'>> & { exact?: boolean; /** this line alone */ line?: { of: string; font: string | null } }
 /** Two faces that go together, one press for the whole flyer. */
 export function PairShelf({ fonts, value, onPair, onPeek }: { fonts: StudioFont[]; value: Pick<FlyerDoc, 'fontId' | 'numberFontId'>; onPair: (p: FontPeek) => void; onPeek: (p: FontPeek | null) => void }) {
   const [fam, setFam] = useState<Record<string, string>>({})

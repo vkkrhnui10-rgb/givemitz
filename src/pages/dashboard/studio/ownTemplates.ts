@@ -43,6 +43,7 @@ export function fromTemplate(from: ProDoc, t: ProDoc, has: Has, fonts: StudioFon
   const base = { ...t.base, type: d.base.type, content: own, logo: d.base.logo, fontId: known(t.base.fontId), numberFontId: known(t.base.numberFontId) }
   let scene = t.scene.map((l): ProLayer => {
     const n = l.id.startsWith('u-') ? { ...l, id: `${PRE}t-${l.id.slice(2, 44)}` } : { ...l }
+    if (n.kind === 'text' && n.font.length > 10 && !known(n.font)) n.font = 'brand'
     return n.kind === 'image' && rename.has(n.source) ? { ...n, source: rename.get(n.source)! } : n
   })
   // No number for this kind of flyer: the headline takes the number's place too, so the page has no hole in it.

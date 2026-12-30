@@ -32,7 +32,7 @@ import { LOOKS, applyLook } from './render'
 import { BACKDROPS, renderBackdrop } from './backgrounds'
 import { LAYOUTS, LAYOUT_LABEL, applyLayout, layoutOf, lookOrder, readLayout, suggestTemplates, writeLayout, type Template } from './layouts'
 import { compose, hasExtras, image, newId, recompose, shape, syncBase, text, type Has } from './compose'
-import { paintPro, type ProResources } from './proRender'
+import { familyOf, paintPro, type ProResources } from './proRender'
 import { BACKDROP, isContent, isFact, isFree, layerName, moveLayer, patchLayer, removeLayer } from './proEdit'
 import { boxInk, freeSide, hitAt, inkOf, onLayer, scaled, sized, snapSeen, widened, type Box, type InkOf } from './ink'
 import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyOf, distribute, layersIn, moveMany, paste, pickable, removeMany, styleOf, usedColors, type Clip, type ComboId, type Edge, type Style } from './multi'
@@ -46,12 +46,12 @@ import { SaveTemplate, TemplateCards, TemplateMaker, useTemplates, type Template
 import { PALETTES } from './pairs'
 import { TextBar, TypeOver } from './TextTools'
 import './texttools.css'
-import { fontMeta, nearestWeight, weightChoices, weightOf, type Weight } from '../../../domain/studioFonts'
+import { thicknesses, fontMeta, nearestWeight, weightChoices, weightOf, type Weight } from '../../../domain/studioFonts'
 import { link } from '../../../lib/router'
 import { ExportSheet } from './ExportSheet'
 import { HistorySheet } from './HistorySheet'
 import { historyFor } from './history'
-import { loadFlyerFace } from './fonts'
+import { lineFonts, loadFlyerFace, loadLineFaces } from './fonts'
 import { FontPicker, PairShelf, type FontPeek } from './FontPicker'
 import { ArtShelf, artUrl } from './ArtShelf'
 import type { Art } from './ArtShelf'
@@ -234,12 +234,13 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   const [peek, setPeek] = useState<FontPeek | null>(null)
   const textFont = peek?.fontId !== undefined ? peek.fontId : doc.base.fontId
   const numFont = peek?.numberFontId !== undefined ? peek.numberFontId : doc.base.numberFontId
+  const ownFonts = lineFonts(peek ? inFont(doc, peek, fonts) : doc).join()
   useEffect(() => {
     let on = true
     const byId = (id: string | null) => fonts.find((f) => f.id === id) ?? null
-    Promise.all([loadFlyerFont(), loadFlyerFace(byId(textFont)), loadFlyerFace(byId(numFont))]).then(([, font, numberFont]) => on && setFam((x) => ({ font, numberFont, tick: x.tick + 1 })))
+    Promise.all([loadFlyerFont(), loadFlyerFace(byId(textFont)), loadFlyerFace(byId(numFont)), loadLineFaces(ownFonts ? ownFonts.split(',') : [], fonts)]).then(([, font, numberFont]) => on && setFam((x) => ({ font, numberFont, tick: x.tick + 1 })))
     return () => { on = false }
-  }, [fonts, textFont, numFont])
+  }, [fonts, textFont, numFont, ownFonts])
 
   /* ---------- images ---------- */
   const imgKey = [doc.base.background?.length, doc.base.logo?.length, ...doc.assets.map((a) => `${a.id}:${a.data.length}`)].join('|')
@@ -667,7 +668,9 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   /* ---------- save / delete / campaign template ---------- */
   const doSave = async (allowBase: boolean) => {
     if (!meta.name.trim()) { toast('צריך שם לעיצוב', 'err'); openTool('file'); return }
-    const d = docRef.current
+    // A font that is no longer offered cannot be saved; the line goes back to the flyer's font.
+    const d0 = docRef.current, gone = fonts.length ? lineFonts(d0).filter((id) => !fonts.some((f) => f.id === id)) : []
+    const d = gone.length ? { ...d0, scene: d0.scene.map((l) => (l.kind === 'text' && gone.includes(l.font) ? { ...l, font: 'brand' } : l)) } : d0
     let document: StudioDoc
     try {
       if (proSave) document = validatePro(d)
@@ -782,7 +785,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         onLock={(v) => commit({ ...docRef.current, scene: docRef.current.scene.map((l) => (group.includes(l.id) ? { ...l, locked: v } : l)) })}
         onCopy={() => doCopy(group)} onDup={() => dupMany(group)} onDel={() => delMany(group)} />
     : layer
-    ? <ElemPanel onPeek={setPeek} onFont={(p) => commit(inFont(docRef.current, p, fonts))} onTry={(w) => setGhost(w ? { doc: patchLayer(docRef.current, layer.id, { weight: w }), res } : null)} key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} draft={draft} fonts={fonts} show={show} used={used}
+    ? <ElemPanel onPeek={setPeek} onFont={(p) => commit(inFont(docRef.current, p, fonts))} onAllFont={(id) => { commit(allInFont(docRef.current, id)); toast('כל הפלייר בגופן הזה') }} onTry={(w) => setGhost(w ? { doc: patchLayer(docRef.current, layer.id, { weight: w }), res } : null)} key={layer.id} layer={layer} tool={etools.includes(etool) ? etool : etools[0]} doc={doc} facts={facts} fonts={fonts} show={show} used={used}
         onText={setText} set={(p, k) => setL(layer.id, p, k)} onLive={(p) => liveL(layer.id, p)} onLiveEnd={liveEnd}
         shown={ink(layer)?.size ?? 0} sizeTo={(v) => { const l = docRef.current.scene.find((q) => q.id === layer.id); return l?.kind === 'text' ? sized(docRef.current, l, v, facts, res) : {} }} onAlign={(e) => commit(align(docRef.current, [layer.id], e, ink, layer.kind === 'shape' ? 0 : 0.05))}
         onImage={(f) => addImage(f, layer.id === 'logo' ? 'logo' : 'replace')} onMove={(to) => commit(moveLayer(doc, layer.id, to))} onDup={dup} onDel={del} onCopyStyle={() => copyStyle(layer)} />
@@ -968,8 +971,8 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
           <b>{meta.name || 'בלי שם'}</b><small className={dirty || meta.version === 0 ? 'is-unsaved' : 'is-saved'}>{saving ? 'שומרים…' : dirty || meta.version === 0 ? 'לא נשמר' : 'נשמר'}</small>
         </button>
         {wide && layer?.kind === 'text' && !multi && !layer.locked && (() => {
-          const f = fonts.find((x) => x.id === (layer.font === 'number' ? doc.base.numberFontId : doc.base.fontId))
-          return <TextBar l={layer} family={layer.font === 'number' ? res.numberFont : res.font} fontName={f ? fontMeta(f).group : 'Heebo'} color={show(layer.gradient?.from ?? layer.color)} weights={weightChoices(f ?? null)}
+          const f = fonts.find((x) => x.id === fontIdOf(doc, layer))
+          return <TextBar l={layer} family={familyOf(layer, res)} fontName={f ? fontMeta(f).group : 'Heebo'} color={show(layer.gradient?.from ?? layer.color)} weights={weightChoices(f ?? null)}
             size={Math.round(ink(layer)?.size ?? layer.size)} onSize={(v) => setL(layer.id, sized(docRef.current, layer, v, facts, res), `size:${layer.id}`)}
             set={(p, k) => setL(layer.id, p, k)} onFont={() => openE('font')} onColor={() => openE('color')} onEffects={() => openE('effects')} />
         })()}
@@ -1019,7 +1022,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <canvas ref={canvas} role="img" aria-label={`פלייר: ${doc.base.content.headline}`} />
             {typing && layer?.id === typing && layer.kind === 'text' && (
               <TypeOver l={layer} value={isContent(layer) ? doc.base.content[layer.binding as 'title'] : layer.text} max={isContent(layer) ? TEXT_MAX[layer.binding as 'title'] : 500} oneLine={!!layer.binding && layer.binding !== 'headline'}
-                family={layer.font === 'number' ? res.numberFont : res.font} color={show(layer.gradient?.from ?? layer.color)} W={W} H={H} scale={fw / W}
+                family={familyOf(layer, res)} color={show(layer.gradient?.from ?? layer.color)} W={W} H={H} scale={fw / W}
                 onChange={(v) => { if (isContent(layer)) setText(layer.binding as (typeof EDITABLE)[number], v); else setL(layer.id, { text: v }, `t:${layer.id}`) }} onEnd={() => setTyping(null)} />
             )}
             {grid && <span className="cv__grid" aria-hidden="true"><i className="is-v1" /><i className="is-v2" /><i className="is-h1" /><i className="is-h2" /><b /></span>}
@@ -1126,11 +1129,20 @@ const thumbOf = (b: (typeof BACKDROPS)[number]) => { let u = thumbCache.get(b.id
 
 /* ---------- panels ---------- */
 /** The flyer in another font. An exact thickness goes to every line of that font; otherwise each line keeps its own, in the new font's cuts. */
-const inFont = (d: ProDoc, { exact, ...ids }: FontPeek, fonts: StudioFont[]): ProDoc => {
+const inFont = (d: ProDoc, { exact, line, ...ids }: FontPeek, fonts: StudioFont[]): ProDoc => {
   const to = (id: string | null | undefined) => (exact && id ? weightOf(fonts.find((f) => f.id === id) ?? null) : null)
-  const w = { brand: to(ids.fontId), number: to(ids.numberFontId) }
+  if (line) return { ...d, scene: d.scene.map((l) => (l.id === line.of && l.kind === 'text' ? { ...l, font: asLineFont(d, line.font), weight: to(line.font) ?? l.weight } : l)) }
+  const w: Record<string, Weight | null> = { brand: to(ids.fontId), number: to(ids.numberFontId) }
   return { ...d, base: { ...d.base, ...ids }, scene: d.scene.map((l) => (l.kind === 'text' && w[l.font] ? { ...l, weight: w[l.font]! } : l)) }
 }
+/** The font a line is really in; null is the default. */
+const fontIdOf = (d: ProDoc, l: ProText): string | null => (l.font === 'brand' ? d.base.fontId : l.font === 'number' ? d.base.numberFontId : l.font === 'default' ? null : l.font)
+/** The cut of a font that this weight is really drawn in: the one to mark in the list. */
+const faceOf = (id: string | null, weight: Weight, fonts: StudioFont[]) => { const f = fonts.find((x) => x.id === id), all = f ? thicknesses(f) : []; return all.length > 1 ? nearestWeight(all, weight)?.font.id ?? id : id }
+/** How a line asks for a font: by the flyer's own two where that is the same one, so changing those carries it along. */
+const asLineFont = (d: ProDoc, id: string | null) => (id === d.base.fontId ? 'brand' : id === d.base.numberFontId ? 'number' : id ?? 'default')
+/** One font for the whole flyer: every line follows it, numbers too. */
+const allInFont = (d: ProDoc, id: string | null): ProDoc => ({ ...d, base: { ...d.base, fontId: id, numberFontId: id }, scene: d.scene.map((l) => (l.kind === 'text' && l.font !== 'number' ? { ...l, font: 'brand' } : l)) })
 /** Mouse resting on a choice shows it; leaving takes it back. */
 const rest = (on: () => void, off: () => void) => ({ onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === 'mouse') on() }, onPointerLeave: off })
 /** The flyer in other colours: what follows the palette changes by itself, and a text in its own shade joins it. White and ink stay, they sit on coloured shapes. */
@@ -1261,8 +1273,8 @@ const SHADOWS: { id: string; label: string; v: ProShadow | null }[] = [
   { id: 'glow', label: 'זוהר', v: { color: '@accent', blur: 30, x: 0, y: 0 } },
   { id: 'lift', label: 'הרמה', v: { color: '#000000', blur: 36, x: 0, y: 14 } },
 ]
-function ElemPanel({ shown, sizeTo, onAlign, onPeek, onFont, onTry, layer: l, tool, doc, facts, draft, fonts, show, used, onText, set, onLive, onLiveEnd, onImage, onMove, onDup, onDel, onCopyStyle }: {
-  /** the size the letters are really drawn at */ shown: number; sizeTo: (v: number) => Partial<ProText>; onAlign: (e: Edge) => void; onPeek: (p: FontPeek | null) => void; onFont: (p: FontPeek) => void; onTry: (w: Weight | null) => void; layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; draft: FlyerDraft | null; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
+function ElemPanel({ shown, sizeTo, onAlign, onPeek, onFont, onAllFont, onTry, layer: l, tool, doc, facts, fonts, show, used, onText, set, onLive, onLiveEnd, onImage, onMove, onDup, onDel, onCopyStyle }: {
+  /** the size the letters are really drawn at */ shown: number; sizeTo: (v: number) => Partial<ProText>; onAlign: (e: Edge) => void; onPeek: (p: FontPeek | null) => void; onFont: (p: FontPeek) => void; onAllFont: (id: string | null) => void; onTry: (w: Weight | null) => void; layer: ProLayer; tool: ETool; doc: ProDoc; facts: Record<string, unknown>; fonts: StudioFont[]; show: (v: ColorRef) => string; used: string[]; onCopyStyle: () => void
   onText: (k: (typeof EDITABLE)[number], v: string) => void; set: (p: Partial<ProLayer>, key?: string) => void
   onLive: (p: Partial<ProLayer>) => void; onLiveEnd: () => void; onImage: (f?: File) => void
   onMove: (to: 'front' | 'back' | 'up' | 'down') => void; onDup: () => void; onDel: () => void
@@ -1270,7 +1282,7 @@ function ElemPanel({ shown, sizeTo, onAlign, onPeek, onFont, onTry, layer: l, to
   const tokens: { v: ColorRef; label: string }[] = [{ v: '@accent', label: 'צבע ההדגשה' }, { v: '@fg', label: 'צבע הטקסט' }, { v: '@bg', label: 'צבע הרקע' }]
   const palette = [...new Set(['#ffffff', '#1f2530', ...Object.values(LOOKS).map((x) => x.accent), '#ff5a6e', '#2f6bff'])]
   const removable = isFree(l) || l.id.startsWith('o-')
-  const choices = l.kind === 'text' ? weightChoices(fonts.find((f) => f.id === (l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId)) ?? null) : []
+  const choices = l.kind === 'text' ? weightChoices(fonts.find((f) => f.id === fontIdOf(doc, l)) ?? null) : []
   const weights = l.kind === 'text' && choices.length > 0 && <>
     <h3 className="cv-h">משקל השורה הזאת</h3>
     <div className="ui-seg" role="group" aria-label="משקל השורה הזאת">
@@ -1291,13 +1303,9 @@ function ElemPanel({ shown, sizeTo, onAlign, onPeek, onFont, onTry, layer: l, to
         ? <ImageBox label="לוגו" value={doc.base.logo} onPick={onImage} onClear={() => set({ visible: false })} />
         : <label className="cv-upload"><ImagePlus aria-hidden="true" /><span><b>החלפת התמונה</b><small>אותו מקום ואותו גודל, תמונה אחרת.</small></span><input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { onImage(e.target.files?.[0]); e.target.value = '' }} /></label>)}
       {tool === 'font' && l.kind === 'text' && <>
-        {isFact(l) && <div className="cv-fact"><b className="num" dir="ltr">{String(facts[l.binding!] ?? '—')}</b><span>{draft ? `מספר מהקמפיין, נכון לשעה ${timeHe(draft.asOf)}. הוא מתעדכן לבד ואי אפשר להקליד אותו.` : 'נטען…'}</span></div>}
-        <h3 className="cv-h">הגופן של הטקסט הזה</h3>
-        <Seg label="גופן" items={[{ id: 'brand', label: 'גופן הטקסטים' }, { id: 'number', label: 'גופן המספרים' }]} value={l.font} onChange={(font) => set({ font })} />
-        {weights}
-        <h3 className="cv-h">{l.font === 'brand' ? 'גופן כל הטקסטים בפלייר' : 'גופן המספרים בפלייר'}</h3>
-        <FontPicker fonts={fonts} value={(l.font === 'brand' ? doc.base.fontId : doc.base.numberFontId) ?? null} sample={isContent(l) ? doc.base.content[l.binding as 'title'] || doc.base.content.headline : l.font === 'number' ? '1,240 3,600' : l.binding ? doc.base.content.headline : l.text} onPick={(id, exact) => onFont({ [l.font === 'brand' ? 'fontId' : 'numberFontId']: id, exact })} onPeek={(id, exact) => onPeek(id === undefined ? null : { [l.font === 'brand' ? 'fontId' : 'numberFontId']: id, exact })} />
-        <p className="cv-hint">בכל פלייר יש שני גופנים, אחד לטקסטים ואחד למספרים. כל שורה בוחרת באיזה מהם היא כתובה, ובאיזה משקל.</p>
+        <FontPicker key={l.id} fonts={fonts} value={faceOf(fontIdOf(doc, l), l.weight, fonts)} sample={isFact(l) ? String(facts[l.binding!] ?? '1,240') : isContent(l) ? doc.base.content[l.binding as 'title'] || doc.base.content.headline : l.text} onPick={(id, exact) => onFont({ line: { of: l.id, font: id }, exact })} onPeek={(id, exact) => onPeek(id === undefined ? null : { line: { of: l.id, font: id }, exact })}>
+          <div className="cv-row fp__all"><span>הגופן משתנה רק בשורה הזאת.</span><Btn size="sm" variant="soft" onClick={() => onAllFont(fontIdOf(doc, l))}>להחיל על כל הפלייר</Btn></div>
+        </FontPicker>
       </>}
       {tool === 'size' && l.kind === 'text' && <>
         <Stepper label="גודל האות" value={Math.round(shown || l.size)} min={10} max={600} onLive={(v) => onLive(sizeTo(v))} onEnd={onLiveEnd} onStep={(v) => set(sizeTo(v), `size:${l.id}`)} />

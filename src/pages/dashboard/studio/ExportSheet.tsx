@@ -14,7 +14,7 @@ import { Banner, Btn, IconBtn, Skel, useToast } from '../../../components/ui/kit
 import { useDash } from '../ctx'
 import { exportPro } from './proRender'
 import { reformat } from './designs'
-import { loadFlyerFace } from './fonts'
+import { lineFonts, loadFlyerFace, loadLineFaces } from './fonts'
 import { downloadBlob, loadFlyerFont, shareBlob, studioError, timeHe } from './util'
 
 export function ExportSheet({ doc, name, fonts, onClose }: { doc: ProDoc; name: string; fonts: StudioFont[]; onClose: () => void }) {
@@ -39,7 +39,7 @@ export function ExportSheet({ doc, name, fonts, onClose }: { doc: ProDoc; name: 
         const facts = factsFor({ metrics: d.metrics, group_scoped: d.groupScoped })
         const v: ProDoc = validatePro(format === doc.base.format ? doc : reformat(doc, format))
         const byId = (id: string | null) => fonts.find((f) => f.id === id) ?? null
-        const [font, numberFont] = await Promise.all([loadFlyerFace(byId(v.base.fontId)), loadFlyerFace(byId(v.base.numberFontId))])
+        const [font, numberFont] = await Promise.all([loadFlyerFace(byId(v.base.fontId)), loadFlyerFace(byId(v.base.numberFontId)), loadLineFaces(lineFonts(v), fonts)])
         const list: [string, string | null][] = [['background', v.base.background], ['logo', v.base.logo], ...v.assets.map((a) => [a.id, a.data] as [string, string])]
         const imgs = Object.fromEntries(await Promise.all(list.map(async ([k, s]) => [k, await decodeImage(s).catch(() => null)] as const)))
         const blob = await exportPro(v, facts, { font, numberFont, imgs })

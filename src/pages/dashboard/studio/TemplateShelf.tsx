@@ -9,7 +9,7 @@ import { TEMPLATE_NAME_MAX } from '../../../domain/studio'
 import type { Has } from './compose'
 import type { Ghost } from './DesignShelf'
 import { MOMENTS } from './designs'
-import { loadFlyerFace } from './fonts'
+import { lineFonts, loadFlyerFace, loadLineFaces } from './fonts'
 import { fromTemplate, hasLogoPlace, lighten, templateDoc, toTemplate } from './ownTemplates'
 import type { ProResources } from './proRender'
 import { ProThumb } from './Thumb'
@@ -40,7 +40,7 @@ type Kit = { t: ProDoc; res: Omit<ProResources, 'imgs'>; imgs: ProResources['img
 /** What drawing a flyer needs: its two faces and its pictures. */
 async function kitOf(t: ProDoc, fonts: StudioFont[]): Promise<Kit> {
   const by = (id: string | null) => fonts.find((f) => f.id === id) ?? null
-  const [font, numberFont, ...pics] = await Promise.all([loadFlyerFace(by(t.base.fontId)), loadFlyerFace(by(t.base.numberFontId)),
+  const [font, numberFont, , ...pics] = await Promise.all([loadFlyerFace(by(t.base.fontId)), loadFlyerFace(by(t.base.numberFontId)), loadLineFaces(lineFonts(t), fonts),
     ...([['background', t.base.background], ...t.assets.map((a) => [a.id, a.data])] as [string, string | null][]).map(async ([k, v]) => [k, await decodeImage(v).catch(() => null)] as const)])
   return { t, res: { font, numberFont } as Omit<ProResources, 'imgs'>, imgs: Object.fromEntries(pics) as ProResources['imgs'] }
 }
