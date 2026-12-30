@@ -37,7 +37,7 @@ afterEach(() => { act(() => root?.unmount()); root = null })
 const text = () => document.body.textContent ?? ''
 const btn = (t: string | RegExp) => [...document.querySelectorAll('button, a')].find((b) => { const s = (b.textContent ?? '') + ' ' + (b.getAttribute('aria-label') ?? ''); return typeof t === 'string' ? s.includes(t) : t.test(s) }) as HTMLButtonElement | undefined
 async function until(f: () => boolean, ms = 8000) { const end = Date.now() + ms; while (!f()) { if (Date.now() > end) throw new Error('timeout: ' + text().slice(0, 500)); await tick(60) } }
-const type = (el: HTMLInputElement, v: string) => act(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) })
+const type = (el: HTMLInputElement, v: string) => act(() => { const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!; set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) })
 const byLabel = (l: string) => { const lab = [...document.querySelectorAll('label')].find((x) => (x.textContent ?? '').includes(l)); return (lab?.htmlFor ? document.getElementById(lab.htmlFor) : lab?.querySelector('input')) as HTMLInputElement }
 async function axeOk() {
   const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }, rules: { 'color-contrast': { enabled: false } } })
@@ -146,15 +146,21 @@ describe('screens (demo store)', () => {
     await demoAdapter.auth.signInWithGoogle()
     const city = cityApi()!
     expect(city.mode).toBe('demo')
-    // organiser: create (the form), then the dashboard
+    // organiser: a new city campaign is ONE campaign, the schools are its groups: the form fills the ordinary wizard
     const { CityHubPage } = await import('../src/features/city/CityHubPage')
     await mount(<CityHubPage />)
     await until(() => !!btn('מבצע עירוני חדש'))
     await act(async () => btn('מבצע עירוני חדש')!.click())
-    await type(byLabel('שם המבצע העירוני'), 'מבצע חנוכה העירוני')
-    await type(byLabel('עיר או מועצה'), 'בית שמש')
-    await act(async () => btn('יצירת המבצע (טיוטה)')!.click())
-    await until(() => location.hash.startsWith('#/city/'))
+    await type(byLabel('שם העיר או המועצה'), 'בית שמש')
+    await type(byLabel('בתי הספר והסניפים, כל אחד בשורה'), 'בית ספר אורות\nסניף הגבעה')
+    await act(async () => btn('להמשיך לפתיחת המבצע')!.click())
+    await until(() => location.hash === '#/start')
+    const draft = JSON.parse(localStorage.getItem('givemitz:wizard-draft')!)
+    expect(draft.groups.map((g: { name: string }) => g.name)).toEqual(['בית ספר אורות', 'סניף הגבעה'])
+    // campaigns that were opened as separate units stay manageable
+    const { defaultSpec } = await import('../src/features/city/CityForm')
+    const made = await city.create({ ...defaultSpec({}), name: 'מבצע חנוכה העירוני', cityName: 'בית שמש' })
+    location.hash = `#/city/${made.id}`
     const id = location.hash.split('/')[2]
     const { CityManagePage } = await import('../src/features/city/CityManagePage')
     await mount(<CityManagePage id={id} />)
