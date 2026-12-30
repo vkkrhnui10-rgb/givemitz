@@ -2,6 +2,8 @@
  * For schools, two pages over the same system. #/schools is the general one: a campaign and a race between classes, any time of the year.
  * #/schools/remote is about learning from home: who was in the lesson, who handed in, who drifted away. The screens are the system's own.
  */
+import { useEmergency } from '../../lib/emergency'
+import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
 import { Check, HandHeart, Target, Trophy } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -74,8 +76,9 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
   const [name, setName] = useState('')
   const [way, setWay] = useState<Way>('race')
   const ext = planById('extended'), school = name.trim()
+  const war = useEmergency(), hw = remote ? WAR_HERO.remote : WAR_HERO.schools
   const open = () => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
-  const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true }
+  const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, ...(war ? warLook(school ? `${school} לניצחון` : 'בית הספר לניצחון', war) : {}) }
   const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
 
   return (
@@ -84,7 +87,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       <section className="sc-hero" aria-labelledby="sc-t">
         <div className="container sc-hero__in">
           <div>
-            {remote
+            {war ? <><h1 id="sc-t">{hw.a}<b>{hw.b}</b></h1><p>{hw.p}</p></> : remote
               ? <><h1 id="sc-t">לומדים מהבית.<b>והכיתה נשארת יחד.</b></h1><p>נוכחות בלחיצה, מטלות ששוות נקודות לכיתה וחידון חי שבו שומעים את המורה. כל תלמיד נכנס מהטלפון או מהמחשב שלו.</p></>
               : <><h1 id="sc-t">ליגת הכיתות.<b>קמפיין ותחרות לבית הספר.</b></h1><p>כל כיתה צוברת נקודות על משימות שאתם בוחרים, וכולם רואים מי מוביל. לעידוד בין הכיתות, למעשים טובים, לחופשה או לכל מטרה אחרת.</p></>}
             <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" />{go}</div>
@@ -129,7 +132,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
         </div>
       </section>
 
-      <When id="sc-when" items={[
+      <When id="sc-when" items={war ? WAR_WHEN : [
         ['בלמידה מרחוק', 'נוכחות, משימות וחידון חי, ודרך לדעת מי באמת איתנו.'],
         ['בשבוע חסד', 'כל כיתה אוספת מעשים טובים, לניקוד או למען מטרה.'],
         ['לפני חג', 'כמה ימים של אווירה בבית הספר, עם משהו לעשות גם בבית.'],

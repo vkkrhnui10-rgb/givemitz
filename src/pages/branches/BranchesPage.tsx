@@ -2,6 +2,8 @@
  * For youth movement branches. The visitor types the name of the branch and its tribes, sees them on the real screens, and the
  * button opens the wizard with all of it filled in.
  */
+import { useEmergency } from '../../lib/emergency'
+import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -77,7 +79,8 @@ export function BranchesPage() {
   const [tribes, setTribes] = useState(['נבטים', 'ניצנים', 'מעלות', 'מעפילים'])
   const plan = planById('regular')
   const branch = name.trim()
-  const open = () => seedWizard({ orgKind: 'youth', name: branch ? `המבצע של סניף ${branch}` : '', groups: tribes, competition: 'group' })
+  const war = useEmergency()
+  const open = () => seedWizard({ orgKind: 'youth', name: war ? `${branch || 'הסניף'} לניצחון` : branch ? `המבצע של סניף ${branch}` : '', groups: tribes, competition: 'group' })
   const go = branch ? `פתחו את המבצע של ${branch}` : 'פתחו מבצע לסניף'
 
   return (
@@ -86,13 +89,13 @@ export function BranchesPage() {
       <section className="bh" aria-labelledby="br-t">
         <Lace />
         <div className="container">
-          <p className="bh__tag">קמפיין גיוס מעשים טובים!!</p>
-          <h1 id="br-t">המבצע שהסניף שלכם<b>לא ישכח</b></h1>
-          <p>שבט מול שבט. כל פרק תהילים, כל לימוד וכל מעשה טוב שווים נקודות, וכולם רואים מי מוביל.</p>
+          <p className="bh__tag">{war || 'קמפיין גיוס מעשים טובים!!'}</p>
+          <h1 id="br-t">{war ? WAR_HERO.branches.a : 'המבצע שהסניף שלכם'}<b>{war ? WAR_HERO.branches.b : 'לא ישכח'}</b></h1>
+          <p>{war ? WAR_HERO.branches.p : 'שבט מול שבט. כל פרק תהילים, כל לימוד וכל מעשה טוב שווים נקודות, וכולם רואים מי מוביל.'}</p>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
           <div className="br-tribes" role="group" aria-label="השבטים שלכם"><span>השבטים שלכם:</span>{tribes.map((t, i) => <input key={i} value={t} maxLength={10} aria-label={`שבט ${i + 1}`} onChange={(e) => setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y)))} />)}</div>
         </div>
-        <Stage page={{ name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} />
+        <Stage page={war ? { ...warLook(branch ? `סניף ${branch} לניצחון` : 'הסניף פועל לניצחון', war), groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`) } : { name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} />
       </section>
 
       <section className="br-story" aria-labelledby="br-s">
@@ -110,7 +113,7 @@ export function BranchesPage() {
 
       <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
 
-      <When id="br-when" items={[
+      <When id="br-when" items={war ? WAR_WHEN : [
         ['בחודש ארגון', 'כל הסניף כבר בתחרות, ועכשיו גם המעשים הטובים נספרים.'],
         ['לפני חג', 'שבוע או שבועיים של אווירה, עם יעד שמגיעים אליו יחד.'],
         ['בחופש', 'כשאין בית ספר ואין שגרה, יש לחניכים סיבה להיכנס כל יום.'],

@@ -3,6 +3,8 @@
  * city's own board on the real screens; "open one yourself" opens the wizard, prefilled. Facts come from features/city (modes,
  * one campaign, the institutions are its groups). Numbers are examples.
  */
+import { useEmergency } from '../../lib/emergency'
+import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -43,23 +45,24 @@ export function MunicipalityPage() {
   const [mode, setMode] = useState<Mode>('schools')
   const [copied, setCopied] = useState(false)
   const city = name.trim(), m = MODES[mode]
+  const war = useEmergency()
   const pitch = `יש לי רעיון ל${city || 'עיר'}: מבצע עירוני אחד של מעשים טובים. בתי הספר ותנועות הנוער משתתפים, כל בית ספר וסניף הוא קבוצה, וכל העיר רואה טבלה אחת. לא אוספים כסף. אפשר לראות דוגמה כאן: ${location.origin}/#/c/demo`
   const ask = waTo(`היי, אני מ${city || 'רשות ___'} ורוצה לשמוע על מבצע עירוני של מעשים טובים`)
-  const open = () => seedWizard({ orgKind: 'community', name: city ? `${city} עושה טוב` : '', competition: 'group' })
+  const open = () => seedWizard({ orgKind: 'community', name: war ? `${city || 'העיר'} לניצחון` : city ? `${city} עושה טוב` : '', competition: 'group' })
 
   return (
     <LaunchShell title={page.title} cta="דברו איתנו" ctaHref={ask}>
       <PlacesNav here="city" />
       <section className="mh" aria-labelledby="mu-t">
         <div className="container">
-          <h1 id="mu-t">{city ? `${city},` : 'עיר שלמה,'}<b>במבצע אחד של מעשים טובים</b></h1>
-          <p>מבצע אחד לכל העיר. בתי הספר, תנועות הנוער והקהילות הם הקבוצות בו, ודף אחד מראה את כולם.</p>
+          <h1 id="mu-t">{city ? `${city},` : war ? WAR_HERO.city.a : 'עיר שלמה,'}<b>{war ? WAR_HERO.city.b : 'במבצע אחד של מעשים טובים'}</b></h1>
+          <p>{war ? WAR_HERO.city.p : 'מבצע אחד לכל העיר. בתי הספר, תנועות הנוער והקהילות הם הקבוצות בו, ודף אחד מראה את כולם.'}</p>
           <div className="pl-try"><input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לעיר או למועצה?" aria-label="שם העיר או המועצה" autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה לעיר</Button></div>
           <div className="pl-tabs" role="group" aria-label="מי משתתף">{(Object.keys(MODES) as Mode[]).map((k) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].t}</button>)}</div>
         </div>
         <Stage open="#/c/demo"
-          wide={{ hash: '#/c/demo', look: { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, groupNames: m.units, template: 'happy', coverUrl: '', logoUrl: '' } }}
-          phone={{ name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, template: 'happy', coverUrl: '', logoUrl: '', groupNames: m.units, goalValue: 1467, goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 }, plain: true }} />
+          wide={{ hash: '#/c/demo', look: war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, groupNames: m.units, template: 'happy', coverUrl: '', logoUrl: '' } }}
+          phone={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, template: 'happy', coverUrl: '', logoUrl: '', groupNames: m.units, goalValue: 1467, goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 }, plain: true }} />
       </section>
 
       <section className="pl-sec" aria-labelledby="mu-g">
@@ -80,7 +83,7 @@ export function MunicipalityPage() {
         </div>
       </section>
 
-      <When id="mn-when" items={[
+      <When id="mn-when" items={war ? WAR_WHEN : [
         ['ביום המעשים הטובים', 'מאגדים את כל מה שקורה בעיר למספר אחד.'],
         ['ביום העיר', 'כל בית ספר, תנועה ושכונה לוקחים חלק באותה חגיגה.'],
         ['לפני חג', 'מבצע התנדבות ונתינה שכל העיר רואה.'],

@@ -2,6 +2,8 @@
  * The branch's group as the commonarit will see it during a campaign (an illustration with sample people). Picking a kind of message
  * takes the chat there. It moves on by itself until someone picks, and never moves for people who ask for less motion.
  */
+import { useEmergency } from '../../lib/emergency'
+import { WAR_MESSAGE } from '../../content/emergency'
 import { useEffect, useRef, useState } from 'react'
 import { BarChart3, Camera, Puzzle, Rocket, Sparkles, Zap } from 'lucide-react'
 import riddle from '../../assets/img/chat/riddle.webp'
@@ -42,6 +44,8 @@ const POSTS: Post[] = [
 ]
 
 export function MessagesPhone({ group = 'קבוצת הסניף' }: { group?: string }) {
+  const war = useEmergency()
+  const posts = war ? POSTS.map((x) => (x.id === 'start' ? { ...x, text: WAR_MESSAGE(war) } : x)) : POSTS
   const [cur, setCur] = useState(0)
   const [auto, setAuto] = useState(true)
   const [paused, setPaused] = useState(false)
@@ -87,7 +91,7 @@ export function MessagesPhone({ group = 'קבוצת הסניף' }: { group?: str
       <div className="mph__phone">
         <span className="mph__tag">דוגמה להמחשה</span>
         <div className="mph__screen" id="mph-panel" role="tabpanel" aria-labelledby={`mph-t-${m.id}`}>
-          <GroupChat title={group} members="קומונרית, מדריכים וחניכים" av={<img src={photo} alt="" />} posts={POSTS} at={m.id} />
+          <GroupChat title={group} members="קומונרית, מדריכים וחניכים" av={<img src={photo} alt="" />} posts={posts} at={m.id} />
         </div>
       </div>
     </div>

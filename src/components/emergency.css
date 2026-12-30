@@ -1,0 +1,17 @@
+.emg { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin: 0; padding: 12px 16px; background: var(--ink-deep); color: var(--white); text-align: center; font-size: 17px; border-block-end: 4px solid var(--sun); }
+.emg b { font-size: 21px; font-weight: var(--fw-head); color: var(--sun); }
+.emg i { width: 11px; height: 11px; border-radius: 50%; background: var(--coral); animation: emg-beat 1.4s ease-in-out infinite; }
+@keyframes emg-beat { 50% { transform: scale(1.6); opacity: .45; } }
+/* the opening of every page goes dark, with the call in gold */
+:root[data-emergency] :is(.bh, .mh, .sc-hero, .gd-hero, .hero) { --ink: var(--white); --text-2: var(--white); --muted: var(--white); --cord: var(--white); background: var(--ink-deep); color: var(--white); }
+:root[data-emergency] :is(.bh, .mh, .sc-hero, .gd-hero, .hero) h1 :is(b, .hero__line2) { color: var(--sun); }
+:root[data-emergency] .bh .bh__tag { background: var(--sun); color: var(--ink-deep); }
+:root[data-emergency] :is(.bh, .mh, .sc-hero, .gd-hero) :is(.pl-try, .br-tribes input, .pl-tabs) { --ink: var(--ink-deep); --text-2: var(--ink-deep); --muted: var(--ink-deep); color: var(--ink-deep); }
+:root[data-emergency] .bh .bh__lace { --cord: var(--ink-deep); }
+:root[data-emergency] .bh .br-tribes input { color: var(--ink-deep); }
+@media (prefers-reduced-motion: reduce) { .emg i { animation: none; } }
+.hero__war { max-width: 34em; margin: 18px auto 0; font-size: var(--fs-lead); }
+/* the home page's calm introduction steps aside, and its second button stays readable on the dark */
+:root[data-emergency] .hero :is(.hero__lead, .hero__boxdemo) { display: none; }
+:root[data-emergency] .hero .hero__ctas > :nth-child(2) { color: var(--white); border-color: var(--white); background: transparent; }
+:root[data-emergency] .hero .hero__ctas { margin-block-start: 24px; }

@@ -2,6 +2,8 @@
  * One day of good deeds (#/for/good-deeds-day), in the colours of the day. First of all for cities: publish it everywhere, get as many deeds
  * as possible in one day, raffle good prizes along the way, announce the number in the evening. The official day is the best date for it.
  */
+import { useEmergency } from '../../lib/emergency'
+import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -46,7 +48,9 @@ export function GoodDeedsDayPage() {
   const w = WHO.find((x) => x.id === who)!, own = name.trim()
   const open = () => seedWizard({ orgKind: w.kind, name: own ? `יום המעשים הטובים של ${own}` : w.name, focus: 'goodday', hours: 24, competition: who === 'org' ? 'none' : 'group' })
   const ask = waTo(`היי, אנחנו ${own || w.t} ורוצים לעשות יום מעשים טובים. אשמח להצעה`)
-  const dayLook = { name: own ? `${own} עושה טוב` : 'יום המעשים הטובים', description: `יום אחד. ${w.all} עושה טוב.`, template: 'goodday', coverUrl: '', logoUrl: '', groupNames: TEAMS[who], taskNames: TASKS, goalValue: 3412, goal: { label: 'מעשים טובים', target: 5000 }, plain: true }
+  const war = useEmergency()
+  const calm = { name: own ? `${own} עושה טוב` : 'יום המעשים הטובים', description: `יום אחד. ${w.all} עושה טוב.`, template: 'goodday', coverUrl: '', logoUrl: '', groupNames: TEAMS[who], taskNames: TASKS, goalValue: 3412, goal: { label: 'מעשים טובים', target: 5000 }, plain: true }
+  const dayLook = war ? { ...warLook(own ? `${own} לניצחון` : 'יום של טוב לניצחון', war), groupNames: TEAMS[who] } : calm
   const rows: Row[] = [
     { when: 'לפני', t: 'מפרסמים חזק, בכל מקום', tone: 'coral', pops: ['הקישור נשלח לקבוצות 📲', '128 כבר נכנסו', 'עוד בית ספר הצטרף'], d: 'פלייר מוכן בצבעים של היום, קוד סריקה אחד והודעות לוואטסאפ. שמים על שלטי חוצות, בבתי הספר, בעסקים ובקבוצות. מי שסורק כבר בפנים.', list: ['פלייר שאפשר לערוך ולהוריד', 'קישור וקוד סריקה לכל בית ספר או שכונה', 'בלי אפליקציה ובלי הרשמה ארוכה'], pic: <GroupChat title={own ? `תושבים · ${own}` : 'קבוצת התושבים'} members="הודעה לדוגמה" av="ת" posts={[
       { id: 'a', me: true, time: '18:00', text: `📣 ביום שלישי ${w.all} עושה טוב!\nיום אחד, כמה שיותר מעשים טובים.\nובין כל מי שמדווח מגרילים אופניים 🚲`, link: 'כניסה ליום המעשים הטובים' },
@@ -62,8 +66,8 @@ export function GoodDeedsDayPage() {
       <PlacesNav here="day" />
       <section className="gd-hero" aria-labelledby="gd-t">
         <div className="container">
-          <h1 id="gd-t">יום אחד. {own || w.all}.<b>כמה שיותר מעשים טובים.</b></h1>
-          <p>{who === 'org' ? 'יעד משותף אחד' : `תחרות אחת בין ${w.teams}`}. כולם עושים טוב ומדווחים מהטלפון, המספר עולה מול העיניים, ובערב מכריזים ומגרילים פרסים.</p>
+          <h1 id="gd-t">{war ? WAR_HERO.day.a : `יום אחד. ${own || w.all}.`}<b>{war ? WAR_HERO.day.b : 'כמה שיותר מעשים טובים.'}</b></h1>
+          <p>{war ? WAR_HERO.day.p : <>{who === 'org' ? 'יעד משותף אחד' : `תחרות אחת בין ${w.teams}`}. כולם עושים טוב ומדווחים מהטלפון, המספר עולה מול העיניים, ובערב מכריזים ומגרילים פרסים.</>}</p>
           <div className="pl-tabs" role="group" aria-label="מי אתם">{WHO.map((x) => <button key={x.id} type="button" aria-pressed={who === x.id} onClick={() => setWho(x.id)}>{x.t}</button>)}</div>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder={w.place} aria-label={w.place} autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה ליום שלכם</Button></div>
           <a className="pl-a" href={brand.startHref} onClick={open}>או פתחו יום לניסיון בחינם, עד 10 משתתפים</a>
@@ -111,7 +115,7 @@ export function GoodDeedsDayPage() {
         </div>
       </section>
 
-      <When id="gd-when" items={[
+      <When id="gd-when" items={war ? WAR_WHEN : [
         ['ביום המעשים הטובים', 'כל הארץ כבר מדברת על זה, והפרסום שלכם רק מצטרף.'],
         ['ביום העיר או בחג', 'אירוע שכבר קיים מקבל משהו שכל אחד יכול לעשות בעצמו.'],
         ['בזמן מלחמה', 'תהילים ומעשים טובים לחיזוק העם ולהצלחה במלחמה, במקום אחד ובמספר משותף.'],
