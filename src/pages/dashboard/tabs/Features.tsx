@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import './features-find.css'
-import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Star, Store } from 'lucide-react'
+import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, ArrowRight, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Star, Store } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../../api'
 import { errorText } from '../../../lib/errors'
@@ -150,15 +150,18 @@ export function FeaturesTab() {
       api.features.list(c.id).then((l) => setList(l), () => { /* keep the restored state */ })
     } finally { setBusy(null) }
   }
-  const [q, setQ] = useState('')
   const hit = (id: string) => !q.trim() || `${META[id as keyof typeof META]?.t ?? ''} ${META[id as keyof typeof META]?.d ?? ''}`.includes(q.trim())
   const extraHit = (w: string) => !q.trim() || w.includes(q.trim())
   const [reports, setReports] = useState<Partial<Record<AddonKey, AddonReport>>>({})
   const onReport = useCallback((r: AddonReport) => setReports((m) => (m[r.key] && JSON.stringify(m[r.key]) === JSON.stringify(r) ? m : { ...m, [r.key]: r })), [])
   const [mode, setMode] = useState<'active' | 'add' | null>(null)
+  const [q, setQ] = useState('')
   // straight to the target: where the list was not on screen it opens already there, before it is painted
   const [target, setTarget] = useState<string | null>(null)
   const jump = (id: string) => { setMode('add'); setTarget(id) }
+  // Raffles are managed on a page of their own inside the tab. The cards stay mounted and only the rest is hidden.
+  const [page, setPage] = useState<BigKey | null>(null)
+  const manage = (k: BigKey) => { if (k !== 'raffle') { jump(BIG_ANCHOR[k](c, !!draws)); return } setMode('add'); setQ(''); setPage(k); window.scrollTo(0, 0) }
   useLayoutEffect(() => { if (!target) return; document.getElementById(target)?.scrollIntoView({ behavior: 'instant', block: 'start' }); setTarget(null) }, [target])
   // ---- recommended for this kind of campaign: the first three that can really be used here ----
   const usableBig = (k: BigKey) => k === 'raffle' ? c.demo || !!draws || extrasOn : k === 'wheel' || k === 'tehillim' ? c.demo || extrasOn : k === 'boxes' || k === 'catch' ? c.demo || liveBoxesAccepted() : !!quizFor(c)
@@ -235,8 +238,9 @@ export function FeaturesTab() {
   return (
     <AddonReports onReport={onReport}>
     <div className="ui-stack">
-      <SubTabs label="תוספות" value={view} onChange={(v) => setMode(v)} items={[{ id: 'active', label: `פועלות אצלי${list ? ` (${activeCount})` : ''}` }, { id: 'add', label: 'כל התוספות' }]} />
-      {list && recAll.length > 0 && !q && (
+      {page && <div className="ft__back"><Btn size="sm" variant="ghost" onClick={() => { setPage(null); setMode(null) }}><ArrowRight size={16} aria-hidden="true" /> חזרה לכל התוספות</Btn></div>}
+      {!page && <SubTabs label="תוספות" value={view} onChange={(v) => setMode(v)} items={[{ id: 'active', label: `פועלות אצלי${list ? ` (${activeCount})` : ''}` }, { id: 'add', label: 'כל התוספות' }]} />}
+      {!page && list && recAll.length > 0 && !q && (
         <section className="ft__rec" aria-labelledby="ft-rec">
           <h2 id="ft-rec">מה כדאי להוסיף</h2>
           <p>{REC_LEAD[c.orgKind] ?? REC_LEAD.other} לא חייבים הכול: שתיים או שלוש מספיקות.</p>
@@ -250,7 +254,7 @@ export function FeaturesTab() {
                   <span className="ft__recico" aria-hidden="true"><I /></span>
                   <span className="ft__rect"><b>{name}</b><small>{WHY[k] ?? (big ? '' : META[k as FeatureId].d)}</small></span>
                   {on ? <Badge tone="spark">פועל</Badge>
-                    : big ? <Btn size="sm" variant="dark" aria-label={`להגדרה: ${name}`} onClick={() => jump(BIG_ANCHOR[k](c, !!draws))}>להגדרה</Btn>
+                    : big ? <Btn size="sm" variant="dark" aria-label={`להגדרה: ${name}`} onClick={() => manage(k as BigKey)}>להגדרה</Btn>
                     : <Btn size="sm" variant="dark" aria-label={`להפעיל: ${name}`} disabled={busy === k || (k === 'daily-challenge' && dcBusy)} onClick={() => turnOn(k as FeatureId)}>להפעיל</Btn>}
                 </li>
               )
@@ -258,7 +262,7 @@ export function FeaturesTab() {
           </ul>
         </section>
       )}
-      {view === 'active' && (
+      {!page && view === 'active' && (
         <section className="ft__mine" aria-label="תוספות שפועלות בקמפיין">
           {!list ? <><Skel h={60} /><Skel h={60} /></> : activeCount === 0 ? (
             <Empty icon={<Sparkles />} title="עוד לא הפעלתם תוספות" action={<Btn variant="dark" onClick={() => setMode('add')}>לכל התוספות</Btn>}>הקמפיין עובד מצוין גם בלי תוספות. כשתרצו לגוון, יש כאן כמה מומלצות לסוג הקמפיין שלכם.</Empty>
@@ -270,7 +274,7 @@ export function FeaturesTab() {
                   <li key={r.key} className="ft__row2" style={{ ['--c' as string]: `var(--${BIG_C[r.key]})` }}>
                     <span className="ft__ico" aria-hidden="true"><I /></span>
                     <span className="ft__rowt"><b>{BIG_LABEL[r.key]}</b>{r.status && <small className={r.todo ? 'is-todo' : ''}>{r.status}</small>}</span>
-                    <Btn size="sm" variant={r.todo ? 'dark' : 'ghost'} onClick={() => jump(BIG_ANCHOR[r.key](c, !!draws))}>ניהול</Btn>
+                    <Btn size="sm" variant={r.todo ? 'dark' : 'ghost'} onClick={() => manage(r.key as BigKey)}>ניהול</Btn>
                   </li>) })}
                 {activeFlags.map((f) => { const m = META[f.id]; const I = m.icon; const fixed = f.id === 'daily-challenge' && liveDaily; return (
                   <li key={f.id} className="ft__row2" style={{ ['--c' as string]: `var(--${m.c})` }}>
@@ -285,14 +289,14 @@ export function FeaturesTab() {
         </section>
       )}
       <div className={`ui-stack${view !== 'add' ? ' ft__off' : ''}`}>
-      <div className="ft__find" role="search">
+      <div className="ft__find" role="search" hidden={!!page}>
         <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
       </div>
 
       <div className="ui-stack">
-          {!q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), ...bigs.filter((k) => k !== 'live-quiz').map((k) => ({ t: BIG_LABEL[k], id: BIG_ANCHOR[k](c, !!draws) }))].map((x) => <button key={x.id} type="button" onClick={() => jump(x.id)}>{x.t}</button>)}</div>}
+          {!page && !q && <div className="ft__jump" role="navigation" aria-label="קפיצה לקבוצה">{[...groups.map((g) => ({ t: g.t, id: `ft-${g.t}` })), ...bigs.filter((k) => k !== 'live-quiz').map((k) => ({ t: BIG_LABEL[k], id: BIG_ANCHOR[k](c, !!draws) }))].map((x) => <button key={x.id} type="button" onClick={() => (x.id === BIG_ANCHOR.raffle(c, !!draws) ? manage('raffle') : jump(x.id))}>{x.t}</button>)}</div>}
           {groups.map((g) => (
-            <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={(!!q.trim() && !g.ids.some(hit))}>
+            <section key={g.t} aria-labelledby={`ft-${g.t}`} hidden={!!page || (!!q.trim() && !g.ids.some(hit))}>
               <h2 id={`ft-${g.t}`} className="ft__h">{g.t}</h2>
               <div className="ft__grid">
                 {starFirst(g.ids.filter(hit)).map(card)}
@@ -300,8 +304,8 @@ export function FeaturesTab() {
               </div>
             </section>
           ))}
-          {bigs.map((k) => <div key={k} className={recBig.includes(k) ? 'ft__starred' : undefined} hidden={!extraHit(BIG[k].words)}>{recBig.includes(k) && <Star1 />}{BIG[k].el}</div>)}
-          <section aria-labelledby="ft-next">
+          {bigs.map((k) => <div key={k} className={recBig.includes(k) ? 'ft__starred' : undefined} hidden={page ? k !== page : !extraHit(BIG[k].words)}>{recBig.includes(k) && <Star1 />}{BIG[k].el}</div>)}
+          <section aria-labelledby="ft-next" hidden={!!page}>
             <h2 id="ft-next" className="ft__h">{shopMgr ? 'חנות פרסים' : 'בדרך אלינו'}</h2>
             {!shopMgr && <p className="ft__lead">יכולות בדרך. הן יופיעו כאן לבד כשיהיו מוכנות.</p>}
             <div className="ft__grid">

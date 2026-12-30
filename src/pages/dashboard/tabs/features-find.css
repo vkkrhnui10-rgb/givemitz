@@ -39,3 +39,4 @@
 .ft__rect small { font-size: 14px; line-height: 1.5; color: var(--text-2); }
 .ft__rec li.is-on .ft__recico { background: var(--spark); color: var(--on-color); }
 @media (max-width: 480px) { .ft__rec li { grid-template-columns: auto minmax(0, 1fr); } .ft__rec li > :last-child { grid-column: 2; justify-self: start; } }
+.ft__find[hidden] { display: none; }
