@@ -29,3 +29,5 @@
 .rows__pop--0 { inset-inline-start: 14px; } .rows__pop--1 { inset-inline-end: 14px; }
 @keyframes rows-pop { 0% { opacity: 0; transform: translateY(18px) scale(.9); } 14%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .rows__pop { animation: none; } .rows__p > * { transition: none; } }
+.rows__card { position: absolute; z-index: 3; bottom: 12px; width: min(226px, 80%); }
+.rows__card--0 { inset-inline-start: 8px; } .rows__card--1 { inset-inline-end: 8px; }

@@ -1,11 +1,22 @@
 /** The story of a page in rows: what happens, in plain words, and next to it the real screen where it happens. Whole pictures only. */
+import { PopCard } from '../../components/campaign/PopCard'
+import { AvatarsOn } from '../../features/quiz/avatars'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { still, useOnScreen } from './shared'
 import './rows.css'
 
 export type Tone = 'sun' | 'sky' | 'coral' | 'spark' | 'ink'
-export interface Row { when?: string; t: string; d: ReactNode; list?: string[]; tone: Tone; pic: ReactNode; /** what happens there, popping over the picture in turn */ pops?: string[] }
+export interface Row { when?: string; t: string; d: ReactNode; list?: string[]; tone: Tone; pic: ReactNode; /** what happens there, popping over the picture in turn */ pops?: (string | [name: string, task: string, points: number])[] }
+/** A report pops as the card of the real campaign page; anything else is a short note. */
+function Pop({ x, at }: { x: NonNullable<Row['pops']>[number]; at: number }) {
+  if (typeof x === 'string') return <span className={`rows__pop rows__pop--${at}`} aria-hidden="true">{x}</span>
+  return (
+    <div className={`rows__card rows__card--${at}`} inert>
+      <AvatarsOn.Provider value><PopCard name={x[0]} task={x[1]} points={x[2]} tag="חדש" onHide={() => {}} /></AvatarsOn.Provider>
+    </div>
+  )
+}
 function RowItem({ x }: { x: Row }) {
   const [ref, on] = useOnScreen<HTMLElement>(0.2)
   const [seen, setSeen] = useState(false)
@@ -21,7 +32,7 @@ function RowItem({ x }: { x: Row }) {
   return (
     <article ref={ref} className={`rows__r${waits ? (seen ? ' is-in' : ' is-wait') : ''}`}>
       <div className="rows__x">{x.when && <span className="rows__w">{x.when}</span>}<h3>{x.t}</h3><p>{x.d}</p>{x.list && <ul>{x.list.map((l) => <li key={l}><Check aria-hidden="true" />{l}</li>)}</ul>}</div>
-      <div className={`rows__p rows__p--${x.tone}`}>{x.pic}{x.pops && <span key={n} className={`rows__pop rows__pop--${n % 2}`} aria-hidden="true">{x.pops[n % x.pops.length]}</span>}</div>
+      <div className={`rows__p rows__p--${x.tone}`}>{x.pic}{x.pops && <Pop key={n} at={n % 2} x={x.pops[n % x.pops.length]} />}</div>
     </article>
   )
 }

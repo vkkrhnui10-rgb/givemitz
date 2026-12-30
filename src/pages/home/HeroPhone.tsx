@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { demoParticipants, demoTasks } from '../../mocks/demoCampaign'
+import { PopCard } from '../../components/campaign/PopCard'
+import { AvatarsOn } from '../../features/quiz/avatars'
 import pageImg from '../../assets/img/campaign-page.webp'
 
 // The picture of the real campaign page, with the parts that move on the real page drawn live over it: the clock, the shared
@@ -50,9 +52,11 @@ export function HeroPhone({ run }: { run: boolean }) {
       </div>
       <PhoneClock run={run} />
       {pop && at >= 0 && (
-        <p key={n} className={`hp__pop${pop === 'out' ? ' is-out' : ''}`}>
-          <b>{who.displayName}</b><i>חדש</i><span>{deed.title}</span><em className="num">+{deed.points}</em>
-        </p>
+        <div key={n} className="hp__pop" inert>
+          <AvatarsOn.Provider value>
+            <PopCard name={who.displayName} task={deed.title} points={deed.points} tag="חדש" leaving={pop === 'out'} onHide={() => setPop(null)} />
+          </AvatarsOn.Provider>
+        </div>
       )}
     </div>
   )
