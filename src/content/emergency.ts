@@ -5,7 +5,7 @@ export const WAR_TASKS: [TaskKind, string, number][] = [['torah', 'אמרתי פ
 
 /** how a screen of the product looks in emergency mode */
 export const warLook = (title: string, war: string) => ({
-  name: title, description: `${war}: תהילים ומעשים טובים לניצחון, כל אחד ממקומו.`, template: 'night', coverUrl: '', logoUrl: '',
+  name: title, description: `${war}: תהילים ומעשים טובים לניצחון, כל אחד ממקומו.`, template: 'branch', coverUrl: '', logoUrl: '',
   taskNames: WAR_TASKS, goalValue: 6180, goal: { label: 'פרקים ומעשים טובים', target: 10000 }, plain: true,
 })
 

@@ -275,7 +275,7 @@ function LivePops({ latest, recent, own, example: _example, loop }: { latest: Fe
   const { key, f, fresh, self, leaving } = item
   return (
     <div className={loop ? 'pops pops--framed' : 'pops'} role="group" aria-label="עדכונים מהקמפיין">{/* not announced: a screen reader would be stopped at every deed */}
-      <PopCard key={key} name={self ? 'את/ה' : f.name} av={f.name} task={f.task} points={f.points} tag={loop ? 'לדוגמה' : self ? 'רק לך' : fresh ? 'חדש' : undefined} self={self} leaving={leaving} onHide={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }} />
+      <PopCard key={key} name={self ? 'את/ה' : f.name} task={f.task} points={f.points} tag={loop ? 'לדוגמה' : self ? 'רק לך' : fresh ? 'חדש' : undefined} self={self} leaving={leaving} onHide={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }} />
     </div>
   )
 }

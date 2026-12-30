@@ -619,9 +619,9 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
 .mg.is-done .mg__bar i { background: var(--spark-bright); }
 
 /* characters instead of initials: the circle only frames the character */
-.cp__av:has(svg), .pop__av:has(svg), .av:has(svg), .ov__av:has(svg) { overflow: hidden; padding: 0; }
+.cp__av:has(svg), .av:has(svg), .ov__av:has(svg) { overflow: hidden; padding: 0; }
 .nameav { position: static !important; width: 100% !important; height: 100% !important; }
-.cp__av:empty, .pop__av:empty, .av:empty, .ov__av:empty { display: none; }
+.cp__av:empty, .av:empty, .ov__av:empty { display: none; }
 
 /* desktop hierarchy: the wide main column leads; the side column is a sticky companion (milestones + what is happening) */
 @media (min-width: 1000px) {

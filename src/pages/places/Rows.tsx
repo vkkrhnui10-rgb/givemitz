@@ -1,6 +1,5 @@
 /** The story of a page in rows: what happens, in plain words, and next to it the real screen where it happens. Whole pictures only. */
 import { PopCard } from '../../components/campaign/PopCard'
-import { AvatarsOn } from '../../features/quiz/avatars'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { still, useOnScreen } from './shared'
@@ -13,7 +12,7 @@ function Pop({ x, at }: { x: NonNullable<Row['pops']>[number]; at: number }) {
   if (typeof x === 'string') return <span className={`rows__pop rows__pop--${at}`} aria-hidden="true">{x}</span>
   return (
     <div className={`rows__card rows__card--${at}`} inert>
-      <AvatarsOn.Provider value><PopCard name={x[0]} task={x[1]} points={x[2]} tag="חדש" onHide={() => {}} /></AvatarsOn.Provider>
+      <PopCard name={x[0]} task={x[1]} points={x[2]} tag="חדש" onHide={() => {}} />
     </div>
   )
 }
