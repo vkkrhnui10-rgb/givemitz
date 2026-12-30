@@ -233,7 +233,7 @@ export function StartPage() {
               try {
                 if (api.signUpFirst && api.auth.signUpWithEmail) {
                   // Live: this form registers. Supabase sends a verification link; the draft waits in this browser.
-                  const a = await api.auth.signUpWithEmail(email, pw)
+                  const a = await api.auth.signUpWithEmail(email, pw, afterLogin() ?? '#/start')
                   if (!a) { setVerifySent(email); return }
                 } else await api.auth.signInWithEmail(email, pw)
                 // came here from an invite (or another flow) that asked to sign in first: go back there, not into the wizard

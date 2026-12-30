@@ -34,8 +34,9 @@ export function createSession(cfg: LiveConfig, onChange: (s: VerifiedSession | n
     persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'gm-live-auth',
   })
   const client = { auth }
-  let last: string | null = null
-  client.auth.onAuthStateChange((_e, s) => {
+  let last: string | null = null, recovery = false
+  client.auth.onAuthStateChange((e, s) => {
+    if (e === 'PASSWORD_RECOVERY') recovery = true
     const v = toVerified(s)
     const key = v ? `${v.userId}:${v.sessionId}` : null
     // Token refresh inside the same session is not a change; a new user/session is.
@@ -54,12 +55,17 @@ export function createSession(cfg: LiveConfig, onChange: (s: VerifiedSession | n
       if (error) throw error
       return toVerified(data.session)
     },
-    async signUp(email: string, password: string) {
-      const emailRedirectTo = `${location.origin}${location.pathname}#/campaigns`
+    async signUp(email: string, password: string, returnHash = '#/start') {
+      const emailRedirectTo = `${location.origin}${location.pathname}${returnHash}`
       const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo } })
       if (error) throw error
       return toVerified(data.session)
     },
+    /** Mails a link back to #/reset. The answer is the same whether or not the address has an account. */
+    async requestReset(email: string) { const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${location.pathname}#/reset` }); if (error) throw error },
+    /** true only after a recovery link was opened here: an ordinary signed-in browser cannot change the password without the mail. */
+    async recovering() { return !!toVerified((await client.auth.getSession()).data.session) && recovery },
+    async setPassword(password: string) { if (!recovery) throw new Error('RESET_LINK'); const { error } = await client.auth.updateUser({ password }); if (error) throw error; recovery = false },
     async signOut() { await client.auth.signOut({ scope: 'local' }) },
     /** Operator MFA (TOTP). The QR and secret are shown once to the operator and never logged or stored by the app. */
     mfa: {

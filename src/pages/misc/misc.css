@@ -96,3 +96,5 @@
 .mx__shot figcaption, .mx__shotnote { color: var(--text-2); font-size: var(--fs-sm); }
 .mx__shotnote { margin: 0; flex: 1 1 100%; }
 @media (max-width: 560px) { .mx__shot--phone { flex: 1 1 calc(50% - 7px); } }
+
+.mx__forgot { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--spark-ink); font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 4px; }

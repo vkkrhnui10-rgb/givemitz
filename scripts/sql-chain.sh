@@ -123,6 +123,8 @@ if [ "$FAILS" -eq 0 ]; then
   say "== מועמדים (${#CANDS[@]} קבצים, לפי המספר)"
   for f in "${CANDS[@]}"; do
     b="$(basename "$f")"
+    # R123 שינה בכוונה את השם שמוצג בתפיסה היומית. r71_test בודק את ההתנהגות הקודמת, ולכן רץ על המסד כפי שהיה רגע לפני R123.
+    [ "$b" = r123_name_privacy_games_candidate.sql ] && { "${ADMIN[@]}" -d postgres -c "drop database if exists ${DB}_b123" -c "create database ${DB}_b123 template $DB" >/dev/null || die "העתקת המסד נכשלה"; }
     if out="$(run_file "$DB" "$f")" && ! grep -qE '^(psql:.*)?(ERROR|FATAL)' <<<"$out"; then n_cand=$((n_cand+1)); else
       say "FAIL מועמד $b"; say "$out" | grep -E 'ERROR|FATAL' | head -3; row "| מועמד | $b | FAIL |"; FAILS=$((FAILS+1)); break; fi
   done
@@ -136,7 +138,8 @@ if [ "$FAILS" -eq 0 ]; then
   say "== בדיקות ($TESTS), כל אחת על עותק נקי של השרשרת המלאה"
   for t in $(ls "$TESTS"/*.sql 2>/dev/null | sort -V); do
     b="$(basename "$t")"; n_test=$((n_test+1))
-    "${ADMIN[@]}" -d postgres -c "drop database if exists ${DB}_x" -c "create database ${DB}_x template ${DB}_t" >/dev/null || die "העתקת המסד נכשלה"
+    from="${DB}_t"; [ "$b" = r71_test.sql ] && [ "$MAX_R" -ge 123 ] && from="${DB}_b123"
+    "${ADMIN[@]}" -d postgres -c "drop database if exists ${DB}_x" -c "create database ${DB}_x template $from" >/dev/null || die "העתקת המסד נכשלה"
     t0=$(date +%s)
     # שתי הבדיקות האלה כותבות current_date בתור "היום של הקמפיין" (שעון ישראל). בשעון UTC הן נכשלו בין חצות ל-2-3 בלילה.
     tz=UTC; case "$b" in r88_behavior_test.sql|r97_test.sql) tz=Asia/Jerusalem;; esac
@@ -148,7 +151,7 @@ if [ "$FAILS" -eq 0 ]; then
       say "FAIL $b (${secs}s)"; say "$out" | grep -E 'ERROR|FATAL|CONTEXT' | head -4 | sed 's/^/    /'; row "| בדיקה | $b | FAIL |"; FAILS=$((FAILS+1))
     fi
   done
-  "${ADMIN[@]}" -d postgres -c "drop database if exists ${DB}_x" -c "drop database if exists ${DB}_t" >/dev/null || true
+  "${ADMIN[@]}" -d postgres -c "drop database if exists ${DB}_x" -c "drop database if exists ${DB}_t" -c "drop database if exists ${DB}_b123" >/dev/null || true
 fi
 
 # ---------- בדיקות ישנות (רשות): backend/unified/tests/*_pg17.sql ----------

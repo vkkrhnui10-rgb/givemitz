@@ -38,9 +38,9 @@ describe('audience content', () => {
     expect([...figures].sort()).toEqual(['10', '72'])
     for (const t of all) { expect(t).not.toMatch(/[“”„]/); expect(t).not.toMatch(/(לקוחות שלנו|ממליצ|סיפור הצלחה|(^|\s)אלפי|(^|\s)מאות\s)/) }
   })
-  it('raffles and paid chance are never offered: mentioned only to say there are none', () => {
+  it('paid chance is never offered: a raffle answer says tickets cannot be bought, and no capability advertises one', () => {
     for (const c of Object.values(CAPABILITIES)) expect(`${c.t} ${c.d}`).not.toMatch(/הגרל|גלגל|פרס/)
-    for (const a of AUDIENCES) for (const [q, ans] of a.faqs) if (/הגרל/.test(q + ans)) expect(ans.startsWith('לא.')).toBe(true)
+    for (const a of AUDIENCES) for (const [q, ans] of a.faqs) if (/הגרל/.test(q + ans)) expect(ans).toContain('אי אפשר לקנות כרטיס')
   })
 })
 

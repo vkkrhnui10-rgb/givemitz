@@ -183,7 +183,7 @@ function AskModal({ order, kind: k0, onClose, onSent }: { order?: Purchase; kind
         </label>
         {refund && (
           <div className="pur__policy" role="region" aria-label={REFUND_POLICY.title}>
-            {!REFUND_POLICY.approved && <Badge tone="coral">טיוטה, ממתין לאישור הבעלים</Badge>}
+            {!REFUND_POLICY.approved && <Badge tone="coral">נוסח לפני ההשקה</Badge>}
             <b>{REFUND_POLICY.title}</b>
             <ul>{REFUND_POLICY.text.map((t) => <li key={t}>{t}</li>)}</ul>
             <label className="pur__ok"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> קראתי</label>

@@ -2,6 +2,7 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Logo } from '../../components/ui/Logo'
 import { brand } from '../../config/brand'
+import { business } from '../../config/business'
 import './closing.css'
 
 const faqs = [
@@ -110,6 +111,7 @@ export function Footer() {
             <Logo />
             <p className="ftr__tag">{brand.name} — {brand.tagline}</p>
             <p>פלטפורמה לקמפיינים של מצוות, לימוד, התנדבות ועשייה קהילתית.</p>
+            <p className="ftr__who">מפעיל: {business.owner}, {business.kind}<br /><a href={brand.waHref}>וואטסאפ</a> · <a href={business.phoneHref} dir="ltr">{business.phone}</a></p>
           </div>
         </div>
         <div className="ftr__bottom">

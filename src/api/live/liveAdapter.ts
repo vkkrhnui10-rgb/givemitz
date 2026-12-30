@@ -291,8 +291,15 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           throw new RejectedError(m.code === 'email_not_confirmed' ? 'EMAIL_NOT_VERIFIED' : m.code === 'invalid_credentials' ? 'INVALID_LOGIN' : 'LOGIN_FAILED', m.message)
         }
       },
-      async signUpWithEmail(email, password) {
-        try { const s = await deps.session.signUp(email, password); return s ? { id: s.userId, name: s.name, email: s.email, emailVerified: s.emailVerified } : null }
+      async requestReset(email) {
+        try { await deps.session.requestReset(email) } catch (e) { throw new RejectedError((e as { code?: string }).code === 'over_email_send_rate_limit' ? 'RESET_TOO_OFTEN' : 'RESET_FAILED') }
+      },
+      recovering: () => deps.session.recovering(),
+      async setPassword(password) {
+        try { await deps.session.setPassword(password) } catch (e) { const c = (e as { code?: string }).code; throw new RejectedError(c === 'same_password' ? 'PASSWORD_SAME' : c === 'weak_password' ? 'PASSWORD_WEAK' : 'RESET_LINK') }
+      },
+      async signUpWithEmail(email, password, returnTo) {
+        try { const s = await deps.session.signUp(email, password, returnTo); return s ? { id: s.userId, name: s.name, email: s.email, emailVerified: s.emailVerified } : null }
         catch (e) { const m = e as { message?: string; code?: string }; throw new RejectedError(m.code ?? 'SIGNUP_FAILED', m.message) }
       },
       async signOut() { runtime.resetAccount(); account = null; campaignScope = null; ownerCache.clear(); await deps.session.signOut() },
