@@ -13,6 +13,8 @@ import { LaunchShell } from '../launch/LaunchShell'
 import { Faq, Final, How, Ink, PlacesNav, waTo } from '../places/shared'
 import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
+import { Praise, When } from '../places/Extras'
+import { SidePops } from '../places/SidePops'
 import { MessagesPhone } from './MessagesPhone'
 import './branches-hero.css'
 
@@ -24,7 +26,6 @@ const nights = [
   ['ויכוח מי באמת ניצח', 'טבלה אחת שכולם רואים'],
 ]
 
-const quotes = ['בהחלט רעיון מצויין!!! זה נתן לילדים כ״כ מוטיבציה', 'הצלחתם לעודד את החניכים לכזו עשיה חיובית בימים אלו', 'הם הצליחו לגייס את החניכים בצורה מדהימה', 'רעיון מקסים והילדים משתפים פעולה מקסים']
 
 const faqs: [string, string][] = [
   ['החניכים צריכים להוריד אפליקציה?', 'לא. נכנסים מקישור, בוחרים שם ושבט ומתחילים. בלי מייל, בלי טלפון ובלי סיסמה.'],
@@ -66,7 +67,8 @@ export function BranchesPage() {
       <section className="bh" aria-labelledby="br-t">
         <Lace />
         <div className="container">
-          <h1 id="br-t">המבצע שהסניף<b>ידבר עליו כל השנה</b></h1>
+          <p className="bh__tag">קמפיין גיוס מעשים טובים!!</p>
+          <h1 id="br-t">המבצע שהסניף שלכם<b>לא ישכח</b></h1>
           <p>שבט מול שבט. כל פרק תהילים, כל לימוד וכל מעשה טוב שווים נקודות, וכולם רואים מי מוביל.</p>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
           <div className="br-tribes" role="group" aria-label="השבטים שלכם"><span>השבטים שלכם:</span>{tribes.map((t, i) => <input key={i} value={t} maxLength={10} aria-label={`שבט ${i + 1}`} onChange={(e) => setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y)))} />)}</div>
@@ -82,11 +84,21 @@ export function BranchesPage() {
             <h2 id="br-s" className="h2 rv">זה התחיל בסניף אחד<b>שלא יכול היה להיפגש.</b></h2>
             <p className="is-t">במבצע עם כלביא, כשאי אפשר היה לקיים פעילות רגילה, קם בסניף אריאל קריית מלאכי ״מבצע סיירת עם כלביא״: תהילים, מעשים טובים, חידות וכפתורי הפתעה, ותחרות בין ששת השבטים. מהמבצע הזה נולדה GiveMitz.</p>
           </div>
-          <div className="br-story__q" role="group" aria-label="תגובות מהמבצע">{quotes.map((q) => <blockquote key={q}>״{q}״</blockquote>)}</div>
         </div>
       </section>
 
+      <Praise />
+
       <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
+
+      <When id="br-when" items={[
+        ['בחודש ארגון', 'כל הסניף כבר בתחרות, ועכשיו גם המעשים הטובים נספרים.'],
+        ['לפני חג', 'שבוע או שבועיים של אווירה, עם יעד שמגיעים אליו יחד.'],
+        ['בחופש', 'כשאין בית ספר ואין שגרה, יש לחניכים סיבה להיכנס כל יום.'],
+        ['בתקופה קשה', 'כשאי אפשר להיפגש או כשרוצים לתת כוח, כל אחד עושה מהבית וזה מצטבר.'],
+        ['לזכר או לרפואה', 'מעשים טובים, תהילים ולימוד לשם אדם יקר, עם מספר שגדל מול העיניים.'],
+        ['בפתיחת שנה', 'דרך להכניס את השבטים החדשים לעניינים כבר בשבוע הראשון.'],
+      ]} />
 
       <section className="pl-sec" aria-labelledby="br-n">
         <div className="container">
@@ -118,6 +130,7 @@ export function BranchesPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={faqs} />
+      <SidePops deeds={['אמרתי פרק תהילים', 'עזרתי בבית', 'למדתי חצי שעה', 'ביקרתי חבר', 'סידרתי את הסניף']} />
       <Final t="הסניף שלכם" b="יכול להתחיל הערב." p="מנסים בחינם עם צוות המדריכים, עד 10 משתתפים ל־72 שעות. משלמים רק כשהמבצע יוצא לכל החניכים.">
         <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>{go}</Button>
         <a className="final__link" href={waTo(`היי, אני מסניף ${branch || '___'} ורוצה לשמוע על מבצע לסניף`)}>להתייעץ בוואטסאפ</a>

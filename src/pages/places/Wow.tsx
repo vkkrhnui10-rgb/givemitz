@@ -2,15 +2,12 @@
  * What makes a campaign fun: one thing at a time, on a whole screen. The pictures come from the running system (example campaign) and are
  * never cut; the button opens the thing itself: a surprise box, a quiz to host, the part of the campaign page live in a phone.
  */
+import { QuizShow } from '../../components/quiz/QuizShow'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Modal, useToast } from '../../components/ui/kit'
 import { DemoBoxEntry } from '../../features/boxes/demoEntry'
 import { go, link } from '../../lib/router'
-import tvq2 from '../../assets/img/quiz/tv-2.webp'
-import tvq4 from '../../assets/img/quiz/tv-4.webp'
-import phq2 from '../../assets/img/quiz/ph-2.webp'
-import phq3 from '../../assets/img/quiz/ph-3.webp'
 import boxVideo from '../../assets/img/real/box-open.mp4'
 import boxStart from '../../assets/img/real/box-open.webp'
 import boxReward from '../../assets/img/real/box-reward.webp'
@@ -61,7 +58,6 @@ const pic = (src: string, w: number, h: number, cls?: string) => <img key={src} 
 export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזור גם מחר?', children }: { /** the end of the question in the title: what it makes them do */ more?: string; /** not for these readers */ hide?: FeatId[]; id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; /** what matters most to these readers comes first */ first?: FeatId[]; children?: ReactNode }) {
   const [ref, on] = useOnScreen<HTMLDivElement>(0.3)
   const [i, setI] = useState(0)
-  const [k, setK] = useState(0)
   const [auto, setAuto] = useState(true)
   const [peek, setPeek] = useState<Peek | null>(null)
   const tabs = useRef<HTMLDivElement>(null)
@@ -77,7 +73,6 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
   const list = [...(first ?? []), ...ORDER.filter((x) => !first?.includes(x) && !hide?.includes(x))].map((x) => feats[x])
   const f = list[i]
   useEffect(() => { if (!on || !auto || still()) return; const t = setTimeout(() => setI((x) => (x + 1) % list.length), list[i].id === 'box' ? 9100 : 5600); return () => clearTimeout(t) }, [on, auto, i, list.length])
-  useEffect(() => { setK(0); if (!on || still()) return; const t = setInterval(() => setK((x) => x + 1), 1900); return () => clearInterval(t) }, [on, i])
   const pick = (n: number, focus = false) => {
     setAuto(false); setI(n)
     const b = tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[n]
@@ -89,7 +84,7 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
     if (by) { e.preventDefault(); pick((i + by + list.length) % list.length, true) }
   }
   const art = (id: FeatId) => id === 'race' ? <>{pic(board, 620, 882)}{pic(podium, 620, 880)}</>
-    : id === 'quiz' ? <><span className="wow__tv">{pic([tvq2, tvq4][k % 2], 1120, 700)}</span><span className="wow__ph">{pic([phq2, phq3][k % 2], 351, 720)}</span></>
+    : id === 'quiz' ? <QuizShow phone />
     : id === 'box' ? <span className="wow__box"><Opening on={on} /></span>
     : id === 'flash' ? <>{pic(flash, 330, 526)}{pic(riddle, 330, 531)}</>
     : id === 'me' ? pic(me, 620, 816)

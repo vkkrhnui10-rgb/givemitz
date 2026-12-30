@@ -13,14 +13,16 @@ import type { Competition, TaskKind } from '../../domain/app'
 import { seedWizard } from '../../lib/seedWizard'
 import attendance from '../../assets/img/school/attendance.webp'
 import boardPc from '../../assets/img/school/board-pc.webp'
-import quizHost from '../../assets/img/school/quiz-host.webp'
 import tasksPc from '../../assets/img/school/tasks-pc.webp'
 import teacher from '../../assets/img/school/teacher.webp'
 import { Pc, Phone, Rows, Card, type Row } from '../places/Rows'
 import { Faq, Final, PlacesNav, waTo } from '../places/shared'
+import { QuizShow } from '../../components/quiz/QuizShow'
 import { Live } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
+import { Praise, When } from '../places/Extras'
+import { SidePops } from '../places/SidePops'
 import './schools.css'
 
 const TASKS: [TaskKind, string, number][] = [['event', 'שיעור בזום', 10], ['torah', 'הגשתי את המטלה של היום', 20], ['torah', 'קראתי עשרים דקות', 15], ['good-deed', 'עזרתי לחבר להתחבר', 25], ['quiz', 'חידת היום', 25], ['custom', 'סידרתי פינת לימוד', 10]]
@@ -34,11 +36,11 @@ const WAYS: Record<Way, { i: LucideIcon; t: string; d: string; seed: Competition
 }
 
 const DAY: Row[] = [
-  { when: '8:30', t: 'נוכחות בלחיצה אחת', tone: 'sun', d: 'המורה פותחת את הכיתה שלה בטלפון ורואה את כל השמות. מי שהיה בשיעור מסומן, ומי שחסר נשאר לבן מול העיניים.', list: ['"כולם נכחו" מסמן את כל הכיתה', 'צ׳ופר קטן למי שהתאמץ היום', 'מורה רואה רק את הכיתה שלה'], pic: <Phone src={teacher} w={640} h={1385} alt="מסך המורה: רשימת הכיתה, מי נכח בשיעור בזום, וכפתור כולם נכחו" /> },
-  { when: '10:00', t: 'מטלות שרוצים להגיש', tone: 'coral', d: 'התלמיד פותח מחשב בבית ורואה בדיוק מה יש היום ומה כל דבר שווה לכיתה. לוחץ "עשיתי!", ואתם מחליטים מה נספר מיד ומה מחכה לאישור.', pic: <Pc src={tasksPc} w={1360} h={850} alt="הדף כפי שתלמיד רואה אותו במחשב בבית: המשימות של היום וכפתור עשיתי" /> },
-  { when: '11:00', t: 'חידון חי במקום עוד דף עבודה', tone: 'sky', d: 'המורה מנחה מהמחשב ושומעים אותה, וכל תלמיד עונה מהטלפון בבית. רואים מיד מה הכיתה הבינה, והנקודות נכנסות לתחרות.', pic: <Pc src={quizHost} w={1360} h={850} alt="המורה מנחה חידון חי מהמחשב: שאלה בגאוגרפיה וארבע תשובות" /> },
-  { when: '14:00', t: 'הכיתות מתחרות, גם מרחוק', tone: 'sun', d: 'כל נקודה מזיזה את הטבלה. פתאום יש סיבה להזכיר לחבר להיכנס לשיעור, כי חסרות לכיתה עוד עשרים נקודות כדי לעקוף.', pic: <Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות והאזור האישי של התלמידה, במחשב" /> },
-  { when: 'ובכל רגע', t: 'ההנהלה רואה את כל בית הספר', tone: 'spark', d: 'נוכחות לכל כיתה, היום ובשבעת הימים האחרונים. כיתה שמתחילה לרדת בולטת לעין עוד לפני שהשבוע נגמר.', pic: <Card src={attendance} w={1100} h={568} wide alt="טבלת נוכחות לפי כיתה: נוכחות היום ושבעה ימים אחרונים" /> },
+  { when: '8:30', t: 'נוכחות בלחיצה אחת', tone: 'sun', pops: ['✓ אביב סומן נוכח', '✓ אדל סומנה נוכחת', '21 מתוך 23 כבר כאן'], d: 'המורה פותחת את הכיתה שלה בטלפון ורואה את כל השמות. מי שהיה בשיעור מסומן, ומי שחסר נשאר לבן מול העיניים.', list: ['"כולם נכחו" מסמן את כל הכיתה', 'צ׳ופר קטן למי שהתאמץ היום', 'מורה רואה רק את הכיתה שלה'], pic: <Phone src={teacher} w={640} h={1385} alt="מסך המורה: רשימת הכיתה, מי נכח בשיעור בזום, וכפתור כולם נכחו" /> },
+  { when: '10:00', t: 'מטלות שרוצים להגיש', tone: 'coral', pops: ['נועה: עשיתי! ‏+20', 'איתי: עשיתי! ‏+15', 'עוד 40 נקודות לו׳2'], d: 'התלמיד פותח מחשב בבית ורואה בדיוק מה יש היום ומה כל דבר שווה לכיתה. לוחץ "עשיתי!", ואתם מחליטים מה נספר מיד ומה מחכה לאישור.', pic: <Pc src={tasksPc} w={1360} h={850} alt="הדף כפי שתלמיד רואה אותו במחשב בבית: המשימות של היום וכפתור עשיתי" /> },
+  { when: '11:00', t: 'חידון חי במקום עוד דף עבודה', tone: 'sky', d: 'המורה מנחה מהמחשב ושומעים אותה, וכל תלמיד עונה מהטלפון בבית. רואים מיד מה הכיתה הבינה, והנקודות נכנסות לתחרות.', pops: ['תמר ענתה ראשונה ⚡', '🎉 ו׳2 עלתה למקום הראשון', '21 כבר ענו'], pic: <QuizShow /> },
+  { when: '14:00', t: 'הכיתות מתחרות, גם מרחוק', tone: 'sun', pops: ['🔥 ו׳2 בראש הטבלה', 'עוד 20 נקודות ועוקפים!', 'ה׳2 מתקרבת…'], d: 'כל נקודה מזיזה את הטבלה. פתאום יש סיבה להזכיר לחבר להיכנס לשיעור, כי חסרות לכיתה עוד עשרים נקודות כדי לעקוף.', pic: <Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות והאזור האישי של התלמידה, במחשב" /> },
+  { when: 'ובכל רגע', t: 'ההנהלה רואה את כל בית הספר', tone: 'spark', pops: ['נוכחות היום: 93%', 'ה׳1: ירידה השבוע', 'ו׳2: כולם כאן 👏'], d: 'נוכחות לכל כיתה, היום ובשבעת הימים האחרונים. כיתה שמתחילה לרדת בולטת לעין עוד לפני שהשבוע נגמר.', pic: <Card src={attendance} w={1100} h={568} wide alt="טבלת נוכחות לפי כיתה: נוכחות היום ושבעה ימים אחרונים" /> },
 ]
 const START: [string, string][] = [
   ['מעלים את רשימת הכיתות', 'קובץ אקסל עם שם וכיתה. ת״ז, טלפון ומייל לא נשלחים בכלל.'],
@@ -69,6 +71,7 @@ export function SchoolsPage() {
   const [way, setWay] = useState<Way>('race')
   const ext = planById('extended'), school = name.trim()
   const open = () => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
+  const hero = { ...WAYS.race.look, name: school ? `ליגת הכיתות · ${school}` : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true }
   const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
 
   return (
@@ -77,12 +80,16 @@ export function SchoolsPage() {
       <section className="sc-hero" aria-labelledby="sc-t">
         <div className="container sc-hero__in">
           <div>
-            <h1 id="sc-t">הם לומדים מהבית.<b>אתם יודעים מי באמת שם.</b></h1>
-            <p>נוכחות בלחיצה, מטלות, חידון חי ותחרות בין הכיתות. GiveMitz הופכת את הלמידה מרחוק למשהו שהתלמידים נכנסים אליו לבד.</p>
+            <h1 id="sc-t">ליגת הכיתות.<b>קמפיין ותחרות לבית הספר.</b></h1>
+            <p>כל כיתה צוברת נקודות על משימות שאתם בוחרים, וכולם רואים מי מוביל. ללמידה מרחוק, לעידוד בין הכיתות, לחופשה או לכל מטרה אחרת.</p>
             <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" />{go}</div>
             <ul className="sc-hero__s"><li><Check aria-hidden="true" />עד 10 משתתפים בחינם</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />רק שם וכיתה</li></ul>
           </div>
-          <div className="sc-hero__p"><Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות כפי שתלמידה רואה אותו במחשב בבית" /><Phone src={teacher} w={640} h={1385} alt="מסך המורה בטלפון, עם נוכחות הכיתה" /></div>
+          <div className="sc-hero__p">
+            <div className="dv-pc" inert><span aria-hidden="true"><i /><i /><i /></span><div className="sc-live sc-live--pc"><Live src={`${window.location.pathname}?stage=shp#/c/demo`} width={1280} title="דף הבית של הקמפיין במחשב, לדוגמה" look={hero} /></div></div>
+            <div className="dv-ph" inert><div className="sc-live sc-live--ph"><Live src={`${window.location.pathname}?stage=shm#/c/demo`} width={390} title="דף הבית של הקמפיין בטלפון, לדוגמה" look={hero} /></div></div>
+            <SidePops inline deeds={[TASKS[0][1], TASKS[1][1], TASKS[2][1], TASKS[3][1]]} />
+          </div>
         </div>
       </section>
 
@@ -112,6 +119,16 @@ export function SchoolsPage() {
         </div>
       </section>
 
+      <When id="sc-when" items={[
+        ['בלמידה מרחוק', 'נוכחות, משימות וחידון חי, ודרך לדעת מי באמת איתנו.'],
+        ['בשבוע חסד', 'כל כיתה אוספת מעשים טובים, לניקוד או למען מטרה.'],
+        ['לפני חג', 'כמה ימים של אווירה בבית הספר, עם משהו לעשות גם בבית.'],
+        ['בחופשה', 'הקשר עם התלמידים נשאר גם כשאין שיעורים.'],
+        ['בתקופה קשה', 'כולם עושים יחד משהו טוב, גם כל אחד מהבית.'],
+        ['לזכר או לרפואה', 'מעשים טובים לשם אדם יקר מקהילת בית הספר.'],
+      ]} />
+      <Praise />
+
       <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'flash', 'me']} hide={['tv']} /></div></section>
 
       <section className="pl-sec" aria-labelledby="sc-s">
@@ -133,6 +150,7 @@ export function SchoolsPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={faqs} />
+      <SidePops after={700} deeds={['קראתי לאח הקטן', 'עזרתי בבית', 'סיימתי את המשימה', 'התקשרתי לחבר', 'עזרתי לשכנה']} />
       <Final t="השבוע הבא" b="יכול להיראות אחרת." p="מתחילים בחינם עם חדר המורים או עם כיתה קטנה, עד 10 משתתפים ל־72 שעות.">
         <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
         <a className="final__link" href={waTo(`היי, אני מ${school || 'בית ספר ___'} ורוצה לשמוע על GiveMitz לבית הספר`)}>שאלה בוואטסאפ</a>

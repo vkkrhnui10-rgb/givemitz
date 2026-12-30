@@ -10,12 +10,13 @@ import { ONE_DAY } from '../../config/oneDay'
 import { audienceBySlug } from '../../content/audiences'
 import type { OrgKind, TaskKind } from '../../domain/app'
 import { seedWizard } from '../../lib/seedWizard'
-import flyer from '../../assets/img/real/day-flyer.webp'
 import raffle from '../../assets/img/real/day-raffle.webp'
-import tv from '../../assets/img/real/day-tv.webp'
 import { Card, Rows, type Row } from '../places/Rows'
 import { Faq, Final, PlacesNav, fmt, waTo } from '../places/shared'
-import { Live } from '../places/Stage'
+import { GroupChat } from '../places/Chat'
+import { Praise, When } from '../places/Extras'
+import { SidePops } from '../places/SidePops'
+import { Live, Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import './good-day.css'
@@ -44,10 +45,15 @@ export function GoodDeedsDayPage() {
   const w = WHO.find((x) => x.id === who)!, own = name.trim()
   const open = () => seedWizard({ orgKind: w.kind, name: own ? `יום המעשים הטובים של ${own}` : w.name, focus: 'goodday', hours: 24, competition: who === 'org' ? 'none' : 'group' })
   const ask = waTo(`היי, אנחנו ${own || w.t} ורוצים לעשות יום מעשים טובים. אשמח להצעה`)
+  const dayLook = { name: own ? `${own} עושה טוב` : 'יום המעשים הטובים', description: `יום אחד. ${w.all} עושה טוב.`, template: 'goodday', coverUrl: '', logoUrl: '', groupNames: TEAMS[who], taskNames: TASKS, goalValue: 3412, goal: { label: 'מעשים טובים', target: 5000 }, plain: true }
   const rows: Row[] = [
-    { when: 'לפני', t: 'מפרסמים חזק, בכל מקום', tone: 'coral', d: 'פלייר מוכן בצבעים של היום, קוד סריקה אחד והודעות לוואטסאפ. שמים על שלטי חוצות, בבתי הספר, בעסקים ובקבוצות. מי שסורק כבר בפנים.', list: ['פלייר שאפשר לערוך ולהוריד', 'קישור וקוד סריקה לכל בית ספר או שכונה', 'בלי אפליקציה ובלי הרשמה ארוכה'], pic: <Card src={flyer} w={700} h={700} alt="פלייר מוכן: יום המעשים הטובים, יוצאים לדרך" /> },
-    { when: 'במהלך היום', t: 'כולם עושים, והמספר קופץ', tone: 'sun', d: 'שכן מבוגר, זר ברחוב, פינה מוזנחת בשכונה. כל אחד עושה מה שמתאים לו, לוחץ "עשיתי!", ורואה את המספר של כולם עולה.', pic: <div className="gd-ph" inert><div><Live src={`${window.location.pathname}?stage=gd#/c/demo`} at="#cp-tasks" width={390} title="המשימות של היום בטלפון, לדוגמה" look={{ name: own ? `${own} עושה טוב` : 'יום המעשים הטובים', description: `יום אחד. ${w.all} עושה טוב.`, template: 'goodday', coverUrl: '', logoUrl: '', groupNames: TEAMS[who], taskNames: TASKS, goalValue: 3412, goal: { label: 'מעשים טובים', target: 5000 }, plain: true }} /></div></div> },
-    { when: 'כדי לדרבן', t: 'מגרילים פרסים שווים', tone: 'spark', d: 'כל מעשה שאושר הוא כרטיס להגרלה. אתם מביאים את הפרסים, אופניים, כרטיסים להופעה או ארוחה זוגית, והמערכת אוספת את הכרטיסים ומגרילה.', list: ['עד חמישה פרסים בהגרלה אחת', 'יותר מעשים, יותר כרטיסים', 'אפשר גם קופסאות הפתעה ותעודות'], pic: <Card src={raffle} w={700} h={705} alt="הגרלה יומית בדף הקמפיין: כל דיווח מאושר הוא כרטיס" /> },
+    { when: 'לפני', t: 'מפרסמים חזק, בכל מקום', tone: 'coral', pops: ['הקישור נשלח לקבוצות 📲', '128 כבר נכנסו', 'עוד בית ספר הצטרף'], d: 'פלייר מוכן בצבעים של היום, קוד סריקה אחד והודעות לוואטסאפ. שמים על שלטי חוצות, בבתי הספר, בעסקים ובקבוצות. מי שסורק כבר בפנים.', list: ['פלייר שאפשר לערוך ולהוריד', 'קישור וקוד סריקה לכל בית ספר או שכונה', 'בלי אפליקציה ובלי הרשמה ארוכה'], pic: <GroupChat title={own ? `תושבים · ${own}` : 'קבוצת התושבים'} members="הודעה לדוגמה" av="ת" posts={[
+      { id: 'a', me: true, time: '18:00', text: `📣 ביום שלישי ${w.all} עושה טוב!\nיום אחד, כמה שיותר מעשים טובים.\nובין כל מי שמדווח מגרילים אופניים 🚲`, link: 'כניסה ליום המעשים הטובים' },
+      { id: 'b', from: 'רותי', time: '18:04', text: 'איזה יופי! הילדים כבר מתכננים לאפות לשכנים 🍪' },
+      { id: 'c', from: 'אבי', time: '18:09', text: 'אנחנו בעסק תורמים שני כרטיסים להגרלה 💪' },
+    ]} /> },
+    { when: 'במהלך היום', t: 'כולם עושים, והמספר קופץ', tone: 'sun', pops: ['דניאל ביקר שכנה ‏+1', 'שירה תרמה מזון ‏+1', 'כבר 3,412 מעשים!'], d: 'שכן מבוגר, זר ברחוב, פינה מוזנחת בשכונה. כל אחד עושה מה שמתאים לו, לוחץ "עשיתי!", ורואה את המספר של כולם עולה.', pic: <div className="gd-ph" inert><div><Live src={`${window.location.pathname}?stage=gd#/c/demo`} at="#cp-tasks" width={390} title="המשימות של היום בטלפון, לדוגמה" look={dayLook} /></div></div> },
+    { when: 'כדי לדרבן', t: 'מגרילים פרסים שווים', tone: 'spark', pops: ['🎟️ עוד כרטיס להגרלה', '🚲 אופניים בהגרלה הערב', 'הזוכה: מיכל 🎉'], d: 'כל מעשה שאושר הוא כרטיס להגרלה. אתם מביאים את הפרסים, אופניים, כרטיסים להופעה או ארוחה זוגית, והמערכת אוספת את הכרטיסים ומגרילה.', list: ['עד חמישה פרסים בהגרלה אחת', 'יותר מעשים, יותר כרטיסים', 'אפשר גם קופסאות הפתעה ותעודות'], pic: <Card src={raffle} w={700} h={705} alt="הגרלה יומית בדף הקמפיין: כל דיווח מאושר הוא כרטיס" /> },
   ]
 
   return (
@@ -60,8 +66,8 @@ export function GoodDeedsDayPage() {
           <div className="pl-tabs" role="group" aria-label="מי אתם">{WHO.map((x) => <button key={x.id} type="button" aria-pressed={who === x.id} onClick={() => setWho(x.id)}>{x.t}</button>)}</div>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder={w.place} aria-label={w.place} autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה ליום שלכם</Button></div>
           <a className="pl-a" href={brand.startHref} onClick={open}>או פתחו יום לניסיון בחינם, עד 10 משתתפים</a>
-          <figure className="gd-tv"><img src={tv} width={1360} height={765} alt="המסך הגדול ביום המעשים הטובים: 3,412 מעשים מתוך 5,000, הקבוצות המובילות וקוד להצטרפות" decoding="async" /><figcaption>המסך הגדול, לכיכר, לאולם או ללובי. המספרים לדוגמה.</figcaption></figure>
         </div>
+        <Stage page={dayLook} />
       </section>
 
       <section className="pl-sec" aria-labelledby="gd-h">
@@ -86,6 +92,14 @@ export function GoodDeedsDayPage() {
         </div>
       </section>
 
+      <When id="gd-when" items={[
+        ['ביום המעשים הטובים', 'כל הארץ כבר מדברת על זה, והפרסום שלכם רק מצטרף.'],
+        ['ביום העיר או בחג', 'אירוע שכבר קיים מקבל משהו שכל אחד יכול לעשות בעצמו.'],
+        ['בתקופה קשה', 'כשאנשים מחפשים איך לעזור, נותנים להם מקום אחד ומספר משותף.'],
+        ['לזכר או לרפואה', 'מעשים טובים שנאספים לשם אדם יקר, וכולם רואים כמה הצטברו.'],
+      ]} />
+      <Praise />
+
       <section className="pl-sec" aria-labelledby="gd-w"><div className="container"><Wow id="gd-w" more="לעשות עוד אחד?" group="כל קבוצה" first={['box', 'race']} hide={['tv']} /></div></section>
 
       <section className="pl-sec" aria-labelledby="gd-c">
@@ -99,6 +113,7 @@ export function GoodDeedsDayPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={page.faqs} />
+      <SidePops deeds={TASKS.map((t) => t[1])} />
       <Final t="יום אחד" b="שיזכרו אצלכם." p="אפשר להתחיל בחינם עם הצוות, עד 10 משתתפים ל־72 שעות, ולהרחיב לכולם כשמוכנים.">
         <Button href={ask} variant="dark" size="lg">קבלו הצעה ליום שלכם</Button>
         <a className="final__link" href={brand.startHref} onClick={open}>לפתוח יום לניסיון</a>

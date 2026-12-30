@@ -17,3 +17,6 @@
 @media (max-width: 860px) { .sc-hero__in, .sc-ways, .sc-when { grid-template-columns: minmax(0, 1fr); } .sc-hero__p { padding: 18px 16px 92px 34px; } .sc-hero__p .dv-ph { width: 31vw; } .sc-ways__p { width: min(100%, 300px); height: 590px; } }
 @media (max-width: 640px) { .sc-ways button { padding: 16px; gap: 14px; } .sc-hero .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .sc-ways button { transition: none; } }
+.sc-live--pc { aspect-ratio: 16 / 10.4; } .sc-live--ph { aspect-ratio: 390 / 800; border-radius: var(--r-device); overflow: hidden; background: var(--white); }
+.pops.pops--in { position: absolute; z-index: 3; top: auto; bottom: 16px; right: 16px; left: auto; transform: none; width: min(240px, 62%); align-items: stretch; }
+@media (max-width: 640px) { .pops.pops--in { right: 10px; bottom: 10px; left: auto; width: 62%; } }

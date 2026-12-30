@@ -82,7 +82,7 @@
 /* ---------- one day: the same system in the colours of the day ---------- */
 .pl--day { --spark: var(--day-pink); --brand-btn: var(--day-pink); --brand-btn-hover: var(--day-pink-hover); --spark-ink: var(--day-pink-ink); --spark-deep: var(--day-pink); --spark-soft: var(--day-pink-soft); --spark-bright: var(--day-orange); --ink: var(--day-plum); --ink-2: var(--day-plum-2); --ink-3: var(--day-plum-3); --ink-deep: var(--day-plum-deep); --on-color: var(--white); --sun: var(--day-orange); --coral: var(--day-red); --paper: var(--day-paper); background: var(--day-paper); }
 
-@media (max-width: 1000px) { .br-story__q { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1000px) {  }
 @media (max-width: 860px) {
   .plnav ul { justify-content: flex-start; }
   .pl-split, .pl-price, .br-story .container { grid-template-columns: minmax(0, 1fr); }
@@ -94,7 +94,7 @@
   .stg__in { height: auto; justify-content: center; } .stg-pc { display: none; } .stg-ph { width: min(84%, 316px); height: auto; } .stg__ex { padding-top: 24px; }
   .pl-try { flex-direction: column; } .pl-try input { flex: none; text-align: center; background: var(--paper); } .pl-hero .btn { width: 100%; }
   .br-tribes { display: grid; grid-template-columns: 1fr 1fr; } .br-tribes span { grid-column: 1 / -1; } .br-tribes input { width: 100%; }
-  .br-story__q, .mun-see { grid-template-columns: minmax(0, 1fr); } .pl-tabs { width: 100%; } .pl-tabs button { flex: 1 1 auto; padding-inline: 10px; }
+  .mun-see { grid-template-columns: minmax(0, 1fr); } .pl-tabs { width: 100%; } .pl-tabs button { flex: 1 1 auto; padding-inline: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .stg-live, .mun-bars u { transition: none; } }
 .pl-gap { height: var(--section-y); }

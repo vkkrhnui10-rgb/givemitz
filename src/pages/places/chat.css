@@ -1,0 +1,41 @@
+.wa { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: clamp(440px, 62vh, 580px); border-radius: var(--r); overflow: hidden; background: var(--chat-bg); text-align: start; direction: rtl; box-shadow: var(--sh-1); }
+.wa__head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--chat-head); border-bottom: 1px solid var(--line-2); }
+.wa__head > span:last-child { display: grid; min-width: 0; }
+.wa__head b { font-size: 15.5px; font-weight: var(--fw-head); color: var(--ink); }
+.wa__head small { font-size: 12.5px; color: var(--muted); }
+.wa__av { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--spark); color: var(--on-color); font-weight: var(--fw-head); }
+.wa__chat { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  background-image: radial-gradient(var(--chat-dot) 1.4px, transparent 1.6px), radial-gradient(var(--chat-dot) 1.4px, transparent 1.6px); background-size: 34px 34px; background-position: 0 0, 17px 17px; }
+.wa__day { align-self: center; padding: 3px 12px; border-radius: var(--r-xs); background: var(--white); color: var(--muted); font-size: 12px; box-shadow: var(--sh-1); }
+/* in a Hebrew chat what you receive sits on the right, what you sent on the left */
+.wa__msg { position: relative; align-self: flex-start; display: grid; gap: 3px; flex: none; max-width: 86%; padding: 6px 9px 4px; border-radius: var(--r-xs); border-start-start-radius: var(--r-2xs); background: var(--white); box-shadow: 0 1px 1px rgba(15, 20, 35, .14); color: var(--ink); font-size: 14.5px; line-height: 1.45; }
+.wa__msg.is-me { align-self: flex-end; background: var(--chat-me); border-start-start-radius: var(--r-xs); border-start-end-radius: var(--r-2xs); }
+.wa__msg p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.wa__msg img { display: block; width: 100%; max-width: 270px; height: auto; border-radius: var(--r-2xs); }
+.wa__from { font-size: 13px; font-weight: var(--fw-head); color: var(--spark-ink); }
+.wa__from[data-hue='1'] { color: var(--ok-deep); }
+.wa__from[data-hue='2'] { color: var(--chat-name-a); }
+.wa__from[data-hue='3'] { color: var(--chat-name-b); }
+.wa__fwd { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; font-style: italic; }
+.wa__fwd svg { width: 14px; height: 14px; transform: scaleX(-1); }
+.wa__link { display: block; padding: 8px 10px; border-radius: var(--r-2xs); background: rgb(15 20 35 / .06); color: var(--chat-name-a); font-size: 13.5px; font-weight: var(--fw-ui); }
+.wa__time { justify-self: end; display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; line-height: 1; }
+.wa__time svg { width: 15px; height: 15px; color: var(--chat-tick); }
+.wa__react { position: absolute; bottom: -11px; inset-inline-start: 8px; padding: 0 6px; border-radius: var(--r-pill); background: var(--white); border: 1px solid var(--line-2); font-size: 12px; line-height: 20px; }
+.wa__msg:has(.wa__react) { margin-bottom: 10px; }
+.wa__card { display: grid; justify-items: center; gap: 2px; min-width: 230px; padding: 18px 14px 14px; border-radius: var(--r-2xs); background: linear-gradient(160deg, var(--chat-card-a), var(--chat-card-b)); color: var(--white); text-align: center; }
+.wa__card small { font-size: 12px; font-weight: var(--fw-ui); }
+.wa__card b { font-size: 62px; line-height: .95; font-weight: var(--fw-head); }
+.wa__card b + span { margin-bottom: 8px; font-size: 14px; }
+.wa__bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; color: var(--muted); }
+.wa__bar svg { flex: none; width: 20px; height: 20px; }
+.wa__bar span { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 6px 14px; border-radius: var(--r-pill); background: var(--white); font-size: 14px; }
+
+.praise__wall { display: flex; flex-direction: column; gap: 6px; margin-top: 28px; }
+.praise__wall .wa__msg { align-self: stretch; max-width: none; }
+.praise__wall { padding: 18px; border-radius: var(--r); background: var(--chat-bg); columns: 3 260px; display: block; column-gap: 14px; }
+.praise__wall .wa__msg { display: grid; break-inside: avoid; margin-bottom: 14px; font-size: 15px; }
+.when__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 40px; margin: 28px 0 0; }
+.when__list div { padding: 20px 0; border-top: 2px solid var(--ink); }
+.when__list dt { font-size: 24px; font-weight: var(--fw-head); line-height: 1.2; }
+.when__list dd { margin: 6px 0 0; color: var(--muted); }

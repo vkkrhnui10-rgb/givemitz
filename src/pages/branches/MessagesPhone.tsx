@@ -1,46 +1,46 @@
 /**
- * "What goes out to the groups during a campaign": a drawn phone (an illustration, marked as an example, not a
- * screenshot) and the kinds of messages a branch sends. Picking a kind shows it in the phone. It moves on by itself
- * until someone picks, and never moves for people who ask for less motion.
+ * The branch's group as the commonarit will see it during a campaign (an illustration with sample people). Picking a kind of message
+ * takes the chat there. It moves on by itself until someone picks, and never moves for people who ask for less motion.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { BarChart3, Camera, Gift, Puzzle, Rocket, Sparkles, Zap } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { BarChart3, Camera, Puzzle, Rocket, Sparkles, Zap } from 'lucide-react'
+import riddle from '../../assets/img/chat/riddle.webp'
+import place from '../../assets/img/chat/place.webp'
+import who from '../../assets/img/chat/who.webp'
+import { GroupChat, type Post } from '../places/Chat'
 
-export type Msg = { id: string; i: LucideIcon; t: string; d: string; body: ReactNode }
-export const BRANCH_MSGS: Msg[] = [
-  {
-    id: 'start', i: Rocket, t: 'פתיחת המבצע', d: 'הקישור יוצא, וכולם בפנים',
-    body: <><b>המבצע התחיל! 🎉</b><p>מהיום ועד חמישי בלילה, כל פרק תהילים, כל מעשה טוב וכל חידה שפותרים מוסיפים נקודות לשבט.</p><p>נכנסים מהקישור, בלי להוריד אפליקציה.</p><span className="mph__link">כניסה למבצע</span></>,
-  },
-  {
-    id: 'board', i: BarChart3, t: 'עדכון דירוג', d: 'מי מוביל, ובכמה',
-    body: <><b>עדכון דירוג 📊</b><ol className="mph__rank"><li><span>שבט התכלת</span><em className="num">4,120</em></li><li><span>שבט הזית</span><em className="num">3,980</em></li><li><span>שבט הרימון</span><em className="num">3,410</em></li></ol><p>בין המקום הראשון לשני יש רק 140 נקודות. הכל עוד פתוח!</p></>,
-  },
-  {
-    id: 'surprise', i: Zap, t: 'כפתור הפתעה', d: 'בונוס לזמן קצר',
-    body: <><b>⚡ כפתור הפתעה</b><p>נפתח עכשיו לעשר דקות. מי שנכנס ולוחץ מקבל 30 נקודות בונוס לשבט.</p><span className="mph__link">ללחיצה</span></>,
-  },
-  {
-    id: 'riddle', i: Puzzle, t: 'חידה בקבוצות', d: 'חושבים יחד כשבט',
-    body: <><b>🧩 חידת הערב</b><p>מה יש לו שיניים אבל הוא אף פעם לא נושך?</p><p>פותרים בקבוצה השבטית ושולחים תשובה אחת באתר. 50 נקודות לשבט שעונה נכון.</p></>,
-  },
-  {
-    id: 'guess', i: Camera, t: 'זהה את המדריך', d: 'תמונת ילדות, והשבטים מנחשים',
-    body: <><b>📸 זהה את המדריך</b><span className="mph__pic" aria-hidden="true"><svg viewBox="0 0 120 90"><rect width="120" height="90" rx="10" /><circle cx="60" cy="36" r="16" /><path d="M30 90c4-20 16-30 30-30s26 10 30 30" /><text x="60" y="43" textAnchor="middle">?</text></svg></span><p>מי המדריך שבתמונה מגיל 7? רמז: הוא תמיד מגיע אחרון לפעולה 😄</p><p>השבט הראשון שעונה נכון באתר מקבל 100 נקודות.</p></>,
-  },
-  {
-    id: 'raffle', i: Gift, t: 'הגרלה יומית', d: 'עוד סיבה לדווח היום',
-    body: <><b>🍕 ההגרלה של היום</b><p>הערב בשמונה מגרילים מגש פיצה בין כל מי שדיווח היום. כל דיווח מאושר הוא עוד כרטיס.</p></>,
-  },
-  {
-    id: 'summary', i: Sparkles, t: 'סיכום יומי', d: 'מה עשינו ביחד היום',
-    body: <><b>✨ סיכום היום</b><p>היום עשינו ביחד 1,240 מעשים טובים ואמרנו 3,800 פרקי תהילים.</p><p>נשארו עוד יומיים. ממשיכים!</p></>,
-  },
+const TABS = [
+  { id: 'start', i: Rocket, t: 'פתיחת המבצע', d: 'הקישור יוצא, וכולם בפנים' },
+  { id: 'riddle', i: Puzzle, t: 'חידות בקבוצה', d: 'חידת הגיון, וזיהוי מקום' },
+  { id: 'who', i: Camera, t: 'זהו את המדריך', d: 'תמונת ילדות, והשבטים מנחשים' },
+  { id: 'surprise', i: Zap, t: 'כפתור הפתעה', d: 'בונוס לזמן קצר' },
+  { id: 'board', i: BarChart3, t: 'עדכון דירוג', d: 'מי מוביל, ובכמה' },
+  { id: 'sum', i: Sparkles, t: 'סיכום יום', d: 'המספרים, והזוכה בהגרלה' },
 ]
 
-export function MessagesPhone({ items: MSGS = BRANCH_MSGS, group = 'קבוצת הסניף', members = 'מדריכים וחניכים', av = 'ס' }: { items?: Msg[]; group?: string; members?: string; av?: string }) {
+const POSTS: Post[] = [
+  { id: 'tease', day: 'מוצאי שבת', me: true, time: '21:10', text: 'שבוע טוב סניף ❤️‍🔥\nהחשיפה של המבצע הענק מחר ב-10:00 😁😁\nבינתיים תשארו מסוקרנים 😉', react: '👀 14' },
+  { id: 'start', day: 'יום ראשון', me: true, time: '10:00', text: '🚨 זה קורה עכשיו! 🚨\nהמבצע הכי מטורף של השנה יוצא לדרך! 🎉\n\n🏆 מה מחכה לכם?\n🍕 כל יום מגש פיצה לזוכה בהגרלה היומית\n🔥 ערב צ׳יפס ונקניקיות לשבט המנצח\n⚡ כפתורים סודיים, חידות, תהילים ואווירה אש\n\nהזמן רץ, ורק שבט אחד יגיע לפסגה!', link: 'כניסה למבצע של הסניף', react: '🔥 32' },
+  { id: 'r1', from: 'מדריכת מעלות', time: '10:02', text: 'מעלות!!! מי נכנסת ראשונה? 😍' },
+  { id: 'r1b', from: 'יואב · מעוז', time: '10:03', text: 'מעוז לוקחים את זה, תרשמו 💪🔥', react: '💪 9' },
+  { id: 'r1c', from: 'אמא של הילה', time: '10:11', text: 'איזה רעיון מקסים!! הילה כבר ביקשה טלפון 😅', react: '❤️ 18' },
+  { id: 'riddle', me: true, time: '16:00', text: '🔥 פינת החידות היומית 🔥\nמי שעונה באתר לפני ההגרלה מקבל על כל תשובה נכונה כרטיס להגרלה ו-10 נקודות לשבט!' },
+  { id: 'q1', me: true, time: '16:00', img: { src: riddle, alt: 'חידת הגיון: לחוואי יש 15 פרות, כל הפרות מלבד 8 מתות, כמה נשארו?' } },
+  { id: 'q2', me: true, time: '16:01', img: { src: place, alt: 'זהו את המקום בקריה: תמונה של רחבה עם ספסלי עץ וגגון' } },
+  { id: 'r2', from: 'שירה · ניצנים', time: '16:03', text: 'עניתי באתר!! 🙌' },
+  { id: 'r2b', from: 'מדריך מעוז', time: '16:05', text: 'רמז למקום: עברתם שם בדרך לסניף 👀' },
+  { id: 'r2c', from: 'תמר · מעפילים', time: '16:07', text: 'זה הרחבה החדשה!!! 😍', react: '🤫 6' },
+  { id: 'who', me: true, time: '17:30', img: { src: who, alt: 'זהו את המדריך: תמונת תינוק, הפנים מטושטשות' }, text: 'מי המדריך שבתמונה? 👶\nהשבט הראשון שמנחש נכון באתר לוקח 100 נקודות', react: '😂 27' },
+  { id: 'w2', from: 'איתי · נבטים', time: '17:32', text: 'אני בטוח שזה המדריך שלנו 😂😂' },
+  { id: 'w3', from: 'מדריכת ניצנים', time: '17:33', text: 'בלי לחשוף בקבוצה! עונים באתר 🤭' },
+  { id: 'surprise', me: true, time: '19:00', text: '⚡ כפתור הפתעה!\nנפתח עכשיו לעשר דקות. מי שנכנס ולוחץ מקבל 30 נקודות בונוס לשבט.', link: 'ללחיצה' },
+  { id: 'board', day: 'יום שני', me: true, time: '15:00', text: 'עדכון דירוג 📊\n1. מעוז 4,120\n2. מעלות 3,980\n3. ניצנים 3,410\n\nבין הראשון לשני רק 140 נקודות. הכל פתוח!' },
+  { id: 'sum', me: true, time: '22:00', art: <span className="wa__card"><small>סיכום יום 2</small><b className="num">8,667</b><span>פרקי תהילים</span><b className="num">131</b><span>מעשים טובים</span></span>, text: 'שמעו, מספרים כאלה זה באמת וואו אחד ענק 👏\n8,667 פרקי תהילים ו-131 מעשים טובים ביומיים 🫢\n\nהזוכה הגדול: נועם משבט מעוז 🏆\nמגש פיצה מפנק 🍕\nכל הכרטיסים מתאפסים, לכולם יש סיכוי 🤩', react: '❤️ 41' },
+  { id: 's2', from: 'אבא של נועם', time: '22:04', text: 'כל הכבוד לצוות, הילד לא מפסיק לדבר על זה 👏', react: '🙏 23' },
+  { id: 's3', from: 'שירה · ניצנים', time: '22:05', text: 'מחר אנחנו עוקפות!! 🚀' },
+]
+
+export function MessagesPhone({ group = 'קבוצת הסניף' }: { group?: string }) {
   const [cur, setCur] = useState(0)
   const [auto, setAuto] = useState(true)
   const [paused, setPaused] = useState(false)
@@ -57,25 +57,25 @@ export function MessagesPhone({ items: MSGS = BRANCH_MSGS, group = 'קבוצת �
   }, [])
   useEffect(() => {
     if (!auto || paused || !seen || matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = setTimeout(() => setCur((c) => (c + 1) % MSGS.length), 4800)
+    const t = setTimeout(() => setCur((c) => (c + 1) % TABS.length), 5600)
     return () => clearTimeout(t)
-  }, [cur, auto, paused, seen, MSGS.length])
+  }, [cur, auto, paused, seen])
 
   const pick = (i: number) => { setAuto(false); setCur(i) }
   const onKey = (e: React.KeyboardEvent) => {
     const k = e.key
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k)) return
     e.preventDefault()
-    const n = k === 'Home' ? 0 : k === 'End' ? MSGS.length - 1 : (cur + (k === 'ArrowDown' || k === 'ArrowLeft' ? 1 : -1) + MSGS.length) % MSGS.length
+    const n = k === 'Home' ? 0 : k === 'End' ? TABS.length - 1 : (cur + (k === 'ArrowDown' || k === 'ArrowLeft' ? 1 : -1) + TABS.length) % TABS.length
     pick(n)
     root.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[n]?.focus()
   }
-  const m = MSGS[cur]
+  const m = TABS[cur]
 
   return (
     <div ref={root} className="mph" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div className="mph__list" role="tablist" aria-orientation="vertical" aria-label="סוגי הודעות" onKeyDown={onKey}>
-        {MSGS.map((x, i) => (
+        {TABS.map((x, i) => (
           <button key={x.id} id={`mph-t-${x.id}`} role="tab" aria-selected={i === cur} aria-controls="mph-panel" tabIndex={i === cur ? 0 : -1} onClick={() => pick(i)} className="mph__tab">
             <span className="mph__ic" aria-hidden="true"><x.i /></span>
             <span><b>{x.t}</b><small>{x.d}</small></span>
@@ -85,11 +85,8 @@ export function MessagesPhone({ items: MSGS = BRANCH_MSGS, group = 'קבוצת �
       </div>
       <div className="mph__phone">
         <span className="mph__tag">דוגמה להמחשה</span>
-        <div className="mph__screen">
-          <div className="mph__head"><span className="mph__av" aria-hidden="true">{av}</span><span><b>{group}</b><small>{members}</small></span></div>
-          <div className="mph__chat" id="mph-panel" role="tabpanel" aria-labelledby={`mph-t-${m.id}`}>
-            <div className="mph__bubble" key={m.id}>{m.body}</div>
-          </div>
+        <div className="mph__screen" id="mph-panel" role="tabpanel" aria-labelledby={`mph-t-${m.id}`}>
+          <GroupChat title={group} members="קומונרית, מדריכים וחניכים" av="ס" posts={POSTS} at={m.id} />
         </div>
       </div>
     </div>

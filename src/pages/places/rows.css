@@ -20,3 +20,12 @@
 .pl-road { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(18px, 2.6vw, 40px); margin-top: clamp(30px, 4vw, 54px); } .pl-road--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pl-road li { padding-top: 20px; border-top: 4px solid var(--ink); } .pl-road b { font-size: 32px; line-height: 1; font-weight: var(--fw-head); } .pl-road h3 { margin-top: 10px; font-size: 23px; line-height: 1.2; font-weight: var(--fw-head); } .pl-road p { margin-top: 7px; font-size: 17.5px; line-height: 1.55; color: var(--text-2); }
 @media (max-width: 860px) { .pl-road { grid-template-columns: 1fr 1fr; } } @media (max-width: 640px) { .pl-road, .pl-road--3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* the sections come alive: the picture rises into place, and what happens there pops over it */
+.rows__p { position: relative; }
+.rows__p > :not(.rows__pop) { transition: transform .9s var(--ease-out), opacity .6s; }
+.rows__r.is-wait .rows__p > :not(.rows__pop) { transform: translateY(56px) scale(.95); opacity: 0; }
+.rows__pop { position: absolute; z-index: 4; bottom: 14px; max-width: calc(100% - 28px); padding: 10px 16px; border-radius: var(--r-pill); background: var(--white); color: var(--ink); font-size: 15px; font-weight: var(--fw-ui); box-shadow: 0 14px 30px -10px rgb(var(--ink-deep-rgb) / .45); animation: rows-pop 2.4s var(--ease-out) both; }
+.rows__pop--0 { inset-inline-start: 14px; } .rows__pop--1 { inset-inline-end: 14px; }
+@keyframes rows-pop { 0% { opacity: 0; transform: translateY(18px) scale(.9); } 14%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .rows__pop { animation: none; } .rows__p > * { transition: none; } }

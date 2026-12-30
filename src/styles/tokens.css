@@ -50,6 +50,8 @@
   --danger-ink: #c0263a;     /* error text, destructive buttons (white, --coral-soft) */
   --danger-deep: #7d1424;    /* body text on --coral-soft, error toast surface */
   --danger-line: #f3c3ca;    /* destructive button outline */
+  --chat-bg: #ece5da; --chat-dot: #ddd3c3; --chat-head: #f4f2ee; --chat-me: #d9fdd3; --chat-tick: #2f9fd8; --chat-name-a: #1f5fc4; --chat-name-b: #9a4fbd; --chat-card-a: #1b8fd6; --chat-card-b: #5a45d8;
+  --qz-glow: #5a2350; --qz-1: #6b3df0; --qz-2: #1f7f86; --qz-3: #b4520a; --qz-4: #c81e5a;
   --shirt: #cfe1f4;          /* the light blue of a youth movement shirt (branches page) */
   --shirt-hi: #e2edf9;       /* its collar, in the light */
   --shirt-lo: #9fbbd9;       /* its folds and the inside of the neck */

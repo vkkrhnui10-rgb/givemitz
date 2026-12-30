@@ -19,3 +19,4 @@
 @media (max-width: 860px) { .br-night { grid-template-columns: minmax(0, 1fr); } .br-night > div:first-child { border-radius: var(--r-xl) var(--r-xl) 0 0; padding-bottom: 44px; } .br-night > div + div { margin-top: -20px; } }
 @media (max-width: 640px) { .bh { padding-top: 204px; } .bh .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .bh__lace g path, .bh__tips { animation: none; } }
+.bh .bh__tag { display: inline-block; margin: 0 auto 14px; padding: 8px 20px; border-radius: var(--r-pill); background: var(--cord); color: var(--white); font-size: clamp(18px, 2.2vw, 26px); font-weight: var(--fw-head); }

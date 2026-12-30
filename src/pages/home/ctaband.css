@@ -7,9 +7,9 @@
   border-radius: var(--r-xl); background: var(--spark); color: var(--on-color);
   box-shadow: 0 30px 60px -34px rgb(var(--ink-deep-rgb) / .55);
 }
-.ctab__text { flex: 1; min-width: 0; font-size: clamp(17px, 1.35vw, 20px); line-height: 1.45; }
+.ctab__text { min-width: 0; font-size: clamp(18px, 1.7vw, 26px); line-height: 1.4; }
 .ctab__text b { display: block; font-weight: var(--fw-head); color: var(--on-color); }
-.ctab__arrow { flex: none; width: 52px; height: 28px; stroke-width: 1.4; margin-inline-end: clamp(0px, 2vw, 32px); }
+.ctab__arrow { flex: none; width: 52px; height: 28px; stroke-width: 1.4; margin-inline-end: auto; }
 .ctab__btns { flex: none; display: flex; gap: 14px; }
 .ctab__btns .btn { min-width: clamp(170px, 13vw, 240px); }
 .btn--white { background: var(--white); color: var(--text); }

@@ -1,0 +1,32 @@
+.lqz { position: relative; flex: 1 1 auto; width: 100%; min-width: 0; max-width: 760px; container-type: inline-size; }
+.lqz__tv { display: flex; flex-direction: column; gap: 2cqw; aspect-ratio: 16 / 11; padding: 3cqw; border-radius: var(--r-lg); background: radial-gradient(120% 90% at 50% 0%, var(--qz-glow), var(--ink-deep) 72%); color: var(--white); box-shadow: 0 26px 50px -24px rgb(var(--ink-deep-rgb) / .6); overflow: hidden; }
+.lqz__top { display: flex; justify-content: space-between; font-size: max(11px, 2.2cqw); }
+.lqz__top > span { padding: .3em 1em; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .14); }
+.lqz__body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw; min-height: 0; text-align: center; animation: lqz-in .5s var(--ease-out) both; }
+.lqz__e { font-size: max(24px, 6cqw); font-style: normal; line-height: 1.1; }
+.lqz__h { max-width: 20em; margin: 0; font-size: max(15px, 4.2cqw); font-weight: var(--fw-head); line-height: 1.22; text-wrap: balance; }
+.lqz__who { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6cqw; margin: 0; padding: 0; list-style: none; }
+.lqz__who li { padding: .35em 1.1em; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); font-size: max(12px, 2.8cqw); font-weight: var(--fw-head); animation: lqz-pop .4s var(--ease-out) both; }
+.lqz__tb { display: grid; gap: 1.2cqw; width: 80%; margin: 0; padding: 0; list-style: none; }
+.lqz__tb li { position: relative; display: flex; justify-content: space-between; padding: .45em 1em; font-size: max(12px, 2.8cqw); font-weight: var(--fw-head); }
+.lqz__tb li::before { content: ''; position: absolute; inset: 0; border-radius: var(--r-xs); background: var(--qz-1); transform: scaleX(var(--w)); transform-origin: right; animation: lqz-bar .9s var(--ease-out) both; animation-delay: calc(var(--i) * .12s); }
+.lqz__tb li > * { position: relative; }
+.lqz__clock { height: max(5px, 1.1cqw); flex: none; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .14); overflow: hidden; }
+.lqz__clock span { display: block; height: 100%; background: var(--sun); transform-origin: right; transition: transform .5s linear; }
+.lqz__a, .lqz__pad { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4cqw; margin: 0; padding: 0; list-style: none; }
+.lqz__a li, .lqz__pad li { display: flex; align-items: center; gap: .7em; border-radius: var(--r-xs); background: var(--qz-1); font-weight: var(--fw-head); transition: opacity .3s, transform .3s var(--ease-out); }
+.lqz__a li { padding: .6em .8em; font-size: max(12px, 2.9cqw); }
+:is(.lqz__a, .lqz__pad) li:nth-child(2) { background: var(--qz-2); } :is(.lqz__a, .lqz__pad) li:nth-child(3) { background: var(--qz-3); } :is(.lqz__a, .lqz__pad) li:nth-child(4) { background: var(--qz-4); }
+:is(.lqz__a, .lqz__pad) li i { font-style: normal; }
+.lqz__a li.is-no { opacity: .3; } .lqz__a li.is-ok { transform: scale(1.04); box-shadow: 0 0 0 3px var(--white); }
+.lqz--pair { padding-block-end: 9cqw; padding-inline-start: 12cqw; }
+.lqz__ph { position: absolute; bottom: 0; inset-inline-start: 0; display: grid; width: 25cqw; aspect-ratio: 390 / 760; padding: 1.4cqw; border: max(4px, .9cqw) solid var(--ink-deep); border-radius: var(--r-lg); background: var(--qz-glow); color: var(--white); box-shadow: 0 0 0 1.5px rgb(var(--white-rgb) / .35), var(--sh-3); }
+.lqz__pad { align-self: stretch; grid-template-rows: 1fr 1fr; gap: 1cqw; }
+.lqz__pad li { justify-content: center; font-size: max(16px, 5cqw); }
+.lqz__msg { display: grid; align-content: center; justify-items: center; gap: 2cqw; border-radius: var(--r-xs); text-align: center; animation: lqz-pop .4s var(--ease-out) both; }
+.lqz__msg b { font-size: max(14px, 4cqw); line-height: 1.2; } .lqz__msg span { font-size: max(11px, 2.6cqw); }
+.lqz__msg.is-ok { background: var(--qz-2); } .lqz__msg.is-ok span { font-size: max(16px, 5cqw); font-weight: var(--fw-head); }
+@keyframes lqz-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes lqz-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes lqz-bar { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .lqz__body, .lqz__who li, .lqz__msg, .lqz__tb li::before { animation: none; } .lqz__clock span, .lqz__a li { transition: none; } }

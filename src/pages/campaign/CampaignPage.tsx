@@ -2,7 +2,7 @@ import { count } from '../../lib/count'
 import { KeepCode } from '../../features/participant/KeepCode'
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, X, Zap, Gem } from 'lucide-react'
+import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
@@ -45,6 +45,7 @@ import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import { framed, useFramedDraft } from '../../lib/framedDraft'
+import { PopCard } from '../../components/campaign/PopCard'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import { hasScene, Scene } from './Scene'
 import { useInView } from '../../components/ui/useInView'
@@ -268,17 +269,7 @@ function LivePops({ latest, recent, own, example: _example }: { latest: FeedEv |
   const { key, f, fresh, self, leaving } = item
   return (
     <div className="pops" role="group" aria-label="עדכונים מהקמפיין">{/* not announced: a screen reader would be stopped at every deed */}
-      <div className={`pop${leaving ? ' is-out' : ''}${self ? ' is-self' : ''}`} key={key}>
-        <div className="pop__in">
-          <span className="pop__av" aria-hidden="true"><NameAvatar name={f.name} size={32} /></span>
-          <span className="pop__t">
-            <b>{self ? 'את/ה' : f.name}{self ? <i className="pop__tag pop__tag--new">רק לך</i> : fresh ? <i className="pop__tag pop__tag--new">חדש</i> : null}</b>
-            <span className="pop__task">{f.task}</span>
-          </span>
-          {f.points > 0 && <em className="num">+{f.points}</em>}
-          <button className="pop__x" aria-label="הסתרת העדכונים" onClick={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }}><X size={12} /></button>
-        </div>
-      </div>
+      <PopCard key={key} name={self ? 'את/ה' : f.name} av={f.name} task={f.task} points={f.points} tag={self ? 'רק לך' : fresh ? 'חדש' : undefined} self={self} leaving={leaving} onHide={() => { try { sessionStorage.setItem('givemitz:pops', 'off') } catch { /* ignore */ } setOff(true) }} />
     </div>
   )
 }
