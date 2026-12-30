@@ -1,6 +1,8 @@
 /* Flyer editor: full screen. Phone: flyer, then a tool bar at the bottom and sheets that rise over it.
    Computer: tool rail at the start, the open tool's panel next to it, the flyer in the rest. */
 .cv { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; background: var(--paper); color: var(--text); font-family: var(--font-sans); animation: cv-in var(--dur) var(--ease-out) both; }
+/* the editor fills the screen, so the page behind it does not scroll: no second scrollbar beside the panel's */
+html:has(.cv), body:has(.cv) { overflow: hidden; }
 @keyframes cv-in { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 
 /* top bar */
@@ -209,7 +211,7 @@
 
 /* elements */
 .cv-shapes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); }
-.cv-shapes .ui-tile { display: grid; place-items: center; aspect-ratio: 1; padding: 0; }
+.cv-shapes .ui-tile { display: grid; place-content: center; place-items: center; aspect-ratio: 1; padding: 0; }
 .cv-shapes i { display: block; background: var(--ink); }
 .cv-shapes .is-rect { width: 30px; height: 30px; }
 .cv-shapes .is-round { width: 30px; height: 30px; border-radius: var(--r-xs); }
@@ -355,3 +357,5 @@
 .cv-backs button:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; border-radius: var(--r-sm); }
 .cv-backs small { font-size: var(--fs-xs); font-weight: var(--fw-meta); }
 @media (prefers-reduced-motion: reduce) { .cv-backs img { transition: none; } }
+/* one line to start with; Enter adds another and the handle stretches it */
+.cv-p .ui-textarea[rows='1'] { min-height: 48px; }
