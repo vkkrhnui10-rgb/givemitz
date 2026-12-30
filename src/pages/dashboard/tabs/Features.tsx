@@ -62,8 +62,8 @@ const BIG_LABEL: Record<BigKey, string> = { 'live-quiz': 'חידונים חיי�
 const BIG_ANCHOR: Record<BigKey, (c: { demo: boolean }, draws: boolean) => string> = { 'live-quiz': () => 'ad-h', boxes: () => 'ft-boxes', catch: () => 'ft-catch', tehillim: () => 'ft-th', raffle: (c, d) => (c.demo || !d ? 'ft-raffle' : 'ft-draws'), wheel: () => 'ft-wheel' }
 /** What to start with, by the kind of group running the campaign (first three that are usable here are shown). */
 const REC: Record<string, (FeatureId | BigKey)[]> = {
-  school: ['raffle', 'achievements', 'daily-challenge', 'streak', 'milestones'],
-  youth: ['raffle', 'daily-challenge', 'group-alerts', 'hall-of-fame', 'boxes'],
+  school: ['live-quiz', 'raffle', 'achievements', 'daily-challenge', 'streak', 'milestones'],
+  youth: ['live-quiz', 'raffle', 'daily-challenge', 'group-alerts', 'hall-of-fame', 'boxes'],
   community: ['tehillim', 'milestones', 'announcements', 'goals', 'raffle'],
   nonprofit: ['milestones', 'goals', 'announcements', 'hall-of-fame'],
   family: ['streak', 'wheel', 'goals', 'prizes', 'achievements'],
@@ -72,6 +72,23 @@ const REC: Record<string, (FeatureId | BigKey)[]> = {
 const REC_LEAD: Record<string, string> = {
   school: 'לכיתה ולבית ספר כדאי להתחיל מאלה.', youth: 'לסניף ולתנועת נוער כדאי להתחיל מאלה.', community: 'לקהילה כדאי להתחיל מאלה.',
   nonprofit: 'לארגון ולעמותה כדאי להתחיל מאלה.', family: 'למשפחה כדאי להתחיל מאלה.', other: 'כדאי להתחיל מאלה.',
+}
+/** why it is worth adding: one line, said next to the recommendation */
+const WHY: Partial<Record<FeatureId | BigKey, string>> = {
+  'live-quiz': 'באמצע הקמפיין כולם עונים מהבית, שומעים את המנחה, והנקודות נכנסות לתחרות.',
+  raffle: 'כל דיווח מקרב לפרס, ולכן גם מי שלא מוביל ממשיך לדווח.',
+  'daily-challenge': 'נותן סיבה לחזור כל יום: משימה אחת שווה כפול.',
+  'group-alerts': 'כשקבוצה עוקפת קבוצה כולם שומעים, והתחרות מתעוררת.',
+  'hall-of-fame': 'מי שמוביל מקבל במה, ואחרים רוצים להגיע לשם.',
+  milestones: 'חוגגים ברבע, בחצי ובסוף. זה מחזיק את ההתלהבות באמצע.',
+  achievements: 'תג אישי לכל אחד, גם למי שלא בראש הטבלה.',
+  streak: 'מי שהתחיל רצף לא רוצה לשבור אותו, ומדווח גם מחר.',
+  goals: 'כל אחד וכל קבוצה רואים כמה נשאר להם.',
+  announcements: 'מילה שלכם בראש הדף, כשרוצים לדחוף או לעדכן.',
+  tehillim: 'כשיש מטרה של תפילה: כל אחד לוקח פרק והספר מתמלא יחד.',
+  boxes: 'הפתעה שנפתחת אחרי דיווח, ומשמחת במיוחד את הצעירים.',
+  wheel: 'סיבוב אחד ביום, סיבה קטנה להיכנס שוב.',
+  prizes: 'כשיודעים מה מחכה בסוף, משקיעים יותר.',
 }
 const Star1 = () => <span className="ft__star"><Star size={13} aria-hidden="true" /> מומלץ</span>
 const GROUPS: { t: string; ids: FeatureId[] }[] = [
@@ -210,6 +227,8 @@ export function FeaturesTab() {
   const activeBig = (Object.values(reports) as AddonReport[]).filter((r) => r.on)
   const activeCount = activeFlags.length + activeBig.length
   const view = mode ?? (list && activeCount > 0 ? 'active' : 'add')
+  const isOn = (k: FeatureId | BigKey) => isBig(k) ? !!reports[k as AddonKey]?.on : activeFlags.some((f) => f.id === k)
+  const turnOn = (id: FeatureId) => (id === 'daily-challenge' && liveDaily ? setDaily(true) : set(id, true))
   const BIG_ICON: Record<AddonKey, LucideIcon> = { 'live-quiz': Gamepad2, boxes: Gift, tehillim: BookOpen, raffle: Ticket, wheel: Dices }
   const BIG_C: Record<AddonKey, string> = { 'live-quiz': 'spark', boxes: 'coral', tehillim: 'sky', raffle: 'sun', wheel: 'coral' }
 
@@ -217,6 +236,28 @@ export function FeaturesTab() {
     <AddonReports onReport={onReport}>
     <div className="ui-stack">
       <SubTabs label="תוספות" value={view} onChange={(v) => setMode(v)} items={[{ id: 'active', label: `פועלות אצלי${list ? ` (${activeCount})` : ''}` }, { id: 'add', label: 'כל התוספות' }]} />
+      {list && recAll.length > 0 && !q && (
+        <section className="ft__rec" aria-labelledby="ft-rec">
+          <h2 id="ft-rec">מה כדאי להוסיף</h2>
+          <p>{REC_LEAD[c.orgKind] ?? REC_LEAD.other} לא חייבים הכול: שתיים או שלוש מספיקות.</p>
+          <ul>
+            {recAll.map((k) => {
+              const on = isOn(k), big = isBig(k)
+              const name = big ? BIG_LABEL[k] : META[k as FeatureId].t
+              const I = big ? (k === 'catch' ? Gift : BIG_ICON[k as AddonKey]) : META[k as FeatureId].icon
+              return (
+                <li key={k} className={on ? 'is-on' : ''}>
+                  <span className="ft__recico" aria-hidden="true"><I /></span>
+                  <span className="ft__rect"><b>{name}</b><small>{WHY[k] ?? (big ? '' : META[k as FeatureId].d)}</small></span>
+                  {on ? <Badge tone="spark">פועל</Badge>
+                    : big ? <Btn size="sm" variant="dark" aria-label={`להגדרה: ${name}`} onClick={() => jump(BIG_ANCHOR[k](c, !!draws))}>להגדרה</Btn>
+                    : <Btn size="sm" variant="dark" aria-label={`להפעיל: ${name}`} disabled={busy === k || (k === 'daily-challenge' && dcBusy)} onClick={() => turnOn(k as FeatureId)}>להפעיל</Btn>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       {view === 'active' && (
         <section className="ft__mine" aria-label="תוספות שפועלות בקמפיין">
           {!list ? <><Skel h={60} /><Skel h={60} /></> : activeCount === 0 ? (
@@ -246,7 +287,6 @@ export function FeaturesTab() {
       <div className={`ui-stack${view !== 'add' ? ' ft__off' : ''}`}>
       <div className="ft__find" role="search">
         <input className="ui-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: למשל קופסה, חידון, פרס" aria-label="חיפוש יכולת" />
-        {recAll.length > 0 && !q && <p className="ft__lead ft__starline"><Star1 /> {REC_LEAD[c.orgKind] ?? REC_LEAD.other}</p>}
       </div>
 
       <div className="ui-stack">

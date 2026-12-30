@@ -822,13 +822,17 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       )}
       {tool === 'elements' && (
         <div className="cv-p">
-          <h3 className="cv-h">צורות</h3>
+          <ArtShelf kind="el" onPick={addArt} />
+          <h3 className="cv-h">צורות ומסגרות</h3>
           <div className="cv-shapes">
             <button type="button" className="ui-tile" aria-label="מלבן" onClick={() => addShape('rect')}><i className="is-rect" /></button>
             <button type="button" className="ui-tile" aria-label="מלבן מעוגל" onClick={() => addShape('round')}><i className="is-round" /></button>
             <button type="button" className="ui-tile" aria-label="עיגול" onClick={() => addShape('ellipse')}><i className="is-ellipse" /></button>
             <button type="button" className="ui-tile" aria-label="גלולה" onClick={() => addShape('pill')}><i className="is-pill" /></button>
             <button type="button" className="ui-tile" aria-label="קו" onClick={() => addShape('line')}><i className="is-line" /></button>
+            <button type="button" className="ui-tile" aria-label="מסגרת" onClick={() => addShape('frame')}><i className="is-rect is-out" /></button>
+            <button type="button" className="ui-tile" aria-label="מסגרת מעוגלת" onClick={() => addShape('frameRound')}><i className="is-round is-out" /></button>
+            <button type="button" className="ui-tile" aria-label="טבעת" onClick={() => addShape('ring')}><i className="is-ellipse is-out" /></button>
           </div>
           <h3 className="cv-h">קוד QR להצטרפות</h3>
           <div className="cv-qr">
@@ -841,13 +845,6 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
             <Btn size="sm" variant="ghost" onClick={() => addQr(qrGroup || undefined)}><QrCode /> הוספת קוד QR</Btn>
           </div>
           <p className="cv-hint">מי שסורק את הקוד מהפלייר מגיע ישר לדף ההצטרפות{qrGroup ? ' ומצטרף לקבוצה' : ''}.</p>
-          <h3 className="cv-h">מסגרות</h3>
-          <div className="cv-shapes">
-            <button type="button" className="ui-tile" aria-label="מסגרת" onClick={() => addShape('frame')}><i className="is-rect is-out" /></button>
-            <button type="button" className="ui-tile" aria-label="מסגרת מעוגלת" onClick={() => addShape('frameRound')}><i className="is-round is-out" /></button>
-            <button type="button" className="ui-tile" aria-label="טבעת" onClick={() => addShape('ring')}><i className="is-ellipse is-out" /></button>
-          </div>
-          <ArtShelf kind="el" onPick={addArt} />
           {STICKERS.map(([t, list]) => (
             <div key={t} className="cv-stickset">
               <h3 className="cv-h">{t}</h3>

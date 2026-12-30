@@ -25,3 +25,17 @@
 /* the star of a big add-on sits on its heading line, at the far end */
 .ft__starred { position: relative; } .ft__starred > .ft__star { position: absolute; inset-inline-end: 0; top: 6px; margin: 0; }
 .ft__t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+
+/* what is worth adding, and why: said before the long list */
+.ft__rec { display: grid; gap: 4px; padding: clamp(16px, 3vw, 24px); border-radius: var(--r-lg); background: var(--white); border: 2px solid var(--ink); }
+.ft__rec h2 { font-size: 20px; font-weight: var(--fw-head); color: var(--ink); }
+.ft__rec > p { font-size: 15px; color: var(--text-2); }
+.ft__rec ul { display: grid; margin-top: 8px; padding: 0; list-style: none; }
+.ft__rec li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 12px; border-top: 1px solid var(--line); }
+.ft__recico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--paper); color: var(--ink); }
+.ft__recico svg { width: 20px; height: 20px; }
+.ft__rect { display: grid; gap: 2px; }
+.ft__rect b { font-size: 16px; font-weight: var(--fw-head); color: var(--ink); }
+.ft__rect small { font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.ft__rec li.is-on .ft__recico { background: var(--spark); color: var(--on-color); }
+@media (max-width: 480px) { .ft__rec li { grid-template-columns: auto minmax(0, 1fr); } .ft__rec li > :last-child { grid-column: 2; justify-self: start; } }
