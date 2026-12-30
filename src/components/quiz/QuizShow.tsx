@@ -5,7 +5,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { still, useOnScreen } from '../../pages/places/shared'
-import { Avatar } from '../../features/quiz/avatars'
 import { Shape, Tile } from '../../features/quiz/show'
 import { sound } from '../../features/quiz/sound'
 import '../../features/quiz/quiz.css'
@@ -17,7 +16,6 @@ const QS: { e: string; q: string; a: string[]; ok: number }[] = [
   { e: '🔢', q: 'כמה זה שבע כפול שמונה?', a: ['54', '48', '64', '56'], ok: 3 },
 ]
 const WHO = ['נועה', 'יואב', 'מיכל', 'איתי', 'תמר', 'אורי', 'שירה', 'דניאל']
-const FACE: Record<string, string> = { נועה: 'sprout', יואב: 'bolt', מיכל: 'flame', איתי: 'comet', תמר: 'star', אורי: 'wave', שירה: 'heart', דניאל: 'moon' }
 
 /** one demo at a time may sound: whoever was asked last */
 let playing: symbol | null = null
@@ -69,19 +67,22 @@ export function QuizShow({ phone, pick, onPhase }: { phone?: boolean; /** a mome
         {open && <span className="lqz__fuse" aria-hidden="true" style={{ '--left': `${(1 - ran) * 100}%` } as CSSProperties} />}
         <div className="lqz__top" aria-hidden="true"><span className="qs-pill">{open || shown ? <b className="num" dir="ltr">{(s.n % QS.length) + 1} / {QS.length}</b> : <>קוד <b className="num" dir="ltr">913 281</b></>}</span><span className="qs-pill">{s.p === 0 ? <><b className="num">{Math.min(WHO.length, s.t + 1)}</b> בחדר</> : <><b className="num">{open ? got : 23}</b> ענו</>}</span></div>
         <div className="lqz__body" key={`${s.p}-${s.n}`} aria-hidden="true">
-          {s.p === 0 && <><p className="lqz__h">מי כבר כאן?</p><ul className="lqz__who">{WHO.slice(0, s.t + 1).map((w) => <li key={w}><Avatar a={FACE[w]} size={100} /><b>{w}</b></li>)}</ul></>}
+          {s.p === 0 && <><p className="lqz__h">מי כבר כאן?</p><ul className="lqz__who">{WHO.slice(0, s.t + 1).map((w) => <li key={w} className={`c${(WHO.indexOf(w) % 4) + 1}`}>{w}</li>)}</ul></>}
           {(open || shown) && <><i className="lqz__e">{q.e}</i><p className="lqz__h">{q.q}</p></>}
-          {s.p === 3 && <><p className="lqz__h">המרוץ</p><ol className="lqz__tb">{TABLE.map(([w, v], i) => <li key={w} style={{ ['--w' as string]: v / TABLE[0][1], ['--i' as string]: i }}><b className="num">{i + 1}</b><Avatar a={FACE[w]} size={100} /><span>{w}</span><b className="num">{v.toLocaleString('en-US')}</b></li>)}</ol></>}
+          {s.p === 3 && <><p className="lqz__h">המרוץ</p><ol className="lqz__tb">{TABLE.map(([w, v], i) => <li key={w} style={{ ['--w' as string]: v / TABLE[0][1], ['--i' as string]: i }}><b className="num">{i + 1}</b><span>{w}</span><b className="num">{v.toLocaleString('en-US')}</b></li>)}</ol></>}
         </div>
         {open && <div className="lqz__count" aria-hidden="true"><b className={`num${sec <= 5 ? ' is-low' : ''}`}>{sec}</b></div>}
         {(open || shown) && <div className="qs-tiles lqz__a" key={`a${s.n}`} aria-hidden="true">{q.a.map((a, i) => <Tile key={a} o={{ id: a, text: a }} i={i} state={!shown ? 'open' : i === q.ok ? 'hit' : 'out'} />)}</div>}
       </div>
       {phone && (
         <div className="lqz__ph qz-stage qs" data-theme="classic" aria-hidden="true">
-          {s.p === 0 && <div className="lqz__msg"><Avatar a={FACE['נועה']} size={100} className="lqz__me" /><b>אתם בפנים!</b><span>נועה</span></div>}
-          {open && <ul className="lqz__pad">{q.a.map((a, i) => <li key={a} className={`c${i + 1}`}><Shape i={i} /></li>)}</ul>}
+          <div className="lqz__bar"><i className="num">9:41</i><i /></div>
+          <div className="lqz__head">{s.p === 0 ? <>קוד <b className="num" dir="ltr">913 281</b></> : <>שאלה <b className="num">{(s.n % QS.length) + 1}</b></>}</div>
+          {s.p === 0 && <div className="lqz__msg"><b>אתם בפנים!</b><span>רואים את השם שלכם על המסך?</span></div>}
+          {open && <ul className="lqz__pad">{q.a.map((a, i) => <li key={a} className={`c${i + 1}${i === q.ok && ran > 0.55 ? ' is-tap' : ''}`}><Shape i={i} /></li>)}</ul>}
           {shown && <div className="lqz__msg is-ok"><b>נכון!</b><span className="num">+920</span></div>}
           {s.p === 3 && <div className="lqz__msg"><b>מקום ראשון 🏆</b><span>הנקודות עברו לקבוצה בקמפיין</span></div>}
+          <div className="lqz__foot"><b>נועה</b><span className="num">{s.p >= 2 ? '2,840' : '1,920'}</span></div>
         </div>
       )}
       <button type="button" className="lqz__snd" aria-pressed={loud} onClick={toggle}>{loud ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}{loud ? 'להשתיק' : 'לשמוע את המוזיקה'}</button>
