@@ -4,7 +4,7 @@
 .sdm ul > li > span { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: var(--spark); color: var(--ink-deep); animation: sdm-tick 6s cubic-bezier(.2, 1.8, .4, 1) infinite both; animation-delay: calc(var(--i) * .8s); }
 .sdm svg { width: 18px; height: 18px; }
 .sdm__q { font-size: 21px; font-weight: var(--fw-head); }
-.sdm__wa { align-self: flex-start; max-width: 92%; margin: 0; padding: 10px 14px; border-radius: var(--r-md); border-start-start-radius: 4px; background: var(--white); box-shadow: 0 6px 14px -8px rgb(var(--ink-deep-rgb) / .35); font-size: 17px; font-weight: var(--fw-ui); animation: sdm-pop 6s cubic-bezier(.2, 1.6, .4, 1) infinite both; }
+.sdm__wa { align-self: flex-start; max-width: 92%; margin: 0; padding: 10px 14px; border-radius: var(--r-md); border-start-start-radius: var(--r-2xs); background: var(--white); box-shadow: 0 6px 14px -8px rgb(var(--ink-deep-rgb) / .35); font-size: 17px; font-weight: var(--fw-ui); animation: sdm-pop 6s cubic-bezier(.2, 1.6, .4, 1) infinite both; }
 .sdm__wa i { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-style: normal; color: var(--sky-ink); text-decoration: underline; text-underline-offset: 4px; }
 .sdm__do { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 10px 10px 10px 14px; border-radius: var(--r-md); background: var(--ink-deep); color: var(--white); font-size: 17px; font-weight: var(--fw-head); animation: sdm-pop 6s cubic-bezier(.2, 1.6, .4, 1) infinite both; animation-delay: 1s; }
 .sdm .sdm__do b { font-size: 17px;  line-height: 1.3; }

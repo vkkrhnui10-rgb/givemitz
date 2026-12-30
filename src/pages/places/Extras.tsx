@@ -1,4 +1,5 @@
 /** Two sections the audience pages share: what people wrote about the campaign it all started from, and when to run one. */
+import { House } from 'lucide-react'
 import { PRAISE } from '../../content/praise'
 import { Bubble } from './Chat'
 import { QuizShow } from '../../components/quiz/QuizShow'
@@ -30,8 +31,10 @@ export const AllQuiz = ({ id, title, strong, text }: { id: string; title: string
         <div>
           <h2 id={id} className="h2">{title}<b>{strong}</b></h2>
           <p>{text}</p>
+          <p className="allq__home"><House aria-hidden="true" />כל אחד מהבית שלו, וכולם באותו חידון.</p>
           <ul>
-            <li>כל אחד מצטרף מהבית, מהטלפון שלו, בלי אפליקציה.</li>
+            <li>מצטרפים בקוד או בקישור, מהטלפון, בלי אפליקציה.</li>
+            <li>השאלה והתשובות מופיעות גם בטלפון, כך שלא צריך מסך משותף.</li>
             <li>שומעים את המנחה בזמן אמת, והטבלה זזה אחרי כל שאלה.</li>
             <li>הנקודות נכנסות לתחרות, ויכולות להפוך אותה ברגע.</li>
           </ul>

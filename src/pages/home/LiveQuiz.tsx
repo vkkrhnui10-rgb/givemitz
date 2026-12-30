@@ -33,6 +33,7 @@ export function LiveQuiz() {
           <span className="lq__new rv">חדש בתוך כל קמפיין</span>
           <h2 id="lq-title" className="h2 rv">חידון חי <b>שמוסיף נקודות לקמפיין</b></h2>
           <p className="lq__lead rv">באמצע הקמפיין פותחים חידון. כולם משחקים יחד מהטלפון, מהבית או מול מסך גדול באירוע.</p>
+          <p className="lq__home rv">🏠 כל אחד מהבית שלו, וכולם באותו חידון</p>
           <ol className="lq__steps rv">
             {STEPS.map((s, i) => (
               <li key={s.t}><button type="button" aria-pressed={k === i} onClick={() => { setK(i); setHeld(i) }}><i className="num" aria-hidden="true">{i + 1}</i><span><b>{s.t}</b><small>{s.d}</small></span></button></li>

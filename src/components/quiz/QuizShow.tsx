@@ -79,10 +79,11 @@ export function QuizShow({ phone, pick, onPhase }: { phone?: boolean; /** a mome
           <div className="lqz__bar"><i className="num">9:41</i><i /></div>
           <div className="lqz__head">{s.p === 0 ? <>קוד <b className="num" dir="ltr">913 281</b></> : <>שאלה <b className="num">{(s.n % QS.length) + 1}</b></>}</div>
           {s.p === 0 && <div className="lqz__msg"><b>אתם בפנים!</b><span>רואים את השם שלכם על המסך?</span></div>}
-          {open && <ul className="lqz__pad">{q.a.map((a, i) => <li key={a} className={`c${i + 1}${i === q.ok && ran > 0.55 ? ' is-tap' : ''}`}><Shape i={i} /></li>)}</ul>}
+          {(open || shown) && <p className="lqz__q">{q.q}</p>}
+          {open && <ul className="lqz__pad">{q.a.map((a, i) => <li key={a} className={`c${i + 1}${i === q.ok && ran > 0.55 ? ' is-tap' : ''}`}><Shape i={i} /><span>{a}</span></li>)}</ul>}
           {shown && <div className="lqz__msg is-ok"><b>נכון!</b><span className="num">+920</span></div>}
           {s.p === 3 && <div className="lqz__msg"><b>מקום ראשון 🏆</b><span>הנקודות עברו לקבוצה בקמפיין</span></div>}
-          <div className="lqz__foot"><b>נועה</b><span className="num">{s.p >= 2 ? '2,840' : '1,920'}</span></div>
+          <div className="lqz__foot"><b>🏠 נועה, מהבית</b><span className="num">{s.p >= 2 ? '2,840' : '1,920'}</span></div>
         </div>
       )}
       <button type="button" className="lqz__snd" aria-pressed={loud} onClick={toggle}>{loud ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}{loud ? 'להשתיק' : 'לשמוע את המוזיקה'}</button>

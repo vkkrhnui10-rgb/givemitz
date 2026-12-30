@@ -17,3 +17,4 @@
 .lq__txt small { color: var(--muted); font-size: 14px; }
 @media (max-width: 900px) { .lq__in { grid-template-columns: minmax(0, 1fr); } .lq__show { order: -1; } }
 @media (prefers-reduced-motion: reduce) { .lq__steps button { transition: none; } }
+.lq__home { justify-self: start; padding: 8px 18px; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 18px; font-weight: var(--fw-head); }
