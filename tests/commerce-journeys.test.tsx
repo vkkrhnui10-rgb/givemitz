@@ -143,7 +143,7 @@ describe('routes and the purchases screen', () => {
     expect(host.querySelector('a[href="#/dashboard/' + C + '"]')).not.toBeNull()
     const ask = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('בקשת שירות או החזר'))!
     await act(async () => { ask.click() })
-    expect(document.body.textContent).toContain('טיוטה, ממתין לאישור הבעלים')
+    expect(document.body.textContent).toContain('נוסח לפני ההשקה')
     const send = [...document.querySelectorAll('button')].find((b) => b.textContent === 'שליחה') as HTMLButtonElement
     expect(send.disabled).toBe(true)
   })

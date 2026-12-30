@@ -59,7 +59,10 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       current: async () => (await ready).auth.current(),
       signInWithGoogle: async (to) => (await ready).auth.signInWithGoogle(to),
       signInWithEmail: async (e, p) => (await ready).auth.signInWithEmail(e, p),
-      signUpWithEmail: async (e, p) => (await ready).auth.signUpWithEmail!(e, p),
+      signUpWithEmail: async (e, p, to) => (await ready).auth.signUpWithEmail!(e, p, to),
+      requestReset: async (e) => (await ready).auth.requestReset!(e),
+      recovering: async () => (await ready).auth.recovering!(),
+      setPassword: async (p) => (await ready).auth.setPassword!(p),
       signOut: async () => (await ready).auth.signOut(),
     },
     campaigns: {

@@ -46,7 +46,12 @@ export interface GiveMitzApi {
     signInWithGoogle(returnTo?: string): Promise<Account>
     signInWithEmail(email: string, password: string): Promise<Account>
     /** live: creates the account; returns null until the email is verified */
-    signUpWithEmail?(email: string, password: string): Promise<Account | null>
+    signUpWithEmail?(email: string, password: string, /** the #/ route the verification link opens */ returnTo?: string): Promise<Account | null>
+    /** live: mails a link that opens #/reset */
+    requestReset?(email: string): Promise<void>
+    /** live: a recovery link was just opened in this browser */
+    recovering?(): Promise<boolean>
+    setPassword?(password: string): Promise<void>
     signOut(): Promise<void>
   }
   campaigns: {
