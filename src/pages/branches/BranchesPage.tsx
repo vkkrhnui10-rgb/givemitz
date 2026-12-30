@@ -10,7 +10,7 @@ import { planById } from '../../config/plans'
 import { seedWizard } from '../../lib/seedWizard'
 import photo from '../../assets/img/ariel-photo.webp'
 import { LaunchShell } from '../launch/LaunchShell'
-import { Faq, Final, PlacesNav, waTo } from '../places/shared'
+import { Faq, Final, How, Ink, PlacesNav, waTo } from '../places/shared'
 import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { MessagesPhone } from './MessagesPhone'
@@ -83,6 +83,8 @@ export function BranchesPage() {
           <div className="br-story__q" role="group" aria-label="תגובות מהמבצע">{quotes.map((q) => <blockquote key={q}>״{q}״</blockquote>)}</div>
         </div>
       </section>
+
+      <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
 
       <section className="pl-sec" aria-labelledby="br-n">
         <div className="container">

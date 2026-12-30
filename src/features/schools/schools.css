@@ -118,12 +118,13 @@
 .sch-claim__privacy summary { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
 
 /* TV screen strip (staff only), on the dark stage: inherits the screen's colours */
-.scr__school { margin-top: 1.5vw; text-align: center; }
-.scr__school h2 { font-size: max(16px, 1.4vw); margin: 0 0 .6vw; opacity: .85; }
-.scr__school ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .8vw; }
-.scr__school li { display: grid; gap: .2vw; min-width: 8vw; padding: .6vw 1vw; border-radius: var(--r-md); background: rgb(var(--white-rgb) / .08); }
-.scr__school b { font-size: max(20px, 2vw); }
-.scr__school small { opacity: .75; }
+/* one line on the big screen, under the race: the class and how many of it are here. The number above makes room for it. */
+.scr__school { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(.8 * var(--u)) calc(1.2 * var(--u)); max-width: 82vw; }
+.scr__school h2 { margin: 0; font-size: clamp(16px, calc(1.5 * var(--u)), 38px); }
+.scr__school ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(.7 * var(--u)); }
+.scr__school li { display: flex; align-items: baseline; gap: calc(.6 * var(--u)); padding: .8vh calc(1.1 * var(--u)); border-radius: var(--r-md); background: rgb(var(--white-rgb) / .14); font-size: clamp(16px, calc(1.4 * var(--u)), 36px); }
+.scr__school b { font-size: clamp(18px, calc(1.7 * var(--u)), 44px); font-weight: var(--fw-head); }
+.scr:has(.scr__school) .scr__stage { gap: 2.8vh; } .scr:has(.scr__school) .scr__big > b { font-size: clamp(70px, calc(10.5 * var(--u)), 280px); }
 .sch-week { align-items: center; gap: 12px; }
 .sch-week > svg { color: var(--sun-ink); flex: none; }
 .sch-week > span { flex: 1 1 180px; min-width: 0; } /* on a narrow phone the button wraps under the text instead of squeezing it to one word per line */

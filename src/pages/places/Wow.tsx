@@ -50,7 +50,7 @@ const ORDER: FeatId[] = ['race', 'quiz', 'box', 'flash', 'me', 'tv']
 const OPENING: [string, number][] = [[open1, 1700], [open2, 650], [open3, 420], [open4, 1700], [open5, 1700], [open6, 2300]]
 const pic = (src: string, w: number, h: number, cls?: string) => <img key={src} src={src} alt="" width={w} height={h} loading="lazy" decoding="async" className={cls} />
 
-export function Wow({ id, group = 'הקבוצה', first, children }: { id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; /** what matters most to these readers comes first */ first?: FeatId[]; children?: ReactNode }) {
+export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזור גם מחר?', children }: { /** the end of the question in the title: what it makes them do */ more?: string; /** not for these readers */ hide?: FeatId[]; id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; /** what matters most to these readers comes first */ first?: FeatId[]; children?: ReactNode }) {
   const [ref, on] = useOnScreen<HTMLDivElement>(0.3)
   const [i, setI] = useState(0)
   const [k, setK] = useState(0)
@@ -67,7 +67,7 @@ export function Wow({ id, group = 'הקבוצה', first, children }: { id: strin
     me: { id: 'me', t: 'האזור שלי', d: 'דרגות, תגים, רצף ימים ויעד אישי. רק המשתתף רואה, ומתחרה מול עצמו.', go: 'לראות אזור אישי' },
     tv: { id: 'tv', t: 'מסך גדול', d: 'למסדר, למסדרון, לכיכר או לסלון. מתעדכן לבד, ואפשר להצטרף ממנו בסריקה.', go: 'לפתוח את המסך' },
   }
-  const list = [...(first ?? []), ...ORDER.filter((x) => !first?.includes(x))].map((x) => feats[x])
+  const list = [...(first ?? []), ...ORDER.filter((x) => !first?.includes(x) && !hide?.includes(x))].map((x) => feats[x])
   const f = list[i]
   useEffect(() => { if (!on || !auto || still()) return; const t = setTimeout(() => setI((x) => (x + 1) % list.length), list[i].id === 'box' ? 8600 : 5600); return () => clearTimeout(t) }, [on, auto, i, list.length])
   useEffect(() => { setK(0); if (!on || still()) return; const t = setInterval(() => setK((x) => x + 1), 1900); return () => clearInterval(t) }, [on, i])
@@ -92,7 +92,7 @@ export function Wow({ id, group = 'הקבוצה', first, children }: { id: strin
     : <span className="wow__tv">{pic(tv, 1200, 675)}</span>
   return (
     <>
-      <div className="wow__h"><h2 id={id} className="h2 rv">מה גורם להם<b>לחזור גם מחר?</b></h2><p>הכל כלול בכל חבילה. מדליקים רק מה שרוצים.</p></div>
+      <div className="wow__h"><h2 id={id} className="h2 rv">מה גורם להם<b>{more}</b></h2><p>הכל כלול בכל חבילה. מדליקים רק מה שרוצים.</p></div>
       <DemoBoxEntry>{(open) => {
         const act: Record<FeatId, () => void> = { box: open, quiz: () => void play(), race: () => setPeek({ id: 'group-alerts', t: 'המרוץ' }), me: () => setPeek({ id: 'achievements', t: 'האזור שלי' }), flash: () => setPeek({ id: 'flash', t: 'משימת בזק' }), tv: () => go('#/c/demo/tv') }
         return (
