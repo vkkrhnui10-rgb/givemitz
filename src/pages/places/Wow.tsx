@@ -8,16 +8,12 @@ import { ArrowLeft } from 'lucide-react'
 import { Modal, useToast } from '../../components/ui/kit'
 import { DemoBoxEntry } from '../../features/boxes/demoEntry'
 import { go, link } from '../../lib/router'
-import boxVideo from '../../assets/img/real/box-open.mp4'
-import boxStart from '../../assets/img/real/box-open.webp'
-import boxReward from '../../assets/img/real/box-reward.webp'
 import board from '../../assets/img/real/board.webp'
 import podium from '../../assets/img/real/podium.webp'
 import me from '../../assets/img/real/me.webp'
-import flash from '../../assets/img/real/flash.webp'
-import riddle from '../../assets/img/real/riddle.webp'
 import tv from '../../assets/img/real/tv.webp'
 import { Live } from './Stage'
+import { BoxPhone, FlashPhone } from './WowArt'
 import { still, useOnScreen } from './shared'
 import './wow.css'
 
@@ -40,19 +36,6 @@ export function usePractice() {
 type FeatId = 'race' | 'quiz' | 'box' | 'flash' | 'me' | 'tv'
 interface Feat { id: FeatId; t: string; d: string; go: string }
 const ORDER: FeatId[] = ['race', 'quiz', 'box', 'flash', 'me', 'tv']
-/** The real opening, recorded from the system: the box, the burst and what comes out. It plays only while it is looked at. */
-function Opening({ on }: { on: boolean }) {
-  const v = useRef<HTMLVideoElement>(null)
-  useEffect(() => {
-    const el = v.current
-    if (!el) return
-    el.muted = true // React does not write the attribute, and a phone plays by itself only what is muted
-    if (on) void Promise.resolve(el.play?.()).catch(() => { /* low power mode: the first picture stays */ })
-    else el.pause?.()
-  }, [on])
-  if (still()) return <img src={boxReward} alt="" width={1080} height={770} />
-  return <video ref={v} src={boxVideo} poster={boxStart} width={1080} height={770} muted loop playsInline preload="auto" />
-}
 const pic = (src: string, w: number, h: number, cls?: string) => <img key={src} src={src} alt="" width={w} height={h} loading="lazy" decoding="async" className={cls} />
 
 export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזור גם מחר?', children }: { /** the end of the question in the title: what it makes them do */ more?: string; /** not for these readers */ hide?: FeatId[]; id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; /** what matters most to these readers comes first */ first?: FeatId[]; children?: ReactNode }) {
@@ -85,8 +68,8 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
   }
   const art = (id: FeatId) => id === 'race' ? <>{pic(board, 620, 882)}{pic(podium, 620, 880)}</>
     : id === 'quiz' ? <QuizShow phone />
-    : id === 'box' ? <span className="wow__box"><Opening on={on} /></span>
-    : id === 'flash' ? <>{pic(flash, 330, 526)}{pic(riddle, 330, 531)}</>
+    : id === 'box' ? <BoxPhone onTouch={() => setAuto(false)} />
+    : id === 'flash' ? <FlashPhone run={on} />
     : id === 'me' ? pic(me, 620, 816)
     : <span className="wow__tv">{pic(tv, 1200, 675)}</span>
   return (
@@ -100,7 +83,7 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
               {list.map((x, n) => <button key={x.id} type="button" role="tab" id={`${id}-t-${x.id}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} onClick={() => pick(n)}>{x.t}{n === i && auto && on && <i key={i} className={x.id === 'box' ? 'is-long' : undefined} aria-hidden="true" />}</button>)}
             </div>
             <div className={`wow__p wow__p--${f.id}`} role="tabpanel" id={`${id}-p`} aria-labelledby={`${id}-t-${f.id}`}>
-              <div className="wow__art" key={f.id} aria-hidden={f.id === 'quiz' ? undefined : true} onPointerDown={f.id === 'quiz' ? () => setAuto(false) : undefined}>{art(f.id)}</div>
+              <div className="wow__art" key={f.id} aria-hidden={f.id === 'quiz' || f.id === 'box' ? undefined : true} onPointerDown={f.id === 'quiz' ? () => setAuto(false) : undefined}>{art(f.id)}</div>
               <div className="wow__x"><p>{f.d}</p><button type="button" onClick={() => { setAuto(false); act[f.id]() }}>{f.go}<ArrowLeft aria-hidden="true" /></button></div>
             </div>
           </div>

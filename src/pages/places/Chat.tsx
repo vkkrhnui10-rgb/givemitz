@@ -3,18 +3,17 @@
  * the time in the corner. It is an illustration with sample people, not a screenshot and not any messaging company's brand.
  */
 import { useEffect, useRef, type ReactNode } from 'react'
-import { CheckCheck, Forward, Mic, Plus, Smile } from 'lucide-react'
+import { CheckCheck, Mic, Plus, Smile } from 'lucide-react'
 import { still } from './shared'
 import './chat.css'
 
-export interface Post { id: string; time: string; me?: boolean; from?: string; fwd?: boolean; text?: string; img?: { src: string; alt: string }; art?: ReactNode; link?: string; react?: string; day?: string }
+export interface Post { id: string; time: string; me?: boolean; from?: string; text?: string; img?: { src: string; alt: string }; art?: ReactNode; link?: string; react?: string; day?: string }
 
 const hue = (s: string) => [...s].reduce((n, c) => n + c.charCodeAt(0), 0) % 4
 
 export function Bubble({ p }: { p: Post }) {
   return (
     <div className={`wa__msg${p.me ? ' is-me' : ''}`} data-post={p.id}>
-      {p.fwd && <span className="wa__fwd"><Forward aria-hidden="true" />הועברה</span>}
       {p.from && <b className="wa__from" data-hue={hue(p.from)}>{p.from}</b>}
       {p.img && <img src={p.img.src} alt={p.img.alt} width={720} height={509} loading="lazy" decoding="async" />}
       {p.art}

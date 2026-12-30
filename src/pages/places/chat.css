@@ -16,8 +16,6 @@
 .wa__from[data-hue='1'] { color: var(--ok-deep); }
 .wa__from[data-hue='2'] { color: var(--chat-name-a); }
 .wa__from[data-hue='3'] { color: var(--chat-name-b); }
-.wa__fwd { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; font-style: italic; }
-.wa__fwd svg { width: 14px; height: 14px; transform: scaleX(-1); }
 .wa__link { display: block; padding: 8px 10px; border-radius: var(--r-2xs); background: rgb(15 20 35 / .06); color: var(--chat-name-a); font-size: 13.5px; font-weight: var(--fw-ui); }
 .wa__time { justify-self: end; display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; line-height: 1; }
 .wa__time svg { width: 15px; height: 15px; color: var(--chat-tick); }
@@ -52,3 +50,8 @@
 .wa__av img { width: 100%; height: 100%; object-fit: cover; }
 .allq__in p.allq__home { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 18px; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 19px; font-weight: var(--fw-head); }
 .allq__home svg { flex: none; width: 22px; height: 22px; }
+/* what people wrote arrives as messages do: one after the other, each popping into its place when the wall comes into sight */
+.praise__wall .wa__msg { opacity: 0; transform: translateY(36px) scale(.7); transform-origin: 100% 100%; }
+.praise__wall.is-in .wa__msg { animation: wa-arrive .55s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(var(--i) * .35s); }
+@keyframes wa-arrive { from { opacity: 0; transform: translateY(36px) scale(.7); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .praise__wall .wa__msg { opacity: 1; transform: none; } .praise__wall.is-in .wa__msg { animation: none; } }
