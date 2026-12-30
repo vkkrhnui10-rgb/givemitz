@@ -4,8 +4,9 @@
  * loads. A flyer stores a font by its id in the approved registry (S47 fontId / numberFontId); a live deployment
  * shows only the fonts the operator registered, the demo shows this whole list. Polin and Bingo are not here.
  */
-import type { StudioFont } from '../../../domain/studio'
+import type { ProDoc, StudioFont } from '../../../domain/studio'
 import { BUNDLED_FONTS, thicknesses } from '../../../domain/studioFonts'
+import { setLineFace } from './proRender'
 import { FLYER_FONT } from './util'
 
 export { BUNDLED_FONTS }
@@ -32,6 +33,11 @@ export function loadFlyerFace(f: StudioFont | null | undefined): Promise<string>
   })().catch(() => { fonts.delete(key); return FLYER_FONT }))
   return fonts.get(key)!
 }
+
+/** The ids of fonts that single lines of a flyer ask for. */
+export const lineFonts = (d: ProDoc) => [...new Set(d.scene.flatMap((l) => (l.kind === 'text' && l.font.length > 10 ? [l.font] : [])))]
+/** Brings them, so the flyer can be drawn. */
+export const loadLineFaces = (ids: string[], fonts: StudioFont[]) => Promise.all(ids.map(async (id) => { const f = fonts.find((x) => x.id === id); if (f) setLineFace(id, await loadFlyerFace(f)) }))
 
 /** One face by itself, for a list. Returns the CSS family to draw with; the default font on any problem. */
 export function loadStudioFace(f: StudioFont | null | undefined): Promise<string> {

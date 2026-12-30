@@ -7,9 +7,15 @@
 import { formats } from 'gm/studio/editor-model.mjs'
 import { resolveColor, textFor } from 'gm/studio/pro-model.mjs'
 import { contrast, textColor } from 'gm/studio/brand-model.mjs'
+import { FLYER_FONT } from './util'
 import type { ProDoc, ProGradient, ProLayer, ProText } from '../../../domain/studio'
 
 export interface ProResources { font: string; numberFont: string; imgs: Record<string, HTMLImageElement | null | undefined> }
+/** Fonts chosen for one line: id to the CSS family, once it has arrived. */
+const lineFaces = new Map<string, string>()
+export const setLineFace = (id: string, family: string) => { lineFaces.set(id, family) }
+/** The CSS family a line is drawn in. A font that has not arrived yet, or is gone, is the flyer's own. */
+export const familyOf = (l: Pick<ProText, 'font'>, res: Pick<ProResources, 'font' | 'numberFont'>) => (l.font === 'number' ? res.numberFont : l.font === 'default' ? FLYER_FONT : lineFaces.get(l.font) ?? res.font)
 const alpha = (hex: string, a: number) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0')
 
 function resolve<T extends ProLayer>(l: T, p: { bg: string; accent: string }): T {
@@ -78,7 +84,7 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
       if (l.kind === 'text') {
         const t = textFor(d, facts, raw)
         if (!t) continue
-        const box = layoutText(c, l, t, w, h, l.font === 'number' ? res.numberFont : res.font)
+        const box = layoutText(c, l, t, w, h, familyOf(l, res))
         c.beginPath(); c.rect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8); c.clip()
         if (l.scrim) { c.save(); c.globalAlpha = l.opacity * 0.7; c.fillStyle = contrast(l.color, '#000000') >= contrast(l.color, '#ffffff') ? '#ffffff' : '#000000'; c.beginPath(); c.roundRect((l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 - box.width : -box.width / 2) - 14, -box.height / 2 - 8, box.width + 28, box.height + 16, 14); c.fill(); c.restore() }
         c.fillStyle = l.gradient ? grad(c, l.gradient, w, h) : l.color

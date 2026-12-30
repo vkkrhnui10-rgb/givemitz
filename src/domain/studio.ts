@@ -76,7 +76,7 @@ export interface ProGradient { from: ColorRef; to: ColorRef; angle: number; from
 export interface ProShadow { color: ColorRef; blur: number; x: number; y: number }
 interface ProCommon { id: string; x: number; y: number; w: number; h: number; rotation: number; opacity: number; visible: boolean; locked: boolean }
 export type TextBinding = 'title' | 'headline' | 'footer' | 'badge' | 'value' | 'unit' | 'second' | 'third'
-export interface ProText extends ProCommon { kind: 'text'; binding: TextBinding | null; text: string; color: ColorRef; size: number; weight: 400 | 700 | 900; align: 'left' | 'center' | 'right'; direction: 'rtl' | 'ltr' | 'auto'; font: 'brand' | 'number'; spacing: number; lineHeight: number; shadow: ProShadow | null; gradient: ProGradient | null; scrim?: boolean }
+export interface ProText extends ProCommon { kind: 'text'; binding: TextBinding | null; text: string; color: ColorRef; size: number; weight: 400 | 700 | 900; align: 'left' | 'center' | 'right'; direction: 'rtl' | 'ltr' | 'auto'; /** the flyer's text font, its number font, the site's default, or the id of a font for this line alone (R120) */ font: string; spacing: number; lineHeight: number; shadow: ProShadow | null; gradient: ProGradient | null; scrim?: boolean }
 export interface ProImage extends ProCommon { kind: 'image'; source: string; fit: 'cover' | 'contain'; cropX: number; cropY: number; zoom: number; radius: number }
 export interface ProShape extends ProCommon { kind: 'shape'; shape: 'rect' | 'ellipse' | 'line'; fill: ColorRef; stroke: ColorRef; strokeWidth: number; radius: number; gradient: ProGradient | null }
 export type ProLayer = ProText | ProImage | ProShape

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { makeDocument } from 'gm/studio/editor-model.mjs'
+import { validatePro } from 'gm/studio/pro-model.mjs'
+import { lineFonts } from '../src/pages/dashboard/studio/fonts'
+import { familyOf, setLineFace } from '../src/pages/dashboard/studio/proRender'
+import { FLYER_FONT } from '../src/pages/dashboard/studio/util'
 import type { ProDoc, ProLayer } from '../src/domain/studio'
 import { shape, text } from '../src/pages/dashboard/studio/compose'
 import { freeSide, hitAt, onLayer, scaled, seenBox, snapSeen, type Ink, type InkOf } from '../src/pages/dashboard/studio/ink'
@@ -68,5 +72,23 @@ describe('moving and scaling by what is seen', () => {
     expect(freeSide(doc(a), a, letters, ink, 40)).toBe('bottom')
     const under = { ...b, y: 0.3 + 100 / 1080 } as typeof b
     expect(freeSide(doc(a, under), a, letters, ink, 40)).toBe('top')
+  })
+})
+
+describe('a font for one line', () => {
+  const F = 'abcdef22-2222-4222-8222-222222222120'
+  it('is a valid design; anything that is not a font id is not', () => {
+    for (const font of ['brand', 'number', 'default', F]) expect(() => validatePro(doc({ ...a, font } as ProLayer))).not.toThrow()
+    for (const font of ['Arial', '', F.toUpperCase(), null, 5]) expect(() => validatePro(doc({ ...a, font } as never))).toThrow()
+  })
+  it('is brought once for every line that asks, and drawn as the flyer’s own font until it arrives', () => {
+    const d = doc({ ...a, font: F } as ProLayer, { ...b, font: F } as ProLayer, card)
+    expect(lineFonts(d)).toEqual([F])
+    const res = { font: 'Text', numberFont: 'Number' }
+    expect(familyOf({ font: F }, res)).toBe('Text')
+    setLineFace(F, 'Own')
+    expect(familyOf({ font: F }, res)).toBe('Own')
+    expect(familyOf({ font: 'number' }, res)).toBe('Number')
+    expect(familyOf({ font: 'default' }, res)).toBe(FLYER_FONT)
   })
 })

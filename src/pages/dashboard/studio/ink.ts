@@ -6,7 +6,7 @@ import { formats } from 'gm/studio/editor-model.mjs'
 import { textFor } from 'gm/studio/pro-model.mjs'
 import type { ProDoc, ProLayer, ProText } from '../../../domain/studio'
 import { BACKDROP } from './proEdit'
-import { layoutText, type ProResources } from './proRender'
+import { familyOf, layoutText, type ProResources } from './proRender'
 
 /** Pixels of the flyer, from the middle of the layer, before its rotation. `size` is the size the letters are drawn at. */
 export interface Ink { x0: number; y0: number; x1: number; y1: number; size: number }
@@ -17,7 +17,6 @@ let ctx: CanvasRenderingContext2D | null | undefined
 const pen = () => (ctx === undefined ? (ctx = (() => { try { return document.createElement('canvas').getContext('2d') } catch { return null } })()) : ctx)
 const kept = new Map<string, Ink>()
 export const boxInk = (d: ProDoc, l: ProLayer): Ink => { const [W, H] = formats[d.base.format]; return { x0: (-l.w * W) / 2, y0: (-l.h * H) / 2, x1: (l.w * W) / 2, y1: (l.h * H) / 2, size: l.kind === 'text' ? l.size : 0 } }
-const familyOf = (l: ProText, res: ProResources) => (l.font === 'number' ? res.numberFont : res.font)
 
 /** Null when nothing of the layer is seen: an empty text, a picture that is not there. */
 export function inkOf(d: ProDoc, l: ProLayer, facts: Record<string, unknown>, res: ProResources): Ink | null {
