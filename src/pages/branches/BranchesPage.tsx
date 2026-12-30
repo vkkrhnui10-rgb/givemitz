@@ -13,6 +13,7 @@ import { seedWizard } from '../../lib/seedWizard'
 import photo from '../../assets/img/ariel-photo.webp'
 import { LaunchShell } from '../launch/LaunchShell'
 import { Faq, Final, How, Ink, PlacesNav, still, waTo } from '../places/shared'
+import { Raise } from '../places/Raise'
 import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { Praise, When } from '../places/Extras'
@@ -94,7 +95,8 @@ export function BranchesPage() {
         <div className="container">
           <p className="bh__tag">{war || 'קמפיין גיוס מעשים טובים!!'}</p>
           <h1 id="br-t">{war ? WAR_HERO.branches.a : 'המבצע שהסניף שלכם'}<b>{war ? WAR_HERO.branches.b : 'לא ישכח'}</b></h1>
-          <p>{war ? WAR_HERO.branches.p : 'שבט מול שבט. כל פרק תהילים, כל לימוד וכל מעשה טוב שווים נקודות, וכולם רואים מי מוביל.'}</p>
+          <p>{war ? WAR_HERO.branches.p : 'כמו קמפיין גיוס, רק שבמקום כסף מגייסים תהילים, לימוד ומעשים טובים. שבט מול שבט, והמספר רץ מול כולם.'}</p>
+          <Raise start={1960} goal={3000} who={[['נועה', 'אמרה פרק תהילים'], ['איתי', 'למד חצי שעה'], ['רוני', 'ביקר שכן מבוגר'], ['אביב', 'הביא חבר לפעולה'], ['מיכל', 'הכינה כריכים לחיילים']]} />
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
           <div className="br-tribes" role="group" aria-label="השבטים שלכם"><span>השבטים שלכם:</span>{tribes.map((t, i) => <input key={i} value={t} maxLength={10} aria-label={`שבט ${i + 1}`} onChange={(e) => setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y)))} />)}</div>
         </div>

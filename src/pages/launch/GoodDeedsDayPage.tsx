@@ -18,6 +18,7 @@ import { Faq, Final, PlacesNav, fmt, waTo } from '../places/shared'
 import { GroupChat } from '../places/Chat'
 import { Praise, When } from '../places/Extras'
 import { Live, Stage } from '../places/Stage'
+import { Raise } from '../places/Raise'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import './good-day.css'
@@ -66,10 +67,11 @@ export function GoodDeedsDayPage() {
       <PlacesNav here="day" />
       <section className="gd-hero" aria-labelledby="gd-t">
         <div className="container">
-          <h1 id="gd-t">{war ? WAR_HERO.day.a : `יום אחד. ${own || w.all}.`}<b>{war ? WAR_HERO.day.b : 'כמה שיותר מעשים טובים.'}</b></h1>
-          <p>{war ? WAR_HERO.day.p : <>{who === 'org' ? 'יעד משותף אחד' : `תחרות אחת בין ${w.teams}`}. כולם עושים טוב ומדווחים מהטלפון, המספר עולה מול העיניים, ובערב מכריזים ומגרילים פרסים.</>}</p>
-          <div className="pl-tabs" role="group" aria-label="מי אתם">{WHO.map((x) => <button key={x.id} type="button" aria-pressed={who === x.id} onClick={() => setWho(x.id)}>{x.t}</button>)}</div>
+          <h1 id="gd-t">{war ? WAR_HERO.day.a : `יום אחד. ${own || w.all}.`}<b>{war ? WAR_HERO.day.b : 'כמה מעשים טובים נגייס עד הערב?'}</b></h1>
+          <p>{war ? WAR_HERO.day.p : <>בבוקר הספירה מתחילה מאפס. כל מעשה שמישהו עושה ברחוב, בבית או אצל שכן קופץ למסך, {who === 'org' ? 'כולם רצים ליעד אחד' : `${w.teams} מתחרים`}, ובערב מכריזים כמה גייסתם ומגרילים פרסים.</>}</p>
+          <Raise start={3412} goal={5000} who={[['דניאל', 'ביקר שכנה'], ['שירה', 'תרמה מזון'], ['בית ספר רמות', 'ניקה את הגן'], ['אבי', 'עזר לזר ברחוב']]} />
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder={w.place} aria-label={w.place} autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה ליום שלכם</Button></div>
+          <div className="pl-tabs" role="group" aria-label="מי אתם">{WHO.map((x) => <button key={x.id} type="button" aria-pressed={who === x.id} onClick={() => setWho(x.id)}>{x.t}</button>)}</div>
           <a className="pl-a" href={brand.startHref} onClick={open}>או פתחו יום לניסיון בחינם, עד 10 משתתפים</a>
         </div>
         <Stage page={dayLook} />
