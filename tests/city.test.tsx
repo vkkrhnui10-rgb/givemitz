@@ -196,7 +196,7 @@ describe('screens (demo store)', () => {
   it('public board and TV screen of the labelled example city: aggregates, fairness line, rotation and pause', async () => {
     const { CityPublicPage } = await import('../src/features/city/CityPublicPage')
     await mount(<CityPublicPage slug={DEMO_CITY_SLUG} />)
-    await until(() => text().includes('הדירוג העירוני'))
+    await until(() => text().includes('מי מוביל בעיר'))
     expect(text()).toContain('לדוגמה')
     expect(text()).toContain('איך מחושב הדירוג')
     expect(text()).toContain('פחות מ־5 משתתפים') // a tiny unit is shown, not ranked

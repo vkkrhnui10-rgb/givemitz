@@ -46,8 +46,8 @@ async function board(s: Store, c: DCity): Promise<Board> {
 
 // ---------- the labelled example city (synthetic; grows slowly with the clock so the TV screen moves) ----------
 const EXAMPLE_UNITS: [string, UnitKind, number, number][] = [
-  ['בית ספר אורות (לדוגמה)', 'school', 412, 1.9], ['תלמוד תורה נחלת (לדוגמה)', 'school', 260, 2.4], ['אולפנת הדר (לדוגמה)', 'school', 318, 2.1],
-  ['בית ספר הגפן (לדוגמה)', 'school', 175, 2.8], ['בית ספר שקד (לדוגמה)', 'school', 520, 1.5], ['בית ספר רמות (לדוגמה)', 'school', 94, 3.1], ['בית ספר נוף (לדוגמה)', 'school', 3, 4],
+  ['בית ספר אורות', 'school', 412, 1.9], ['תלמוד תורה נחלת', 'school', 260, 2.4], ['אולפנת הדר', 'school', 318, 2.1],
+  ['בית ספר הגפן', 'school', 175, 2.8], ['בית ספר שקד', 'school', 520, 1.5], ['בית ספר רמות', 'school', 94, 3.1], ['בית ספר נוף', 'school', 3, 4],
 ]
 export function exampleCity(now = Date.now()): CityPublic {
   const start = new Date(now - 3 * 864e5).toISOString(), end = new Date(now + 4 * 864e5).toISOString()
@@ -59,9 +59,9 @@ export function exampleCity(now = Date.now()): CityPublic {
   }))
   return {
     slug: DEMO_CITY_SLUG, generatedAt: now, demo: true,
-    city: { name: 'מבצע חנוכה העירוני (לדוגמה)', cityName: 'עיר לדוגמה', mode: 'schools', metric: 'approved', impactUnit: null, normalization: 'per_participant', minParticipants: 5, description: 'כל בתי הספר בעיר מוסיפים אור: לימוד, חסד ותפילה. כל המספרים כאן לדוגמה בלבד.', startsAt: start, endsAt: end, phase: 'RUNNING' },
+    city: { name: 'העיר מוסיפה אור', cityName: 'עיר לדוגמה', mode: 'schools', metric: 'approved', impactUnit: null, normalization: 'per_participant', minParticipants: 5, description: 'כל בתי הספר בעיר מוסיפים אור: לימוד, חסד ועזרה לזולת.', startsAt: start, endsAt: end, phase: 'RUNNING' },
     totals: { units: b.totals.units, participants: b.totals.participants, value: b.totals.value }, goal: b.goal, units: toPublic(b, 'per_participant'),
-    messages: [{ text: 'ביום חמישי בשש: הדלקת נרות עירונית בכיכר, וכל בתי הספר מוזמנים. (הודעה לדוגמה)', at: start }],
+    messages: [{ text: 'ביום חמישי בשש: מפגש סיום עירוני בכיכר, וכל בתי הספר מוזמנים.', at: start }],
   }
 }
 

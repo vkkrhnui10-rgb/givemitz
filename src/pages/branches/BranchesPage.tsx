@@ -10,10 +10,11 @@ import { planById } from '../../config/plans'
 import { seedWizard } from '../../lib/seedWizard'
 import photo from '../../assets/img/ariel-photo.webp'
 import { LaunchShell } from '../launch/LaunchShell'
-import { Faq, Final, How, Ink, PlacesNav, waTo } from '../places/shared'
+import { Faq, Final, PlacesNav, waTo } from '../places/shared'
 import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { MessagesPhone } from './MessagesPhone'
+import './branches-hero.css'
 
 const nights = [
   ['טבלת אקסל שמתעדכנת בחצות', 'הניקוד מתעדכן לבד אחרי כל אישור'],
@@ -21,15 +22,6 @@ const nights = [
   ['מדריך שלא יודע כמה השבט שלו צבר', 'כל מדריך רואה ומאשר את השבט שלו'],
   ['לעצב מודעה בכל ערב מחדש', 'מודעות והודעות מוכנות, עם המספרים של היום'],
   ['ויכוח מי באמת ניצח', 'טבלה אחת שכולם רואים'],
-]
-
-const reasons = [
-  ['חודש ארגון', 'הנוכחות, ההשקעה והעשייה נכנסות לטבלה אחת.'],
-  ['חופש גדול וחגים', 'הסניף סגור, השבט פעיל.'],
-  ['ימי חירום', 'אי אפשר להיפגש, ועדיין עושים משהו יחד למען עם ישראל.'],
-  ['לרפואת חולה', 'כל הסניף מתגייס לתהילים, לתפילה ולמעשים טובים.'],
-  ['שבוע חסד', 'עזרה בבית, התנדבות בקהילה, מילה טובה.'],
-  ['סתם יום שלישי', 'לפעמים מה שחסר לסניף הוא קצת מורל.'],
 ]
 
 const quotes = ['בהחלט רעיון מצויין!!! זה נתן לילדים כ״כ מוטיבציה', 'הצלחתם לעודד את החניכים לכזו עשיה חיובית בימים אלו', 'הם הצליחו לגייס את החניכים בצורה מדהימה', 'רעיון מקסים והילדים משתפים פעולה מקסים']
@@ -43,6 +35,21 @@ const faqs: [string, string][] = [
   ['אפשר עזרה בהקמה?', 'כן. כתבו לנו בוואטסאפ ונעבור על זה יחד.'],
 ]
 
+/** The collar of a movement shirt: the white cord is threaded through the holes and tied when the page opens. */
+const HOLES = [[88, 22], [108, 62], [128, 102], [148, 142]] as const
+const Lace = () => {
+  const L = HOLES.map(([x, y]) => [x, y]), R = HOLES.map(([x, y]) => [400 - x, y])
+  const thread = (a: number[][], b: number[][]) => `M${a[0]}` + [1, 2, 3].map((i) => `L${(i % 2 ? b : a)[i]}`).join('')
+  return (
+    <svg className="bh__lace" viewBox="0 0 400 250" aria-hidden="true">
+      <path className="bh__in" d="M52 -10H348L200 214Z" /><path className="bh__edge" d="M52 -10L200 214L348 -10" />
+      <path className="bh__cord" pathLength={1} d={`${thread(L, R)}`} /><path className="bh__cord" pathLength={1} d={`${thread(R, L)}`} />
+      <path className="bh__cord is-end" pathLength={1} d={`M${L[3]}C176 172 214 178 224 206S214 236 220 246`} /><path className="bh__cord is-end" pathLength={1} d={`M${R[3]}C224 172 186 178 176 206S188 232 180 242`} />
+      {[...L, ...R].map(([x, y]) => <circle key={`${x}${y}`} className="bh__hole" cx={x} cy={y} r={7} />)}
+    </svg>
+  )
+}
+
 export function BranchesPage() {
   const [name, setName] = useState('')
   const [tribes, setTribes] = useState(['נבטים', 'ניצנים', 'מעלות', 'מעפילים'])
@@ -54,39 +61,15 @@ export function BranchesPage() {
   return (
     <LaunchShell title="מבצע לסניף עם GiveMitz: תחרות בין השבטים ומעשים טובים" cta="הקימו מבצע">
       <PlacesNav here="branches" />
-      <section className="pl-hero" aria-labelledby="br-t">
+      <section className="bh" aria-labelledby="br-t">
+        <Lace />
         <div className="container">
-          <h1 id="br-t" className="pl-hero__t">המבצע שהסניף שלכם<b>ידבר עליו <em>כל השנה</em></b></h1>
-          <p className="pl-hero__p">תחרות בין השבטים שבה כל פרק תהילים, כל לימוד וכל מעשה טוב שווים נקודות. החניכים מדווחים מהטלפון, המדריכים מאשרים, וכולם רואים מי מוביל.</p>
+          <h1 id="br-t">המבצע שהסניף<b>ידבר עליו כל השנה</b></h1>
+          <p>שבט מול שבט. כל פרק תהילים, כל לימוד וכל מעשה טוב שווים נקודות, וכולם רואים מי מוביל.</p>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
           <div className="br-tribes" role="group" aria-label="השבטים שלכם"><span>השבטים שלכם:</span>{tribes.map((t, i) => <input key={i} value={t} maxLength={10} aria-label={`שבט ${i + 1}`} onChange={(e) => setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y)))} />)}</div>
         </div>
         <Stage page={{ name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} />
-      </section>
-
-      <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה בזמן אמת מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
-
-      <section className="pl-sec wow--paper" aria-labelledby="br-w"><div className="container"><Wow id="br-w" group="השבט" /></div></section>
-
-      <section className="pl-sec" aria-labelledby="br-n">
-        <div className="container pl-split">
-          <h2 id="br-n" className="h2 rv">מבצע טוב לא אמור<b>לגמור לכם את הלילה.</b></h2>
-          <ul className="pl-swap">{nights.map(([was, now]) => <li key={was}><s>{was}</s><span>{now}</span></li>)}</ul>
-        </div>
-      </section>
-
-      <section className="pl-white" aria-labelledby="br-m">
-        <div className="container">
-          <h2 id="br-m" className="h2 rv">מה נוחת<b>בקבוצת הסניף.</b></h2>
-          <MessagesPhone group={branch ? `סניף ${branch}` : 'קבוצת הסניף'} />
-        </div>
-      </section>
-
-      <section className="pl-sec" aria-labelledby="br-r">
-        <div className="container">
-          <h2 id="br-r" className="h2 rv">מתי מרימים<b>מבצע?</b></h2>
-          <ul className="pl-ideas">{reasons.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}</ul>
-        </div>
       </section>
 
       <section className="br-story" aria-labelledby="br-s">
@@ -98,6 +81,25 @@ export function BranchesPage() {
             <p className="is-t">במבצע עם כלביא, כשאי אפשר היה לקיים פעילות רגילה, קם בסניף אריאל קריית מלאכי ״מבצע סיירת עם כלביא״: תהילים, מעשים טובים, חידות וכפתורי הפתעה, ותחרות בין ששת השבטים. מהמבצע הזה נולדה GiveMitz.</p>
           </div>
           <div className="br-story__q" role="group" aria-label="תגובות מהמבצע">{quotes.map((q) => <blockquote key={q}>״{q}״</blockquote>)}</div>
+        </div>
+      </section>
+
+      <section className="pl-sec" aria-labelledby="br-n">
+        <div className="container">
+          <h2 id="br-n" className="h2 rv">הלילה של הקומונרית,<b>לפני ואחרי.</b></h2>
+          <div className="br-night">
+            <div><h3>בלי GiveMitz</h3><ul>{nights.map(([was]) => <li key={was}>{was}</li>)}</ul></div>
+            <div><h3>עם GiveMitz</h3><ul>{nights.map(([, now]) => <li key={now}><Check aria-hidden="true" />{now}</li>)}</ul></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="pl-sec" aria-labelledby="br-w"><div className="container"><Wow id="br-w" group="השבט" first={['race', 'box']} /></div></section>
+
+      <section className="pl-white" aria-labelledby="br-m">
+        <div className="container">
+          <h2 id="br-m" className="h2 rv">מה נוחת<b>בקבוצת הסניף.</b></h2>
+          <MessagesPhone group={branch ? `סניף ${branch}` : 'קבוצת הסניף'} />
         </div>
       </section>
 

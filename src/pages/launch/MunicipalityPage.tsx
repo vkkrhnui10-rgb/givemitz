@@ -4,16 +4,18 @@
  * fairness per participant, consent, aggregates only). Numbers are examples.
  */
 import { useState } from 'react'
-import { Check, Copy, EyeOff } from 'lucide-react'
+import { Check, Copy, EyeOff, Lightbulb } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { copyText } from '../../components/ui/kit'
 import { DEMO_CITY_SLUG, cityLink, type CityMode } from '../../api/city'
 import { audienceBySlug } from '../../content/audiences'
 import { CITY_DRAFT_KEY, CITY_TEMPLATES } from '../../features/city/generatorCity'
-import { Faq, Final, Ink, PlacesNav, fmt, waTo } from '../places/shared'
+import { Faq, Final, PlacesNav, fmt, waTo } from '../places/shared'
 import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
+import { Skyline, type House } from '../../features/city/Skyline'
 import { LaunchShell } from './LaunchShell'
+import './municipality.css'
 
 type Mode = 'schools' | 'movements' | 'goal'
 const MODES: Record<Mode, { t: string; tpl: string; city: CityMode; units: string[]; d: string }> = {
@@ -23,18 +25,13 @@ const MODES: Record<Mode, { t: string; tpl: string; city: CityMode; units: strin
 }
 
 const road: [string, string][] = [
-  ['פותחים מבצע עירוני', 'בוחרים שם, תאריכים ומי משתתף. זה טופס אחד.'],
-  ['שולחים קוד', 'כל מוסד מקבל קוד הצטרפות. מי שמצטרף מאשר בדיוק מה הוא משתף.'],
-  ['כל מוסד רץ לבד', 'המשימות, הצוות והאישורים נשארים אצל בית הספר או הסניף.'],
-  ['העיר רואה הכל יחד', 'לוח ציבורי ומסך גדול לכיכר, לאולם או ללובי של העירייה.'],
+  ['פותחים מבצע עירוני', 'שם, תאריכים ומי משתתף. טופס אחד.'],
+  ['שולחים קוד לכל מוסד', 'בית הספר או הסניף מתחבר, ומאשר בדיוק מה הוא משתף.'],
+  ['כל מוסד רץ לבד', 'המשימות, הצוות והאישורים נשארים אצלו. אין לעירייה עוד עבודה.'],
+  ['העיר נדלקת', 'דף עירוני אחד, ומסך גדול לכיכר, לאולם או ללובי.'],
 ]
-const causes: [string, string][] = [
-  ['עיר שדואגת לוותיקים', 'ביקורים, שיחות טלפון וקניות לשכנים מבוגרים.'],
-  ['לזכרו ולזכרה', 'מעשים טובים של כל העיר לזכר בני העיר.'],
-  ['שבוע של שכנות טובה', 'כל בניין, כל רחוב, מכירים את מי שגר ממול.'],
-    ['עיר נקייה', 'פינה אחת לכל כיתה או סניף, והתוצאה נראית ברחוב.'],
-  ['ביחד בימי חירום', 'כשאי אפשר להתאסף, עדיין אפשר לעשות משהו יחד.'],
-]
+/** The street on this page: example institutions, and one more window for every press. */
+const PEOPLE = [260, 175, 318, 412, 94, 520]
 
 export function MunicipalityPage() {
   const page = audienceBySlug('municipalities')!
@@ -42,7 +39,12 @@ export function MunicipalityPage() {
   const [mode, setMode] = useState<Mode>('schools')
   const [fair, setFair] = useState(true)
   const [copied, setCopied] = useState(false)
+  const [deeds, setDeeds] = useState(0)
   const city = name.trim(), m = MODES[mode]
+  // every press lights one more window: the houses take turns, and one that is full passes its turn on
+  const got = [1, .82, .7, .55, .5, .4]
+  for (let i = 0, at = 1; i < deeds && got.some((x) => x < 1); at = (at + 1) % got.length) if (got[at] < 1) { got[at] = Math.min(1, got[at] + .05); i++ }
+  const houses = m.units.map((n, i): House => ({ key: n, name: n, kind: mode === 'schools' ? 'school' : mode === 'movements' ? 'movement' : i === 0 ? 'school' : i === 1 ? 'movement' : 'other', people: PEOPLE[i], light: got[i], rank: mode === 'goal' ? null : got.filter((x) => x > got[i]).length + 1, value: fmt(Math.round(got[i] * 940)) }))
   const two = [{ n: 'בית ספר גדול', ppl: 620, deeds: 930 }, { n: 'בית ספר קטן', ppl: 140, deeds: 420 }].map((x) => ({ ...x, v: fair ? x.deeds / x.ppl : x.deeds })).sort((a, b) => b.v - a.v)
   const pitch = `יש לי רעיון ל${city || 'עיר'}: מבצע עירוני אחד של מעשים טובים. בתי הספר ותנועות הנוער משתתפים, כל מוסד מנהל את שלו, ואנחנו רואים את כל העיר על לוח אחד. לא אוספים כסף ולא פרטים אישיים של ילדים. אפשר לראות דוגמה כאן: ${location.origin}/#/cv/${DEMO_CITY_SLUG}`
   const ask = waTo(`היי, אני מ${city || 'רשות ___'} ורוצה לשמוע על מבצע עירוני של מעשים טובים`)
@@ -51,24 +53,26 @@ export function MunicipalityPage() {
   return (
     <LaunchShell title={page.title} cta="דברו איתנו" ctaHref={ask}>
       <PlacesNav here="city" />
-      <section className="pl-hero" aria-labelledby="mu-t">
+      <section className="mh" aria-labelledby="mu-t">
         <div className="container">
-          <h1 id="mu-t" className="pl-hero__t">עיר שלמה מתחרה<b>בלעשות <em>טוב</em></b></h1>
-          <p className="pl-hero__p">מבצע עירוני אחד לכל בתי הספר, תנועות הנוער והקהילות. כל מוסד מנהל את שלו, ואתם רואים את כל העיר על לוח אחד.</p>
-          <div className="pl-try"><input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לעיר או למועצה?" aria-label="שם העיר או המועצה" autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה</Button></div>
+          <h1 id="mu-t">{city ? <>{city}<b>נדלקת ממעשים טובים</b></> : <>עיר שלמה<b>נדלקת ממעשים טובים</b></>}</h1>
+          <p>מבצע עירוני אחד לכל בתי הספר, תנועות הנוער והקהילות. כל מעשה מדליק חלון, וכל העיר רואה.</p>
+          <div className="pl-try"><input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לעיר או למועצה?" aria-label="שם העיר או המועצה" autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה לעיר</Button></div>
           <div className="pl-tabs" role="group" aria-label="מי משתתף">{(Object.keys(MODES) as Mode[]).map((k) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].t}</button>)}</div>
+          <p className="mh__do"><button type="button" onClick={() => setDeeds((x) => x + 1)}><Lightbulb aria-hidden="true" /> להדליק חלון</button><span role="status">{deeds ? `הדלקתם ${deeds === 1 ? 'חלון אחד' : `${deeds} חלונות`}` : 'נסו. ככה זה מרגיש.'}</span></p>
         </div>
-        <Stage open={cityLink.view(DEMO_CITY_SLUG)}
-          wide={{ hash: cityLink.view(DEMO_CITY_SLUG), look: { name: city ? `${city} עושה טוב` : 'העיר שלכם עושה טוב', cityName: city || 'העיר שלכם', mode: m.city, unitNames: m.units, description: m.d, messages: [] } }}
-          phone={{ name: m.units[0], description: city ? `חלק מהמבצע העירוני של ${city}.` : 'חלק מהמבצע העירוני.', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳3', 'ד׳1'], goalValue: 1467, goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 }, plain: true }} />
+        <Skyline key={mode} houses={houses} goal={mode === 'goal'} label="מוסדות לדוגמה. בכל בניין דולקים יותר חלונות ככל שעשו יותר" />
       </section>
 
-      <Ink id="mu-r">
-        <div className="pl-how__h"><h2 id="mu-r" className="h2 rv">מה זה בעצם?<b>לוח אחד לכל העיר.</b></h2><p>כל בית ספר, סניף או קהילה מקבלים אתר מבצע משלהם. מעליהם העירייה פותחת לוח עירוני שמחבר את כולם, ורואה את כל העיר במספר אחד.</p></div>
-        <ol className="pl-steps">{road.map(([t, d], i) => <li key={t}><b className="num">{String(i + 1).padStart(2, '0')}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
-      </Ink>
-
-      <section className="pl-sec wow--paper" aria-labelledby="mu-w"><div className="container"><Wow id="mu-w" group="כל מוסד" /></div></section>
+      <section className="mp" aria-labelledby="mu-g">
+        <div className="container">
+          <div className="pl-how__h"><h2 id="mu-g" className="h2 rv">הדף של העיר,<b>לא עוד דף קמפיין.</b></h2><p>שם העיר למעלה, כל המוסדות ברחוב אחד, היעד העירוני ולוח מודעות. ומתחת, לכל מוסד יש אתר מבצע משלו.</p></div>
+          <Stage open={cityLink.view(DEMO_CITY_SLUG)}
+            wide={{ hash: cityLink.view(DEMO_CITY_SLUG), look: { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', cityName: city || 'העיר שלכם', mode: m.city, unitNames: m.units, description: m.d } }}
+            phone={{ name: m.units[0], description: city ? `חלק מהמבצע העירוני של ${city}.` : 'חלק מהמבצע העירוני.', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳3', 'ד׳1'], goalValue: 1467, goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 }, plain: true }} />
+          <ol className="mp__road">{road.map(([t, d], i) => <li key={t}><b className="num">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
+        </div>
+      </section>
 
       <section className="pl-sec mun-fair" aria-labelledby="mu-f">
         <div className="container pl-split">
@@ -91,12 +95,7 @@ export function MunicipalityPage() {
         </div>
       </section>
 
-      <section className="pl-sec" aria-labelledby="mu-c">
-        <div className="container">
-          <h2 id="mu-c" className="h2 rv">על מה<b>העיר מתגייסת?</b></h2>
-          <ul className="pl-ideas">{causes.map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}<li><h3><a href="#/for/good-deeds-day">יום המעשים הטובים העירוני</a></h3><p>יום אחד, כל העיר, מספר אחד על המסך בכיכר.</p></li></ul>
-        </div>
-      </section>
+      <section className="pl-sec" aria-labelledby="mu-w"><div className="container"><Wow id="mu-w" group="כל מוסד" first={['tv', 'race']} /></div></section>
 
       <section className="pl-sec" aria-labelledby="mu-p">
         <div className="container pl-split">

@@ -1,16 +1,14 @@
 /**
- * What makes a campaign fun, shown as it really looks: pictures taken from the running system (example campaign), and a press opens the
- * thing itself: a surprise box to open, a quiz to host, the part of the campaign page live in a phone.
+ * What makes a campaign fun: one thing at a time, on a whole screen. The pictures come from the running system (example campaign) and are
+ * never cut; the button opens the thing itself: a surprise box, a quiz to host, the part of the campaign page live in a phone.
  */
-import { useEffect, useState, type ReactNode } from 'react'
-import { ArrowLeft, Play } from 'lucide-react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { Modal, useToast } from '../../components/ui/kit'
 import { DemoBoxEntry } from '../../features/boxes/demoEntry'
 import { go, link } from '../../lib/router'
-import tvq1 from '../../assets/img/quiz/tv-1.webp'
 import tvq2 from '../../assets/img/quiz/tv-2.webp'
-import tvq3 from '../../assets/img/quiz/tv-3.webp'
-import phq1 from '../../assets/img/quiz/ph-1.webp'
+import tvq4 from '../../assets/img/quiz/tv-4.webp'
 import phq2 from '../../assets/img/quiz/ph-2.webp'
 import phq3 from '../../assets/img/quiz/ph-3.webp'
 import box1 from '../../assets/img/real/box-1.webp'
@@ -42,37 +40,65 @@ export function usePractice() {
   }
 }
 
-function Cell({ cls, t, d, go: act, onClick, children }: { cls: string; t: string; d: string; go: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <li className={`wow__c wow__c--${cls}`}>
-      <div className="wow__x"><h3>{t}</h3><p>{d}</p><button type="button" onClick={onClick}>{act}<ArrowLeft aria-hidden="true" /></button></div>
-      <div className="wow__p" aria-hidden="true">{children}</div>
-    </li>
-  )
-}
+type FeatId = 'race' | 'quiz' | 'box' | 'flash' | 'me' | 'tv'
+interface Feat { id: FeatId; t: string; d: string; go: string }
+const ORDER: FeatId[] = ['race', 'quiz', 'box', 'flash', 'me', 'tv']
+const pic = (src: string, w: number, h: number, cls?: string) => <img key={src} src={src} alt="" width={w} height={h} loading="lazy" decoding="async" className={cls} />
 
-export function Wow({ id, group = 'הקבוצה', children }: { id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; children?: ReactNode }) {
-  const [ref, on] = useOnScreen<HTMLUListElement>(0.1)
+export function Wow({ id, group = 'הקבוצה', first, children }: { id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; /** what matters most to these readers comes first */ first?: FeatId[]; children?: ReactNode }) {
+  const [ref, on] = useOnScreen<HTMLDivElement>(0.3)
+  const [i, setI] = useState(0)
   const [k, setK] = useState(0)
+  const [auto, setAuto] = useState(true)
   const [peek, setPeek] = useState<Peek | null>(null)
+  const tabs = useRef<HTMLDivElement>(null)
   const play = usePractice()
-  useEffect(() => { if (!on || still()) return; const t = setInterval(() => setK((x) => x + 1), 2200); return () => clearInterval(t) }, [on])
-  const roll = (list: string[], cls: string, w: number, h: number) => <span className={cls}>{list.map((s, i) => <img key={i} src={s} alt="" width={w} height={h} loading="lazy" decoding="async" className={i === k % list.length ? 'is-on' : undefined} />)}</span>
+  const feats: Record<FeatId, Feat> = {
+    race: { id: 'race', t: 'המרוץ', d: `כל דיווח מזיז את הטבלה. ${group} רואה כמה חסר כדי לעקוף, והמובילים עולים לפודיום.`, go: 'לראות עקיפה בשידור חי' },
+    quiz: { id: 'quiz', t: 'חידון חי', d: 'כולם עונים באותו רגע מהטלפון, בכיתה או כל אחד מהבית. הנקודות נכנסות ישר לקמפיין.', go: 'להנחות חידון ניסיון' },
+    box: { id: 'box', t: 'קופסת הפתעה', d: 'עשו מעשה טוב, קיבלו קופסה. מה יש בפנים? יודעים רק כשפותחים.', go: 'לפתוח אחת עכשיו' },
+    flash: { id: 'flash', t: 'משימות בזק וחידות', d: 'משימה שנפתחת לשעה אחת, או חידה עם תשובה אחת. סיבה להיכנס גם היום.', go: 'לראות משימת בזק' },
+    me: { id: 'me', t: 'האזור שלי', d: 'דרגות, תגים, רצף ימים ויעד אישי. רק המשתתף רואה, ומתחרה מול עצמו.', go: 'לראות אזור אישי' },
+    tv: { id: 'tv', t: 'מסך גדול', d: 'למסדר, למסדרון, לכיכר או לסלון. מתעדכן לבד, ואפשר להצטרף ממנו בסריקה.', go: 'לפתוח את המסך' },
+  }
+  const list = [...(first ?? []), ...ORDER.filter((x) => !first?.includes(x))].map((x) => feats[x])
+  const f = list[i]
+  useEffect(() => { if (!on || !auto || still()) return; const t = setTimeout(() => setI((x) => (x + 1) % list.length), 5600); return () => clearTimeout(t) }, [on, auto, i, list.length])
+  useEffect(() => { setK(0); if (!on || still()) return; const t = setInterval(() => setK((x) => x + 1), 1900); return () => clearInterval(t) }, [on, i])
+  const pick = (n: number, focus = false) => {
+    setAuto(false); setI(n)
+    const b = tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[n]
+    if (focus) b?.focus()
+    const u = tabs.current; if (u && b && u.scrollWidth > u.clientWidth) u.scrollBy({ left: b.getBoundingClientRect().left + b.offsetWidth / 2 - (u.getBoundingClientRect().left + u.clientWidth / 2), behavior: still() ? 'instant' : 'smooth' })
+  }
+  const keys = (e: KeyboardEvent) => {
+    const by = { ArrowDown: 1, ArrowLeft: 1, ArrowUp: -1, ArrowRight: -1 }[e.key]
+    if (by) { e.preventDefault(); pick((i + by + list.length) % list.length, true) }
+  }
+  const art = (id: FeatId) => id === 'race' ? <>{pic(board, 620, 882)}{pic(podium, 620, 880)}</>
+    : id === 'quiz' ? <><span className="wow__tv">{pic([tvq2, tvq4][k % 2], 1120, 700)}</span><span className="wow__ph">{pic([phq2, phq3][k % 2], 351, 720)}</span></>
+    : id === 'box' ? <span className="wow__box">{[box1, box2, box3].map((s, n) => pic(s, 600, 600, n === k % 3 ? 'is-on' : undefined))}</span>
+    : id === 'flash' ? <>{pic(flash, 330, 526)}{pic(riddle, 330, 531)}</>
+    : id === 'me' ? pic(me, 620, 816)
+    : <span className="wow__tv">{pic(tv, 1200, 675)}</span>
   return (
     <>
-      <div className="wow__h"><h2 id={id} className="h2 rv">מדליקים תוספת,<b>והמבצע מתעורר.</b></h2><p><strong>כל התוספות כלולות בכל חבילה.</strong> לחצו על אחת וראו אותה באמת.</p></div>
-      <DemoBoxEntry>{(open) => (
-      <ul className="wow" ref={ref}>
-        <Cell cls="box" t="קופסת הפתעה" d="עשו מעשה טוב, קיבלו קופסה. לא יודעים מה בפנים עד שפותחים." go="לפתוח אחת עכשיו" onClick={open}>{roll([box1, box2, box3], 'wow__r wow__r--box', 600, 600)}</Cell>
-        <Cell cls="quiz" t="חידון חי" d="כולם עונים באותו רגע, כל אחד מהטלפון שלו. הנקודות נכנסות לקמפיין." go="לפתוח חידון ניסיון" onClick={() => void play()}>{roll([tvq1, tvq2, tvq3], 'wow__r wow__r--tv', 1280, 800)}{roll([phq1, phq2, phq3], 'wow__r wow__r--ph', 390, 800)}</Cell>
-        <Cell cls="board" t="המרוץ" d={`כל דיווח מזיז את הטבלה, ו${group} רואה מיד כמה חסר כדי לעקוף.`} go="לראות עקיפה" onClick={() => setPeek({ id: 'group-alerts', t: 'המרוץ' })}><img src={board} alt="" width={620} height={882} loading="lazy" decoding="async" /></Cell>
-        <Cell cls="pod" t="דמויות ופודיום" d="לכל משתתף דמות משלו, והמובילים עומדים על הפודיום." go="לראות את הפודיום" onClick={() => setPeek({ id: 'avatars', t: 'דמויות ופודיום' })}><img src={podium} alt="" width={620} height={880} loading="lazy" decoding="async" /></Cell>
-        <Cell cls="me" t="האזור שלי" d="דרגות, תגים, רצף ויעד אישי שרק המשתתף רואה." go="לראות אזור אישי" onClick={() => setPeek({ id: 'achievements', t: 'האזור שלי' })}><img src={me} alt="" width={620} height={816} loading="lazy" decoding="async" /></Cell>
-        <Cell cls="tv" t="מסך גדול" d="למסדר, למסדרון, לכיכר או לסלון. מתעדכן לבד, עם קוד להצטרפות." go="לפתוח את המסך" onClick={() => go('#/c/demo/tv')}><img src={tv} alt="" width={1200} height={675} loading="lazy" decoding="async" /></Cell>
-        <Cell cls="task" t="משימות בזק וחידות" d="משימה שנפתחת לשעה, או שאלה שיש עליה תשובה אחת בלבד." go="לראות משימת בזק" onClick={() => setPeek({ id: 'flash', t: 'משימת בזק' })}><img src={flash} alt="" width={330} height={526} loading="lazy" decoding="async" /><img src={riddle} alt="" width={330} height={531} loading="lazy" decoding="async" /></Cell>
-      </ul>
-      )}</DemoBoxEntry>
-      {children ?? <p className="wow__m"><Play aria-hidden="true" /><span>ויש גם: שעת כפל, אבני דרך, מבצע תהילים, אתגר יומי (משימה מתחלפת ששווה כפול), היכל תהילה ותעודות.</span><a href="#/c/demo">להיכנס לקמפיין המלא</a></p>}
+      <div className="wow__h"><h2 id={id} className="h2 rv">מה גורם להם<b>לחזור גם מחר?</b></h2><p>הכל כלול בכל חבילה. מדליקים רק מה שרוצים.</p></div>
+      <DemoBoxEntry>{(open) => {
+        const act: Record<FeatId, () => void> = { box: open, quiz: () => void play(), race: () => setPeek({ id: 'group-alerts', t: 'המרוץ' }), me: () => setPeek({ id: 'achievements', t: 'האזור שלי' }), flash: () => setPeek({ id: 'flash', t: 'משימת בזק' }), tv: () => go('#/c/demo/tv') }
+        return (
+          <div className="wow" ref={ref}>
+            <div className="wow__tabs" role="tablist" aria-orientation="vertical" aria-label="התוספות" ref={tabs} onKeyDown={keys}>
+              {list.map((x, n) => <button key={x.id} type="button" role="tab" id={`${id}-t-${x.id}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} onClick={() => pick(n)}>{x.t}{n === i && auto && on && <i key={i} aria-hidden="true" />}</button>)}
+            </div>
+            <div className={`wow__p wow__p--${f.id}`} role="tabpanel" id={`${id}-p`} aria-labelledby={`${id}-t-${f.id}`}>
+              <div className="wow__art" key={f.id} aria-hidden="true">{art(f.id)}</div>
+              <div className="wow__x"><p>{f.d}</p><button type="button" onClick={() => { setAuto(false); act[f.id]() }}>{f.go}<ArrowLeft aria-hidden="true" /></button></div>
+            </div>
+          </div>
+        )
+      }}</DemoBoxEntry>
+      {children ?? <p className="wow__m"><b>ויש גם:</b> שעת כפל, אתגר יומי, הגרלות, מבצע תהילים, אבני דרך, תעודה לכל משתתף ומודעות מוכנות לשיתוף. <a href="#/c/demo">להיכנס לקמפיין לדוגמה</a></p>}
       {peek && (
         <Modal open onClose={() => setPeek(null)} title={peek.t} sub="הדף האמיתי, עם משתתפים לדוגמה. אפשר ללחוץ ולנסות, שום דבר לא נשמר.">
           <div className="wow__modal"><Live src={`${window.location.pathname}?wow=${peek.id}#/c/demo?peek=${peek.id}`} look={{ plain: true }} width={390} title={peek.t} /></div>

@@ -8,7 +8,7 @@ import { useOnScreen, still } from './shared'
 interface Screen { src: string; look: object }
 
 /** One framed page at its true width, scaled to the place it has here. */
-export function Live({ src, look, width, tour, title }: Screen & { width: number; tour?: boolean; title: string }) {
+export function Live({ src, look, width, tour, at, title }: Screen & { width: number; tour?: boolean; /** opens standing at this part of the page */ at?: string; title: string }) {
   const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState<{ k: number; h: number } | null>(null)
   const [ready, setReady] = useState(false)
@@ -28,6 +28,13 @@ export function Live({ src, look, width, tour, title }: Screen & { width: number
   }, [])
   const key = JSON.stringify(look)
   useEffect(() => { const t = setTimeout(dress, 120); return () => clearTimeout(t) }, [key])
+  useEffect(() => {
+    if (!at || !ready) return
+    const stand = () => { const w = frame.current?.contentWindow, el = frame.current?.contentDocument?.querySelector(at); if (w && el) w.scrollTo({ top: el.getBoundingClientRect().top + w.scrollY - 84, behavior: 'instant' }) }
+    stand()
+    const t = [300, 1200].map((ms) => setTimeout(stand, ms))
+    return () => t.forEach(clearTimeout)
+  }, [at, ready, key])
   // the phone walks through the page by itself: the opening, the results, the missions, and back
   useEffect(() => {
     if (!tour || !ready || still()) return
@@ -51,7 +58,7 @@ export function Live({ src, look, width, tour, title }: Screen & { width: number
 const url = (hash: string, id: string) => `${window.location.pathname}?stage=${id}${hash}`
 
 export function Stage({ page, wide, phone, open = '#/c/demo' }: { /** the look of both screens */ page?: object; wide?: { hash: string; look: object }; phone?: object; open?: string }) {
-  const [ref, on] = useOnScreen<HTMLDivElement>(0.05)
+  const [ref, on] = useOnScreen<HTMLDivElement>(0.01, '700px 0px')
   const [seen, setSeen] = useState(false)
   const [big] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-width: 641px)').matches)
   useEffect(() => { if (on && !seen) { const t = setTimeout(() => setSeen(true), 250); return () => clearTimeout(t) } }, [on, seen])

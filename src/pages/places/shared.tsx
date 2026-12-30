@@ -86,15 +86,15 @@ export function How({ id, what, who, head }: { id: string; what: ReactNode; /** 
 export const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** True while the element is on screen, so nothing moves (or costs battery) where nobody looks. */
-export function useOnScreen<T extends Element>(threshold = 0.25) {
+export function useOnScreen<T extends Element>(threshold = 0.25, /** how far before it comes into sight */ early = '0px') {
   const ref = useRef<T>(null)
   const [on, setOn] = useState(false)
   useEffect(() => {
     if (!ref.current || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold })
+    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold, rootMargin: early })
     io.observe(ref.current)
     return () => io.disconnect()
-  }, [threshold])
+  }, [threshold, early])
   return [ref, on] as const
 }
 

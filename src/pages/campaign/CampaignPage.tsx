@@ -74,11 +74,11 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
 }
 
 /** The dashboard's design preview sends the unsaved draft (same origin, from the parent frame only): the page shows it at once. */
-type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes' | 'goal' | 'entitlement'>> & { groupNames?: string[]; /** the number reached so far, and a page without the city badge (audience pages) */ goalValue?: number; plain?: boolean }
+type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes' | 'goal' | 'entitlement'>> & { groupNames?: string[]; /** the missions, as a page for schools or branches shows them */ taskNames?: [Task['kind'], string, number][]; /** the number reached so far, and a page without the city badge (audience pages) */ goalValue?: number; plain?: boolean }
 const withDraft = (c: Campaign, d: Draft | null): Campaign => {
   if (!d) return c
-  const { groupNames: gn, goalValue: _v, plain: _p, ...look } = d
-  return { ...c, ...look, ...(gn?.length ? { groups: c.groups.map((g, i) => (gn[i] ? { ...g, name: gn[i] } : g)) } : {}) }
+  const { groupNames: gn, taskNames: tn, goalValue: _v, plain: _p, ...look } = d
+  return { ...c, ...look, ...(tn ? { tasks: c.tasks.slice(0, tn.length).map((t, i) => ({ ...t, kind: tn[i][0], title: tn[i][1], points: tn[i][2] })) } : {}), ...(gn?.length ? { groups: c.groups.map((g, i) => (gn[i] ? { ...g, name: gn[i] } : g)) } : {}) }
 }
 export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry, refresh } = usePublicView(slug)
@@ -104,7 +104,7 @@ export function CampaignPage({ slug }: { slug: string }) {
     <>
       {/* one quiet screen from the first moment until the page is whole: it is never swapped for another one on the way */}
       {(view.status === 'loading' || !settle.settled) && <PageWait />}
-      {view.status === 'ready' && <Live c={shown!} view={draft?.goalValue !== undefined && view.snapshot ? { ...view, snapshot: { ...view.snapshot, goalValue: draft.goalValue } } : view} refresh={refresh} settling={!settle.settled} cityBadge={draft?.plain ? null : settle.badge} plain={draft?.plain} />}
+      {view.status === 'ready' && <Live c={shown!} view={draft?.goalValue !== undefined && view.snapshot ? { ...view, snapshot: { ...view.snapshot, goalValue: draft.goalValue } } : view} refresh={refresh} settling={!settle.settled} cityBadge={draft?.plain ? null : settle.badge} plain={draft?.plain} quiet={!!draft?.taskNames} />}
     </>
   )
 }
@@ -411,7 +411,7 @@ function peekTasks(c: Campaign, peek: string | undefined): Campaign {
     : peek === 'quiz' && t.id === 'd5' ? { ...t, description: 'כמה נרות מדליקים בחנוכה, בלי השמש?', quiz: true, quizOptions: ['36', '44', '8', '28'] } : t)) }
 }
 
-function Live({ c, view, refresh, settling = false, cityBadge, plain }: { c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null; plain?: boolean }) {
+function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet }: { /** no pop-ups: the example's reports name other missions than the ones shown */ quiet?: boolean; c: Campaign; view: Extract<PublicView, { status: 'ready' }>; refresh: () => void; settling?: boolean; cityBadge?: CityBadgeData | null; plain?: boolean }) {
   const toast = useToast()
   const online = useOnline()
   useKeepPlace('.cp', '.cp__board, .cp__mewrap, .cp__grid, .cp__sec, .cp__card')
@@ -632,7 +632,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain }: { c: Cam
       <NetPill online={online} />
       <Confetti fire={fire} />
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
-      {s && live && !peek && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
+      {s && live && !peek && !quiet && <LivePops latest={stream.latest} recent={stream.shown} own={own} example={isExample} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         {plain ? null : hasScene(c.template) ? <Scene template={c.template} /> : <><div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Floaters /></>}
         <div className="container cp__heroin">
