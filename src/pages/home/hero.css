@@ -218,3 +218,7 @@
 .phone__try svg { width: 20px; height: 20px; }
 .phone__try:focus-visible { outline: 3px solid var(--ink-deep); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .hp *, .hp { animation: none; transition: none; } }
+/* emergency mode: the home page stays as it is, with one small tag over its title */
+.hero__wartag { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 16px; border: 1.5px solid var(--sky-ink); border-radius: var(--r-pill); background: var(--sky-soft); color: var(--sky-deep); font-size: 15px; }
+.hero__wartag b { color: var(--sky-ink); font-weight: var(--fw-head); }
+.hero__wartag i { width: 9px; height: 9px; border-radius: 50%; background: var(--sky-ink); }

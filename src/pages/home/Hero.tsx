@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useEmergency } from '../../lib/emergency'
-import { WAR_HERO } from '../../content/emergency'
 import { ArrowLeft, Gift, PlayCircle } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -65,7 +64,7 @@ export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="container hero__copy">
-        {war ? <><h1 id="hero-title" className="hero__title rv"><b>{WAR_HERO.home.a}</b><span className="hero__line2">{WAR_HERO.home.b}</span></h1><p className="hero__war">{WAR_HERO.home.p}</p></> : (
+        {war && <p className="hero__wartag"><i aria-hidden="true" /><b>{war}</b> כולם מתגייסים</p>}
         <h1 id="hero-title" className="hero__title rv">
           <b>
             <span className="hero__nw">מערכת{tileRow('hero__tiles hero__tiles--m')}</span> <span className="hero__nw hero__l2">גיוס ההמונים</span>
@@ -78,7 +77,6 @@ export function Hero() {
             </span>
           </span>
         </h1>
-        )}
         <p className="hero__lead hero__lead--d rv" style={{ ['--i' as string]: 1 }}>
           <strong>{brand.name}</strong> היא פלטפורמה ליצירת קמפיינים בסגנון צ'רידיי, אבל במקום כסף מגייסים מצוות, לימוד והתנדבות, לתנועות נוער, בתי ספר, עמותות וקהילות. פותחים קמפיין בדקות, מזמינים בקישור אחד, <strong>ורואים איך כל מעשה קטן הופך להשפעה גדולה.</strong>
         </p>

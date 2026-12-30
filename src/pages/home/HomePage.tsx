@@ -1,5 +1,4 @@
 import { CtaBand } from './CtaBand'
-import { EmergencyBar } from '../../components/EmergencyBar'
 import { useReveal } from '../../components/ui/useReveal'
 import { SkipLink } from '../../components/ui/a11y'
 import { Header } from './Header'
@@ -23,7 +22,6 @@ export function HomePage() {
     <>
       <SkipLink />
       <Header />
-      <EmergencyBar />
       <main id="main">
         <Hero />
         <HowItWorks />

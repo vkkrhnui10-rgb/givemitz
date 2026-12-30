@@ -3,10 +3,6 @@
 .emg i { width: 11px; height: 11px; border-radius: 50%; background: var(--sky-ink); animation: emg-beat 1.6s ease-in-out infinite; }
 @keyframes emg-beat { 50% { transform: scale(1.5); opacity: .4; } }
 /* the openings stay light and hopeful; the call itself is in the flag's blue */
-:root[data-emergency] :is(.bh, .mh, .sc-hero, .gd-hero, .hero) h1 :is(b, .hero__line2) { color: var(--sky-ink); }
+:root[data-emergency] :is(.bh, .mh, .sc-hero, .gd-hero) h1 b { color: var(--sky-ink); }
 :root[data-emergency] .bh .bh__tag { background: var(--sky-ink); color: var(--white); }
-.hero__war { max-width: 34em; margin: 18px auto 0; font-size: var(--fs-lead); }
-/* the home page's calm introduction steps aside */
-:root[data-emergency] .hero :is(.hero__lead, .hero__boxdemo) { display: none; }
-:root[data-emergency] .hero .hero__ctas { margin-block-start: 24px; }
 @media (prefers-reduced-motion: reduce) { .emg i { animation: none; } }
