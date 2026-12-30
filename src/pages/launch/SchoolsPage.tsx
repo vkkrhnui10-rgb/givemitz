@@ -131,7 +131,7 @@ export function SchoolsPage() {
       ]} />
       <Praise />
 
-      <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'flash', 'me']} hide={['tv']} /></div></section>
+      <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'flash', 'me']} hide={['tv', 'quiz']} /></div></section>
 
       <section className="pl-sec" aria-labelledby="sc-s">
         <div className="container">

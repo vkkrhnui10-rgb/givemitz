@@ -28,7 +28,7 @@ export function HomePage() {
         <Experience />
         <Showcase />
         <Orgs />
-        <section className="home-wow" aria-labelledby="wow-title"><div className="container"><Wow id="wow-title" /></div></section>
+        <section className="home-wow" aria-labelledby="wow-title"><div className="container"><Wow id="wow-title" hide={['quiz']} /></div></section>
         <LiveQuiz />
         <Tools />
         <CtaBand />
