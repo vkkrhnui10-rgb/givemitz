@@ -35,3 +35,16 @@
 .tpl-save__see .sd-thumb { width: 100%; height: auto; border-radius: var(--r-sm); } .tpl-save__see figcaption { color: var(--muted); font-size: var(--fs-xs); }
 .tpl-save__f { display: grid; gap: var(--sp-2); } .tpl-save__f b, .tpl-save__on b { font-size: var(--fs-sm); } .tpl-save__cats { flex-wrap: wrap; }
 .tpl-save__on { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); } .tpl-save__on > div { display: grid; gap: 3px; } .tpl-save__on small { color: var(--muted); font-size: var(--fs-xs); }
+.tb__menu { position: relative; }
+.tb__font[aria-expanded='true'] { background: var(--paper); } .tb__font[aria-expanded='true'] svg { transform: rotate(180deg); }
+/* opens towards the panel's side, so the flyer stays in sight while faces are tried on it */
+.tb__list { position: absolute; z-index: 40; top: calc(100% + 9px); left: calc(100% - 52px); display: flex; flex-direction: column; width: 320px; max-height: min(560px, calc(100dvh - 96px)); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); box-shadow: var(--sh-2); overflow: hidden; }
+.tb__list > .fp { flex: 1; min-height: 0; padding: var(--sp-3); gap: var(--sp-2); overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+.tb__all { flex: none; min-height: 44px; border: 0; border-top: 1px solid var(--line); background: var(--white); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-ui); cursor: pointer; } .tb__all:hover { background: var(--paper); }
+.fp.is-names .fp__top { top: calc(-1 * var(--sp-3)); margin-top: calc(-1 * var(--sp-3)); padding-top: var(--sp-3); }
+.fp.is-names .cv-fonts { gap: 0; }
+.fp.is-names .fp__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 46px; padding: 2px var(--sp-3); border-color: transparent; border-radius: var(--r-sm); }
+.fp.is-names .fp__row em { flex: 1; font-size: 23px; line-height: 1.4; } .fp.is-names .fp__row span { flex: none; font-size: var(--fs-xs); }
+.fp.is-names .fp__row:hover, .fp.is-names .fp__row:focus-visible { background: var(--paper); }
+.fp.is-names .fp__row[aria-pressed='true'] { background: var(--paper); border-color: var(--line); }
+.fp.is-names .fp__chip { min-height: 34px; padding: 2px var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--white); color: var(--ink); cursor: pointer; } .fp.is-names .fp__chip b { font-size: 16px; font-weight: 400; } .fp.is-names .fp__chip[aria-pressed='true'] { border-color: var(--ink); }

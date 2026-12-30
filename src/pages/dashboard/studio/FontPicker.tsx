@@ -41,7 +41,7 @@ function Face({ f, children, on, onClick, cls, peek }: { peek: Peek; f: StudioFo
   return <button ref={ref} type="button" className={cls} aria-pressed={on} onClick={onClick} {...peeks(peek, f.id, cls === 'fp__chip')}>{children(fam ? { fontFamily: `"${fam}"` } : undefined)}</button>
 }
 
-export function FontPicker({ fonts, value, sample, onPick, onPeek, children }: { children?: React.ReactNode; fonts: StudioFont[]; value: string | null; sample: string; onPick: Pick1; onPeek: Peek }) {
+export function FontPicker({ fonts, value, sample, onPick, onPeek, children, names = false }: { children?: React.ReactNode; /** a menu: every font by its own name, written in itself */ names?: boolean; fonts: StudioFont[]; value: string | null; sample: string; onPick: Pick1; onPeek: Peek }) {
   const [recent, setRecent] = useState(readRecent)
   // The list may close under the pointer (another tool, another layer): never leave a preview behind.
   const peekRef = useRef(onPeek)
@@ -52,7 +52,8 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek, children }: {
     onPick(id, exact)
     if (!id) return
     const next = [id, ...recent.filter((x) => x !== id)].slice(0, 3)
-    setRecent(next)
+    // In the menu the rows stay where they are under the pointer; the new one is on top the next time it opens.
+    if (!names) setRecent(next)
     try { localStorage.setItem(RECENT, JSON.stringify(next)) } catch { /* only a convenience */ }
   }
   // Up and down walk the list, previewing each face, the way a design tool does.
@@ -82,7 +83,7 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek, children }: {
   const words = sample.trim().split(/\s+/).slice(0, 4).join(' ') || 'אבג 1,240'
   const used = cat === 'all' && !q ? recent.flatMap((id) => fonts.find((f) => f.id === id) ?? []) : []
   return (
-    <div className="fp" onKeyDown={walk}>
+    <div className={names ? 'fp is-names' : 'fp'} onKeyDown={walk}>
       {children}
       <div className="fp__top">
       <input className="ui-input" type="search" aria-label="חיפוש גופן" placeholder="חיפוש גופן" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -94,7 +95,7 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek, children }: {
         {used.map((f) => <Face key={f.id} peek={onPeek} cls="fp__chip" f={f} on={value === f.id} onClick={() => pick(f.id, true)}>{(style) => <b style={style}>{fontMeta(f).group} {fontMeta(f).style}</b>}</Face>)}
       </div>}
       <ul className="cv-fonts">
-        {cat === 'all' && !q && <li><button type="button" className="fp__row" aria-pressed={value === null} onClick={() => pick(null)} {...peeks(onPeek, null, false)}><em style={{ fontFamily: `"${FLYER_FONT}"` }}>{words}</em><span>Heebo · ברירת המחדל</span></button></li>}
+        {cat === 'all' && !q && <li><button type="button" className="fp__row" aria-pressed={value === null} onClick={() => pick(null)} {...peeks(onPeek, null, false)}><em style={{ fontFamily: `"${FLYER_FONT}"` }}>{names ? 'Heebo' : words}</em><span>{names ? 'ברירת המחדל' : 'Heebo · ברירת המחדל'}</span></button></li>}
         {shown.map((g) => {
           const main = g.faces.find((x) => x.style === 'רגיל') ?? g.faces[0]
           const chosen = g.faces.find((x) => x.f.id === value)
@@ -102,7 +103,7 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek, children }: {
           return (
             <li key={g.key}>
               <Face peek={onPeek} cls="fp__row" f={(chosen ?? main).f} on={!!chosen} onClick={() => { setOpen(g.key); if (!chosen) pick(main.f.id) }}>
-                {(style) => <><em style={style}>{words}</em><span>{g.name}{g.faces.length > 1 ? ` · ${g.faces.length} ${kind(g.faces)}` : ''}</span></>}
+                {(style) => <><em style={style}>{names ? g.name : words}</em><span>{names ? '' : g.name}{g.faces.length > 1 ? `${names ? '' : ' · '}${g.faces.length} ${kind(g.faces)}` : ''}</span></>}
               </Face>
               {opened && <div className="fp__styles" role="group" aria-label={`${kind(g.faces)} של ${g.name}`}>
                 {g.faces.map((x) => <Face key={x.f.id} peek={onPeek} cls="fp__chip" f={x.f} on={value === x.f.id} onClick={() => pick(x.f.id, true)}>{(style) => <b style={style}>{x.style}</b>}</Face>)}
@@ -113,8 +114,8 @@ export function FontPicker({ fonts, value, sample, onPick, onPeek, children }: {
       </ul>
       {shown.length === 0 && fonts.length > 0 && <p className="cv-hint">אין גופן כזה בסגנון שנבחר.</p>}
       {fonts.length === 0 && <p className="cv-hint">עוד אין גופנים נוספים ברשימה המאושרת של האתר. אחרי שיירשמו, הם יופיעו כאן.</p>}
-      <p className="cv-hint">במחשב: מעבר עם העכבר מציג את הגופן על הפלייר, ולחיצה קובעת אותו.</p>
-      <p className="cv-hint">גופנים: הפונטיה, מכחול (חדוה שירן), אות.חיים ו-Google Fonts.</p>
+      {!names && <p className="cv-hint">במחשב: מעבר עם העכבר מציג את הגופן על הפלייר, ולחיצה קובעת אותו.</p>}
+      {!names && <p className="cv-hint">גופנים: הפונטיה, מכחול (חדוה שירן), אות.חיים ו-Google Fonts.</p>}
     </div>
   )
 }

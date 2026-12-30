@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import './features-find.css'
 import { Flame, Award, Bell, CalendarDays, Crown, Dices, Flag, Gift, Lightbulb, Lock, Medal, Megaphone, Sparkles, Target, Ticket, Trophy, Zap, Clock3, WifiOff, RefreshCw, Star, Store } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -139,8 +139,10 @@ export function FeaturesTab() {
   const [reports, setReports] = useState<Partial<Record<AddonKey, AddonReport>>>({})
   const onReport = useCallback((r: AddonReport) => setReports((m) => (m[r.key] && JSON.stringify(m[r.key]) === JSON.stringify(r) ? m : { ...m, [r.key]: r })), [])
   const [mode, setMode] = useState<'active' | 'add' | null>(null)
-  // show the full list, then scroll to the target (one frame later, once it is on the page)
-  const jump = (id: string) => { setMode('add'); window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
+  // straight to the target: where the list was not on screen it opens already there, before it is painted
+  const [target, setTarget] = useState<string | null>(null)
+  const jump = (id: string) => { setMode('add'); setTarget(id) }
+  useLayoutEffect(() => { if (!target) return; document.getElementById(target)?.scrollIntoView({ behavior: 'instant', block: 'start' }); setTarget(null) }, [target])
   // ---- recommended for this kind of campaign: the first three that can really be used here ----
   const usableBig = (k: BigKey) => k === 'raffle' ? c.demo || !!draws || extrasOn : k === 'wheel' || k === 'tehillim' ? c.demo || extrasOn : k === 'boxes' || k === 'catch' ? c.demo || liveBoxesAccepted() : !!quizFor(c)
   const usableFlag = (id: FeatureId) => {

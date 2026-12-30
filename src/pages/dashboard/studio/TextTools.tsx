@@ -1,5 +1,5 @@
 /** Editing a text where it stands: a bar with the things people change most, and typing straight on the flyer. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, ChevronDown, Minus, Plus, Sparkles } from 'lucide-react'
 import { IconBtn } from '../../../components/ui/kit'
 import type { ProText } from '../../../domain/studio'
@@ -9,16 +9,16 @@ import { layoutText } from './proRender'
 const NEXT = { right: 'center', center: 'left', left: 'right' } as const
 const ICON = { right: AlignRight, center: AlignCenter, left: AlignLeft }
 
-export function TextBar({ l, size: now, onSize, fontName, family, color, weights, set, onFont, onColor, onEffects }: {
+export function TextBar({ l, size: now, onSize, fontName, family, color, weights, set, fontMenu, onColor, onEffects }: {
   l: ProText; /** as drawn */ size: number; onSize: (v: number) => void; fontName: string; family: string; color: string; /** empty when the font has one thickness */ weights: { weight: Weight; label: string }[]
-  set: (p: Partial<ProText>, key?: string) => void; onFont: () => void; onColor: () => void; onEffects: () => void
+  set: (p: Partial<ProText>, key?: string) => void; /** the list under the font's name */ fontMenu: ReactNode; onColor: () => void; onEffects: () => void
 }) {
   const A = ICON[l.align]
   const size = (by: number) => onSize(now + by)
   const step = now >= 100 ? 8 : now >= 48 ? 4 : 2
   return (
     <div className="tb" role="toolbar" aria-label="עיצוב הטקסט">
-      <button type="button" className="tb__font" onClick={onFont} title="החלפת גופן"><span style={{ fontFamily: `"${family}"` }}>{fontName}</span><ChevronDown aria-hidden="true" /></button>
+      <FontMenu name={fontName} family={family}>{fontMenu}</FontMenu>
       <span className="tb__size"><IconBtn label="הקטנת הטקסט" onClick={() => size(-step)}><Minus /></IconBtn><SizeBox value={now} onSize={onSize} /><IconBtn label="הגדלת הטקסט" onClick={() => size(step)}><Plus /></IconBtn></span>
       <button type="button" className="tb__color" aria-label="צבע הטקסט" title="צבע הטקסט" onClick={onColor}><i style={{ background: color }} /></button>
       {weights.length > 0 && <select className="tb__w" aria-label="משקל השורה" title="משקל השורה" value={nearestWeight(weights, l.weight)?.weight} onChange={(e) => set({ weight: Number(e.target.value) as Weight })}>
@@ -26,6 +26,28 @@ export function TextBar({ l, size: now, onSize, fontName, family, color, weights
       </select>}
       <IconBtn label="יישור" onClick={() => set({ align: NEXT[l.align] })}><A /></IconBtn>
       <IconBtn label="אפקטים" onClick={onEffects}><Sparkles /></IconBtn>
+    </div>
+  )
+}
+
+/** The font's name, written in itself; pressing it opens the list right there, and it stays open while faces are tried. */
+function FontMenu({ name, family, children }: { name: string; family: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    list.current?.querySelector<HTMLElement>('.fp__row[aria-pressed="true"]')?.scrollIntoView?.({ block: 'center' })
+    list.current?.querySelector('input')?.focus({ preventScroll: true })
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); setOpen(false); button.current?.focus() }
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', esc, true)
+    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true) }
+  }, [open])
+  return (
+    <div className="tb__menu" ref={box}>
+      <button ref={button} type="button" className="tb__font" aria-haspopup="dialog" aria-expanded={open} aria-label={`גופן: ${name}`} title="החלפת גופן" onClick={() => setOpen((v) => !v)}><span style={{ fontFamily: `"${family}"` }}>{name}</span><ChevronDown aria-hidden="true" /></button>
+      {open && <div ref={list} className="tb__list" role="dialog" aria-label="בחירת גופן">{children}</div>}
     </div>
   )
 }

@@ -712,8 +712,12 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
   }
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || (e.target as HTMLElement)?.matches?.('input, textarea')) return
-      const k = e.key.toLowerCase()
+      if (!(e.ctrlKey || e.metaKey)) return
+      // by the key's place, so it is the same key when the keyboard is in Hebrew
+      const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : { KeyZ: 'z', KeyY: 'y', KeyS: 's' }[e.code]
+      // a field with text in it undoes its own typing; an empty one, a slider or a list has nothing to undo
+      const t = e.target as HTMLInputElement
+      if (t?.matches?.('textarea, input:not([type=range], [type=checkbox], [type=radio], [type=color])') && (k !== 'z' || t.value || t.tagName === 'TEXTAREA')) return
       if (k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo() }
       if (k === 'y') { e.preventDefault(); redo() }
       if (k === 's') { e.preventDefault(); save() }
@@ -972,9 +976,12 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
         </button>
         {wide && layer?.kind === 'text' && !multi && !layer.locked && (() => {
           const f = fonts.find((x) => x.id === fontIdOf(doc, layer))
-          return <TextBar l={layer} family={familyOf(layer, res)} fontName={f ? fontMeta(f).group : 'Heebo'} color={show(layer.gradient?.from ?? layer.color)} weights={weightChoices(f ?? null)}
+          return <TextBar key={layer.id} l={layer} fontMenu={<>
+              <FontPicker names fonts={fonts} value={faceOf(fontIdOf(doc, layer), layer.weight, fonts)} sample="" onPick={(id, exact) => commit(inFont(docRef.current, { line: { of: layer.id, font: id }, exact }, fonts))} onPeek={(id, exact) => setPeek(id === undefined ? null : { line: { of: layer.id, font: id }, exact })} />
+              <button type="button" className="tb__all" onClick={() => { commit(allInFont(docRef.current, fontIdOf(docRef.current, layer))); toast('כל הפלייר בגופן הזה') }}>להחיל את הגופן על כל הפלייר</button>
+            </>} family={familyOf(layer, res)} fontName={f ? fontMeta(f).group : 'Heebo'} color={show(layer.gradient?.from ?? layer.color)} weights={weightChoices(f ?? null)}
             size={Math.round(ink(layer)?.size ?? layer.size)} onSize={(v) => setL(layer.id, sized(docRef.current, layer, v, facts, res), `size:${layer.id}`)}
-            set={(p, k) => setL(layer.id, p, k)} onFont={() => openE('font')} onColor={() => openE('color')} onEffects={() => openE('effects')} />
+            set={(p, k) => setL(layer.id, p, k)} onColor={() => openE('color')} onEffects={() => openE('effects')} />
         })()}
         <span className="cv__hist">
           <IconBtn label="ביטול פעולה" onClick={undo} disabled={!past.length}><Undo2 /></IconBtn>

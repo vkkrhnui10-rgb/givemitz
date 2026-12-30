@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { Campaign } from '../../domain/app'
-import { Btn, Modal } from '../../components/ui/kit'
+import { Btn, Modal, Skel } from '../../components/ui/kit'
 import './peek.css'
 
 export type PeekId =
@@ -40,20 +40,24 @@ function fresh(id: PeekId) {
 export function PeekButton({ id, c }: { id: PeekId; c: Campaign }) {
   const [open, setOpen] = useState(0)
   const frame = useRef<HTMLIFrameElement>(null)
+  // covered until the page inside stands at the add-on: nobody watches it load from the top and travel down
+  const [there, setThere] = useState(false)
   useEffect(() => {
     if (!open) return
     // the page asks for the look when it is ready to listen (it loads in its own time)
     const on = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow || e.data?.t !== 'gm-ready') return
+      if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow || !['gm-ready', 'gm-at'].includes(e.data?.t)) return
+      if (e.data.t === 'gm-at') { setThere(true); return }
       frame.current.contentWindow!.postMessage({ t: 'gm-draft', draft: {
         name: c.name, description: c.description, template: c.template, coverUrl: c.coverUrl, logoUrl: c.logoUrl, groupNames: c.groups.map((g) => g.name),
         ...(c.announcement ? { announcement: c.announcement } : {}), ...(c.prizes?.length ? { prizes: c.prizes } : {}),
       } }, window.location.origin)
     }
     window.addEventListener('message', on)
-    return () => window.removeEventListener('message', on)
+    const late = setTimeout(() => setThere(true), 6000)
+    return () => { window.removeEventListener('message', on); clearTimeout(late) }
   }, [open, c])
-  const show = () => { fresh(id); setOpen((n) => n + 1) }
+  const show = () => { fresh(id); setThere(false); setOpen((n) => n + 1) }
   return (
     <>
       <button type="button" className="ft__peek" onClick={show}>👁 איך זה נראה בדף</button>
@@ -61,8 +65,9 @@ export function PeekButton({ id, c }: { id: PeekId; c: Campaign }) {
         <Modal open onClose={() => setOpen(0)} title={TITLE[id]} width={440}
           sub={<>דף הקמפיין האמיתי, בעיצוב שלכם, עם משתתפים לדוגמה. {LOOK[id] ?? 'אפשר ללחוץ ולנסות.'} שום דבר לא נשמר בקמפיין.</>}
           foot={<Btn variant="ghost" onClick={show}><RefreshCw /> להציג שוב</Btn>}>
-          <div className="pk__phone">
+          <div className={`pk__phone${there ? ' is-there' : ''}`} aria-busy={!there}>
             <iframe key={open} ref={frame} title={`${TITLE[id]} בדף הקמפיין`} src={`${window.location.pathname}?pk=${open}#/c/demo?peek=${id}`} />
+            <div className="pk__wait" aria-hidden="true"><Skel h={150} /><Skel h={90} /><Skel h={90} /></div>
           </div>
         </Modal>
       )}
