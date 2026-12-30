@@ -100,3 +100,5 @@
 .pl-gap { height: var(--section-y); }
 .pl-final .final__fine { color: rgb(var(--white-rgb) / .86); line-height: 1.55; }
 .pl-inc { margin-bottom: 8px; font-size: 20px; font-weight: var(--fw-head); }
+/* the two light sections share the heading row of the dark one, so their paragraph takes the page's ink, not white */
+.praise .pl-how__h > p, .when .pl-how__h > p { color: var(--ink); }
