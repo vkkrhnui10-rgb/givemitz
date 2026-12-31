@@ -47,8 +47,12 @@ def schema_files():
     return out
 
 
-def apply_once(key, text):
-    if sql(f"select 1 as x from givemitz_setup.applied where name='{key}'"):
+def applied():
+    return {r['name'] for r in sql('select name from givemitz_setup.applied')}
+
+
+def apply_once(key, text, done):
+    if key in done:
         return False
     try:
         sql(text)
@@ -56,6 +60,7 @@ def apply_once(key, text):
         print(f'::error::failed on {key}')
         raise
     sql(f"insert into givemitz_setup.applied(name) values('{key}')")
+    done.add(key)
     return True
 
 
@@ -63,10 +68,11 @@ def apply_schema():
     sql('create schema if not exists givemitz_setup; revoke all on schema givemitz_setup from public, anon, authenticated;'
         'create table if not exists givemitz_setup.applied(name text primary key, at timestamptz not null default now());'
         'alter table givemitz_setup.applied enable row level security;')
+    before = applied()
     done = 0
     files = schema_files()
     for path in files:
-        done += apply_once(os.path.basename(path), read(path))
+        done += apply_once(os.path.basename(path), read(path), before)
     print(f'schema: {done} files applied now, {len(files) - done} were already there')
 
 
@@ -91,28 +97,24 @@ def server_secrets():
     for name in ('GIVEMITZ_RECOVERY_DERIVATION_SECRET', 'GIVEMITZ_RATE_LIMIT_SECRET'):
         if name not in have:
             new[name] = secrets.token_urlsafe(48)
-    # The snapshot clock needs the same value in the database vault and in the server secrets.
-    in_vault = sql("select 1 as x from vault.secrets where name='givemitz_snapshot_job_secret'")
-    if not in_vault or 'GIVEMITZ_SNAPSHOT_JOB_SECRET' not in have:
-        job = secrets.token_urlsafe(48)
-        print(f'::add-mask::{job}')
-        if in_vault:
-            sql("select vault.update_secret(id, '%s') from vault.secrets where name='givemitz_snapshot_job_secret'" % job)
-        else:
-            sql("select vault.create_secret('%s','givemitz_snapshot_job_secret')" % job)
-        new['GIVEMITZ_SNAPSHOT_JOB_SECRET'] = job
+    # Internal calls between the functions (publisher -> housekeeping).
+    if 'GIVEMITZ_SNAPSHOT_JOB_SECRET' not in have:
+        new['GIVEMITZ_SNAPSHOT_JOB_SECRET'] = secrets.token_urlsafe(48)
+    # The outside clock (Cloudflare Worker givemitz-snapshot-clock-prod) keeps its value; only its SHA-256 comes here.
+    clock = os.environ.get('CLOCK_SHA256', '')
+    if clock:
+        if not re.fullmatch(r'[0-9a-f]{64}', clock):
+            raise SystemExit('::error::clock_sha256 must be 64 hex characters')
+        new['GIVEMITZ_SNAPSHOT_CLOCK_SHA256'] = clock
     api('POST', f'/projects/{PROD}/secrets', [{'name': k, 'value': v} for k, v in sorted(new.items())])
     print('server settings written:', ', '.join(sorted(new)))
 
 
 def schedulers():
+    # Only the database's own clock. The public snapshot is woken by a Cloudflare Worker, as on staging
+    # (the R17 pg_net scheduler needs network grants that a hosted project does not let us revoke).
     ops = os.path.join(ROOT, 'operations')
-    fresh = not sql("select 1 as x from givemitz_setup.applied where name='r17_scheduler_install_candidate.sql'")
-    if fresh:
-        apply_once('r15_network_acl_candidate.sql', read(os.path.join(ops, 'r15_network_acl_candidate.sql')))
-        apply_once('r17_scheduler_install_candidate.sql', read(os.path.join(ops, 'r17_scheduler_install_candidate.sql')))
-    apply_once('r102_db_clock_install.sql', read(os.path.join(ops, 'r102_db_clock_install.sql')))
-    sql("select cron.alter_job(jobid, active:=true) from cron.job where jobname='givemitz-snapshot-r17' and not active")
+    apply_once('r102_db_clock_install.sql', read(os.path.join(ops, 'r102_db_clock_install.sql')), applied())
     jobs = sql('select jobname, active from cron.job order by jobname')
     print('clocks:', ', '.join(f"{j['jobname']}={'on' if j['active'] else 'off'}" for j in jobs))
 

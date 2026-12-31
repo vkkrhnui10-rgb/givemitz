@@ -9,6 +9,11 @@ on:
         description: 'Type the production project id: kqrfssfhtetmgdoebzyg'
         required: true
         type: string
+      clock_sha256:
+        description: 'SHA-256 of the value the Cloudflare clock holds (not a secret). Empty = leave as is'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -39,6 +44,7 @@ jobs:
       - name: Database, server settings, clocks, sign-in
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          CLOCK_SHA256: ${{ inputs.clock_sha256 }}
         run: python3 -I scripts/setup-production.py
 
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
