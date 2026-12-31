@@ -21,3 +21,14 @@ section.spl .spl__t > p.gd-soon { justify-items: start; gap: 8px; margin-bottom:
 :is(.spl__p, .sc-hero__p) .stg-try { padding: 0 0 10px; }
 :is(.spl__p, .sc-hero__p) .stg-try span { min-height: 36px; padding-inline: 16px; font-size: 14px; }
 .spl__pc .stg-try { justify-content: flex-start; padding-inline-start: 12px; }
+/* a laptop screen is short: the words, the number, the button and the campaign all fit before scrolling */
+@media (min-width: 861px) and (max-height: 780px) {
+  section.spl { padding-top: 0; } section.spl > .container { align-items: start; padding-block: 24px 28px; }
+  section.spl h1 { font-size: clamp(27px, 2.7vw, 42px); }
+  section.spl .spl__t > p { margin-top: 10px; font-size: clamp(15.5px, 1.25vw, 18px); line-height: 1.45; }
+  section.spl .spl__t > p.bh__tag { margin: 0 0 8px; padding: 5px 16px; font-size: 18px; } section.spl .spl__t > p.gd-soon { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 8px; font-size: 16px; }
+  .spl .raise { margin-top: 14px; } .spl .raise .raise__n { font-size: 17px; } .spl .raise__n > b { font-size: 42px; } .spl .raise__b { height: 12px; margin-top: 8px; } .spl .raise .raise__w { margin-top: 8px; padding: 4px 12px; font-size: 14.5px; }
+  .spl .raise + .pl-try { margin-top: 12px !important; } section.aud-hero .brhero__ctas { margin-top: 18px; }
+  .spl .gd-soon span { padding: 5px 16px; font-size: 18px; } .spl .gd-soon b { flex: 1 1 0; min-width: 12em; font-size: 15.5px; line-height: 1.3; } .spl .pl-tabs { margin-top: 12px; }
+  .spl__ph { width: clamp(118px, 11.2vw, 158px); }
+}

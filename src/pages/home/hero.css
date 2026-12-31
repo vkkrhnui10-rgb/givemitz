@@ -228,3 +228,8 @@
 .hero__stage:has(.phone__page iframe:not([inert])) :is(.hero__chip, .hero__float) { opacity: 0; pointer-events: none; transition: opacity .3s; }
 .phone__page .stg-try { padding-bottom: 66px; } /* above the reports that pop at the bottom */
 @media (min-width: 641px) and (max-width: 1000px) { .hero__float { left: 1%; top: 82%; } .hero__float small { display: none; } }
+/* a laptop screen is short: the button and the top of the phone are seen at once */
+@media (min-width: 861px) and (max-height: 780px) {
+  .hero { padding-top: 28px; } .hero__title b { font-size: clamp(40px, 4.7vw, 72px); } .hero__line2 { font-size: clamp(28px, 3vw, 46px); }
+  .hero__lead { margin-top: 12px; font-size: 17px; line-height: 1.5; } .hero__ctas { margin-top: 16px; } .hero__stage { margin-top: 24px; }
+}

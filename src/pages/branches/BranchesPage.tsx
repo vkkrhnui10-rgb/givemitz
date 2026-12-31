@@ -59,8 +59,12 @@ function Lace() {
       if (x < 1) raf = requestAnimationFrame(draw)
       else el.classList.add('is-tied') // the last pull: the lace tightens once and settles
     }
-    draw(performance.now())
-    return () => cancelAnimationFrame(raf)
+    // tied in front of the reader, not while it is still below the screen
+    const go = () => { raf ||= requestAnimationFrame(draw) }
+    if (typeof IntersectionObserver === 'undefined') { go(); return () => cancelAnimationFrame(raf) }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { go(); io.disconnect() } }, { threshold: 0.35 })
+    io.observe(el)
+    return () => { io.disconnect(); cancelAnimationFrame(raf) }
   }, [])
   return (
     <svg className="bh__lace" viewBox="0 0 600 300" aria-hidden="true" ref={svg}>
@@ -92,7 +96,6 @@ export function BranchesPage() {
     <LaunchShell title="מבצע לסניף עם GiveMitz: תחרות בין השבטים ומעשים טובים" cta="הקימו מבצע">
       <PlacesNav here="branches" />
       <section className="bh spl" aria-labelledby="br-t">
-        <Lace />
         <div className="container">
         <div className="spl__t">
           <p className="bh__tag">{war || 'קמפיין גיוס מעשים טובים!!'}</p>
@@ -105,6 +108,8 @@ export function BranchesPage() {
         <HeroSide look={war ? { ...warLook(branch ? `סניף ${branch} לניצחון` : 'הסניף פועל לניצחון', war), groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`) } : { name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} />
         </div>
       </section>
+
+      <div className="bh-tie" aria-hidden="true"><Lace /></div>
 
       <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
 
