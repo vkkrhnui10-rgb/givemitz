@@ -65,7 +65,7 @@ test('10: changing the address inside one /64 no longer buys more tries, in memo
 const WRITES={'price-save':{},'discount-save':{},grant:{},'account-suspend':{},extend:{},'raffle-approve':{},'raffle-daily-approve':{},'raffle-final-approve':{},'kind-defaults-set':{kind:'school',addons:[]},'style-library-save':{},setting:{},'asset-save':{}};
 function workspace(amr){
  let handler;const calls=[];const token='h.'+Buffer.from(JSON.stringify({sub:actor,role:'authenticated',aud:'authenticated',exp:Date.now()/1000+600,aal:'aal2',amr})).toString('base64url')+'.s';
- const sdk={auth:{getUser:async()=>({data:{user:{id:actor,email_confirmed_at:'yes'}}})},rpc:async(name,args)=>{if(name==='gm_s46_actor_allowed')return {data:true};calls.push({name,args});return {data:{ok:true}};}};
+ const sdk={auth:{getUser:async()=>({data:{user:{id:actor,email_confirmed_at:'yes',factors:[{status:'verified'}]}}})},rpc:async(name,args)=>{if(name==='gm_s46_actor_allowed')return {data:true};calls.push({name,args});return {data:{ok:true}};}};
  const e={SUPABASE_URL:'https://db.test',SUPABASE_SERVICE_ROLE_KEY:'fake',GIVEMITZ_ALLOWED_ORIGINS:origin};
  runInNewContext(src('campaign-workspace/index.ts'),{createClient:()=>sdk,Deno:{env:{get:k=>e[k]},serve:f=>handler=f},Request,Response,Headers,TextEncoder,TextDecoder,Uint8Array,crypto:webcrypto,atob,AbortSignal,fetch:async()=>{throw Error('Unexpected network')}});
  return {calls,post:body=>handler(new Request('https://edge.test',{method:'POST',headers:{origin,authorization:'Bearer '+token},body:JSON.stringify({campaign_id:campaign,...body})}))};

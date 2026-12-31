@@ -657,7 +657,7 @@ const route=async(req:Request):Promise<Response>=>{
     // (typeof: the Edge test harnesses strip imports and inject only what they use.)
     // ---- ws-infra (R62): accepting an ownership transfer is limited per network and per signed-in account.
     if(abuseGuard&&b.action==='ops-transfer'&&(b.op==='accept'||b.op==='decline')){const limited=await abuseGuard.check(req,'transfer','user:'+user.id);if(limited)return tooMany(limited,origin);}
-    const opsResponse=typeof handleOpsAction==='function'?await handleOpsAction(b,{userId:user.id,token:(req.headers.get('authorization')||'').replace(/^Bearer /i,''),rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
+    const opsResponse=typeof handleOpsAction==='function'?await handleOpsAction(b,{userId:user.id,second:(user.factors??[]).some((f:{status?:string})=>f?.status==='verified'),token:(req.headers.get('authorization')||'').replace(/^Bearer /i,''),rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;
     if(opsResponse)return opsResponse;
     // ws-city (R67): city organiser and unit-owner routes. The SQL enforces every scope (city owner / campaign owner).
     const cityResponse=typeof handleCityAction==='function'?await handleCityAction(b,{userId:user.id,rpc:(n:string,a:Record<string,unknown>)=>api.rpc(n,a),respond:(d:unknown,st:number)=>respond(d,st,origin)}):null;

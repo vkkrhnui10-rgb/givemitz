@@ -1,6 +1,6 @@
 // R60 platform-admin (ws-commerce, candidate, not deployed): the platform owner's console.
-// Every call: verified e-mail, first-party session, not suspended, aal2 (MFA) session, and the SQL operator gate
-// (gm_s46_operator inside gm_r60_admin). Every write additionally needs a second-factor check from the last 10 minutes
+// Every call: verified e-mail, first-party session, not suspended, and the SQL operator gate
+// (gm_s46_operator inside gm_r60_admin). An operator who set up a second factor also needs an aal2 session, and for writes a check from the last 10 minutes
 // (amr), and is audited in gm_operator_audit by the SQL function. Participants' data is never returned (counts only).
 import {authenticate,dbFailure,fail,int,iso,json,mfaAge,readBody,text,uuid} from '../_shared/r60-edge.mjs';
 
@@ -85,8 +85,8 @@ export function createAdminHandler({env,rpc,getUser,now=()=>Date.now()/1000}){
    if(!known)return fail(400,'INVALID_INPUT',cors);
    const args=b.action==='capabilities'?{}:adminArgs(b.action,b);if(!args)return fail(400,'INVALID_INPUT',cors);
    const who=await authenticate(req,{getUser,rpc,origin:cors});if(who instanceof Response)return who;
-   if(who.claims.aal!=='aal2')return fail(403,'MFA_REQUIRED',cors);
-   if(WRITES.includes(b.action)&&mfaAge(who.claims,now())>REAUTH_SECONDS)return fail(403,'REAUTH_REQUIRED',cors);
+   if(who.second&&who.claims.aal!=='aal2')return fail(403,'MFA_REQUIRED',cors);
+   if(who.second&&WRITES.includes(b.action)&&mfaAge(who.claims,now())>REAUTH_SECONDS)return fail(403,'REAUTH_REQUIRED',cors);
    if(b.action==='capabilities'){await rpc('gm_s46_operator',{p_actor:who.actor});return json(200,capabilities(env),cors);}
    const data=await rpc('gm_r60_admin',{p_actor:who.actor,p_action:b.action,p_args:args});
    return json(200,data??null,cors);

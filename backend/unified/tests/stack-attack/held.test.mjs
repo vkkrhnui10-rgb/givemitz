@@ -210,7 +210,7 @@ test('tokens: quiz Realtime tokens, forged and tampered tokens and foreign origi
   assert.equal((await L.api({ action: 'list-my-campaigns' }, { token: none })).status, 401)
   const [h, b, s] = c.owner.token.split('.'), up = { ...JSON.parse(Buffer.from(b, 'base64url')), aal: 'aal2' }
   assert.equal((await L.ws({ action: 'control-overview' }, { token: `${h}.${Buffer.from(JSON.stringify(up)).toString('base64url')}.${s}` })).status, 401)
-  assert.equal((await L.ws({ action: 'control-overview' }, { token: c.owner.token })).body.code, 'MFA_REQUIRED')
+  assert.equal((await L.ws({ action: 'control-overview' }, { token: c.owner.token })).body.code, 'FORBIDDEN')
   assert.equal((await L.api({ action: 'list-my-campaigns' }, { token: c.owner.token, origin: 'https://evil.example' })).status, 403)
 })
 

@@ -5,7 +5,7 @@ import {resolveCapabilities,routeAllowed} from '../integration/feature-policy.mj
 const src=readFileSync(new URL('../supabase/functions/campaign-workspace/index.ts',import.meta.url),'utf8');
 const sql=readFileSync(new URL('../supabase/candidates/r82_operator_view_candidate.sql',import.meta.url),'utf8');
 test('R82 routes live under control- (aal2 checked before any control action)', ()=>{
- const gate=src.indexOf("if((claims.aal!=='aal2'&&action!=='emergency-set')||claims.sub!==actor)return fail('MFA_REQUIRED',403);");
+ const gate=src.indexOf("if((second&&claims.aal!=='aal2'&&action!=='emergency-set')||claims.sub!==actor)return fail('MFA_REQUIRED',403);");
  assert.ok(gate>0);
  for(const r of ["action==='raffle-waiting'","action==='campaign-view'"]){const i=src.indexOf(r);assert.ok(i>gate,r);}
 });

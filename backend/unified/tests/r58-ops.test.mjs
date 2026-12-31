@@ -111,11 +111,15 @@ test('ops-transfer: the token is returned once to the owner, only its hash reach
  assert.deepEqual(calls[0].a,{p_actor:U,p_op:'accept',p_args:{token_hash:sha(token)}});
  assert.equal((await handleOpsAction({action:'ops-transfer',op:'accept',token:'short'},c)).status,400);
 });
-test('ops-platform-failures: operator RPC only with an MFA (aal2) session of the same user',async()=>{
+test('ops-platform-failures: the same user only; an MFA (aal2) session when a second factor is set up',async()=>{
  const jwt=claims=>'h.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.s';
  const one=ctx(async()=>({data:{failures:[]}}),jwt({sub:U,aal:'aal1'}));
- assert.equal((await handleOpsAction({action:'ops-platform-failures'},one.c)).status,403);
+ assert.equal((await handleOpsAction({action:'ops-platform-failures'},{...one.c,second:true})).status,403);
  assert.equal(one.calls.length,0);
+ assert.equal((await handleOpsAction({action:'ops-platform-failures'},one.c)).status,200);
+ assert.deepEqual(one.calls[0],{n:'gm_r58_platform_failures',a:{p_actor:U}});
+ const other=ctx(async()=>({data:{failures:[]}}),jwt({sub:'x',aal:'aal2'}));
+ assert.equal((await handleOpsAction({action:'ops-platform-failures'},other.c)).status,403);
  const two=ctx(async()=>({data:{failures:[]}}),jwt({sub:U,aal:'aal2'}));
  assert.equal((await handleOpsAction({action:'ops-platform-failures'},two.c)).status,200);
 });

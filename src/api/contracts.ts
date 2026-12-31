@@ -247,7 +247,8 @@ export interface ControlCampaign { id: string; name: string; status: string; pla
 export interface ControlCampaignDetail extends ControlCampaign { slug: string; endsAt?: string; deadlineAt?: string; capacity?: number; pending: number; staff: number; paidAgorot: number }
 export interface ControlPrice { code: string; amountAgorot: number; version: number }
 export interface ControlDiscount { code: string; percent: number; expiresAt?: string; version: number }
-export type MfaState = { status: 'ok' } | { status: 'enroll' } | { status: 'verify'; factorId: string }
+/** The second step is the operator's choice: `optional` = none is set up, and the console opens without one. */
+export type MfaState = { status: 'ok'; optional?: true } | { status: 'enroll' } | { status: 'verify'; factorId: string }
 export interface InviteRow { id: string; email: string; role: StaffRole; groupId?: string; expiresAt: string }
 
 export interface EnrollOptions { /** fresh human-verification token for THIS attempt (live only) */ challenge?: string }

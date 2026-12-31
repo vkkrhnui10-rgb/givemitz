@@ -7,7 +7,7 @@ import {mfaAge} from '../supabase/functions/_shared/r60-edge.mjs';
 const operator='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',owner='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',org='cccccccc-cccc-4ccc-8ccc-cccccccccccc',origin='https://app.example.test';
 const NOW=1_800_000_000;
 const jwt=(sub,extra={})=>'h.'+Buffer.from(JSON.stringify({sub,role:'authenticated',aud:'authenticated',exp:NOW+600,aal:'aal2',amr:[{method:'password',timestamp:NOW-3000},{method:'totp',timestamp:NOW-60}],...extra})).toString('base64url')+'.s';
-function boot(envOver={}){
+function boot(envOver={},factors=[{status:'verified'}]){
  const calls=[];
  const env={GIVEMITZ_ALLOWED_ORIGINS:origin,GIVEMITZ_R60_ADMIN_ENABLED:'true',GIVEMITZ_GROW_MAKE_SIGNING_SECRET:'super-secret-value-'.repeat(3),GIVEMITZ_GROW_MAKE_MODE:'sandbox',GIVEMITZ_R22_HEALTH_ENABLED:'true',GIVEMITZ_ENVIRONMENT:'staging',...envOver};
  const rpc=async(name,args)=>{calls.push({name,args});
@@ -16,7 +16,7 @@ function boot(envOver={}){
   if(name==='gm_s46_operator')return null;
   if(name==='gm_r60_admin'&&args.p_action==='support-update'&&args.p_args.version===1)throw Object.assign(new Error('Request version conflict'),{code:'23514',message:'Request version conflict'});
   return {ok:args.p_action};};
- const getUser=async t=>({data:{user:{id:JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub,email_confirmed_at:'2026-01-01'}}});
+ const getUser=async t=>({data:{user:{id:JSON.parse(Buffer.from(t.split('.')[1],'base64url')).sub,email_confirmed_at:'2026-01-01',factors}}});
  const h=createAdminHandler({env:k=>env[k],rpc,getUser,now:()=>NOW});
  const post=(body,token=jwt(operator))=>h(new Request('https://edge.test/platform-admin',{method:'POST',headers:{'content-type':'application/json',origin,...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body)}));
  return {post,calls,env};
@@ -35,6 +35,13 @@ test('a signed-in owner who is not an operator is refused by the server (SQL gat
  assert.equal((await b.post({action:'capabilities'},jwt(owner))).status,403);
 });
 
+test('no second factor set up: reads and writes open to the operator with the account alone, and to nobody else',async()=>{
+ const aal1={aal:'aal1',amr:[{method:'oauth',timestamp:NOW-3000}]},write={action:'price-save',code:'regular',amount_agorot:9900,version:1,reason:'price change'};
+ for(const f of [undefined,[],[{status:'unverified'}]]){
+  for(const body of [{action:'status'},write]){const b=boot({},f===undefined?null:f);assert.equal((await b.post(body,jwt(operator,aal1))).status,200);assert.equal((await b.post(body,jwt(owner,aal1))).status,403);}
+ }
+ const set=boot();assert.equal((await (await set.post(write,jwt(operator,aal1))).json()).code,'MFA_REQUIRED');
+});
 test('aal1 session, OAuth token, missing token, foreign origin and disabled console are refused before any query',async()=>{
  const b=boot();
  assert.equal((await b.post({action:'status'},jwt(operator,{aal:'aal1'}))).status,403);

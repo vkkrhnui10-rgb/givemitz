@@ -58,11 +58,12 @@ Deno.serve(async req=>{
   const args={p_actor:actor,p_campaign:c};
   if(b.action.startsWith('control-')){
    const action=b.action.slice(8);
-   // Owner's decision, 31.12.2026: the emergency switch alone opens without a second factor (it holds one short name, no customer data).
-   // The operator row is still checked by gm_r122_emergency_set. Every other control route needs aal2.
-   if((claims.aal!=='aal2'&&action!=='emergency-set')||claims.sub!==actor)return fail('MFA_REQUIRED',403);
-   // R105: like platform-admin (R60), an operator write needs a second-factor check from the last 10 minutes
-   if(['price-save','discount-save','grant','payment-record','capacity-set','account-suspend','extend','raffle-approve','raffle-daily-approve','raffle-final-approve','kind-defaults-set','style-library-save','setting','asset-save'].includes(action)){
+   // Owner's decision, 1.1.2027: a second factor is the operator's choice. Whoever set one up is asked for it here, on every route but the
+   // emergency switch; whoever did not enters with the account alone. The SQL of every control route checks the operator row either way.
+   const second=(Array.isArray(data.user.factors)?data.user.factors:[]).some((f:any)=>f?.status==='verified');
+   if((second&&claims.aal!=='aal2'&&action!=='emergency-set')||claims.sub!==actor)return fail('MFA_REQUIRED',403);
+   // R105: like platform-admin (R60), with a second factor set up an operator write needs a check from the last 10 minutes
+   if(second&&['price-save','discount-save','grant','payment-record','capacity-set','account-suspend','extend','raffle-approve','raffle-daily-approve','raffle-final-approve','kind-defaults-set','style-library-save','setting','asset-save'].includes(action)){
     const now=Date.now()/1000,fresh=(Array.isArray(claims.amr)?claims.amr:[]).some((m:any)=>m&&typeof m==='object'&&['totp','mfa/totp','webauthn','mfa/webauthn','phone','mfa/phone'].includes(m.method)&&Number.isFinite(m.timestamp)&&now-m.timestamp>=-60&&now-m.timestamp<=600);
     if(!fresh)return fail('REAUTH_REQUIRED',403);
    }
