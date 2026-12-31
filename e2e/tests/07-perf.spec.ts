@@ -42,7 +42,7 @@ test('מסך הבית עולה לפני דף הקמפיין, והטלפון מג
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.waitForTimeout(1500)
   await expect(page.locator('.phone__page')).toHaveCount(0) // the first screen does not wait for a second page
-  const open = page.getByRole('button', { name: 'לנסות: דף קמפיין לדוגמה בטלפון' })
+  const open = page.getByRole('button', { name: 'לחצו ונסו: דף קמפיין לדוגמה בטלפון' })
   await open.scrollIntoViewIfNeeded()
   await open.click()
   await expect(page.locator('.phone__page iframe')).not.toHaveAttribute('inert', '')
