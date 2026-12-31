@@ -46,3 +46,4 @@ reports/mutation/
 public/studio-fonts/x-*.woff2
 public/studio-art/
 dist-prod
+.wrangler/
