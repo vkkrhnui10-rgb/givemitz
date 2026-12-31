@@ -8,7 +8,7 @@ test('הסרת משתתף מתוך רשימת המשתתפים', async ({ page, 
   await joinAndReport(page, campaign, 'שעת התנדבות')
   await page.goto(`${dashboard}/people`)
   await skipTour(page)
-  const open = page.getByRole('button', { name: `ניהול ${PARTICIPANT}: קבוצה, בונוס או תיקון נקודות` })
+  const open = page.getByRole('button', { name: `ניהול ${PARTICIPANT}: שם, קבוצה, בונוס או תיקון נקודות` })
   await open.click()
   const box = page.getByRole('dialog', { name: PARTICIPANT })
   await box.getByRole('button', { name: 'הסרת המשתתף ומחיקת פרטיו' }).click()

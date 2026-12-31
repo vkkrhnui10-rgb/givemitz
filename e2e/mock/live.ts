@@ -136,6 +136,7 @@ function workspaceApi(s: MockState, a: string): [number, unknown] {
   switch (a) {
     case 'team-dashboard': return [200, teamDashboard(s)]
     case 'team-queue': return [200, s.queue]
+    case 'team-participants': return [200, STUDENTS.map((alias, i) => ({ id: pid(i + 1), alias, group_id: G1, created_at: new Date(Date.now() - i * 60_000).toISOString() }))]
     case 'my-campaigns': return [200, s.owner ? [] : [{ id: C, name: STAFF.campaign, slug: STAFF.slug, role: 'guide', group_id: G1, permissions: ['view', 'review'] }]]
   }
   return [-1, null]

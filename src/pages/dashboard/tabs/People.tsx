@@ -2,7 +2,7 @@ import { count } from '../../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
 import { Qr } from '../../../components/app/Qr'
 import '../../../features/schools/schools.css'
-import { Crown, Download, Printer, Gift, Settings2, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
+import { Crown, Download, Printer, Settings2, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
 import type { Campaign, Color, Group } from '../../../domain/app'
 import { COLORS } from '../../../domain/app'
@@ -135,7 +135,7 @@ function People() {
                   <td className="num pp__pts"><b>{num(p.approvedPoints)}</b></td>
                   <td className="num pp__reps">{p.reports}</td>
                   <td className="ui-muted pp__last">{p.lastAt ? ago(p.lastAt) : '–'}</td>
-                  {canManage && <td className="pp__bon"><Btn size="sm" variant="ghost" onClick={() => setBonusFor(p)} aria-label={`ניהול ${p.name}: קבוצה, בונוס או תיקון נקודות`}>{canBonus ? <><Gift /> בונוס</> : <><Settings2 /> ניהול</>}</Btn></td>}
+                  {canManage && <td className="pp__bon"><Btn size="sm" variant="ghost" onClick={() => setBonusFor(p)} aria-label={`ניהול ${p.name}: שם, קבוצה, בונוס או תיקון נקודות`}><Settings2 /> ניהול</Btn></td>}
                 </tr>
               ))}
             </tbody>
@@ -285,7 +285,15 @@ function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: Partici
     try { await remover.removeStudent(c.id, row.profileId); toast('המשתתף הוסר, והשם נמחק', 'ok'); onDone(); close() }
     catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
   }
-  const close = () => { setSure(false); setN(''); setWhy(''); setSign(1); setGid(null); onClose() }
+  const [name, setName] = useState<string | null>(null)
+  const cleaned = (name ?? '').trim().replace(/\s+/g, ' ')
+  const rename = async () => {
+    if (!row || !remover || !cleaned || cleaned === row.name) return
+    setBusy(true)
+    try { const now = await remover.rename(c.id, row.profileId, cleaned); toast(`השם עודכן: ${now}`, 'ok'); onDone(); close() }
+    catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
+  }
+  const close = () => { setName(null); setSure(false); setN(''); setWhy(''); setSign(1); setGid(null); onClose() }
   const send = async () => {
     if (!row || !ok) return
     setBusy(true)
@@ -299,6 +307,15 @@ function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: Partici
     <Modal open={!!row} onClose={close} title={row ? row.name : ''} sub={canBonus ? 'סיבת הבונוס נשמרת ביומן הקמפיין. לשליחה חוזרת אחרי תקלה אין חשש, היא לא תיספר פעמיים.' : undefined} width={440}
       foot={<><Btn variant="ghost" onClick={close}>סגירה</Btn>{canBonus && <Btn variant="dark" busy={busy} disabled={!ok} onClick={send}>{sign === 1 ? 'הוספת בונוס' : 'הורדת נקודות'}</Btn>}</>}>
       <div className="ui-stack">
+        {remover && row && (
+          <form className="ui-field" onSubmit={(e) => { e.preventDefault(); void rename() }}>
+            <label className="ui-field__label" htmlFor="pp-name">שם</label>
+            <div className="pp__name">
+              <input id="pp-name" className="ui-input" maxLength={50} value={name ?? row.name} onChange={(e) => setName(e.target.value)} />
+              {name !== null && cleaned !== row.name && <Btn type="submit" size="sm" variant="dark" busy={busy} disabled={!cleaned}>שמירת השם</Btn>}
+            </div>
+          </form>
+        )}
         {c.groups.length > 0 && row && (
           <label className="ui-field"><span className="ui-field__label">קבוצה</span>
             <select className="ui-input ui-select" value={groupNow} onChange={async (e) => { const v = e.target.value; setGid(v); await onAssign(row.profileId, v) }}>

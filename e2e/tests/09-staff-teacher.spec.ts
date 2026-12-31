@@ -18,6 +18,12 @@ test('מדריך ומורה: מסך הצוות, אישור דיווח, כרטי�
   await expect(page.getByText(/1\s*ממתינים לאישור/)).toBeVisible()
   await checkPage(page, health, 'מסך הצוות')
 
+  // מי הצטרף לקבוצה, וקישור חזרה למי שהחליף טלפון
+  await page.getByRole('button', { name: /קוד QR ומי הצטרף/ }).click()
+  await page.getByRole('button', { name: STUDENTS[2], exact: true }).click()
+  await expect(page.getByRole('button', { name: 'קישור חזרה לטלפון חדש' })).toBeVisible()
+  await checkPage(page, health, 'מסך הצוות: מי הצטרף וקישור חזרה')
+
   // אישור הדיווח הממתין
   await page.getByRole('button', { name: `אישור הדיווח של ${STUDENTS[0]}` }).click()
   await expect(page.getByText('אין דיווחים שממתינים')).toBeVisible()

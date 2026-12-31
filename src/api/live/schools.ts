@@ -97,6 +97,7 @@ export function createLiveSchools(d: LiveSchoolsDeps): SchoolsApi {
       return code
     },
     async removeStudent(cid, sid) { const x = await admin('write', cid, 'remove-student', { profile_id: sid }); if (x?.removed !== true) bad() },
+    async rename(cid, sid, name) { const x = await admin('write', cid, 'rename', { profile_id: sid, name }); if (x?.profile_id !== sid || typeof x.alias !== 'string') bad(); return x.alias },
     async stats(cid, days) {
       let x
       try { x = await d.owner('read', cid, 'school-stats', { days }) } catch (e) { throw locked(e) }

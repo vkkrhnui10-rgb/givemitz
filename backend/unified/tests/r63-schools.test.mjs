@@ -83,6 +83,15 @@ test('teacher routes: scope from the verified user, answers rebuilt from allowli
  const boom=ctx(()=>({error:{code:'57014',message:'timeout'}}));
  await assert.rejects(()=>schools.adminSchoolRoute({action:'school-stats',campaign_id:U(1)},U(9),boom.ctx),'a real fault stays a 5xx (uncertain write)');
 });
+test('a corrected name goes to its own function (R129), and a bad one never reaches the database',async()=>{
+ const {calls,ctx:c}=ctx(()=>({data:{profile_id:U(3),alias:'דנה לוי',unchanged:false,x:1}}));
+ const r=await schools.adminSchoolRoute({action:'school-admin',campaign_id:U(1),op:'rename',args:{profile_id:U(3),name:' דנה  לוי '}},U(9),c);
+ assert.deepEqual(r.body,{profile_id:U(3),alias:'דנה לוי'});
+ assert.deepEqual(calls,[['gm_r129_rename',{p_actor:U(9),p_campaign:U(1),p_profile:U(3),p_name:'דנה לוי'}]]);
+ for(const name of ['','x'.repeat(51),5])assert.equal((await schools.adminSchoolRoute({action:'school-admin',campaign_id:U(1),op:'rename',args:{profile_id:U(3),name}},U(9),c)).status,400);
+ assert.equal((await schools.adminSchoolRoute({action:'school-teacher',campaign_id:U(1),op:'rename',args:{profile_id:U(3),name:'א'}},U(9),c)).status,400);
+ assert.equal(calls.length,1);
+});
 test('roster answer: only allowlisted fields leave (no credential, no hash, no other class data)',()=>{
  const v=schools.rosterView({day:'2026-12-11',run_id:U(5),scope:{role:'teacher',group_id:U(6),can_mark:true,can_bonus:true,manage:false},settings:{bonus_student_daily:10,bonus_teacher_daily:100,undo_minutes:15},
   classes:[{id:U(6),name:'א1'}],group_id:U(6),tasks:[{id:U(2),title:'זום',mode:'teacher',points:5,open:true,window_start:null,window_end:null}],
