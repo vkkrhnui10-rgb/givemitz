@@ -1065,6 +1065,8 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           }
           finally { setBusy(false); if (live) setNonce((n) => n + 1) }
         }}>
+          {c.orgKind === 'school' && !quiz && <Btn variant="dark" size="lg" block href={`#/claim/${c.slug}`}>יש לי קוד כיתה או כרטיס מהמורה</Btn>}
+          {c.orgKind === 'school' && !quiz && <p className="ui-field__hint">קיבלתם קוד? היכנסו איתו, כי השם שלכם כבר רשום. בלי קוד, ממשיכים כאן.</p>}
           <label className="ui-field"><span className="ui-field__label">{privacyOf(c) === 'hidden' ? 'השם שלך' : 'שם שיוצג בקמפיין'}</span><input className="ui-input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={24} placeholder="למשל: יוסי כ. או משפחת לוי" autoComplete="nickname" /></label>
           {c.groups.length > 0 && !fixedGroup && (
             <fieldset className="wz__fs"><legend>לאיזו קבוצה?</legend>

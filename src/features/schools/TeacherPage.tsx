@@ -34,8 +34,8 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
   const [groupId, setGroupId] = useState<string | null>(null)
   const info = useAsync(async () => {
     // B5: the staff view first: it answers owners and staff alike (one read), the owner read only if it fails
-    try { const o = await api.team.overview(id); return { name: o.name, slug: o.slug, pending: o.permissions.includes('review') ? o.pending : 0 } } catch { /* fall back to the owner record */ }
-    try { const c = await api.campaigns.get(id); if (c) return { name: c.name, slug: c.slug, pending: 0 } } catch { /* neither */ }
+    try { const o = await api.team.overview(id); return { name: o.name, slug: o.slug, owner: await api.campaigns.get(id).then((x) => !!x, () => false), pending: o.permissions.includes('review') ? o.pending : 0 } } catch { /* fall back to the owner record */ }
+    try { const c = await api.campaigns.get(id); if (c) return { name: c.name, slug: c.slug, owner: true, pending: 0 } } catch { /* neither */ }
     return null
   }, [id])
   const ros = useAsync(() => sch.roster(id, groupId), [id, groupId])
@@ -127,7 +127,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
 
   return (
     <div className="sch">
-      <AppBar><BackLink href={demo ? link.dashboard(id, 'people') : `#/staff/${id}`} /></AppBar>
+      <AppBar><BackLink href={demo || info.data?.owner ? link.dashboard(id, 'people') : `#/staff/${id}`} /></AppBar>
       <main className="ui-page sch__main" aria-busy={ros.loading}>
         <header className="ui-page-head sch__head">
           <div className="ui-page-head__t">

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
-import { PARTICIPANT, skipTour } from '../flows'
+import { PARTICIPANT, skipTour, toSignup } from '../flows'
 
 /**
  * חלק 2 של משימה 5: המקלדת בטלפון לא מסתירה את השדה שמקלידים בו.
@@ -116,8 +116,7 @@ test('משתתף: הצטרפות, קוד שחזור ודיווח', async ({ page
 
 test('מנהל: הרשמה, אשף ודשבורד עם הסרגל התחתון', async ({ page }) => {
   test.setTimeout(180_000)
-  await page.goto('/#/start')
-  await expect(page.getByRole('heading', { name: 'פותחים קמפיין בכמה דקות' })).toBeVisible()
+  await toSignup(page)
   verdict('הרשמה לאשף', await typeable(page, page.locator('body')))
 
   await page.goto('/#/login')

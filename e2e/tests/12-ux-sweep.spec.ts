@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
-import { CAMPAIGN, createCampaign, PARTICIPANT, skipTour } from '../flows'
+import { CAMPAIGN, createCampaign, PARTICIPANT, skipTour, toSignup } from '../flows'
 import { LIVE, mockLive, newState, signedIn, STAFF, STUDENTS, type Fault } from '../mock/live'
 import { dialogKeys, errorAnnounced, loadingAnnounced, report, sweep, type UxFinding } from '../ux'
 
@@ -82,7 +82,7 @@ const DASH_TABS: [string, string][] = [
 
 test('מנהל: האשף וכל לשוניות הדשבורד', async ({ page, health }) => {
   test.setTimeout(240_000)
-  await page.goto('/#/start')
+  await toSignup(page)
   await sweep(page, 'מנהל: הרשמה לאשף')
   // שגיאה באשף: אימייל לא תקין
   await page.getByRole('textbox', { name: 'אימייל' }).fill('לא-אימייל')

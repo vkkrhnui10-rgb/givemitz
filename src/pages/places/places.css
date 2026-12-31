@@ -33,7 +33,8 @@
 .stg-pc__s { flex: 1; min-height: 0; background: var(--line-2); }
 .stg-ph { order: 1; flex: none; height: 100%; aspect-ratio: 390 / 800; padding: 8px; border-radius: var(--r-device); background: var(--ink-deep); box-shadow: inset 0 0 0 1.5px rgb(var(--white-rgb) / .26), 0 34px 50px -22px rgb(var(--ink-deep-rgb) / .65); }
 .stg-ph__s { height: 100%; border-radius: var(--r-xl); overflow: hidden; background: var(--line-2); }
-.stg-live { position: relative; width: 100%; height: 100%; overflow: hidden; opacity: 0; transition: opacity .5s; } .stg-live.is-on { opacity: 1; }
+.stg-live { position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(var(--line), var(--line)) 50% 14% / 56% 5% no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 22% / 76% 2.5% no-repeat, linear-gradient(var(--spark-soft), var(--spark-soft)) 50% 34% / 80% 8% no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 60% / 86% 22% no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 96% / 86% 20% no-repeat, var(--white); } .stg-live.is-on { background: none; }
+.stg-live > iframe { opacity: 0; transition: opacity .5s; } .stg-live.is-on > iframe { opacity: 1; }
 .stg-live iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: var(--paper); }
 .stg-try { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 12px; border: 0; background: none; cursor: pointer; }
 .stg-try:focus-visible { outline: 3px solid var(--spark); outline-offset: -3px; }
@@ -96,7 +97,7 @@
   .br-tribes { display: grid; grid-template-columns: 1fr 1fr; } .br-tribes span { grid-column: 1 / -1; } .br-tribes input { width: 100%; }
   .mun-see { grid-template-columns: minmax(0, 1fr); } .pl-tabs { width: 100%; } .pl-tabs button { flex: 1 1 auto; padding-inline: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .stg-live, .mun-bars u { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .stg-live > iframe, .mun-bars u { transition: none; } }
 .pl-gap { height: var(--section-y); }
 .pl-final .final__fine { color: rgb(var(--white-rgb) / .86); line-height: 1.55; }
 .pl-inc { margin-bottom: 8px; font-size: 20px; font-weight: var(--fw-head); }

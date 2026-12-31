@@ -9,7 +9,7 @@ import { PRESETS, type Preset } from '../../domain/presets'
 import { COLORS, ORG_LABEL } from '../../domain/app'
 import { api, UncertainError } from '../../api'
 import { errorText } from '../../lib/errors'
-import { afterLogin, clearAfterLogin } from '../../lib/afterLogin'
+import { AFTER_LOGIN_KEY, afterLogin, clearAfterLogin } from '../../lib/afterLogin'
 import { planById } from '../../config/plans'
 import { AppBar, TASK_META } from '../../components/app/common'
 import { Badge, Banner, Btn, Confetti, copyText, useToast } from '../../components/ui/kit'
@@ -95,7 +95,7 @@ const orgs: { id: OrgKind; glyph: keyof typeof Glyph; c: string }[] = [
 const titles = ['למי הקמפיין?', 'מה רוצים לעודד?', 'איך זה יתנהל?', 'כמה זמן?', 'איך קוראים לו?']
 const subs = ['נתאים לכם את ההתחלה.', 'נכין משימות וניקוד בהתאם. את הפרטים תשנו בדשבורד.', 'אפשר לשנות בכל רגע.', 'אפשר להאריך אחר כך.', 'זהו. הכול מוכן, ובדשבורד תעדנו משימות ופרטים.']
 const cheer = ['שאלה ראשונה', 'עוד אחת', 'ממשיכים', 'כמעט', 'וסיימנו']
-const STEPS = 5
+const STEPS = 5, ACCOUNT = 6
 
 export function StartPage() {
   const toast = useToast()
@@ -200,13 +200,21 @@ export function StartPage() {
     } finally { setBusy(false) }
   }
 
+  /** signed in with everything already answered: the campaign opens by itself */
+  const signedIn = async () => { setAuthed(true); setStep(STEPS); if (ok) await create() }
+  const [usedFree, setUsedFree] = useState(false)
+  useEffect(() => { if (!authed) return; let on = true; api.campaigns.list().then((l) => { if (on) setUsedFree(l.some((x) => !x.demo && x.entitlement.plan === 'free' && !!x.entitlement.activatedAt)) }, () => { /* the server says it at activation too */ }); return () => { on = false } }, [authed])
+
   const exit = () => { window.location.hash = '' }
-  const back = () => (step <= 1 ? exit() : setStep(step - 1))
+  const back = () => (step <= 1 || (step === ACCOUNT && afterLogin()) ? exit() : setStep(step - 1))
 
   /** The first question that is still open: an audience page may have answered who it is for, and what for. */
   const first = !d.fromPage || !d.orgKind ? 1 : d.focus ? 3 : 2
-  const showAccount = authed === false && step === 0
-  if (authed === true && step === 0) setTimeout(() => setStep(first))
+  // First the questions, and the account only when there is something to keep. A finished draft (back from the verification mail)
+  // opens on its last step; an invitation that asked to sign in gets the account form at once.
+  const invited = !!afterLogin()
+  const showAccount = authed === false && step === ACCOUNT
+  if (authed !== null && step === 0) setTimeout(() => setStep(authed === false && invited ? ACCOUNT : restored && ok && d.focus ? STEPS : first))
   // while sign-in is checked (and the moment before step 1): the page already has its landmark and heading
   const waiting = authed === null || (!showAccount && step === 0 && !created)
 
@@ -214,9 +222,9 @@ export function StartPage() {
     <div className="st">
       <AppBar
         center={!created && step >= 1 ? (
-          <div className="wz__prog" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={step} aria-valuetext={`שלב ${step} מתוך ${STEPS}`} aria-label="התקדמות ביצירת הקמפיין">
+          <div className="wz__prog" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS} aria-valuenow={Math.min(step, STEPS)} aria-valuetext={step > STEPS ? 'נשאר רק להירשם' : `שלב ${step} מתוך ${STEPS}`} aria-label="התקדמות ביצירת הקמפיין">
             <ol aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <li key={i} className={i <= step ? 'on' : ''} />)}</ol>
-            <span aria-hidden="true">שלב {step} מתוך {STEPS}</span>
+            <span aria-hidden="true">{step > STEPS ? 'נשאר רק להירשם' : `שלב ${step} מתוך ${STEPS}`}</span>
           </div>
         ) : undefined}
       >
@@ -229,10 +237,10 @@ export function StartPage() {
         {showAccount && (
           <div className="st__card" key="acc">
             <span className="st__pill">חינם · עד 10 משתתפים · בלי כרטיס אשראי</span>
-            <h1>פותחים קמפיין בכמה דקות</h1>
-            <p className="st__sub">נרשמים, עונים על כמה שאלות קצרות, והקמפיין מוכן לשיתוף.</p>
+            <h1 id="wz-t" tabIndex={-1}>{invited ? 'נרשמים וממשיכים' : 'נשאר רק להירשם'}</h1>
+            <p className="st__sub">{invited ? 'אחרי ההרשמה נחזיר אתכם להזמנה.' : `"${d.name.trim() || 'הקמפיין'}" מוכן. נרשמים כדי לשמור אותו ולנהל אותו מכל מכשיר.`}</p>
 {GOOGLE && <>
-            <button className="st__google" onClick={async () => { try { await api.auth.signInWithGoogle('#/start'); setAuthed(true); setStep(first) } catch (x) { toast(errorText(x), 'err') } }}>
+            <button className="st__google" onClick={async () => { try { await api.auth.signInWithGoogle('#/start'); await signedIn() } catch (x) { toast(errorText(x), 'err') } }}>
               <GoogleMark />
               המשך עם Google
             </button>
@@ -255,7 +263,7 @@ export function StartPage() {
                 // came here from an invite (or another flow) that asked to sign in first: go back there, not into the wizard
                 const back = afterLogin()
                 if (back) { clearAfterLogin(); window.location.hash = back; return }
-                setAuthed(true); setStep(first)
+                await signedIn()
               } catch (x) { toast(errorText(x), 'err') }
             }}>
               <label>אימייל<input name="email" type="email" required autoComplete="email" dir="ltr" placeholder="name@example.com" aria-invalid={errs.email ? true : undefined} aria-describedby={errs.email ? 'st-email-err' : undefined} onInput={() => errs.email && setErrs((x) => ({ ...x, email: undefined }))} /></label>
@@ -265,20 +273,22 @@ export function StartPage() {
               <button className="st__go" type="submit">המשך</button>
             </form>
             {verifySent && <p className="st__sent" role="status">שלחנו קישור אימות אל <b dir="ltr">{verifySent}</b>. לחצו עליו, ונמשיך מאותה נקודה. הטיוטה שמורה בדפדפן הזה.</p>}
-            <p className="st__fine">כבר יש לכם חשבון? <a href="#/login">התחברות</a>. בהרשמה אתם מאשרים את <a href="#/terms">תנאי השימוש</a> ואת <a href="#/privacy">מדיניות הפרטיות</a>.</p>
+            <p className="st__fine">כבר יש לכם חשבון? <a href="#/login" onClick={() => { if (!invited) sessionStorage.setItem(AFTER_LOGIN_KEY, '#/start') }}>התחברות</a>. בהרשמה אתם מאשרים את <a href="#/terms">תנאי השימוש</a> ואת <a href="#/privacy">מדיניות הפרטיות</a>.</p>
           </div>
         )}
 
-        {!created && step >= 1 && (
+        {!created && step >= 1 && step <= STEPS && (
           <>
             <section className="st__card wz__card" key={step} aria-labelledby="wz-t">
               {restored && step === 1 && (d.name || d.orgKind) && (
                 <Banner tone="ok" action={<button className="wz__link" onClick={() => setD(initial())}>להתחיל מחדש</button>}>שמרנו את הטיוטה שלכם, אפשר להמשיך מאיפה שעצרתם.</Banner>
               )}
+              {usedFree && (step === 1 || step === STEPS) && <Banner tone="warn">בחינם אפשר להפעיל קמפיין אחד, וכבר הפעלתם אותו. אפשר לבנות עכשיו קמפיין נוסף ולשמור אותו, וכדי להפעיל אותו תצטרכו לבחור חבילה. <a href="#/pricing">למחירים</a></Banner>}
               <p className="st__step">{cheer[step - 1]} ✦</p>
               <h1 id="wz-t" tabIndex={-1}>{titles[step - 1]}</h1>
               <p className="st__sub">{subs[step - 1]}</p>
 
+              {step === 1 && authed === false && <p className="wz__alt">כבר יש לכם חשבון? <a href="#/login">התחברות</a></p>}
               {step === 1 && <p className="wz__alt"><a href="#/new">או: כתבו במילים שלכם מה אתם רוצים, ונבנה לכם קמפיין מוכן</a></p>}
               {step === 1 && (
                 <div className="wz__orgs wz__orgs--big">
@@ -320,7 +330,7 @@ export function StartPage() {
                       {!!d.cloneLeft && <p className="wz__ptip"><b>{d.cloneLeft === 1 ? 'משימה אחת לא הועתקה.' : `${d.cloneLeft} משימות לא הועתקו.`}</b> אפשר לפתוח קמפיין עם עד 12 משימות. את השאר מוסיפים אחר כך בלשונית "משימות".</p>}
                       {d.cloneQuiz && <p className="wz__ptip"><b>חידונים:</b> השאלה והתשובות לא מועתקות. כותבים אותן מחדש בעריכת המשימה, אחרי הפתיחה.</p>}
                       <p className="wz__ptip"><b>לא מועתק:</b> משתתפים, דיווחים וניקוד, צוות, תמונות, תוספות, שלבים ותנאים של משימות, תאריכים וחבילה. הקמפיין החדש נפתח כטיוטה חינמית.</p>
-                      <button type="button" className="wz__link" onClick={() => { setD(initial()); setStep(authed ? 1 : 0) }}>להתחיל מאפס במקום</button>
+                      <button type="button" className="wz__link" onClick={() => { setD(initial()); setStep(1) }}>להתחיל מאפס במקום</button>
                     </div>
                   )}
                   {picked && !d.cloneOf && (
@@ -342,7 +352,8 @@ export function StartPage() {
               )}
 
               <div className="wz__foot">
-                {step === 5 && <Btn size="lg" block busy={busy} disabled={!ok} onClick={create}>פתיחת הקמפיין <ArrowLeft /></Btn>}
+                {((step === 1 && d.orgKind) || (step === 2 && d.focus) || step === 3 || step === 4) && <Btn size="lg" block variant="dark" onClick={() => { if (step === 4) finishSetup(d.durationHours); setStep(step + 1) }}>המשך <ArrowLeft /></Btn>}
+                {step === 5 && <Btn size="lg" block busy={busy} disabled={!ok} onClick={() => (authed ? create() : setStep(ACCOUNT))}>פתיחת הקמפיין <ArrowLeft /></Btn>}
               </div>
             </section>
           </>

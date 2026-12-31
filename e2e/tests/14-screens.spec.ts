@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
-import { activate, createCampaign, PARTICIPANT, skipTour } from '../flows'
+import { activate, createCampaign, PARTICIPANT, skipTour, toSignup } from '../flows'
 import { ariaAudit } from '../ux'
 
 /**
@@ -30,15 +30,14 @@ test('אשף ההרשמה: main ו-h1 מהרגע הראשון', async ({ page })
   await page.goto('/#/start', { waitUntil: 'commit' })
   await page.locator('main').first().waitFor({ state: 'attached' })
   expect(await landmarks(page, 'אשף: מיד אחרי הטעינה')).toEqual([])
-  await expect(page.getByRole('heading', { level: 1, name: 'פותחים קמפיין בכמה דקות' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'למי הקמפיין?' })).toBeVisible()
   await shot(page, 'wizard')
-  expect(await landmarks(page, 'אשף: מסך ההרשמה')).toEqual([])
+  expect(await landmarks(page, 'אשף: השאלה הראשונה')).toEqual([])
   await expect(page.getByRole('main')).toHaveCount(1)
 })
 
 test('אשף ההרשמה: אימייל לא תקין וסיסמה קצרה מקבלים הודעה מוקראת ליד השדה', async ({ page }) => {
-  await page.goto('/#/start')
-  await expect(page.getByRole('heading', { level: 1, name: 'פותחים קמפיין בכמה דקות' })).toBeVisible()
+  await toSignup(page)
   const email = page.getByRole('textbox', { name: 'אימייל' })
   await email.fill('לא-אימייל')
   await page.getByRole('textbox', { name: 'סיסמה' }).fill('x')
@@ -52,13 +51,13 @@ test('אשף ההרשמה: אימייל לא תקין וסיסמה קצרה מק
   await expect(email).toBeFocused()
   // השדה מתאר את השגיאה שלו, כך שקורא מסך מקריא אותה כשחוזרים אליו
   await expect(email).toHaveAccessibleDescription(/כתובת האימייל לא תקינה/)
-  // תיקון: ההודעה נעלמת, וההרשמה ממשיכה לאשף
+  // תיקון: ההודעה נעלמת, וההרשמה פותחת את הקמפיין
   await email.fill('e2e@example.com')
   await expect(alerts.filter({ hasText: 'כתובת האימייל לא תקינה' })).toHaveCount(0)
   await page.getByRole('textbox', { name: 'סיסמה' }).fill('e2e-password-ok')
   await page.getByRole('button', { name: 'המשך', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'למי הקמפיין?' })).toBeVisible()
-  expect(await landmarks(page, 'אשף: שלב 1')).toEqual([])
+  await expect(page.getByRole('heading', { level: 1, name: 'הקמפיין שלכם מוכן!' })).toBeVisible()
+  expect(await landmarks(page, 'אשף: מוכן')).toEqual([])
 })
 
 test('דשבורד, משתתפים: מספר הדיווחים והפעילות האחרונה לא נוגעים זה בזה', async ({ page, health }) => {

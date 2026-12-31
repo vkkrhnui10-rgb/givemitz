@@ -1,3 +1,4 @@
+import { CampaignPreview } from '../parts/Preview'
 import { useSubTab } from '../useSubTab'
 import { Scene } from '../../campaign/Scene'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -83,14 +84,14 @@ export function SettingsTab({ onActivate }: { onActivate: () => void }) {
       </div>
       <aside className="st2__side" aria-label="תצוגה מקדימה חיה">
         <div className="st2__pv">
-          <p className="st2__pvh">הדף האמיתי <a href={link.campaign(c.slug)}>לדף המלא</a></p>
+          <p className="st2__pvh">{c.state === 'active' || c.state === 'results' ? <>הדף האמיתי <a href={link.campaign(c.slug)}>לדף המלא</a></> : 'תצוגה מקדימה'}</p>
           {c.state === 'active' || c.state === 'results' ? (
             <>
               <div className="st2__phone"><iframe ref={frame} className={pvFocus ? 'is-focus' : undefined} onLoad={() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin)} key={liveKey} title="הדף האמיתי של הקמפיין" src={link.shareUrl(c.slug)} loading="lazy" /></div>
               <small className="st2__pvn">זה הדף כפי שהמשתתפים רואים אותו. מתעדכן תוך כדי העריכה.</small>
             </>
           ) : (
-            <p className="st2__pvn">הדף האמיתי יוצג כאן אחרי שהקמפיין יוצא לדרך. עד אז אפשר להשתמש ב"צפייה בדף" למעלה.</p>
+            <><div className="st2__phone"><CampaignPreview c={{ ...c, ...d, coverUrl: d.coverUrl, logoUrl: d.logoUrl }} /></div><small className="st2__pvn">כך ייראה הדף. הקמפיין עוד לא הופעל, והשמות והמספרים כאן לדוגמה.</small></>
           )}
         </div>
       </aside>

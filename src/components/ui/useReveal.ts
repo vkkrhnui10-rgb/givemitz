@@ -19,7 +19,7 @@ function countUp(el: HTMLElement) {
   const tick = (t: number) => {
     const p = Math.max(0, Math.min(1, (t - t0) / dur)) // the first frame's time can be earlier than t0
     const eased = 1 - Math.pow(1 - p, 4)
-    el.textContent = fmt.format(Math.round(target * eased))
+    el.textContent = fmt.format(Math.round(target * (0.6 + 0.4 * eased))) // a story of 21,300 does not begin at 0
     if (p < 1) requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)

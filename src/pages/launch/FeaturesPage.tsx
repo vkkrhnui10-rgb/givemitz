@@ -1,4 +1,5 @@
 /** #/features: everything the system does, in plain words, each group beside the thing itself. Only what is switched on today. */
+import { MEDIA } from '../../config/live'
 import { pageTitle } from '../../content/pages'
 import { Award, CalendarCheck, Clock, Dices, FileSpreadsheet, Gift, Image, Link2, ListChecks, Lock, MessageCircle, Monitor, Palette, ShieldCheck, Smartphone, Sparkles, Target, Ticket, Trophy, Users, Zap, BookOpen, Presentation, Flag, Building2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -22,7 +23,7 @@ const pic = (src: string, w: number, h: number, alt: string) => <img className="
 
 const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: string; items: Item[]; show: () => React.ReactNode; /** a second thing to try, under the list */ under?: () => React.ReactNode }[] = [
   { id: 'build', tab: 'בונים', a: 'כמה שאלות,', b: 'והאתר שלכם מוכן.', p: 'לא צריך לדעת לעצב או לתכנת. בוחרים, וזה נבנה.', tone: 'white', show: () => phone(undefined, 'fx1', 'דף קמפיין לדוגמה'), items: [
-    [Palette, 'עיצוב לבחירה', 'בוחרים מראה, צבעים, תמונה ולוגו, והדף נראה שלכם.'],
+    [Palette, 'עיצוב לבחירה', MEDIA ? 'בוחרים מראה, צבעים, תמונה ולוגו, והדף נראה שלכם.' : 'בוחרים מראה וצבעים שמתאימים לכם, והדף נראה שלכם.'],
     [Users, 'קבוצות', 'כיתות, שבטים, שכונות או כל חלוקה אחרת.'],
     [Trophy, 'תחרות או ביחד', 'מתחרים בין קבוצות, אישית, או מתקדמים יחד בלי דירוג.'],
     [Target, 'יעד ויעד בונוס', 'מספר אחד גדול שכולם רואים מתקרב.'],

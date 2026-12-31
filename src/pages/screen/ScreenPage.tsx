@@ -119,7 +119,7 @@ export function ScreenPage({ slug }: { slug: string }) {
           </div>
         )}
         <div className={`scr__big${opening ? ' scr__big--open' : ''}`}>
-          <small>{opening ? 'כבר בפנים' : 'הושג עד כה'}</small>
+          <small>{opening ? (c.orgKind === 'school' ? 'רשומים למבצע' : 'כבר בפנים') : 'הושג עד כה'}</small>
           <b className="num"><CountNum value={bigValue} ms={2400} /></b>
           {opening ? <span>משתתפים{!full2 && !over && <><br />סורקים את הקוד ונכנסים!</>}</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
         </div>
@@ -159,7 +159,7 @@ export function ScreenPage({ slug }: { slug: string }) {
       <footer className="scr__foot">
         <div className="scr__join">
           <Qr value={joinUrl} label={`קוד QR לדף הקמפיין ${c.name}`} download={false} />
-          <p><b>{over ? 'סרקו לתוצאות המלאות' : full2 ? 'סרקו לצפייה בקמפיין' : 'סרקו והצטרפו'}</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
+          <p><b>{over ? 'סרקו לתוצאות המלאות' : full2 ? 'סרקו לצפייה בקמפיין' : 'סרקו והצטרפו'}</b>{!over && !full2 && c.orgKind === 'school' && <small>יש לכם קוד כיתה? בוחרים ״יש לי קוד כיתה״</small>}<span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
         </div>
         {!opening && people.length > 0 && !racers.length ? (
           <ol className="scr__recent" aria-label="המובילים">

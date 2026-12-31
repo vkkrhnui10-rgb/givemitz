@@ -49,3 +49,5 @@ export const LIVE = readLiveConfig()
 
 /** Google sign-in: always in the demo; on a real site only once it is switched on there (`google-login` in VITE_GM_ACCEPTED). */
 export const GOOGLE = !LIVE || !!LIVE.accepted?.googleLogin
+/** Uploading a cover picture and a logo: open only where the picture storage is connected, so the pages do not promise it before. */
+export const MEDIA = !LIVE || !!LIVE.accepted?.publicMedia

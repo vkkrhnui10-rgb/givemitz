@@ -89,7 +89,7 @@ export function Hero() {
         </p>
         <div className="hero__ctas rv" style={{ ['--i' as string]: 3 }}>
           <Button href={brand.startHref} size="sm" icon={<ArrowLeft />}>
-            פתחו קמפיין משלכם
+            פתחו קמפיין בחינם
           </Button>
           <Button href="#how" variant="ghost" size="sm" iconStart={<PlayCircle />}>
             ראו איך זה עובד

@@ -568,3 +568,5 @@
 .pp__rm span { display: flex; flex-wrap: wrap; gap: 8px; }
 /* on a phone every sub page is in sight: the row breaks instead of hiding the last ones */
 @media (max-width: 640px) { .dsh .ui-subtabs { flex-wrap: wrap; overflow: visible; } }
+
+.dpv { position: relative; width: 100%; height: min(70vh, 640px); overflow: hidden; border-radius: var(--r-md); } .st2__phone .dpv { position: absolute; inset: 0; height: 100%; border-radius: 0; }

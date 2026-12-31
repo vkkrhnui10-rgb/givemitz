@@ -99,7 +99,7 @@ const SUBS: Record<Exclude<Top, 'home'>, { id: Tab; label: string; live?: true }
 }
 /** Signed in and verified, but not an operator: say it once, instead of a console where every box is refused. */
 function OperatorOnly({ children }: { children: React.ReactNode }) {
-  const gate = useAsync(() => (api.admin?.available() ? api.admin.capabilities().then(() => 'ok' as const, (e) => (e instanceof ForbiddenError ? 'no' as const : 'ok' as const)) : Promise.resolve('ok' as const)), [])
+  const gate = useAsync(() => (api.admin?.available() ? api.admin.capabilities().then(() => { try { localStorage.setItem('givemitz:operator', '1'); sessionStorage.setItem('givemitz:operator', '1') } catch { /* no link in the menu */ } return 'ok' as const }, (e) => (e instanceof ForbiddenError ? 'no' as const : 'ok' as const)) : Promise.resolve('ok' as const)), [])
   if (gate.data === 'no') return <StateScreen icon={<ShieldAlert />} color="coral" title="החשבון הזה אינו חשבון מפעיל" actions={<Btn variant="dark" href="#/campaigns">הקמפיינים שלי</Btn>}>הממשק הזה מיועד לצוות GiveMitz. אם נכנסתם עם החשבון הלא נכון, התנתקו והיכנסו שוב.</StateScreen>
   return gate.data ? <>{children}</> : <div className="ctl" aria-busy="true" />
 }
