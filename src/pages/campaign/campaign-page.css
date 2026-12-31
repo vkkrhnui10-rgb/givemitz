@@ -709,3 +709,6 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
 @media (max-height: 500px) { .gs { position: static; } }
 
 .cp__marked { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; margin: 0; padding: 8px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--c) 12%, var(--sf)); color: var(--tx); font-size: 15px; font-weight: var(--fw-ui); text-align: center; }
+
+.wz__fs > input[type="search"] { margin-block-end: 10px; }
+.sb__by { display: inline-flex; gap: 4px; margin-block: 0 12px; padding: 4px; border-radius: var(--r-pill); background: var(--paper); } .sb__by button { min-height: 44px; padding-inline: 14px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); font: inherit; cursor: pointer; } .sb__by button[aria-pressed="true"] { background: var(--ink); color: var(--white); }

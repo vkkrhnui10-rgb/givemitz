@@ -7,8 +7,8 @@ describe('group import', () => {
     expect(p.add).toEqual(['אריות', 'נמרים', 'צבאים, "הקטנים"'])
     expect(p.dup).toEqual(['אריות', 'אש'])
   })
-  it('flags names over 20 characters and stops at 40 groups total', () => {
-    const many = Array.from({ length: 42 }, (_, i) => `קבוצה ${i + 1}`).join('\n') + '\n' + 'א'.repeat(21)
+  it('flags names over 30 characters and stops at 40 groups total', () => {
+    const many = Array.from({ length: 42 }, (_, i) => `קבוצה ${i + 1}`).join('\n') + '\n' + 'א'.repeat(31)
     const p = previewGroups(many, ['קיימת'])
     expect(p.add).toHaveLength(39)
     expect(p.over).toHaveLength(3)

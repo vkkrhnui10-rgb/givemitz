@@ -13,7 +13,7 @@ import { useDash } from '../../pages/dashboard/ctx'
 import { useAnalytics } from './useAnalytics'
 import { dayLabel } from './charts'
 
-const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
+const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0)
 
 export function ReportView() {
   const { c } = useDash()

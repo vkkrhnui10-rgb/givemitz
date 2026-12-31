@@ -59,7 +59,7 @@ describe('live raffle draws (R29/R36/R79)', () => {
 
 async function sha(s: string) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), (n) => n.toString(16).padStart(2, '0')).join('') }
 
-const camp = (o: Partial<Campaign> = {}) => ({ id: C, name: 'בדיקה', slug: 'x', state: 'ready', startsAt: '2027-01-03T08:00:00Z', durationHours: 48, rules: '', runId: undefined, demo: false, ...o }) as unknown as Campaign
+const camp = (o: Partial<Campaign> = {}) => ({ id: C, name: 'בדיקה', slug: 'x', state: 'ready', startsAt: '2027-01-03T08:00:00Z', durationHours: 48, rules: '', runId: undefined, demo: false, tasks: [{ id: 't1', title: 'מעשה', active: true }], ...o }) as unknown as Campaign
 const review = (o: Partial<RaffleReview> = {}): RaffleReview => ({ status: 'DRAFT', hasRun: false, privateProgress: true, rules: null, rulesHash: null, approval: null, daily: null, final: null, ...o })
 const fake = (o: Partial<RaffleDrawsApi> = {}): RaffleDrawsApi => ({ review: vi.fn(async () => review()), state: vi.fn(), drawDay: vi.fn(), drawFinal: vi.fn(), operatorReview: vi.fn(), operatorApprove: vi.fn(), ...o }) as RaffleDrawsApi
 let root: Root | null = null
@@ -81,6 +81,8 @@ describe('raffle screens', () => {
     expect(save).toHaveBeenCalled()
     const rules = (save.mock.calls[0] as unknown as [{ rules: string }])[0].rules
     expect(rules.split('\n')).toContain('FINAL: אופניים | קסדה')
+    // no mission gave a ticket: a raffle nobody can enter. Every report now gives one
+    expect((save.mock.calls[0] as unknown as [{ tasks: { tickets: number }[] }])[0].tasks.map((t) => t.tickets)).toEqual([1])
   })
   it('owner after launch draws a closed day only after confirming', async () => {
     const drawDay = vi.fn(async () => ({ awards: [{ prize: 'שובר', awarded: true, winner: 'נועה', tickets: 4 }], already: false }))

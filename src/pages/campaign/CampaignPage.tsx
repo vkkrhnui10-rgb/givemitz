@@ -20,7 +20,7 @@ import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag } from '..
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
-import { flashState, modulesOf, privacyOf, taskDone, todaysChallenge } from '../../domain/modules'
+import { flashState, modulesOf, privacyOf, taskDone, todaysChallenge, worthNow } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, Ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { LogoMark, WordMark } from '../../components/ui/Logo'
@@ -282,8 +282,11 @@ function LivePops({ latest, recent, own, example: _example, loop }: { latest: Fe
   )
 }
 
-function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id: string; name: string; color: string; points: number }[]; updated?: number; newLead?: { id: string; k: number } | null }) {
-  const sorted = [...rows].sort((a, b) => b.points - a.points)
+function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id: string; name: string; color: string; points: number; members?: number }[]; updated?: number; newLead?: { id: string; k: number } | null }) {
+  // big and small schools side by side: the same table, by the average of one participant (the winner is still by the total)
+  const [avg, setAvg] = useState(false)
+  const fair = rows.length >= 3 && rows.filter((r) => (r.members ?? 0) > 0).length >= 3 && new Set(rows.map((r) => r.members)).size > 1
+  const sorted = [...rows].map((r) => (avg && fair ? { ...r, points: r.members ? Math.round((r.points / r.members) * 10) / 10 : 0 } : r)).sort((a, b) => b.points - a.points)
   const max = Math.max(1, sorted[0]?.points ?? 1)
   const [lead, second] = sorted
   const gap = lead && second ? lead.points - second.points : 0
@@ -293,6 +296,7 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
         <h2 id="sb-t"><Trophy /> לוח התוצאות</h2>
         {updated && <span className="sb__upd"><i className="ui-dot ui-dot--live" /> עודכן <Ago ts={updated} /></span>}
       </div>
+      {fair && <div className="sb__by" role="group" aria-label="איך לסדר את הטבלה"><button type="button" aria-pressed={!avg} onClick={() => setAvg(false)}>סך הנקודות</button><button type="button" aria-pressed={avg} onClick={() => setAvg(true)}>ממוצע למשתתף</button></div>}
       <ol className="sb__list">
         {sorted.map((r, i) => (
           <li key={r.id} className={`${i === 0 && r.points > 0 ? 'is-lead' : ''}${newLead?.id === r.id && i === 0 ? ' is-newlead' : ''}`} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: r.points ? Math.max(0.03, r.points / max) : 0, ['--i' as string]: i }}>
@@ -303,7 +307,7 @@ function Scoreboard({ rows, updated, newLead, slug }: { slug: string; rows: { id
           </li>
         ))}
       </ol>
-      {second && lead.points > 0 && (
+      {second && lead.points > 0 && !(avg && fair) && (
         <p className="sb__gap">{gap === 0 ? <><Swords size={18} /> תיקו בצמרת! הדיווח הבא מכריע.</> : <><Swords size={18} /> הפער בצמרת: <b className="num"><CountNum value={gap} /></b> נקודות. {second.name}, זה הזמן לעקוף!</>}</p>
       )}
     </section>
@@ -523,6 +527,8 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     try { const x = await api.profiles.surprise(c.id, me.active.id); setTicket(x.fresh ? 'new' : 'had'); setSurprise(true); if (x.fresh) setFire((f) => f + 1) }
     catch (e) { toast(errorText(e), 'err') } finally { setTicketBusy(false) }
   }
+  // a fast double tap is one deed: the second press waits until the first one was answered
+  const sendingNow = useRef(new Set<string>())
   const doReport = async (taskId: string) => {
     if (over) { setQuick(false); toast('הזמן של הקמפיין נגמר, ואי אפשר לדווח יותר.', 'err'); return }
     if (!live) return
@@ -537,7 +543,9 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     if (task.quiz) { setQuiz(task); return }
     if (flashState(task).kind === 'closed') { toast('משימת הבזק כבר נסגרה.', 'err'); return }
     if (withProof && (task.proof === 'required' || task.proof === 'optional')) { setProofTask(task); return }
-    settle(task, await me.report(taskId, { task }))
+    if (sendingNow.current.has(taskId)) return
+    sendingNow.current.add(taskId)
+    try { settle(task, await me.report(taskId, { task })) } finally { setTimeout(() => sendingNow.current.delete(taskId), 800) }
   }
   const [many, setMany] = useState<Task | null>(null)
   /** how many more of this task may be sent today from what this device knows; the server has the last word */
@@ -582,7 +590,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   const groupRows = useMemo(() => {
     if (!s) return []
     const sorted = [...s.groups].sort((a, b) => b.points - a.points)
-    return c.groups.filter((g) => !emptyClasses(c, s).has(g.id)).map((g) => ({ id: g.id, name: g.name, color: g.color, points: s.groups.find((x) => x.id === g.id)?.points ?? 0, rank: sorted.findIndex((x) => x.id === g.id), delta: 0 }))
+    return c.groups.filter((g) => !emptyClasses(c, s).has(g.id)).map((g) => ({ id: g.id, name: g.name, color: g.color, members: s.groups.find((x) => x.id === g.id)?.members, points: s.groups.find((x) => x.id === g.id)?.points ?? 0, rank: sorted.findIndex((x) => x.id === g.id), delta: 0 }))
   }, [s, c.groups])
   // the participant's own reports that are not decided yet: shown at once, only to them
   const mineOpen = me.active ? me.mine.filter((r) => r.profileId === me.active!.id && (r.status === 'queued' || r.status === 'sending' || r.status === 'pending') && Date.now() - r.createdAt < 6 * 3600_000).slice(0, 3) : []
@@ -622,7 +630,13 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   const compete = showGroups || showPeople
   const prizes = on('prizes') ? c.prizes ?? [] : []
 
-  if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} me={me} prizes={prizes} onShare={shareResults} />
+  if (c.state === 'results') return <Results c={c} s={s} groupRows={groupRows} me={me} prizes={prizes} onShare={shareResults} certified={!view.provisional} extra={<>
+    <BoxesTeaser data={boxes ? { ...boxes, bonus: [] } : null} demo={c.demo} hidden={area} onOpen={() => { setAreaAt('boxes'); setArea(true) }} />
+    {shopOn && me.active && <ShopEntry c={c} earned={me.approved} profileId={me.active.id} onNeedProfile={() => setSheet('pick')} />}
+    {me.active && s && <RafflePublicCard c={c} feed={s.feed} me={me.active.name} pid={me.active.id} />}
+    <MyArea open={area && !!me.active} at={areaAt} onClose={() => { setArea(false); setAreaAt(null) }} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={false} onReport={() => undefined} onSwitch={() => setSheet('pick')} onNew={() => setSheet('pick')} onShare={shareLink} />
+    <ProfileSheet open={!!sheet} mode={sheet === 'new' ? 'pick' : sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => setSheet(false)} c={c} me={me} onDone={() => setSheet(false)} />
+  </>} />
   // a phone that scanned a quiz QR and has no profile yet: a clean quiz screen with only the join card (not the whole campaign page)
   if (quizCode && !me.active) return (
     <QuizJoin c={c} code={quizCode}>
@@ -708,12 +722,13 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
                 const fl = flashState(t, now)
                 const shut = fl.kind === 'soon' || fl.kind === 'closed'
                 const ans = answered(t), fin = did(t)
+                const worth = worthNow(c, t, now)
                 const verb = ans ? 'ענית' : 'לענות'
                 return (
                   <article key={t.id} data-peek={fl.kind === 'open' ? 'flash' : t.quiz ? 'quiz' : undefined} className={`cp__task${t.special ? ' is-special' : ''}${fl.kind === 'open' ? ' is-flash' : ''}${shut ? ' is-closed' : ''}`} style={{ ['--c' as string]: `var(--${m.color})`, ['--i' as string]: i }}>
                     <div className="cp__taskhead">
                       <KindIcon kind={t.kind} size={52} />
-                      <span className="cp__pts num">+{t.points}</span>
+                      <span className="cp__pts num">+{worth}</span>
                     </div>
                     <h3>{t.title}</h3>
                     {(fl.kind !== 'none' || t.proof === 'required' || t.quiz || daily?.task.id === t.id || !!rules.byTask[t.id]) && (
@@ -1018,10 +1033,13 @@ const NAME_HINT = {
   hidden: 'השם לא מוצג בדף הקמפיין. רק המארגנים רואים אותו.',
 } as const
 
+const byName = <T extends { name: string }>(l: readonly T[]) => [...l].sort((a, b) => a.name.localeCompare(b.name, 'he', { numeric: true }))
+
 export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixedGroup, quiz, inline }: { inline?: boolean; quiz?: boolean; fixedGroup?: string; open: boolean; mode: 'pick' | 'new' | 'restore'; setMode: (m: 'pick' | 'new' | 'restore') => void; onClose: () => void; c: Campaign; me: ReturnType<typeof useParticipant>; onDone: () => void }) {
   const toast = useToast()
   const [name, setName] = useState('')
   const [pickGid, setGid] = useState<string | undefined>()
+  const [gq, setGq] = useState('')
   const gid = fixedGroup ?? pickGid
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -1070,8 +1088,9 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           <label className="ui-field"><span className="ui-field__label">{privacyOf(c) === 'hidden' ? 'השם שלך' : 'שם שיוצג בקמפיין'}</span><input className="ui-input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={24} placeholder="למשל: יוסי כ. או משפחת לוי" autoComplete="nickname" /></label>
           {c.groups.length > 0 && !fixedGroup && (
             <fieldset className="wz__fs"><legend>לאיזו קבוצה?</legend>
+              {c.groups.length > 10 && <input className="ui-input" type="search" value={gq} onChange={(e) => setGq(e.target.value)} placeholder="חיפוש לפי שם" aria-label="חיפוש קבוצה לפי שם" />}
               <div className="cp__gpick">
-                {c.groups.map((g) => <button type="button" key={g.id} aria-pressed={gid === g.id} onClick={() => setGid(g.id)} style={{ ['--c' as string]: `var(--${g.color})` }}><i />{g.name}</button>)}
+                {byName(c.groups).filter((g) => !gq.trim() || gid === g.id || g.name.includes(gq.trim())).map((g) => <button type="button" key={g.id} aria-pressed={gid === g.id} onClick={() => setGid(g.id)} style={{ ['--c' as string]: `var(--${g.color})` }}><i />{g.name}</button>)}
               </div>
             </fieldset>
           )}
@@ -1105,7 +1124,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
 }
 
 /** The last page of a campaign: what we did together, who led, and what I did. All from the results already on the page. */
-function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Snapshot; groupRows: { id: string; name: string; color: string; points: number; rank: number; delta: number }[]; me: ReturnType<typeof useParticipant>; prizes: NonNullable<Campaign['prizes']>; onShare: () => void }) {
+function Results({ c, s, groupRows, me, prizes, onShare, certified, extra }: { /** the organiser signed the results; until then the places may still change */ certified: boolean; /** what still waits for this person: boxes, prizes, tickets */ extra?: ReactNode; c: Campaign; s?: Snapshot; groupRows: { id: string; name: string; color: string; points: number; rank: number; delta: number }[]; me: ReturnType<typeof useParticipant>; prizes: NonNullable<Campaign['prizes']>; onShare: () => void }) {
   const [cert, setCert] = useState(false)
   const [fire, setFire] = useState(0)
   const some = !!s && s.approvedReports + s.approvedPoints > 0
@@ -1154,11 +1173,13 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
             <Btn variant="dark" onClick={() => setCert(true)}><ScrollText /> התעודה שלי</Btn>
           </section>
         )}
+        {mine && extra}
+        {!certified && !quiet && byGroup && best > 0 && <Banner tone="info">התוצאות זמניות. הן סופיות אחרי שהמארגנים מסיימים לאשר את הדיווחים ומאשרים אותן.</Banner>}
         {winners.length > 0 && (
-          <section className="ui-card cp__fame"><Trophy /><div><small>{winners.length > 1 ? 'תיקו במקום הראשון' : 'הקבוצה המנצחת'}</small><b>{winners.map((w) => w.name).join(' · ')}</b><span><span className="num">{num(best)}</span> נקודות</span></div></section>
+          <section className="ui-card cp__fame"><Trophy /><div><small>{certified ? (winners.length > 1 ? 'תיקו במקום הראשון' : 'הקבוצה המנצחת') : winners.length > 1 ? 'תיקו במקום הראשון, בינתיים' : 'מובילה בינתיים'}</small><b>{winners.map((w) => w.name).join(' · ')}</b><span><span className="num">{num(best)}</span> נקודות</span></div></section>
         )}
         {people.length > 0 && <Leaders people={people} groupOf={groupOf} podium named />}
-        {!quiet && byGroup && groupRows.length > 1 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>הדירוג הסופי</h2><Leaderboard rows={groupRows} /></section>}
+        {!quiet && byGroup && groupRows.length > 1 && <section className="ui-card"><h2 className="ui-card__title" style={{ marginBottom: 16 }}>{certified ? 'הדירוג הסופי' : 'הדירוג בינתיים'}</h2><Leaderboard rows={groupRows} /></section>}
         {!quiet && <section className="ui-card cp__resnums" aria-label="במספרים">
           <div><b className="num">{s ? num(s.participants) : '–'}</b><span>{s?.participants === 1 ? 'משתתף' : 'משתתפים'}</span></div>
           <div><b className="num">{s ? num(s.approvedReports) : '–'}</b><span>{s?.approvedReports === 1 ? 'משימה שהושלמה' : 'משימות שהושלמו'}</span></div>

@@ -233,7 +233,7 @@ describe('screens (demo store)', () => {
     }
     await mount(<CityDraftCard templateId="lib-city-goal" />)
     expect(text()).toContain('כל העיר יחד ליעד אחד')
-    await act(async () => btn('פתיחת המבצע העירוני')!.click())
+    await act(async () => btn('לפתיחת מבצע עירוני')!.click())
     expect(JSON.parse(sessionStorage.getItem(CITY_DRAFT_KEY)!).mode).toBe('city_goal')
     expect(location.hash).toBe('#/city?new=1')
   })

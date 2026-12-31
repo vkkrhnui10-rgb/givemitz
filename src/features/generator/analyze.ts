@@ -46,6 +46,8 @@ const TOPIC_RULES: [Topic, RegExp][] = [
 const GROUP_WORDS: { word: string; plural: string[]; org?: OrgKind }[] = [
   { word: 'שבט', plural: ['שבטים', 'שבטי'], org: 'youth' },
   { word: 'כיתה', plural: ['כיתות', 'כתות'], org: 'school' },
+  { word: 'בית ספר', plural: ['בתי ספר', 'בתי הספר'], org: 'community' },
+  { word: 'סניף', plural: ['סניפים'], org: 'community' },
   { word: 'צוות', plural: ['צוותים'] },
   { word: 'פלוגה', plural: ['פלוגות'], org: 'youth' },
   { word: 'קבוצה', plural: ['קבוצות'] },
@@ -117,13 +119,13 @@ export function analyze(prompt: string, today: string): Intent {
   if (!groupCount && genericCount) groupCount = genericCount
   // explicit names: "שבטים: אש, מים, רוח" / "קבוצות: א, ב, ג"
   let groupNames: string[] = []
-  const list = /(?:שבטים|כיתות|קבוצות|צוותים|משפחות)\s*:\s*([^.\n]+)/.exec(raw)
+  const list = /(?:שבטים|כיתות|בתי ספר|בתי הספר|סניפים|קבוצות|צוותים|משפחות)\s*:\s*([^.\n]+)/.exec(raw)
   if (list) {
     const names = list[1].split(/[,،]|\s+ו(?=\S)/).map((x) => clip(x, 40)).filter((x) => x && !/^\d+$/.test(x))
     if (names.length >= 2) { groupNames = names.slice(0, 40); groupCount = groupNames.length }
   }
   const audience = detectAudience(t)
-  const orgKind = detectOrg(t) ?? gw?.org ?? null
+  const orgKind = (gw?.org === 'community' ? 'community' : null) ?? detectOrg(t) ?? gw?.org ?? null // several schools together are a city or a network, not one school
   const quietOcc = occasion === 'memorial' || occasion === 'sick' || occasion === 'emergency'
   // In a memorial / prayer-for-the-sick / emergency campaign, groups mean "who is taking part", not a race: no competition unless asked.
   const competition = quietOcc && !/(תחרות|מתחרים|להתחרות|מנצח)/.test(t) ? (/(אישי|טבלת מובילים)/.test(t) ? 'personal' : 'none') : detectCompetition(t, !!groupWord)

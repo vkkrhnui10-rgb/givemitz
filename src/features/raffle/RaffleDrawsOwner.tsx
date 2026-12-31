@@ -56,14 +56,16 @@ function PlanEditor({ c, rev, save }: { c: Campaign; rev: RaffleReview; save: (p
   const [daily, setDaily] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(saved.daily).map(([d, p]) => [d, p.join(', ')])))
   const [all, setAll] = useState('')
   const [final, setFinal] = useState(saved.final.join(', '))
-  const [allTickets, setAllTickets] = useState(saved.allTickets)
+  const [allTickets, setAllTickets] = useState(hasPlan(saved) ? saved.allTickets : true)
   const [busy, setBusy] = useState(false)
   const plan: RafflePlan = { intro, daily: Object.fromEntries(Object.entries(daily).map(([d, s]) => [d, toList(s)]).filter(([, p]) => p.length)), final: toList(final), allTickets }
   const text = buildRules(plan), probs = planProblems(plan)
   const unchanged = hasPlan(saved) && text === (rev.rules ?? '').trim()
   const outside = Object.keys(plan.daily).filter((d) => !days.includes(d))
   const fillAll = () => { if (!all.trim()) return; setDaily(Object.fromEntries(days.map((d) => [d, all]))) }
-  const submit = async () => { setBusy(true); try { await save({ rules: text }, 'התקנון נשמר. עכשיו הוא ממתין לאישור צוות GiveMitz.') } finally { setBusy(false) } }
+  // a raffle nobody has tickets for: when no mission gives any, every report gives one (it can be changed in each mission)
+  const noTickets = c.tasks.length > 0 && !c.tasks.some((t) => t.active && (t.tickets ?? 0) > 0)
+  const submit = async () => { setBusy(true); try { await save({ rules: text, ...(noTickets ? { tasks: c.tasks.map((t) => (t.active ? { ...t, tickets: 1 } : t)) } : {}) }, 'התקנון נשמר. עכשיו הוא ממתין לאישור צוות GiveMitz.') } finally { setBusy(false) } }
   return (
     <div className="ui-stack rd__edit">
       <p className="ft__note">מגדירים כאן, לפני ההפעלה, אילו פרסים מוגרלים בכל יום ובסוף. הכול נכתב לתקנון הקמפיין שהמשתתפים רואים. צוות GiveMitz מאשר את התקנון, ואחרי האישור הוא ננעל ואי אפשר לשנות אותו.</p>
@@ -86,6 +88,7 @@ function PlanEditor({ c, rev, save }: { c: Campaign; rev: RaffleReview; save: (p
         <div className="ft__row"><Toggle checked={allTickets} label="כל הכרטיסים משתתפים בסופית" onChange={setAllTickets} /><span>בסופית משתתפים כל הכרטיסים: הפתעה יומית, משימות ומתנות מהמנהל. כבוי: רק כרטיסי ההפתעה היומית.</span></div>
       </fieldset>
 
+      {noTickets && <Banner tone="info">עכשיו אף משימה לא נותנת כרטיסי הגרלה. בשמירה כל דיווח שמאושר ייתן <b>כרטיס אחד</b>. אפשר לשנות בכל משימה.</Banner>}
       {outside.length > 0 && <Banner tone="warn">יש פרסים בימים שמחוץ לתאריכי הקמפיין: {outside.join(', ')}. ימים כאלה לא יאושרו.</Banner>}
       {probs.length > 0 && <ul className="rd__probs" role="alert">{probs.map((p) => <li key={p}>{p}</li>)}</ul>}
       <details className="rd__preview"><summary>כך המשתתפים יראו את התקנון</summary><pre dir="rtl">{displayRules(text)}</pre></details>
@@ -100,6 +103,7 @@ function Approved({ rev, c }: { rev: RaffleReview; c: Campaign }) {
   const days = Object.keys(rev.daily ?? {}).sort()
   return (
     <div className="ui-stack">
+      {!c.tasks.some((t) => t.active && (t.tickets ?? 0) > 0) && <Banner tone="warn">אף משימה לא נותנת כרטיסי הגרלה, ולכן יהיו רק כרטיסים של ההפתעה היומית. בלשונית המשימות אפשר לקבוע כמה כרטיסים נותן כל דיווח.</Banner>}
       <p className="rd__ok"><CheckCircle2 aria-hidden="true" /> התקנון אושר וננעל. ההגרלות ייפתחו אחרי ההפעלה.</p>
       {days.length > 0 && <p className="ft__note">הגרלה יומית ב-<b className="num">{days.length}</b> ימים, מ-{dayLabel(days[0])} עד {dayLabel(days[days.length - 1])}. כדי שההפעלה תעבור, הפעילו את הקמפיין עד {dayLabel(days[0])}.</p>}
       {rev.final && <p className="ft__note">בסוף הקמפיין: {rev.final.join(', ')}.</p>}

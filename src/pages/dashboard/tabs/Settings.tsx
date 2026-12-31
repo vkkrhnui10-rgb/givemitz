@@ -220,7 +220,7 @@ function Publish({ d, set, slugOk, onActivate }: P & { slugOk: boolean | null | 
       <section className="ui-card ui-stack">
         <div className="st2__row">
           <div><b>חבילה: {p.name}</b><small>עד <span className="num">{num(c.entitlement.maxParticipants)}</span> משתתפים · {c.entitlement.expiresAt ? `בתוקף עד ${fmtDate(c.entitlement.deadlineAt ?? c.entitlement.expiresAt)}` : `${hoursLabel(c.entitlement.hours)} מרגע ההפעלה`}</small></div>
-          {canExtend(c) && c.state === 'results' ? <Btn variant="dark" onClick={extend}>להמשיך את הקמפיין</Btn> : canBuy(c) && <Btn variant="dark" onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'תקופה נוספת' : 'שדרוג'}</Btn>}
+          {canExtend(c) && c.state === 'results' ? <Btn variant="dark" onClick={extend}>להמשיך את הקמפיין</Btn> : canBuy(c) && !(c.state === 'results' && c.entitlement.datesFixed) && <Btn variant="dark" onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'תקופה נוספת' : 'שדרוג'}</Btn>}
         </div>
         <PlanCards compact current={c.entitlement.plan} />
         <p className="ui-field__hint">כל רכישה היא לקמפיין הזה בלבד, בלי חידוש אוטומטי. שדרוג לא משנה את הקישור ולא מוחק נתונים.</p>

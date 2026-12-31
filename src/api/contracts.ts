@@ -77,7 +77,7 @@ export interface GiveMitzApi {
     /** `more`: ids of further reports of the same task that travel in the same call; each is then settled by its own submit, without another call */
     submit(r: Omit<Report, 'status' | 'id'> & { id: string }, more?: string[]): Promise<Report>
     /** `total`: all of the participant's points (reports, quizzes, bonuses, boxes); absent = add up the approved reports. */
-    forProfile(campaignId: string, profileId: string): Promise<Report[] & { total?: number }>
+    forProfile(campaignId: string, profileId: string): Promise<Report[] & { total?: number; groupId?: string | null }>
     list(campaignId: string): Promise<Report[]>
     /** Per-item outcome: done (incl. already done), retry (transient: same ids may be sent again), skipped (no longer pending / not allowed). */
     decide(campaignId: string, ids: string[], decision: 'approved' | 'rejected', reason?: string): Promise<DecideResult>
@@ -114,6 +114,8 @@ export interface GiveMitzApi {
     mine(): Promise<StaffCampaign[]>
     /** Server-scoped view: a group guide sees only their group. */
     overview(campaignId: string): Promise<StaffOverview>
+    /** who is in the group (a guide) or in the campaign (others); up to 300, by name */
+    people?(campaignId: string): Promise<{ id: string; name: string }[]>
     queue(campaignId: string): Promise<StaffQueueRow[]>
   }
   /** Platform operator console. Live only; every call needs an aal2 (MFA) session and an operator account on the server. */
@@ -137,6 +139,8 @@ export interface GiveMitzApi {
     /** Complimentary plan, activates now. Idempotent: an uncertain retry with the same details reuses the same request id. */
     grant(id: string, v: { plan: 'regular' | 'extended'; days: number; reason: string }): Promise<{ deadlineAt: string; replayed: boolean }>
     /** R114: a payment received outside the site. The campaign does not start: its owner activates it when they want. Same retry rule as grant. */
+    /** R127: the number of places of a running package (a city above 350 people) */
+    setCapacity(id: string, limit: number, reason: string): Promise<number>
     recordPayment(id: string, v: { plan: 'regular' | 'extended'; amountAgorot: number; method: 'transfer' | 'bit' | 'cash' | 'other'; receipt: string }): Promise<{ replayed: boolean }>
   }
   results: {
@@ -234,7 +238,7 @@ export type StaffRole = 'manager' | 'guide' | 'viewer'
 export interface StaffRow { userId: string; /** R112: who it is (absent on an older server) */ email?: string; role: StaffRole; groupId?: string; permissions: string[]; active: boolean }
 export interface DecideResult { done: string[]; retry: string[]; skipped: string[] }
 export interface StaffCampaign { id: string; name: string; slug: string; role: StaffRole; groupId?: string; permissions: string[] }
-export interface StaffOverview extends StaffCampaign { /** R81: the run the counts use (absent before R81 on the server) */ runId?: string; status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
+export interface StaffOverview extends StaffCampaign { /** R81: the run the counts use (absent before R81 on the server) */ runId?: string; /** the guide's own group (R126) */ groupName?: string; orgKind?: string; status: string; startsAt?: string; endsAt?: string; participants: number; pending: number; points: number; impact: Record<string, number> }
 export interface StaffQueueRow { id: string; task: string; alias: string; groupId?: string; quantity: number; at: string; /** ws-participant: R3 queue flag (metadata only) */ hasProof?: boolean }
 export interface ControlOverview { campaigns: number; active: number; organizations: number; verifiedAgorot: number; pendingReports: number }
 export interface ControlHealth { snapshotDue: number; snapshotFailures: number; paymentPending: number; verifiedUnapplied: number; suspendedAccounts: number; grants: number }

@@ -135,7 +135,7 @@ function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSave
         <Field label="שם המשימה">{(id) => <input id={id} className="ui-input" value={t.title} maxLength={50} onChange={(e) => set({ title: e.target.value })} placeholder="למשל: פרק תהילים" />}</Field>
         <Field label="הסבר קצר (לא חובה)">{(id) => <input id={id} className="ui-input" value={t.description ?? ''} maxLength={120} onChange={(e) => set({ description: e.target.value || undefined })} placeholder="מה בדיוק עושים, ואיך מדווחים" />}</Field>
         <div className="ui-grid-2">
-          <Field label="נקודות" hint="כמה שווה כל דיווח שאושר">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Number(e.target.value)) })} />}</Field>
+          <Field label="נקודות" hint="כמה שווה כל דיווח שאושר. עד 1,000">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Math.min(1000, Math.round(Number(e.target.value) || 0))) })} />}</Field>
           <Field label="כרטיסי הגרלה לדיווח" hint="0 = המשימה לא נותנת כרטיסים">{(id, h) => <input id={id} aria-describedby={h} className="ui-input num" type="number" min={0} max={20} value={t.tickets ?? (dash.c.demo ? 1 : 0)} onChange={(e) => set({ tickets: Math.max(0, Math.min(20, Math.round(Number(e.target.value) || 0))) })} />}</Field>
         </div>
         <Field label="נפתחת בתאריך (לא חובה)" hint="ריק = זמינה מיד">{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" value={inputTime(t.scheduledFrom)} onChange={(e) => set({ scheduledFrom: fromInputTime(e.target.value) || undefined })} />}</Field>
@@ -228,7 +228,7 @@ function Reports() {
                 return (
                   <tr key={r.id} className={sel.includes(r.id) ? 'is-sel' : ''}>
                     <td>{r.status === 'pending' && <input type="checkbox" aria-label={`בחירת הדיווח של ${r.profileName}`} checked={sel.includes(r.id)} onChange={() => setSel((s) => (s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id]))} />}</td>
-                    <td><b>{r.profileName}</b>{g(r.groupId) && <small className="rp__g" style={{ ['--c' as string]: `var(--${g(r.groupId)!.color})` }}>{g(r.groupId)!.name}</small>}</td>
+                    <td><b>{r.profileName}</b>{r.profileId && all.some((x) => x.profileId && x.profileId !== r.profileId && x.profileName === r.profileName && x.groupId === r.groupId) && <small className="ui-muted"> <span dir="ltr">#{r.profileId.slice(-3)}</span></small>}{g(r.groupId) && <small className="rp__g" style={{ ['--c' as string]: `var(--${g(r.groupId)!.color})` }}>{g(r.groupId)!.name}</small>}</td>
                     <td><span className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? r.taskTitle ?? 'משימה שנמחקה'}</span></span></td>
                     <td className="num">{r.points}</td>
                     <td className="rp__when">{ago(r.createdAt)}</td>

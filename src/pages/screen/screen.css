@@ -135,3 +135,6 @@
 @media (prefers-reduced-motion: reduce) { .scr__burst > span { animation: none; } }
 @media (max-width: 900px) { .scr__wall { max-height: none; } .scr__wall li { font-size: 16px; padding: 6px 12px; } .scr__anon { width: 18px; } }
 .scr__mode--fin { left: calc(1.4vw + 190px); background: var(--accent); color: var(--on-accent); }
+
+.scr__pages { display: flex; justify-content: center; gap: 8px; margin: 0; } .scr__pages i { width: 9px; height: 9px; border-radius: var(--r-pill); background: currentColor; opacity: .3; } .scr__pages .is-on { opacity: 1; }
+@media (max-height: 1100px) and (min-width: 900px) { .scr__stage.is-many { gap: 2.4vh; } .scr__stage.is-many .scr__big > b { font-size: clamp(64px, 13vh, 150px); } }

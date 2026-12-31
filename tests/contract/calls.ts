@@ -63,6 +63,7 @@ export const CALLS: Call[] = [
   { name: 'team.accept', run: (a) => a.team.accept('d'.repeat(64)) },
   { name: 'team.mine', run: (a) => a.team.mine() },
   { name: 'team.overview', run: (a) => a.team.overview(C) },
+  { name: 'team.people', run: (a) => a.team.people!(C) },
   { name: 'team.queue', run: (a) => a.team.queue(C) },
   // ---- control (operator) ----
   { name: 'control.overview', run: (a) => a.control.overview() },
@@ -73,6 +74,7 @@ export const CALLS: Call[] = [
   { name: 'control.campaigns', run: (a) => a.control.campaigns() },
   { name: 'control.campaign', run: (a) => a.control.campaign(C) },
   { name: 'control.extend', run: (a) => a.control.extend(C, new Date(Date.now() + 86400e3 * 3).toISOString(), 'בקשת הלקוח') },
+  { name: 'control.setCapacity', run: (a) => a.control.setCapacity(C, 2500, 'סוכם עם העירייה'), db: { gm_r127_set_capacity: { run_id: U(78), participant_limit: 2500, participants: 12 } } },
   { name: 'control.recordPayment', run: (a) => a.control.recordPayment(C, { plan: 'regular', amountAgorot: 20000, method: 'bit', receipt: 'קבלה 7' }), db: { gm_r114_record_payment: { order_id: U(77), replayed: false } } },
   { name: 'control.prices', run: (a) => a.control.prices() },
   { name: 'control.discounts', run: (a) => a.control.discounts(C) },

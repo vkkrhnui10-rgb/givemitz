@@ -15,6 +15,7 @@ import { StateScreen, Btn, num } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { canFullScreen } from '../../lib/fullscreen'
 import { api } from '../../api'
+import { placeOf } from '../../domain/place'
 import { boardName, privacyOf } from '../../domain/modules'
 import { useLobby } from './lobby'
 import { SchoolTvStrip } from '../../features/schools/SchoolTvStrip' // ws-schools: staff-only attendance strip
@@ -84,6 +85,8 @@ export function ScreenPage({ slug }: { slug: string }) {
   const left = endsIso ? Math.max(0, Math.floor((Date.parse(endsIso) - now) / 1000)) : null
   const over = left === 0 || c.state === 'results'
   const showGroups = groups.length > 1 && (c.competition === 'group' || c.competition === 'both')
+  // more groups than fit: the screen turns the page by itself every 10 seconds, the leaders twice as long
+  const pages = Math.max(1, Math.ceil(groups.length / 6)), turn = Math.floor(now / 10_000) % (pages + 1), page = pages > 1 ? Math.max(0, turn - 1) : 0
   const joinUrl = link.shareUrl(c.slug)
   const opening = mode === 'opening'
   const room = c.entitlement.maxParticipants, full2 = !!room && s.participants >= room // no more places: the code still shows the results, and does not invite
@@ -108,7 +111,7 @@ export function ScreenPage({ slug }: { slug: string }) {
         {!opening && !over && <div className="scr__dh"><DoubleHourBanner w={c.doubleHour} big /></div>}
       </header>
 
-      <main className="scr__stage" aria-label="התקדמות הקמפיין">
+      <main className={`scr__stage${!opening && showGroups && groups.length > 4 ? ' is-many' : ''}`} aria-label="התקדמות הקמפיין">
         {opening && (
           <div className="scr__lobby">
             <ul className="scr__wall" aria-label="מי כבר הצטרף">
@@ -130,10 +133,10 @@ export function ScreenPage({ slug }: { slug: string }) {
           </div>
         )}
         {showGroups && !opening && (
-          <ol className="scr__teams" aria-label="מרוץ הקבוצות">
-            {groups.slice(0, 6).map((g, i) => (
+          <ol className="scr__teams" key={page} aria-label="מרוץ הקבוצות">
+            {groups.slice(page * 6, page * 6 + 6).map((g) => (
               <li key={g.id} className={lead?.id === g.id ? 'is-lead' : ''} style={{ ['--c' as string]: `var(--${g.color})`, ['--p' as string]: g.points / top }}>
-                <span className="scr__pos num">{i + 1}</span>
+                <span className="scr__pos num">{placeOf(groups, g)}</span>
                 <span className="scr__gn">{g.name}</span>
                 <b className="num"><CountNum value={g.points} /></b>
                 <i className="scr__tbar" />
@@ -141,6 +144,7 @@ export function ScreenPage({ slug }: { slug: string }) {
             ))}
           </ol>
         )}
+        {showGroups && !opening && pages > 1 && <p className="scr__pages" aria-hidden="true">{Array.from({ length: pages }, (_, i) => <i key={i} className={i === page ? 'is-on' : ''} />)}</p>}
         {racers.length > 0 && !opening && (
           <ol className="scr__teams" aria-label="מרוץ המשתתפים">
             {racers.map((x, i) => (
@@ -153,7 +157,7 @@ export function ScreenPage({ slug }: { slug: string }) {
             ))}
           </ol>
         )}
-        {!opening && c.groups.length > 0 && <SchoolTvStrip campaignId={c.id} demo={!!c.demo} />}{/* ws-schools */}
+        {!opening && c.orgKind === 'school' && c.groups.length > 0 && <SchoolTvStrip campaignId={c.id} demo={!!c.demo} />}{/* ws-schools */}
       </main>
 
       <footer className="scr__foot">

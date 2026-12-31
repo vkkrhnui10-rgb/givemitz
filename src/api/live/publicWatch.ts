@@ -51,7 +51,7 @@ export function createPublicWatch(projectUrl: string, fetchImpl: typeof fetch = 
         if (s.status !== 'ready') return listener({ status: 'unavailable', code: s.code ?? 'TEMPORARY' })
         const { campaign, snapshot, features } = fromSnapshotV2(s.data)
         const fin = snapshotFinishState(s.data)
-        listener({ status: 'ready', campaign, snapshot, features, generatedAt: snapshot.generatedAt, delayed: fin.delayed, provisional: fin.resultsProvisional })
+        listener({ status: 'ready', campaign, snapshot, features, generatedAt: snapshot.generatedAt, delayed: fin.delayed, provisional: fin.resultsProvisional && (s.data as { campaign?: { results_certified?: unknown } }).campaign?.results_certified !== true })
       })
     },
     dispose: () => client.dispose(),

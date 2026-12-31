@@ -327,6 +327,16 @@ const GROUP_WORDS = [
 		org: "school"
 	},
 	{
+		word: "בית ספר",
+		plural: ["בתי ספר", "בתי הספר"],
+		org: "community"
+	},
+	{
+		word: "סניף",
+		plural: ["סניפים"],
+		org: "community"
+	},
+	{
 		word: "צוות",
 		plural: ["צוותים"]
 	},
@@ -413,7 +423,7 @@ function analyze(prompt, today) {
 	const genericCount = countBefore(t, ["קבוצות", "צוותים"]);
 	if (!groupCount && genericCount) groupCount = genericCount;
 	let groupNames = [];
-	const list = /(?:שבטים|כיתות|קבוצות|צוותים|משפחות)\s*:\s*([^.\n]+)/.exec(raw);
+	const list = /(?:שבטים|כיתות|בתי ספר|בתי הספר|סניפים|קבוצות|צוותים|משפחות)\s*:\s*([^.\n]+)/.exec(raw);
 	if (list) {
 		const names = list[1].split(/[,،]|\s+ו(?=\S)/).map((x) => clip(x, 40)).filter((x) => x && !/^\d+$/.test(x));
 		if (names.length >= 2) {
@@ -422,7 +432,7 @@ function analyze(prompt, today) {
 		}
 	}
 	const audience = detectAudience(t);
-	const orgKind = detectOrg(t) ?? gw?.org ?? null;
+	const orgKind = (gw?.org === "community" ? "community" : null) ?? detectOrg(t) ?? gw?.org ?? null;
 	const competition = (occasion === "memorial" || occasion === "sick" || occasion === "emergency") && !/(תחרות|מתחרים|להתחרות|מנצח)/.test(t) ? /(אישי|טבלת מובילים)/.test(t) ? "personal" : "none" : detectCompetition(t, !!groupWord);
 	let days = parseDays(t);
 	let startDate = parseStart(t, today);

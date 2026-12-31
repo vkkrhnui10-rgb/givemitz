@@ -171,7 +171,7 @@ export function Overview({ participants, onActivate }: { participants: number; o
               {(c.state === 'ready' || c.state === 'draft' || cs === 'open' || cs === 'late') && <Btn variant="primary" block onClick={onActivate}><Rocket /> הפעלת הקמפיין</Btn>}
               <Btn variant="dark" block onClick={share}><Share2 /> שיתוף הקישור</Btn>
               {canExtend(c, nowAt) && !c.entitlement.paidPending && <Btn variant="ghost" block onClick={extend}>{c.state === 'results' ? 'להמשיך את הקמפיין' : 'הארכת הקמפיין'}</Btn>}
-              {canBuy(c, nowAt) && !(c.state === 'results' && canExtend(c, nowAt)) && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
+              {canBuy(c, nowAt) && !(c.state === 'results' && (canExtend(c, nowAt) || c.entitlement.datesFixed)) && <Btn variant="ghost" block onClick={() => upgrade(c.state === 'results' ? 'expired' : 'upgrade')}>{c.state === 'results' ? 'רכישת תקופה נוספת' : 'שדרוג חבילה'}</Btn>}
             </div>
           </section>
 

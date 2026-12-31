@@ -47,7 +47,8 @@ describe('live tickets client (R78)', () => {
   const mine = { daily: 1, tasks: 3, manager: 5, total: 9, counts_in_final: true, final_tickets: 9, final_pool: 20, chance_pct: 45, grants: [{ tickets: 5, reason: 'עזרה', at: '2026-12-19T10:00:00Z' }] }
   it('maps my tickets by source and rejects a malformed answer', async () => {
     const { x, sent } = mk(() => ({ status: 200, data: mine }))
-    expect(await x.myTickets(C, P)).toEqual({ daily: 1, tasks: 3, manager: 5, total: 9, countsInFinal: true, finalTickets: 9, finalPool: 20, chancePct: 45, grants: [{ tickets: 5, reason: 'עזרה', at: '2026-12-19T10:00:00Z' }] })
+    expect(await x.myTickets(C, P)).toEqual({ daily: 1, tasks: 3, manager: 5, total: 9, countsInFinal: true, finalTickets: 9, finalPool: 20, chancePct: 45, grants: [{ tickets: 5, reason: 'עזרה', at: '2026-12-19T10:00:00Z' }], wins: [] })
+    expect((await mk(() => ({ status: 200, data: { ...mine, wins: [{ prize: 'אופניים', day: null }] } })).x.myTickets(C, P)).wins).toEqual([{ prize: 'אופניים', day: null }])
     expect(sent[0]).toMatchObject({ action: 'participant-tickets', profile_id: P })
     await expect(mk(() => ({ status: 200, data: { ...mine, total: -1 } })).x.myTickets(C, P)).rejects.toBeInstanceOf(UncertainError)
     await expect(mk(() => ({ status: 200, data: { ...mine, counts_in_final: 'yes' } })).x.myTickets(C, P)).rejects.toBeInstanceOf(UncertainError)

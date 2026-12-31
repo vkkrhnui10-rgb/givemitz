@@ -9,7 +9,7 @@ import { CAMPAIGN_TZ, localDay } from '../../lib/localDay'
 export type Moment = 'teaser' | 'launch' | 'today' | 'evening' | 'race' | 'group' | 'goal' | 'nudge' | 'double' | 'last' | 'quiz' | 'parents' | 'staff' | 'free' | 'results' | 'thanks'
 export type Voice = 'warm' | 'lively' | 'formal'
 export interface WriteOpts { voice: Voice; full: boolean; emoji: boolean; /** which wording: any number, it goes round */ take: number; /** the 'group' moment */ groupId?: string; /** the organiser's own words: the quiz's time, or the free message */ words?: string }
-export interface Facts { c: Campaign; snap?: Snapshot | null; reports?: (Report[] & { total?: number }) | null; url: (groupId?: string) => string; staffUrl: string; now: number }
+export interface Facts { c: Campaign; snap?: Snapshot | null; reports?: (Report[] & { total?: number; groupId?: string | null }) | null; url: (groupId?: string) => string; staffUrl: string; now: number }
 
 export const MOMENT: Record<Moment, { t: string; d: string }> = {
   teaser: { t: 'מתחילים בקרוב', d: 'לפני הפתיחה' },

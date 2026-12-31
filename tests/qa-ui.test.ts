@@ -41,8 +41,8 @@ describe('what the screens say is what happens', () => {
     expect(startPassed({ ...c, state: 'ready' }, { trigger: 'campaign_start', triggerParams: {} }, NOW)).toBe(false)
     expect(startPassed(c, { trigger: 'campaign_end', triggerParams: {} }, NOW)).toBe(false)
   })
-  it('groups can change until the activation, and not after it', () => {
-    expect((['draft', 'ready', 'active', 'results', 'cancelled'] as const).map((state) => groupsLocked({ demo: false, state }))).toEqual([false, false, true, true, true])
+  it('groups can change until the end: while it runs they are renamed and added (the server refuses a removal)', () => {
+    expect((['draft', 'ready', 'active', 'results', 'cancelled'] as const).map((state) => groupsLocked({ demo: false, state }))).toEqual([false, false, false, true, true])
   })
   it('no complaint about a task that opens only later', () => {
     const a = { available: true, totals: { participants: 2, activeParticipants: 2, reports: 30, pending: 0, dormantParticipants: 0 }, groups: [], byDay: [], goal: { amount: null, progress: null }, tasks: [{ id: 'f', title: 'מחר', active: true, reports: 0 }] } as unknown as Analytics

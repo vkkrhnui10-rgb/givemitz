@@ -1,14 +1,12 @@
 /**
- * "מבצע עירוני" hub (#/city): the organiser's city campaigns, a new one (optionally prefilled by the generator's city template),
- * and a box to join an earlier city campaign with a code.
+ * "מבצע עירוני" hub (#/city): the organiser's city campaigns, and a new one (optionally prefilled by the generator's city template).
  */
 import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
-import { KeyRound, Landmark, Plus } from 'lucide-react'
-import { MODE_SHORT, cityApi, cityLink, normalizeInviteCode, validInviteCode, type City, type CitySpec } from '../../api/city'
+import { Landmark, Plus } from 'lucide-react'
+import { MODE_SHORT, cityApi, cityLink, type City, type CitySpec } from '../../api/city'
 import { AppBar } from '../../components/app/common'
-import { Badge, Btn, Field, BackLink } from '../../components/ui/kit'
-import { go } from '../../lib/router'
+import { Badge, Btn, BackLink } from '../../components/ui/kit'
 import { useAsync } from '../../lib/useAsync'
 import { OneCity } from './OneCity'
 import { CITY_DRAFT_KEY } from './generatorCity'
@@ -25,11 +23,9 @@ export function CityHubPage() {
   const city = cityApi()
   const list = useAsync(() => (city ? city.list().catch(() => [] as City[]) : Promise.resolve([] as City[])), [!!city])
   const [draft] = useState(() => (location.hash.includes('new=1') ? draftFromGenerator() : null))
-  const [creating, setCreating] = useState(!!draft)
-  const [code, setCode] = useState('')
+  const [creating, setCreating] = useState(!!draft || location.hash.includes('new=1'))
   useEffect(() => { document.title = 'מבצע עירוני · GiveMitz' }, [])
 
-  const okCode = validInviteCode(code)
   return (
     <div className="cty">
       <AppBar><BackLink href="#/campaigns">הקמפיינים שלי</BackLink></AppBar>
@@ -65,16 +61,6 @@ export function CityHubPage() {
           </ul>
         </section>}
 
-        <section className="ui-card cty__joinbox" aria-labelledby="cty-join-h">
-          <h2 id="cty-join-h" className="ui-card__title"><KeyRound size={18} aria-hidden="true" /> קיבלתם קוד הצטרפות?</h2>
-          <p className="ui-muted">בית ספר, תנועה או סניף שהוזמנו למבצע עירוני: הקלידו את הקוד, בחרו את הקמפיין שלכם ואשרו מה משותף.</p>
-          <form className="cty__row" onSubmit={(e) => { e.preventDefault(); if (okCode) go(cityLink.join(code)) }}>
-            <Field label="קוד הצטרפות" error={code && !okCode && normalizeInviteCode(code).length >= 20 ? 'הקוד לא תקין' : undefined}>
-              {(id, d) => <input id={id} aria-describedby={d} className="ui-input ui-input--ltr cty__code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="XXXXX-XXXXX-XXXXX-XXXXX" />}
-            </Field>
-            <Btn type="submit" variant="dark" disabled={!okCode}>המשך</Btn>
-          </form>
-        </section>
 
       </main>
     </div>

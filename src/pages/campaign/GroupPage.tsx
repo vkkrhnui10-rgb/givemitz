@@ -11,6 +11,8 @@ import { useParticipant } from '../../features/participant/useParticipant'
 import { link } from '../../lib/router'
 import { usePublicView } from '../../features/live/usePublicView'
 import type { Campaign, Snapshot } from '../../domain/app'
+import { placeOf } from '../../domain/place'
+import { privacyOf } from '../../domain/modules'
 import { ProfileSheet } from './CampaignPage'
 import './campaign-page.css'
 import './themes.css'
@@ -44,22 +46,25 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
     const rows = c.groups.map((g) => ({ id: g.id, name: g.name, color: g.color, points: s?.groups.find((x) => x.id === g.id)?.points ?? 0 }))
     return rows.sort((a, b) => b.points - a.points)
   }, [c.groups, s])
-  const pos = ranking.findIndex((r) => r.id === gid)
+  const pos = ranking.findIndex((r) => r.id === gid), place = placeOf(ranking, ranking[pos]), tied = ranking.some((r) => r.id !== gid && r.points === ranking[pos].points)
+  const word = c.orgKind === 'school' ? 'כיתה' : c.orgKind === 'youth' ? 'שבט' : 'קבוצה', ended = c.state === 'results'
   const total = ranking.reduce((n, r) => n + r.points, 0)
   const my = ranking[pos]?.points ?? 0
   const share = total > 0 ? Math.round((my / total) * 100) : 0
-  const above = pos > 0 ? ranking[pos - 1] : null
+  const above = place > 1 ? [...ranking].reverse().find((r) => r.points > ranking[pos].points)! : null
   const below = pos >= 0 && pos < ranking.length - 1 ? ranking[pos + 1] : null
   const people = (s?.people ?? []).filter((p) => p.groupId === gid)
   const feed = stream.shown.filter((f) => f.groupId === gid)
   const goalPct = c.goal && s ? Math.min(100, Math.round(((s.goalValue ?? s.approvedReports) / c.goal.target) * 100)) : 0
 
-  const push = above ? `עוד ${count(above.points - my + 1, 'נקודה אחת', 'נקודות')} ואנחנו עוקפים את ${above.name}!`
+  const push = ended ? (my === 0 ? 'הקמפיין הסתיים.' : place === 1 ? (tied ? 'הקמפיין הסתיים, ואנחנו בתיקו במקום הראשון!' : 'הקמפיין הסתיים, והגענו למקום הראשון!') : `הקמפיין הסתיים. הגענו למקום ${place}.`)
+    : tied && my > 0 && place === 1 ? 'תיקו במקום הראשון! הנקודה הבאה מכריעה.'
+    : above ? `עוד ${count(above.points - my + 1, 'נקודה אחת', 'נקודות')} ואנחנו עוקפים את ${above.name}!`
     : below && my > 0 ? `אנחנו מובילים! הפער מ${below.name}: ${count(my - below.points, 'נקודה אחת', 'נקודות')}. שומרים על המקום.`
       : live ? 'הנקודה הראשונה של הקבוצה מחכה לכם.' : 'הקבוצה מתכוננת.'
 
   const url = link.shareUrl(c.slug, gid)
-  const text = `${above ? `קבוצת ${group.name} במקום ה-${pos + 1}` : my > 0 ? `קבוצת ${group.name} מובילה` : `קבוצת ${group.name}`} ב"${c.name}". ${above ? 'עזרו לנו לעקוף!' : 'בואו להצטרף!'}`
+  const text = `${above ? `קבוצת ${group.name} במקום ה-${place}` : my > 0 ? `קבוצת ${group.name} מובילה` : `קבוצת ${group.name}`} ב"${c.name}". ${ended ? 'תודה לכל מי שהשתתף!' : above ? 'עזרו לנו לעקוף!' : 'בואו להצטרף!'}`
   const share_ = async () => {
     try { if (navigator.share) { await navigator.share({ title: `${group.name} · ${c.name}`, text, url }); return } } catch { return }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('הקישור והמסר הועתקו') } catch { toast('לא הצלחנו להעתיק', 'err') }
@@ -78,15 +83,17 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
             <a className="gp__back" href={link.campaign(c.slug)}><ArrowRight size={16} /> {c.name}</a>
           </div>
           <div className="gp__title">
-            <span className="gp__badge"><i /> קבוצה</span>
+            <span className="gp__badge"><i /> {word}</span>
             <h1>{group.name}</h1>
             <div className="gp__rank" role="group" aria-label="מיקום">
-              <span className={`gp__pos ${pos === 0 && my > 0 ? 'is-first' : ''}`}><span className="gp__medal" aria-hidden="true">{['🥇', '🥈', '🥉'][pos] ?? '🏁'}</span> מקום <b className="num">{pos + 1}</b> מתוך <span className="num">{ranking.length}</span></span>
+              <span className={`gp__pos ${place === 1 && my > 0 ? 'is-first' : ''}`}><span className="gp__medal" aria-hidden="true">{(my > 0 && ['🥇', '🥈', '🥉'][place - 1]) || '🏁'}</span> מקום <b className="num">{place}</b> מתוך <span className="num">{ranking.length}</span></span>
             </div>
-            <div className="gp__score"><b className="num"><CountNum value={my} ms={1600} /></b><span>נקודות לשבט</span></div>
+            <div className="gp__score"><b className="num"><CountNum value={my} ms={1600} /></b><span>נקודות ל{word}</span></div>
             <p className="gp__push"><Swords size={18} /> {push}</p>
             <div className="gp__ctas">
-              {mine ? (
+              {ended ? (
+                <a className="cp__go" href={link.campaign(c.slug)}><Trophy size={19} /> לתוצאות הקמפיין</a>
+              ) : mine ? (
                 <a className="cp__go" href={link.campaign(c.slug)}><Sparkles size={19} /> לדיווח על משימה</a>
               ) : (
                 <button className="cp__go" disabled={!live} onClick={() => setSheet(true)}><UserPlus size={19} /> {live ? 'מצטרפים לקבוצה' : 'ההצטרפות תיפתח בהפעלה'}</button>
@@ -118,15 +125,15 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
               <ol className="cp__people">
                 {people.slice(0, 8).map((p, i) => <li key={p.name + i}><span className="cp__rank num">{i + 1}</span><span className="ui-ellipsis">{p.name}</span><b className="num"><CountNum value={p.points} /></b></li>)}
               </ol>
-            ) : <Empty icon={<Users />} title={my > 0 ? 'עוד אף אחד מהקבוצה לא בעשירייה הראשונה' : 'עוד אין מובילים בקבוצה'}>{my > 0 ? 'הנקודות של הקבוצה נספרות כרגיל. מי שייכנס לעשרת המובילים של הקמפיין יופיע כאן.' : 'הדיווח המאושר הראשון יופיע כאן.'}</Empty>}
+            ) : <Empty icon={<Users />} title={privacyOf(c) === 'hidden' ? 'בקמפיין הזה לא מציגים שמות' : my > 0 ? 'עוד אף אחד מהקבוצה לא בעשירייה הראשונה' : 'עוד אין מובילים בקבוצה'}>{privacyOf(c) === 'hidden' ? 'כך בחרו המארגנים. הנקודות של כולם נספרות לקבוצה.' : my > 0 ? 'הנקודות של הקבוצה נספרות כרגיל. מי שייכנס לעשרת המובילים של הקמפיין יופיע כאן.' : 'הדיווח המאושר הראשון יופיע כאן.'}</Empty>}
           </section>
 
           <section className="sb" aria-labelledby="gp-all">
             <div className="sb__head"><h2 id="gp-all"><Trophy /> כל הקבוצות</h2></div>
             <ol className="gp__mini">
-              {ranking.map((r, i) => (
+              {ranking.map((r) => (
                 <li key={r.id} className={r.id === gid ? 'is-me' : ''} style={{ ['--c' as string]: `var(--${r.color})`, ['--p' as string]: r.points && Math.max(0.04, r.points / Math.max(1, ranking[0].points)) }}>
-                  <span className="num">{i + 1}</span>
+                  <span className="num">{placeOf(ranking, r)}</span>
                   <a href={link.group(c.slug, r.id)}>{r.name}</a>
                   <b className="num">{num(r.points)}</b>
                   <i className="gp__minibar" aria-hidden="true"><u /></i>

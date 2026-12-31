@@ -152,6 +152,7 @@ function campaignExtras(c:any,missionIds:Set<unknown>){
     out.daily_challenge=ok?{multiplier:2,days:d.days.map((x:any)=>({mission_id:x.mission_id,starts_at:x.starts_at,ends_at:x.ends_at}))}:null;
   }
   if('reward_shop' in c)out.reward_shop=c.reward_shop===true;
+  if('results_certified' in c)out.results_certified=c.results_certified===true; // R126
   if('has_quiz' in c)out.has_quiz=c.has_quiz===true; // R113
   return out;
 }

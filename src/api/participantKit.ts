@@ -88,7 +88,7 @@ export function lockText(p: MissionProgress | undefined, titleOf: (id: string) =
     const names = p.requires.map(titleOf).filter(Boolean)
     return names.length ? `ייפתח אחרי ש"${names.join('", "')}" תאושר` : 'עוד לא נפתחה'
   }
-  if (p.complete) return p.kind === 'group' ? 'הקבוצה שלך השלימה את המשימה!' : p.kind === 'shared' ? 'כל הקמפיין השלים את האתגר!' : 'השלמת את כל השלבים!'
+  if (p.complete) return p.kind === 'group' ? 'הקבוצה שלך השלימה את המשימה!' : p.kind === 'shared' ? 'כל הקמפיין השלים את האתגר!' : p.steps > 1 ? 'השלמת את כל השלבים!' : 'השלמת את המשימה!'
   if (p.kind === 'solo' && p.steps > 1 && p.done + p.pending >= p.steps) return 'כל השלבים נשלחו. מחכים לאישור.'
   return null
 }

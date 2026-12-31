@@ -9,7 +9,6 @@ import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { copyText } from '../../components/ui/kit'
-import { seedWizard } from '../../lib/seedWizard'
 import { audienceBySlug } from '../../content/audiences'
 import { Faq, Final, PlacesNav, waTo } from '../places/shared'
 import cityTv from '../../assets/img/real/city-tv.webp'
@@ -36,7 +35,7 @@ const road: [string, string][] = [
 ]
 const gets: [string, string][] = [
   ['כל העיר במספר אחד', 'כמה מעשים טובים עשו התושבים החודש. לדף הבית של העירייה, לעיתון ולנאום.'],
-  ['כל מוסד רואה איפה הוא', 'בתי ספר, תנועות נוער, קהילות ועמותות על לוח אחד, בלי לאסוף טבלאות ממנהלים.'],
+  ['כל מוסד רואה איפה הוא', 'לפי סך הנקודות וגם לפי ממוצע למשתתף, כדי שגם מוסד קטן ייראה. בתי ספר, תנועות נוער, קהילות ועמותות על לוח אחד, בלי לאסוף טבלאות ממנהלים.'],
   ['ערב סיום שזוכרים', 'מסך גדול בכיכר, הכרזה על המנצחים ותעודה לכל מי שהשתתף.'],
 ]
 const art = [
@@ -54,7 +53,6 @@ export function MunicipalityPage() {
   const war = useEmergency()
   const pitch = `יש לי רעיון ל${city || 'עיר'}: מבצע עירוני אחד של מעשים טובים. בתי הספר ותנועות הנוער משתתפים, כל בית ספר וסניף הוא קבוצה, וכל העיר רואה טבלה אחת. לא אוספים כסף. אפשר לראות דוגמה כאן: ${location.origin}/#/c/demo`
   const ask = waTo(`היי, אני מ${city || 'רשות ___'} ורוצה לשמוע על מבצע עירוני של מעשים טובים`)
-  const open = () => seedWizard({ orgKind: 'community', name: war ? `${city || 'העיר'} לניצחון` : city ? `${city} עושה טוב` : '', competition: 'group' })
 
   return (
     <LaunchShell title={page.title} cta="קבלו הצעה" ctaHref={ask}>
@@ -78,7 +76,7 @@ export function MunicipalityPage() {
           <h2 id="mu-g" className="h2 rv">מה יוצא<b>לעיר מזה?</b></h2>
           <ul className="mnw">{gets.map(([t, d], i) => <li key={t}><div className="mnw__a" aria-hidden="true">{art[i]}</div><h3>{t}</h3><p>{d}</p></li>)}</ul>
           <Rows items={[
-            { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מתחלף לבד בין הדירוג, היעד וההודעות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <Pc src={cityTv} w={1360} h={765} alt="המסך העירוני הגדול: בתי הספר המובילים בעיר" /> },
+            { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מראה את היעד ומתחלף לבד בין כל המוסדות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <Pc src={cityTv} w={1360} h={765} alt="המסך העירוני הגדול: בתי הספר המובילים בעיר" /> },
           ]} />
         </div>
       </section>
@@ -116,7 +114,7 @@ export function MunicipalityPage() {
       <Faq items={page.faqs} />
       <Final t={city || 'העיר שלכם'} b="יכולה להתחיל החודש." p="המחיר נקבע לפי מספר המשתתפים בכל העיר. ספרו לנו על העיר ונחזור עם הצעה.">
         <Button href={ask} variant="dark" size="lg">קבלו הצעה בוואטסאפ</Button>
-        <a className="final__link" href="#/start" onClick={open}>לפתוח מבצע לבד</a>
+        <a className="final__link" href="#/city?new=1">לפתוח מבצע לבד</a>
       </Final>
     </LaunchShell>
   )

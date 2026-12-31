@@ -1,11 +1,13 @@
 import { count } from '../../../lib/count'
 import { useEffect, useMemo, useState } from 'react'
-import { Crown, Download, Gift, Settings2, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
+import { Qr } from '../../../components/app/Qr'
+import '../../../features/schools/schools.css'
+import { Crown, Download, Printer, Gift, Settings2, FileUp, ListPlus, Plus, Search, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react'
 import { api } from '../../../api'
 import type { Campaign, Color, Group } from '../../../domain/app'
 import { COLORS } from '../../../domain/app'
 import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, ago, num, useToast } from '../../../components/ui/kit'
-import { MAX_GROUPS, previewGroups } from '../../../domain/groupsImport'
+import { MAX_GROUPS, MAX_NAME, previewGroups } from '../../../domain/groupsImport'
 import { downloadCsv, toCsv } from '../../../lib/csv'
 import { opsFor } from '../../../api/ops' // ws-ops
 import { allParticipants, csvParticipants } from '../../../features/ops/exports' // ws-ops
@@ -55,12 +57,15 @@ function People() {
   }, [capped, term, c.id])
   const source = capped && term.length >= 2 ? (found?.q === term ? found.rows : []) : (people.data ?? [])
   const rows = useMemo(() => source.filter((p) => p.name !== REMOVED_NAME && (!term || p.name.includes(term)) && (g === 'all' || (g === 'none' ? !p.groupId : p.groupId === g))).sort((a, b) => b.approvedPoints - a.approvedPoints), [source, term, g])
+  // two people with the same name in the same group: a short mark, the same one each time
+  const twins = useMemo(() => { const n = new Map<string, number>(); for (const p of source) { const k = `${p.name}|${p.groupId ?? ''}`; n.set(k, (n.get(k) ?? 0) + 1) } return new Set([...n].filter(([, v]) => v > 1).map(([k]) => k)) }, [source])
   const [shown, setShown] = useState(PAGE)
   useEffect(() => setShown(PAGE), [term, g])
   const assign = async (pid: string, gid: string) => {
     try { await api.profiles.assign(c.id, pid, gid); toast('השיוך עודכן', 'ok'); people.reload(); snap.reload(); reports.reload() }
     catch (e) { toast(errorText(e), e instanceof RejectedError ? 'info' : 'err'); people.reload() }
   }
+  const [move, setMove] = useState<{ p: ParticipantRow; to: string } | null>(null)
   const total = people.data?.length ?? 0
   const [bonusFor, setBonusFor] = useState<ParticipantRow | null>(null)
   const canBonus = c.state === 'active' || c.state === 'results'
@@ -125,8 +130,8 @@ function People() {
               {rows.slice(0, shown).map((p, i) => (
                 <tr key={p.profileId}>
                   <td className="num pp__rank">{i < 3 && !q && g === 'all' ? <Crown className={`pp__crown pp__crown--${i}`} aria-label={`מקום ${i + 1}`} /> : i + 1}</td>
-                  <td className="pp__nm"><b>{p.name}</b></td>
-                  {c.groups.length > 0 && <td className="pp__grp"><span className="pp__gname">{gname(p.groupId) || 'בלי קבוצה'}</span><select className="ui-input ui-select pp__assign" value={p.groupId ?? ''} onChange={(e) => assign(p.profileId, e.target.value)} aria-label={`הקבוצה של ${p.name}`}><option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></td>}
+                  <td className="pp__nm"><b>{p.name}</b>{twins.has(`${p.name}|${p.groupId ?? ''}`) && <small className="ui-muted" title="יש עוד משתתף עם אותו שם"> · <span dir="ltr">#{p.profileId.slice(-3)}</span></small>}</td>
+                  {c.groups.length > 0 && <td className="pp__grp"><span className="pp__gname">{gname(p.groupId) || 'בלי קבוצה'}</span><select className="ui-input ui-select pp__assign" value={p.groupId ?? ''} onChange={(e) => (p.approvedPoints > 0 ? setMove({ p, to: e.target.value }) : assign(p.profileId, e.target.value))} aria-label={`הקבוצה של ${p.name}`}><option value="" disabled>בחירה…</option>{c.groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></td>}
                   <td className="num pp__pts"><b>{num(p.approvedPoints)}</b></td>
                   <td className="num pp__reps">{p.reports}</td>
                   <td className="ui-muted pp__last">{p.lastAt ? ago(p.lastAt) : '–'}</td>
@@ -139,6 +144,10 @@ function People() {
         {rows.length > shown && <div className="pp__more"><Btn variant="ghost" onClick={() => setShown((n) => n + PAGE)}>הצגת עוד (<span className="num">{num(Math.min(PAGE, rows.length - shown))}</span>)</Btn><small className="ui-muted">מוצגים <span className="num">{num(shown)}</span> מתוך <span className="num">{num(rows.length)}</span></small></div>}
         </>
       )}
+      <Modal open={!!move} onClose={() => setMove(null)} title={move ? `להעביר את ${move.p.name} ל${gname(move.to)}?` : ''} width={440}
+        foot={<><Btn variant="ghost" onClick={() => setMove(null)}>ביטול</Btn><Btn variant="dark" onClick={() => { const m = move!; setMove(null); void assign(m.p.profileId, m.to) }}>להעביר</Btn></>}>
+        <p>{move && <><span className="num">{num(move.p.approvedPoints)}</span> הנקודות שכבר נצברו נשארות ב{gname(move.p.groupId) || 'מקום הקודם'}. מעכשיו כל נקודה חדשה נספרת ל{gname(move.to)}.</>}</p>
+      </Modal>
       <BonusModal row={bonusFor} canBonus={canBonus} onAssign={assign} onClose={() => setBonusFor(null)} onDone={() => { people.reload(); snap.reload(); reports.reload() }} />
     </section>
   )
@@ -147,17 +156,24 @@ function People() {
 /** Colour names for a screen reader (the tokens are English). */
 const COLOR_HE: Record<Color, string> = { spark: 'ירוק', sky: 'כחול', coral: 'ורוד', sun: 'צהוב' }
 
-export const groupsLocked = (c: Pick<Campaign, 'demo' | 'state'>) => !c.demo && c.state !== 'draft' && c.state !== 'ready'
+export const groupsLocked = (c: Pick<Campaign, 'demo' | 'state'>) => !c.demo && c.state !== 'draft' && c.state !== 'ready' && c.state !== 'active'
 
 function Groups() {
   const { c, save, snap, people } = useDash()
   const [list, setList] = useState<Group[]>(c.groups)
-  const dirty = JSON.stringify(list) !== JSON.stringify(c.groups)
+  const [from, setFrom] = useState(c.groups)
+  const dirty = JSON.stringify(list) !== JSON.stringify(from)
+  // groups that were added elsewhere (an import of classes, another window): show them, unless something here is still being edited
+  const saved = JSON.stringify(c.groups)
+  useEffect(() => { if (JSON.stringify(from) === saved) return; if (!dirty) setList(c.groups); else setList((l) => [...l, ...c.groups.filter((g) => !l.some((x) => x.id === g.id) && !from.some((x) => x.id === g.id))]); setFrom(c.groups) }, [saved]) // eslint-disable-line react-hooks/exhaustive-deps
+  const names = list.map((g) => g.name.trim().replace(/\s+/g, ' ')), same = names.find((n, i) => n && names.indexOf(n) !== i)
   const pts = (id: string) => snap.data?.groups.find((x) => x.id === id)?.points ?? 0
   const members = (id: string) => (people.data ?? []).filter((p) => p.groupId === id).length
   const add = () => setList((l) => [...l, { id: `g${Date.now().toString(36)}`, name: '', color: COLORS[l.length % COLORS.length] }])
   // The server keeps the groups as they were at activation, so every point stays with its group.
-  const locked = groupsLocked(c)
+  const locked = groupsLocked(c), running = !c.demo && c.state === 'active' // while it runs groups can be renamed and added, never removed
+  const kept = (id: string) => running && c.groups.some((g) => g.id === id)
+  const [cards, setCards] = useState(false)
   const competes = c.competition === 'group' || c.competition === 'both'
   const [imp, setImp] = useState<string | null>(null)
   const prev = useMemo(() => (imp == null ? null : previewGroups(imp, list.map((g) => g.name))), [imp, list])
@@ -178,7 +194,8 @@ function Groups() {
         <div><h2 className="ui-card__title">קבוצות ושבטים</h2><p className="ui-card__sub">{competes ? 'הקבוצות מתחרות זו בזו בדף הקמפיין.' : 'התחרות הקבוצתית כבויה. אפשר להפעיל אותה בעיצוב והגדרות.'}</p></div>
         {isExample(c) && <DemoBadge>הנקודות לדוגמה</DemoBadge>}
       </div>
-      {locked && <Banner tone="info">הקבוצות נקבעות לפני ההפעלה. מרגע שהקמפיין התחיל אי אפשר להוסיף, לשנות או למחוק קבוצה, כדי שהנקודות של כולם יישארו במקום.</Banner>}
+      {locked && <Banner tone="info">הקמפיין הסתיים, והקבוצות נשארות כמו שהן.</Banner>}
+      {running && <p className="ui-field__hint">גם עכשיו אפשר להוסיף קבוצה או לתקן שם. אי אפשר למחוק, כדי שהנקודות של כולם יישארו במקום.</p>}
       {list.length === 0 ? <Empty icon={<Users />} title="אין קבוצות" action={locked ? undefined : <Btn variant="dark" onClick={add}><Plus /> הוספת קבוצה</Btn>}>קמפיין יכול לעבוד גם בלי קבוצות. כולם מתקדמים יחד ליעד אחד.</Empty> : (
         <ul className="gr">
           {list.map((g, i) => (
@@ -186,20 +203,23 @@ function Groups() {
               <span className="gr__sw" role="radiogroup" aria-label={`צבע לקבוצה ${g.name || i + 1}`}>
                 {COLORS.map((col: Color) => <button key={col} type="button" role="radio" aria-checked={g.color === col} aria-label={COLOR_HE[col]} disabled={locked} style={{ ['--c' as string]: `var(--${col})` }} onClick={() => setList((l) => l.map((x) => (x.id === g.id ? { ...x, color: col } : x)))} />)}
               </span>
-              <input className="ui-input" value={g.name} maxLength={20} readOnly={locked} placeholder={`שם קבוצה ${i + 1}`} aria-label={`שם קבוצה ${i + 1}`} onChange={(e) => setList((l) => l.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)))} />
+              <input className="ui-input" value={g.name} maxLength={MAX_NAME} readOnly={locked} placeholder={`שם קבוצה ${i + 1}`} aria-label={`שם קבוצה ${i + 1}`} onChange={(e) => setList((l) => l.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)))} />
               <span className="gr__n"><b className="num">{num(pts(g.id))}</b><small>נק׳ · {members(g.id) === 1 ? 'חבר/ה אחד/ת' : <><span className="num">{members(g.id)}</span> חברים</>}</small></span>
-              {!locked && <button className="ui-icon-btn" aria-label={`מחיקת ${g.name || 'הקבוצה'}`} disabled={members(g.id) > 0} title={members(g.id) > 0 ? 'יש בקבוצה משתתפים. העבירו אותם קודם.' : 'מחיקה'} onClick={() => setList((l) => l.filter((x) => x.id !== g.id))}><Trash2 /></button>}
+              {!locked && !kept(g.id) && <button className="ui-icon-btn" aria-label={`מחיקת ${g.name || 'הקבוצה'}`} disabled={members(g.id) > 0} title={members(g.id) > 0 ? 'יש בקבוצה משתתפים. העבירו אותם קודם.' : 'מחיקה'} onClick={() => setList((l) => l.filter((x) => x.id !== g.id))}><Trash2 /></button>}
             </li>
           ))}
         </ul>
       )}
+      {same && <Banner tone="warn">כבר יש קבוצה בשם "{same}". תנו לכל אחת שם אחר.</Banner>}
       {!locked && <div className="gr__foot">
-        {list.length > 0 && list.length < 12 && <Btn variant="ghost" onClick={add}><Plus /> קבוצה נוספת</Btn>}
+        {list.length > 0 && list.length < MAX_GROUPS && <Btn variant="ghost" onClick={add}><Plus /> קבוצה נוספת</Btn>}
         {list.length < MAX_GROUPS && <Btn variant="ghost" onClick={() => setImp('')}><ListPlus /> ייבוא רשימה</Btn>}
+        {c.groups.length > 1 && !dirty && <Btn variant="ghost" onClick={() => setCards(true)}><Download /> קישורים ו-QR של כולם</Btn>}
         <span style={{ flex: 1 }} />
         {dirty && <Btn variant="ghost" onClick={() => setList(c.groups)}>ביטול</Btn>}
-        <Btn variant="dark" disabled={!dirty || list.some((g) => !g.name.trim())} onClick={() => save({ groups: list.map((g) => ({ ...g, name: g.name.trim() })) }, 'הקבוצות נשמרו')}>שמירה</Btn>
+        <Btn variant="dark" disabled={!dirty || !!same || list.some((g) => !g.name.trim())} onClick={() => save({ groups: list.map((g) => ({ ...g, name: g.name.trim() })) }, 'הקבוצות נשמרו')}>שמירה</Btn>
       </div>}
+      {cards && <GroupCards c={c} onClose={() => setCards(false)} />}
       <Modal open={imp != null} onClose={() => setImp(null)} title="ייבוא רשימת קבוצות" sub="מדביקים עמודה מאקסל או מגוגל שיטס, או בוחרים קובץ CSV. רק שמות קבוצות, בלי אנשים." width={520}
         foot={<><Btn variant="ghost" onClick={() => setImp(null)}>ביטול</Btn><Btn variant="dark" disabled={!prev?.add.length} onClick={addImported}>{prev?.add.length ? `הוספת ${count(prev.add.length, 'קבוצה אחת', 'קבוצות')}` : 'הוספה'}</Btn></>}>
         <div className="ui-stack">
@@ -211,7 +231,7 @@ function Groups() {
             <div className="gi__pv" aria-live="polite">
               {prev.add.length > 0 && <p><b>יתווספו:</b> {prev.add.join(' · ')}</p>}
               {prev.dup.length > 0 && <p className="gi__skip"><b>כבר קיימות, ידולגו:</b> {prev.dup.join(' · ')}</p>}
-              {prev.long.length > 0 && <p className="gi__skip"><b>ארוכות מ-20 תווים, ידולגו:</b> {prev.long.join(' · ')}</p>}
+              {prev.long.length > 0 && <p className="gi__skip"><b>ארוכות מ-{MAX_NAME} תווים, ידולגו:</b> {prev.long.join(' · ')}</p>}
               {prev.over.length > 0 && <Banner tone="warn">אפשר עד {MAX_GROUPS} קבוצות בקמפיין. {prev.over.length} שמות לא ייכנסו.</Banner>}
             </div>
           )}
@@ -304,6 +324,24 @@ function BonusModal({ row, canBonus, onAssign, onClose, onDone }: { row: Partici
             </div>
           )}
         </div>}
+      </div>
+    </Modal>
+  )
+}
+
+/** Every group's own link and code in one go: a sheet to print, or a table to send on. */
+function GroupCards({ c, onClose }: { c: Campaign; onClose: () => void }) {
+  const url = (g: Group) => link.shareUrl(c.slug, g.id)
+  return (
+    <Modal open onClose={onClose} width={920} title={`הקישורים של ${c.groups.length} הקבוצות`} sub="לכל קבוצה קישור וקוד משלה. מי שנכנס מהם מצטרף ישר לקבוצה שלו."
+      foot={<><Btn onClick={() => window.print()}><Printer /> הדפסה</Btn><Btn variant="ghost" onClick={() => downloadCsv(`${c.name} - קישורים`, toCsv(['קבוצה', 'קישור'], c.groups.map((g) => [g.name, url(g)])))}><Download /> טבלה לאקסל</Btn><Btn variant="ghost" onClick={onClose}>סגירה</Btn></>}>
+      <div className="sch-print" role="list" aria-label="קישורים לפי קבוצה">
+        {c.groups.map((g) => (
+          <article key={g.id} className="sch-card" role="listitem">
+            <div className="sch-card__qr"><Qr value={url(g)} label={`קוד QR ל${g.name}`} download={false} /></div>
+            <div className="sch-card__txt"><b>{g.name}</b><span>{c.name}</span><small>סורקים במצלמה של הטלפון ומצטרפים.</small></div>
+          </article>
+        ))}
       </div>
     </Modal>
   )

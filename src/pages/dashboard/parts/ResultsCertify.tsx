@@ -10,6 +10,7 @@ import { BadgeCheck, FileCheck2, Inbox, RefreshCw, TriangleAlert, Download } fro
 import { api, capsFor, UncertainError, type ResultsView } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import { Badge, Banner, Btn, Modal, Skel, num, useToast } from '../../../components/ui/kit'
+import { raffleDrawsFor } from '../../../api/raffleDraws'
 import { useDash } from '../ctx'
 
 const when = (iso: string) => new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
@@ -31,6 +32,15 @@ export function ResultsCertify() {
     api.results.preview(c.id).then((x) => live && setV(x), (x) => live && setErr(errorText(x)))
     return () => { live = false }
   }, [c.id, can, tick])
+  // the server signs nothing while a promised draw has not happened: say which one, with the way to it
+  const [drawFirst, setDrawFirst] = useState(false)
+  useEffect(() => {
+    const x = raffleDrawsFor(c)
+    if (!can || !v || v.eligible || v.pending > 0 || !x || !c.runId) { setDrawFirst(false); return }
+    let live = true
+    x.state(c.id, c.runId).then((s) => { if (live) setDrawFirst(!!s.final.prizes?.length && !s.final.result) }, () => { /* the plain line below stays */ })
+    return () => { live = false }
+  }, [c.id, c.runId, can, v]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!can) return null
 
   const approve = async () => {
@@ -90,6 +100,8 @@ export function ResultsCertify() {
               {v.certificate && <Banner tone="warn"><TriangleAlert size={16} /> משהו השתנה מאז האישור הקודם (למשל תיקון ניקוד). כדאי לאשר שוב.</Banner>}
               <Btn variant="dark" onClick={() => setAsk(true)}><BadgeCheck /> {v.certificate ? 'אישור מחדש' : 'אישור התוצאות'}</Btn>
             </div>
+          ) : drawFirst ? (
+            <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => go('features')}>להגרלה הסופית</Btn>}><b>קודם מבצעים את ההגרלה הסופית.</b> אחריה אפשר לאשר את התוצאות.</Banner>
           ) : (
             <p className="rc__muted">עוד לא אפשר לאשר. נסו שוב בעוד כמה דקות.</p>
           )}

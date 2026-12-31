@@ -39,6 +39,8 @@ export type Draft = {
   description?: string
   /** Filled on an audience page (src/lib/seedWizard.ts): the wizard skips what is known and keeps the groups that were typed. */
   fromPage?: boolean
+  /** groups somebody typed (a city's schools): they stay also when nobody competes */
+  ownGroups?: boolean
   /** Set when the draft was cloned from an existing campaign (name of the source). */
   cloneOf?: string
   /** tasks of the original beyond the 12 a new campaign takes, and whether a copied task was a quiz (its question is not copied) */
@@ -164,7 +166,7 @@ export function StartPage() {
       const w = GROUP_WORD(p.orgKind)
       const fits = p.orgKind === 'youth' || p.orgKind === 'school' ? pr.orgs[0] === p.orgKind : true
       const groups = mine ? mine : pr.groups.length && fits ? p.groups : LETTERS.map((l, i) => ({ id: `g${i + 1}`, name: `${w} ${l}`, color: COLORS[i % 4] }))
-      return { ...p, competition: keep, groups, durationHours: hours, goalTarget: firstGoal(p.goalLabel, hours, p.orgKind) }
+      return { ...p, competition: keep, groups, ownGroups: !!mine, durationHours: hours, goalTarget: firstGoal(p.goalLabel, hours, p.orgKind, mine?.filter((g) => g.name.trim()).length) }
     })
   }
 
@@ -188,6 +190,7 @@ export function StartPage() {
         startsAt: d.startMode === 'now' ? new Date().toISOString() : dayStartIso(d.startDate),
         durationHours: Math.min(d.durationHours, 72), plan: 'free',
       })
+      if (d.ownGroups && !needGroups && named.length) await api.campaigns.update(c.id, { groups: named }) // the schools of a city, also with one shared goal
       localStorage.removeItem(DRAFT_KEY)
       // a task the teacher marks is set so on the server too, or her screen opens empty. A failure only leaves it to be set in the dashboard.
       const marked = PRESETS.find((x) => x.id === d.presetId)?.tasks.filter((t) => t.marker === 'teacher').map((t) => t.title) ?? []
@@ -300,7 +303,7 @@ export function StartPage() {
                       </button>
                     )
                   })}
-                  <a className="wz__org wz__org--city" href="#/for/municipalities" style={{ ['--c' as string]: 'var(--sky)' }}>
+                  <a className="wz__org wz__org--city" href="#/city?new=1" style={{ ['--c' as string]: 'var(--sky)' }}>
                     <span className="st__tile" aria-hidden="true">🏙️</span>מבצע עירוני<small>כל בית ספר או סניף הוא קבוצה, ומספר אחד לכל העיר</small>
                   </a>
                 </div>
@@ -339,7 +342,7 @@ export function StartPage() {
                       <ul>
                         <li><Check size={16} strokeWidth={3} /> {count(d.tasks.length, 'משימה אחת', 'משימות')} עם ניקוד</li>
                         {d.goalOn && <li><Check size={16} strokeWidth={3} /> <label className="wz__goal">יעד משותף: <input className="ui-input num" inputMode="numeric" value={d.goalTarget || ''} onChange={(e) => set('goalTarget', Math.min(9999999, Number(e.target.value.replace(/\D/g, ''))))} onBlur={() => { if (!d.goalTarget) set('goalTarget', picked.goal?.target ?? 1000) }} aria-describedby="wz-goal" /> {d.goalLabel}</label></li>}
-                        {needGroups && <li><Check size={16} strokeWidth={3} /> תחרות בין {named.length} קבוצות</li>}
+                        {needGroups ? <li><Check size={16} strokeWidth={3} /> תחרות בין {named.length} קבוצות</li> : d.ownGroups && <li><Check size={16} strokeWidth={3} /> {named.length} קבוצות, בלי תחרות ביניהן</li>}
                         <li><Check size={16} strokeWidth={3} /> דף ציבורי וקישור לשיתוף</li>
                         <li><Check size={16} strokeWidth={3} /> חינם: עד 10 משתתפים, {d.durationHours / 24 === 1 ? 'יום אחד' : `${d.durationHours / 24} ימים`}</li>
                       </ul>

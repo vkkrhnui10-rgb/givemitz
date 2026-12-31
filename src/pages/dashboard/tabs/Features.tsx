@@ -39,7 +39,7 @@ const META: Record<FeatureId, Meta> = {
   'daily-challenge': { t: 'אתגר יומי', d: 'משימה אחת מודגשת שמתחלפת כל יום, עם נקודות כפולות.', icon: CalendarDays, c: 'sky', pv: 'אתגר היום: 3 פרקים לפני השינה · x2' },
   'surprise-button': { t: 'כפתור הפתעה יומי', d: 'פעם ביום כל משתתף פותח הפתעה: בונוס, משימת בזק או מילה טובה.', icon: Gift, c: 'coral', pv: '🎁 הפתעה יומית' },
   bonus: { t: 'בונוס אישי', d: 'נקודות נוספות (או תיקון) למשתתף, על ידי המארגנים, עם סיבה שנשמרת ביומן.', icon: Sparkles, c: 'sun', pv: '+50 ליוסי · על הגעה לפעולה' },
-  flash: { t: 'משימות בזק', d: 'משימה עם שעון עצר. מי שמספיק בזמן מקבל יותר.', icon: Zap, c: 'sun', pv: '⚡ 00:14:32 נשארו' },
+  flash: { t: 'משימות בזק', d: 'משימה שפתוחה לזמן קצר, עם שעון עצר. מי שמספיק בזמן מקבל את הנקודות.', icon: Zap, c: 'sun', pv: '⚡ 00:14:32 נשארו' },
   quiz: { t: 'חידונים', d: 'שאלה עם תשובה נכונה. מי שצודק מקבל את הנקודות מיד.', icon: Lightbulb, c: 'sun', pv: 'מי בנה את המשכן?' },
   achievements: { t: 'הישגים ותגים', d: 'תגים אישיים על רצף, כמות וגיוון. ניתנים לבד.', icon: Medal, c: 'spark', pv: '🏅 רצף 3 ימים' },
   milestones: { t: 'אבני דרך', d: 'רגע חגיגה כשהקמפיין עובר 25%, 50%, 75% ו-100% מהיעד.', icon: Flag, c: 'spark', pv: '🎉 עברנו חצי מהיעד!' },
@@ -145,7 +145,7 @@ export function FeaturesTab() {
     try {
       const f = await api.features.set(c.id, id, v)
       setList((l) => l!.map((x) => (x.id === id ? f : x)))
-      toast(f.enabled ? `${META[id].t} הופעל` : `${META[id].t} כובה`, 'info')
+      toast((f.enabled ? `${META[id].t} הופעל` : `${META[id].t} כובה`) + (c.demo || c.state !== 'active' ? '' : '. אצל המשתתפים זה יתעדכן תוך כ-5 דקות.'), 'info')
     } catch (x) {
       // ws-infra: the switch goes back to what it was; the server is the truth (re-read it, an uncertain write may have landed).
       if (before) setList((l) => l!.map((f) => (f.id === id ? before : f)))

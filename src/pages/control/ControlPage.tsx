@@ -294,6 +294,7 @@ function CampaignModal({ id, onClose, onView }: { id: string; onClose: () => voi
           {onView && <Btn variant="dark" onClick={() => onView(id, c.name)}><Eye /> צפייה בדשבורד הלקוח</Btn>}
           {canExtend && !ext && <Btn variant="ghost" onClick={() => setExt(true)}>הארכה בתוך הזכאות</Btn>}
           {!canExtend && <p className="ui-field__hint">הארכה אפשרית רק לקמפיין פעיל בתשלום, ועד סוף הזכאות שנרכשה.</p>}
+          {c?.status === 'LIVE' && <Capacity id={id} now={c.capacity} onDone={d.reload} sensitive={sensitive} />}
           <Discounts id={id} />
           {operatorRaffle() && <RaffleReviewSection id={id} r={operatorRaffle()!} />}
           {canPay && !pay.open && <Btn variant="dark" onClick={() => setPay((p) => ({ ...p, open: true }))}>רישום תשלום שהתקבל</Btn>}
@@ -382,6 +383,28 @@ function Discounts({ id }: { id: string }) {
           <div className="ctl__pager"><Btn size="sm" variant="ghost" onClick={() => setF(null)}>ביטול</Btn><Btn size="sm" variant="dark" busy={busy} disabled={f.reason.trim().length < 5 || (f.percent > 0 && !f.expiresAt)} onClick={save}>{f.percent ? 'שמירה' : 'הסרת ההנחה'}</Btn></div>
         </div>
       )}
+    </div>
+  )
+}
+
+/** A city or a network above 350 people: the places of a running package, after agreeing with the customer. */
+function Capacity({ id, now, onDone, sensitive }: { id: string; now?: number; onDone: () => void; sensitive: (op: () => Promise<unknown>) => Promise<boolean> }) {
+  const toast = useToast()
+  const [open, setOpen] = useState(false), [n, setN] = useState(''), [why, setWhy] = useState(''), [busy, setBusy] = useState(false)
+  const v = Number(n), ok = Number.isSafeInteger(v) && v >= 80 && v <= 20000 && why.trim().length >= 5
+  const save = async () => {
+    setBusy(true)
+    try { if (await sensitive(() => api.control.setCapacity(id, v, why.trim()))) { toast(`עכשיו יש מקום ל-${v.toLocaleString('he-IL')} משתתפים`, 'ok'); setOpen(false); onDone() } } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
+  }
+  if (!open) return <Btn variant="ghost" onClick={() => setOpen(true)}>שינוי מספר המקומות{now ? ` (עכשיו ${now.toLocaleString('he-IL')})` : ''}</Btn>
+  return (
+    <div className="ui-stack ctl__grant">
+      <Banner tone="info">לעיר או לרשת עם יותר מ-350 משתתפים, אחרי שסיכמתם מחיר. התאריכים לא משתנים, והשינוי נרשם ביומן.</Banner>
+      <div className="ctl__row">
+        <label className="ui-field"><span className="ui-field__label">כמה מקומות (עד 20,000)</span><input className="ui-input num" type="number" min={80} max={20000} value={n} onChange={(e) => setN(e.target.value)} /></label>
+        <label className="ui-field"><span className="ui-field__label">סיבה (נרשמת ביומן)</span><input className="ui-input" maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
+      </div>
+      <Btn variant="dark" busy={busy} disabled={!ok} onClick={save}>שמירה</Btn>
     </div>
   )
 }

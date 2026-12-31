@@ -17,10 +17,11 @@ const word = (n: number) => (n === 1 ? 'כרטיס אחד' : `${n.toLocaleString
 export function TicketsLiveCard({ c, x, pid }: { c: Campaign; x: ExtrasApi; pid?: string }) {
   const [t, setT] = useState<MyTickets | null>(null)
   useEffect(() => { setT(null); if (pid) x.myTickets(c.id, pid).then(setT, () => setT(null)) }, [c.id, pid, x])
-  if (!pid || !t || t.total === 0) return null
+  if (!pid || !t || (t.total === 0 && !t.wins?.length)) return null
   return (
     <section className="cp__card rfp" aria-labelledby="cp-tix">
       <div className="cp__cardh"><h2 id="cp-tix">🎟️ הכרטיסים שלך להגרלה</h2></div>
+      {t.wins?.map((w, i) => <p key={i} className="rfp__won" role="status">🎉 <b>זכית ב{w.day ? 'הגרלה היומית' : 'הגרלה הסופית'}!</b> הפרס: {w.prize}. פנו למארגנים כדי לקבל אותו.</p>)}
       <p className="rfp__mine"><b className="num">{t.total.toLocaleString('he-IL')}</b> {t.total === 1 ? 'כרטיס' : 'כרטיסים'}{t.finalPool > 0 && <>, סיכוי של <b className="num">{t.chancePct.toLocaleString('he-IL')}%</b> בהגרלה הסופית</>}</p>
       <ul className="rfp__ppl" aria-label="מאיפה הכרטיסים">
         {t.daily > 0 && <li>🎁 הפתעה יומית · {t.daily}</li>}

@@ -111,3 +111,9 @@ export function taskDone(t: Pick<Task, 'id' | 'repeat' | 'dailyLimit'>, mine: { 
   const day = localDay(now)
   return did.filter((r) => localDay(r.createdAt) === day).length >= (t.dailyLimit ?? 1) ? 'today' : null
 }
+
+/** What one report gives at this moment (display only): the day's challenge and a double hour count twice, together still twice. */
+export function worthNow(c: Campaign, t: Task, now = Date.now()): number {
+  const w = c.doubleHour, hour = !!w && now >= Date.parse(w.startsAt) && now < Date.parse(w.endsAt)
+  return t.points * (hour || todaysChallenge(c, { demoOn: false, now })?.task.id === t.id ? 2 : 1)
+}
