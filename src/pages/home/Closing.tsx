@@ -104,6 +104,7 @@ export function Footer() {
             <div>
               <p className="ftr__h">משפטי</p>
               <a href="#/terms">תנאי שימוש</a>
+              <a href="#/terms/cancel">ביטול עסקה</a>
               <a href="#/privacy">פרטיות</a>
               <a href="#/accessibility">הצהרת נגישות</a>
             </div>

@@ -37,6 +37,7 @@
 .scard__cover--photo .scard__kicker { position: absolute; inset: 14px 14px auto auto; background: var(--white); }
 .scard__badge--real { background: var(--spark); }
 .scard__facts { display: grid; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 15.5px; color: var(--text-2); }
+.scard__facts > p { min-width: 0; }
 .scard__facts b { font-weight: var(--fw-head); color: var(--text); font-size: 18px; }
 
 /* v2 — closer to a real campaign card, in our language */
@@ -85,7 +86,7 @@
 
 .scard__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 16px; padding: 0; list-style: none; }
 .scard__tags li { padding: 4px 10px; border-radius: var(--r-pill); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; font-weight: var(--fw-ui); color: var(--text-2); }
-.scard__tags { flex-wrap: nowrap; gap: 5px; }
+.scard__tags { gap: 5px; }
 .scard__tags li { padding: 4px 9px; font-size: 12px; white-space: nowrap; }
 @media (max-width: 400px) { .scard__tags li { padding: 4px 7px; font-size: 11.5px; } .scard__tags { gap: 4px; } }
 @media (max-width: 360px) { .scard__tags { flex-wrap: wrap; } }

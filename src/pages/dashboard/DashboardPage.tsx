@@ -212,6 +212,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
           </div>
 
           <div className="dsh__main">
+            {(tab === 'insights' || tab === 'settings') && <h2 className="sr-only">{tab === 'insights' ? 'נתונים ואוטומציות' : 'עיצוב והגדרות'}</h2>}
             <Suspense fallback={<Skel h={320} />}>{/* ws-infra: lazy tabs */}
             {tab === 'overview' && <Overview participants={participants} onActivate={() => setConfirmGo(true)} />}
             {tab === 'overview' && <ClaudeDrafts campaign={c} />}{/* ws-mcp: drafts Claude prepared, below the overview so the numbers lead */}

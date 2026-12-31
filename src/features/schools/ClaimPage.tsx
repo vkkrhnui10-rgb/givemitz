@@ -5,6 +5,7 @@
  * The key is removed from the address bar at once, so it does not stay in the browser history.
  */
 import { useEffect, useRef, useState } from 'react'
+import { business } from '../../config/business'
 import { GraduationCap, KeyRound, LogIn, ShieldCheck } from 'lucide-react'
 import { api, ForbiddenError, isLiveBuild, RejectedError, UncertainError } from '../../api'
 import { PRIVACY_NOTE, schoolsFor, validClassCode, type ClassListing } from '../../api/schools'
@@ -116,7 +117,7 @@ export function ClaimPage({ slug }: { slug: string }) {
             <small className="sch__hint">בחרו רק את השם שלכם. אחרי הבחירה השם נעלם מהרשימה. השם שלכם לא כאן, או החלפתם טלפון? בקשו מהמורה קישור חזרה.</small>
           </div>
         )}
-        <details className="sch-claim__privacy"><summary><ShieldCheck aria-hidden="true" /> מה נשמר עליי?</summary><p>{PRIVACY_NOTE.stored}</p><p>{PRIVACY_NOTE.deletion}</p></details>
+        <details className="sch-claim__privacy"><summary><ShieldCheck aria-hidden="true" /> מה נשמר עליי?</summary><p>{PRIVACY_NOTE.stored}</p><p>{PRIVACY_NOTE.deletion}</p><p>מפעיל השירות: {business.owner}, {business.phone}. אפשר לבקש לראות, לתקן או למחוק. <a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a></p></details>
       </main>
     </div>
   )

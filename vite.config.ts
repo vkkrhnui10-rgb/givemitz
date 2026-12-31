@@ -6,6 +6,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { ROUTE_KEY_JS } from './scripts/route-key.ts'
 import { fontPreloads, preloadMap, type PreloadBundle } from './scripts/route-preload.ts'
 import { brandFonts } from './scripts/brand-fonts.ts' // ws-brand
+import { textScale } from './scripts/text-scale.ts' // accessibility menu: bigger text
 import { pwa } from './scripts/pwa-plugin.ts' // ws-participant
 import { marketingPages } from './scripts/marketing-pages.ts' // ws-commerce: /for/<slug> landing pages
 import { contentSecurityPolicy, inlineScripts, securityBlock, sha256, supabaseOrigin } from './scripts/security-headers.ts' // ws-infra
@@ -148,6 +149,7 @@ export default defineConfig(({ mode }) => {
   const origin = ((o) => { try { const u = new URL(o ?? ''); return u.protocol === 'https:' && u.pathname === '/' && !u.search && !u.hash ? u.origin : null } catch { return null } })(loadEnv(mode, process.cwd(), 'VITE_').VITE_GM_PUBLIC_ORIGIN)
   return {
     base: './',
+    css: { postcss: { plugins: [textScale()] } },
     plugins: [brandFonts(), preferWebp(), react(), routePreload(supabaseOrigin(env.VITE_GM_SUPABASE_URL)), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
     publicDir: PUBLIC_FONT ? false : 'public',
     resolve: {

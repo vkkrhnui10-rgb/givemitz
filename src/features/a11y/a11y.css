@@ -1,0 +1,66 @@
+/* ---- the button: a small tab on the side of the screen, under any open window ---- */
+.axb { position: fixed; z-index: 140; inset-inline-end: 0; top: 42%; display: grid; place-items: center; width: 44px; height: 48px; padding: 0; border: 2px solid var(--white); border-inline-end: 0; border-start-start-radius: var(--r-md); border-end-start-radius: var(--r-md); background: var(--sky-ink); color: var(--white); box-shadow: var(--sh-1); }
+.axb svg { width: 25px; height: 25px; } .axb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.axb.is-used::after { content: ''; position: absolute; top: 5px; inset-inline-end: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--sun); }
+/* on a phone it stays in the page's margin, so it does not sit on the words */
+@media (max-width: 640px) { .axb { width: 30px; height: 52px; border-start-start-radius: var(--r-sm); border-end-start-radius: var(--r-sm); } .axb svg { width: 21px; height: 21px; } }
+@media print { .axb { display: none; } }
+.axm { display: grid; gap: 14px; }
+.axm button { cursor: pointer; font: inherit; color: inherit; }
+.axm__size { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-md); background: var(--line-2); } .axm__size span { display: flex; align-items: center; gap: 8px; margin-inline-end: auto; font-weight: var(--fw-ui); } .axm__size b { min-width: 3.2em; text-align: center; }
+.axm__size button { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--muted); border-radius: 50%; background: var(--white); } .axm [aria-disabled='true'] { opacity: .45; cursor: default; }
+.axm svg { flex: none; width: 21px; height: 21px; }
+.axm__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2em), 1fr)); gap: 8px; }
+.axm__grid button { display: grid; justify-items: center; align-content: center; gap: 7px; min-height: 82px; padding: 10px 6px; border: 1.5px solid var(--muted); border-radius: var(--r-md); background: var(--white); font-size: 15.5px; line-height: 1.25; font-weight: var(--fw-ui); }
+.axm__grid button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--white); }
+.axm__reset { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1.5px solid var(--muted); border-radius: var(--r-md); background: none; font-weight: var(--fw-ui); }
+.axm__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 18px; font-size: 15.5px; } .axm__foot :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- what each choice does ---- */
+html.ax-gray { filter: grayscale(1); }
+html.ax-links #root a[href]:not(.btn) { text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: 4px; outline: 2px dashed currentColor; outline-offset: 2px; }
+html.ax-links #root a[href]:focus-visible { outline: 3px solid var(--focus); }
+html.ax-heads #root :is(h1, h2, h3, h4) { outline: 2px solid currentColor; outline-offset: 4px; }
+html.ax-font #root :not(svg *, .logo *, .logo) { font-family: var(--font-plain) !important; font-feature-settings: normal !important; }
+html.ax-space #root :is(p, li, a, button, label, span, b, small, dt, dd, td, th, h1, h2, h3, h4):not(.logo *, .num, .num *) { letter-spacing: .06em !important; word-spacing: .16em !important; } html.ax-space #root :is(p, li, dd) { line-height: 1.85 !important; }
+html.ax-still *, html.ax-still ::before, html.ax-still ::after { animation-duration: .001s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+html.ax-cursor, html.ax-cursor * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11-7 1 4 7-3 1.500-4-7-5 5z' fill='%23000' stroke='%23fff' stroke-width='1.500'/%3E%3C/svg%3E") 8 4, auto !important; }
+
+/* Strong contrast: one background, one text colour, one colour for what can be pressed. Pictures stay. */
+html.ax-contrast { --axg: var(--plain-black); --axt: var(--plain-white); --axa: var(--plain-yellow); } html.ax-light { --axg: var(--plain-white); --axt: var(--plain-black); --axa: var(--plain-blue); }
+html:is(.ax-contrast, .ax-light), html:is(.ax-contrast, .ax-light) body { background: var(--axg) !important; }
+html:is(.ax-contrast, .ax-light) #root :not(img, video, canvas, iframe, svg, svg *) { background-color: transparent !important; background-image: none !important; color: var(--axt) !important; border-color: var(--axt) !important; box-shadow: none !important; text-shadow: none !important; -webkit-text-fill-color: currentColor !important; }
+html:is(.ax-contrast, .ax-light) #root :not(img, video, canvas, iframe, svg, svg *)::before, html:is(.ax-contrast, .ax-light) #root :not(img, video, canvas, iframe, svg, svg *)::after { background: none !important; box-shadow: none !important; border-color: var(--axt) !important; color: var(--axt) !important; }
+/* words that sit on a picture carry their own background */
+html:is(.ax-contrast, .ax-light) #root :is(h1, h2, h3, h4, p, li, dt, dd, label, small, header, nav, footer, input, select, textarea, button, summary, [role='dialog'], [role='status'], [role='alert'], [role='tablist'], [class*='bar'], [class*='toast'], [class*='pop'], [class*='badge'], [class*='chip'], [class*='tag']) { background-color: var(--axg) !important; }
+html:is(.ax-contrast, .ax-light) #root :is(a[href], button, summary, [role='button'], [role='tab']), html:is(.ax-contrast, .ax-light) #root :is(a[href], button, summary, [role='button'], [role='tab']) :not(svg, svg *) { color: var(--axa) !important; }
+html:is(.ax-contrast, .ax-light) #root :is(button, .btn, [role='button'], [role='tab'], input, select, textarea, [role='dialog']) { outline: 1.5px solid var(--axa) !important; outline-offset: -1.5px; }
+html:is(.ax-contrast, .ax-light) #root :is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current]:not([aria-current='false'])), html:is(.ax-contrast, .ax-light) #root :is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current]:not([aria-current='false'])) :not(svg, svg *, .st2__sw, .st2__sw *) { background-color: var(--axa) !important; color: var(--axg) !important; }
+html:is(.ax-contrast, .ax-light) #root :is([class*='fill'], [class*='bar'] > i:empty, [class*='bar'] > span:empty, meter, progress) { background-color: var(--axa) !important; } html:is(.ax-contrast, .ax-light) #root [role='progressbar'] { background-color: var(--axg) !important; outline: 1.5px solid var(--axt); }
+html:is(.ax-contrast, .ax-light) #root .st2__tpls button .st2__sw { background-color: var(--axg) !important; } html:is(.ax-contrast, .ax-light) #root .st2__tpls button .st2__sw :not(svg, svg *) { color: var(--axt) !important; }
+/* what is drawn with a coloured box and no words: bars, charts, dots and the thumb of a switch. The parts of one bar stay apart by a line */
+html:is(.ax-contrast, .ax-light) #root :is(.ch__ok, .ui-progress > span, .op__meter > span, .op__barcell > i, .op__hours > span, .op__ok, .op__new, .op__dot, .scr__goalbar > i, .scr__tbar, .ui-dot, i > u:empty, .scard__done, [class*='ch-bar']) { background-color: var(--axa) !important; }
+html:is(.ax-contrast, .ax-light) #root :is(.ch__wait, .op__pen, .op__back) { background-color: var(--axt) !important; }
+html:is(.ax-contrast, .ax-light) #root :is(.op__rej) { background-color: var(--axg) !important; }
+html:is(.ax-contrast, .ax-light) #root :is(.ch__stack > i, .ch__ok, .ch__wait, .op__stack > i, .op__ok, .op__pen, .op__rej, .op__new, .op__back) { outline: 1.5px solid var(--axt); outline-offset: -1.5px; }
+html:is(.ax-contrast, .ax-light) #root :is(.op__meter, .op__barcell, .scr__goalbar) { background-color: var(--axg) !important; outline: 1.5px solid var(--axt); }
+html:is(.ax-contrast, .ax-light) #root .ui-toggle::after { background: var(--axa) !important; } html:is(.ax-contrast, .ax-light) #root .ui-toggle[aria-checked='true']::after { background: var(--axg) !important; }
+html:is(.ax-contrast, .ax-light) #root .ui-toasts { background: none !important; }
+html:is(.ax-contrast, .ax-light) #root .ui-modal { background-color: rgb(0 0 0 / .8) !important; }
+html:is(.ax-contrast, .ax-light) #root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 4px solid var(--axa) !important; outline-offset: 3px !important; }
+
+/* bars hold many things in one line, and their words are short: they grow a little, the reading text grows in full */
+html.ax-roomy #root :is(header, nav, [class*='bnav'], [class*='topbar'], [class*='__top']):not(main *) { --ax-text: var(--ax-ui, 1); }
+html.ax-roomy #root :is(header, nav, [class*='bnav'], [class*='topbar']):not(main *) :is(a, b, span, small, button) { letter-spacing: normal !important; word-spacing: normal !important; }
+/* bigger or wider text: nothing keeps a fixed height or refuses to break a line */
+html.ax-roomy #root :is(.btn, button, a[class*='btn'], a[class*='cta'], [role='tab']):not(.ui-icon-btn, .axb) { height: auto; max-width: 100%; white-space: normal; } html.ax-roomy #root .btn { min-height: var(--h, 48px); padding-block: 8px; }
+html.ax-roomy #root :is(h1, h2, h3, p, li, a, button, b, span) { overflow-wrap: break-word; }
+html.ax-roomy #root :is(.final__card, .pl-price, .cp__hero, .rows__p, .lqz__ph) { height: auto; max-height: none; }
+html.ax-roomy #root :is(.scr, .cscr) { --ax-text: 1; --ax-big: 1; --ax-ui: 1; letter-spacing: normal; } html.ax-roomy #root :is(.scr, .cscr) * { letter-spacing: normal !important; word-spacing: normal !important; }
+html.ax-roomy #root .scard__facts { grid-template-columns: minmax(0, 1fr); } html.ax-roomy #root :is(.scard__badge, .scard__tags li) { max-width: 100%; white-space: normal; }
+html.ax-roomy #root .lqz__ph.qz-stage { aspect-ratio: auto; } html.ax-roomy #root .lqz__ph > * { flex-shrink: 0; min-height: auto; }
+html.ax-roomy #root :is(header, .appbar):not(main *) { --ax-big: 1; }
+@media (max-width: 400px) { html.ax-roomy #root .appbar { --ax-text: 1; --ax-ui: 1; gap: 4px; padding-inline: 8px; } html.ax-roomy #root .appbar__end { gap: 0; } }
+html.ax-roomy #root .mx__acts { flex-wrap: wrap; } html.ax-roomy #root .mx__acts > .ui-btn { white-space: normal; }
+html.ax-roomy #root .cp__boardnote { flex-wrap: wrap; } html.ax-roomy #root .sb :is(li, p, div, h2, h3, button) { min-width: 0; }
+html.ax-roomy #root .qt__acts { flex-wrap: wrap; } html.ax-roomy #root .cp__board > * { min-width: 0; }

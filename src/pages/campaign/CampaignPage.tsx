@@ -3,6 +3,7 @@ import { SerifTitleFont } from '../../lib/serifTitle'
 import { KeepCode } from '../../features/participant/KeepCode'
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { business } from '../../config/business'
 import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
@@ -749,7 +750,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
           <section className="cp__card" aria-labelledby="cp-feed" data-peek="avatars">
             <div className="cp__cardh"><h2 id="cp-feed"><span className="cp__pulse" aria-hidden="true" /> מה קורה עכשיו</h2>{s && <span className="cp__upd"><Clock3 size={13} /> עודכן <Ago ts={s.generatedAt} /></span>}{isExample && <DemoBadge>לדוגמה</DemoBadge>}</div>
             {!s ? <div className="ui-stack"><Skel h={44} /><Skel h={44} /><Skel h={44} /></div> : (stream.shown.length || mineOpen.length) ? (
-              <ul className="cp__feed" aria-live="polite">
+              <ul className="cp__feed">
                 {mineOpen.map((r) => (
                   <li key={'me' + r.id} className="is-mine">
                     <span className="cp__av" style={{ ['--c' as string]: `var(--${group(me.active?.groupId)?.color ?? me.active?.color ?? 'spark'})` }}><NameAvatar name={me.active?.name ?? '?'} size={34} /></span>
@@ -797,7 +798,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
       )}
 
       <div className="cp__install"><InstallBtn label="להוסיף את הקמפיין למסך הבית" /></div>
-      <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
+      <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a> · <a href="#/privacy">פרטיות</a> · <a href="#/accessibility">נגישות</a></footer>
 
       {live && !plain && tasks.length > 0 && (
         <div className={`cp__dock${!me.active && heroGo.inView ? ' is-off' : ''}`}>{/* never two big buttons one above the other: it comes when the first one leaves the screen */}
@@ -1072,6 +1073,7 @@ export function ProfileSheet({ open, mode, setMode, onClose, c, me, onDone, fixe
           {err && <Banner tone="danger">{err}</Banner>}
           <Btn type="submit" size="lg" block busy={busy} disabled={!joinable || name.trim().length < 2 || (c.groups.length > 0 && !gid) || (live && !human)}>{quiz ? 'נכנסים לחידון 🎮' : 'יצירת פרופיל'}</Btn>
           <p className="ui-field__hint">{NAME_HINT[privacyOf(c)]}</p>
+          <p className="ui-field__hint">לא חייבים להצטרף ולא חייבים שם מלא, אבל בלי שם אי אפשר לדווח. השם, הקבוצה והדיווחים נשמרים ב־GiveMitz (מפעיל: {business.owner}) רק כדי להפעיל את הקמפיין, והמארגנים רואים אותם. אפשר לבקש לראות, לתקן או למחוק. <a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>
           {me.profiles.length > 0 && <button type="button" className="wz__link" onClick={() => setMode('pick')}>חזרה לבחירת פרופיל</button>}
           <button type="button" className="wz__link" onClick={() => setMode('restore')}>יש לי קוד שחזור</button>
         </form>
@@ -1158,7 +1160,7 @@ function Results({ c, s, groupRows, me, prizes, onShare }: { c: Campaign; s?: Sn
         {!quiet && prizes.length > 0 && <Prizes prizes={prizes} over />}
         <p className="res__end">הדיווח סגור. אם המארגנים יפתחו תקופה נוספת, היא תהיה באותו קישור.</p>
       </main>
-      <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
+      <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a> · <a href="#/privacy">פרטיות</a> · <a href="#/accessibility">נגישות</a></footer>
       <Modal open={cert} onClose={() => setCert(false)} title="התעודה שלי" sub="אפשר להוריד, להדפיס או לשלוח למשפחה." width={620}>
         {cert && mine && <Certificate data={{ name: mine.name, campaign: c.name, points: me.approved, level: lvl.name, levelIcon: lvl.icon, group: myGroup?.name, example: c.demo }} fileName={`תעודה - ${mine.name}`} />}
       </Modal>

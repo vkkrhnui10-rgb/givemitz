@@ -1,4 +1,6 @@
 :root {
+  /* the accessibility menu's strong contrast and plain font (features/a11y) */
+  --plain-black: #000; --plain-white: #fff; --plain-yellow: #ffe600; --plain-blue: #00339c; --font-plain: Arial, 'Noto Sans Hebrew', 'Arimo', sans-serif;
   /* type — the font layer (fonts.css in dev, fonts-public.css in every build) may override these */
   --font-sans: 'Polin', 'Heebo Variable', 'Heebo', 'Assistant', system-ui, sans-serif; /* Polin first: Heebo only for glyphs Polin lacks */
   --font-num: var(--font-sans);

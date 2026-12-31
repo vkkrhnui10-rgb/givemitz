@@ -254,6 +254,7 @@ function Phase({ view, mine, held, offset, pending, onSend, me, avatar, gone, do
           {right === null ? <p className="qs-result__h">התשובה היא…</p> : right
             ? <><p className="qs-result__h">נכון!</p><p className="qs-result__pts num" dir="ltr">+<CountUp to={mine!.last!.points} /></p>{mine!.streak >= 2 && <p className="qs-streak">{'🔥'.repeat(Math.min(mine!.streak, 5))} <b className="num">{mine!.streak}</b> ברצף</p>}</>
             : <><p className="qs-result__h">{answered?.length ? 'לא הפעם' : 'לא ענית הפעם'}</p><p className="qs-note">הבאה שלך!</p></>}
+          {!right && done && <span className="sr-only">התשובה הנכונה: {q.options.filter((o) => rev.correct.includes(o.id)).map((o) => o.text).join(', ')}</span>}
         </div>
       )}
       <div className="qs-tiles" data-n={q.options.length}>{q.options.map((o, i) => <Tile key={o.id} o={o} i={i} mine={!!answered?.includes(o.id)} state={done && rev.correct.includes(o.id) ? 'hit' : gone.has(o.id) ? 'out' : 'wait'} pct={done && rev.dist.eligible ? Math.round(((rev.dist.counts[o.id] ?? 0) / rev.dist.eligible) * 100) : undefined} />)}</div>
