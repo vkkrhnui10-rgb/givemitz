@@ -6,7 +6,9 @@ import hashlib, json, os, re, secrets, sys, urllib.request, urllib.error
 
 PROD = 'kqrfssfhtetmgdoebzyg'
 STAGING = 'npzqmbtnmmdonupjpvlz'
-SITE = os.environ.get('SITE_ORIGIN', 'https://givemitz.pages.dev')
+SITE = 'https://givemitz.co.il'
+# Every address the site opens on: the domain, its www form and the Cloudflare address.
+ORIGINS = (SITE, 'https://www.givemitz.co.il', 'https://givemitz.pages.dev')
 TOKEN = os.environ['SUPABASE_ACCESS_TOKEN']
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'backend')
 SB = os.path.join(ROOT, 'unified', 'supabase')
@@ -92,7 +94,7 @@ def server_secrets():
             continue
         if re.search(r'(_ENABLED|_ENABLE_[A-Z_]+|ENABLE_RAFFLE_DRAWS|R62_RATE_LIMIT)$', name) and value in known:
             new[name] = known[value]
-    new['GIVEMITZ_ALLOWED_ORIGINS'] = SITE
+    new['GIVEMITZ_ALLOWED_ORIGINS'] = ','.join(ORIGINS)
     new['GIVEMITZ_ENVIRONMENT'] = 'production'
     for name in ('GIVEMITZ_RECOVERY_DERIVATION_SECRET', 'GIVEMITZ_RATE_LIMIT_SECRET'):
         if name not in have:
@@ -121,12 +123,19 @@ def schedulers():
 
 def sign_in_settings():
     src = api('GET', f'/projects/{STAGING}/config/auth')
-    body = {'site_url': SITE, 'uri_allow_list': f'{SITE},{SITE}/**'}
+    body = {'site_url': SITE, 'uri_allow_list': ','.join(f'{o},{o}/**' for o in ORIGINS)}
     for k in ('password_min_length', 'password_required_characters', 'mailer_autoconfirm'):
         if src.get(k) is not None:
             body[k] = src[k]
     api('PATCH', f'/projects/{PROD}/config/auth', body)
     print('sign-in addresses set for', SITE)
+
+
+def address():
+    """Only the site's addresses: which origins the server answers, and where sign-in may return."""
+    api('POST', f'/projects/{PROD}/secrets', [{'name': 'GIVEMITZ_ALLOWED_ORIGINS', 'value': ','.join(ORIGINS)}])
+    api('PATCH', f'/projects/{PROD}/config/auth', {'site_url': SITE, 'uri_allow_list': ','.join(f'{o},{o}/**' for o in ORIGINS)})
+    print('addresses set:', ', '.join(ORIGINS))
 
 
 def check():
@@ -140,6 +149,6 @@ def check():
 
 
 if __name__ == '__main__':
-    steps = {'schema': apply_schema, 'secrets': server_secrets, 'clocks': schedulers, 'auth': sign_in_settings, 'check': check}
-    for name in sys.argv[1:] or list(steps):
+    steps = {'schema': apply_schema, 'secrets': server_secrets, 'clocks': schedulers, 'auth': sign_in_settings, 'check': check, 'address': address}
+    for name in sys.argv[1:] or [s for s in steps if s != 'address']:
         steps[name]()
