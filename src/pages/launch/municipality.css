@@ -4,3 +4,13 @@
 .mh .container > p { max-width: 36em; margin: 20px auto 0; font-size: var(--fs-lead); line-height: 1.55; color: var(--text-2); } .mh .pl-tabs { margin-top: 18px; } .mh .pl-try { box-shadow: 0 0 0 1px var(--line), 0 20px 44px -18px rgb(var(--ink-rgb) / .35); }
 .mh .stg__ex { color: rgb(var(--white-rgb) / .86); }
 @media (max-width: 640px) { .mh .btn { width: 100%; } }
+/* the three reasons, each with a picture of what it means */
+.mnw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 20px); margin: clamp(28px, 3.6vw, 50px) 0 0; padding: 0; list-style: none; }
+.mnw li { display: flex; flex-direction: column; gap: 10px; padding: clamp(18px, 2vw, 28px); border-radius: var(--r-xl); background: var(--sun); color: var(--ink-deep); }
+.mnw li:nth-child(2) { background: var(--sky-ink); color: var(--white); } .mnw li:nth-child(3) { background: var(--spark); color: var(--on-color); }
+.mnw h3 { font-size: clamp(23px, 2.2vw, 32px); line-height: 1.12; font-weight: var(--fw-head); color: inherit; } .mnw p { margin: 0; font-size: 17px; line-height: 1.45; }
+.mnw__a { display: grid; align-content: center; min-height: 168px; margin-bottom: 8px; padding: 16px; border-radius: var(--r-lg); background: var(--white); color: var(--ink-deep); }
+.mnw__n { display: grid; justify-items: center; } .mnw__n b { font-size: clamp(48px, 5.4vw, 76px); line-height: 1; font-weight: var(--fw-head); }
+.mnw__b { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; } .mnw .mnw__b li { gap: 4px; padding: 0; border-radius: 0; background: none; color: inherit; font-size: 15px; font-weight: var(--fw-ui); } .mnw__b i { display: block; height: 10px; border-radius: var(--r-pill); background: var(--sky-ink); } .mnw__b li:nth-child(2) i { background: var(--coral); } .mnw__b li:nth-child(3) i { background: var(--spark); }
+.mnw__p { display: flex; justify-content: center; align-items: flex-end; gap: 8px; height: 100%; } .mnw__p b { display: grid; place-items: center; width: 30%; border-radius: var(--r-sm) var(--r-sm) 0 0; font-size: 30px; font-weight: var(--fw-head); } .mnw__p .is-1 { height: 130px; background: var(--sun); } .mnw__p .is-2 { height: 94px; background: var(--line-2); } .mnw__p .is-3 { height: 70px; background: var(--line-2); }
+@media (max-width: 860px) { .mnw { grid-template-columns: minmax(0, 1fr); } }

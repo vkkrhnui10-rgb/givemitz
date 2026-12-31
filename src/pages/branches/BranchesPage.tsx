@@ -18,6 +18,7 @@ import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { Praise, When } from '../places/Extras'
 import { MessagesPhone } from './MessagesPhone'
+import { ShirtPull } from './ShirtPull'
 import './branches-hero.css'
 
 const nights = [
@@ -145,6 +146,8 @@ export function BranchesPage() {
           <MessagesPhone group={branch ? `סניף ${branch}` : 'קבוצת הסניף'} />
         </div>
       </section>
+
+      <ShirtPull />
 
       <section className="pl-sec" aria-labelledby="br-p">
         <div className="container">

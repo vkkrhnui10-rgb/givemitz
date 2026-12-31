@@ -19,7 +19,6 @@ import { Stage } from '../places/Stage'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import { Praise, When } from '../places/Extras'
-import { Tiles } from '../places/Tiles'
 import './municipality.css'
 
 type Mode = 'schools' | 'movements' | 'goal'
@@ -36,9 +35,14 @@ const road: [string, string][] = [
   ['כל העיר בדף אחד', 'מספר אחד, טבלה של כל הקבוצות ומסך גדול, עד הכרזת המנצחים.'],
 ]
 const gets: [string, string][] = [
-  ['מספר אחד שמספר את העיר', 'כמה מעשים טובים עשו התושבים החודש. לדף הבית של העירייה, לעיתון ולנאום.'],
-  ['כל המוסדות על לוח אחד', 'בתי ספר, תנועות נוער, קהילות ועמותות, בלי לאסוף טבלאות ממנהלים.'],
-  ['סיבה למפגש שיא', 'מסך גדול בכיכר, הכרזה על המנצחים ותעודות לכל המשתתפים.'],
+  ['כל העיר במספר אחד', 'כמה מעשים טובים עשו התושבים החודש. לדף הבית של העירייה, לעיתון ולנאום.'],
+  ['כל מוסד רואה איפה הוא', 'בתי ספר, תנועות נוער, קהילות ועמותות על לוח אחד, בלי לאסוף טבלאות ממנהלים.'],
+  ['ערב סיום שזוכרים', 'מסך גדול בכיכר, הכרזה על המנצחים ותעודה לכל מי שהשתתף.'],
+]
+const art = [
+  <p className="mnw__n" key="n"><b className="num">8,412</b><span>מעשים טובים, לדוגמה</span></p>,
+  <ul className="mnw__b" key="b">{[['בית ספר רמות', 92], ['סניף הגבעה', 74], ['אולפנת הדר', 58]].map(([n, v]) => <li key={n}><span>{n}</span><i style={{ inlineSize: `${v}%` }} /></li>)}</ul>,
+  <div className="mnw__p" key="p">{[2, 1, 3].map((n) => <b key={n} className={`num is-${n}`}>{n}</b>)}</div>,
 ]
 
 export function MunicipalityPage() {
@@ -71,7 +75,7 @@ export function MunicipalityPage() {
       <section className="pl-sec" aria-labelledby="mu-g">
         <div className="container">
           <h2 id="mu-g" className="h2 rv">מה יוצא<b>לעיר מזה?</b></h2>
-          <Tiles items={gets} />
+          <ul className="mnw">{gets.map(([t, d], i) => <li key={t}><div className="mnw__a" aria-hidden="true">{art[i]}</div><h3>{t}</h3><p>{d}</p></li>)}</ul>
           <Rows items={[
             { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מתחלף לבד בין הדירוג, היעד וההודעות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <Pc src={cityTv} w={1360} h={765} alt="המסך העירוני הגדול: בתי הספר המובילים בעיר" /> },
           ]} />

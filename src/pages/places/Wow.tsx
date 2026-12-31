@@ -14,7 +14,8 @@ import me from '../../assets/img/real/me.webp'
 import tv from '../../assets/img/real/tv.webp'
 import { Live } from './Stage'
 import { More } from './More'
-import { BoxPhone, FlashPhone } from './WowArt'
+import { BoxPhone } from './WowArt'
+import editor from '../../assets/img/real/editor.webp'
 import { still, useOnScreen } from './shared'
 import './wow.css'
 
@@ -34,9 +35,9 @@ export function usePractice() {
   }
 }
 
-type FeatId = 'race' | 'quiz' | 'box' | 'flash' | 'me' | 'tv'
+type FeatId = 'race' | 'quiz' | 'box' | 'studio' | 'me' | 'tv'
 interface Feat { id: FeatId; t: string; d: string; go: string }
-const ORDER: FeatId[] = ['race', 'quiz', 'box', 'flash', 'me', 'tv']
+const ORDER: FeatId[] = ['race', 'quiz', 'box', 'studio', 'me', 'tv']
 const pic = (src: string, w: number, h: number, cls?: string) => <img key={src} src={src} alt="" width={w} height={h} loading="lazy" decoding="async" className={cls} />
 
 export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזור גם מחר?', children }: { /** the end of the question in the title: what it makes them do */ more?: string; /** not for these readers */ hide?: FeatId[]; id: string; /** what a group is called here: a tribe, a class, a team */ group?: string; /** what matters most to these readers comes first */ first?: FeatId[]; children?: ReactNode }) {
@@ -44,13 +45,14 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
   const [i, setI] = useState(0)
   const [auto, setAuto] = useState(true)
   const [peek, setPeek] = useState<Peek | null>(null)
+  const [big, setBig] = useState(false)
   const tabs = useRef<HTMLDivElement>(null)
   const play = usePractice()
   const feats: Record<FeatId, Feat> = {
     race: { id: 'race', t: 'המרוץ', d: `כל דיווח מזיז את הטבלה. ${group} רואה כמה חסר כדי לעקוף, והמובילים עולים לפודיום.`, go: 'לראות עקיפה בשידור חי' },
     quiz: { id: 'quiz', t: 'חידון חי', d: 'כולם עונים באותו רגע מהטלפון, בכיתה או כל אחד מהבית. הנקודות נכנסות ישר לקמפיין.', go: 'להנחות חידון ניסיון' },
     box: { id: 'box', t: 'קופסת הפתעה', d: 'עשו מעשה טוב, קיבלו קופסה. מה יש בפנים? יודעים רק כשפותחים.', go: 'לפתוח אחת עכשיו' },
-    flash: { id: 'flash', t: 'משימות בזק וחידות', d: 'משימה שנפתחת לשעה אחת, או חידה עם תשובה אחת. סיבה להיכנס גם היום.', go: 'לראות משימת בזק' },
+    studio: { id: 'studio', t: 'עורך פרסומים', d: 'ככה עושים פרסום טוב, שכולם ירצו להיכנס: תבניות מוכנות עם המספרים של היום, ומשנים צבעים, תמונות וטקסט.', go: 'לראות את העורך' },
     me: { id: 'me', t: 'האזור שלי', d: 'דרגות, תגים, רצף ימים ויעד אישי. רק המשתתף רואה, ומתחרה מול עצמו.', go: 'לראות אזור אישי' },
     tv: { id: 'tv', t: 'מסך גדול', d: 'למסדר, למסדרון, לכיכר או לסלון. מתעדכן לבד, ואפשר להצטרף ממנו בסריקה.', go: 'לפתוח את המסך' },
   }
@@ -67,30 +69,31 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
     const by = { ArrowDown: 1, ArrowLeft: 1, ArrowUp: -1, ArrowRight: -1 }[e.key]
     if (by) { e.preventDefault(); pick((i + by + list.length) % list.length, true) }
   }
-  const art = (id: FeatId) => id === 'race' ? <>{pic(board, 620, 882)}{pic(podium, 620, 880)}</>
+  const art = (id: FeatId, openBox: () => void) => id === 'race' ? <>{pic(board, 620, 882)}{pic(podium, 620, 880)}</>
     : id === 'quiz' ? <QuizShow phone />
-    : id === 'box' ? <BoxPhone onTouch={() => setAuto(false)} />
-    : id === 'flash' ? <FlashPhone run={on} />
+    : id === 'box' ? <BoxPhone onOpen={() => { setAuto(false); openBox() }} />
+    : id === 'studio' ? pic(editor, 1280, 820, 'wow__ed')
     : id === 'me' ? pic(me, 620, 816)
     : <span className="wow__tv">{pic(tv, 1200, 675)}</span>
   return (
     <>
       <div className="wow__h"><h2 id={id} className="h2 rv">מה גורם להם<b>{more}</b></h2><p>הכל כלול בכל חבילה. מדליקים רק מה שרוצים.</p></div>
       <DemoBoxEntry>{(open) => {
-        const act: Record<FeatId, () => void> = { box: open, quiz: () => void play(), race: () => setPeek({ id: 'group-alerts', t: 'המרוץ' }), me: () => setPeek({ id: 'achievements', t: 'האזור שלי' }), flash: () => setPeek({ id: 'flash', t: 'משימת בזק' }), tv: () => go('#/c/demo/tv') }
+        const act: Record<FeatId, () => void> = { box: open, quiz: () => void play(), race: () => setPeek({ id: 'group-alerts', t: 'המרוץ' }), me: () => setPeek({ id: 'achievements', t: 'האזור שלי' }), studio: () => setBig(true), tv: () => go('#/c/demo/tv') }
         return (
           <div className="wow" ref={ref}>
             <div className="wow__tabs" role="tablist" aria-orientation="vertical" aria-label="התוספות" ref={tabs} onKeyDown={keys}>
               {list.map((x, n) => <button key={x.id} type="button" role="tab" id={`${id}-t-${x.id}`} aria-selected={n === i} aria-controls={`${id}-p`} tabIndex={n === i ? 0 : -1} onClick={() => pick(n)}>{x.t}{n === i && auto && on && <i key={i} className={x.id === 'box' ? 'is-long' : undefined} aria-hidden="true" />}</button>)}
             </div>
             <div className={`wow__p wow__p--${f.id}`} role="tabpanel" id={`${id}-p`} aria-labelledby={`${id}-t-${f.id}`}>
-              <div className="wow__art" key={f.id} aria-hidden={f.id === 'quiz' || f.id === 'box' ? undefined : true} onPointerDown={f.id === 'quiz' ? () => setAuto(false) : undefined}>{art(f.id)}</div>
+              <div className="wow__art" key={f.id} aria-hidden={f.id === 'quiz' || f.id === 'box' ? undefined : true} onPointerDown={f.id === 'quiz' ? () => setAuto(false) : undefined}>{art(f.id, open)}</div>
               <div className="wow__x"><p>{f.d}</p><button type="button" onClick={() => { setAuto(false); act[f.id]() }}>{f.go}<ArrowLeft aria-hidden="true" /></button></div>
             </div>
           </div>
         )
       }}</DemoBoxEntry>
       {children ?? <More />}
+      {big && <Modal open onClose={() => setBig(false)} title="עורך הפרסומים" sub="מתוך המערכת, עם מספרים לדוגמה."><img className="wow__edbig" src={editor} alt="עורך הפרסומים: פלייר עם המספרים של היום, ולצדו תבניות, טקסט, תמונות וצבעים" width={1280} height={820} /></Modal>}
       {peek && (
         <Modal open onClose={() => setPeek(null)} title={peek.t} sub="הדף האמיתי, עם משתתפים לדוגמה. אפשר ללחוץ ולנסות, שום דבר לא נשמר.">
           <div className="wow__modal"><Live src={`${window.location.pathname}?wow=${peek.id}#/c/demo?peek=${peek.id}`} look={{ plain: true }} width={390} open title={peek.t} /></div>

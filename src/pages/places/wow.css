@@ -38,3 +38,7 @@
   .wow__p--quiz .lqz__ph.qz-stage { width: 160px; min-width: 0; padding: 6px; gap: 6px; } .wow__p--quiz .lqz__ph .lqz__q { padding: 7px; font-size: 12.5px; } .wow__p--quiz .lqz__pad { gap: 6px; } .wow__p--quiz .lqz__pad span { font-size: 12px; } .wow__p--quiz .lqz__head { font-size: 13px; } .wow__p--quiz .lqz__msg b { font-size: 18px; } .wow__p--quiz .lqz__msg span { font-size: 13px; }
   .wow__p--quiz .lqz--pair { padding-block-end: 0; } .wow__p--quiz .lqz__snd { inset: 8px auto auto 0; width: 44px; padding: 0; justify-content: center; font-size: 0; }
 }
+/* these pictures carry a rounded card of their own: the corners outside it are cut off */
+.wow__p--race .wow__art > img, .wow__p--me .wow__art > img { width: auto; height: auto; max-height: 100%; border-radius: 7% / 5%; }
+.wow__art > img.wow__ed { width: auto; height: auto; max-height: 100%; border-radius: var(--r); } .wow__edbig { display: block; width: 100%; height: auto; border-radius: var(--r); border: 1px solid var(--line); }
+.wow__p--studio { background: var(--coral); }

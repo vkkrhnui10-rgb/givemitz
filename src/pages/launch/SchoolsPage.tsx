@@ -28,7 +28,7 @@ import { AllQuiz, Praise, When } from '../places/Extras'
 import { ClassRoom } from './ClassRoom'
 import './schools.css'
 
-const TASKS: [TaskKind, string, number][] = [['event', 'שיעור בזום', 10], ['torah', 'הגשתי את המטלה של היום', 20], ['torah', 'קראתי עשרים דקות', 15], ['good-deed', 'עזרתי לחבר להתחבר', 25], ['quiz', 'חידת היום', 25], ['custom', 'סידרתי פינת לימוד', 10]]
+const TASKS: [TaskKind, string, number][] = [['torah', 'הכנתי שיעורי בית', 20], ['good-deed', 'עזרתי בבית', 15], ['torah', 'חזרתי על השיעור של היום', 20], ['torah', 'קראתי עשרים דקות', 15], ['good-deed', 'עזרתי לחבר ללמוד', 25], ['quiz', 'חידת היום', 25]]
 const DEEDS: [TaskKind, string, number][] = [['good-deed', 'עזרתי בבית', 10], ['volunteer', 'ביקרתי שכן מבוגר', 30], ['good-deed', 'הסברתי לחבר שיעור', 20], ['custom', 'הכנתי חבילה לחייל', 25], ['quiz', 'חידת היום', 25], ['good-deed', 'אמרתי תודה למישהו', 10]]
 
 type Way = 'race' | 'cause' | 'goal'
@@ -53,6 +53,7 @@ const YEAR: Row[] = [
 ]
 const SC_WORDS: StepWords = { pick: ['נוכחות בזום', 'מעשים טובים', 'קריאה'], msg: 'המבצע של בית הספר יצא לדרך!', done: 'הגשתי את המטלה', rows: ['נועה · הגשתי מטלה', 'איתי · קראתי 20 דקות'], total: [412, 447], unit: 'נקודות לו׳2' }
 const RAISE: [string, string][] = [['נועה', 'נכנסה לשיעור'], ['איתי', 'עזר לאמא'], ['תמר', 'אמרה פרק תהילים'], ['יואב', 'התקשר לסבא'], ['שירה', 'הסבירה לחברה שיעור']]
+const ROUTINE: [string, string][] = [['נועה', 'הכינה שיעורי בית'], ['איתי', 'עזר לאמא'], ['תמר', 'חזרה על השיעור'], ['יואב', 'קרא עשרים דקות'], ['שירה', 'הסבירה לחברה שיעור']]
 const START: [string, string][] = [
   ['מעלים את רשימת הכיתות', 'קובץ אקסל עם שם וכיתה. ת״ז, טלפון ומייל לא נשלחים בכלל.'],
   ['שולחים קוד לכל כיתה', 'התלמיד מקליד את הקוד ובוחר את השם שלו מהרשימה. בלי מייל ובלי סיסמה.'],
@@ -90,8 +91,8 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
           <div>
             {war ? <><h1 id="sc-t">{hw.a}<b>{hw.b}</b></h1><p>{hw.p}</p></> : remote
               ? <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">לומדים מהבית.<b>וכל הכיתה רוצה להיכנס.</b></h1><p>במקום לרדוף אחרי מי שחסר, נותנים לו סיבה: כל שיעור, כל מטלה וכל מעשה טוב מקדמים את הכיתה, והחברים עצמם קוראים לו להצטרף.</p></>
-              : <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">קמפיין גיוס, בלי כסף.<b>מגייסים בית ספר שלם לעשות טוב.</b></h1><p>כל כניסה לזום, כל עזרה בבית וכל פרק תהילים נספרים. כיתה מול כיתה, המספר עולה מול כולם, וגם הילד שיושב לבד בבית יודע שהוא מחזק את העם ושמחכים לו.</p></>}
-            <Raise start={remote ? 684 : 1467} goal={remote ? 1000 : 2000} unit={remote ? 'שיעורים, מטלות ומעשים' : undefined} who={RAISE} />
+              : <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">קמפיין גיוס, בלי כסף.<b>מגייסים בית ספר שלם לעשות טוב.</b></h1><p>שיעורי בית, חזרה על הלימוד, עזרה בבית ומעשים טובים: הכל נספר. כיתה מול כיתה, המספר עולה מול כולם, ופתאום יש רצון לעשות עוד משימה.</p></>}
+            <Raise start={remote ? 684 : 1467} goal={remote ? 1000 : 2000} unit={remote ? 'שיעורים, מטלות ומעשים' : undefined} who={remote ? RAISE : ROUTINE} />
             <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" />{go}</div>
             <ul className="sc-hero__s"><li><Check aria-hidden="true" />עד 10 משתתפים בחינם</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />רק שם וכיתה</li></ul>
           </div>
@@ -106,12 +107,12 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       <section className="sc-on" aria-labelledby="sc-on">
         <div className="container sc-on__in">
           <div>
-            <h2 id="sc-on" className="h2 rv">מסכים כבויים<b>נדלקים.</b></h2>
-            <p>ילד שיושב לבד בבית לא צריך עוד תזכורת. הוא צריך להרגיש שמחכים לו, ושיש לו מה לתרום. כשכל כניסה וכל מעשה טוב מקדמים את הכיתה, החברים עצמם קוראים לו להצטרף.</p>
+            <h2 id="sc-on" className="h2 rv">גם אחרי הצלצול<b>ממשיכים.</b></h2>
+            <p>ביום רגיל לגמרי, ילד חוזר הביתה ויש לו סיבה לפתוח את המחברת: כל משימה שהוא עושה מקדמת את הכיתה שלו, והוא רואה את זה מיד.</p>
             <ul>
-              <li><b>נכנסים לזום</b>כי כל נוכחות מזיזה את הטבלה.</li>
-              <li><b>עושים טוב בבית</b>עזרה להורים, טלפון לסבתא, חבילה לחייל.</li>
-              <li><b>מחזקים את העם</b>תהילים ולימוד, של כל בית הספר יחד.</li>
+              <li><b>שיעורי בית</b>מכינים, לוחצים "עשיתי" והטבלה זזה.</li>
+              <li><b>חוזרים על הלימוד</b>עוד פעם אחת בבית שווה נקודות לכיתה.</li>
+              <li><b>עוזרים בבית</b>להורים, לאחים ולסבתא בטלפון.</li>
             </ul>
           </div>
           <ClassRoom />
@@ -145,7 +146,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       </section>
 
       </>}
-      <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'flash', 'me']} hide={['tv', 'quiz']} /></div></section>
+      <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'studio', 'me']} hide={['tv', 'quiz']} /></div></section>
 
       <Praise />
 

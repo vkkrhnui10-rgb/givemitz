@@ -56,6 +56,8 @@
   --shirt-hi: #e2edf9;       /* its collar, in the light */
   --shirt-lo: #9fbbd9;       /* its folds and the inside of the neck */
   --cord: #1b2233;           /* the dark cord it is tied with */
+  --skin: #f2c29b;
+  --hair: #4a2c1d;
   --focus: #4a84ff;          /* focus ring: >= 3:1 on white, paper, ink, ink-deep, spark-soft and sky-soft */
   --line-input: #8a93a0;     /* outline of text fields and switches: 3.1:1 on white (WCAG 1.4.11 non-text contrast) */
   --line-dash: #cfd5dd;      /* dashed dividers and empty-slot outlines on paper/white */

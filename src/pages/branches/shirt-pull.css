@@ -1,0 +1,16 @@
+.sp { padding: 0 var(--gutter) var(--section-y); background: var(--shirt); color: var(--cord); text-align: center; overflow: clip; }
+.sp svg { display: block; width: min(100%, 620px); height: auto; margin-inline: auto; overflow: visible; }
+.sp__neck { fill: var(--shirt-lo); } .sp__col { fill: var(--shirt-hi); stroke: var(--shirt-lo); stroke-width: 2.5; stroke-linejoin: round; }
+.sp__eye { fill: var(--cord); stroke: var(--white); stroke-width: 4.5; }
+.sp__lace { fill: none; stroke: var(--cord); stroke-width: 11.5; stroke-linecap: round; stroke-linejoin: round; }
+.sp__tip { fill: var(--muted-2); stroke: var(--cord); stroke-width: 1.5; }
+.sp__skin { fill: var(--skin); } .sp__hair { fill: var(--hair); } .sp__eyes { fill: var(--ink-deep); }
+.sp__smile { fill: none; stroke: var(--ink-deep); stroke-width: 3; stroke-linecap: round; }
+.sp__arm { fill: none; stroke: var(--skin); stroke-width: 11; stroke-linecap: round; }
+.sp__tee { fill: var(--sky-ink); } .sp__tie { fill: none; stroke: var(--coral); stroke-width: 4; stroke-linejoin: round; }
+.sp__pants { fill: var(--ink-deep); } .sp__leg { fill: none; stroke: var(--skin); stroke-width: 12; stroke-linecap: round; } .sp__shoe { fill: none; stroke: var(--coral); stroke-width: 12; stroke-linecap: round; }
+.sp h2 { font-size: clamp(28px, 4vw, 56px); line-height: 1.12; font-weight: var(--fw-light); color: inherit; text-wrap: balance; }
+.sp h2 b { display: block; font-weight: var(--fw-head); transition: transform .35s var(--ease-out); }
+.sp.is-pulled h2 b { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .sp h2 b { transition: none; } }
+.sp svg { margin-bottom: clamp(64px, 12%, 130px); }

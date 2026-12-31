@@ -5,7 +5,7 @@
 import { useEmergency } from '../../lib/emergency'
 import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, HandHeart } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { ONE_DAY } from '../../config/oneDay'
@@ -67,6 +67,7 @@ export function GoodDeedsDayPage() {
       <PlacesNav here="day" />
       <section className="gd-hero" aria-labelledby="gd-t">
         <div className="container">
+          {!war && <p className="gd-soon"><span><HandHeart aria-hidden="true" />יום המעשים הטובים</span><b>מתקרב. אתם רוצים שבעיר או בקהילה שלכם הוא יהיה אחרת!</b></p>}
           <h1 id="gd-t">{war ? WAR_HERO.day.a : `יום אחד. ${own || w.all}.`}<b>{war ? WAR_HERO.day.b : 'כמה מעשים טובים נגייס עד הערב?'}</b></h1>
           <p>{war ? WAR_HERO.day.p : <>בבוקר הספירה מתחילה מאפס. כל מעשה שמישהו עושה ברחוב, בבית או אצל שכן קופץ למסך, {who === 'org' ? 'כולם רצים ליעד אחד' : `${w.teams} מתחרים`}, ובערב מכריזים כמה גייסתם ומגרילים פרסים.</>}</p>
           <Raise start={3412} goal={5000} who={[['דניאל', 'ביקר שכנה'], ['שירה', 'תרמה מזון'], ['בית ספר רמות', 'ניקה את הגן'], ['אבי', 'עזר לזר ברחוב']]} />
