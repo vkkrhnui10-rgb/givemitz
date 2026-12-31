@@ -110,7 +110,14 @@ const routePreload = (supabase: string | null): Plugin => ({
  * The `/*` block is filled by securityHeaders() below once every HTML file of the build exists (CSP needs the hashes
  * of the inline scripts). The artifact host ignores/rejects `_headers`; it is kept for Cloudflare Pages.
  */
-const HEADERS = `/assets/*
+const HEADERS = `# only the real address is for search engines
+https://givemitz.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.givemitz.pages.dev/*
+  X-Robots-Tag: noindex
+https://givemitz-staging.pages.dev/*
+  X-Robots-Tag: noindex
+/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /*
 __SECURITY__
@@ -121,7 +128,7 @@ const hostHeaders = (): Plugin => ({
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS })
     // The payment page returns to an address without special characters (Grow asks for that); the app itself lives after the '#'.
-    this.emitFile({ type: 'asset', fileName: '_redirects', source: '/pay/* /#/pay/:splat 302\n/c/* / 200\n' })
+    this.emitFile({ type: 'asset', fileName: '_redirects', source: '/pay/* /#/pay/:splat 302\n/c/* /campaign-page/ 200\n' })
     // Without a 404.html Pages answers a missing file with index.html (200). During a rollout that HTML was cached as the
     // stylesheet, "immutable", and the site stayed unstyled. A missing file is now a 404; a mistyped page goes home.
     this.emitFile({ type: 'asset', fileName: '404.html', source: '<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0; url=/"><title>הדף לא נמצא</title></head><body><p><a href="/">לדף הבית</a></p></body></html>' })
@@ -150,7 +157,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     css: { postcss: { plugins: [textScale()] } },
-    plugins: [brandFonts(), preferWebp(), react(), routePreload(supabaseOrigin(env.VITE_GM_SUPABASE_URL)), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
+    plugins: [brandFonts(), preferWebp(), react(), routePreload(supabaseOrigin(env.VITE_GM_SUPABASE_URL)), hostHeaders(), pwa(), ...(PUBLIC_FONT ? [publicFont()] : []), marketingPages(origin, supabaseOrigin(env.VITE_GM_SUPABASE_URL)), securityHeaders(supabaseOrigin(env.VITE_GM_SUPABASE_URL))],
     publicDir: PUBLIC_FONT ? false : 'public',
     resolve: {
       alias: [

@@ -6,6 +6,7 @@
  */
 import type { AudiencePage } from '../content/audiences.ts'
 import { AUDIENCE_PATH } from '../content/audiences.ts'
+import type { SitePage } from '../content/pages.ts'
 
 // Same rules as src/lib/seo.ts (which also touches the DOM, so the build cannot import it); tests keep them equal.
 export const TITLE_MAX = 60
@@ -34,6 +35,24 @@ export function audienceHead(a: AudiencePage, origin: string | null): MarketingH
   if (o && canonical) graph.push({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'GiveMitz', item: `${o}/` }, { '@type': 'ListItem', position: 2, name: clean(a.ogTitle), item: canonical }] })
   return { title, description, robots: o ? 'index, follow, max-image-preview:large' : 'noindex, nofollow', canonical, image: o ? `${o}/og/${a.slug}.png` : null, jsonld: { '@context': 'https://schema.org', '@graph': graph } }
 }
+
+/** The pages with a fixed address (/schools/, /pricing/ …): same rules, same tags. */
+export function pageHead(p: SitePage, origin: string | null): MarketingHead {
+  const o = origin ? origin.replace(/\/+$/, '') : null
+  const title = clip(p.title, TITLE_MAX), description = clip(p.description, DESC_MAX)
+  const canonical = o ? `${o}/${p.slug}/` : null
+  const graph: Record<string, unknown>[] = [
+    { '@type': 'WebPage', ...(canonical ? { '@id': `${canonical}#page`, url: canonical } : {}), name: title, description, inLanguage: 'he', ...(o ? { isPartOf: { '@id': `${o}/#site` } } : {}) },
+    { '@type': 'Organization', name: 'GiveMitz', ...(o ? { '@id': `${o}/#org`, url: `${o}/` } : {}) },
+  ]
+  if (o && canonical) graph.push({ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'GiveMitz', item: `${o}/` }, { '@type': 'ListItem', position: 2, name: p.name, item: canonical }] })
+  return { title, description, robots: o ? 'index, follow, max-image-preview:large' : 'noindex, nofollow', canonical, image: o ? `${o}/og/${p.image}.png` : null, jsonld: { '@context': 'https://schema.org', '@graph': graph } }
+}
+/** Who we are, on the home page only. */
+export const homeJsonLd = (o: string, description: string) => ({ '@context': 'https://schema.org', '@graph': [
+  { '@type': 'Organization', '@id': `${o}/#org`, name: 'GiveMitz', url: `${o}/`, logo: `${o}/pwa/icon-512.png`, description },
+  { '@type': 'WebSite', '@id': `${o}/#site`, name: 'GiveMitz', url: `${o}/`, inLanguage: 'he', publisher: { '@id': `${o}/#org` } },
+] })
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 export function headHtml(h: MarketingHead): string {
@@ -69,6 +88,7 @@ export function homeHeadHtml(shell: string, origin: string | null): string {
     `<meta property="og:url" content="${esc(o)}/"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:image" content="${esc(o)}/og/home.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}">`,
     '<meta name="twitter:card" content="summary_large_image">',
+    `<script type="application/ld+json">${JSON.stringify(homeJsonLd(o, description)).replace(/</g, '\\u003c')}</script>`,
     '<!-- /gm:home-head -->',
   ].join('\n    ')
 }
@@ -78,17 +98,23 @@ export const withHomeHead = (shell: string, origin: string | null) => {
 }
 
 /** The SPA shell with this page's head, served from /for/<slug>/ (two levels down: relative asset paths go up twice). */
-export function audienceShell(shell: string, h: MarketingHead): string {
+export function audienceShell(shell: string, h: MarketingHead, up = '../../'): string {
   return shell
     .replace(HOME_HEAD_RE, '')
     .replace(/<title>[\s\S]*?<\/title>/i, '')
     .replace(/<meta\s+name="description"[\s\S]*?\/?>/i, '')
-    .replace(/(\s(?:href|src)=")\.\//g, '$1../../')
-    .replace(/<\/head>/i, `    ${headHtml(h)}\n  </head>`)
+    .replace(/(\s(?:href|src)=")\.\//g, `$1${up}`)
+    .replace(/<\/head>/i, () => `    ${headHtml(h)}\n  </head>`)
 }
 
-export function pagesSitemap(origin: string, slugs: string[]): string {
+/** For language models: what this is and where to read more (llmstxt.org). Written only when the address is known. */
+export function llmsTxt(origin: string, about: string, pages: SitePage[], audiences: AudiencePage[]): string {
   const o = origin.replace(/\/+$/, '')
-  const urls = [`${o}/`, ...slugs.map((s) => `${o}${AUDIENCE_PATH(s)}/`)].map((u) => `  <url><loc>${esc(u)}</loc></url>`)
+  return `# GiveMitz\n\n> ${clean(about)}\n\n## עמודים\n\n${pages.map((p) => `- [${p.name}](${o}/${p.slug}/): ${clean(p.description)}`).join('\n')}\n\n## למי זה מתאים\n\n${audiences.map((a) => `- [${clean(a.ogTitle)}](${o}${AUDIENCE_PATH(a.slug)}/): ${clean(a.description)}`).join('\n')}\n`
+}
+
+export function pagesSitemap(origin: string, slugs: string[], pages: string[] = []): string {
+  const o = origin.replace(/\/+$/, '')
+  const urls = [`${o}/`, ...pages.map((s) => `${o}/${s}/`), ...slugs.map((s) => `${o}${AUDIENCE_PATH(s)}/`)].map((u) => `  <url><loc>${esc(u)}</loc></url>`)
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
 }

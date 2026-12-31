@@ -37,7 +37,7 @@ import { RuleTag, ruleBlocks } from '../../features/participant/RuleTag'
 import { MyArea } from '../../features/participant/MyArea'
 import { onNote } from '../../features/participant/notes'
 import { lockText } from '../../api/participantKit'
-import { applySeo, buildSeo } from '../../lib/seo'
+import { applySeo, buildSeo, listedByServer } from '../../lib/seo'
 import { link } from '../../lib/router'
 import { readLocalGoal, validGoal, writeLocalGoal } from '../../lib/goal'
 import { RafflePublicCard } from '../../features/raffle/RafflePublic'
@@ -92,7 +92,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   useFocusAboveBar('.cp__dock')
   useEffect(() => {
     if (!camp || camp.state === 'cancelled') return
-    return applySeo(buildSeo({ name: camp.name, description: camp.description, slug: camp.slug, state: camp.state, searchable: camp.searchable }))
+    return applySeo(buildSeo({ name: camp.name, description: camp.description, slug: camp.slug, state: camp.state, searchable: camp.searchable ?? listedByServer(camp.slug) }))
   }, [camp?.name, camp?.description, camp?.slug, camp?.state, camp?.searchable]) // eslint-disable-line react-hooks/exhaustive-deps
   // opened with no connection: the page opens by itself when the connection is back
   const down = view.status === 'unavailable'

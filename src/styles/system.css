@@ -241,9 +241,12 @@ body:has(.ui-modal) .ui-toasts { inset-block-end: auto; inset-block-start: calc(
 .boot { display: none; position: fixed; inset: 0; z-index: 61; place-items: center; background: var(--paper); pointer-events: none; }
 .boot__m, .cp-wait__m { color: var(--ink); animation: ui-late .3s ease-out .35s both, boot-breathe 1.6s ease-in-out .7s infinite; }
 @supports selector(:has(*)) {
-  body:has(> #root:empty) > .boot, body:has(.route-wait, .cp-wait) > .boot { display: grid; }
+  html.anim body:has(> #root > .pre) > .boot, body:has(> #root:empty) > .boot, body:has(.route-wait, .cp-wait) > .boot { display: grid; }
   .cp-wait__m { visibility: hidden; }
 }
+/* the page's words as the server sends them (scripts/prerender.mjs): a plain, readable page without scripts; with scripts the opening screen covers it */
+html.anim .pre { position: absolute; inset: 0 0 auto; height: 100vh; overflow: hidden; visibility: hidden; }
+.pre { max-width: 46rem; margin-inline: auto; padding: 24px 20px; font-size: 17px; line-height: 1.6; } .pre :is(h1, h2, h3, p, ul, ol, dl, table) { margin-block: 0 14px; } .pre h1 { font-size: 32px; } .pre h2 { font-size: 24px; } .pre :is(ul, ol) { padding-inline-start: 22px; list-style: disc; } .pre a { text-decoration: underline; }
 @keyframes boot-breathe { 50% { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .boot__m, .cp-wait__m { animation: none; } }
 @media print { .boot { display: none !important; } }

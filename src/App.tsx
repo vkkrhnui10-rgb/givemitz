@@ -5,6 +5,7 @@ import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
 import { A11yMenu } from './features/a11y/A11yMenu'
 import { RouteVoice } from './features/a11y/RouteVoice'
+import { HOME_TITLE } from './content/pages'
 import { titleOf } from './features/a11y/titles'
 
 /** Shown to a crowd or played against the clock: nothing may cover the screen. What was chosen before still holds there. */
@@ -55,12 +56,11 @@ const QuizJoinPage = lazy(() => import('./features/quiz/JoinPage').then((m) => (
 const QuizScreenPage = lazy(() => import('./features/quiz/ScreenPage').then((m) => ({ default: m.ScreenPage })))
 const CityScreenPage = lazy(() => import('./features/city/CityScreenPage').then((m) => ({ default: m.CityScreenPage })))
 
-const SITE_TITLE = document.title || 'GiveMitz'
 
 export default function App() {
   const r = useRoute()
   // a page may set its own tab title (in an effect, which runs after this); leaving it must not leave its name behind
-  const title = titleOf(r, SITE_TITLE)
+  const title = titleOf(r, HOME_TITLE)
   useLayoutEffect(() => { document.title = title }, [title])
   return (
     <ToastProvider>

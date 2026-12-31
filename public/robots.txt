@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://givemitz.co.il/sitemap-pages.xml
+Sitemap: https://givemitz.co.il/sitemap-campaigns.xml

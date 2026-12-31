@@ -33,6 +33,10 @@ export const seoOrigin = () => {
   return (env || SEO_PLACEHOLDER_ORIGIN).replace(/\/+$/, '')
 }
 
+/** The organiser turned on "appears in Google": the server already said so in this page's head (functions/c), and the public data does not carry it. */
+const LISTED = typeof document !== 'undefined' && /\/c\/([a-z0-9-]+)\/?$/.test(location.pathname) && /^index/.test(document.querySelector('meta[name="robots"]')?.getAttribute('content') ?? '') ? location.pathname.replace(/\/$/, '').split('/').pop() : null
+export const listedByServer = (slug: string) => LISTED === slug
+
 export function buildSeo(i: SeoInput): Seo {
   const origin = (i.origin ?? seoOrigin()).replace(/\/+$/, '')
   const name = clean(i.seoTitle?.trim() ? i.seoTitle : i.name) || 'קמפיין מעשים טובים'

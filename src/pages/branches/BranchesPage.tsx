@@ -2,6 +2,7 @@
  * For youth movement branches. The visitor types the name of the branch and its tribes, sees them on the real screens, and the
  * button opens the wizard with all of it filled in.
  */
+import { pageTitle } from '../../content/pages'
 import { useEmergency } from '../../lib/emergency'
 import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useEffect, useRef, useState } from 'react'
@@ -93,7 +94,7 @@ export function BranchesPage() {
   const go = branch ? `פתחו את המבצע של ${branch}` : 'פתחו מבצע לסניף'
 
   return (
-    <LaunchShell title="מבצע לסניף עם GiveMitz: תחרות בין השבטים ומעשים טובים" cta="הקימו מבצע">
+    <LaunchShell title={pageTitle('branches')} cta="הקימו מבצע">
       <PlacesNav here="branches" />
       <section className="bh spl" aria-labelledby="br-t">
         <div className="container">
