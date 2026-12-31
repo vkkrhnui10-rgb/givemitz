@@ -3,7 +3,7 @@
 .axb svg { width: 25px; height: 25px; } .axb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .axb.is-used::after { content: ''; position: absolute; top: 5px; inset-inline-end: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--sun); }
 /* on a phone it stays in the page's margin, so it does not sit on the words */
-@media (max-width: 640px) { .axb { width: 30px; height: 52px; border-start-start-radius: var(--r-sm); border-end-start-radius: var(--r-sm); } .axb svg { width: 21px; height: 21px; } }
+@media (max-width: 640px) { .axb { width: 24px; height: 52px; border-start-start-radius: var(--r-sm); border-end-start-radius: var(--r-sm); } .axb svg { width: 18px; height: 18px; } }
 @media print { .axb { display: none; } }
 .axm { display: grid; gap: 14px; }
 .axm button { cursor: pointer; font: inherit; color: inherit; }

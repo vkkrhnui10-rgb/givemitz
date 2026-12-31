@@ -650,7 +650,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         return { id: d.profile_id.toLowerCase(), name: String(d.alias ?? ''), groupId: d.group_id ?? existing?.groupId, color, restoreCode: d.recovery_key }
       },
       assign: (campaignId, profileId, groupId) => run('write', async () => { await (await scopeFor(campaignId)).api.campaign('admin-assign-group', { profile_id: profileId, group_id: groupId || null }) }),
-      adjust: (campaignId, profileId, delta, reason) => run('write', async () => {
+      adjust: (campaignId, profileId, delta, reason, request) => run('write', async () => {
         needUuid(campaignId); needUuid(profileId)
         const why = reason.trim()
         if (!Number.isSafeInteger(delta) || delta === 0 || delta < -5000 || delta > 5000 || why.length < 5 || why.length > 300) throw new RejectedError('INVALID_ADJUSTMENT')
@@ -658,8 +658,8 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (!c.runId) throw new RejectedError('CAMPAIGN_NOT_ACTIVE')
         // One request id per (profile, delta, reason): an explicit retry after an uncertain answer cannot add twice.
         const k = `gm:live:adjust:v1:${campaignId}:${profileId}:${delta}:${await sha256(why)}`
-        const requestId = tab.getItem(k) ?? crypto.randomUUID()
-        tab.setItem(k, requestId)
+        const requestId = request ?? tab.getItem(k) ?? crypto.randomUUID()
+        if (!request) tab.setItem(k, requestId)
         const res = await (await scopeFor(campaignId)).api.campaign('admin-adjust-score', { run_id: c.runId, profile_id: profileId, request_id: requestId, delta, reason: why })
         const x = res?.correction
         if (!x || typeof x.already_applied !== 'boolean' || !Number.isSafeInteger(x.current_points)) throw new UncertainError()

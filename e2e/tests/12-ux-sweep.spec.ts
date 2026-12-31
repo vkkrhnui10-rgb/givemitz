@@ -18,7 +18,7 @@ test('משתתף: דף הקמפיין, חלונות ההצטרפות והכני�
   await sweep(page, 'משתתף: דף הקמפיין')
 
   const join = page.getByRole('button', { name: 'אני נכנס/ת לתחרות' })
-  report('משתתף: חלון בחירת משימה', await dialogKeys(page, 'משתתף: חלון בחירת משימה', join, page.getByRole('dialog', { name: 'על מה מדווחים?' })))
+  report('משתתף: חלון ההצטרפות', await dialogKeys(page, 'משתתף: חלון ההצטרפות', join, page.getByRole('dialog', { name: 'מי משתתף?' })))
 
   const enter = page.getByRole('banner').getByRole('button', { name: 'כניסה למשתתפים' })
   const dlg = page.getByRole('dialog').last()
@@ -38,7 +38,6 @@ test('משתתף: אחרי הצטרפות, חלון הדיווח והקוד', as
   test.setTimeout(240_000)
   await page.goto('/#/c/demo')
   await page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }).click()
-  await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
   report('משתתף: יצירת פרופיל', (await sweepIn(page, who, 'משתתף: יצירת פרופיל')))
   await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
@@ -49,6 +48,7 @@ test('משתתף: אחרי הצטרפות, חלון הדיווח והקוד', as
   report('משתתף: קוד שחזור', await sweepIn(page, ready, 'משתתף: קוד שחזור'))
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
+  await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
   // הדיווח נשלח מעצמו ונפתח חלון. מי שלחץ על טקסט בחלון (הפוקוס נופל לדף) ואז Tab חייב להישאר בחלון
   const sent = page.getByRole('dialog', { name: 'הדיווח נשלח' })
   await expect(sent).toBeVisible()

@@ -43,7 +43,7 @@ export async function createCampaign(page: Page, health: Health, opts: { check?:
   await expect(page.getByRole('heading', { name: 'הקמפיין שלכם מוכן!' })).toBeVisible()
   await expect(page.getByText('מצב הדגמה · הנתונים נשמרים רק בדפדפן הזה')).toBeVisible()
   await check('אשף: הקמפיין מוכן')
-  const dashboard = await page.getByRole('link', { name: 'כניסה לניהול הקמפיין' }).getAttribute('href')
+  const dashboard = await page.getByRole('link', { name: 'לניהול ולהפעלה' }).getAttribute('href')
   const campaign = await page.getByRole('link', { name: 'צפייה בדף הקמפיין' }).getAttribute('href')
   expect(dashboard).toMatch(/^#\/dashboard\/[\w-]+$/)
   expect(campaign).toMatch(/^#\/c\/[a-z0-9-]+$/)

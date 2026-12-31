@@ -160,7 +160,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
           <span className="bill__ok"><PartyPopper /></span>
           {runningPaid
             ? <p>חבילת <b>{p.name}</b> פעילה: עד <span className="num">{p.participants}</span> משתתפים. הקישור לא השתנה.</p>
-            : <p>חבילת <b>{p.name}</b> שולמה. אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון. {hoursLabel(p.hours)} הפעילות מתחילים רק מההפעלה.</p>}
+            : <p>חבילת <b>{p.name}</b> שולמה. אפשר להפעיל את הקמפיין מתי שתרצו, בלי תאריך אחרון. תקופה של {hoursLabel(p.hours)} מתחילה רק מרגע ההפעלה.</p>}
           {c.demo && <Badge tone="demo">רכישת הדגמה, לא בוצע חיוב</Badge>}
         </div>
       )}

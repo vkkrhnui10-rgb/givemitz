@@ -813,7 +813,7 @@ function hostView(run, now, agg = aggregate(run, now)) {
 			shown: run.shown ?? 0,
 			total: q.options.length
 		} : null,
-		next: run.questions[run.q + 1] ? { text: run.questions[run.q + 1].text } : null,
+		next: ((n) => n ? { text: n.text } : null)(run.questions[pv.state === "LOBBY" || pv.state === "STARTING" ? run.q : run.q + 1]),
 		standings: agg.standings,
 		questions: run.questions.map((x) => ({
 			text: x.text,

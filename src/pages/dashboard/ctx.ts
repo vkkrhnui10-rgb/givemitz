@@ -9,6 +9,8 @@ export interface DashCtx {
   setC: (c: Campaign) => void
   /** persist a patch through the API and refresh local state */
   save: (patch: Partial<Campaign>, msg?: string) => Promise<void>
+  /** read the campaign again after something on the server changed it (an import adds groups) */
+  refresh: () => void
   reports: Async<Report[]>
   snap: Async<Snapshot>
   people: Async<ParticipantRow[]>

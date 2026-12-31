@@ -607,7 +607,7 @@ export function hostView(run: QuizRun, now: number, agg: Agg = aggregate(run, no
     answeredNow: agg.answeredNow,
     currentCorrect: q && pv.state !== 'LOBBY' && pv.state !== 'STARTING' ? q.correct : null,
     intro: pv.state === 'QUESTION_INTRO' && q?.options?.length ? { shown: run.shown ?? 0, total: q.options.length } : null,
-    next: run.questions[run.q + 1] ? { text: run.questions[run.q + 1].text } : null,
+    next: ((n) => (n ? { text: n.text } : null))(run.questions[pv.state === 'LOBBY' || pv.state === 'STARTING' ? run.q : run.q + 1]),
     standings: agg.standings,
     questions: run.questions.map((x) => ({ text: x.text, voided: !!x.voided })),
     playersList: run.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, teamId: p.teamId, removed: !!p.removed })),

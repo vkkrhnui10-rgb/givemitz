@@ -319,7 +319,7 @@ function CountUp({ to, instant }: { to: number; instant?: boolean }) {
     if (quick) { setV(to); return }
     let raf = 0; const t0 = performance.now(); let shown = 0
     const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / BOX_MOTION.countUp), n = Math.round(to * (1 - Math.pow(1 - k, 3)))
+      const k = Math.max(0, Math.min(1, (t - t0) / BOX_MOTION.countUp)), n = Math.round(to * (1 - Math.pow(1 - k, 3)))
       if (n !== shown) { shown = n; setV(n); sfx.tick(k) }
       if (k < 1) raf = requestAnimationFrame(step)
     }

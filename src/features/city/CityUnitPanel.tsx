@@ -57,7 +57,7 @@ export function CityUnitPanel() {
           </form>
         </section>
       )}
-      <Banner tone="info" action={<Btn size="sm" variant="ghost" href={cityLink.hub}>למבצעים העירוניים</Btn>}>מארגנים מבצע לכל העיר? פותחים אותו בעמוד המבצעים העירוניים.</Banner>
+      <Banner tone="info" action={<Btn size="sm" variant="ghost" href="#/for/municipalities">איך זה עובד</Btn>}>מארגנים מבצע לכל העיר? פותחים קמפיין אחד, וכל בית ספר או סניף הוא קבוצה בתוכו.</Banner>
     </div>
   )
 }

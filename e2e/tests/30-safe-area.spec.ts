@@ -73,7 +73,7 @@ for (const [how, w, h, i] of [['עומד', 390, 844, STAND], ['שוכב', 844, 3
     await expect(page.locator('.cp__dock')).toBeVisible()
     await look('דף הקמפיין, הכפתור הצף')
     await page.locator('.cp__dock button').click()
-    await expect(page.getByRole('dialog', { name: 'על מה מדווחים?' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'מי משתתף?' })).toBeVisible()
     await look('חלון הדיווח')
     await page.keyboard.press('Escape')
 

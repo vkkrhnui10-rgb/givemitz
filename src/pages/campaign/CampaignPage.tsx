@@ -207,7 +207,7 @@ function GoalStrip({ goal, value: target }: { goal: NonNullable<Campaign['goal']
     <div className="gs" role="region" aria-label="התקדמות ליעד">
       <div className="container gs__in">
         <span className="gs__t"><small>יעד הקמפיין</small><b className="num">{num(goal.target)}</b></span>
-        <span className="gs__now"><small>הושג עד כה</small><b className="num">{num(value)}</b><em>{goal.label}</em></span>
+        <span className="gs__now"><small>הושג עד כה</small><b className="num">{num(value)}</b><em><span className="gs__of">מתוך <span className="num">{num(goal.target)}</span> </span>{goal.label}</em></span>
         {goal.bonus && goal.bonus > goal.target ? <span className="gs__bonus"><small><Gem size={13} /> יעד בונוס</small><b className="num">{num(goal.bonus)}</b></span> : <span />}
       </div>
       <div className="gs__bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% מהיעד`}>
@@ -530,6 +530,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     if (!me.active) { setPendingTask(taskId); setSheet(me.profiles.length ? 'pick' : 'new'); return }
     const task = taskById(taskId) // ws-glue: includes this participant's box bonus tasks
     if (!task) { toast('המשימה הזאת לא פתוחה כרגע.', 'err'); return }
+    if (task.marker === 'teacher') { toast('את המשימה הזאת המורה מסמן/ת.', 'info'); return }
     // R54 quiz: answered through its own sheet (one answer, graded on the server), never a plain "done" report.
     // ws-participant: a locked or finished advanced task explains itself instead of sending (the server refuses it anyway)
     if (ruleBlocks(rules.byTask[task.id])) { toast(lockText(rules.byTask[task.id], titleOf) ?? 'המשימה הזאת לא פתוחה כרגע.', 'err'); return }
@@ -541,7 +542,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   const [many, setMany] = useState<Task | null>(null)
   /** how many more of this task may be sent today from what this device knows; the server has the last word */
   const roomFor = (t: Task) => t.repeat === 'once' ? 1 : t.repeat === 'unlimited' ? MANY : Math.min(MANY, (t.dailyLimit ?? 1) - me.mine.filter((r) => r.taskId === t.id && r.status !== 'failed' && r.status !== 'rejected' && localDay(r.createdAt) === localDay(Date.now())).length)
-  const severalOk = (t: Task) => live && !t.quiz && (!t.proof || t.proof === 'none') && !rules.byTask[t.id] && flashState(t, now).kind === 'none' && roomFor(t) > 1 && (['tehillim', 'torah', 'volunteer'].includes(t.kind) || me.mine.some((r) => r.taskId === t.id))
+  const severalOk = (t: Task) => live && t.marker !== 'teacher' && !t.quiz && (!t.proof || t.proof === 'none') && !rules.byTask[t.id] && flashState(t, now).kind === 'none' && roomFor(t) > 1 && (['tehillim', 'torah', 'volunteer'].includes(t.kind) || me.mine.some((r) => r.taskId === t.id))
   const sendMany = async (t: Task, n: number) => {
     setMany(null)
     if (over) { toast('הזמן של הקמפיין נגמר, ואי אפשר לדווח יותר.', 'err'); return }
@@ -558,7 +559,11 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     if (me.active) { location.hash = link.quiz(quizCode); return }
     setSheet(me.profiles.length ? 'pick' : 'new')
   }, [quizCode, me.active?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const afterProfile = () => { setSheet(false); if (quizCode) { setTimeout(() => { location.hash = link.quiz(quizCode) }, 60); return } if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } }
+  /** first who is taking part, then on what: nobody is asked for a report before they are in */
+  const [thenTask, setThenTask] = useState(false)
+  const startReport = () => { if (me.active) { setQuick(true); return } setThenTask(true); setSheet(me.profiles.length ? 'pick' : 'new') }
+  const afterProfile = () => { setSheet(false); if (quizCode) { setTimeout(() => { location.hash = link.quiz(quizCode) }, 60); return } if (pendingTask) { const t = pendingTask; setPendingTask(null); setTimeout(() => doReport(t), 60) } else if (thenTask) { setThenTask(false); setTimeout(() => setQuick(true), 60) } }
+  const [areaAt, setAreaAt] = useState<'boxes' | null>(null)
   const shareLink = async () => {
     const url = link.shareUrl(c.slug)
     try { if (navigator.share) { await navigator.share({ title: c.name, url }); return } } catch { return }
@@ -606,7 +611,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   // a long list hides everything under it: the first ones, and the rest on demand (one extra never hides behind a button)
   const [showAll, setAllTasks] = useState(false)
   const allTasks = showAll || !!peek || tasks.length <= FEW_TASKS + 1
-  const reportable = tasks.filter((t) => flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
+  const reportable = tasks.filter((t) => t.marker !== 'teacher' && flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
   const mods = modulesFor(c)
   const did = (t: Task) => (t.quiz || !me.active ? null : taskDone(t, me.mine, now))
   const answered = (t: Task) => (t.quiz && me.active && mods ? mods.quizAnswered(c.id, me.active.id, t.id) : null)
@@ -651,9 +656,9 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
             <h1 className={c.name.length > 34 ? 'is-long' : undefined}>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
             {!plain && <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />}{/* ws-city */}
-            {endsAt ? <Clock endsAt={endsAt} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום</span></div>}
+            {endsAt ? <Clock endsAt={endsAt} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {!live && !over ? 'עוד לא התחלנו. השעון יתחיל כשהמארגנים יפעילו' : `${compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום`}</span></div>}
             <div className="cp__ctas">
-              <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? setQuick(true) : over ? toBoard() : toTasks())}><Sparkles size={19} /> {over ? 'למצב בסוף הקמפיין' : me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
+              <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? startReport() : over ? toBoard() : toTasks())}><Sparkles size={19} /> {over ? 'למצב בסוף הקמפיין' : me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
               <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>
             </div>
           </div>
@@ -674,9 +679,9 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
       </section>
 
       {me.active && !me.moved && <div className="container cp__mewrap" data-peek="goals streak achievements"><MyProgress me={me} c={c} goalsOn={on('goals')} onOpen={() => setSheet('pick')} onNew={() => setSheet('new')} onArea={() => setArea(true)} /></div>}
-      {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => setArea(true)} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}
+      {me.active && <div className="container"><BoxesTeaser data={boxes} demo={c.demo} hidden={area} onOpen={() => { setAreaAt('boxes'); setArea(true) }} onBonus={(id) => { void doReport(id) }} /></div>}{/* ws-glue: the panel itself lives in the personal area (slot) */}
       {me.active && live && boxes && !area && <div className="container"><CatchSlot c={c} profileId={me.active.id} /></div>}{/* the daily catch is a race: it is on the page itself. One reader at a time: the personal area takes over while it is open */}
-      <MyArea open={area && !!me.active} onClose={() => setArea(false)} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
+      <MyArea open={area && !!me.active} at={areaAt} onClose={() => { setArea(false); setAreaAt(null) }} c={c} me={me} rules={rules.byTask} answered={(t) => !!answered(t)} live={live} onReport={(id) => { void doReport(id) }} onSwitch={() => setSheet('pick')} onNew={() => setSheet('new')} onShare={shareLink} />
 
       <main className="container cp__grid">
         <div className="cp__col">
@@ -720,12 +725,12 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
                         <RuleTag p={rules.byTask[t.id]} titleOf={titleOf} />
                       </div>
                     )}
-                    <p>{t.description ?? m.hint}</p>
+                    {(t.description || t.kind !== 'custom') && <p>{t.description || m.hint}</p>}
                     <div className="cp__taskfoot">
                       <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? ((t.dailyLimit ?? 1) > 1 ? `עד ${t.dailyLimit} ביום` : 'פעם ביום') : 'כמה שרוצים'}{t.approval === 'manual' && !t.quiz && ' · באישור'}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
-                    {t.quiz
+                    {t.marker === 'teacher' ? <p className="cp__marked"><Check size={17} strokeWidth={2.6} aria-hidden="true" /> המורה מסמן/ת. אין צורך לדווח.</p> : t.quiz
                       ? <button className="cp__do cp__do--quiz" disabled={!live || shut || !!ans} onClick={() => doReport(t.id)} aria-label={`${verb}: ${t.title}`}><Lightbulb size={18} strokeWidth={2.6} /> {verb}</button>
                       : <button className="cp__do" disabled={!live || shut || !!fin || ruleBlocks(rules.byTask[t.id])} onClick={() => doReport(t.id)} aria-label={fin === 'today' ? `נעשה להיום: ${t.title}. מחר אפשר שוב` : fin ? `נעשה: ${t.title}` : `עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> {fin === 'today' ? 'נעשה להיום' : fin ? 'נעשה' : 'עשיתי!'}</button>}
                     {severalOk(t) && !fin && <button type="button" className="cp__many" onClick={() => (me.active ? setMany(t) : void doReport(t.id))} aria-label={`דיווח על כמה יחד: ${t.title}`}>דיווח על כמה יחד</button>}
@@ -792,7 +797,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
           <div className="cp__finalin">
             <h2 id="cp-final-h">{compete ? 'מוכנים לצבור נקודות?' : 'מוכנים לעשות טוב?'}</h2>
             <p>{compete ? (c.competition === 'personal' ? 'כל משימה שתעשו מקרבת אתכם לראש הטבלה.' : 'כל משימה שתעשו מקרבת אתכם, ואת הקבוצה שלכם, לניצחון.') : 'כל מעשה קטן מקרב את כולנו ליעד.'}</p>
-            <button className="cp__go" onClick={() => setQuick(true)}><Sparkles size={19} /> דיווח על משימה</button>
+            <button className="cp__go" onClick={startReport}><Sparkles size={19} /> דיווח על משימה</button>
           </div>
         </section>
       )}
@@ -802,7 +807,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
 
       {live && !plain && tasks.length > 0 && (
         <div className={`cp__dock${!me.active && heroGo.inView ? ' is-off' : ''}`}>{/* never two big buttons one above the other: it comes when the first one leaves the screen */}
-          <button onClick={() => setQuick(true)}><Sparkles size={19} /> {compete ? 'דיווח וצבירת נקודות' : 'דיווח על מעשה טוב'}</button>
+          <button onClick={startReport}><Sparkles size={19} /> {compete ? 'דיווח וצבירת נקודות' : 'דיווח על מעשה טוב'}</button>
           {me.active && <span className="cp__dockme"><b className="num">{num(me.approved)}</b> נק׳{me.waiting > 0 && <> · <span className="num">{me.waiting}</span> ממתינות</>}</span>}
         </div>
       )}
@@ -818,7 +823,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
       <QuizSheet c={c} task={quiz} profileId={me.active?.id} onClose={() => setQuiz(null)} onDone={(r) => { if (r.correct) { setFire((f) => f + 1); setBurst({ id: quiz!.id, t: `+${r.points}`, k: Date.now() }) } void me.refresh(); snap.reload() }} />
 
       <ManySheet task={many} max={many ? Math.max(1, roomFor(many)) : 1} onSend={sendMany} onClose={() => setMany(null)} />
-      <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null) }} c={c} me={me} onDone={afterProfile} quiz={!!quizCode} />
+      <ProfileSheet open={!!sheet} mode={sheet || 'pick'} setMode={(m) => setSheet(m)} onClose={() => { setSheet(false); setPendingTask(null); setThenTask(false) }} c={c} me={me} onDone={afterProfile} quiz={!!quizCode} />
 
       <Modal open={!!done} onClose={() => setDone(null)}
         title={done?.r.status === 'approved' ? 'כל הכבוד! 🎉' : done?.r.status === 'queued' ? (unsure ? 'לא בטוח שהדיווח נקלט' : 'נשמר, נשלח כשתחזור הרשת') : 'הדיווח נשלח'}

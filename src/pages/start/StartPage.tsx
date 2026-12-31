@@ -1,9 +1,10 @@
 import { firstGoal } from '../../domain/goal'
 import { count } from '../../lib/count'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { GOOGLE } from '../../config/live'
 import { GoogleMark } from '../../components/ui/Logo'
-import { ArrowLeft, ArrowRight, Check, Copy, LayoutDashboard, Share2, X } from 'lucide-react'
-import type { Competition, Group, OrgKind, PlanId, Task, TaskKind, TemplateId } from '../../domain/app'
+import { ArrowLeft, ArrowRight, Check, Copy, LayoutDashboard, X } from 'lucide-react'
+import type { Campaign, Competition, Group, OrgKind, PlanId, Task, TaskKind, TemplateId } from '../../domain/app'
 import { PRESETS, type Preset } from '../../domain/presets'
 import { COLORS, ORG_LABEL } from '../../domain/app'
 import { api, UncertainError } from '../../api'
@@ -11,7 +12,7 @@ import { errorText } from '../../lib/errors'
 import { afterLogin, clearAfterLogin } from '../../lib/afterLogin'
 import { planById } from '../../config/plans'
 import { AppBar, TASK_META } from '../../components/app/common'
-import { Badge, Banner, Btn, Confetti, copyText, useToast, waHref } from '../../components/ui/kit'
+import { Badge, Banner, Btn, Confetti, copyText, useToast } from '../../components/ui/kit'
 import { link } from '../../lib/router'
 import { slugify } from '../../lib/slug'
 import { DRAFT_KEY } from '../../lib/seedWizard'
@@ -65,6 +66,14 @@ const DUR: { h: number; e: string; t: string; s: string }[] = [
 ]
 const GROUP_WORD = (o?: OrgKind) => (o === 'school' ? 'כיתה' : o === 'youth' ? 'שבט' : 'קבוצה')
 const LETTERS = ['א', 'ב', 'ג']
+async function teacherMarks(c: Campaign, titles: string[]) {
+  try {
+    const { schoolsFor } = await import('../../api/schools'), sch = schoolsFor(c)
+    if (!sch) return
+    const full = c.tasks.length ? c : await api.campaigns.get(c.id)
+    for (const t of full?.tasks ?? []) if (titles.includes(t.title)) await sch.setTaskMode(c.id, { taskId: t.id, mode: 'teacher', windowStart: null, windowEnd: null })
+  } catch { /* the school panel asks who reports each task */ }
+}
 function presetFor(focus: Focus, org?: OrgKind) {
   const id = focus === 'goodday' ? 'good-deeds-day' : focus === 'learn' ? (org === 'school' ? 'school-remote' : 'torah-marathon') : focus === 'chesed' ? (org === 'nonprofit' ? 'volunteer-drive' : 'chesed-week') : focus === 'tehillim' ? 'tehillim-war' : 'tribes'
   return PRESETS.find((p) => p.id === id)!
@@ -146,13 +155,15 @@ export function StartPage() {
   })
 
   const finishSetup = (hours: number) => {
+    // the model's own groups only where they fit who asked: "הורים, סבים" are not the groups of a branch or of a school
     const pr = presetFor(d.focus ?? 'mixed', d.orgKind)
     const keep = d.competition
     const mine = d.fromPage && d.groups.filter((g) => g.name.trim()).length >= 2 ? d.groups : null
     applyPreset(pr, true)
     setD((p) => {
       const w = GROUP_WORD(p.orgKind)
-      const groups = mine ? mine : pr.groups.length ? p.groups : LETTERS.map((l, i) => ({ id: `g${i + 1}`, name: `${w} ${l}`, color: COLORS[i % 4] }))
+      const fits = p.orgKind === 'youth' || p.orgKind === 'school' ? pr.orgs[0] === p.orgKind : true
+      const groups = mine ? mine : pr.groups.length && fits ? p.groups : LETTERS.map((l, i) => ({ id: `g${i + 1}`, name: `${w} ${l}`, color: COLORS[i % 4] }))
       return { ...p, competition: keep, groups, durationHours: hours, goalTarget: firstGoal(p.goalLabel, hours, p.orgKind) }
     })
   }
@@ -178,6 +189,9 @@ export function StartPage() {
         durationHours: Math.min(d.durationHours, 72), plan: 'free',
       })
       localStorage.removeItem(DRAFT_KEY)
+      // a task the teacher marks is set so on the server too, or her screen opens empty. A failure only leaves it to be set in the dashboard.
+      const marked = PRESETS.find((x) => x.id === d.presetId)?.tasks.filter((t) => t.marker === 'teacher').map((t) => t.title) ?? []
+      if (d.orgKind === 'school' && marked.length) await teacherMarks(c, marked)
       setCreated({ id: c.id, slug: c.slug })
       setFire((f) => f + 1)
     } catch (x) {
@@ -217,11 +231,13 @@ export function StartPage() {
             <span className="st__pill">חינם · עד 10 משתתפים · בלי כרטיס אשראי</span>
             <h1>פותחים קמפיין בכמה דקות</h1>
             <p className="st__sub">נרשמים, עונים על כמה שאלות קצרות, והקמפיין מוכן לשיתוף.</p>
+{GOOGLE && <>
             <button className="st__google" onClick={async () => { try { await api.auth.signInWithGoogle('#/start'); setAuthed(true); setStep(first) } catch (x) { toast(errorText(x), 'err') } }}>
               <GoogleMark />
               המשך עם Google
             </button>
             <div className="st__or">או עם אימייל</div>
+            </>}
             <form className="st__form" noValidate onSubmit={async (e) => {
               e.preventDefault(); const f = new FormData(e.currentTarget); const email = String(f.get('email')).trim(), pw = String(f.get('pw'))
               const bad = {
@@ -274,13 +290,13 @@ export function StartPage() {
                       </button>
                     )
                   })}
-                  <a className="wz__org wz__org--city" href="#/city" style={{ ['--c' as string]: 'var(--sky)' }}>
-                    <span className="st__tile" aria-hidden="true">🏙️</span>מבצע עירוני<small>כמה בתי ספר או סניפים יחד, עם לוח עירוני משותף</small>
+                  <a className="wz__org wz__org--city" href="#/for/municipalities" style={{ ['--c' as string]: 'var(--sky)' }}>
+                    <span className="st__tile" aria-hidden="true">🏙️</span>מבצע עירוני<small>כל בית ספר או סניף הוא קבוצה, ומספר אחד לכל העיר</small>
                   </a>
                 </div>
               )}
 
-              {step === 2 && <Pick items={FOCUS.map((f) => ({ k: f.id, e: f.e, t: f.t, s: f.s }))} value={d.focus} onPick={(k) => { set('focus', k as Focus); setTimeout(() => setStep(3), 160) }} />}
+              {step === 2 && <Pick items={FOCUS.map((f) => (f.id === 'learn' && d.orgKind === 'school' ? { k: f.id, e: f.e, t: 'לימודים ולמידה מרחוק', s: 'נוכחות, שיעורי בית, חזרה וחידונים' } : { k: f.id, e: f.e, t: f.t, s: f.s }))} value={d.focus} onPick={(k) => { set('focus', k as Focus); setTimeout(() => setStep(3), 160) }} />}
 
               {step === 3 && <Pick items={COMP.map((c) => ({ k: c.id, e: c.e, t: c.t, s: c.s }))} value={d.competition} onPick={(k) => { set('competition', k as Competition); setTimeout(() => setStep(4), 160) }} />}
 
@@ -368,13 +384,12 @@ function Success({ id, initialSlug, name, plan, hours }: { id: string; initialSl
     timer.current = window.setTimeout(() => { if (slug.length >= 3) api.campaigns.slugAvailable(slug, id).then(setFree, () => setFree('error')); else setFree(false) }, 350)
   }, [slug, saved, id])
   const url = link.shareUrl(saved)
-  const share = `הצטרפו ל"${name.trim()}" ב-GiveMitz ועשו טוב יחד: ${url}`
   const p = planById(plan)
   return (
     <div className="st__card st__done">
       <span className="st__burst" aria-hidden="true"><Check size={34} strokeWidth={3.4} /></span>
       <h1 id="wz-done" tabIndex={-1}>הקמפיין שלכם מוכן!</h1>
-      <p className="st__sub">נשאר רק להפעיל אותו. אחר כך שולחים את הקישור, וכל מי שנכנס מתחיל להתמכר&nbsp;לעשות&nbsp;טוב.</p>
+      <p className="st__sub">נשאר רק להפעיל אותו. אחרי ההפעלה שולחים את הקישור, וכל מי שנכנס יכול להתחיל לעשות&nbsp;טוב.</p>
       <div className="st__summary">
         <p className="st__sname">{name.trim()}</p>
         <div className={`st__link${free === false ? ' is-bad' : ''}`}>
@@ -390,8 +405,7 @@ function Success({ id, initialSlug, name, plan, hours }: { id: string; initialSl
       </div>
       {plan !== 'free' && <Banner tone="info">בחרתם בחבילה <b>{p.name}</b>. את התשלום משלימים בדשבורד, כשמפעילים את הקמפיין.</Banner>}
       <div className="wz__done-acts">
-        <Btn size="lg" block href={link.dashboard(id)}><LayoutDashboard /> כניסה לניהול הקמפיין</Btn>
-        <Btn variant="wa" size="lg" block href={waHref(share)}><Share2 /> שליחה ב-WhatsApp</Btn>
+        <Btn size="lg" block href={link.dashboard(id)}><LayoutDashboard /> לניהול ולהפעלה</Btn>
         <a className="wz__link" href={link.campaign(saved)}>צפייה בדף הקמפיין</a>
       </div>
       {api.mode === 'demo' && <Badge tone="demo">מצב הדגמה · הנתונים נשמרים רק בדפדפן הזה</Badge>}

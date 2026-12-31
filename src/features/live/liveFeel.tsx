@@ -27,7 +27,7 @@ export function useCountUp(target: number, ms = 1100, power = 3, stepMs = Math.m
     const t0 = performance.now(), dur = climbed.current ? stepMs : ms
     let raf = 0
     const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / dur)
+      const p = Math.max(0, Math.min(1, (t - t0) / dur))
       const v = start + (target - start) * (1 - Math.pow(1 - p, power))
       from.current = v
       setShown(v)

@@ -44,7 +44,7 @@ test('משתתף: דף הקמפיין, חלונות, אחרי הצטרפות, ק
   await page.goto('/#/c/demo')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   rows.push(...await audit(page, 'משתתף: דף הקמפיין', { aria: true }))
-  await dlg(rows, page, 'משתתף: חלון בחירת משימה', page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }), page.getByRole('dialog', { name: 'על מה מדווחים?' }))
+  await dlg(rows, page, 'משתתף: חלון ההצטרפות', page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }), page.getByRole('dialog', { name: 'מי משתתף?' }))
   await dlg(rows, page, 'משתתף: חלון הכניסה', page.getByRole('banner').getByRole('button', { name: 'כניסה למשתתפים' }), page.getByRole('dialog').last())
   // הצטרפות ודיווח
   const doIt = page.getByRole('button', { name: /^עשיתי! דיווח על / }).first()

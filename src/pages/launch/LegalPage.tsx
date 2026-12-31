@@ -39,7 +39,7 @@ const terms: Section[] = [
     </ul>
   </> },
   { id: 'participants', h: 'משתתפים', body: <>
-    <p>משתתפים מצטרפים מקישור שקיבלו מהמארגן, בוחרים שם תצוגה וקבוצה ומקבלים קוד שחזור. שמרו את הקוד: הוא הדרך היחידה להחזיר את הפרופיל למכשיר אחר.</p>
+    <p>משתתפים מצטרפים מקישור שקיבלו מהמארגן, בוחרים שם תצוגה וקבוצה ומקבלים קוד שחזור. שמרו את הקוד: איתו מחזירים את הפרופיל למכשיר אחר. מי שאיבד אותו יכול לבקש מהמארגן קישור חזרה.</p>
     <p>המארגן רשאי לאשר או לדחות דיווחים, לפי כללי הקמפיין. בקמפיין של בית ספר הוא יכול גם להסיר תלמיד.</p>
   </> },
   { id: 'content', h: 'תוכן ושימוש אסור', body: <>
@@ -154,14 +154,16 @@ export function LegalPage({ doc, at }: { doc: Doc; at?: string }) {
     <LaunchShell title={pageTitle(doc)}>
       <div className="container lgl">
         <div className="lgl__in">
+          <header className="lgl__head">
+            <h1>{d.title}</h1>
+            <p className="lgl__meta">עדכון אחרון: {LEGAL.updated}</p>
+            {!LEGAL.approved && <div className="lgl__draft" role="note"><Info aria-hidden="true" /><span>זה הנוסח שלפני ההשקה. הנוסח הסופי יפורסם כאן לפני פתיחת התשלומים.</span></div>}
+          </header>
           <nav className="lgl__toc" aria-label={`תוכן העניינים של ${d.title}`}>
             <p>בעמוד הזה</p>
             {d.sections.map((s, i) => <a key={s.id} href={`#/${doc}`} onClick={(e) => { e.preventDefault(); document.getElementById(`lg-${s.id}`)?.scrollIntoView({ behavior: 'smooth' }) }}>{i + 1}. {s.h}</a>)}
           </nav>
           <article className="lgl__doc">
-            <h1>{d.title}</h1>
-            <p className="lgl__meta">עדכון אחרון: {LEGAL.updated}</p>
-            {!LEGAL.approved && <div className="lgl__draft" role="note"><Info aria-hidden="true" /><span>זה הנוסח שלפני ההשקה. הנוסח הסופי יפורסם כאן לפני פתיחת התשלומים.</span></div>}
             {d.sections.map((s, i) => (
               <section key={s.id} id={`lg-${s.id}`} aria-labelledby={`lg-${s.id}-h`}>
                 <h2 id={`lg-${s.id}-h`}><span className="num">{i + 1}.</span>{s.h}</h2>

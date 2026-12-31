@@ -26,6 +26,8 @@ export interface Task {
   description?: string
   points: number
   repeat: 'once' | 'daily' | 'unlimited'
+  /** the teacher marks it; a participant sees that and cannot report it (from the public data, R125) */
+  marker?: 'teacher'
   dailyLimit?: number
   approval: ApprovalMode
   scheduledFrom?: string

@@ -190,6 +190,7 @@ function curatedSnapshotV2(data:any,cfg:any,stats:any,flags:Record<string,boolea
       ...(['NONE','OPTIONAL','REQUIRED'].includes(m.proof_mode)?{proof_mode:m.proof_mode}:{}),
       ...('points_per_step' in m&&Number.isSafeInteger(m.points_per_step)&&m.points_per_step>=0&&m.points_per_step<=100000?{points_per_step:m.points_per_step}:{}),
       ...('available_until' in m?{available_until:isDate(m.available_until)?m.available_until:null}:{}),
+      ...(m.reported_by==='teacher'?{reported_by:'teacher'}:{}),
       ...('quiz' in m?{quiz:m.quiz===true}:{})};
   });
   const missionIds=new Set(missions.map((m:any)=>m.id));

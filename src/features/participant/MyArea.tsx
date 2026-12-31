@@ -48,7 +48,7 @@ export function useStanding(c: Campaign, profileId: string | undefined, tick: un
 export function groupTasks(tasks: Task[], rules: Record<string, MissionProgress>, now: number, answered: (t: Task) => boolean, did: (t: Task) => boolean = () => false) {
   const out = { now: [] as Task[], locked: [] as Task[], soon: [] as Task[], done: [] as Task[] }
   for (const t of tasks) {
-    if (!t.active) continue
+    if (!t.active || t.marker === 'teacher') continue // the teacher marks it: nothing for the participant to do
     const start = t.scheduledFrom ? Date.parse(t.scheduledFrom) : NaN
     const end = t.availableUntil ? Date.parse(t.availableUntil) : NaN
     const p = rules[t.id]
@@ -62,14 +62,25 @@ export function groupTasks(tasks: Task[], rules: Record<string, MissionProgress>
   return out
 }
 
-export function MyArea({ open, onClose, c, me, rules, answered, onReport, onSwitch, onNew, onShare, live }: {
-  open: boolean; onClose: () => void; c: Campaign; me: Me; rules: Record<string, MissionProgress>; answered: (t: Task) => boolean
+export function MyArea({ open, at, onClose, c, me, rules, answered, onReport, onSwitch, onNew, onShare, live }: {
+  open: boolean; /** open it at the boxes, which load a moment later */ at?: 'boxes' | null; onClose: () => void; c: Campaign; me: Me; rules: Record<string, MissionProgress>; answered: (t: Task) => boolean
   onReport: (taskId: string) => void; onSwitch: () => void; onNew: () => void; onShare: () => void; live: boolean
 }) {
   const [tab, setTab] = useState<'progress' | 'tasks' | 'history' | 'more'>('progress')
   const active = me.active
   // asked only while the area is open: two server calls that nobody sees otherwise
   const standing = useStanding(c, open ? active?.id : undefined, me.mine.length)
+  useEffect(() => {
+    if (!open || at !== 'boxes') return
+    setTab('progress')
+    let n = 0
+    const t = window.setInterval(() => {
+      const el = document.querySelector<HTMLElement>('.pa .bx-shelf button')
+      if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }) }
+      if (el || ++n > 40) window.clearInterval(t)
+    }, 120)
+    return () => window.clearInterval(t)
+  }, [open, at])
   if (!active) return null
   return (
     <Modal open={open} onClose={onClose} title="האזור שלי" sub={<>{active.name}{c.groups.find((g) => g.id === active.groupId) ? ` · ${c.groups.find((g) => g.id === active.groupId)!.name}` : ''}{c.demo && <> · הדגמה</>}</>} width={560}>

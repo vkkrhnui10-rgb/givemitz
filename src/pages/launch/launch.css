@@ -26,6 +26,7 @@
 /* ---------- legal ---------- */
 .lgl { padding-block: clamp(40px, 6vw, 80px) var(--section-y); }
 .lgl__in { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.lgl__head { grid-column: 2; } .lgl__doc { grid-column: 2; } .lgl__in > .lgl__toc { grid-column: 1; grid-row: 1 / span 2; }
 .lgl__toc { position: sticky; top: 92px; display: grid; gap: 2px; font-size: 14.5px; }
 .lgl__toc p { margin-bottom: 8px; font-size: 13px; font-weight: var(--fw-ui); color: var(--muted); }
 .lgl__toc a { padding: 6px 10px; border-radius: var(--r-sm); color: var(--text-2); text-decoration: none; }
@@ -46,7 +47,7 @@
 
 @media (max-width: 900px) {
   .lpinc { grid-template-columns: minmax(0, 1fr); }
-  .lgl__in { grid-template-columns: minmax(0, 1fr); }
+  .lgl__in { grid-template-columns: minmax(0, 1fr); } .lgl__head, .lgl__doc, .lgl__in > .lgl__toc { grid-column: 1; grid-row: auto; }
   .lgl__toc { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; border-radius: var(--r); background: var(--paper); }
   .lgl__toc p { grid-column: 1 / -1; }
 

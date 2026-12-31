@@ -1,3 +1,4 @@
+import { GOOGLE } from '../../config/live'
 import { useState } from 'react'
 import { GoogleMark } from '../../components/ui/Logo'
 import { ArrowLeft, BookOpen, Compass, MessageCircle, Phone } from 'lucide-react'
@@ -29,8 +30,10 @@ export function LoginPage() {
         <div className="ui-card mx__card">
           <h1>שמחים שחזרתם</h1>
           <p className="mx__sub">התחברו כדי לנהל את הקמפיינים שלכם.</p>
+          {GOOGLE && <>
           <Btn variant="ghost" size="lg" block onClick={async () => { setErr(''); try { await api.auth.signInWithGoogle(back); done() } catch (x) { setErr(errorText(x)) } }}><GoogleMark /> התחברות עם Google</Btn>
           <div className="st__or">או</div>
+          </>}
           <form className="ui-stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(''); const f = new FormData(e.currentTarget); try { await api.auth.signInWithEmail(String(f.get('email')), String(f.get('pw'))); done() } catch (x) { setErr(errorText(x)) } finally { setBusy(false) } }}>
             <label className="ui-field"><span className="ui-field__label">אימייל</span><input className="ui-input ui-input--ltr" name="email" type="email" required autoComplete="email" /></label>
             <label className="ui-field"><span className="ui-field__label">סיסמה</span><input className="ui-input ui-input--ltr" name="pw" type="password" required autoComplete="current-password" /></label>

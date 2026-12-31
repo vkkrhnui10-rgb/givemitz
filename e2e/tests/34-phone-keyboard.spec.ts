@@ -93,7 +93,6 @@ test('משתתף: הצטרפות, קוד שחזור ודיווח', async ({ page
 
   // יצירת פרופיל
   await page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }).click()
-  await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
   await expect(who.getByRole('textbox', { name: 'שם שיוצג בקמפיין' })).toBeVisible()
   verdict('חלון יצירת הפרופיל', await typeable(page, who))
@@ -103,6 +102,7 @@ test('משתתף: הצטרפות, קוד שחזור ודיווח', async ({ page
   const ready = page.getByRole('dialog', { name: 'הפרופיל מוכן' })
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
+  await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
   const sent = page.getByRole('dialog', { name: 'הדיווח נשלח' })
   await expect(sent).toBeVisible()
   await page.keyboard.press('Escape')

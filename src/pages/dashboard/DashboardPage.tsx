@@ -128,7 +128,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   const nav = NAV.filter((x) => x.id !== 'quiz' || !!quizFor(c) || tab === 'quiz') // the quiz is a column of its own, not an add-on
   const shareGroup = c.groups.find((g) => g.id === shareG)
   const url = link.shareUrl(c.slug, shareGroup?.id)
-  const ctx: DashCtx = { c, setC, save, reports, snap, people, upgrade: setUp, extend: () => setExt(true), share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
+  const ctx: DashCtx = { c, setC, refresh: camp.reload, save, reports, snap, people, upgrade: setUp, extend: () => setExt(true), share: () => { try { localStorage.setItem(`givemitz:shared:${c.id}`, '1') } catch { /* ignore */ } setShareOpen(true) }, go }
 
   const hl = hoursLeft(c)
   // a two-day campaign is not "about to end" the minute it starts: the reminder waits for its last third (and never before two days)
