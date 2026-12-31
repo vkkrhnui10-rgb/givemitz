@@ -10,7 +10,25 @@ import { contrast, textColor } from 'gm/studio/brand-model.mjs'
 import { FLYER_FONT } from './util'
 import type { ProDoc, ProGradient, ProLayer, ProText } from '../../../domain/studio'
 
+/**
+ * Three marks a finished design puts in a line's spacing (the stored flyer allows no extra fields): a second metric drawn
+ * as its number alone or its words alone, and a number drawn larger than the stored size limit allows,
+ * "and more" before a second metric, and a closing line whose second row takes the accent yellow.
+ */
+export const MARK = { num: 1.91, words: 1.92, giant: 1.93, more: 1.94, duo: 1.95 } as const
+const GIANT = 1.46
+/** The line as it is drawn: its text, spacing and size once a mark is read. */
+function marked(l: ProText, t: string) {
+  if (l.lineHeight === MARK.num) return { l: { ...l, lineHeight: 1 }, t: t.split(' ')[0] ?? '', k: 1 }
+  if (l.lineHeight === MARK.words) return { l: { ...l, lineHeight: 1 }, t: t.split(' ').slice(1).join(' '), k: 1 }
+  if (l.lineHeight === MARK.giant) return { l: { ...l, lineHeight: 0.85 }, t, k: GIANT }
+  if (l.lineHeight === MARK.more) return { l: { ...l, lineHeight: 1 }, t: `ועוד ${t}`, k: 1 }
+  if (l.lineHeight === MARK.duo) return { l: { ...l, lineHeight: 1.12 }, t, k: 1 }
+  return { l, t, k: 1 }
+}
 export interface ProResources { font: string; numberFont: string; imgs: Record<string, HTMLImageElement | null | undefined> }
+// The signature is drawn in the logo's face, so ask for it as soon as the editor loads.
+if (typeof document !== 'undefined') void document.fonts?.load('400 34px Bingo', 'givemitz.').catch(() => {})
 /** Fonts chosen for one line: id to the CSS family, once it has arrived. */
 const lineFaces = new Map<string, string>()
 export const setLineFace = (id: string, family: string) => { lineFaces.set(id, family) }
@@ -63,6 +81,22 @@ export function layoutText(c: CanvasRenderingContext2D, l: ProText, t: string, w
   return { size: sz, lines: ls, width, height }
 }
 
+/** GiveMitz's wordmark, as the site shows it, in a top corner; white or navy by what is behind it. */
+function signature(c: CanvasRenderingContext2D, W: number, rightSide: boolean, fallback: string) {
+  c.save()
+  c.font = '400 34px Bingo, "Heebo Variable", system-ui, sans-serif'; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'middle'
+  const width = c.measureText('givemitz.').width, word = c.measureText('givemitz').width, x = rightSide ? W - 56 - width : 56, y = 64
+  let ink = fallback
+  try {
+    const m = c.getTransform(), px = c.getImageData(Math.round(x * m.a), Math.round((y - 17) * m.d), Math.max(1, Math.round(width * m.a)), Math.max(1, Math.round(34 * m.d))).data
+    let sum = 0
+    for (let i = 0; i < px.length; i += 16) sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]
+    ink = sum / Math.ceil(px.length / 16) > 150 ? '#1f2a44' : '#ffffff'
+  } catch { /* a canvas that cannot be read keeps the flyer's own ink */ }
+  c.fillStyle = ink; c.fillText('givemitz', x, y); c.fillStyle = '#17b89c'; c.fillText('.', x + word, y)
+  c.restore()
+}
+
 export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<string, unknown>, res: ProResources, scale = 1) {
   const [W, H] = formats[d.base.format]
   const s = Math.max(0.1, Math.min(1, scale))
@@ -82,15 +116,19 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
     try {
       c.translate(l.x * W, l.y * H); c.rotate((l.rotation * Math.PI) / 180); c.globalAlpha = l.opacity
       if (l.kind === 'text') {
-        const t = textFor(d, facts, raw)
-        if (!t) continue
-        const box = layoutText(c, l, t, w, h, familyOf(l, res))
+        const m = marked(l, textFor(d, facts, raw))
+        if (!m.t) continue
+        if (m.k !== 1) c.scale(m.k, m.k)
+        const box = layoutText(c, m.l, m.t, w, h, familyOf(l, res))
         c.beginPath(); c.rect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8); c.clip()
         if (l.scrim) { c.save(); c.globalAlpha = l.opacity * 0.7; c.fillStyle = contrast(l.color, '#000000') >= contrast(l.color, '#ffffff') ? '#ffffff' : '#000000'; c.beginPath(); c.roundRect((l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 - box.width : -box.width / 2) - 14, -box.height / 2 - 8, box.width + 28, box.height + 16, 14); c.fill(); c.restore() }
         c.fillStyle = l.gradient ? grad(c, l.gradient, w, h) : l.color
         if (l.shadow) { c.shadowColor = l.shadow.color; c.shadowBlur = l.shadow.blur; c.shadowOffsetX = l.shadow.x; c.shadowOffsetY = l.shadow.y }
         const x = l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 : 0
-        box.lines.forEach((line, i) => c.fillText(line, x, (i - (box.lines.length - 1) / 2) * box.size * l.lineHeight))
+        box.lines.forEach((line, i) => {
+          if (l.lineHeight === MARK.duo && i && i === box.lines.length - 1) c.fillStyle = '#ffe27a'
+          c.fillText(line, x, (i - (box.lines.length - 1) / 2) * box.size * m.l.lineHeight)
+        })
       } else if (l.kind === 'image') {
         const im = res.imgs[l.source]
         if (!im) continue
@@ -110,8 +148,7 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
     c.save(); c.fillStyle = alpha(ink === '#ffffff' ? '#ffffff' : '#1f2530', 0.16); c.beginPath(); c.roundRect(W / 2 - 170, H - 72, 340, 46, 23); c.fill()
     c.fillStyle = ink; c.font = `700 24px "${res.font}", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText('נתוני הקבוצה בלבד', W / 2, H - 49); c.restore()
   }
-  c.save(); c.globalAlpha = 0.5; c.fillStyle = ink; c.font = `600 22px "${res.font}", system-ui, sans-serif`; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const framed = d.scene.some((l) => l.id === 'o-frame' && l.visible) // inside the frame, not on its line
-  c.fillText('givemitz', framed ? 70 : 44, H - (framed ? 68 : 34)); c.restore()
+  signature(c, W, d.scene.some((l) => l.id === 'logo' && l.visible && l.x < 0.3 && l.y < 0.2), ink)
 }
 
 export async function exportPro(d: ProDoc, facts: Record<string, unknown>, res: ProResources): Promise<Blob> {
