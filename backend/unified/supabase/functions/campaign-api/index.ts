@@ -103,7 +103,7 @@ async function recoveryDerivedSecret(purpose:string,campaign:string,profile:stri
 
 const safe=(s:unknown,max=150)=>typeof s==='string'?s.trim().slice(0,max):'';
 const ERROR_MESSAGES:Record<string,string>={
-  UNAUTHENTICATED:'יש להתחבר מחדש.',FORBIDDEN:'אין הרשאה לפעולה זו.',
+  UNAUTHENTICATED:'יש להתחבר מחדש.',DRAFT_LIMIT:'יש כבר 30 טיוטות בחשבון. מחקו או הפעילו אחת, ואז פתחו קמפיין חדש.',FORBIDDEN:'אין הרשאה לפעולה זו.',
   // R87 (M6): the run's end time passed; R85 (M4): a staff member's daily limit of manual boxes
   RAFFLE_DATES:'יש בקמפיין הגרלה שאושרה, ולכן התאריכים שלו קבועים ואי אפשר לשנות אותם.',START_DATE:'הקמפיין מתוכנן לתאריך מאוחר יותר. כדי להפעיל אותו עכשיו, שנו את מועד ההתחלה להיום.',
   REFUND_DUE:'החבילה הזאת כבר לא מתאימה לקמפיין. התשלום מחכה להחזר, ואפשר לכתוב לנו.',
@@ -189,6 +189,7 @@ function failure(e:unknown):{status:number;code:string}{
   // an approved raffle fixes the run's dates (R29/R36 guards, R107)
   if(sqlstate==='23514'&&['Approved final plan fixes run window','Approved daily schedule fixes run window','Approved raffle fixes run window','Approved daily dates outside run'].includes(message))return {status:409,code:'RAFFLE_DATES'};
   if(sqlstate==='23514'&&message==='Free campaign must start now and last 1–3 days')return {status:409,code:'START_DATE'};
+  if(sqlstate==='23514'&&message==='Draft limit reached')return {status:409,code:'DRAFT_LIMIT'};
   if(sqlstate==='23514'&&['Participant capacity full','Mission capacity reached'].includes(message))return {status:409,code:'CAPACITY_FULL'};
   if(['23514','22023'].includes(sqlstate)&&['Campaign does not accept participants','Campaign run not active','Campaign no longer accepts reports','Campaign not active','Mission unavailable','Campaign is not free active'].includes(message))return {status:409,code:'CAMPAIGN_NOT_ACTIVE'};
   if(sqlstate==='23514'&&['Submission not pending','Report already decided','Rejection reason already recorded'].includes(message))return {status:409,code:'ALREADY_DECIDED'};

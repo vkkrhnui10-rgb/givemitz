@@ -13,7 +13,9 @@ import { LaunchShell } from './LaunchShell'
 type Doc = 'terms' | 'privacy' | 'accessibility'
 type Section = { id: string; h: string; body: ReactNode }
 
-const OWNER = `${business.owner}, ${business.kind}${business.taxId ? ` מס' ${business.taxId}` : ''}`
+const OWNER = `${business.owner}, ${business.kind}`
+/** the number is written in the terms and next to the payment only */
+const SELLER = `${OWNER}${business.taxId ? ` מס' ${business.taxId}` : ''}`
 /** every way to reach us that really answers */
 const Reach = () => <><a href={brand.waHref}>וואטסאפ</a> או <a href={business.phoneHref}>טלפון <span dir="ltr">{business.phone}</span></a>{business.email && <> או מייל <a href={`mailto:${business.email}`}>{business.email}</a></>}</>
 
@@ -21,7 +23,7 @@ const paid = PLANS.filter((p) => p.price)
 
 const terms: Section[] = [
   { id: 'who', h: 'מי אנחנו', body: <>
-    <p>GiveMitz היא פלטפורמה ליצירת קמפיינים קהילתיים של מעשים טובים, לימוד והתנדבות. את השירות מפעיל {OWNER}{business.address && `, ${business.address}`} (להלן: "אנחנו").</p>
+    <p>GiveMitz היא פלטפורמה ליצירת קמפיינים קהילתיים של מעשים טובים, לימוד והתנדבות. את השירות מפעיל {SELLER}{business.address && `, ${business.address}`} (להלן: "אנחנו").</p>
     <p>השימוש באתר, בפתיחת קמפיין או בהשתתפות בו, מהווה הסכמה לתנאים האלה. אם אינכם מסכימים להם, אל תשתמשו בשירות.</p>
   </> },
   { id: 'service', h: 'השירות', body: <>

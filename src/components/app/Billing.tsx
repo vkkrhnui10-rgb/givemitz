@@ -3,6 +3,7 @@
  * Nothing is shown as paid until the server says the order is VERIFIED (see PayReturnPage). */
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, CircleAlert, CreditCard, Loader2, Lock, PartyPopper } from 'lucide-react'
+import { business } from '../../config/business'
 import type { Campaign, PlanId } from '../../domain/app'
 import { api, capsFor, type PriceQuote } from '../../api'
 import { brand } from '../../config/brand'
@@ -147,6 +148,7 @@ export function UpgradeModal({ open, onClose, c, reason, onDone }: { open: boole
           </div>
           <Field label="שם פרטי ושם משפחה לקבלה">{(id, d) => <input id={id} aria-describedby={d} className="ui-input" required maxLength={100} autoComplete="name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} />}</Field>
           <Field label="טלפון נייד" hint="לשם תישלח הקבלה, אם חברת הסליקה שולחת ב־SMS.">{(id, d) => <input id={id} aria-describedby={d} className="ui-input ui-input--ltr" required inputMode="tel" autoComplete="tel" dir="ltr" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} />}</Field>
+          <p className="ui-field__hint">המוכר: {business.owner}, {business.kind}{business.taxId && ` מס' ${business.taxId}`}{business.address && `, ${business.address}`} · <span dir="ltr">{business.phone}</span></p>
           <label className="bill__agree"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /> <span>קראתי ואני מסכים/ה ל<a href="#/terms" target="_blank" rel="noopener">תנאי השימוש</a> ול<a href="#/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</span></label>
           {err && <Banner tone="danger">{err}</Banner>}
         </form>
