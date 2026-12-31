@@ -32,7 +32,7 @@ export function MessageStudio() {
   const { c, snap, reports } = useDash()
   const toast = useToast()
   const [now, setNow] = useState(() => Date.now())
-  const facts = useMemo<Facts>(() => ({ c, snap: snap.data, reports: reports.data, now, url: (g) => link.shareUrl(c.slug, g), staffUrl: `${link.shareUrl(c.slug).split('#')[0]}${link.dashboard(c.id)}` }), [c, snap.data, reports.data, now])
+  const facts = useMemo<Facts>(() => ({ c, snap: snap.data, reports: reports.data, now, url: (g) => link.shareUrl(c.slug, g), staffUrl: `${link.base()}${link.dashboard(c.id)}` }), [c, snap.data, reports.data, now])
   const plan = useMemo(() => moments(facts), [facts])
   const quiet = isQuiet(c)
   const [picked, setPicked] = useState<Moment | null>(null)

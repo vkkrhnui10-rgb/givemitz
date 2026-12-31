@@ -1,4 +1,5 @@
 /** #/features: everything the system does, in plain words, each group beside the thing itself. Only what is switched on today. */
+import { pageTitle } from '../../content/pages'
 import { Award, CalendarCheck, Clock, Dices, FileSpreadsheet, Gift, Image, Link2, ListChecks, Lock, MessageCircle, Monitor, Palette, ShieldCheck, Smartphone, Sparkles, Target, Ticket, Trophy, Users, Zap, BookOpen, Presentation, Flag, Building2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -64,7 +65,7 @@ const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: 
 export function FeaturesPage() {
   const go = (id: string) => document.getElementById(`fx-${id}`)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })
   return (
-    <LaunchShell title="כל היכולות של GiveMitz">
+    <LaunchShell title={pageTitle('features')}>
       <section className="fx-hero" aria-labelledby="fx-t">
         <div className="container">
           <h1 id="fx-t">כל מה שיש<b>ב־GiveMitz.</b></h1>

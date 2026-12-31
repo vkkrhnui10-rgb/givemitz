@@ -9,11 +9,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { AUDIENCES } from '../src/content/audiences.ts'
-import { audienceHead, audienceShell, pagesSitemap, withHomeHead } from '../src/lib/marketingSeo.ts'
+import { SITE_PAGES } from '../src/content/pages.ts'
+import { audienceHead, audienceShell, clean, llmsTxt, pageHead, pagesSitemap, withHomeHead } from '../src/lib/marketingSeo.ts'
 
 const OG_DIR = fileURLToPath(new URL('../src/assets/og/', import.meta.url))
 
-export function marketingPages(origin: string | null): Plugin {
+export function marketingPages(origin: string | null, supabase: string | null = null): Plugin {
   return {
     name: 'marketing-pages',
     apply: 'build',
@@ -30,7 +31,16 @@ export function marketingPages(origin: string | null): Plugin {
           if (existsSync(og)) this.emitFile({ type: 'asset', fileName: `og/${a.slug}.png`, source: readFileSync(og) })
           else this.warn(`marketing-pages: no social image for ${a.slug} (run scripts/og-images.py)`)
         }
-        if (origin) this.emitFile({ type: 'asset', fileName: 'sitemap-pages.xml', source: pagesSitemap(origin, AUDIENCES.map((a) => a.slug)) })
+        for (const p of SITE_PAGES) this.emitFile({ type: 'asset', fileName: `${p.slug}/index.html`, source: audienceShell(html, pageHead(p, origin), '../') })
+        // the page under every campaign address: functions/c/[[path]].js adds the campaign's own name and picture. Its files are
+        // asked for from the root, because /c/<slug> has no fixed depth. Never indexed as it is.
+        this.emitFile({ type: 'asset', fileName: 'campaign-page/index.html', source: audienceShell(html, { title: 'קמפיין מעשים טובים | GiveMitz', description: 'קמפיין מעשים טובים בקהילה. מצטרפים, עושים טוב וצוברים נקודות ביחד.', robots: 'noindex, nofollow', canonical: null, image: origin ? `${origin}/og/home.png` : null, jsonld: {} }, '/') })
+        this.emitFile({ type: 'asset', fileName: 'site.json', source: JSON.stringify({ origin, supabase }) })
+        if (origin) {
+          this.emitFile({ type: 'asset', fileName: 'sitemap-pages.xml', source: pagesSitemap(origin, AUDIENCES.map((a) => a.slug), SITE_PAGES.map((p) => p.slug)) })
+          const about = clean(/<meta\s+name="description"\s+content="([^"]*)"/i.exec(html)?.[1] ?? 'GiveMitz')
+          this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsTxt(origin, about, SITE_PAGES, AUDIENCES) })
+        }
         // the home page's own share preview (part 12): written into index.html itself, only with the approved origin
         if (origin) {
           shell.source = withHomeHead(html, origin)

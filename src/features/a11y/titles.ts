@@ -1,4 +1,5 @@
 /** The name of every screen, for the browser tab and for whoever hears the page instead of seeing it (WCAG 2.4.2). A page may set a fuller one of its own. */
+import { pageTitle, SITE_PAGES } from '../../content/pages'
 import type { Route } from '../../lib/router'
 const T: Partial<Record<Route['name'], string>> = {
   login: 'התחברות', reset: 'איפוס סיסמה', help: 'עזרה ומדריכים', notfound: 'הדף לא נמצא', start: 'פתיחת קמפיין', campaigns: 'הקמפיינים שלי', dashboard: 'ניהול הקמפיין',
@@ -8,7 +9,9 @@ const T: Partial<Record<Route['name'], string>> = {
   quiz: 'חידון חי', quizJoin: 'כניסה לחידון', quizHost: 'הנחיית חידון', quizScreen: 'חידון על המסך הגדול', cityHub: 'מבצעים עירוניים', cityManage: 'ניהול מבצע עירוני', cityJoin: 'הצטרפות למבצע עירוני', cityView: 'הלוח העירוני', cityScreen: 'הלוח העירוני על המסך הגדול',
 }
 const TAB: Record<string, string> = { tasks: 'משימות ודיווחים', people: 'משתתפים וקבוצות', insights: 'נתונים ואוטומציות', features: 'תוספות', quiz: 'חידונים חיים', studio: 'סטודיו ופליירים', settings: 'עיצוב והגדרות' }
+const FULL: string[] = SITE_PAGES.map((p) => p.slug)
 export function titleOf(r: Route, site: string): string {
+  if (FULL.includes(r.name)) return pageTitle(r.name as (typeof SITE_PAGES)[number]['slug'])
   const t = (r.name === 'dashboard' && r.tab && TAB[r.tab]) || T[r.name]
   return t ? `${t} · GiveMitz` : site
 }

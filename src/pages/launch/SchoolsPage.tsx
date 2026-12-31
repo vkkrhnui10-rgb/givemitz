@@ -2,6 +2,7 @@
  * For schools, two pages over the same system. #/schools is the general one: a campaign and a race between classes, any time of the year.
  * #/schools/remote is about learning from home: who was in the lesson, who handed in, who drifted away. The screens are the system's own.
  */
+import { pageTitle } from '../../content/pages'
 import { useEmergency } from '../../lib/emergency'
 import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
@@ -82,7 +83,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
   const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
 
   return (
-    <LaunchShell title={remote ? 'למידה מרחוק עם GiveMitz: נוכחות, מטלות וחידון חי' : 'קמפיין ותחרות כיתות לבית הספר עם GiveMitz'} cta="פתחו מבצע בחינם">
+    <LaunchShell title={remote ? 'למידה מרחוק עם GiveMitz: נוכחות, מטלות וחידון חי' : pageTitle('schools')} cta="פתחו מבצע בחינם">
       <PlacesNav here="schools" />
       <section className="sc-hero" aria-labelledby="sc-t">
         <div className="container sc-hero__in">

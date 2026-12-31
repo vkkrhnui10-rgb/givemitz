@@ -157,7 +157,7 @@ function TransferCard() {
   const load = () => { org?.transferStatus(c.id).then(setSt, () => setSt(null)) }
   useEffect(load, [c.id])
   if (!org) return null
-  const url = token ? `${link.shareUrl(c.slug).split('#')[0]}#/transfer/${token}` : ''
+  const url = token ? `${link.base()}#/transfer/${token}` : ''
   const start = async () => {
     setBusy(true)
     try { const r = await org.startTransfer(c.id, email, confirmName); setToken(r.token); load() } catch (x) { toast(x instanceof RejectedError && x.code === 'CONFLICT' ? 'אי אפשר להעביר את הקמפיין הזה: קמפיין שהתחיל בחינם נשאר בחשבון שפתח אותו.' : errorText(x), 'err') } finally { setBusy(false) }

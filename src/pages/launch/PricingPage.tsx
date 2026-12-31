@@ -1,3 +1,4 @@
+import { pageTitle } from '../../content/pages'
 import { Check, CreditCard, Lock, Plus, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { PLANS, hoursLabel } from '../../config/plans'
@@ -34,7 +35,7 @@ export function PricingPage() {
   const upgradeIls = prices.upgrade / 100
   const faqs = faqsFor(upgradeIls)
   return (
-    <LaunchShell title="מסלולים ומחירים · GiveMitz">
+    <LaunchShell title={pageTitle('pricing')}>
       {/* The page's own h1 (the Pricing section is shared with the home page, where it is an h2 under the hero h1). */}
       <h1 className="sr-only">מסלולים ומחירים ב־{brand.name}</h1>
       <Pricing />

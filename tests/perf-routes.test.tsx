@@ -6,13 +6,13 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from '../src/lib/router'
+import { readPath } from '../src/lib/paths'
 import { ROUTE_KEY_JS } from '../scripts/route-key'
 
 const routeKey = new Function(`return (${ROUTE_KEY_JS})`)() as (h: string, path: string) => [string, string]
 const expected = (h: string, path: string) => {
   // the same order as initialHash in src/lib/router.ts: /c/<slug>, then /for/<slug>/
-  const m = /^\/c\/([a-z0-9-]{6,100})\/?$/.exec(path), f = /\/for\/([a-z-]{3,40})\/?(?:index\.html)?$/.exec(path)
-  const r = parse(h.startsWith('#/') ? h : m ? `#/c/${m[1]}` : f ? `#/for/${f[1]}` : h)
+  const r = parse(h.startsWith('#/') ? h : readPath(path)?.hash ?? h)
   return r.name === 'home' || r.name === 'campaign' || r.name === 'group' || r.name === 'screen' || r.name === 'audience' ? r.name : ''
 }
 
@@ -21,7 +21,7 @@ describe('inline route preload rules', () => {
     '#/c/my-camp/other', '#/c', '#/c/', '#/start', '#/dashboard/x/y', '#/branches', '#/login', '#/nope', '#/c/%D7%90', '#/c/%E0%A4%A', '#/%',
     '#/for/yeshivot', '#/for/youth-branches?x=1', '#/for/Bad', '#/for/', '#/for']
   const paths = ['/', '/index.html', '/c/my-campaign', '/c/my-campaign/', '/c/ab', '/x/y',
-    '/for/yeshivot/', '/for/youth-branches/index.html', '/for/families', '/for/x/', '/for/']
+    '/for/yeshivot/', '/for/youth-branches/index.html', '/for/families', '/for/x/', '/for/', '/pricing/', '/schools/index.html', '/help', '/c/my-camp/g/abc', '/c/demo']
   it('picks the same screen as the router for every hash and path', () => {
     for (const h of hashes) for (const p of paths) expect([h, p, routeKey(h, p)[0]]).toEqual([h, p, expected(h, p)])
   })

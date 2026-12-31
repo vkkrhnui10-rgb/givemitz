@@ -1,3 +1,4 @@
+import { readPath, settlePath, siteRoot } from './paths'
 import { LIVE } from '../config/live'
 import { useEffect, useState } from 'react'
 
@@ -109,25 +110,30 @@ const initialHash = () => {
   // ws-mcp: Supabase Auth sends the OAuth consent step to the Authorization Path with ?authorization_id=… (see docs/OWNER_STEPS_HE.md)
   const az = new URLSearchParams(window.location.search).get('authorization_id')
   if (az && /^[A-Za-z0-9_-]{8,200}$/.test(az)) return `#/connect/claude/${az}`
-  const m = /^\/c\/([a-z0-9-]{6,100})\/?$/.exec(window.location.pathname)
-  if (m) return `#/c/${m[1]}`
-  // ws-commerce: /for/<slug>/ (static landing page with its own head tags) opens the same page as #/for/<slug>.
-  const f = /\/for\/([a-z-]{3,40})\/?(?:index\.html)?$/.exec(window.location.pathname)
-  return f ? `#/for/${f[1]}` : h
+  // /c/<slug>, /for/<slug>/, /pricing/ …: real addresses with their own head tags (src/lib/paths.ts)
+  return readPath(window.location.pathname)?.hash ?? h
 }
 
 export function useRoute() {
   const [r, setR] = useState(() => parse(initialHash()))
   useEffect(() => {
+    if (window.location.hash.startsWith('#/')) settlePath()
     const on = () => {
-      const next = parse(window.location.hash)
+      // a link to '#' or to '#part' goes to the home page, also from /pricing/; an empty address here is Back to such a page
+      const next = parse(window.location.hash || window.location.href.endsWith('#') ? window.location.hash : initialHash())
+      settlePath()
       setR((prev) => {
         if (next.name !== 'home' || prev.name !== 'home') window.scrollTo(0, 0)
         return next
       })
     }
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
+    // Back and Forward between /pricing/ and '#/…' change the path, and then the browser sends no hashchange
+    let path = window.location.pathname
+    const moved = () => { if (window.location.pathname !== path) { path = window.location.pathname; on() } }
+    const hash = () => { on(); path = window.location.pathname }
+    window.addEventListener('hashchange', hash)
+    window.addEventListener('popstate', moved)
+    return () => { window.removeEventListener('hashchange', hash); window.removeEventListener('popstate', moved) }
   }, [])
   return r
 }
@@ -137,9 +143,13 @@ export const go = (h: string) => { window.location.hash = h }
  * Public base for share links and QR: the approved origin from the deployment config (never guessed),
  * otherwise this app's own address. Hash routes open directly and survive refresh on static hosting.
  */
-const publicBase = () => (LIVE?.publicOrigin ? `${LIVE.publicOrigin}/` : `${location.origin}${location.pathname}`)
+const publicBase = () => (LIVE?.publicOrigin ? `${LIVE.publicOrigin}/` : `${location.origin}${siteRoot()}`)
+/** With the approved address a campaign has a path of its own, so WhatsApp and Google show its name and picture (functions/c). */
+const campaignBase = () => (LIVE?.publicOrigin ? `${LIVE.publicOrigin}/c/` : `${publicBase()}#/c/`)
 
 export const link = {
+  /** the app's own address, before the '#' */
+  base: publicBase,
   campaign: (slug: string) => `#/c/${slug}`,
   group: (slug: string, groupId: string) => `#/c/${slug}/g/${groupId}`,
   /** Big screen for events (projector / TV). */
@@ -147,10 +157,10 @@ export const link = {
   dashboard: (id: string, tab?: string) => `#/dashboard/${id}${tab ? `/${tab}` : ''}`,
   /** Full shareable URL of a campaign (or of one group inside it). */
   /** the visible prefix of a share link (host + route), e.g. "givemitz-staging.pages.dev/#/c/" — from the same base as shareUrl */
-  sharePrefix: () => `${publicBase().replace(/^https?:\/\//, '')}#/c/`,
-  shareUrl: (slug: string, groupId?: string) => `${publicBase()}${groupId ? `#/c/${slug}/g/${groupId}` : `#/c/${slug}`}`,
+  sharePrefix: () => campaignBase().replace(/^https?:\/\//, ''),
+  shareUrl: (slug: string, groupId?: string) => `${campaignBase()}${slug}${groupId ? `/g/${groupId}` : ''}`,
   /** The same URL without the protocol, for display. */
-  publicUrl: (slug: string) => `${publicBase()}#/c/${slug}`.replace(/^https?:\/\//, ''),
+  publicUrl: (slug: string) => `${campaignBase()}${slug}`.replace(/^https?:\/\//, ''),
   quiz: (code: string) => `#/q/${code}`,
   quizUrl: (code: string) => `${publicBase()}#/q${code ? `/${code}` : ''}`,
   quizHost: (campaignId: string, runId: string) => `#/host/${campaignId}/${runId}`,

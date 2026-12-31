@@ -1,4 +1,5 @@
 /** "Install as an app". Chrome/Edge/Android offer it through beforeinstallprompt; elsewhere (iPhone, iPad, Safari, Firefox) a short how-to. */
+import { siteRoot } from '../../lib/paths'
 import { useEffect, useState } from 'react'
 import { Smartphone } from 'lucide-react'
 import { Btn, useToast } from '../ui/kit'
@@ -28,8 +29,8 @@ export function useCampaignManifest(slug: string, name: string) {
     if (!el) return
     const prev = el.getAttribute('href') ?? 'manifest.webmanifest'
     let url = '', live = true
-    const base = location.href.split('#')[0]
-    fetch(new URL(prev, base).href).then((r) => r.json()).then((m: { icons?: { src: string }[] }) => {
+    const base = `${location.origin}${siteRoot()}`
+    fetch(new URL(prev, location.href).href).then((r) => r.json()).then((m: { icons?: { src: string }[] }) => {
       if (!live) return
       const out = { ...m, name, short_name: name.length > 14 ? name.slice(0, 14) : name, start_url: `${base}#/c/${slug}`, scope: base, icons: (m.icons ?? []).map((i) => ({ ...i, src: new URL(i.src, base).href })) }
       url = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/manifest+json' }))

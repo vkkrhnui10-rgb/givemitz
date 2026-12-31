@@ -3,10 +3,12 @@
  * Production builds only, https (or localhost) only. The worker never caches API answers or personal data.
  */
 import { useEffect, useState } from 'react'
+import { siteRoot } from '../../lib/paths'
 
 export function registerShell(nav: Navigator = navigator, loc: Location = location, prod = import.meta.env.PROD) {
   if (!prod || !('serviceWorker' in nav) || (loc.protocol !== 'https:' && loc.hostname !== 'localhost')) return false
-  nav.serviceWorker.register('./sw.js', { scope: './' }).catch(() => { /* the app works without it */ })
+  const root = siteRoot(loc.pathname ?? '/').replace(/[^/]*$/, '')
+  nav.serviceWorker.register(`${root}sw.js`, { scope: root }).catch(() => { /* the app works without it */ })
   return true
 }
 

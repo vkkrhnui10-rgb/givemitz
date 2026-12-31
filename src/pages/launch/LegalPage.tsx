@@ -5,6 +5,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Info } from 'lucide-react'
 import { brand } from '../../config/brand'
+import { pageTitle } from '../../content/pages'
 import { business, LEGAL } from '../../config/business'
 import { PLANS, UPGRADE_PRICE, priceLabel } from '../../config/plans'
 import { OPEN_A11Y } from '../../features/a11y/A11yMenu'
@@ -150,7 +151,7 @@ export function LegalPage({ doc, at }: { doc: Doc; at?: string }) {
   /** #/terms/cancel opens the page at that section */
   useEffect(() => { if (!at) return; const t = window.setTimeout(() => { const h = document.getElementById(`lg-${at}-h`); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView() } }, 60); return () => window.clearTimeout(t) }, [at])
   return (
-    <LaunchShell title={`${d.title} · GiveMitz`}>
+    <LaunchShell title={pageTitle(doc)}>
       <div className="container lgl">
         <div className="lgl__in">
           <nav className="lgl__toc" aria-label={`תוכן העניינים של ${d.title}`}>

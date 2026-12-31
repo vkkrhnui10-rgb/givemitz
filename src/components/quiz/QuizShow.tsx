@@ -53,7 +53,7 @@ export function QuizShow({ phone, pick, onPhase }: { phone?: boolean; /** a mome
   }
   useEffect(() => { onPhase?.(s.p) }, [s.p]) // eslint-disable-line react-hooks/exhaustive-deps
   const me = useRef(Symbol('quiz-demo'))
-  const loud = useSyncExternalStore(listen, () => playing === me.current)
+  const loud = useSyncExternalStore(listen, () => playing === me.current, () => false)
   const hush = () => { if (playing !== me.current) return; sound.stopAll(); hear(null) }
   // the music stops when the demo leaves the screen or the page
   useEffect(() => { if (!on) hush() }, [on]) // eslint-disable-line react-hooks/exhaustive-deps
