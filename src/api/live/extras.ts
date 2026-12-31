@@ -103,6 +103,7 @@ export function createLiveExtras(d: LiveExtrasDeps): ExtrasApi {
         daily: n(x.daily, 0, 1e7), tasks: n(x.tasks, 0, 1e10), manager: n(x.manager, 0, 1e6), total: n(x.total, 0, 1e10), countsInFinal: x.counts_in_final,
         finalTickets: n(x.final_tickets, 0, 1e10), finalPool: n(x.final_pool, 0, 1e10), chancePct: Math.max(0, Math.min(100, Number(x.chance_pct) || 0)),
         grants: Array.isArray(x.grants) ? x.grants.slice(0, 20).map((g: J) => ({ tickets: n(g.tickets, 1, 100), reason: String(g.reason).slice(0, 120), at: typeof g.at === 'string' ? g.at : null })) : [],
+        wins: Array.isArray(x.wins) ? x.wins.slice(0, 40).map((w: J) => ({ prize: String(w.prize).slice(0, 200), day: typeof w.day === 'string' ? w.day : null })) : [],
       }
     }),
     async ticketTable(cid, runId, q) {

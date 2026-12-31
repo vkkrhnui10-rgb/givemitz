@@ -20,6 +20,8 @@ export interface MyTickets {
   /** true when the approved raffle rules count task + manager tickets in the final draw (daily tickets always count) */
   countsInFinal: boolean; finalTickets: number; finalPool: number; chancePct: number
   grants: { tickets: number; reason: string; at: string | null }[]
+  /** prizes this person won (day: null for the final draw) */
+  wins?: { prize: string; day: string | null }[]
 }
 export interface TicketRow { profileId: string; name: string; daily: number; tasks: number; manager: number; total: number }
 export interface TicketTable { people: number; tickets: number; countsInFinal: boolean; rows: TicketRow[] }

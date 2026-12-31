@@ -3,11 +3,11 @@
  * this screen only invites, lists and revokes. The invite token is shown once and the server keeps only its hash.
  */
 import { useEffect, useState } from 'react'
-import { Copy, MailPlus, RefreshCw, Trash2, UserX, UsersRound } from 'lucide-react'
+import { Copy, MailPlus, RefreshCw, Share2, Trash2, UserX, UsersRound } from 'lucide-react'
 import { api, type InviteRow, type StaffRole, type StaffRow } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import { ROLE_LABEL, pendingInviteFor } from '../../../domain/team'
-import { Banner, Btn, Empty, Modal, Seg, Skel, copyText, useToast } from '../../../components/ui/kit'
+import { Banner, Btn, Empty, Modal, Seg, Skel, copyText, useToast, waHref } from '../../../components/ui/kit'
 import { useDash } from '../ctx'
 
 const inviteUrl = (token: string) => `${location.origin}${location.pathname}#/team/${token}`
@@ -22,7 +22,7 @@ export function TeamPanel() {
   const [role, setRole] = useState<StaffRole>('manager')
   const [gid, setGid] = useState<string>('')
   const [busy, setBusy] = useState(false)
-  const [made, setMade] = useState<{ email: string; url: string } | null>(null)
+  const [made, setMade] = useState<{ email: string; url: string; text: string } | null>(null)
   const [revoke, setRevoke] = useState<StaffRow | null>(null)
 
   useEffect(() => {
@@ -39,8 +39,8 @@ export function TeamPanel() {
     setBusy(true)
     try {
       const r = await api.team.invite(c.id, { email, role, groupId: role === 'guide' ? gid : undefined })
-      setMade({ email: email.trim().toLowerCase(), url: inviteUrl(r.token) })
-      setEmail(''); setTick((t) => t + 1)
+      setMade({ email: email.trim().toLowerCase(), url: inviteUrl(r.token), text: role === 'guide' && group(gid) ? `הוזמנת להיות מדריך/ה של ${group(gid)} בקמפיין "${c.name}"` : `הוזמנת לצוות של הקמפיין "${c.name}"` })
+      setEmail(''); setGid(''); setTick((t) => t + 1)
     } catch (x) { toast(errorText(x), 'err') } finally { setBusy(false) }
   }
   const group = (id?: string) => c.groups.find((g) => g.id === id)?.name
@@ -88,6 +88,7 @@ export function TeamPanel() {
       <Modal open={!!made} onClose={() => setMade(null)} title="קישור ההזמנה מוכן" sub={<>שלחו אותו רק אל <b dir="ltr">{made?.email}</b>. הוא עובד פעם אחת ורק עם המייל הזה.</>}>
         <div className="ui-stack">
           <div className="tm__share"><code dir="ltr" className="tm__url">{made?.url}</code><Btn size="sm" variant="dark" onClick={async () => toast((await copyText(made!.url)) ? 'הקישור הועתק' : 'לא הצלחנו להעתיק', 'ok')}><Copy /> העתקה</Btn></div>
+          {made && <Btn variant="wa" block href={waHref(`${made.text} 🙌\nנכנסים עם המייל ${made.email}:\n${made.url}`)}><Share2 /> שליחה ב-WhatsApp</Btn>}
           <p className="ui-field__hint">מטעמי אבטחה הקישור מוצג רק עכשיו. אם הוא אבד, בטלו את ההזמנה וצרו חדשה.</p>
         </div>
       </Modal>

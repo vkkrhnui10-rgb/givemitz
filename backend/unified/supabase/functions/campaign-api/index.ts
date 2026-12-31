@@ -584,7 +584,9 @@ const route=async(req:Request):Promise<Response>=>{
       return respond({reports:data.reports.map((x:any)=>({submission_id:x.submission_id,client_request_id:x.client_request_id,
         mission_id:x.mission_id,mission_title:x.mission_title,quantity:x.quantity,status:x.status,points:x.points,
         reason:x.status==='REJECTED'?x.reason:null,created_at:x.created_at,decided_at:x.decided_at})),next_cursor:data.next_cursor,
-        ...(Number.isSafeInteger(total)?{points_total:total}:{})},200,origin);
+        ...(Number.isSafeInteger(total)?{points_total:total}:{}),
+        // R126: the group they are in now (the organiser may have moved them). An older database has no such key, and the phone keeps what it knows.
+        ...(progress&&!progress.error&&progress.data&&'group_id' in progress.data?{group_id:uuid(progress.data.group_id)}:{})},200,origin);
     }
     if(b.action==='participant-progress'){
       const run=uuid(b.run_id),profile=uuid(b.profile_id);

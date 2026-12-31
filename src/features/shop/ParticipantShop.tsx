@@ -285,7 +285,7 @@ export function ShopEntry({ c, profileId, earned = 0, onNeedProfile }: { c: Camp
     return () => { live = false }
   }, [c.id, profileId, m, tick, open])
   if (!m?.shopView) return null
-  const have = Math.max(0, (peek?.wallet.available ?? 0) + (earned - at))
+  const have = Math.max(0, (peek?.wallet.available ?? 0) + Math.max(0, earned - Math.max(at, peek?.wallet.earned ?? 0)))
   const waiting = peek?.orders.filter((o) => o.state === 'RESERVED').length ?? 0
   const cheapest = peek?.items.filter((i) => i.available > 0).reduce<number | null>((a, i) => (a === null || i.points < a ? i.points : a), null) ?? null
   const pics = (peek?.items ?? []).slice(0, 3)

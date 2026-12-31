@@ -1,3 +1,4 @@
+import { participantKitFor } from '../../../api/participantKit'
 import { markUndone, undone, undoRequestId } from '../../../lib/undoReport'
 import { count } from '../../../lib/count'
 import { useSubTab } from '../useSubTab'
@@ -9,7 +10,7 @@ import { errorText, reasonText, decideText } from '../../../lib/errors'
 import type { Report, ReportStatus, Task, TaskKind } from '../../../domain/app'
 import { TASK_LABEL } from '../../../domain/app'
 import { KindIcon, TASK_META } from '../../../components/app/common'
-import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, useToast } from '../../../components/ui/kit'
+import { Banner, Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, useToast } from '../../../components/ui/kit'
 import { fmtDate, useDash } from '../ctx'
 import { TaskModuleTags, TaskModulesModal, hasTaskModules } from '../parts/TaskModules'
 import { proofAccepted } from '../../../api/live/proof'
@@ -46,6 +47,7 @@ export function TasksTab() {
 
 function TaskList() {
   const { c, save } = useDash()
+  const toast = useToast()
   const [edit, setEdit] = useState<Task | 'new' | null>(null)
   const [mods, setMods] = useState<string | null>(null)
   const [rulesTick, setRulesTick] = useState(0)
@@ -103,16 +105,22 @@ function TaskList() {
       )}
       {mods && tasks.some((x) => x.id === mods) && <TaskModulesModal task={tasks.find((x) => x.id === mods)!} onClose={() => setMods(null)} />}
       {edit && (
-        <TaskModal task={edit === 'new' ? null : edit} rule={edit === 'new' ? undefined : ruleOf(edit.id)} rulesOn={!!owned && typeof owned === 'object'} onRulesSaved={() => setRulesTick((x) => x + 1)} onClose={() => setEdit(null)}
+        <TaskModal task={edit === 'new' ? null : edit} rule={edit === 'new' ? undefined : ruleOf(edit.id)} waiting={edit === 'new' || !owned || typeof owned !== 'object' ? [] : owned.rules.filter((x) => x.requires.includes(edit.id)).map((x) => tasks.find((y) => y.id === x.taskId)?.title ?? '').filter(Boolean)} rulesOn={!!owned && typeof owned === 'object'} onRulesSaved={() => setRulesTick((x) => x + 1)} onClose={() => setEdit(null)}
           onSave={(t) => { put(edit === 'new' ? [...tasks, t] : tasks.map((x) => (x.id === t.id ? t : x)), edit === 'new' ? 'המשימה נוספה' : 'המשימה עודכנה'); setEdit(null) }}
-          onDelete={edit === 'new' ? undefined : () => { put(tasks.filter((x) => x.id !== (edit as Task).id), 'המשימה נמחקה'); setEdit(null) }} />
+          onDelete={edit === 'new' ? undefined : async () => {
+            // a task that waited for this one would stay locked for good: it stops waiting first
+            const kit = participantKitFor(c), id = (edit as Task).id
+            try { if (kit && owned && typeof owned === 'object') for (const x of owned.rules.filter((y) => y.requires.includes(id))) await kit.rulesSave(c.id, x.taskId, { kind: x.kind, steps: x.steps, target: x.target, requires: x.requires.filter((y) => y !== id) }, x.version) } catch (e) { toast(errorText(e), 'err'); return }
+            put(tasks.filter((x) => x.id !== (edit as Task).id), 'המשימה נמחקה'); setEdit(null) }} />
       )}
     </section>
   )
 }
 
-function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSaved }: { task: Task | null; onClose: () => void; onSave: (t: Task) => void; onDelete?: () => void; rule?: OwnerMissionRule; rulesOn?: boolean; onRulesSaved?: () => void }) {
+function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSaved, waiting = [] }: { /** tasks that open only after this one */ waiting?: string[]; task: Task | null; onClose: () => void; onSave: (t: Task) => void; onDelete?: () => void; rule?: OwnerMissionRule; rulesOn?: boolean; onRulesSaved?: () => void }) {
   const dash = useDash()
+  // the server keeps what a reported task was worth: said here, not after a refused save
+  const fixed = !!task && !dash.c.demo && (dash.reports.data ?? []).some((r) => r.taskId === task.id)
   const [t, setT] = useState<Task>(() => task ?? { id: Math.random().toString(36).slice(2, 9), kind: 'good-deed', title: '', points: 15, repeat: 'daily', approval: capsFor(dash.c.id).autoApproval ? 'auto' : 'manual', active: true })
   const [del, setDel] = useState(false)
   const set = (p: Partial<Task>) => setT((x) => ({ ...x, ...p }))
@@ -127,6 +135,7 @@ function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSave
         <Btn variant="dark" disabled={!ok} onClick={() => onSave({ ...t, title: t.title.trim() })}>{task ? 'שמירה' : 'הוספה'}</Btn>
       </>}>
       <div className="ui-stack">
+        {del && waiting.length > 0 && <Banner tone="warn">המשימה הזאת פותחת את: {waiting.join(' · ')}. אחרי המחיקה הן יהיו פתוחות לכולם.</Banner>}
         <div className="tk__kinds" role="radiogroup" aria-label="סוג משימה">
           {(Object.keys(TASK_LABEL) as TaskKind[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={t.kind === k} onClick={() => pickKind(k)}><KindIcon kind={k} size={30} /><span>{TASK_LABEL[k]}</span></button>
@@ -135,8 +144,8 @@ function TaskModal({ task, onClose, onSave, onDelete, rule, rulesOn, onRulesSave
         <Field label="שם המשימה">{(id) => <input id={id} className="ui-input" value={t.title} maxLength={50} onChange={(e) => set({ title: e.target.value })} placeholder="למשל: פרק תהילים" />}</Field>
         <Field label="הסבר קצר (לא חובה)">{(id) => <input id={id} className="ui-input" value={t.description ?? ''} maxLength={120} onChange={(e) => set({ description: e.target.value || undefined })} placeholder="מה בדיוק עושים, ואיך מדווחים" />}</Field>
         <div className="ui-grid-2">
-          <Field label="נקודות" hint="כמה שווה כל דיווח שאושר">{(id) => <input id={id} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Number(e.target.value)) })} />}</Field>
-          <Field label="כרטיסי הגרלה לדיווח" hint="0 = המשימה לא נותנת כרטיסים">{(id, h) => <input id={id} aria-describedby={h} className="ui-input num" type="number" min={0} max={20} value={t.tickets ?? (dash.c.demo ? 1 : 0)} onChange={(e) => set({ tickets: Math.max(0, Math.min(20, Math.round(Number(e.target.value) || 0))) })} />}</Field>
+          <Field label="נקודות" hint={fixed ? 'כבר דיווחו על המשימה הזאת, ולכן הניקוד, הכרטיסים והתדירות שלה קבועים. לניקוד אחר מוסיפים משימה חדשה.' : 'כמה שווה כל דיווח שאושר. עד 1,000'}>{(id, h) => <input id={id} aria-describedby={h} disabled={fixed} className="ui-input num" type="number" min={1} max={1000} value={t.points} onChange={(e) => set({ points: Math.max(0, Math.min(1000, Math.round(Number(e.target.value) || 0))) })} />}</Field>
+          <Field label="כרטיסי הגרלה לדיווח" hint="0 = המשימה לא נותנת כרטיסים">{(id, h) => <input id={id} aria-describedby={h} disabled={fixed} className="ui-input num" type="number" min={0} max={20} value={t.tickets ?? (dash.c.demo ? 1 : 0)} onChange={(e) => set({ tickets: Math.max(0, Math.min(20, Math.round(Number(e.target.value) || 0))) })} />}</Field>
         </div>
         <Field label="נפתחת בתאריך (לא חובה)" hint="ריק = זמינה מיד">{(id, h) => <input id={id} aria-describedby={h} className="ui-input" type="datetime-local" value={inputTime(t.scheduledFrom)} onChange={(e) => set({ scheduledFrom: fromInputTime(e.target.value) || undefined })} />}</Field>
         <div className="ui-field"><span className="ui-field__label">כמה פעמים אפשר לדווח</span><Seg label="תדירות" value={t.repeat} onChange={(v) => set({ repeat: v, dailyLimit: v === 'daily' ? t.dailyLimit ?? 1 : undefined })} items={[{ id: 'once', label: REPEAT.once }, { id: 'daily', label: 'כל יום' }, { id: 'unlimited', label: REPEAT.unlimited }]} /></div>
@@ -228,7 +237,7 @@ function Reports() {
                 return (
                   <tr key={r.id} className={sel.includes(r.id) ? 'is-sel' : ''}>
                     <td>{r.status === 'pending' && <input type="checkbox" aria-label={`בחירת הדיווח של ${r.profileName}`} checked={sel.includes(r.id)} onChange={() => setSel((s) => (s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id]))} />}</td>
-                    <td><b>{r.profileName}</b>{g(r.groupId) && <small className="rp__g" style={{ ['--c' as string]: `var(--${g(r.groupId)!.color})` }}>{g(r.groupId)!.name}</small>}</td>
+                    <td><b>{r.profileName}</b>{r.profileId && all.some((x) => x.profileId && x.profileId !== r.profileId && x.profileName === r.profileName && x.groupId === r.groupId) && <small className="ui-muted"> <span dir="ltr">#{r.profileId.slice(-3)}</span></small>}{g(r.groupId) && <small className="rp__g" style={{ ['--c' as string]: `var(--${g(r.groupId)!.color})` }}>{g(r.groupId)!.name}</small>}</td>
                     <td><span className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? r.taskTitle ?? 'משימה שנמחקה'}</span></span></td>
                     <td className="num">{r.points}</td>
                     <td className="rp__when">{ago(r.createdAt)}</td>

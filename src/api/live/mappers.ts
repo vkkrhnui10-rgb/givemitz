@@ -58,6 +58,7 @@ export function taskFromMission(m: J): Task {
     ...(['NONE', 'OPTIONAL', 'REQUIRED'].includes(str(m.proof_mode)) ? { proof: str(m.proof_mode).toLowerCase() as Task['proof'] } : {}),
     ...(str(m.available_until) ? { availableUntil: str(m.available_until) } : {}),
     ...(m.reported_by === 'teacher' ? { marker: 'teacher' as const } : {}),
+    ...(typeof m.report_from === 'string' && typeof m.report_to === 'string' ? { hours: { from: m.report_from, to: m.report_to } } : {}),
     ...(m.quiz === true ? { quiz: true, quizOptions: quizOptions(m.field_schema) } : {}),
   }
 }

@@ -31,7 +31,7 @@ declare module 'gm/integration/product-runtime.mjs' {
     flush(): Promise<FlushResult[]>
     acknowledge(requestId: string): void
     claimDailyTicket(o: { confirmed: true }): Promise<{ claimed: boolean; already_claimed: boolean }>
-    history(o?: { cursor?: string | null; limit?: number }): Promise<{ reports: any[]; next_cursor: string | null; points_total?: number }>
+    history(o?: { cursor?: string | null; limit?: number }): Promise<{ reports: any[]; next_cursor: string | null; points_total?: number; group_id?: string | null }>
     status(): { pending: number; terminal: number; busy: boolean; closed: boolean }
     close(): void
     invalidate(): void

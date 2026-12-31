@@ -3,7 +3,7 @@
  * Only names are imported — never people. First column only; header row, BOM and quotes are handled.
  */
 export const MAX_GROUPS = 40
-export const MAX_NAME = 20
+export const MAX_NAME = 30
 const HEADERS = new Set(['name', 'group', 'groups', 'קבוצה', 'קבוצות', 'שם', 'שם קבוצה', 'שבט', 'כיתה'])
 
 export interface ImportPreview { add: string[]; dup: string[]; long: string[]; over: string[] }

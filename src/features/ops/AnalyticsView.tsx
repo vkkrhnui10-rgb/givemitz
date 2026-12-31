@@ -15,7 +15,7 @@ import { allParticipants, csvDaily, csvGroups, csvHours, csvParticipants, csvTas
 import { recommend } from './recommend'
 import { useAnalytics } from './useAnalytics'
 
-const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
+const pct = (a: number, b: number) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0) // a person who moved to another group still counts where they reported
 
 export function AnalyticsView({ onReport }: { onReport: () => void }) {
   const { c, go } = useDash()

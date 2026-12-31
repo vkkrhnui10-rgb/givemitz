@@ -44,7 +44,7 @@ import { dayStartIso, localDay } from '../../lib/localDay' // ws-datefix
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
-const KIND_UNIT: Record<string, string> = { tehillim: 'פרקים', torah: 'דקות', volunteer: 'שעות' }
+const KIND_UNIT: Record<string, string> = { tehillim: 'פרקים', torah: 'פעמי לימוד', volunteer: 'שעות' } // one report is one time: nobody asks how many minutes
 const CREATE_KEY = 'gm:live:create:v1'
 
 export interface LiveDeps {
@@ -533,11 +533,16 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const p = creds.findProfile(campaignId, profileId, local)
         if (!p) return []
         const page = await participantFor(campaignId, p).history({ limit: 30 })
-        const list: Report[] & { total?: number } = page.reports.map((x: Record<string, unknown>): Report => ({
+        const list: Report[] & { total?: number; groupId?: string | null } = page.reports.map((x: Record<string, unknown>): Report => ({
           id: String(x.client_request_id), campaignId, taskId: String(x.mission_id), taskTitle: String(x.mission_title ?? ''), profileId, profileName: p.name, groupId: p.groupId,
           createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: Number(x.points) || 0, reason: typeof x.reason === 'string' ? x.reason : undefined,
         }))
         if (page.points_total !== undefined) list.total = page.points_total
+        if (page.group_id !== undefined) {
+          list.groupId = page.group_id
+          // the organiser moved them to another group: this phone keeps it too
+          if ((page.group_id ?? undefined) !== p.groupId) { const st = creds.readStore(campaignId, local); creds.writeStore(campaignId, { ...st, profiles: st.profiles.map((x) => (x.profileId === p.profileId ? { ...x, groupId: page.group_id ?? undefined } : x)) }, local) }
+        }
         return list
       }),
       list: (campaignId) => run('read', async () => {
@@ -563,7 +568,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
           const t = tasks.filter((m) => m.title === String(x.mission_title ?? ''))
           const one = tasks.find((m) => m.id === x.mission_id) ?? (t.length === 1 ? t[0] : undefined)
           return {
-            id: String(x.id), campaignId, taskId: one?.id ?? '', taskTitle: String(x.mission_title ?? ''), profileId: '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
+            id: String(x.id), campaignId, taskId: one?.id ?? '', taskTitle: String(x.mission_title ?? ''), profileId: typeof x.profile_id === 'string' && UUID.test(x.profile_id) ? x.profile_id : '', profileName: String(x.participant_alias ?? ''), groupId: typeof x.group_id === 'string' ? x.group_id : undefined,
             createdAt: Date.parse(String(x.created_at)), status: REPORT_STATUS[String(x.status)] ?? 'pending', points: typeof x.points === 'number' ? x.points : one?.points ?? 0,
             ...(typeof x.reason === 'string' && x.reason ? { reason: x.reason } : {}),
             ...(x.has_proof === true ? { hasProof: true } : {}), // ws-participant: R3 queue flag (metadata only)
@@ -738,7 +743,19 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const r = await (await scopeFor(campaignId)).api.workspace('team-dashboard')
         if (r?.id !== campaignId) throw new UncertainError('INVALID_ACK')
         const n = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : 0)
-        return { ...staffCampaign(r), ...(typeof r.run_id === 'string' && UUID.test(r.run_id) ? { runId: r.run_id } : {}), status: String(r.status ?? ''), startsAt: r.starts_at ?? undefined, endsAt: r.ends_at ?? undefined, participants: n(r.participants), pending: n(r.pending), points: n(r.points), impact: Object.fromEntries(Object.entries(r.impact ?? {}).map(([k, v]) => [k, n(v)])) }
+        return { ...staffCampaign(r), ...(typeof r.group_name === 'string' ? { groupName: r.group_name } : {}), ...(typeof r.org_kind === 'string' ? { orgKind: r.org_kind } : {}), ...(typeof r.run_id === 'string' && UUID.test(r.run_id) ? { runId: r.run_id } : {}), status: String(r.status ?? ''), startsAt: r.starts_at ?? undefined, endsAt: r.ends_at ?? undefined, participants: n(r.participants), pending: n(r.pending), points: n(r.points), impact: Object.fromEntries(Object.entries(r.impact ?? {}).map(([k, v]) => [k, n(v)])) }
+      }),
+      people: (campaignId) => run('read', async () => {
+        const api = (await scopeFor(campaignId)).api, out: { id: string; name: string }[] = []
+        let last: Record<string, unknown> | undefined
+        for (let page = 0; page < 6; page++) { // pages of 50, the newest first
+          const r = await api.workspace('team-participants', last ? { before_at: last.created_at, before_id: last.id } : {})
+          const list: Record<string, unknown>[] = Array.isArray(r) ? r : []
+          out.push(...list.map((x) => ({ id: String(x.id), name: String(x.alias ?? '') })))
+          if (list.length < 50) break
+          last = list[list.length - 1]
+        }
+        return out.sort((a, b) => a.name.localeCompare(b.name, 'he'))
       }),
       queue: (campaignId) => run('read', async () => {
         const r = await (await scopeFor(campaignId)).api.workspace('team-queue')
@@ -820,6 +837,12 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         if (typeof r?.deadline_at !== 'string') throw new UncertainError('INVALID_ACK')
         tab.removeItem(key)
         return { deadlineAt: r.deadline_at, replayed: r.replayed === true }
+      }),
+      setCapacity: (id, limit, reason) => run('write', async () => {
+        needUuid(id)
+        const r = await (await acct()).api.control('capacity-set', { campaign_id: id, limit, reason })
+        if (r?.participant_limit !== limit) throw new UncertainError('INVALID_ACK')
+        return limit
       }),
       recordPayment: (id, v) => run('write', async () => {
         needUuid(id)

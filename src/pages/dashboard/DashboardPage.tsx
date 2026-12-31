@@ -1,3 +1,5 @@
+import { raffleDrawsFor } from '../../api/raffleDraws'
+import { hasPlan, parseRules } from '../../domain/rafflePlan'
 import { timeLeft } from '../../lib/timeLeft'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AvatarsOn } from '../../features/quiz/avatars' // the manager always sees animals, never letters or blank circles
@@ -89,7 +91,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   const people = useAsync(() => api.participants(id), [id])
   // an open dashboard stays current: new reports and the published numbers, once a minute and on coming back to the tab. Only while
   // the campaign runs, since each round is a call to the server.
-  useQuietRefresh([reports.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 60_000, api.mode === 'live' && camp.data?.state === 'active')
+  useQuietRefresh([reports.refresh, camp.refresh, people.refresh, () => { revalidateSnapshots(5_000); snap.refresh() }], 60_000, api.mode === 'live' && camp.data?.state === 'active')
   const [up, setUp] = useState<UpgradeReason | null>(null)
   const [ext, setExt] = useState(false)
   const [goDays, setGoDays] = useState<number | null>(null)
@@ -207,7 +209,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
             {c.state === 'active' && longer && hl !== null && hl < nagUnder && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setExt(true)}>הארכה</Btn>}>הקמפיין מסתיים בעוד <b>{timeLeft(hl)}</b>. החבילה שלכם בתוקף עד {fmtDate(c.entitlement.deadlineAt)}, ואפשר להאריך בלי תשלום.</Banner>}
             {c.state === 'active' && !longer && !c.entitlement.datesFixed && hl !== null && hl < nagUnder && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('expiring')}>הארכה</Btn>}>הזכאות מסתיימת בעוד <b>{timeLeft(hl)}</b>. אחר כך הקמפיין יעבור לתצוגת תוצאות.</Banner>}
             {c.state === 'results' && !credit && longer && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setExt(true)}>להמשיך את הקמפיין</Btn>}><b>הקמפיין הסתיים, והחבילה שלכם עדיין בתוקף.</b> אפשר להמשיך אותו עד {fmtDate(c.entitlement.deadlineAt)}, בלי תשלום נוסף.</Banner>}
-            {c.state === 'results' && !credit && !longer && c.entitlement.datesFixed && <Banner tone="info"><b>הקמפיין הסתיים.</b> יש בו הגרלה שאושרה, ולכן התאריכים קבועים. לתקופה נוספת פותחים קמפיין חדש.</Banner>}
+            {c.state === 'results' && !credit && !longer && c.entitlement.datesFixed && <Banner tone="info"><b>הקמפיין הסתיים.</b> יש בו הגרלה שאושרה, ולכן התאריכים קבועים. אי אפשר להאריך אותו; כדי להמשיך משכפלים אותו לקמפיין חדש.</Banner>}
             {c.state === 'results' && !credit && !longer && !c.entitlement.datesFixed && canBuy(c) && <Banner tone="info" action={<Btn size="sm" variant="dark" onClick={() => setUp('expired')}>רכישת תקופה נוספת</Btn>}><b>הזכאות הסתיימה.</b> הקמפיין מוצג כתוצאות. כל הנתונים שמורים, ואפשר להחזיר אותו לפעילות.</Banner>}
             {c.state === 'cancelled' && <Banner tone="danger">הקמפיין בוטל. הדף הציבורי מציג הודעה שהקמפיין לא פעיל.</Banner>}
             {c.state === 'active' && !isExample(c) && participants >= max && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setUp('limit')}>שדרוג</Btn>}>הגעתם ל-<span className="num">{max}</span> משתתפים, המקסימום בחבילה. משתתפים חדשים לא יוכלו להצטרף עד שדרוג.</Banner>}
@@ -242,7 +244,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
         <Modal open={more} onClose={() => setMore(false)} title="עוד בקמפיין">
           <div className="dsh__more">
             {nav.filter((x) => !PHONE_BAR.includes(x.id)).map(({ id, label, icon: I }) => <a key={id} href={to(id)} aria-current={tab === id ? 'page' : undefined} onClick={() => setMore(false)}><I />{label}</a>)}
-            <a href={link.campaign(c.slug)}><Eye />צפייה בדף הקמפיין</a>
+            {early ? <button type="button" onClick={() => { setMore(false); setPeek(true) }}><Eye />תצוגה מקדימה</button> : <a href={link.campaign(c.slug)}><Eye />צפייה בדף הקמפיין</a>}
             <a href="#/campaigns"><FolderOpen />הקמפיינים שלי</a>
             <button type="button" onClick={() => { setMore(false); setTour(true) }}><HelpCircle />צריכים עזרה?</button>
           </div>
@@ -265,12 +267,15 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
             <Qr value={url} label={shareGroup ? `קוד QR לקבוצה ${shareGroup.name}` : `קוד QR לקמפיין ${c.name}`} fileName={shareGroup ? `givemitz-${c.slug}-${shareGroup.id.slice(0, 8)}` : `givemitz-${c.slug}`} />
             <p className="ui-field__hint">ה-QR נוצר במכשיר שלכם. אפשר להדפיס אותו על דף או להציג על מסך, ומי שסורק מגיע ישר לקמפיין.</p>
             <a className="dsh__tv" href={link.screen(c.slug)} target="_blank" rel="noopener"><Tv /> <span><b>מסך גדול לאירוע</b><small>מרוץ הקבוצות, היעד ו-QR להצטרפות, מתעדכן לבד. ובסוף האירוע: טקס סיום. פותחים על מקרן או טלוויזיה.</small></span></a>
-            {c.state !== 'active' && <p className="ui-field__hint">שימו לב: הקמפיין עוד לא פעיל. אפשר לשתף כבר עכשיו, והמשתתפים יראו מתי הוא מתחיל.</p>}
+            {early && <Banner tone="warn">הקמפיין עוד לא הופעל, ומי שייכנס עכשיו לקישור יראה "אין כאן קמפיין פעיל כרגע". הפעילו קודם, ואז שלחו.</Banner>}
           </div>
         </Modal>
 
         <Modal open={confirmGo} onClose={() => setConfirmGo(false)} title="להפעיל את הקמפיין?" sub={goPlan && keepsDates ? <>חבילת {goPlan.name} מוסיפה מקומות עכשיו, עד <span className="num">{num(goPlan.participants ?? 0)}</span> משתתפים. בגלל ההגרלה שאושרה, תאריך הסיום לא משתנה.</> : goPlan ? <>מרגע ההפעלה מתחילים 30 ימי חבילת {goPlan.name}, עד <span className="num">{num(goPlan.participants ?? 0)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</> : <>הקמפיין יימשך {dayCount(Math.max(1, Math.round(Math.min(c.durationHours || 72, 72) / 24)))}, עד <span className="num">{num(max)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</>}
           foot={<><Btn variant="ghost" onClick={() => setConfirmGo(false)}>עוד לא</Btn><Btn variant="dark" busy={busy} onClick={activate}>כן, להפעיל</Btn></>}>
+          {early && Date.parse(c.startsAt) > Date.now() + 36e5 && <Banner tone="warn">בהגדרות נקבעה התחלה ב-{fmtDate(c.startsAt)}, אבל ההפעלה מתחילה את הקמפיין <b>מיד</b>. כדי להתחיל בתאריך הזה, חזרו לכאן והפעילו אז.</Banner>}
+          {credit && !keepsDates && c.durationHours <= 72 && <p className="ui-field__hint">בהגדרות נבחרו {dayCount(Math.round(c.durationHours / 24))}. החבילה מאפשרת עד 30 ימים, ואפשר לבחור כאן.</p>}
+          {early && <RaffleFirst c={c} go={() => { setConfirmGo(false); go('features') }} />}
           {credit && !keepsDates ? <PaidDays value={days} onChange={setGoDays} /> : null}
         </Modal>
         {ext && longer && <ExtendModal c={c} onClose={() => setExt(false)} onDone={setC} />}
@@ -296,4 +301,18 @@ export function ShellSkeleton() {
       </div>
     </div>
   )
+}
+
+/** Switching on closes the door for a raffle whose rules were not approved yet: said before, not found out after. */
+function RaffleFirst({ c, go }: { c: Campaign; go: () => void }) {
+  const [wait, setWait] = useState(false)
+  useEffect(() => {
+    const x = raffleDrawsFor(c)
+    if (!x || !hasPlan(parseRules(c.rules))) return
+    let on = true
+    x.review(c.id).then((r) => { if (on) setWait(!r.approval) }, () => { /* the raffle page says it too */ })
+    return () => { on = false }
+  }, [c])
+  if (!wait) return null
+  return <Banner tone="warn" action={<Btn size="sm" variant="ghost" onClick={go}>להגרלה</Btn>}><b>ההגרלה עוד לא אושרה.</b> אם תפעילו עכשיו, לא תהיה הגרלה בקמפיין הזה, ואי אפשר להוסיף אותה אחר כך. כדאי לחכות לאישור התקנון.</Banner>
 }

@@ -110,6 +110,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       accept: async (t) => (await ready).team.accept(t),
       mine: async () => (await ready).team.mine(),
       overview: async (cid) => (await pick(cid)).team.overview(cid),
+      people: async (cid) => (await (await pick(cid)).team.people?.(cid)) ?? [],
       queue: async (cid) => (await pick(cid)).team.queue(cid),
     },
     control: {
@@ -125,6 +126,7 @@ function routed(cfg: LiveConfig): GiveMitzApi {
       extend: async (id, e, r) => (await ready).control.extend(id, e, r),
       prices: async () => (await ready).control.prices(),
       grant: async (id, v) => (await ready).control.grant(id, v),
+      setCapacity: async (id, n, why) => (await ready).control.setCapacity(id, n, why),
       recordPayment: async (id, v) => (await ready).control.recordPayment(id, v),
       discounts: async (id) => (await ready).control.discounts(id),
       saveDiscount: async (id, v) => (await ready).control.saveDiscount(id, v),

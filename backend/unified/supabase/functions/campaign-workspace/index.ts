@@ -62,7 +62,7 @@ Deno.serve(async req=>{
    // The operator row is still checked by gm_r122_emergency_set. Every other control route needs aal2.
    if((claims.aal!=='aal2'&&action!=='emergency-set')||claims.sub!==actor)return fail('MFA_REQUIRED',403);
    // R105: like platform-admin (R60), an operator write needs a second-factor check from the last 10 minutes
-   if(['price-save','discount-save','grant','payment-record','account-suspend','extend','raffle-approve','raffle-daily-approve','raffle-final-approve','kind-defaults-set','style-library-save','setting','asset-save'].includes(action)){
+   if(['price-save','discount-save','grant','payment-record','capacity-set','account-suspend','extend','raffle-approve','raffle-daily-approve','raffle-final-approve','kind-defaults-set','style-library-save','setting','asset-save'].includes(action)){
     const now=Date.now()/1000,fresh=(Array.isArray(claims.amr)?claims.amr:[]).some((m:any)=>m&&typeof m==='object'&&['totp','mfa/totp','webauthn','mfa/webauthn','phone','mfa/phone'].includes(m.method)&&Number.isFinite(m.timestamp)&&now-m.timestamp>=-60&&now-m.timestamp<=600);
     if(!fresh)return fail('REAUTH_REQUIRED',403);
    }
@@ -130,6 +130,11 @@ Deno.serve(async req=>{
     // R114: a payment that was received outside the site (transfer, Bit, cash): a paid order that waits for its owner to activate
     if(!uuid(c)||!uuid(b.request_id)||!['regular','extended'].includes(b.plan_code)||!Number.isSafeInteger(b.amount_agorot)||b.amount_agorot<100||b.amount_agorot>10000000||!['transfer','bit','cash','other'].includes(b.method)||typeof b.receipt!=='string'||b.receipt.trim().length<2||b.receipt.length>60)return fail('INVALID_INPUT',400);
     return reply(await rpc('gm_r114_record_payment',{p_actor:actor,p_campaign:c.toLowerCase(),p_request:b.request_id.toLowerCase(),p_plan:b.plan_code,p_amount:b.amount_agorot,p_method:b.method,p_receipt:b.receipt.trim()}));
+   }
+   if(action==='capacity-set'){
+    // R127: a city or a network above 350 people; the operator sets the places after agreeing with the customer
+    if(!uuid(c)||!Number.isSafeInteger(b.limit)||b.limit<80||b.limit>20000||typeof b.reason!=='string'||b.reason.trim().length<5||b.reason.length>300)return fail('INVALID_INPUT',400);
+    return reply(await rpc('gm_r127_set_capacity',{p_actor:actor,p_campaign:c.toLowerCase(),p_limit:b.limit,p_reason:b.reason.trim()}));
    }
    if(['prices','price-save','discounts','discount-save','grant','account-suspend','accounts-page','health'].includes(action))return reply(await rpc('gm_s46_control',{p_actor:actor,p_action:action,p_args:{campaign_id:c,code:b.code,amount_agorot:b.amount_agorot,version:b.version,basis_points:b.basis_points,expires_at:b.expires_at,reason:b.reason,request_id:b.request_id,plan_code:b.plan_code,days:b.days,user_id:b.user_id,suspended:b.suspended,limit:b.limit,offset:b.offset}}));
    if(action==='campaign'||action==='extend'){

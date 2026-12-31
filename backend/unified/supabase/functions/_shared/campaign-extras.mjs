@@ -80,7 +80,9 @@ export function ticketsMine(x){
   const pct=Number(x.chance_pct);
   const grants=(Array.isArray(x.grants)?x.grants:[]).slice(0,20).filter(g=>isObj(g)&&int(g.tickets,1,100)&&txt(g.reason,120)).map(g=>({tickets:g.tickets,reason:g.reason,at:typeof g.at==='string'?g.at.slice(0,25):null}));
   return {daily:x.daily,tasks:x.tasks,manager:x.manager,total:x.total,counts_in_final:x.counts_in_final,final_tickets:x.final_tickets,final_pool:x.final_pool,
-    chance_pct:Number.isFinite(pct)?Math.max(0,Math.min(100,Math.round(pct*10)/10)):0,grants};
+    chance_pct:Number.isFinite(pct)?Math.max(0,Math.min(100,Math.round(pct*10)/10)):0,grants,
+    // R126: prizes of this person only; an older database sends none
+    wins:(Array.isArray(x.wins)?x.wins:[]).slice(0,40).filter(w=>isObj(w)&&txt(w.prize,200)).map(w=>({prize:w.prize,day:typeof w.day==='string'?w.day.slice(0,10):null}))};
 }
 export function ticketTable(x){
   if(!isObj(x)||!int(x.people,0,1e9)||!int(x.tickets,0,1e10)||typeof x.counts_in_final!=='boolean'||!Array.isArray(x.rows))shape();

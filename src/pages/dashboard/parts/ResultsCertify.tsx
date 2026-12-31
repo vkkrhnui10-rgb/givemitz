@@ -10,12 +10,14 @@ import { BadgeCheck, FileCheck2, Inbox, RefreshCw, TriangleAlert, Download } fro
 import { api, capsFor, UncertainError, type ResultsView } from '../../../api'
 import { errorText } from '../../../lib/errors'
 import { Badge, Banner, Btn, Modal, Skel, num, useToast } from '../../../components/ui/kit'
+import { placeOf } from '../../../domain/place'
+import { raffleDrawsFor } from '../../../api/raffleDraws'
 import { useDash } from '../ctx'
 
 const when = (iso: string) => new Date(iso).toLocaleString('he-IL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 export function ResultsCertify() {
-  const { c, go } = useDash()
+  const { c, go, people } = useDash()
   const toast = useToast()
   const [v, setV] = useState<ResultsView | null>(null)
   const [err, setErr] = useState('')
@@ -31,6 +33,15 @@ export function ResultsCertify() {
     api.results.preview(c.id).then((x) => live && setV(x), (x) => live && setErr(errorText(x)))
     return () => { live = false }
   }, [c.id, can, tick])
+  // the server signs nothing while a promised draw has not happened: say which one, with the way to it
+  const [drawFirst, setDrawFirst] = useState(false)
+  useEffect(() => {
+    const x = raffleDrawsFor(c)
+    if (!can || !v || v.eligible || v.pending > 0 || !x || !c.runId) { setDrawFirst(false); return }
+    let live = true
+    x.state(c.id, c.runId).then((s) => { if (live) setDrawFirst(!!s.final.prizes?.length && !s.final.result) }, () => { /* the plain line below stays */ })
+    return () => { live = false }
+  }, [c.id, c.runId, can, v]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!can) return null
 
   const approve = async () => {
@@ -80,9 +91,11 @@ export function ResultsCertify() {
               <p className="rc__ok">התוצאות אושרו ב-{when(v.certificate.approvedAt)} (גרסה <span className="num">{v.certificate.version}</span>). אם תתקנו ניקוד בהמשך, הסיכום ישתנה ותוכלו לאשר שוב.</p>
               <Btn variant="ghost" onClick={() => {
                 const cert = v.certificate!
-                const rows = [...v.groups].sort((a, b) => b.points - a.points).map((g, i) => [i + 1, g.name, g.points, g.participants])
+                const rows = [...v.groups].sort((a, b) => b.points - a.points).map((g) => [placeOf(v.groups, g), g.name, g.points, g.participants])
                 const meta = [[], ['אושר בתאריך', new Date(cert.approvedAt).toLocaleString('he-IL')], ['גרסת אישור', cert.version], ['טביעת נתונים', cert.digest], ['סה"כ נקודות מאושרות', v.points], ['משתתפים', v.participants]]
-                downloadCsv(`${c.name} - תוצאות מאושרות`, toCsv(['מקום', 'קבוצה', 'נקודות מאושרות', 'משתתפים'], [...rows, ...meta]))
+                const persons = [...(people.data ?? [])].sort((a, b) => b.approvedPoints - a.approvedPoints)
+                const list = persons.map((p) => [placeOf(persons.map((x) => ({ points: x.approvedPoints })), { points: p.approvedPoints }), p.name, p.approvedPoints, c.groups.find((g) => g.id === p.groupId)?.name ?? ''])
+                downloadCsv(`${c.name} - תוצאות מאושרות`, toCsv(v.groups.length ? ['מקום', 'קבוצה', 'נקודות מאושרות', 'משתתפים'] : ['מקום', 'משתתף', 'נקודות מאושרות', ''], [...(v.groups.length ? [...rows, [], ['מקום', 'משתתף', 'נקודות מאושרות', 'קבוצה'], ...list] : list), ...meta]))
               }}><Download /> ייצוא התוצאות המאושרות</Btn>
             </div>
           ) : v.eligible ? (
@@ -90,6 +103,8 @@ export function ResultsCertify() {
               {v.certificate && <Banner tone="warn"><TriangleAlert size={16} /> משהו השתנה מאז האישור הקודם (למשל תיקון ניקוד). כדאי לאשר שוב.</Banner>}
               <Btn variant="dark" onClick={() => setAsk(true)}><BadgeCheck /> {v.certificate ? 'אישור מחדש' : 'אישור התוצאות'}</Btn>
             </div>
+          ) : drawFirst ? (
+            <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => go('features')}>להגרלה הסופית</Btn>}><b>קודם מבצעים את ההגרלה הסופית.</b> אחריה אפשר לאשר את התוצאות.</Banner>
           ) : (
             <p className="rc__muted">עוד לא אפשר לאשר. נסו שוב בעוד כמה דקות.</p>
           )}

@@ -1,13 +1,12 @@
 /**
  * The unit side, in a campaign's dashboard (נתונים › מבצע עירוני; ws-city): is this campaign part of a city campaign, what
- * the city sees, leave at any time (owner), or join with a code. Organising a city campaign lives at #/city.
+ * the city sees, and leave at any time (owner). Organising a city campaign lives at #/city.
  */
 import { useState } from 'react'
-import { DoorOpen, Eye, KeyRound, Landmark, RefreshCw } from 'lucide-react'
-import { KIND_LABEL, MODE_LABEL, cityForCampaign, cityLink, normalizeInviteCode, validInviteCode } from '../../api/city'
-import { Badge, Banner, Btn, Empty, Field, Skel, useToast } from '../../components/ui/kit'
+import { DoorOpen, Eye, Landmark, RefreshCw } from 'lucide-react'
+import { KIND_LABEL, MODE_LABEL, cityForCampaign, cityLink } from '../../api/city'
+import { Badge, Banner, Btn, Empty, Skel, useToast } from '../../components/ui/kit'
 import { useDash } from '../../pages/dashboard/ctx'
-import { go } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
 import { CONSENT, cityErrorText, day } from './text'
 import './city.css'
@@ -17,7 +16,6 @@ export function CityUnitPanel() {
   const city = cityForCampaign(c)
   const toast = useToast()
   const st = useAsync(() => (city ? city.status(c.id) : Promise.resolve(null)), [c.id, !!city])
-  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   if (!city) return <Empty icon={<Landmark />} title="מבצע עירוני עוד לא זמין">כשהעדכון יופעל, הקמפיין יוכל להצטרף למבצע של העיר, באישור שלכם.</Empty>
   if (st.loading && st.data === undefined) return <div className="ui-stack" aria-busy="true" aria-label="טוען"><Skel h={120} /></div>
@@ -48,14 +46,7 @@ export function CityUnitPanel() {
           <p className="ui-muted cty__small">רק הבעלים של הקמפיין יכולים לעזוב. העזיבה נרשמת ביומן.</p>
         </section>
       ) : (
-        <section className="ui-card ui-stack" aria-labelledby="cty-u-join">
-          <h3 id="cty-u-join" className="ui-card__title"><KeyRound size={18} aria-hidden="true" /> הצטרפות למבצע עירוני</h3>
-          <p className="ui-muted">העירייה או הרשת שלחה לכם קוד? הקמפיין שלכם נשאר שלכם: העיר רואה רק מספרים מסוכמים, ואפשר לעזוב בכל רגע.</p>
-          <form className="cty__row" onSubmit={(e) => { e.preventDefault(); if (validInviteCode(code)) go(cityLink.join(normalizeInviteCode(code))) }}>
-            <Field label="קוד הצטרפות">{(id) => <input id={id} className="ui-input ui-input--ltr cty__code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="XXXXX-XXXXX-XXXXX-XXXXX" />}</Field>
-            <Btn type="submit" variant="dark" disabled={!validInviteCode(code)}>המשך</Btn>
-          </form>
-        </section>
+        <Empty icon={<Landmark />} title="הקמפיין הזה לא חלק ממבצע עירוני" action={<Btn variant="dark" href="#/city?new=1">פתיחת מבצע עירוני</Btn>}>מבצע עירוני הוא קמפיין אחד לכל העיר, וכל בית ספר או סניף הוא קבוצה בתוכו.</Empty>
       )}
       <Banner tone="info" action={<Btn size="sm" variant="ghost" href="#/for/municipalities">איך זה עובד</Btn>}>מארגנים מבצע לכל העיר? פותחים קמפיין אחד, וכל בית ספר או סניף הוא קבוצה בתוכו.</Banner>
     </div>

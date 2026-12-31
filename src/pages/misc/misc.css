@@ -99,3 +99,5 @@
 @media (max-width: 560px) { .mx__shot--phone { flex: 1 1 calc(50% - 7px); } }
 
 .mx__forgot { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--spark-ink); font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 4px; }
+
+.sf__ppl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; } .sf__ppl li { padding: 6px 12px; border-radius: var(--r-pill); background: var(--paper); }

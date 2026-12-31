@@ -15,6 +15,7 @@ import { findProfile, forgetProfile, readStore, writeStore } from '../../api/liv
 import { LIVE } from '../../config/live'
 import type { Campaign, Profile, Report, Task } from '../../domain/app'
 import { COLORS } from '../../domain/app'
+import { worthNow } from '../../domain/modules'
 import { randomCode } from '../../lib/slug'
 
 type Store = { profiles: Profile[]; activeId?: string }
@@ -63,7 +64,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   shown.current = active?.id
   const refresh = useCallback(async () => {
     if (!cid || !active) { setServer([]); setTotal(null); return }
-    try { const l = await api.reports.forProfile(cid, active.id); if (shown.current !== active.id) return; setServer(l); setTotal(l.total ?? null); setMoved(false) } catch (e) { if (shown.current === active.id) setMoved(live && e instanceof ForbiddenError) /* otherwise the history is only a view: keep the last one */ }
+    try { const l = await api.reports.forProfile(cid, active.id); if (shown.current !== active.id) return; setServer(l); setTotal(l.total ?? null); setMoved(false); if (l.groupId !== undefined && (l.groupId ?? undefined) !== active.groupId) setStore((s) => ({ ...s, profiles: s.profiles.map((x) => (x.id === active.id ? { ...x, groupId: l.groupId ?? undefined } : x)) })) } catch (e) { if (shown.current === active.id) setMoved(live && e instanceof ForbiddenError) /* otherwise the history is only a view: keep the last one */ }
   }, [cid, active])
   useEffect(() => { refresh() }, [refresh])
 
@@ -102,7 +103,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     try {
       const sent = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points }, more)
       // a task that needs nobody's approval is approved by the server in the same moment (R39)
-      const auto = live && sent.status === 'pending' && capsFor(cid).autoApproval && c?.tasks.find((t) => t.id === r.taskId)?.approval === 'auto'
+      const auto = live && sent.status === 'pending' && capsFor(cid).autoApproval && c?.tasks?.find((t) => t.id === r.taskId)?.approval === 'auto'
       // the server refuses the profile itself: it was recovered on another device, or removed
       const saved: Report = auto ? { ...sent, status: 'approved' } : sent.reason === 'FORBIDDEN' ? { ...sent, reason: PROFILE_GONE } : sent
       if (saved.reason === PROFILE_GONE) setMoved(true)
@@ -129,7 +130,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     // ws-glue: a bonus task a box unlocked is hidden from the public list (R56); the page passes it in (the server gates it)
     const task = c.tasks.find((t) => t.id === taskId) ?? (o?.task?.id === taskId ? o.task : undefined)
     if (!task) return null
-    const r: Report = { id: o?.id ?? crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: task.points, status: navigator.onLine ? 'sending' : 'queued' }
+    const r: Report = { id: o?.id ?? crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: Date.now(), points: live ? worthNow(c, task) : task.points, status: navigator.onLine ? 'sending' : 'queued' }
     if (o?.before) await o.before(r.id)
     editOutbox((q) => [...q.filter((x) => x.id !== r.id), r])
     if (!navigator.onLine) return r
@@ -146,15 +147,15 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     const task = c.tasks.find((t) => t.id === taskId)
     if (!task) return null
     const at = Date.now(), n = Math.max(1, Math.min(MANY, Math.floor(times)))
-    const all: Report[] = Array.from({ length: n }, (_, i) => ({ id: crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: at + i, points: task.points, status: navigator.onLine ? 'sending' : 'queued' }))
+    const all: Report[] = Array.from({ length: n }, (_, i) => ({ id: crypto.randomUUID(), campaignId: c.id, taskId, profileId: active.id, profileName: active.name, groupId: active.groupId, createdAt: at + i, points: live ? worthNow(c, task) : task.points, status: navigator.onLine ? 'sending' : 'queued' }))
     editOutbox((q) => [...q, ...all])
-    if (!navigator.onLine) return { done: n, r: { ...all[0], points: task.points * n } }
+    if (!navigator.onLine) return { done: n, r: { ...all[0], points: all[0].points * n } }
     const got: (Report | null)[] = [await send(all[0], all.slice(1).map((x) => x.id))]
     // an unknown outcome: all of them wait with their own ids for the retry
-    if (!got[0]) { for (const x of all.slice(1)) editOutbox((o) => o.map((y) => (y.id === x.id ? { ...y, status: 'queued' } : y))); return { done: n, r: { ...all[0], status: 'queued', points: task.points * n } } }
+    if (!got[0]) { for (const x of all.slice(1)) editOutbox((o) => o.map((y) => (y.id === x.id ? { ...y, status: 'queued' } : y))); return { done: n, r: { ...all[0], status: 'queued', points: all[0].points * n } } }
     for (const x of all.slice(1)) got.push(await send(x))
     const kept = got.filter((x): x is Report => !!x && x.status !== 'failed' && x.status !== 'rejected')
-    return { done: kept.length, r: kept.length ? { ...kept[0], points: task.points * kept.length } : got[0] }
+    return { done: kept.length, r: kept.length ? { ...kept[0], points: kept.reduce((s, x) => s + x.points, 0) } : got[0] }
   }
 
   /** Explicit retry of unsent/uncertain reports with their original ids. */
@@ -175,7 +176,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   }, [flush, live])
 
   // the server gives a waiting report no points yet: what it will be worth is the task's own number
-  const worth = (r: Report): Report => (r.status === 'pending' && !r.points ? { ...r, points: c?.tasks.find((t) => t.id === r.taskId)?.points ?? 0 } : r)
+  const worth = (r: Report): Report => (r.status === 'pending' && !r.points ? { ...r, points: c?.tasks?.find((t) => t.id === r.taskId)?.points ?? 0 } : r)
   const mine = active ? [...outbox.filter((r) => r.profileId === active.id), ...server.filter((s) => !outbox.some((o) => o.id === s.id)).map(worth)].sort((a, b) => b.createdAt - a.createdAt) : []
   const approved = total ?? server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
   // a refused report ('failed') stays in the list with its reason, but nobody will approve it

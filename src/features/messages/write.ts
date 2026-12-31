@@ -9,7 +9,7 @@ import { CAMPAIGN_TZ, localDay } from '../../lib/localDay'
 export type Moment = 'teaser' | 'launch' | 'today' | 'evening' | 'race' | 'group' | 'goal' | 'nudge' | 'double' | 'last' | 'quiz' | 'parents' | 'staff' | 'free' | 'results' | 'thanks'
 export type Voice = 'warm' | 'lively' | 'formal'
 export interface WriteOpts { voice: Voice; full: boolean; emoji: boolean; /** which wording: any number, it goes round */ take: number; /** the 'group' moment */ groupId?: string; /** the organiser's own words: the quiz's time, or the free message */ words?: string }
-export interface Facts { c: Campaign; snap?: Snapshot | null; reports?: (Report[] & { total?: number }) | null; url: (groupId?: string) => string; staffUrl: string; now: number }
+export interface Facts { c: Campaign; snap?: Snapshot | null; reports?: (Report[] & { total?: number; groupId?: string | null }) | null; url: (groupId?: string) => string; staffUrl: string; now: number }
 
 export const MOMENT: Record<Moment, { t: string; d: string }> = {
   teaser: { t: 'מתחילים בקרוב', d: 'לפני הפתיחה' },
@@ -251,7 +251,7 @@ export function write(f: Facts, m: Moment, o: WriteOpts): string {
       title(ex(n ? (n === 1 ? 'דיווח אחד מחכה לאישור' : `${num(n)} דיווחים מחכים לאישור`) : 'צוות, עדכון קצר'), '📋')
       out.push(n ? say({ warm: ['צוות יקר,\nהילדים כבר עשו את שלהם ומחכים לראות את הנקודות. כמה דקות של אישורים עושות להם את היום.', 'צוות יקר,\nמי יכול לעבור עכשיו על הדיווחים של הקבוצה שלו?'].map((x) => (minors(c) ? x : x.replace('הילדים', 'המשתתפים').replace('להם את היום', 'את ההבדל'))), lively: ['צוות, מי לוקח את זה? חמש דקות וזה מאחורינו.', 'צוות, בואו נרוקן את התור!'], formal: ['לצוות שלום,\nנבקש לעבור על הדיווחים הממתינים ולאשר.'] }) : 'אין דיווחים שמחכים לאישור. תודה על העבודה!')
       if (o.full) out.push('כדאי לעודד היום את מי שעוד לא דיווח, בהודעה אישית קצרה.')
-      out.push(`${e('👇')}לדשבורד:\n${f.staffUrl}`)
+      out.push(`${e('👇')}למסך הצוות:\n${f.staffUrl}`)
       break
     }
     case 'free': {
