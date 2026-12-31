@@ -16,6 +16,9 @@ import type { ProDoc, ProGradient, ProLayer, ProText } from '../../../domain/stu
  * "and more" before a second metric, and a closing line whose second row takes the accent yellow.
  */
 export const MARK = { num: 1.91, words: 1.92, giant: 1.93, more: 1.94, duo: 1.95 } as const
+/** Letters set closer than normal: the stored spacing cannot be negative, so a sliver of a pixel stands for it (0.04 is 4px closer). */
+export const tight = (px: number) => px / 100
+const spacingOf = (n: number) => (n > 0 && n < 0.2 ? -n * 100 : n)
 const GIANT = 1.46
 /** The line as it is drawn: its text, spacing and size once a mark is read. */
 function marked(l: ProText, t: string) {
@@ -23,7 +26,7 @@ function marked(l: ProText, t: string) {
   if (l.lineHeight === MARK.words) return { l: { ...l, lineHeight: 1 }, t: t.split(' ').slice(1).join(' '), k: 1 }
   if (l.lineHeight === MARK.giant) return { l: { ...l, lineHeight: 0.85 }, t, k: GIANT }
   if (l.lineHeight === MARK.more) return { l: { ...l, lineHeight: 1 }, t: `ועוד ${t}`, k: 1 }
-  if (l.lineHeight === MARK.duo) return { l: { ...l, lineHeight: 1.12 }, t, k: 1 }
+  if (l.lineHeight === MARK.duo) return { l: { ...l, lineHeight: 1.05 }, t, k: 1 }
   return { l, t, k: 1 }
 }
 export interface ProResources { font: string; numberFont: string; imgs: Record<string, HTMLImageElement | null | undefined> }
@@ -68,7 +71,7 @@ function lines(c: CanvasRenderingContext2D, t: string, width: number) {
 export function layoutText(c: CanvasRenderingContext2D, l: ProText, t: string, w: number, h: number, font: string) {
   c.textAlign = l.align; c.textBaseline = 'middle'
   c.direction = l.direction === 'auto' ? (/[֐-ࣿ]/.test(t) ? 'rtl' : 'ltr') : l.direction
-  ;(c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${l.spacing}px`
+  ;(c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${spacingOf(l.spacing)}px`
   let sz = l.size, ls: string[] = []
   for (; sz >= 10; sz -= sz > 40 ? 3 : 1) {
     c.font = `${l.weight} ${sz}px "${font}", system-ui, sans-serif`
@@ -122,11 +125,13 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
         const box = layoutText(c, m.l, m.t, w, h, familyOf(l, res))
         c.beginPath(); c.rect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8); c.clip()
         if (l.scrim) { c.save(); c.globalAlpha = l.opacity * 0.7; c.fillStyle = contrast(l.color, '#000000') >= contrast(l.color, '#ffffff') ? '#ffffff' : '#000000'; c.beginPath(); c.roundRect((l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 - box.width : -box.width / 2) - 14, -box.height / 2 - 8, box.width + 28, box.height + 16, 14); c.fill(); c.restore() }
-        c.fillStyle = l.gradient ? grad(c, l.gradient, w, h) : l.color
-        if (l.shadow) { c.shadowColor = l.shadow.color; c.shadowBlur = l.shadow.blur; c.shadowOffsetX = l.shadow.x; c.shadowOffsetY = l.shadow.y }
+        // A giant digit is shaded across the digit itself, not across its wide box. Canvas shadows ignore the scale, so they follow it here.
+        c.fillStyle = l.gradient ? grad(c, l.gradient, m.k === 1 ? w : box.width, m.k === 1 ? h : box.height) : l.color
+        if (l.shadow) { c.shadowColor = l.shadow.color; c.shadowBlur = l.shadow.blur * s; c.shadowOffsetX = l.shadow.x * s; c.shadowOffsetY = l.shadow.y * s }
         const x = l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 : 0
         box.lines.forEach((line, i) => {
-          if (l.lineHeight === MARK.duo && i && i === box.lines.length - 1) c.fillStyle = '#ffe27a'
+          const duo = l.lineHeight === MARK.duo && box.lines.length > 1
+          if (duo) { c.font = `${l.weight} ${box.size * (i === box.lines.length - 1 ? 1 : 0.69)}px "${familyOf(l, res)}", system-ui, sans-serif`; if (i === box.lines.length - 1) c.fillStyle = '#ffe27a' }
           c.fillText(line, x, (i - (box.lines.length - 1) / 2) * box.size * m.l.lineHeight)
         })
       } else if (l.kind === 'image') {
