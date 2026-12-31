@@ -607,7 +607,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
       const got = new Map(await Promise.all(picturesOf(x).map(async (id) => {
         try {
           const r = await fetch(artUrl(id))
-          return [id, r.ok ? await importImage(new File([await r.blob()], `${id}.webp`, { type: 'image/webp' }), id.startsWith('bg') ? 1280 : 420) : null] as const
+          return [id, r.ok ? await importImage(new File([await r.blob()], `${id}.webp`, { type: 'image/webp' }), /^(bg|ph)-/.test(id) ? 1280 : 420) : null] as const
         } catch { return [id, null] as const }
       })))
       const d = docRef.current

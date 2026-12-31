@@ -5,7 +5,8 @@ import './artshelf.css'
 
 export interface Art { id: string; kind: 'bg' | 'el'; cat: string; w: number; h: number; tone?: 'light' | 'dark' }
 const ART = list as Art[]
-export const artUrl = (id: string) => `/studio-art/${id}.webp`
+/** Library pictures, and the few photos that designs bring with them (`ph-`), which live in the repository. */
+export const artUrl = (id: string) => `/studio-${id.startsWith('ph-') ? 'photos' : 'art'}/${id}.webp`
 const CATS: Record<Art['kind'], [string, string][]> = {
   bg: [['soft', 'עדינים'], ['color', 'צבעוניים'], ['pattern', 'דוגמאות'], ['party', 'חגיגה'], ['theme', 'נושאים']],
   el: [['hanuka', 'חנוכה'], ['tishrei', 'תשרי'], ['winter', 'חורף'], ['party', 'מסיבה'], ['fun', 'דמויות']],

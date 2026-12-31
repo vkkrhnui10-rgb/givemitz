@@ -33,20 +33,44 @@ const line = (x: number, y: number, w: number, fill: ColorRef, strokeWidth = 3):
 const pic = (id: string, x: number, y: number, w: number, rot = 0): Deco => ({ k: 'art', id, at: [x, y, w], rot })
 const right: Style = { align: 'right' }
 
+/**
+ * The event look: a picture behind, a gold frame, a tab for the name, a huge gold number and a closing pill.
+ * One spacing grid for all of them, so every line stands in its own band with air around it.
+ */
+const ink = (color: string, weight: 400 | 700 | 900 = 900): Style => ({ color, weight })
+const LIFT = { color: '#000000', blur: 24, x: 0, y: 8 }
+const POSTER = (soft: string, ink: string): Places => ({
+  title: [0.5, 0.052, 0.5, 0.055, 40, { color: ink, weight: 900 }],
+  headline: [0.5, 0.235, 0.84, 0.16, 140, { color: '#ffffff', weight: 900, shadow: LIFT }],
+  value: [0.5, 0.485, 0.86, 0.29, 400, { gradient: GOLD, weight: 900, shadow: LIFT }],
+  unit: [0.5, 0.695, 0.84, 0.08, 74, { color: '#ffffff', weight: 900, shadow: LIFT }],
+  second: [0.5, 0.772, 0.62, 0.045, 38, { color: soft, weight: 700 }],
+  third: [0.5, 0.82, 0.62, 0.04, 34, { color: soft, weight: 700 }],
+  footer: [0.5, 0.895, 0.66, 0.05, 40, { color: ink, weight: 900 }],
+})
+const dressing = (light: string): Deco[] => [
+  box(0.5, 0.5, 0.95, 0.95, { fill: '@bg', stroke: light, strokeWidth: 3, gradient: { from: '@bg', to: '@bg', angle: 0, fromOpacity: 0, toOpacity: 0 } }),
+  box(0.5, 0.05, 0.56, 0.1, { fill: light, radius: 0.02 }),
+  box(0.5, 0.895, 0.74, 0.08, { fill: light, radius: 0.5 }),
+]
+const poster = (bg: string, base: string, light: string): Pick<Design, 'bg' | 'palette' | 'fonts' | 'places' | 'deco'> =>
+  ({ bg, palette: [base, light], fonts: ['Heebo', 'Heebo'], places: POSTER('#f4e4bd', base), deco: dressing(light) })
+
 export const DESIGNS: Design[] = [
-  { id: 'gala', label: 'ערב גאלה', for: ['elegant', 'end', 'daily'], words: /זהב|גאלה|יוקר|מכובד|אלגנט|שיא|הישג/, bg: 'bg-20', palette: ['#14141c', '#e8bd5a'], fonts: ['yavin-bold', 'yavin-black'],
-    places: { title: [0.4, 0.125, 0.5, 0.05, 42, { color: '#e8bd5a' }], headline: [0.38, 0.255, 0.6, 0.13, 104], value: [0.5, 0.47, 0.86, 0.29, 400, { gradient: GOLD }], unit: [0.5, 0.65, 0.76, 0.075, 62], second: [0.62, 0.75, 0.6, 0.05, 40], third: [0.62, 0.81, 0.6, 0.045, 36], footer: [0.64, 0.915, 0.5, 0.05, 38, { color: '#e8bd5a' }] } },
-  { id: 'block', label: 'בלוק', for: ['daily', 'open', 'happy'], words: /חזק|נועז|מספר|גדול|ענק|סיכום/, palette: ['#ffffff', '#ff5a3c'], fonts: ['leon-heavy', 'leon-heavy'],
-    places: { title: [0.5, 0.09, 0.66, 0.05, 42, { color: '#ffffff' }], value: [0.5, 0.315, 0.9, 0.32, 360, { color: '#ffffff' }], unit: [0.5, 0.53, 0.86, 0.075, 64, { color: '#1f2530' }], headline: [0.5, 0.735, 0.86, 0.12, 112], second: [0.5, 0.835, 0.82, 0.05, 40], third: [0.5, 0.885, 0.82, 0.04, 34], footer: [0.5, 0.945, 0.56, 0.045, 34, { color: '#c8391f' }] },
-    solo: [0.5, 0.33, 0.86, 0.36, 190, { color: '#ffffff' }], deco: [box(0.5, 0.31, 1, 0.62)] },
+  { id: 'gala', label: 'בלוני זהב', for: ['elegant', 'end', 'daily'], words: /זהב|גאלה|יוקר|מכובד|אלגנט|שיא|הישג/, ...poster('bg-21', '#14141c', '#d5ad5c') },
+  { id: 'block', label: 'כרטיס כחול', for: ['daily', 'open', 'happy'], words: /חזק|נועז|מספר|גדול|ענק|סיכום/, palette: ['#1b4fd0', '#1730b4'], fonts: ['Heebo', 'Heebo'],
+    places: { title: [0.5, 0.115, 0.7, 0.055, 44, ink('#1730b4')], headline: [0.5, 0.235, 0.82, 0.14, 124, ink('#1730b4')], value: [0.5, 0.48, 0.84, 0.3, 420, ink('#1730b4')], unit: [0.5, 0.695, 0.82, 0.08, 74, ink('#1730b4')], second: [0.5, 0.765, 0.7, 0.044, 36, ink('#3a4a9a', 700)], third: [0.5, 0.808, 0.7, 0.038, 32, ink('#3a4a9a', 700)], footer: [0.5, 0.889, 0.7, 0.05, 44, ink('#14216e')] },
+    deco: [box(0.5, 0.5, 1, 1, { gradient: { from: '#00c8f5', to: '#1b2cae', angle: 90, fromOpacity: 1, toOpacity: 1 } }), box(0.5, 0.49, 0.9, 0.89, { fill: '#ffffff', radius: 0.05 }), box(0.5, 0.889, 0.9, 0.094, { fill: '#ffd83d', radius: 0.04 })] },
   { id: 'water', label: 'צבעי מים', for: ['daily', 'happy'], words: /רגוע|ים|מים|קיץ|טורקיז|כחול/, bg: 'bg-72', palette: ['#ffffff', '#0b8499'], fonts: ['ella-bold', 'ella-bold'],
     places: { title: [0.5, 0.215, 0.6, 0.05, 42, { color: '#0b8499' }], headline: [0.5, 0.325, 0.68, 0.12, 96], value: [0.5, 0.495, 0.7, 0.2, 280, { color: '#0b8499' }], unit: [0.5, 0.65, 0.68, 0.065, 54], second: [0.5, 0.735, 0.68, 0.045, 36], third: [0.5, 0.785, 0.68, 0.04, 32], footer: [0.5, 0.935, 0.6, 0.05, 40, { color: '#0a4d5c' }] },
     deco: [box(0.5, 0.5, 0.8, 0.72, { fill: '@bg', opacity: 0.93, radius: 0.06 })] },
   { id: 'sun', label: 'שמש', for: ['happy', 'open', 'daily'], words: /שמח|כיף|קיץ|שמש|אנרג/, palette: ['#fff1d2', '#f2542d'], fonts: ['nitzotz-expanded', 'nitzotz-extended'],
     places: { headline: [0.5, 0.075, 0.86, 0.1, 88, { color: '#5b1a0e' }], title: [0.5, 0.31, 0.4, 0.045, 36, { color: '#ffffff' }], value: [0.5, 0.475, 0.59, 0.24, 280, { color: '#ffffff' }], unit: [0.5, 0.635, 0.48, 0.08, 48, { color: '#ffffff' }], second: [0.5, 0.875, 0.82, 0.045, 40, { color: '#5b1a0e' }], third: [0.5, 0.915, 0.82, 0.035, 32, { color: '#5b1a0e' }], footer: [0.5, 0.958, 0.56, 0.04, 32, { color: '#c23a17' }] },
     solo: [0.5, 0.51, 0.54, 0.32, 130, { color: '#ffffff' }], deco: [disc(0.5, 0.49, 0.71, { opacity: 0.28 }), disc(0.5, 0.49, 0.64)] },
-  { id: 'clean', label: 'קו נקי', for: ['daily', 'elegant'], words: /נקי|פשוט|לבן|מינימל|בהיר/, bg: 'bg-17', palette: ['#ffffff', '#0e9c84'], fonts: ['manhattan-650', 'manhattan-850'],
-    places: { title: [0.5, 0.13, 0.5, 0.05, 44, { color: '#0e8a75' }], headline: [0.5, 0.245, 0.74, 0.13, 124], value: [0.5, 0.48, 0.86, 0.325, 520], unit: [0.5, 0.7, 0.78, 0.08, 76], second: [0.5, 0.785, 0.7, 0.05, 46], third: [0.5, 0.84, 0.6, 0.045, 40], footer: [0.44, 0.93, 0.44, 0.045, 38, { color: '#0e8a75' }] } },
+  { id: 'clean', label: 'בית המדרש', for: ['daily', 'elegant'], words: /לימוד|חזרות|דפים|תורה|סיום מסכת|ישיבה/, ...poster('ph-shelf', '#1c1622', '#d5ad5c') },
+  { id: 'rays', label: 'פיצוץ כתום', for: ['daily', 'open', 'happy'], words: /נוער|תנועה|שבט|סניף|אנרגיה/, palette: ['#ff6b2c', '#ffffff'], fonts: ['Heebo', 'Heebo'],
+    places: { title: [0.5, 0.082, 0.6, 0.055, 44, ink('#1d1b4b')], headline: [0.5, 0.23, 0.86, 0.15, 136, { ...ink('#ffffff'), shadow: { color: '#1d1b4b', blur: 0, x: 0, y: 9 } }], value: [0.5, 0.475, 0.86, 0.28, 400, { ...ink('#ffffff'), shadow: { color: '#1d1b4b', blur: 0, x: 0, y: 12 } }], unit: [0.5, 0.69, 0.8, 0.075, 70, ink('#ffffff')], second: [0.5, 0.803, 0.72, 0.048, 40, ink('#1d1b4b')], third: [0.5, 0.868, 0.72, 0.04, 34, ink('#ffffff')], footer: [0.5, 0.935, 0.62, 0.045, 36, ink('#ffffff')] },
+    deco: [...[0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5].map((r) => box(0.5, 0.48, 1.9, 0.085, { fill: '#ffffff', opacity: 0.1, rotation: r })), box(0.5, 0.082, 0.6, 0.075, { fill: '#ffd83d', radius: 0.3 }), box(0.5, 0.69, 0.86, 0.098, { fill: '#1d1b4b', radius: 0.15, rotation: -2 }), box(0.5, 0.803, 0.8, 0.07, { fill: '#ffffff', radius: 0.5 })] },
   { id: 'chalk', label: 'לוח גיר', for: ['daily', 'happy'], words: /כיתה|בית ספר|לוח|גיר|תלמיד/, bg: 'bg-13', palette: ['#14181b', '#ffd84d'], fonts: ['sn-girim', 'sn-girim'],
     places: { title: [0.5, 0.12, 0.6, 0.055, 48, { color: '#8fe3cf' }], headline: [0.5, 0.25, 0.86, 0.14, 118], value: [0.5, 0.485, 0.88, 0.27, 330], unit: [0.5, 0.67, 0.84, 0.085, 72], second: [0.5, 0.775, 0.8, 0.055, 46], third: [0.5, 0.835, 0.8, 0.05, 40], footer: [0.5, 0.89, 0.56, 0.05, 42, { color: '#8fe3cf' }] },
     deco: [box(0.5, 0.485, 0.92, 0.9, { fill: '@bg', opacity: 0.86, radius: 0.03 }), box(0.5, 0.485, 0.92, 0.9, { fill: '@bg', stroke: '#ffffff', strokeWidth: 4, radius: 0.03, opacity: 0.75, gradient: { from: '@bg', to: '@bg', angle: 0, fromOpacity: 0, toOpacity: 0 } })] },
