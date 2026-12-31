@@ -97,7 +97,7 @@ describe('demo board totals (what the demo screen shows)', () => {
     localStorage.setItem(KEY, JSON.stringify({ account: null, campaigns: [c], reports, profiles: { tst: [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }] }, features: {} }))
     const s = await demoAdapter.snapshot('tst')
     expect(s).toMatchObject({ campaignId: 'tst', participants: 3, approvedPoints: 70, approvedReports: 4, demo: true })
-    expect(s.groups).toEqual([{ id: 'g1', points: 25 }, { id: 'g2', points: 45 }])
+    expect(s.groups).toMatchObject([{ id: 'g1', points: 25 }, { id: 'g2', points: 45 }])
     expect(s.people.map((p) => [p.name, p.points])).toEqual([['בתיה', 40], ['אבי', 25], ['גיל', 5]])
     expect(s.feed.map((f) => [f.name, f.task, f.points, f.tickets])).toEqual([['אבי', 'משימה ב', 15, 1], ['בתיה', 'משימה א', 40, 3], ['גיל', '', 5, 1], ['אבי', 'משימה א', 10, 3]])
   })

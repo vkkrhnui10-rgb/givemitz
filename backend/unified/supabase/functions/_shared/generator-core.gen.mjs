@@ -431,6 +431,27 @@ function analyze(prompt, today) {
 			groupCount = groupNames.length;
 		}
 	}
+	if (!groupNames.length && groupWord === "כיתה") {
+		const all = [
+			"א",
+			"ב",
+			"ג",
+			"ד",
+			"ה",
+			"ו",
+			"ז",
+			"ח",
+			"ט",
+			"י",
+			"יא",
+			"יב"
+		], one = `(י"?[אב]|[א-י])['׳]?`;
+		const m = new RegExp(`(?:כיתות|שכבות)\\s+${one}\\s*(?:עד|-|–)\\s*${one}(?![א-ת])`).exec(t), at = (x) => all.indexOf(x.replace(/"/g, ""));
+		if (m && at(m[1]) >= 0 && at(m[2]) > at(m[1])) {
+			groupNames = all.slice(at(m[1]), at(m[2]) + 1).map((x) => `כיתה ${x.length === 1 ? `${x}׳` : `${x[0]}״${x[1]}`}`);
+			groupCount = groupNames.length;
+		}
+	}
 	const audience = detectAudience(t);
 	const orgKind = (gw?.org === "community" ? "community" : null) ?? detectOrg(t) ?? gw?.org ?? null;
 	const competition = (occasion === "memorial" || occasion === "sick" || occasion === "emergency") && !/(תחרות|מתחרים|להתחרות|מנצח)/.test(t) ? /(אישי|טבלת מובילים)/.test(t) ? "personal" : "none" : detectCompetition(t, !!groupWord);

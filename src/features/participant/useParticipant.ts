@@ -103,7 +103,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
     try {
       const sent = await api.reports.submit({ id: r.id, campaignId: r.campaignId, taskId: r.taskId, profileId: r.profileId, profileName: r.profileName, groupId: r.groupId, createdAt: r.createdAt, points: r.points }, more)
       // a task that needs nobody's approval is approved by the server in the same moment (R39)
-      const auto = live && sent.status === 'pending' && capsFor(cid).autoApproval && c?.tasks.find((t) => t.id === r.taskId)?.approval === 'auto'
+      const auto = live && sent.status === 'pending' && capsFor(cid).autoApproval && c?.tasks?.find((t) => t.id === r.taskId)?.approval === 'auto'
       // the server refuses the profile itself: it was recovered on another device, or removed
       const saved: Report = auto ? { ...sent, status: 'approved' } : sent.reason === 'FORBIDDEN' ? { ...sent, reason: PROFILE_GONE } : sent
       if (saved.reason === PROFILE_GONE) setMoved(true)
@@ -176,7 +176,7 @@ export function useParticipant(c: Campaign | null | undefined, guest?: Profile) 
   }, [flush, live])
 
   // the server gives a waiting report no points yet: what it will be worth is the task's own number
-  const worth = (r: Report): Report => (r.status === 'pending' && !r.points ? { ...r, points: c?.tasks.find((t) => t.id === r.taskId)?.points ?? 0 } : r)
+  const worth = (r: Report): Report => (r.status === 'pending' && !r.points ? { ...r, points: c?.tasks?.find((t) => t.id === r.taskId)?.points ?? 0 } : r)
   const mine = active ? [...outbox.filter((r) => r.profileId === active.id), ...server.filter((s) => !outbox.some((o) => o.id === s.id)).map(worth)].sort((a, b) => b.createdAt - a.createdAt) : []
   const approved = total ?? server.filter((r) => r.status === 'approved').reduce((s, r) => s + r.points, 0)
   // a refused report ('failed') stays in the list with its reason, but nobody will approve it

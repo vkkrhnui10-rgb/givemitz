@@ -35,9 +35,9 @@ export function AutomationsView() {
   if (st.error || !st.data) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון את האוטומציות" action={<Btn variant="dark" onClick={load}>לנסות שוב</Btn>}>{errorText(st.error)}</Empty>
   const a = st.data
   const ruleName = (id: string) => a.rules.find((r) => r.id === id)?.name ?? ''
-  const act = async (key: string, fn: () => Promise<unknown>, ok: string) => {
+  const act = async <T,>(key: string, fn: () => Promise<T>, ok: string, said?: (x: T) => string) => { // said: what really happened, when the server tells (it may have been skipped)
     setBusy(key)
-    try { await fn(); toast(ok); load(); invalidateAnalytics(c.id) } catch (x) { toast(errorText(x), 'err') } finally { setBusy('') }
+    try { const x = await fn(), t = said?.(x) || ok; toast(t, /^(דולג|נכשל)/.test(t) ? 'info' : 'ok'); load(); invalidateAnalytics(c.id) } catch (x) { toast(errorText(x), 'err') } finally { setBusy('') }
   }
   const dueNow = a.upcoming.filter((u) => Date.parse(u.dueAt) <= Date.now()).length
   const schedulerOk = a.schedulerAt && Date.now() - Date.parse(a.schedulerAt) < 10 * 6e4
@@ -76,7 +76,7 @@ export function AutomationsView() {
                     <small className="ui-muted">{r.firedCount ? `${r.firedCount === 1 ? 'רצה פעם אחת' : `רצה ${r.firedCount} פעמים`} · אחרונה ${when(r.lastFiredAt!)}` : startPassed(c, r) ? 'לא תרוץ: הקמפיין כבר התחיל' : 'עוד לא רצה'}</small>
                   </div>
                   {mine && <span className="op__acts">
-                    {r.trigger === 'special_event' && r.active && <Btn size="sm" variant="soft" busy={busy === `f${r.id}`} onClick={() => act(`f${r.id}`, () => au.fire(c.id, r.id, crypto.randomUUID()), 'בוצע')}><Zap /> עכשיו</Btn>}
+                    {r.trigger === 'special_event' && r.active && <Btn size="sm" variant="soft" busy={busy === `f${r.id}`} onClick={() => act(`f${r.id}`, () => au.fire(c.id, r.id, crypto.randomUUID()), 'בוצע', (x) => codeText(x.code))}><Zap /> עכשיו</Btn>}
                     <Btn size="sm" variant="ghost" onClick={() => setEdit({ id: r.id, version: r.version, name: r.name, trigger: r.trigger, triggerParams: r.triggerParams, action: r.action, actionParams: r.actionParams })}>עריכה</Btn>
                     <IconBtn label={r.active ? `השהיית ${r.name}` : `הפעלת ${r.name}`} disabled={busy === `p${r.id}`} onClick={() => act(`p${r.id}`, () => au.save(c.id, r.active ? 'pause' : 'resume', { id: r.id, version: r.version }), r.active ? 'הושהה' : 'הופעל')}>{r.active ? <Pause /> : <Play />}</IconBtn>
                     <IconBtn label={`מחיקת ${r.name}`} disabled={busy === `x${r.id}`} onClick={() => { if (confirm(`למחוק את "${r.name}"? היומן נשמר.`)) act(`x${r.id}`, () => au.save(c.id, 'archive', { id: r.id, version: r.version }), 'נמחק') }}><Trash2 /></IconBtn>

@@ -49,5 +49,5 @@ export interface Asked { title: string; text: string; yes: string; run: () => vo
 /** One clear question before something that cannot be undone, in our own words instead of the browser's box. */
 export function Ask({ q, onClose }: { q: Asked | null; onClose: () => void }) {
   if (!q) return null
-  return <Modal open onClose={onClose} title={q.title} sub={q.text} width={440} foot={<><Btn variant={q.danger ? 'danger' : 'primary'} onClick={() => { onClose(); q.run() }}>{q.yes}</Btn><Btn variant="ghost" onClick={onClose}>ביטול</Btn></>} />
+  return <Modal open onClose={onClose} title={q.title} sub={q.text} width={440} foot={<><Btn variant={q.danger ? 'danger' : 'primary'} onClick={() => { onClose(); q.run() }}>{q.yes}</Btn><Btn variant="ghost" onClick={onClose}>{/^(לבטל|ביטול)/.test(q.yes) ? 'להשאיר' : 'ביטול'}</Btn></>} />
 }

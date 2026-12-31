@@ -78,6 +78,8 @@ const REJECTED: Record<string, string> = {
   VERSION_CONFLICT: 'המשימה השתנתה בינתיים (אולי בחלון אחר). רעננו את הדף ונסו שוב.',
   CONFLICT: 'כבר ענו על החידון הזה, ולכן אי אפשר לשנות אותו.',
   QUIZ_LOCKED: 'כבר ענו על החידון הזה, ולכן אי אפשר לשנות אותו.',
+  LINK_NOT_ALLOWED: 'בכללי הקמפיין אי אפשר לכתוב קישור או כתובת מייל. מחקו אותם ושמרו שוב.',
+  LEVELS_SAME: 'לשתי דרגות יש אותו מספר נקודות. תנו לכל דרגה מספר אחר.',
   INVALID_INPUT: 'הפרטים לא תקינים. בדקו ונסו שוב.',
   RATE_LIMITED: 'יותר מדי בקשות ברגע. חכו רגע ונסו שוב.',
   // ---- ws-ops (R58 analytics / automations / organization / transfer) ----

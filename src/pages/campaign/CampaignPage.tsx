@@ -20,7 +20,7 @@ import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag } from '..
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
-import { flashState, modulesOf, privacyOf, taskDone, todaysChallenge, worthNow } from '../../domain/modules'
+import { flashState, modulesOf, privacyOf, inHours, taskDone, todaysChallenge, worthNow } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, Ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { LogoMark, WordMark } from '../../components/ui/Logo'
@@ -98,7 +98,7 @@ export function CampaignPage({ slug }: { slug: string }) {
   const down = view.status === 'unavailable'
   useEffect(() => { if (!down) return; window.addEventListener('online', retry); return () => window.removeEventListener('online', retry) }, [down, retry])
   if (view.status === 'unavailable') {
-    if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="אין כאן קמפיין פעיל כרגע" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>אולי הקמפיין עוד לא נפתח. אם הוא נפתח בדקות הקרובות, הדף יתעדכן לבד. קיבלתם את הקישור בהודעה? בדקו שהוא נפתח בשלמותו, או בקשו אותו שוב.</StateScreen>
+    if (view.code === 'NOT_AVAILABLE') return <StateScreen icon={<Link2Off />} title="אין כאן קמפיין פעיל כרגע" actions={<Btn variant="dark" href="#">לדף הבית</Btn>}>אולי הקמפיין עוד לא נפתח, או שהמארגנים סגרו אותו. אם הוא נפתח בדקות הקרובות, הדף יתעדכן לבד. קיבלתם את הקישור בהודעה? בדקו שהוא נפתח בשלמותו, או בקשו אותו שוב.</StateScreen>
     if (/EXPIRED/.test(view.code)) return <StateScreen icon={<Clock3 />} title="הדף מתעדכן" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>אין כרגע נתונים עדכניים, ואנחנו לא מציגים תוצאות ישנות. נסו שוב בעוד כמה דקות. אם הקמפיין הסתיים מזמן, אפשר לבקש את התוצאות מהמארגנים.</StateScreen>
     return <StateScreen alert icon={<WifiOff />} color="coral" title="משהו השתבש בטעינה" actions={<Btn onClick={retry}><RefreshCw /> לנסות שוב</Btn>}>לא הצלחנו לטעון את עמוד הקמפיין. בדקו את החיבור ונסו שוב.</StateScreen>
   }
@@ -506,7 +506,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     if (!r) return
     // A refusal is final and shown as such (with the server's reason), never as "sent" or "not sure".
     if (r.status === 'failed') { toast(r.reason ?? 'הדיווח לא התקבל.', 'err'); return }
-    if (r.status === 'rejected') { toast(r.reason === 'CAMPAIGN_NOT_ACTIVE' && live ? 'המשימה הזאת לא פתוחה לדיווח עכשיו. אולי המורה או המארגנים מסמנים אותה בעצמם.' : errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
+    if (r.status === 'rejected') { toast(r.reason === 'CAMPAIGN_NOT_ACTIVE' && live ? 'המשימה הזאת לא פתוחה לדיווח עכשיו. אפשר לנסות מאוחר יותר, או לשאול את המארגנים.' : errorText(new RejectedError(r.reason ?? 'REJECTED')), 'err'); snap.reload(); return }
     setBurst({ id: task.id, t: r.status === 'approved' ? `+${r.points}` : r.status === 'queued' ? 'נשמר' : 'נשלח', k: Date.now() })
     // The first report of the day gets the full celebration. After that one deed is one small step: the button itself
     // answers and a short line says what happened, so a person who reports ten times does not get ten windows.
@@ -536,6 +536,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     if (!me.active) { setPendingTask(taskId); setSheet(me.profiles.length ? 'pick' : 'new'); return }
     const task = taskById(taskId) // ws-glue: includes this participant's box bonus tasks
     if (!task) { toast('המשימה הזאת לא פתוחה כרגע.', 'err'); return }
+    if (!inHours(task)) { toast(`על המשימה הזאת מדווחים רק בין ${task.hours!.from} ל-${task.hours!.to}.`, 'info'); return }
     if (task.marker === 'teacher') { toast('את המשימה הזאת המורה מסמן/ת.', 'info'); return }
     // R54 quiz: answered through its own sheet (one answer, graded on the server), never a plain "done" report.
     // ws-participant: a locked or finished advanced task explains itself instead of sending (the server refuses it anyway)
@@ -613,13 +614,13 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     if (f.kind === 'closed') return at - Date.parse(t.availableUntil!) < 12 * 3600_000 ? 'closed' : 'hidden'
     return !t.scheduledFrom || Date.parse(t.scheduledFrom) <= at ? f.kind : 'hidden'
   }
-  useOnClock(() => c.tasks.map((t) => stage(t, Date.now())).join(), c.tasks.some((t) => t.scheduledFrom || t.availableUntil))
+  useOnClock(() => c.tasks.map((t) => stage(t, Date.now()) + (inHours(t) ? '' : '-')).join(), c.tasks.some((t) => t.scheduledFrom || t.availableUntil || t.hours))
   const now = Date.now()
   const tasks = c.tasks.filter((t) => t.active && !demoHidden?.has(t.id) && stage(t, now) !== 'hidden')
   // a long list hides everything under it: the first ones, and the rest on demand (one extra never hides behind a button)
   const [showAll, setAllTasks] = useState(false)
   const allTasks = showAll || !!peek || tasks.length <= FEW_TASKS + 1
-  const reportable = tasks.filter((t) => t.marker !== 'teacher' && flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
+  const reportable = tasks.filter((t) => t.marker !== 'teacher' && inHours(t, now) && flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
   const mods = modulesFor(c)
   const did = (t: Task) => (t.quiz || !me.active ? null : taskDone(t, me.mine, now))
   const answered = (t: Task) => (t.quiz && me.active && mods ? mods.quizAnswered(c.id, me.active.id, t.id) : null)
@@ -704,7 +705,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
           ) : api.mode === 'demo' ? (
             <Banner tone="demo">מצב הדגמה: הנתונים נשמרים רק בדפדפן הזה.</Banner>
           ) : null}
-          {me.moved && me.active && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setSheet('restore')}>להזין קוד שחזור</Btn>}><b>הפרופיל של {me.active.name} פתוח עכשיו במכשיר אחר.</b> כדי להמשיך מכאן, הזינו את קוד השחזור שמופיע שם, באזור האישי.</Banner>}
+          {me.moved && me.active && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setSheet('restore')}>להזין קוד שחזור</Btn>}><b>הפרופיל של {me.active.name} כבר לא פעיל במכשיר הזה.</b> אולי נכנסתם איתו ממכשיר אחר, ואז ממשיכים מכאן עם קוד השחזור האחרון. אם המארגנים הסירו את הפרופיל, הקוד לא יעבוד, וצריך לפנות אליהם.</Banner>}
           {!live && !over && <Banner tone="info" action={<Btn size="sm" variant="dark" href={`#/dashboard/${c.id}`}>לניהול</Btn>}>הקמפיין עוד לא הופעל. אפשר לצפות בו, והדיווח ייפתח כשהמארגנים יפעילו אותו.</Banner>}
           {live && <DoubleHourBanner w={c.doubleHour} />}
           {c.announcement && on('announcements') && (
@@ -720,7 +721,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
                 const last = me.mine.find((r) => r.taskId === t.id)
                 const m = TASK_META[t.kind]
                 const fl = flashState(t, now)
-                const shut = fl.kind === 'soon' || fl.kind === 'closed'
+                const early = !inHours(t, now), shut = fl.kind === 'soon' || fl.kind === 'closed' || early
                 const ans = answered(t), fin = did(t)
                 const worth = worthNow(c, t, now)
                 const verb = ans ? 'ענית' : 'לענות'
@@ -742,7 +743,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
                     )}
                     {(t.description || t.kind !== 'custom') && <p>{t.description || m.hint}</p>}
                     <div className="cp__taskfoot">
-                      <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? ((t.dailyLimit ?? 1) > 1 ? `עד ${t.dailyLimit} ביום` : 'פעם ביום') : 'כמה שרוצים'}{t.approval === 'manual' && !t.quiz && ' · באישור'}</small>
+                      <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? ((t.dailyLimit ?? 1) > 1 ? `עד ${t.dailyLimit} ביום` : 'פעם ביום') : 'כמה שרוצים'}{t.approval === 'manual' && !t.quiz && ' · באישור'}{t.hours && <> · {early ? 'נפתחת לדיווח ב-' : 'מדווחים בין '}<span className="num" dir="ltr">{early ? t.hours.from : `${t.hours.from}-${t.hours.to}`}</span></>}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
                     {t.marker === 'teacher' ? <p className="cp__marked"><Check size={17} strokeWidth={2.6} aria-hidden="true" /> המורה מסמן/ת. אין צורך לדווח.</p> : t.quiz

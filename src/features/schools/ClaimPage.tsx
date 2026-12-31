@@ -52,7 +52,7 @@ export function ClaimPage({ slug }: { slug: string }) {
     const k = key.current; key.current = null
     setBusy(true)
     api.profiles.restore(camp.id, k).then((p) => {
-      if (!p) { setErr('הכרטיס לא תקף. אולי הודפס כרטיס חדש במקומו. בקשו מהמורה כרטיס חדש או קוד כיתה.'); return }
+      if (!p) { setErr(camp.orgKind === 'school' ? 'הכרטיס לא תקף. אולי הודפס כרטיס חדש במקומו. בקשו מהמורה כרטיס חדש או קוד כיתה.' : 'הקישור כבר נוצל, או שהוכן קישור חדש במקומו. בקשו מהמארגנים קישור חדש.'); return }
       if (camp.demo) rememberDemo(camp.id, p)
       setDone(p.name)
     }, (e) => setErr(e instanceof UncertainError ? 'לא בטוח שהכניסה הושלמה. סרקו את הכרטיס שוב.' : schoolErrorText(e))).finally(() => setBusy(false))

@@ -124,6 +124,12 @@ export function analyze(prompt: string, today: string): Intent {
     const names = list[1].split(/[,،]|\s+ו(?=\S)/).map((x) => clip(x, 40)).filter((x) => x && !/^\d+$/.test(x))
     if (names.length >= 2) { groupNames = names.slice(0, 40); groupCount = groupNames.length }
   }
+  if (!groupNames.length && groupWord === 'כיתה') {
+    // "כיתות ז עד י", "ז'-י'": the classes that were named, not the first letters
+    const all = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'יא', 'יב'], one = `(י"?[אב]|[א-י])['׳]?`
+    const m = new RegExp(`(?:כיתות|שכבות)\\s+${one}\\s*(?:עד|-|–)\\s*${one}(?![א-ת])`).exec(t), at = (x: string) => all.indexOf(x.replace(/"/g, ''))
+    if (m && at(m[1]) >= 0 && at(m[2]) > at(m[1])) { groupNames = all.slice(at(m[1]), at(m[2]) + 1).map((x) => `כיתה ${x.length === 1 ? `${x}׳` : `${x[0]}״${x[1]}`}`); groupCount = groupNames.length }
+  }
   const audience = detectAudience(t)
   const orgKind = (gw?.org === 'community' ? 'community' : null) ?? detectOrg(t) ?? gw?.org ?? null // several schools together are a city or a network, not one school
   const quietOcc = occasion === 'memorial' || occasion === 'sick' || occasion === 'emergency'

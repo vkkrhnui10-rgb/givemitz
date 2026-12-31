@@ -55,7 +55,7 @@ export function TicketsLiveOwner({ c, x }: { c: Campaign; x: ExtrasApi }) {
     setBusy(true)
     try {
       const r = await x.grantTickets(c.id, { runId: run, profileId: who, tickets: n, reason: why, requestId: req })
-      toast(r.alreadyGranted ? 'הכרטיסים כבר נרשמו' : `נוספו ${word(r.tickets)}`)
+      toast(r.alreadyGranted ? 'הכרטיסים כבר נרשמו' : r.tickets === 1 ? 'נוסף כרטיס אחד' : `נוספו ${word(r.tickets)}`)
       setWhy(''); setReq(newId()); load()
     } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
   }

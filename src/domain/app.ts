@@ -28,6 +28,8 @@ export interface Task {
   repeat: 'once' | 'daily' | 'unlimited'
   /** the teacher marks it; a participant sees that and cannot report it (from the public data, R125) */
   marker?: 'teacher'
+  /** reported only between these hours, Israel time ("08:00", "14:30") */
+  hours?: { from: string; to: string }
   dailyLimit?: number
   approval: ApprovalMode
   scheduledFrom?: string

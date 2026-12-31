@@ -25,7 +25,7 @@ export const ACTION: Record<ActionKind, { t: string; d: string }> = {
   grant_bonus: { t: 'לתת בונוס נקודות', d: 'למשתתף, דרך מנגנון התיקונים הרגיל' },
   grant_box: { t: 'לתת קופסה', d: 'קופסת הפתעה מוגדרת מראש, פעם אחת לכל אירוע' },
   prepare_whatsapp: { t: 'להכין הודעת WhatsApp', d: 'טיוטה להעתקה. לא נשלחת לבד' },
-  prepare_flyer: { t: 'להכין פלייר', d: 'תזכורת עם הנתונים, לעיצוב בסטודיו' },
+  prepare_flyer: { t: 'להזכיר לי להכין פלייר', d: 'תזכורת עם המספרים וקישור לסטודיו. את הפלייר עצמו מעצבים שם' },
   prepare_certificates: { t: 'להכין תעודות', d: 'רשימת המצטיינים להדפסה' },
 }
 export const CODE: Record<string, string> = {
@@ -52,9 +52,9 @@ export function describe(r: Pick<Rule, 'trigger' | 'triggerParams' | 'action' | 
   if (r.trigger === 'task_completed' && tp.mission_id) when = `כשמשתתף משלים את "${tasks.find((t) => t.id === tp.mission_id)?.title ?? 'המשימה'}"`
   if (r.trigger === 'activity_drop') when = `כשהפעילות יורדת ב-${tp.percent ?? 50}%`
   let what = ACTION[r.action]?.t ?? r.action
-  if (r.action === 'grant_bonus') what = ap.points === 1 ? 'לתת נקודת בונוס אחת' : `לתת ${ap.points} נקודות בונוס`
-  if (r.action === 'show_banner') what = `באנר ל${ap.hours === 1 ? 'שעה אחת' : `-${ap.hours ?? 24} שעות`}: "${ap.text}"`
-  if (r.action === 'publish_message') what = `הודעה בדף: "${ap.text}"`
+  if (r.action === 'grant_bonus') what = ap.points === 1 ? 'לתת נקודת בונוס אחת' : ap.points ? `לתת ${ap.points} נקודות בונוס` : 'לתת בונוס נקודות'
+  if (r.action === 'show_banner') what = `באנר ל${ap.hours === 1 ? 'שעה אחת' : `-${ap.hours ?? 24} שעות`}${ap.text ? `: "${ap.text}"` : ''}`
+  if (r.action === 'publish_message') what = ap.text ? `הודעה בדף: "${ap.text}"` : 'הודעה בדף'
   if (r.action === 'open_task') what = `לפתוח את "${tasks.find((t) => t.id === ap.mission_id)?.title ?? 'המשימה'}"`
   if (r.action === 'prepare_certificates') what = `להכין תעודות ל-${ap.top ?? 10} המובילים`
   return `${when} ← ${what}`

@@ -273,6 +273,8 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
 
         <Modal open={confirmGo} onClose={() => setConfirmGo(false)} title="להפעיל את הקמפיין?" sub={goPlan && keepsDates ? <>חבילת {goPlan.name} מוסיפה מקומות עכשיו, עד <span className="num">{num(goPlan.participants ?? 0)}</span> משתתפים. בגלל ההגרלה שאושרה, תאריך הסיום לא משתנה.</> : goPlan ? <>מרגע ההפעלה מתחילים 30 ימי חבילת {goPlan.name}, עד <span className="num">{num(goPlan.participants ?? 0)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</> : <>הקמפיין יימשך {dayCount(Math.max(1, Math.round(Math.min(c.durationHours || 72, 72) / 24)))}, עד <span className="num">{num(max)}</span> משתתפים. אי אפשר לעצור את השעון אחרי ההפעלה.</>}
           foot={<><Btn variant="ghost" onClick={() => setConfirmGo(false)}>עוד לא</Btn><Btn variant="dark" busy={busy} onClick={activate}>כן, להפעיל</Btn></>}>
+          {early && Date.parse(c.startsAt) > Date.now() + 36e5 && <Banner tone="warn">בהגדרות נקבעה התחלה ב-{fmtDate(c.startsAt)}, אבל ההפעלה מתחילה את הקמפיין <b>מיד</b>. כדי להתחיל בתאריך הזה, חזרו לכאן והפעילו אז.</Banner>}
+          {credit && !keepsDates && c.durationHours <= 72 && <p className="ui-field__hint">בהגדרות נבחרו {dayCount(Math.round(c.durationHours / 24))}. החבילה מאפשרת עד 30 ימים, ואפשר לבחור כאן.</p>}
           {early && <RaffleFirst c={c} go={() => { setConfirmGo(false); go('features') }} />}
           {credit && !keepsDates ? <PaidDays value={days} onChange={setGoDays} /> : null}
         </Modal>

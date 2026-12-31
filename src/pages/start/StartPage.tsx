@@ -77,7 +77,7 @@ async function teacherMarks(c: Campaign, titles: string[]) {
   } catch { /* the school panel asks who reports each task */ }
 }
 function presetFor(focus: Focus, org?: OrgKind) {
-  const id = focus === 'goodday' ? 'good-deeds-day' : focus === 'learn' ? (org === 'school' ? 'school-remote' : 'torah-marathon') : focus === 'chesed' ? (org === 'nonprofit' ? 'volunteer-drive' : 'chesed-week') : focus === 'tehillim' ? 'tehillim-war' : 'tribes'
+  const id = focus === 'goodday' ? 'good-deeds-day' : focus === 'learn' ? (org === 'school' ? 'school-remote' : 'torah-marathon') : focus === 'chesed' ? (org === 'nonprofit' ? 'volunteer-drive' : 'chesed-week') : focus === 'tehillim' ? 'tehillim-war' : org === 'youth' ? 'tribes' : 'mixed'
   return PRESETS.find((p) => p.id === id)!
 }
 

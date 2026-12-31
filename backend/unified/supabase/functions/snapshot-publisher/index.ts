@@ -192,6 +192,7 @@ function curatedSnapshotV2(data:any,cfg:any,stats:any,flags:Record<string,boolea
       ...('points_per_step' in m&&Number.isSafeInteger(m.points_per_step)&&m.points_per_step>=0&&m.points_per_step<=100000?{points_per_step:m.points_per_step}:{}),
       ...('available_until' in m?{available_until:isDate(m.available_until)?m.available_until:null}:{}),
       ...(m.reported_by==='teacher'?{reported_by:'teacher'}:{}),
+      ...([m.report_from,m.report_to].every((x:any)=>typeof x==='string'&&/^[0-2]\d:[0-5]\d$/.test(x))?{report_from:m.report_from,report_to:m.report_to}:{}), // R128
       ...('quiz' in m?{quiz:m.quiz===true}:{})};
   });
   const missionIds=new Set(missions.map((m:any)=>m.id));

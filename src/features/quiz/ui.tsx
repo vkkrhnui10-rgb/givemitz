@@ -1,5 +1,6 @@
 /** Shared GiveMitz Live pieces used outside the show too: simple stage, answer tile, teams, host badge, pause, QR. The show itself is show.tsx. */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { TeamNames } from './teamNames'
 import type { TeamStanding, Theme } from './engine'
 import { Avatar } from './avatars'
 import './quiz.css'
@@ -27,7 +28,8 @@ export function useRemaining(endsAt: number | null, offset: number): number {
   return endsAt === null ? 0 : Math.max(endsAt - (now + offset), 0)
 }
 
-export function TeamsBoard({ teams, name }: { teams: TeamStanding[]; name: (id: string) => string }) {
+export function TeamsBoard({ teams }: { teams: TeamStanding[] }) {
+  const name = useContext(TeamNames)
   const max = Math.max(...teams.map((t) => t.score), 1)
   return (
     <ol className="qz-teams" aria-label="דירוג הקבוצות">

@@ -44,7 +44,7 @@ import { dayStartIso, localDay } from '../../lib/localDay' // ws-datefix
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const KIND_ACTIVITY: Record<string, string> = { tehillim: 'tehillim', torah: 'study', 'good-deed': 'kindness', volunteer: 'volunteer', quiz: 'riddle', group: 'class', event: 'homework', custom: 'custom' }
-const KIND_UNIT: Record<string, string> = { tehillim: 'פרקים', torah: 'דקות', volunteer: 'שעות' }
+const KIND_UNIT: Record<string, string> = { tehillim: 'פרקים', torah: 'פעמי לימוד', volunteer: 'שעות' } // one report is one time: nobody asks how many minutes
 const CREATE_KEY = 'gm:live:create:v1'
 
 export interface LiveDeps {

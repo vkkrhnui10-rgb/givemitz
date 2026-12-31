@@ -4,6 +4,7 @@
  * host's own strip in one-screen mode (HostPage): the same public screen, with the next button in its top bar. It plays music and effects (after one click) but NEVER the host's voice, so a projector in the same hall as
  * the host makes no echo.
  */
+import { TeamNames, useTeamNames } from './teamNames'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { quizForCode } from '../../api/quiz'
 import { RateLimitedError, RejectedError } from '../../api/contracts'
@@ -24,6 +25,10 @@ import { AllScores, CountIn, Crowd, Finish, lookOf, Names, Picture, QuestionCard
 export function ScreenPage({ code, k, tools }: { code: string; k?: string; tools?: ReactNode }) {
   const qa = quizForCode(code)
   const [v, setV] = useState<PublicView | null>(null)
+  // the campaign's own names of the groups: found by the code, only for a game of group against group
+  const [slug, setSlug] = useState<string>(), teams = !!v?.teams
+  useEffect(() => { if (!teams) return; let on = true; qa?.lookup(code).then((l) => { if (on && l) setSlug(l.slug) }, () => { /* the board says "group" */ }); return () => { on = false } }, [qa, code, teams])
+  const teamName = useTeamNames(slug, teams)
   const [liveRx, setLiveRx] = useState<NonNullable<PublicView['reactions']>>([])
   const [err, setErr] = useState('')
   const { offset, sample, now } = useServerClock()
@@ -63,6 +68,7 @@ export function ScreenPage({ code, k, tools }: { code: string; k?: string; tools
   if (!v) return <Show theme="classic" phase="lobby" look="lobby" className="qs-tv"><main className="qs-mid"><h1 className="sr-only">מסך החידון</h1><p className="qs-note" role="status">{err || 'טוענים…'}</p>{err && again.current && <p><button type="button" className="qs-btn" onClick={() => again.current?.()}>לנסות שוב</button></p>}</main></Show>
   const look = lookOf(v, done, v.reveal ? v.reveal.dist.correct > 0 : null)
   return (
+    <TeamNames.Provider value={teamName}>
     <Show theme={v.theme} phase={phaseOf(v.state)} look={look} offset={offset} className="qs-tv" fuse={v.state === 'QUESTION_OPEN' && v.endsAt ? { endsAt: v.endsAt, totalMs: (v.question?.timeSec ?? 20) * 1000 } : null}>
       <header className="qs-top">
         <b className="qs-top__t">{v.title}</b>
@@ -75,6 +81,7 @@ export function ScreenPage({ code, k, tools }: { code: string; k?: string; tools
       <Scene v={v} offset={offset} gone={gone} done={done} prev={prev} />
       {v.state === 'LOBBY' && <ReactionRain list={v.reactions?.length ? v.reactions : liveRx} />}
     </Show>
+    </TeamNames.Provider>
   )
 }
 
@@ -114,7 +121,7 @@ function Scene({ v, offset, gone, done, prev }: { v: PublicView; offset: number;
     <main className="qs-boardpage">
       <h1>המרוץ</h1>
       <Race key={q?.index} rows={v.board ?? []} prev={prev} />
-      {v.teams && <TeamsBoard teams={v.teams} name={(id) => id} />}
+      {v.teams && <TeamsBoard teams={v.teams} />}
     </main>
   )
   if (!q) return null

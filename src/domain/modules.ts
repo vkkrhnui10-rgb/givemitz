@@ -117,3 +117,11 @@ export function worthNow(c: Campaign, t: Task, now = Date.now()): number {
   const w = c.doubleHour, hour = !!w && now >= Date.parse(w.startsAt) && now < Date.parse(w.endsAt)
   return t.points * (hour || todaysChallenge(c, { demoOn: false, now })?.task.id === t.id ? 2 : 1)
 }
+
+const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** Is it now inside the task's report hours? A task without hours is always open. */
+export function inHours(t: Pick<Task, 'hours'>, now = Date.now()): boolean {
+  if (!t.hours) return true
+  const at = clock.format(now), { from, to } = t.hours
+  return from <= to ? at >= from && at < to : at >= from || at < to
+}

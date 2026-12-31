@@ -3,6 +3,7 @@
  * active profile for that campaign. A device without a profile goes through the campaign's own join flow first
  * (#/c/<slug>?quiz=<code>), which keeps every join rule of the campaign, and comes back here by itself.
  */
+import { TeamNames, useTeamNames } from './teamNames'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { api } from '../../api'
 import { RateLimitedError, RejectedError } from '../../api/contracts'
@@ -66,6 +67,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   const [avatar, setAvatar] = useState(() => { try { const a = localStorage.getItem(avatarKey(camp.id)) ?? ''; return validAvatar(a) ? a : randomAvatar() } catch { return randomAvatar() } })
   const [joined, setJoined] = useState(false)
   const [view, setView] = useState<PublicView | null>(null)
+  const teamName = useTeamNames(camp.slug, !!view?.teams)
   /** my numbers, together with the question they belong to (mine.ts) */
   const [mine, setMine] = useState<Mine | null>(null)
   const { offset, sample, now } = useServerClock()
@@ -173,6 +175,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
   // whoever joined the campaign from the quiz link never saw the way back to the profile: it waits here, closed, and never delays the entry
   const keep = me.active?.restoreCode ? <details className="qs-keep"><summary>קוד השחזור שלי</summary><p>מחליפים טלפון? עם הקוד הזה חוזרים לפרופיל. הוא סודי:</p><KeepCode code={me.active.restoreCode} who={me.active.name} campaign={camp.name} /></details> : null
   return (
+    <TeamNames.Provider value={teamName}>
     <Show theme={view.theme} phase={phaseOf(view.state)} look={lookOf(view, done, right)} offset={offset} className={`qs-phone${over ? ' is-over' : ''}`} fuse={view.state === 'QUESTION_OPEN' && view.endsAt ? { endsAt: view.endsAt, totalMs: (view.question?.timeSec ?? 20) * 1000 } : null}>
       <header className="qs-top">
         <b className="qs-top__t">{view.title}</b>
@@ -186,6 +189,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
         reactions={(qa.react || rxOn) && view.state === 'LOBBY' ? <ReactionBar onSend={async (e) => { sound.play('tap'); if (qa.react) return qa.react(camp.id, pid, look.runId, e); syncRef.current?.react(e, avatar) }} /> : null} />
       {over && me0 && <Summary view={view} mine={me0} back={link.campaign(camp.slug)} campaignName={camp.name} keep={keep} />}
     </Show>
+    </TeamNames.Provider>
   )
 }
 
@@ -237,7 +241,7 @@ function Phase({ view, mine, held, offset, pending, onSend, me, avatar, gone, do
             : <p>עוד אין לך נקודות. בשאלה הבאה אפשר לעלות!</p>}
         </div>
         <Race key={q?.index} rows={view.board ?? []} prev={prev} me={me} />
-        {view.teams && <TeamsBoard teams={view.teams} name={(id) => id} />}
+        {view.teams && <TeamsBoard teams={view.teams} />}
       </main>
     )
   }

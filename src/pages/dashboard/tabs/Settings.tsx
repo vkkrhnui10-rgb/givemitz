@@ -1,3 +1,4 @@
+import { RejectedError } from '../../../api/contracts'
 import { CampaignPreview } from '../parts/Preview'
 import { useSubTab } from '../useSubTab'
 import { Scene } from '../../campaign/Scene'
@@ -71,7 +72,11 @@ export function SettingsTab({ onActivate }: { onActivate: () => void }) {
     const id = setTimeout(() => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: { name: d.name, description: d.description, template: d.template, coverUrl: d.coverUrl, logoUrl: d.logoUrl, rules: d.rules } }, window.location.origin), 150)
     return () => clearTimeout(id)
   }, [d])
-  const valid = d.name.trim().length > 1 && slugOk === true && (!d.goal || d.goal.target > 0)
+  // said here, before the save: the server refuses a link without saying why, and two levels at one number would silently become one
+  const linked = /(https?:\/\/|www\.|[^\s@]+@[^\s@]+\.[a-z]{2,})/i.test(d.rules ?? '') && d.rules !== c.rules
+  const twin = !!d.levels?.some((l, i) => d.levels!.some((x, k) => k < i && x.at === l.at))
+  const why = linked ? errorText(new RejectedError('LINK_NOT_ALLOWED')) : twin ? errorText(new RejectedError('LEVELS_SAME')) : null
+  const valid = !why && d.name.trim().length > 1 && slugOk === true && (!d.goal || d.goal.target > 0)
 
   return (
     <div className="st2">
@@ -97,7 +102,7 @@ export function SettingsTab({ onActivate }: { onActivate: () => void }) {
       </aside>
       {dirty && (
         <div className="st2__save" role="region" aria-label="שינויים שלא נשמרו">
-          <span><AlertTriangle size={17} /> יש שינויים שלא נשמרו</span>
+          <span role={why ? 'alert' : undefined}><AlertTriangle size={17} /> {why ?? 'יש שינויים שלא נשמרו'}</span>
           <Btn variant="ghost" size="sm" onClick={() => setD(pick(c))}>ביטול</Btn>
           <Btn variant="primary" size="sm" disabled={!valid} onClick={() => save({ ...d, name: d.name.trim() }, 'ההגדרות נשמרו')}><Check /> שמירה</Btn>
         </div>

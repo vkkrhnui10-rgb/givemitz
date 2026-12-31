@@ -152,6 +152,19 @@ export const PRESETS: Preset[] = [
     tip: 'כרטיסי הגרלה למי שעשה מעשים טובים הם אופציונליים: מפעילים בלשונית תוספות, והם טעונים אישור משפטי. כדאי להכין מראש את התחרות ושלושה פרסים.',
   },
   {
+    id: 'mixed', emoji: '🌈', title: 'קצת מהכול', tagline: 'לימוד, חסד ותהילים יחד. מתאים לכל מי שרוצה שלכולם יהיה מה לעשות.',
+    orgs: [], nameIdea: 'עושים טוב ביחד', template: 'happy', competition: 'group',
+    groups: [], goal: { label: 'מעשים טובים', target: 1000 },
+    tasks: [
+      { kind: 'good-deed', title: 'מעשה טוב בבית', points: 10, repeat: 'daily', dailyLimit: 3, special: true, description: 'עזרה בבית, מילה טובה, חסד קטן' },
+      { kind: 'torah', title: 'חצי שעה לימוד', points: 30, repeat: 'daily', dailyLimit: 2 },
+      { kind: 'tehillim', title: 'פרק תהילים', points: 5, repeat: 'daily', dailyLimit: 10, approval: 'auto' },
+      { kind: 'good-deed', title: 'עזרה לחבר או לשכן', points: 15, repeat: 'daily', dailyLimit: 2 },
+      { kind: 'volunteer', title: 'שעת התנדבות', points: 40, repeat: 'unlimited', approval: 'manual' },
+    ],
+    tip: 'כדאי להתחיל עם מעט משימות, לראות מה תופס, ולהוסיף עוד מהדשבורד.',
+  },
+  {
     id: 'simple', emoji: '✨', title: 'קמפיין פשוט', tagline: 'מתחילים נקי: כמה משימות וקישור לשיתוף. את השאר בונים בדשבורד.',
     orgs: [], nameIdea: 'מעשים טובים', template: 'branch', competition: 'none',
     groups: [], goal: { label: 'מעשים טובים', target: 500 },
