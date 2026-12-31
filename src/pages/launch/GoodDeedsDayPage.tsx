@@ -5,19 +5,20 @@
 import { useEmergency } from '../../lib/emergency'
 import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, HandHeart } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { ONE_DAY } from '../../config/oneDay'
 import { audienceBySlug } from '../../content/audiences'
 import type { OrgKind, TaskKind } from '../../domain/app'
 import { seedWizard } from '../../lib/seedWizard'
-import raffle from '../../assets/img/real/day-raffle.webp'
-import { Card, Rows, type Row } from '../places/Rows'
+import { Rows, type Row } from '../places/Rows'
 import { Faq, Final, PlacesNav, fmt, waTo } from '../places/shared'
 import { GroupChat } from '../places/Chat'
 import { Praise, When } from '../places/Extras'
-import { Live, Stage } from '../places/Stage'
+import { Live } from '../places/Stage'
+import { HeroSide } from '../places/HeroSide'
+import { PrizeWheel } from '../places/PrizeWheel'
 import { Raise } from '../places/Raise'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
@@ -58,15 +59,17 @@ export function GoodDeedsDayPage() {
       { id: 'b', from: 'רותי', time: '18:04', text: 'איזה יופי! הילדים כבר מתכננים לאפות לשכנים 🍪' },
       { id: 'c', from: 'אבי', time: '18:09', text: 'אנחנו בעסק תורמים שני כרטיסים להגרלה 💪' },
     ]} /> },
-    { when: 'במהלך היום', t: 'כולם עושים, והמספר קופץ', tone: 'sun', d: 'שכן מבוגר, זר ברחוב, פינה מוזנחת בשכונה. כל אחד עושה מה שמתאים לו, לוחץ "עשיתי!", ורואה את המספר של כולם עולה.', pic: <div className="gd-ph" inert><div><Live src={`${window.location.pathname}?stage=gd#/c/demo`} at="#cp-tasks" width={390} title="המשימות של היום בטלפון, לדוגמה" look={dayLook} /></div></div> },
-    { when: 'כדי לדרבן', t: 'מגרילים פרסים שווים', tone: 'spark', pops: ['🎟️ עוד כרטיס להגרלה', '🚲 אופניים בהגרלה הערב', 'הזוכה: מיכל 🎉'], d: 'כל מעשה שאושר הוא כרטיס להגרלה. אתם מביאים את הפרסים, אופניים, כרטיסים להופעה או ארוחה זוגית, והמערכת אוספת את הכרטיסים ומגרילה.', list: ['עד חמישה פרסים בהגרלה אחת', 'יותר מעשים, יותר כרטיסים', 'אפשר גם קופסאות הפתעה ותעודות'], pic: <Card src={raffle} w={700} h={705} alt="הגרלה יומית בדף הקמפיין: כל דיווח מאושר הוא כרטיס" /> },
+    { when: 'במהלך היום', t: 'כולם עושים, והמספר קופץ', tone: 'sun', d: 'שכן מבוגר, זר ברחוב, פינה מוזנחת בשכונה. כל אחד עושה מה שמתאים לו, לוחץ "עשיתי!", ורואה את המספר של כולם עולה.', pic: <div className="gd-ph" inert><div><Live src={`${window.location.pathname}?stage=gd#/c/demo`} at="#cp-tasks" width={390} title="המשימות של היום בטלפון, לדוגמה" look={{ ...dayLook, calm: true }} /></div></div> },
+    { when: 'כדי לדרבן', t: 'מגרילים פרסים, ומסובבים את הגלגל', tone: 'spark', d: 'כל מעשה שאושר הוא כרטיס להגרלה. אתם מביאים את הפרסים, אופניים, כרטיסים להופעה או ארוחה זוגית, והמערכת אוספת את הכרטיסים ומגרילה.', list: ['עד חמישה פרסים בהגרלה אחת', 'יותר מעשים, יותר כרטיסים', 'גלגל מזל יומי עם נקודות ומילה טובה', 'אפשר גם קופסאות הפתעה ותעודות'], pic: <PrizeWheel /> },
   ]
 
   return (
     <LaunchShell title={page.title} cta="קבלו הצעה" ctaHref={ask} skin="pl--day">
       <PlacesNav here="day" />
-      <section className="gd-hero" aria-labelledby="gd-t">
+      <section className="gd-hero spl" aria-labelledby="gd-t">
         <div className="container">
+        <div className="spl__t">
+          {!war && <p className="gd-soon"><span><HandHeart aria-hidden="true" />יום המעשים הטובים</span><b>מתקרב. אתם רוצים שבעיר או בקהילה שלכם הוא יהיה אחרת!</b></p>}
           <h1 id="gd-t">{war ? WAR_HERO.day.a : `יום אחד. ${own || w.all}.`}<b>{war ? WAR_HERO.day.b : 'כמה מעשים טובים נגייס עד הערב?'}</b></h1>
           <p>{war ? WAR_HERO.day.p : <>בבוקר הספירה מתחילה מאפס. כל מעשה שמישהו עושה ברחוב, בבית או אצל שכן קופץ למסך, {who === 'org' ? 'כולם רצים ליעד אחד' : `${w.teams} מתחרים`}, ובערב מכריזים כמה גייסתם ומגרילים פרסים.</>}</p>
           <Raise start={3412} goal={5000} who={[['דניאל', 'ביקר שכנה'], ['שירה', 'תרמה מזון'], ['בית ספר רמות', 'ניקה את הגן'], ['אבי', 'עזר לזר ברחוב']]} />
@@ -74,7 +77,8 @@ export function GoodDeedsDayPage() {
           <div className="pl-tabs" role="group" aria-label="מי אתם">{WHO.map((x) => <button key={x.id} type="button" aria-pressed={who === x.id} onClick={() => setWho(x.id)}>{x.t}</button>)}</div>
           <a className="pl-a" href={brand.startHref} onClick={open}>או פתחו יום לניסיון בחינם, עד 10 משתתפים</a>
         </div>
-        <Stage page={dayLook} />
+        <HeroSide look={dayLook} />
+        </div>
       </section>
 
       {who !== 'org' && (

@@ -1,7 +1,7 @@
+import { SwipeDots } from '../../components/ui/Swipe'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
-import { StepDemo } from '../../components/steps/StepDemo'
 import './how.css'
 
 const three = [
@@ -23,16 +23,16 @@ export function HowItWorks() {
             שלושה צעדים פשוטים. לא צריך ידע טכנולוגי, ניסיון בעיצוב או שעות של הכנות. אתם מביאים את הרעיון, ו־GiveMitz עוזרת להפוך אותו למבצע שאנשים רוצים לקחת בו חלק.
           </p>
         </div>
-        <ol className="how__three">
+        <ol className="how__three swp">
           {three.map(([t, d], i) => (
             <li key={t} className="h3c rv" style={{ ['--i' as string]: i }}>
-              <div className="h3c__p"><StepDemo step={i as 0 | 1 | 2} /></div>
               <span className="h3c__n num">{String(i + 1).padStart(2, '0')}</span>
               <h3>{t}</h3>
               <p>{d}</p>
             </li>
           ))}
         </ol>
+        <SwipeDots n={three.length} />
         <div className="how__cta rv">
           <Button href={brand.startHref} size="lg" icon={<ArrowLeft />}>
             קדימה, בואו ניצור קמפיין

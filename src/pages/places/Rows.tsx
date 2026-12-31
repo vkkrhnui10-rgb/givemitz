@@ -1,4 +1,5 @@
 /** The story of a page in rows: what happens, in plain words, and next to it the real screen where it happens. Whole pictures only. */
+import { SwipeDots } from '../../components/ui/Swipe'
 import { PopCard } from '../../components/campaign/PopCard'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
@@ -35,7 +36,7 @@ function RowItem({ x }: { x: Row }) {
     </article>
   )
 }
-export const Rows = ({ items }: { items: Row[] }) => <div className="rows">{items.map((x) => <RowItem key={x.t} x={x} />)}</div>
+export const Rows = ({ items }: { items: Row[] }) => items.length < 3 ? <div className="rows">{items.map((x) => <RowItem key={x.t} x={x} />)}</div> : <><div className="rows swp">{items.map((x) => <RowItem key={x.t} x={x} />)}</div><SwipeDots n={items.length} /></>
 type Img = { src: string; w: number; h: number; alt: string }
 const Pic = ({ src, w, h, alt }: Img) => <img src={src} width={w} height={h} alt={alt} loading="lazy" decoding="async" />
 /** A computer: the page as it opens in the browser at home. */

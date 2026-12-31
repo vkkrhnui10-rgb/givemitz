@@ -1,3 +1,4 @@
+import { SwipeDots } from '../../components/ui/Swipe'
 import './tools.css'
 
 const tools = [
@@ -22,7 +23,7 @@ export function Tools() {
             אתם חולמים על המבצע. GiveMitz נותנת לכם את הכלים.
           </p>
         </div>
-        <ul className="tools__list">
+        <ul className="tools__list swp">
           {tools.map(([t, d], i) => (
             <li key={t} className="tcard rv" style={{ ['--i' as string]: i % 2 }}>
               <div>
@@ -31,8 +32,9 @@ export function Tools() {
               </div>
             </li>
           ))}
-          <li className="tools__note">לא חייבים להשתמש בהכול. מפעילים רק את מה שמתאים לכם.</li>
+          <li className="tools__note">לא חייבים להשתמש בהכול. מפעילים רק את מה שמתאים לכם. <a href="#/features">לכל היכולות, בהרחבה</a></li>
         </ul>
+        <SwipeDots n={tools.length + 1} />
       </div>
     </section>
   )

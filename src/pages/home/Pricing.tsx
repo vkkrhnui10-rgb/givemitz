@@ -1,3 +1,4 @@
+import { SwipeDots } from '../../components/ui/Swipe'
 import { Check } from 'lucide-react'
 import { PLANS, hoursLabel } from '../../config/plans'
 import { planPriceLabel, usePublicPrices } from '../../features/commerce/usePublicPrices'
@@ -14,7 +15,7 @@ export function Pricing() {
           <h2 id="prc-title" className="h2 rv">מתחילים בחינם. <b>משלמים רק כשגדלים.</b></h2>
           <p className="prc__sub rv" style={{ ['--i' as string]: 1 }}>תשלום חד־פעמי לכל קמפיין, בלי מנוי ובלי חידוש אוטומטי. התקופה מתחילה רק כשמפעילים.</p>
         </div>
-        <ul className="prc__grid">
+        <ul className="prc__grid swp">
           {PLANS.map((p, i) => (
             <li key={p.id} className={`prc__card rv ${p.id === 'regular' ? 'is-hot' : ''}`} style={{ ['--i' as string]: i }}>
               {p.id === 'regular' && <span className="prc__tag">מומלצת לסניף</span>}
@@ -29,6 +30,7 @@ export function Pricing() {
             </li>
           ))}
         </ul>
+        <SwipeDots n={PLANS.length} />
         <p className="prc__fine">שדרוג לא משנה את הקישור ולא מוחק נתונים. כשהזכאות מסתיימת, הקמפיין עובר לתצוגת תוצאות עד לרכישת תקופה נוספת.</p>
       </div>
     </section>

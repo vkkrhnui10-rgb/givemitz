@@ -29,16 +29,28 @@ const LEN = [8, 12, 7, 9]
 export function QuizShow({ phone, pick, onPhase }: { phone?: boolean; /** a moment somebody chose: it plays again and again */ pick?: number | null; onPhase?: (p: number) => void }) {
   const [ref, on] = useOnScreen<HTMLDivElement>(0.3)
   const [s, setS] = useState({ p: 1, t: 0, n: 0 })
+  // the visitor's own answer. Once somebody has pressed, nobody presses for them and the question waits longer.
+  const [mine, setMine] = useState<number | null>(null)
+  const [score, setScore] = useState(1920)
+  const played = useRef(false)
   useEffect(() => { if (pick != null) setS((x) => ({ ...x, p: pick, t: 0 })) }, [pick])
   useEffect(() => {
     if (!on || still()) return
     const i = setInterval(() => setS((x) => {
-      if (x.t + 1 < LEN[x.p]) return { ...x, t: x.t + 1 }
+      if (x.t + 1 < (x.p === 1 && played.current ? 40 : LEN[x.p])) return { ...x, t: x.t + 1 }
       const p = pick ?? (x.p + 1) % 4
       return { p, t: 0, n: p === 1 ? x.n + 1 : x.n }
     }), 500)
     return () => clearInterval(i)
   }, [on, pick])
+  useEffect(() => { if (s.p === 1) setMine(null) }, [s.p])
+  const answer = (i: number) => {
+    if (s.p !== 1) return
+    played.current = true; setMine(i)
+    if (i === QS[s.n % QS.length].ok) setScore((v) => v + 920)
+    if (loud) sound.play('hit')
+    setS((x) => ({ ...x, p: 2, t: 0 }))
+  }
   useEffect(() => { onPhase?.(s.p) }, [s.p]) // eslint-disable-line react-hooks/exhaustive-deps
   const me = useRef(Symbol('quiz-demo'))
   const loud = useSyncExternalStore(listen, () => playing === me.current)
@@ -58,7 +70,7 @@ export function QuizShow({ phone, pick, onPhase }: { phone?: boolean; /** a mome
     sound.apply({ ...sound.mix, voice: 0, music: Math.max(sound.mix.music, 0.5), fx: Math.max(sound.mix.fx, 0.8) }, false)
     hear(me.current)
   }
-  const q = QS[s.n % QS.length], ran = Math.min(1, s.t / (LEN[1] - 2)), got = Math.round(ran * 23)
+  const q = QS[s.n % QS.length], ran = Math.min(1, s.t / ((played.current ? 40 : LEN[1]) - 2)), got = Math.round(ran * 23)
   const open = s.p === 1, shown = s.p === 2
   const sec = Math.max(1, Math.ceil((1 - ran) * 20))
   return (
@@ -75,15 +87,15 @@ export function QuizShow({ phone, pick, onPhase }: { phone?: boolean; /** a mome
         {(open || shown) && <div className="qs-tiles lqz__a" key={`a${s.n}`} aria-hidden="true">{q.a.map((a, i) => <Tile key={a} o={{ id: a, text: a }} i={i} state={!shown ? 'open' : i === q.ok ? 'hit' : 'out'} />)}</div>}
       </div>
       {phone && (
-        <div className="lqz__ph qz-stage qs" data-theme="classic" aria-hidden="true">
+        <div className="lqz__ph qz-stage qs" data-theme="classic" role="group" aria-label="הטלפון של שחקן בחידון. לחצו על תשובה">
           <div className="lqz__bar"><i className="num">9:41</i><i /></div>
           <div className="lqz__head">{s.p === 0 ? <>קוד <b className="num" dir="ltr">913 281</b></> : <>שאלה <b className="num">{(s.n % QS.length) + 1}</b></>}</div>
           {s.p === 0 && <div className="lqz__msg"><b>אתם בפנים!</b><span>רואים את השם שלכם על המסך?</span></div>}
           {(open || shown) && <p className="lqz__q">{q.q}</p>}
-          {open && <ul className="lqz__pad">{q.a.map((a, i) => <li key={a} className={`c${i + 1}${i === q.ok && ran > 0.55 ? ' is-tap' : ''}`}><Shape i={i} /><span>{a}</span></li>)}</ul>}
-          {shown && <div className="lqz__msg is-ok"><b>נכון!</b><span className="num">+920</span></div>}
+          {open && <div className="lqz__pad">{q.a.map((a, i) => <button type="button" key={a} onClick={() => answer(i)} className={`c${i + 1}${!played.current && i === q.ok && ran > 0.55 ? ' is-tap' : ''}`}><Shape i={i} /><span>{a}</span></button>)}</div>}
+          {shown && (mine === null || mine === q.ok ? <div className="lqz__msg is-ok" role="status"><b>נכון!</b><span className="num">+920</span></div> : <div className="lqz__msg" role="status"><b>לא הפעם</b><span>התשובה: {q.a[q.ok]}</span></div>)}
           {s.p === 3 && <div className="lqz__msg"><b>מקום ראשון 🏆</b><span>הנקודות עברו לקבוצה בקמפיין</span></div>}
-          <div className="lqz__foot"><b>🏠 נועה, מהבית</b><span className="num">{s.p >= 2 ? '2,840' : '1,920'}</span></div>
+          <div className="lqz__foot"><b>🏠 {played.current ? 'אתם' : 'נועה, מהבית'}</b><span className="num">{(played.current ? score : s.p >= 2 ? 2840 : 1920).toLocaleString('en-US')}</span></div>
         </div>
       )}
       <button type="button" className="lqz__snd" aria-pressed={loud} onClick={toggle}>{loud ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}{loud ? 'להשתיק' : 'לשמוע את המוזיקה'}</button>

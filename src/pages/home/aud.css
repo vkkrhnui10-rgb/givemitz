@@ -11,10 +11,10 @@
 .aud__lead strong { color: var(--white); }
 
 .aud__list { margin-top: 30px; border-top: 1.5px dashed rgb(var(--white-rgb) / .28); }
-.aud__list a { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 74px; padding: 12px 18px; border-bottom: 1.5px dashed rgb(var(--white-rgb) / .28); transition: background-color .3s; }
-.aud__list a.is-on { background: rgb(var(--white-rgb) / .09); } .aud__list b { display: block; font-size: 21px; font-weight: var(--fw-head); line-height: 1.25; } .aud__list small { display: block; margin-top: 2px; font-size: 16px; line-height: 1.4; color: var(--muted-on-ink); }
-.aud__list a.is-on small { color: rgb(var(--white-rgb) / .84); }
-.aud__list svg { flex: none; width: 20px; height: 20px; color: var(--spark); transition: translate .25s; } .aud__list a:is(:hover, .is-on) svg { translate: -5px 0; }
+.aud__list button { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 74px; padding: 12px 18px; border-bottom: 1.5px dashed rgb(var(--white-rgb) / .28); transition: background-color .3s; }
+.aud__list button.is-on { background: rgb(var(--white-rgb) / .09); } .aud__list b { display: block; font-size: 21px; font-weight: var(--fw-head); line-height: 1.25; } .aud__list small { display: block; margin-top: 2px; font-size: 16px; line-height: 1.4; color: var(--muted-on-ink); }
+.aud__list button.is-on small { color: rgb(var(--white-rgb) / .84); }
+.aud__list svg { flex: none; width: 20px; height: 20px; color: var(--spark); transition: translate .25s; } .aud__list button:is(:hover, .is-on) svg { translate: -5px 0; }
 
 .aud__foot { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 28px; margin-top: clamp(56px, 6vw, 90px); }
 .aud__fl { border-top: 1.5px dashed rgb(var(--white-rgb) / .28); }
@@ -38,4 +38,16 @@
 .aud__mark { width: fit-content; padding: 0 4px 16px; margin-bottom: 2px;
   background: radial-gradient(circle, rgb(var(--white-rgb) / .55) 0.9px, transparent 1.3px) 0 0 / 5px 5px, linear-gradient(140deg, var(--spark-bright) 0%, var(--spark) 45%, var(--spark-deep) 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+.aud__side { display: grid; justify-items: center; gap: 18px; width: 100%; }
+.aud__more { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding-inline: 28px; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); font-size: 18px; font-weight: var(--fw-head); }
+.aud__more svg { width: 20px; height: 20px; }
+
+/* on a phone: who you are is a row of buttons, and the campaign changes right under it */
+@media (max-width: 860px) {
+  .aud { padding-block: 100px 110px; } .aud__grid { gap: 20px; } .aud__foot { margin-top: 44px; }
+  .aud__copy { min-width: 0; } .aud__list { display: flex; gap: 8px; margin: 22px calc(var(--gutter) * -1) 0; padding: 4px var(--gutter); border: 0; overflow-x: auto; scrollbar-width: none; } .aud__list::-webkit-scrollbar { display: none; }
+  .aud__list li { flex: none; } .aud__list button { width: auto; min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .12); white-space: nowrap; } .aud__list b { font-size: 17px; } .aud__list :is(small, svg) { display: none; }
+  .aud__list button.is-on { background: var(--white); color: var(--ink-deep); }
+  .aud__phone { max-width: min(100%, 330px); }
 }

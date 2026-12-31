@@ -1,17 +1,17 @@
+import { SwipeDots } from '../../components/ui/Swipe'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import arielImg from '../../assets/img/ariel.jpg'
 import arielSmall from '../../assets/img/ariel-680.webp' // finish 4: a card on a phone is ~340 CSS px wide
-import schoolImg from '../../assets/img/real/sample-school.webp'
-import dayImg from '../../assets/img/real/sample-day.webp'
+import { Teaser } from './Teaser'
 import './showcase.css'
 
 // part 12: the marketing pages show no customers or numbers that do not exist. The first card is the real campaign; the
 // other two are marked as samples, carry no results, and open the page with the real screens behind them.
 const SAMPLES = [
-  { href: '#/schools', img: schoolImg, t: 'מבצע של בית ספר', d: 'כל כיתה היא קבוצה, המחנכת מאשרת, והמסך במסדרון מתעדכן לבד.', tags: ['תחרות כיתות', 'קופסאות הפתעה', 'חידון חי'] },
-  { href: '#/for/good-deeds-day', img: dayImg, t: 'יום המעשים הטובים', d: 'יום אחד, מספר אחד שכולם מקדמים יחד, בצבעים של היום.', tags: ['יעד משותף', 'משימות מוכנות', 'מסך גדול'] },
+  { href: '#/schools', art: 'school' as const, t: 'מבצע של בית ספר', d: 'כל כיתה היא קבוצה, המחנכת מאשרת, והמסך במסדרון מתעדכן לבד.', tags: ['תחרות כיתות', 'קופסאות הפתעה', 'חידון חי'] },
+  { href: '#/for/good-deeds-day', art: 'day' as const, t: 'יום המעשים הטובים', d: 'יום אחד, מספר אחד שכולם מקדמים יחד, בצבעים של היום.', tags: ['יעד משותף', 'משימות מוכנות', 'מסך גדול'] },
 ]
 
 export function Showcase() {
@@ -20,17 +20,17 @@ export function Showcase() {
       <div className="container">
         <div className="show__head">
           <h2 id="show-title" className="h2 rv">
-            ככה זה נראה
+            כבר רץ בשטח.
             <b>
-              ב־<span className="hl" dir="ltr">GiveMitz</span>
+              הבא בתור: <span className="hl">שלכם.</span>
             </b>
           </h2>
           <p className="show__lead rv" style={{ ['--i' as string]: 1 }}>
-            הקמפיין הראשון שלנו, ושני קמפיינים לדוגמה.
+            קמפיין אחד שכבר רץ והסתיים, ושתי דוגמאות למה שאפשר לפתוח אצלכם.
           </p>
         </div>
 
-        <div className="show__grid">
+        <div className="show__grid swp">
           <article className="scard scard--static rv" style={{ ['--i' as string]: 0 }}>
             <div className="scard__cover scard__cover--photo">
               <img src={arielImg} srcSet={`${arielSmall} 680w, ${arielImg} 1120w`} sizes="(max-width: 640px) 80vw, 560px" alt="חניכי סניף אריאל קריית מלאכי בתמונה קבוצתית" loading="lazy" decoding="async" />
@@ -52,7 +52,7 @@ export function Showcase() {
           </article>
           {SAMPLES.map((x, i) => (
             <a key={x.href} className="scard rv" href={x.href} style={{ ['--i' as string]: i + 1 }}>
-              <div className="scard__cover scard__cover--photo"><img src={x.img} alt="" width={720} height={450} loading="lazy" decoding="async" /></div>
+              <div className="scard__cover"><Teaser kind={x.art} /></div>
               <div className="scard__body">
                 <span className="scard__badge">קמפיין לדוגמה</span>
                 <h3>{x.t}</h3>
@@ -63,6 +63,7 @@ export function Showcase() {
             </a>
           ))}
         </div>
+        <SwipeDots n={SAMPLES.length + 1} />
         <div className="show__more rv">
           <p>רוצים להיות כאן?</p>
           <Button href={brand.startHref} size="lg">פתחו את הקמפיין שלכם בחינם</Button>

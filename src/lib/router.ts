@@ -20,6 +20,7 @@ export type Route =
   | { name: 'emergency' }
   | { name: 'pay'; orderId?: string }
   | { name: 'pricing' }
+  | { name: 'features' }
   | { name: 'terms' }
   | { name: 'privacy' }
   | { name: 'accessibility' }
@@ -74,6 +75,7 @@ export function parse(hash: string): Route {
     case 'staff': return b ? { name: 'staff', id: b } : { name: 'notfound' }
     case 'pay': return { name: 'pay', orderId: b || undefined }
     case 'pricing': return { name: 'pricing' }
+    case 'features': return { name: 'features' }
     case 'terms': return { name: 'terms' }
     case 'privacy': return { name: 'privacy' }
     case 'accessibility': return { name: 'accessibility' }

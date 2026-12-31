@@ -19,7 +19,6 @@ import teacher from '../../assets/img/school/teacher.webp'
 import { Pc, Phone, Rows, Card, type Row } from '../places/Rows'
 import { Faq, Final, PlacesNav, waTo } from '../places/shared'
 import { QuizShow } from '../../components/quiz/QuizShow'
-import { StepDemo, type StepWords } from '../../components/steps/StepDemo'
 import { Live } from '../places/Stage'
 import { Raise } from '../places/Raise'
 import { Wow } from '../places/Wow'
@@ -28,7 +27,7 @@ import { AllQuiz, Praise, When } from '../places/Extras'
 import { ClassRoom } from './ClassRoom'
 import './schools.css'
 
-const TASKS: [TaskKind, string, number][] = [['event', 'שיעור בזום', 10], ['torah', 'הגשתי את המטלה של היום', 20], ['torah', 'קראתי עשרים דקות', 15], ['good-deed', 'עזרתי לחבר להתחבר', 25], ['quiz', 'חידת היום', 25], ['custom', 'סידרתי פינת לימוד', 10]]
+const TASKS: [TaskKind, string, number][] = [['torah', 'הכנתי שיעורי בית', 20], ['good-deed', 'עזרתי בבית', 15], ['torah', 'חזרתי על השיעור של היום', 20], ['torah', 'קראתי עשרים דקות', 15], ['good-deed', 'עזרתי לחבר ללמוד', 25], ['quiz', 'חידת היום', 25]]
 const DEEDS: [TaskKind, string, number][] = [['good-deed', 'עזרתי בבית', 10], ['volunteer', 'ביקרתי שכן מבוגר', 30], ['good-deed', 'הסברתי לחבר שיעור', 20], ['custom', 'הכנתי חבילה לחייל', 25], ['quiz', 'חידת היום', 25], ['good-deed', 'אמרתי תודה למישהו', 10]]
 
 type Way = 'race' | 'cause' | 'goal'
@@ -48,11 +47,11 @@ const DAY: Row[] = [
 const YEAR: Row[] = [
   { when: 'למנהלים ולמנהלות', t: 'כל בית הספר במסך אחד', tone: 'spark', pops: ['ו׳2: כולם כאן 👏', 'ה׳1: ירידה השבוע', 'נוכחות היום: 93%'], d: 'כיתה שנחלשת בולטת לעין כשעוד אפשר לעזור לה, ולהורים יש משהו טוב לספר.', list: ['נוכחות לכל כיתה, היום ובשבוע האחרון', 'מספר אחד של כל המעשים הטובים', 'רק שם וכיתה, או ראשי תיבות'], pic: <Card src={attendance} w={1100} h={568} wide alt="טבלה לפי כיתה בשבעה הימים האחרונים" /> },
   { when: 'לרכזים ולרכזות', t: 'הכל מוכן. נשאר להפעיל.', tone: 'sky', pops: [['נועה', 'עזרתי לחברה', 25], ['איתי', 'קראתי עשרים דקות', 15]], d: 'משימות, ניקוד וקבוצות לפי כיתות מוכנים מהרגע הראשון. כל מורה מסמנת ומאשרת את הכיתה שלה בדקה.', list: ['נוכחות לכל הכיתה בלחיצה אחת', 'מודעות והודעות שנוצרות לבד', 'צ׳ופר למי שהתאמץ, ותעודה לכולם בסוף'], pic: <Phone src={teacher} w={640} h={1385} alt="מסך המורה: רשימת הכיתה וכפתורי אישור וצ׳ופר" /> },
-  { when: 'לתלמידים', t: 'מה עושים היום, ומה זה שווה', tone: 'coral', pops: [['אביב', 'שיעור בזום', 10], ['אדל', 'פרק תהילים', 15]], d: 'נכנסים מהטלפון או מהמחשב, רואים את המשימות של היום ולוחצים "עשיתי!". בלי אפליקציה ובלי סיסמה.', pic: <Pc src={tasksPc} w={1360} h={850} alt="דף המשימות כפי שתלמיד רואה אותו, עם כפתור עשיתי" /> },
-  { when: 'לכל הכיתה', t: 'עוד מעשה אחד, ועוקפים', tone: 'sun', pops: ['🔥 ו׳2 בראש הטבלה', 'עוד 20 נקודות ועוקפים!', 'ה׳2 מתקרבת…'], d: 'כולם רואים מי מוביל וכמה חסר. פתאום החברים עצמם מזכירים להיכנס לשיעור.', pic: <Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות והאזור האישי של תלמידה" /> },
+  { when: 'לתלמידים', t: 'מה עושים היום, ומה זה שווה', tone: 'coral', pops: [['אביב', 'הכנתי שיעורי בית', 10], ['אדל', 'פרק תהילים', 15]], d: 'נכנסים מהטלפון או מהמחשב, רואים את המשימות של היום ולוחצים "עשיתי!". בלי אפליקציה ובלי סיסמה.', pic: <Pc src={tasksPc} w={1360} h={850} alt="דף המשימות כפי שתלמיד רואה אותו, עם כפתור עשיתי" /> },
+  { when: 'לכל הכיתה', t: 'עוד מעשה אחד, ועוקפים', tone: 'sun', pops: ['🔥 ו׳2 בראש הטבלה', 'עוד 20 נקודות ועוקפים!', 'ה׳2 מתקרבת…'], d: 'כולם רואים מי מוביל וכמה חסר. פתאום החברים עצמם מזכירים לעשות עוד משימה אחת.', pic: <Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות והאזור האישי של תלמידה" /> },
 ]
-const SC_WORDS: StepWords = { pick: ['נוכחות בזום', 'מעשים טובים', 'קריאה'], msg: 'המבצע של בית הספר יצא לדרך!', done: 'הגשתי את המטלה', rows: ['נועה · הגשתי מטלה', 'איתי · קראתי 20 דקות'], total: [412, 447], unit: 'נקודות לו׳2' }
 const RAISE: [string, string][] = [['נועה', 'נכנסה לשיעור'], ['איתי', 'עזר לאמא'], ['תמר', 'אמרה פרק תהילים'], ['יואב', 'התקשר לסבא'], ['שירה', 'הסבירה לחברה שיעור']]
+const ROUTINE: [string, string][] = [['נועה', 'הכינה שיעורי בית'], ['איתי', 'עזר לאמא'], ['תמר', 'חזרה על השיעור'], ['יואב', 'קרא עשרים דקות'], ['שירה', 'הסבירה לחברה שיעור']]
 const START: [string, string][] = [
   ['מעלים את רשימת הכיתות', 'קובץ אקסל עם שם וכיתה. ת״ז, טלפון ומייל לא נשלחים בכלל.'],
   ['שולחים קוד לכל כיתה', 'התלמיד מקליד את הקוד ובוחר את השם שלו מהרשימה. בלי מייל ובלי סיסמה.'],
@@ -79,7 +78,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
   const ext = planById('extended'), school = name.trim()
   const war = useEmergency(), hw = remote ? WAR_HERO.remote : WAR_HERO.schools
   const open = () => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
-  const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, ...(war ? warLook(school ? `${school} לניצחון` : 'בית הספר לניצחון', war) : {}) }
+  const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, calm: true, ...(war ? warLook(school ? `${school} לניצחון` : 'בית הספר לניצחון', war) : {}) }
   const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
 
   return (
@@ -90,14 +89,14 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
           <div>
             {war ? <><h1 id="sc-t">{hw.a}<b>{hw.b}</b></h1><p>{hw.p}</p></> : remote
               ? <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">לומדים מהבית.<b>וכל הכיתה רוצה להיכנס.</b></h1><p>במקום לרדוף אחרי מי שחסר, נותנים לו סיבה: כל שיעור, כל מטלה וכל מעשה טוב מקדמים את הכיתה, והחברים עצמם קוראים לו להצטרף.</p></>
-              : <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">קמפיין גיוס, בלי כסף.<b>מגייסים בית ספר שלם לעשות טוב.</b></h1><p>כל כניסה לזום, כל עזרה בבית וכל פרק תהילים נספרים. כיתה מול כיתה, המספר עולה מול כולם, וגם הילד שיושב לבד בבית יודע שהוא מחזק את העם ושמחכים לו.</p></>}
-            <Raise start={remote ? 684 : 1467} goal={remote ? 1000 : 2000} unit={remote ? 'שיעורים, מטלות ומעשים' : undefined} who={RAISE} />
+              : <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">קמפיין גיוס, בלי כסף.<b>מגייסים בית ספר שלם לעשות טוב.</b></h1><p>שיעורי בית, חזרה על הלימוד, עזרה בבית ומעשים טובים: הכל נספר. כיתה מול כיתה, המספר עולה מול כולם, ופתאום יש רצון לעשות עוד משימה.</p></>}
+            <Raise start={remote ? 684 : 1467} goal={remote ? 1000 : 2000} unit={remote ? 'שיעורים, מטלות ומעשים' : undefined} who={remote ? RAISE : ROUTINE} />
             <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" />{go}</div>
             <ul className="sc-hero__s"><li><Check aria-hidden="true" />עד 10 משתתפים בחינם</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />רק שם וכיתה</li></ul>
           </div>
           <div className="sc-hero__p">
-            <div className="dv-pc" inert><span aria-hidden="true"><i /><i /><i /></span><div className="sc-live sc-live--pc"><Live src={`${window.location.pathname}?stage=shp#/c/demo`} width={1280} title="דף הבית של הקמפיין במחשב, לדוגמה" look={hero} /></div></div>
-            <div className="dv-ph" inert><div className="sc-live sc-live--ph"><Live src={`${window.location.pathname}?stage=shm#/c/demo`} width={390} title="דף הבית של הקמפיין בטלפון, לדוגמה" look={hero} /></div></div>
+            <div className="dv-pc"><span aria-hidden="true"><i /><i /><i /></span><div className="sc-live sc-live--pc"><Live src={`${window.location.pathname}?stage=shp#/c/demo`} width={1280} title="דף הבית של הקמפיין במחשב, לדוגמה" look={hero} /></div></div>
+            <div className="dv-ph"><div className="sc-live sc-live--ph"><Live src={`${window.location.pathname}?stage=shm#/c/demo`} width={390} title="דף הבית של הקמפיין בטלפון, לדוגמה" look={hero} /></div></div>
           </div>
         </div>
       </section>
@@ -106,15 +105,30 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       <section className="sc-on" aria-labelledby="sc-on">
         <div className="container sc-on__in">
           <div>
-            <h2 id="sc-on" className="h2 rv">מסכים כבויים<b>נדלקים.</b></h2>
-            <p>ילד שיושב לבד בבית לא צריך עוד תזכורת. הוא צריך להרגיש שמחכים לו, ושיש לו מה לתרום. כשכל כניסה וכל מעשה טוב מקדמים את הכיתה, החברים עצמם קוראים לו להצטרף.</p>
+            <h2 id="sc-on" className="h2 rv">גם אחרי הצלצול<b>ממשיכים.</b></h2>
+            <p>ביום רגיל לגמרי, ילד חוזר הביתה ויש לו סיבה לפתוח את המחברת: כל משימה שהוא עושה מקדמת את הכיתה שלו, והוא רואה את זה מיד.</p>
             <ul>
-              <li><b>נכנסים לזום</b>כי כל נוכחות מזיזה את הטבלה.</li>
-              <li><b>עושים טוב בבית</b>עזרה להורים, טלפון לסבתא, חבילה לחייל.</li>
-              <li><b>מחזקים את העם</b>תהילים ולימוד, של כל בית הספר יחד.</li>
+              <li><b>שיעורי בית</b>מכינים, לוחצים "עשיתי" והטבלה זזה.</li>
+              <li><b>חוזרים על הלימוד</b>עוד פעם אחת בבית שווה נקודות לכיתה.</li>
+              <li><b>עוזרים בבית</b>להורים, לאחים ולסבתא בטלפון.</li>
             </ul>
           </div>
           <ClassRoom />
+        </div>
+      </section>
+
+      <section className="sc-on sc-on--home" aria-labelledby="sc-home">
+        <div className="container sc-on__in">
+          <div>
+            <h2 id="sc-home" className="h2 rv">ובמלחמה או בלמידה מרחוק<b>מסכים כבויים נדלקים.</b></h2>
+            <p>ילד שיושב לבד בבית לא צריך עוד תזכורת. הוא צריך להרגיש שמחכים לו. כשכל כניסה וכל מעשה טוב מקדמים את הכיתה, החברים עצמם קוראים לו להצטרף.</p>
+            <ul>
+              <li><b>נכנסים לזום</b>כי כל נוכחות מזיזה את הטבלה.</li>
+              <li><b>מחזקים את העם</b>תהילים ולימוד, של כל בית הספר יחד.</li>
+            </ul>
+            <p><a href="#/schools/remote">לדף הלמידה מרחוק</a></p>
+          </div>
+          <ClassRoom home />
         </div>
       </section>
       </>}
@@ -126,11 +140,11 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
             : <div className="pl-how__h sc-h"><h2 id="sc-d" className="h2 rv">מבצע אחד,<b>וכל אחד מקבל את שלו.</b></h2><p>ההנהלה רואה, הצוות מפעיל בלי מאמץ, והתלמידים רוצים להיכנס.</p></div>}
           <Rows items={remote ? DAY : YEAR} />
           <div className="pl-next"><p>{remote ? 'מחר בבוקר זה יכול לעבוד אצלכם.' : 'רוצים לראות איך זה ייראה אצלכם?'}</p><div className="sc-next">{go}<a href={waTo(`היי, אני מ${school || 'בית ספר ___'}, ורוצה לראות איך המבצע עובד אצלנו`)}>הדגמה קצרה בוואטסאפ</a></div></div>
-          <p className="sc-other">{remote ? <>מחפשים תחרות כיתות רגילה, בבית הספר? <a href="#/schools">לדף הכללי לבתי ספר</a></> : <>לומדים עכשיו מהבית? <a href="#/schools/remote">לדף הלמידה מרחוק</a></>}</p>
+          {remote && <p className="sc-other">מחפשים תחרות כיתות רגילה, בבית הספר? <a href="#/schools">לדף הכללי לבתי ספר</a></p>}
         </div>
       </section>
 
-      <AllQuiz id="sc-q" title="באמצע הקמפיין:" strong="חידון של כל בית הספר." text="ערב אחד שבו כל הכיתות באותו חדר, גם כשכל תלמיד בבית שלו. את השאלות אתם כותבים, על החומר, על החג או על בית הספר." />
+      {!remote && <AllQuiz id="sc-q" title="באמצע הקמפיין:" strong="חידון של כל בית הספר." text="ערב אחד שבו כל הכיתות באותו חדר, גם כשכל תלמיד בבית שלו. את השאלות אתם כותבים, על החומר, על החג או על בית הספר." />}
 
       {!remote && <>
       <section className="pl-white" aria-labelledby="sc-f">
@@ -138,30 +152,30 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
           <h2 id="sc-f" className="h2 rv">שלוש דרכים<b>להפעיל את בית הספר.</b></h2>
           <div className="sc-ways">
             <div role="group" aria-label="סוג המבצע">{(Object.keys(WAYS) as Way[]).map((k) => { const x = WAYS[k]; return <button key={k} type="button" aria-pressed={k === way} onClick={() => setWay(k)}><x.i aria-hidden="true" /><span><b>{x.t}</b><small>{x.d}</small></span></button> })}</div>
-            <div className="sc-ways__p" inert><div><Live src={`${window.location.pathname}?stage=sc#/c/demo`} width={390} title="דף המבצע בטלפון, לדוגמה" look={{ template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, ...WAYS[way].look }} /></div></div>
+            <div className="sc-ways__p"><div><Live src={`${window.location.pathname}?stage=sc#/c/demo`} width={390} title="דף המבצע בטלפון, לדוגמה" look={{ template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, calm: true, ...WAYS[way].look }} /></div></div>
           </div>
           <p className="sc-ways__n">זה הדף האמיתי. המספרים לדוגמה. <a href="#/c/demo">להיכנס ולנסות</a></p>
         </div>
       </section>
 
       </>}
-      <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'flash', 'me']} hide={['tv', 'quiz']} /></div></section>
+      <section className="pl-sec" aria-labelledby="sc-w"><div className="container"><Wow id="sc-w" group="הכיתה" first={['box', 'studio', 'me']} hide={['tv', 'quiz']} /></div></section>
 
       <Praise />
 
       {!remote && <When id="sc-when" items={war ? WAR_WHEN : [
-        ['בלמידה מרחוק', 'נוכחות, משימות וחידון חי, ודרך לדעת מי באמת איתנו.'],
         ['בשבוע חסד', 'כל כיתה אוספת מעשים טובים, לניקוד או למען מטרה.'],
         ['לפני חג', 'כמה ימים של אווירה בבית הספר, עם משהו לעשות גם בבית.'],
         ['בחופשה', 'הקשר עם התלמידים נשאר גם כשאין שיעורים.'],
         ['בזמן מלחמה', 'תהילים ומעשים טובים לחיזוק העם ולהצלחה במלחמה, גם כל אחד מהבית.'],
         ['לזכר או לרפואה', 'מעשים טובים לשם אדם יקר מקהילת בית הספר.'],
+        ['בלמידה מרחוק', 'נוכחות, משימות וחידון חי, ודרך לדעת מי באמת איתנו.'],
       ]} />}
 
       <section className="pl-sec" aria-labelledby="sc-s">
         <div className="container">
           <h2 id="sc-s" className="h2 rv">מתחילים<b>בשלושה צעדים.</b></h2>
-          <ol className="pl-road pl-road--3 sc-steps">{START.map(([t, d], i) => <li key={t}><StepDemo step={i as 0 | 1 | 2} words={SC_WORDS} /><b className="num">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
+          <ol className="pl-road pl-road--3 sc-steps">{START.map(([t, d], i) => <li key={t}><b className="num">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
         </div>
       </section>
 

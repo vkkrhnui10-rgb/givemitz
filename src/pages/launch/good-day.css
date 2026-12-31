@@ -1,7 +1,7 @@
 /* one day: the day's own pink, and one big number in the square */
 .gd-hero { padding-block: clamp(40px, 4.6vw, 72px) 0; text-align: center; background: linear-gradient(var(--white) 62%, var(--spark-soft) 62%); overflow: clip; }
 .gd-hero h1 { font-size: clamp(34px, 4.4vw, 66px); font-weight: var(--fw-light); line-height: 1.08; } .gd-hero h1 b { display: block; font-size: 1.36em; line-height: 1; font-weight: var(--fw-head); letter-spacing: -.018em; color: var(--spark-ink); text-wrap: balance; }
-.gd-hero .container > p { max-width: 36em; margin: 20px auto 0; font-size: var(--fs-lead); line-height: 1.55; color: var(--text-2); } .gd-hero .pl-tabs { margin-top: 26px; } .gd-hero .pl-try { margin-top: 16px; box-shadow: 0 0 0 1px var(--line), 0 20px 44px -18px rgb(var(--ink-rgb) / .35); } .gd-hero .pl-a { display: flex; justify-content: center; margin-top: 14px; }
+.gd-hero .spl__t > p { max-width: 36em; margin: 20px auto 0; font-size: var(--fs-lead); line-height: 1.55; color: var(--text-2); } .gd-hero .pl-tabs { margin-top: 26px; } .gd-hero .pl-try { margin-top: 16px; box-shadow: 0 0 0 1px var(--line), 0 20px 44px -18px rgb(var(--ink-rgb) / .35); } .gd-hero .pl-a { display: flex; justify-content: center; margin-top: 14px; }
 .gd-h > p { color: var(--text-2) !important; }
 .gd-ph { flex: none; width: min(100%, 268px); height: 548px; padding: 8px; border-radius: var(--r-device); background: var(--ink-deep); box-shadow: 0 26px 44px -20px rgb(var(--ink-deep-rgb) / .55); } .gd-ph > div { height: 100%; border-radius: var(--r-xl); overflow: hidden; background: var(--line-2); }
 .gd-night { margin-top: var(--section-y); padding-block: clamp(56px, 7vw, 108px); background: var(--spark-deep); color: var(--white); } .gd-night .container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(28px, 5vw, 88px); align-items: center; } .gd-night .h2 { color: inherit; } .gd-night .h2 b { color: inherit; } .gd-night p { margin-top: 16px; font-size: 19px; line-height: 1.55; }
@@ -23,3 +23,6 @@
 .gd-race ol li:first-child i { background: var(--spark); }
 .gd-race figure p { margin-top: 20px; font-size: 16px; }
 @media (max-width: 860px) { .gd-race { grid-template-columns: minmax(0, 1fr); } }
+.gd-hero .spl__t > p.gd-soon { display: grid; justify-items: center; gap: 12px; max-width: none; margin: 0 auto 26px; }
+.gd-soon span { display: inline-flex; align-items: center; gap: 10px; padding: 10px 22px; border-radius: var(--r-pill); background: var(--spark-ink); color: var(--white); font-size: clamp(20px, 2.4vw, 30px); font-weight: var(--fw-head); }
+.gd-soon svg { width: 1.25em; height: 1.25em; } .gd-soon b { font-size: clamp(18px, 1.9vw, 24px); font-weight: var(--fw-ui); text-wrap: balance; }

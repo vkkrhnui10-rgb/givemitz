@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import '../../components/emergency.css'
 import { isPreview, setPreview, useEmergency } from '../../lib/emergency'
 import { ArrowLeft, Gift, PlayCircle } from 'lucide-react'
@@ -6,9 +6,10 @@ import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { useInView } from '../../components/ui/useInView'
 import { HeroPhone } from './HeroPhone'
+import { Live } from '../places/Stage'
+import '../places/places.css'
 import './hero.css'
 import { LIVE } from '../../config/live'
-import { link } from '../../lib/router'
 import { DemoBoxEntry, DEMO_BOX_LABEL } from '../../features/boxes/demoEntry' // ws-herobox
 
 /* filled, hand-made glyphs — deliberately not a stock line-icon set */
@@ -58,6 +59,8 @@ const tileRow = (cls: string) => (
 
 export function Hero() {
   const [livePage, setLivePage] = useState(false)
+  // after the home screen is on: the campaign page is a second page to download, and the first one does not wait for it
+  useEffect(() => { const t = setTimeout(() => setLivePage(true), 3500); return () => clearTimeout(t) }, [])
   const { ref, inView } = useInView<HTMLDivElement>()
   const [still] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
 
@@ -132,21 +135,9 @@ export function Hero() {
               <span>9:41</span>
               <span className="phone__sig"><i /><i /><i /><i /></span>
             </div>
-            {/* The real campaign page (demo) opens in the phone only on request: loading it on first paint made the home
-                screen download and run the whole campaign page a second time (FINISH_REPORT P2). Until then: its picture. */}
-            {!LIVE && livePage ? (
-              <iframe className="phone__live" title="דף קמפיין אמיתי, בדוגמה" src={link.shareUrl('demo')} />
-            ) : (
-              <>
-                <HeroPhone run={inView && !still} />
-                {!LIVE && (
-                  <button type="button" className="phone__try" onClick={() => setLivePage(true)}>
-                    <PlayCircle aria-hidden="true" />
-                    לנסות את דף הקמפיין
-                  </button>
-                )}
-              </>
-            )}
+            {/* The picture stands first, and the real campaign page (the example) takes its place once the home screen is up. */}
+            <HeroPhone run={inView && !still} />
+            {livePage && <div className="phone__page"><Live src={`${window.location.pathname}?stage=hero#/c/demo`} look={{ plain: true }} width={390} title="דף קמפיין לדוגמה בטלפון" /></div>}
             <span className="phone__home" aria-hidden="true" />
             <span className="phone__glare" aria-hidden="true" />
           </div>

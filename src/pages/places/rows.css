@@ -39,3 +39,19 @@
 .rows__card { position: absolute; z-index: 3; bottom: 20px; inset-inline: 0; width: min(206px, 80%); margin-inline: auto; } .rows__card .pop__x { display: none; }
 .rows__dev { position: relative; display: flex; justify-content: center; width: 100%; max-width: 720px; }
 .rows__dev:has(.dv-card--wide) { max-width: 640px; }
+
+/* swiped on a phone: each row is one card, the picture first */
+@media (max-width: 640px) {
+  .rows.swp { --card: 86%; margin-top: 28px; }
+  .rows.swp > .rows__r { display: flex; flex-direction: column-reverse; justify-content: flex-end; align-items: stretch; gap: 0; border-radius: var(--r-xl); overflow: hidden; background: var(--white); box-shadow: 0 0 0 1px var(--line); }
+  .rows.swp .rows__p { height: 340px; min-height: 0; padding: 18px 16px 0; border-radius: 0; overflow: hidden; align-items: flex-start; } .rows.swp .rows__p:has(.dv-card, .lqz) { align-items: center; padding-block: 16px; }
+  .rows.swp .rows__x { padding: 20px 18px 24px; } .rows.swp .rows__x h3 { font-size: 25px; } .rows.swp .rows__x p { margin-top: 8px; font-size: 16.5px; line-height: 1.5; } .rows.swp .rows__x ul { margin-top: 14px; gap: 7px; } .rows.swp .rows__x li { font-size: 16px; } .rows.swp .rows__w { margin-bottom: 10px; font-size: 15px; }
+}
+@media (max-width: 640px) {
+  /* a wide screen is shown close up, so it can be read; the rest of it runs off the card */
+  .rows.swp .rows__p:has(.dv-pc, .dv-card) { justify-content: flex-start; } .rows.swp .rows__dev:has(.dv-pc, .dv-card) { flex: none; width: 188%; max-width: none; }
+  .rows.swp .dv-card, .rows.swp .dv-pc { max-width: none; width: 100%; } .rows.swp .rows__dev:has(.dv-pc, .dv-card) > :is(.rows__pop, .rows__card) { inset-inline: 14px auto; bottom: 52px; }
+  .rows.swp .rows__p:has(.pwh) { align-items: center; padding: 14px; } .rows.swp .pwh { padding: 14px; gap: 10px; } .rows.swp .pwh :is(.pwh__prizes, .pwh__res:empty) { display: none; } .rows.swp .pwh .wh__wrap { width: 206px; } .rows.swp .pwh__go { min-height: 44px; } .rows.swp .pwh__res { font-size: 14px; }
+  .rows.swp .lqz__snd { display: none; }
+  .pl-road.sc-steps li { display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 18px; } .pl-road.sc-steps li > b { grid-row: span 2; } .pl-road.sc-steps li > h3 { margin-top: 4px; }
+}

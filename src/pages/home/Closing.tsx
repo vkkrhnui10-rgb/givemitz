@@ -93,6 +93,7 @@ export function Footer() {
               <a href="#/schools">לבתי ספר</a>
               <a href="#/for/municipalities">לעיריות ולמועצות</a>
               <a href="#/for/good-deeds-day">ליום המעשים הטובים</a>
+              <a href="#/features">כל היכולות</a>
               <a href="#/pricing">מסלולים ומחירים</a>
             </div>
             <div>

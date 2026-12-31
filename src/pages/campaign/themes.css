@@ -148,3 +148,6 @@
 @keyframes scn-ripple { 50% { opacity: .05; } }
 @media (prefers-reduced-motion: reduce) { .scn *, .scn-wrap::before { animation: none !important; } }
 @media (max-width: 360px) { .tpl-luxury .cp__top { padding-inline: 2px; } }
+
+/* the learning look (יוקרתי, used for yeshivot): the campaign's name in a serif of the beit midrash (loaded by lib/serifTitle) */
+:is(.cp.tpl-luxury .cp__arena h1, .cp.tpl-luxury .cp__title h1) { font-family: var(--font-serif); font-weight: 700; letter-spacing: 0; }

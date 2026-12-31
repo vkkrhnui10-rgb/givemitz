@@ -8,3 +8,4 @@
   .tiles, .tiles.tiles--5 { grid-template-columns: 1fr 1fr; } .tiles li, .tiles--5 li:nth-child(-n+2), .tiles--4 li { grid-column: auto; min-height: 212px; padding: 16px; } .tiles h3 { font-size: 21px; } .tiles p { font-size: 15.5px; }
   .tiles--5 li:first-child, .tiles--3 li:first-child { grid-column: 1 / -1; min-height: 170px; }
 }
+@media (max-width: 640px) { .tiles.swp { --card: 66%; margin-top: 24px; } .tiles.swp li { min-height: 260px; padding: 20px; } .tiles.swp h3 { font-size: 25px; } .tiles.swp p { font-size: 16.5px; } }
