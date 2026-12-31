@@ -565,7 +565,8 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   }
   const shareResults = async () => {
     const url = link.shareUrl(c.slug), v = s ? s.goalValue ?? s.approvedReports : 0
-    const text = v > 0 ? `${c.name}: עשינו יחד ${num(v)} ${c.goal?.label ?? 'מעשים טובים'}!` : c.name
+    const label = c.goal?.label ?? 'מעשים טובים'
+    const text = v > 0 ? `${c.name}: עשינו יחד ${v === 1 && label === 'מעשים טובים' ? 'מעשה טוב אחד' : `${num(v)} ${label}`}!` : c.name
     try { if (navigator.share) { await navigator.share({ title: c.name, text, url }); return } } catch { return }
     try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('הטקסט והקישור הועתקו') } catch { toast('לא הצלחנו להעתיק', 'err') }
   }

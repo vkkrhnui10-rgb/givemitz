@@ -138,7 +138,8 @@ describe('unsaved copy on this device', () => {
 
 describe('finished designs', async () => {
   const { DESIGNS, applyDesign, designsFor, isDesignLayer, reformat, withoutDesign } = await import('../src/pages/dashboard/studio/designs')
-  const { EXTERNAL_FONTS } = await import('../src/domain/studioFonts')
+  const studio = await import('../src/domain/studioFonts')
+  const EXTERNAL_FONTS = [...studio.BUNDLED_FONTS, ...studio.EXTERNAL_FONTS] // what the demo offers
   const PIC = 'data:image/png;base64,iVBORw0KGgo='
   const all = { value: true, unit: true, second: true, third: true }
   it('are valid in every size, with and without a number, with and without their pictures, and keep the person’s own layers', () => {
