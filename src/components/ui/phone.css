@@ -1,0 +1,15 @@
+/* The site on a phone is built for a thumb: rows are swiped card by card, and lists are one panel. */
+.swp-dots { display: none; }
+@media (max-width: 640px) {
+  :root { --section-y: 56px; }
+}
+
+@media (max-width: 640px) {
+  .swp.swp { display: flex; align-items: stretch; gap: 12px; margin-inline: calc(var(--gutter) * -1); padding: 6px var(--gutter) 14px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .swp.swp::-webkit-scrollbar { display: none; }
+  .swp.swp > * { flex: 0 0 var(--card, 78%); min-width: 0; scroll-snap-align: start; }
+  .swp:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+  .swp-dots { display: flex; justify-content: center; gap: 7px; margin-top: 6px; }
+  .swp-dots i { width: 8px; height: 8px; border-radius: var(--r-pill); background: currentColor; opacity: .28; transition: width .25s, opacity .25s; } .swp-dots i.is-on { width: 24px; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .swp-dots i { transition: none; } }

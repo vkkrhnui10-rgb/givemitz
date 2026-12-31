@@ -42,3 +42,8 @@
 .wow__p--race .wow__art > img, .wow__p--me .wow__art > img { width: auto; height: auto; max-height: 100%; border-radius: 7% / 5%; }
 .wow__art > img.wow__ed { width: auto; height: auto; max-height: 100%; border-radius: var(--r); } .wow__edbig { display: block; width: 100%; height: auto; border-radius: var(--r); border: 1px solid var(--line); }
 .wow__p--studio { background: var(--coral); }
+/* on a phone the picture sets the height: no empty colour around a wide one */
+@media (max-width: 860px) {
+  .wow__p--race, .wow__p--me, .wow__p--studio, .wow__p--tv { height: auto; min-height: 0; } .wow__p--race .wow__art, .wow__p--studio .wow__art, .wow__p--tv .wow__art { padding-block: 26px 12px; }
+  .wow__p--me .wow__art { height: 340px; }
+}

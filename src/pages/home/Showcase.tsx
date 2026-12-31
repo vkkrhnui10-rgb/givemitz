@@ -1,3 +1,4 @@
+import { SwipeDots } from '../../components/ui/Swipe'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -29,7 +30,7 @@ export function Showcase() {
           </p>
         </div>
 
-        <div className="show__grid">
+        <div className="show__grid swp">
           <article className="scard scard--static rv" style={{ ['--i' as string]: 0 }}>
             <div className="scard__cover scard__cover--photo">
               <img src={arielImg} srcSet={`${arielSmall} 680w, ${arielImg} 1120w`} sizes="(max-width: 640px) 80vw, 560px" alt="חניכי סניף אריאל קריית מלאכי בתמונה קבוצתית" loading="lazy" decoding="async" />
@@ -62,6 +63,7 @@ export function Showcase() {
             </a>
           ))}
         </div>
+        <SwipeDots n={SAMPLES.length + 1} />
         <div className="show__more rv">
           <p>רוצים להיות כאן?</p>
           <Button href={brand.startHref} size="lg">פתחו את הקמפיין שלכם בחינם</Button>

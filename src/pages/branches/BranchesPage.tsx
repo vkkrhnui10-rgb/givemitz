@@ -106,6 +106,8 @@ export function BranchesPage() {
         </div>
       </section>
 
+      <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
+
       <section className="br-story" aria-labelledby="br-s">
         <img src={photo} width={1000} height={444} alt="חניכי סניף אריאל קריית מלאכי בחולצות כחולות, מרימים ידיים במגרש הכדורסל" loading="lazy" decoding="async" />
         <div className="container">
@@ -118,8 +120,6 @@ export function BranchesPage() {
       </section>
 
       <Praise />
-
-      <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
 
       <When id="br-when" items={war ? WAR_WHEN : [
         ['בחודש ארגון', 'כל הסניף כבר בתחרות, ועכשיו גם המעשים הטובים נספרים.'],

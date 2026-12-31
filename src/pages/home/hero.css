@@ -226,3 +226,5 @@
 @media (max-height: 660px) { .phone { scale: .66; transform-origin: 50% 0; } .hero__stage { height: 510px; } }
 /* once the phone is in use, the labels around it step aside */
 .hero__stage:has(.phone__page iframe:not([inert])) :is(.hero__chip, .hero__float) { opacity: 0; pointer-events: none; transition: opacity .3s; }
+.phone__page .stg-try { padding-bottom: 66px; } /* above the reports that pop at the bottom */
+@media (min-width: 641px) and (max-width: 1000px) { .hero__float { left: 1%; top: 82%; } .hero__float small { display: none; } }

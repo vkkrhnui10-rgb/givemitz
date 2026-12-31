@@ -3,6 +3,7 @@
  * city's own board on the real screens; "open one yourself" opens the wizard, prefilled. Facts come from features/city (modes,
  * one campaign, the institutions are its groups). Numbers are examples.
  */
+import { SwipeDots } from '../../components/ui/Swipe'
 import { useEmergency } from '../../lib/emergency'
 import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
@@ -68,15 +69,16 @@ export function MunicipalityPage() {
           <div className="pl-try"><input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לעיר או למועצה?" aria-label="שם העיר או המועצה" autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה לעיר</Button></div>
           <div className="pl-tabs" role="group" aria-label="מי משתתף">{(Object.keys(MODES) as Mode[]).map((k) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].t}</button>)}</div>
         </div>
-        <HeroSide look={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, groupNames: m.units, template: 'happy', coverUrl: '', logoUrl: '' }}
-          phone={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, template: 'happy', coverUrl: '', logoUrl: '', groupNames: m.units, goalValue: 1467, goal: { label: 'מעשים טובים', target: 2000, bonus: 2500 }, plain: true }} />
+        <HeroSide look={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, groupNames: m.units, template: 'happy', coverUrl: '', logoUrl: '', goalValue: 8412, goal: { label: 'מעשים טובים', target: 10000 } }}
+          phone={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, template: 'happy', coverUrl: '', logoUrl: '', groupNames: m.units, goalValue: 8412, goal: { label: 'מעשים טובים', target: 10000 }, plain: true }} />
         </div>
       </section>
 
       <section className="pl-sec" aria-labelledby="mu-g">
         <div className="container">
           <h2 id="mu-g" className="h2 rv">מה יוצא<b>לעיר מזה?</b></h2>
-          <ul className="mnw">{gets.map(([t, d], i) => <li key={t}><div className="mnw__a" aria-hidden="true">{art[i]}</div><h3>{t}</h3><p>{d}</p></li>)}</ul>
+          <ul className="mnw swp">{gets.map(([t, d], i) => <li key={t}><div className="mnw__a" aria-hidden="true">{art[i]}</div><h3>{t}</h3><p>{d}</p></li>)}</ul>
+          <SwipeDots n={gets.length} />
           <Rows items={[
             { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מתחלף לבד בין הדירוג, היעד וההודעות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <Pc src={cityTv} w={1360} h={765} alt="המסך העירוני הגדול: בתי הספר המובילים בעיר" /> },
           ]} />

@@ -128,3 +128,4 @@
 .tsr__goal { display: grid; gap: 1.6cqw; width: 70%; } .tsr__goal i { height: 3.4cqw; border-radius: var(--r-pill); background: linear-gradient(to left, var(--sun) 8%, rgb(var(--white-rgb) / .28) 8%); } .tsr__goal em { font-size: 4.4cqw; font-style: normal; font-weight: var(--fw-ui); }
 @keyframes tsr-turn { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .tsr::before { animation: none; } }
+.show__grid .scard__cover:has(.tsr) { height: auto; }

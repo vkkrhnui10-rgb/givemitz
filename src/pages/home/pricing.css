@@ -24,3 +24,5 @@
 .prc__fine { margin-top: 22px; text-align: center; font-size: 14.5px; color: var(--muted); }
 @media (max-width: 1080px) { .prc__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .prc__grid { grid-template-columns: 1fr; } }
+.prc { padding-bottom: clamp(40px, 5vw, 72px); }
+@media (max-width: 640px) { .prc__grid.swp { padding-top: 18px; } }

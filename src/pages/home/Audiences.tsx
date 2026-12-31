@@ -49,7 +49,7 @@ export function Audiences() {
           </ul>
         </div>
         <div className="aud__side" ref={phone}>
-          <div className="aud__phone"><div className="aud__screen">{seen && <Live src={`${window.location.pathname}?aud=1#/c/demo`} look={who[k].look} width={390} title="דף קמפיין לדוגמה" />}</div></div>
+          <div className="aud__phone"><div className="aud__screen">{seen && <Live src={`${window.location.pathname}?aud=1#/c/demo`} look={{ ...who[k].look, calm: true }} width={390} title="דף קמפיין לדוגמה" />}</div></div>
           <a className="aud__more" href={who[k].href}>לעוד פרטים על {who[k].t}<ArrowLeft aria-hidden="true" /></a>
         </div>
       </div>

@@ -5,11 +5,8 @@
 .aud-hero { overflow: hidden; }
 .aud-hero__mark { position: absolute; z-index: -1; inset-inline-end: 4%; top: 6%; transform: rotate(-8deg); font-family: var(--font-logo); font-size: clamp(220px, 30vw, 460px); line-height: 1; color: var(--aud); opacity: .14; pointer-events: none; user-select: none; }
 @media (max-width: 560px) { .aud-hero__mark { inset-inline-end: -12%; top: 2%; opacity: .1; } }
-.aud-uses { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 24px; }
-.aud-uses__card { padding: 22px; border-radius: var(--r-lg); background: var(--white); box-shadow: var(--sh-1); display: grid; gap: 8px; align-content: start; }
-.aud-uses__card svg { width: 26px; height: 26px; color: var(--spark-ink); }
-.aud-uses__card h3, .aud-caps h3 { margin: 0; font-size: 19px; font-weight: var(--fw-head); color: var(--ink); }
-.aud-uses__card p, .aud-caps p { margin: 0; color: var(--text-2); line-height: 1.65; }
+.aud-caps h3 { margin: 0; font-size: 19px; font-weight: var(--fw-head); color: var(--ink); }
+.aud-caps p { margin: 0; color: var(--text-2); line-height: 1.65; }
 .aud-caps-sec { background: var(--paper); }
 .aud-caps { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px 22px; }
 .aud-caps li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
@@ -27,3 +24,6 @@
 .aud-what { margin-top: 14px; font-size: 17px; font-weight: var(--fw-ui); }
 .aud-all { margin-top: 20px; text-align: center; } .aud-all a { display: inline-flex; align-items: center; min-height: 48px; padding-inline: 28px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-weight: var(--fw-head); }
 section.aud-hero.spl { text-align: start; }
+section.aud-hero .brhero__ctas { justify-content: flex-start; margin-top: 28px; }
+@media (min-width: 1000px) { .aud-caps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 860px) { section.aud-hero.spl { text-align: center; } section.aud-hero .brhero__ctas { justify-content: center; } }

@@ -3,11 +3,12 @@
  * with its own head tags (scripts/marketing-pages.ts). Content: src/content/audiences.ts (real capabilities only).
  */
 import { Suspense, lazy, type ComponentType } from 'react'
-import { Award, BarChart3, CalendarClock, CheckCheck, Coins, EyeOff, FileSpreadsheet, Images, Link2, ListChecks, MonitorPlay, Plus, Smartphone, Target, Users } from 'lucide-react'
+import { Award, CalendarClock, CheckCheck, Coins, EyeOff, FileSpreadsheet, Images, Link2, ListChecks, MonitorPlay, Plus, Smartphone, Target, Users } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
 import { AUDIENCES, CAPABILITIES, audienceBySlug, type CapabilityId } from '../../content/audiences'
 import { LaunchShell } from './LaunchShell'
+import { Tiles } from '../places/Tiles'
 import { HeroSide } from '../places/HeroSide'
 import { NotFoundPage } from '../misc/MiscPages'
 import './audience.css'
@@ -56,24 +57,16 @@ function Shared({ slug }: { slug: string }) {
         </div>
       </section>
 
-      <section className="brsec" aria-labelledby="aud-uses">
+      <section className="brsec pl-white" aria-labelledby="aud-uses">
         <div className="container">
-          <h2 id="aud-uses" className="h2 rv">מתי זה עוזר<b>לכם.</b></h2>
-          <div className="aud-uses">
-            {a.uses.map((u, n) => (
-              <article key={u.t} className="aud-uses__card rv" style={{ ['--i' as string]: n % 3 }}>
-                <BarChart3 aria-hidden="true" />
-                <h3>{u.t}</h3>
-                <p>{u.d}</p>
-              </article>
-            ))}
-          </div>
+          <h2 id="aud-uses" className="h2 rv">מתי ואיך<b>משתמשים בזה.</b></h2>
+          <Tiles items={a.uses.map((u) => [u.t, u.d] as [string, string])} />
         </div>
       </section>
 
       <section className="brsec aud-caps-sec" aria-labelledby="aud-caps">
         <div className="container">
-          <h2 id="aud-caps" className="h2 rv">הכי חשוב<b>שתקבלו.</b></h2>
+          <h2 id="aud-caps" className="h2 rv">הדברים שהכי<b>יעזרו לכם.</b></h2>
           <ul className="aud-caps">
             {a.caps.slice(0, 4).map((id, n) => { const c = CAPABILITIES[id]; const I = ICON[id]; return (
               <li key={id} className="rv" style={{ ['--i' as string]: n % 3 }}><I aria-hidden="true" /><div><h3>{c.t}</h3><p>{c.d}</p></div></li>
