@@ -36,7 +36,7 @@
 .rows__pop { position: absolute; z-index: 4; bottom: 22px; inset-inline: 0; width: fit-content; max-width: calc(100% - 28px); margin-inline: auto; padding: 10px 16px; border-radius: var(--r-pill); background: var(--white); color: var(--ink); font-size: 15px; font-weight: var(--fw-ui); box-shadow: 0 14px 30px -10px rgb(var(--ink-deep-rgb) / .45); animation: rows-pop 2.4s var(--ease-out) both; }
 @keyframes rows-pop { 0% { opacity: 0; transform: translateY(18px) scale(.9); } 14%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .rows__pop { animation: none; } .rows__p > * { transition: none; } }
-.rows__card { position: absolute; z-index: 3; bottom: 20px; inset-inline: 0; width: min(206px, 80%); margin-inline: auto; } .rows__card .pop__x { display: none; }
+.rows__card { position: absolute; z-index: 3; bottom: 14px; inset-inline: 0; width: min(188px, 74%); margin-inline: auto; zoom: .92; } .rows__card .pop__in { opacity: 1; } .rows__card .pop__x { display: none; }
 .rows__dev { position: relative; display: flex; justify-content: center; width: 100%; max-width: 720px; }
 .rows__dev:has(.dv-card--wide) { max-width: 640px; }
 

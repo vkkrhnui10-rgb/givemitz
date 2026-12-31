@@ -10,10 +10,9 @@ import { Check, Copy } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { copyText } from '../../components/ui/kit'
 import { audienceBySlug } from '../../content/audiences'
-import { Faq, Final, PlacesNav, waTo } from '../places/shared'
+import { Faq, Final, waTo } from '../places/shared'
 import cityTv from '../../assets/img/real/city-tv.webp'
 import { Pc, Rows } from '../places/Rows'
-import { Raise } from '../places/Raise'
 import { HeroSide } from '../places/HeroSide'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
@@ -56,13 +55,11 @@ export function MunicipalityPage() {
 
   return (
     <LaunchShell title={page.title} cta="קבלו הצעה" ctaHref={ask}>
-      <PlacesNav here="city" />
       <section className="mh spl" aria-labelledby="mu-t">
         <div className="container">
         <div className="spl__t">
           <h1 id="mu-t">{city ? (war ? `${city},` : city) : war ? WAR_HERO.city.a : 'עיר שלמה'}<b>{war ? WAR_HERO.city.b : 'מגייסת מעשים טובים.'}</b></h1>
           <p>{war ? WAR_HERO.city.p : 'כמו קמפיין גיוס, רק שבמקום כסף כל תושב תורם מעשה. בתי הספר, תנועות הנוער והקהילות מתחרים, והעיר כולה רואה מספר אחד שעולה.'}</p>
-          <Raise start={8412} goal={10000} who={[['בית ספר רמות', 'חילק חבילות'], ['סניף הגבעה', 'ניקה את הפארק'], ['תלמוד תורה נחלת', 'אמר תהילים'], ['אולפנת הדר', 'ביקרה קשישים']]} />
           <div className="pl-try"><input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לעיר או למועצה?" aria-label="שם העיר או המועצה" autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה לעיר</Button></div>
           <div className="pl-tabs" role="group" aria-label="מי משתתף">{(Object.keys(MODES) as Mode[]).map((k) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].t}</button>)}</div>
         </div>

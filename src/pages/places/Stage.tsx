@@ -31,7 +31,7 @@ export function Live({ src, look, width, tour, at, title, open = false }: Screen
     return () => ro.disconnect()
   }, [width])
   useEffect(() => {
-    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.t === 'gm-ready') { dress(); setTimeout(() => setReady(true), 900) } }
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.t === 'gm-ready') { dress(); setTimeout(() => setReady(true), 250) } }
     window.addEventListener('message', on)
     return () => window.removeEventListener('message', on)
   }, [])

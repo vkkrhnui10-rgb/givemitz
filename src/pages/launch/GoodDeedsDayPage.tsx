@@ -13,13 +13,12 @@ import { audienceBySlug } from '../../content/audiences'
 import type { OrgKind, TaskKind } from '../../domain/app'
 import { seedWizard } from '../../lib/seedWizard'
 import { Rows, type Row } from '../places/Rows'
-import { Faq, Final, PlacesNav, fmt, waTo } from '../places/shared'
+import { Faq, Final, fmt, waTo } from '../places/shared'
 import { GroupChat } from '../places/Chat'
 import { Praise, When } from '../places/Extras'
 import { Live } from '../places/Stage'
 import { HeroSide } from '../places/HeroSide'
 import { PrizeWheel } from '../places/PrizeWheel'
-import { Raise } from '../places/Raise'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
 import './good-day.css'
@@ -60,19 +59,17 @@ export function GoodDeedsDayPage() {
       { id: 'c', from: 'אבי', time: '18:09', text: 'אנחנו בעסק תורמים שני כרטיסים להגרלה 💪' },
     ]} /> },
     { when: 'במהלך היום', t: 'כולם עושים, והמספר קופץ', tone: 'sun', d: 'שכן מבוגר, זר ברחוב, פינה מוזנחת בשכונה. כל אחד עושה מה שמתאים לו, לוחץ "עשיתי!", ורואה את המספר של כולם עולה.', pic: <div className="gd-ph" inert><div><Live src={`${window.location.pathname}?stage=gd#/c/demo`} at="#cp-tasks" width={390} title="המשימות של היום בטלפון, לדוגמה" look={{ ...dayLook, calm: true }} /></div></div> },
-    { when: 'כדי לדרבן', t: 'מגרילים פרסים, ומסובבים את הגלגל', tone: 'spark', d: 'כל מעשה שאושר הוא כרטיס להגרלה. אתם מביאים את הפרסים, אופניים, כרטיסים להופעה או ארוחה זוגית, והמערכת אוספת את הכרטיסים ומגרילה.', list: ['עד חמישה פרסים בהגרלה אחת', 'יותר מעשים, יותר כרטיסים', 'גלגל מזל יומי עם נקודות ומילה טובה', 'אפשר גם קופסאות הפתעה ותעודות'], pic: <PrizeWheel /> },
+    { when: 'כדי לדרבן', t: 'רוצים להדליק עוד יותר? יש במה', tone: 'spark', d: 'לא חייבים כלום, הכל לבחירתכם: גלגל מזל, הגרלות על פרסים, קופסאות הפתעה וחידון חי. כל תוספת כזאת נותנת לעוד אנשים סיבה להיכנס ולעשות.', list: ['עד חמישה פרסים בהגרלה אחת', 'יותר מעשים, יותר כרטיסים', 'גלגל מזל יומי עם נקודות ומילה טובה', 'אפשר גם קופסאות הפתעה ותעודות'], pic: <PrizeWheel /> },
   ]
 
   return (
     <LaunchShell title={page.title} cta="קבלו הצעה" ctaHref={ask} skin="pl--day">
-      <PlacesNav here="day" />
       <section className="gd-hero spl" aria-labelledby="gd-t">
         <div className="container">
         <div className="spl__t">
           {!war && <p className="gd-soon"><span><HandHeart aria-hidden="true" />יום המעשים הטובים</span><b>מתקרב. אתם רוצים שבעיר או בקהילה שלכם הוא יהיה אחרת!</b></p>}
           <h1 id="gd-t">{war ? WAR_HERO.day.a : `יום אחד. ${own || w.all}.`}<b>{war ? WAR_HERO.day.b : 'כמה מעשים טובים נגייס עד הערב?'}</b></h1>
-          <p>{war ? WAR_HERO.day.p : <>בבוקר הספירה מתחילה מאפס. כל מעשה שמישהו עושה ברחוב, בבית או אצל שכן קופץ למסך, {who === 'org' ? 'כולם רצים ליעד אחד' : `${w.teams} מתחרים`}, ובערב מכריזים כמה גייסתם ומגרילים פרסים.</>}</p>
-          <Raise start={3412} goal={5000} who={[['דניאל', 'ביקר שכנה'], ['שירה', 'תרמה מזון'], ['בית ספר רמות', 'ניקה את הגן'], ['אבי', 'עזר לזר ברחוב']]} />
+          <p>{war ? WAR_HERO.day.p : <>בבוקר הספירה מתחילה מאפס. כל מעשה שמישהו עושה ברחוב, בבית או אצל שכן קופץ למסך, {who === 'org' ? 'כולם רצים ליעד אחד' : `${w.teams} מתחרים`}, ובערב מכריזים כמה גייסתם. ומי שרוצה מוסיף גלגל מזל, הגרלות ועוד.</>}</p>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder={w.place} aria-label={w.place} autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה ליום שלכם</Button></div>
           <div className="pl-tabs" role="group" aria-label="מי אתם">{WHO.map((x) => <button key={x.id} type="button" aria-pressed={who === x.id} onClick={() => setWho(x.id)}>{x.t}</button>)}</div>
           <a className="pl-a" href={brand.startHref} onClick={open}>או פתחו יום לניסיון בחינם, עד 10 משתתפים</a>
