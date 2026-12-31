@@ -2,11 +2,12 @@
  * Terms, privacy and accessibility statement: whole texts, no blanks. Until the owner approves them after a lawyer read them
  * (LEGAL.approved in config/business.ts) every page says it is the pre-launch wording. Nothing here is legal advice.
  */
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Info } from 'lucide-react'
 import { brand } from '../../config/brand'
 import { business, LEGAL } from '../../config/business'
 import { PLANS, UPGRADE_PRICE, priceLabel } from '../../config/plans'
+import { OPEN_A11Y } from '../../features/a11y/A11yMenu'
 import { LaunchShell } from './LaunchShell'
 
 type Doc = 'terms' | 'privacy' | 'accessibility'
@@ -82,7 +83,7 @@ const privacy: Section[] = [
   { id: 'who', h: 'מי אחראי למידע', body: <p>המידע שנאסף בשירות GiveMitz נמצא באחריות {OWNER}. בקשות בנושא פרטיות שולחים ב<Reach />.</p> },
   { id: 'collect', h: 'איזה מידע נאסף', body: <>
     <p><b>מארגנים:</b> כתובת מייל, שם, ואם בחרתם, פרטי ההתחברות מ־Google. בנוסף, התוכן של הקמפיינים שלכם והפעולות שאתם עושים בהם, וכתובת המייל של מי שהזמנתם לצוות.</p>
-    <p><b>משתתפים:</b> שם התצוגה שבחרו, הקבוצה, הדיווחים (איזו משימה, כמות ומתי) וקוד שחזור. אנחנו לא מבקשים ממשתתפים מייל, טלפון או סיסמה. אם המארגן ביקש הוכחה בתמונה, נשמרת גם התמונה שהמשתתף העלה, ורואים אותה רק המארגן והצוות שלו.</p>
+    <p><b>משתתפים:</b> שם התצוגה שבחרו (בקמפיין של בית ספר, בית הספר מזין את שם התלמיד והכיתה), הקבוצה, הדיווחים (איזו משימה, כמות ומתי) וקוד שחזור. אנחנו לא מבקשים ממשתתפים מייל, טלפון או סיסמה. אם המארגן ביקש הוכחה בתמונה, נשמרת גם התמונה שהמשתתף העלה, ורואים אותה רק המארגן והצוות שלו.</p>
     <p><b>תשלום:</b> שם וטלפון של הרוכש עוברים לחברת הסליקה לצורך התשלום והקבלה. אצלנו נשמרים רק פרטי ההזמנה: מסלול, סכום, מצב ומספר אסמכתה. פרטי האשראי לא עוברים דרכנו.</p>
     <p><b>מידע טכני:</b> נתוני אבטחה ויומני שרת (למשל כתובת IP וזמן הבקשה) שנדרשים כדי להגן על השירות מפני ניצול לרעה.</p>
   </> },
@@ -114,15 +115,18 @@ const privacy: Section[] = [
 ]
 
 const accessibility: Section[] = [
-  { id: 'commit', h: 'המחויבות שלנו', body: <p>אנחנו רוצים שכל אחד יוכל להשתתף בעשייה. האתר נבנה במטרה לעמוד בתקן הישראלי ת"י 5568 ברמה AA, המבוסס על הנחיות WCAG 2.0, לפי תקנות שוויון זכויות לאנשים עם מוגבלות. אנחנו בודקים כל גרסה בבדיקות אוטומטיות. עוד לא נעשתה בדיקה של מומחה נגישות מוסמך.</p> },
+  { id: 'commit', h: 'המחויבות שלנו', body: <p>אנחנו רוצים שכל אחד יוכל להשתתף בעשייה. האתר נבנה במטרה לעמוד בתקן הישראלי ת"י 5568 ברמה AA, המבוסס על הנחיות WCAG 2.0, לפי תקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות). כל גרסה נבדקת אוטומטית גם מול הנחיות WCAG 2.2 ברמה AA. עוד לא נעשתה בדיקה של מומחה נגישות מוסמך.</p> },
   { id: 'done', h: 'מה עשינו באתר', body: <ul>
     <li>האתר עובד מימין לשמאל ומותאם לטלפון, לטאבלט ולמחשב.</li>
-    <li>אפשר לנווט במקלדת, ויש קישור "דילוג לתוכן" בראש כל עמוד.</li>
+    <li>אפשר לנווט במקלדת, ויש קישור "דילוג לתוכן" בראש רוב העמודים.</li>
     <li>ניגודיות צבעים לפי רמה AA בטקסטים ובכפתורים.</li>
     <li>לכפתורים ולשדות יש תוויות שקוראי מסך מקריאים.</li>
+    <li>בעמודי האתר יש תפריט נגישות: הגדלת טקסט עד 150%, ניגודיות כהה או בהירה, גווני אפור, הדגשת קישורים וכותרות, גופן קריא, ריווח, עצירת תנועה וסמן גדול. {<button type="button" className="lgl__a11y" onClick={() => window.dispatchEvent(new Event(OPEN_A11Y))}>לפתיחת התפריט</button>}</li>
+    <li>לכל מסך יש שם, וקורא מסך שומע אותו כשעוברים מסך.</li>
+    <li>אפשר להגדיל את התצוגה בדפדפן עד 400% בלי לגלול לצדדים.</li>
     <li>מי שהגדיר במכשיר "הפחתת תנועה" יקבל פחות אנימציות.</li>
   </ul> },
-  { id: 'limits', h: 'מגבלות ידועות', body: <p>תמונות ופליירים שמארגן מעלה לקמפיין שלו עלולים להגיע בלי תיאור לקוראי מסך. חלק מהמשחקים, כמו חידון על זמן, נשענים על שעון. נתקלתם במקום שלא עובד לכם? כתבו לנו ונעזור גם בדרך אחרת.</p> },
+  { id: 'limits', h: 'מגבלות ידועות', body: <p>תמונות ופליירים שמארגן מעלה לקמפיין שלו עלולים להגיע בלי תיאור לקוראי מסך. חלק מהמשחקים, כמו חידון על זמן, נשענים על שעון. במסך החידון ובמסך הגדול לאולם אין כפתור נגישות, ובמסך הגדול הגדלת הטקסט לא פועלת. נתקלתם במקום שלא עובד לכם? כתבו לנו ונעזור גם בדרך אחרת.</p> },
   { id: 'contact', h: 'רכז הנגישות', body: <>
     <p>נתקלתם בבעיה? נשמח לשמוע ולתקן.</p>
     <ul>
@@ -139,8 +143,10 @@ const DOCS: Record<Doc, { title: string; sections: Section[] }> = {
   accessibility: { title: 'הצהרת נגישות', sections: accessibility },
 }
 
-export function LegalPage({ doc }: { doc: Doc }) {
+export function LegalPage({ doc, at }: { doc: Doc; at?: string }) {
   const d = DOCS[doc]
+  /** #/terms/cancel opens the page at that section */
+  useEffect(() => { if (!at) return; const t = window.setTimeout(() => { const h = document.getElementById(`lg-${at}-h`); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView() } }, 60); return () => window.clearTimeout(t) }, [at])
   return (
     <LaunchShell title={`${d.title} · GiveMitz`}>
       <div className="container lgl">

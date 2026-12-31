@@ -46,3 +46,7 @@
 .qt__sum .is-n { background: color-mix(in srgb, var(--white) 18%, transparent); animation-delay: .35s; }
 .qt__play { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .qt__play small { opacity: .85; max-width: 60ch; }
+
+/* bigger or wider text pushes the little screen taller instead of being cut */
+.qt__screen { height: auto; min-height: 0; aspect-ratio: auto; } @supports (aspect-ratio: 1) { .qt__screen::before { content: none; } } .qt__pitch, .qt__pitch > * { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 641px) { .qt__screen { min-height: min(428px, 40vw); } } @media (max-width: 640px) { .qt__screen { min-height: 190px; } }

@@ -123,8 +123,8 @@ def schedulers():
 
 def sign_in_settings():
     src = api('GET', f'/projects/{STAGING}/config/auth')
-    body = {'site_url': SITE, 'uri_allow_list': ','.join(f'{o},{o}/**' for o in ORIGINS)}
-    for k in ('password_min_length', 'password_required_characters', 'mailer_autoconfirm'):
+    body = {'site_url': SITE, 'uri_allow_list': ','.join(f'{o},{o}/**' for o in ORIGINS), 'mailer_autoconfirm': False}  # a new account always confirms its email
+    for k in ('password_min_length', 'password_required_characters'):
         if src.get(k) is not None:
             body[k] = src[k]
     api('PATCH', f'/projects/{PROD}/config/auth', body)

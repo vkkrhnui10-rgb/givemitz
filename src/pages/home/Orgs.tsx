@@ -27,7 +27,7 @@ function Group({ hidden }: { hidden?: boolean }) {
 
 export function Orgs() {
   return (
-    <section className="orgs" aria-labelledby="orgs-title">
+    <div className="orgs">
       <p id="orgs-title" className="orgs__t rv">ארגונים שעבדו איתנו</p>
       <div className="orgs__marquee rv" tabIndex={0} role="region" aria-label="ארגונים שעבדו איתנו">
         <div className="orgs__track">
@@ -35,6 +35,6 @@ export function Orgs() {
           <Group hidden />
         </div>
       </div>
-    </section>
+    </div>
   )
 }

@@ -1,4 +1,5 @@
 import './lib/polyfills' // first: browser functions newer than iOS 16.4 / Firefox 114 (AbortSignal.any)
+import './features/a11y/prefs' // before anything is drawn: what this visitor chose in the accessibility menu
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'

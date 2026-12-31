@@ -8,8 +8,7 @@ export const business: { owner: string; kind: string; phone: string; phoneHref: 
   kind: 'עוסק פטור',
   phone: '052-7926282',
   phoneHref: `tel:+${brand.waHref.replace(/\D/g, '')}`,
-  /** there is no givemitz domain yet, so there is no mailbox to promise */
-  email: null,
+  email: 'vkkrhnui10@gmail.com',
   address: null,
   taxId: null,
 }

@@ -154,7 +154,7 @@ function GroupLive({ camp: c, snapshot, gid }: { camp: Campaign; snapshot: Snaps
         </aside>
       </main>
 
-      <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a></footer>
+      <footer className="cp__foot"><a href="#">נבנה עם <span dir="ltr">GiveMitz</span> · לא מגייסים כסף. עושים טוב.</a> · <a href="#/privacy">פרטיות</a> · <a href="#/accessibility">נגישות</a></footer>
 
       <ProfileSheet open={sheet} mode="new" setMode={() => undefined} fixedGroup={gid} c={c} me={me} onClose={() => setSheet(false)} onDone={() => { setSheet(false); setFire((f) => f + 1); toast(`ברוכים הבאים לקבוצת ${group.name}!`) }} />
     </div>

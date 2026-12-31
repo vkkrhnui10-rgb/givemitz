@@ -42,9 +42,10 @@
 .mx__cc { container-type: inline-size; }
 @container (max-width: 360px) { .mx__acts > .ui-btn { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; } .mx__acts > .ui-btn svg { display: none; } }
 .mx__more { position: relative; margin-inline-start: auto; }
+.mx__more:not([open]) .mx__menu { display: none; }
 .mx__more summary { list-style: none; cursor: pointer; }
 .mx__more summary::-webkit-details-marker { display: none; }
-.mx__menu { position: absolute; inset-inline-end: 0; bottom: calc(100% + 6px); z-index: 5; display: grid; min-width: 220px; padding: 6px; border-radius: var(--r); background: var(--white); border: 1px solid var(--line); box-shadow: var(--sh-3); }
+.mx__menu { position: absolute; inset-inline-end: 0; bottom: calc(100% + 6px); z-index: 5; display: grid; min-width: min(220px, calc(100vw - 48px)); padding: 6px; border-radius: var(--r); background: var(--white); border: 1px solid var(--line); box-shadow: var(--sh-3); }
 .mx__menu > * { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--r); background: none; color: var(--ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .mx__menu > *:hover, .mx__menu > *:focus-visible { background: var(--paper); }
 .mx__menu svg { width: 18px; height: 18px; color: var(--muted); }

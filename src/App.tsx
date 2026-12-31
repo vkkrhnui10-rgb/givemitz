@@ -3,6 +3,12 @@ import { HelpPage, LoginPage, NotFoundPage } from './pages/misc/MiscPages'
 import { ResetPage } from './pages/misc/ResetPage'
 import { ToastProvider } from './components/ui/kit'
 import { useRoute } from './lib/router'
+import { A11yMenu } from './features/a11y/A11yMenu'
+import { RouteVoice } from './features/a11y/RouteVoice'
+import { titleOf } from './features/a11y/titles'
+
+/** Shown to a crowd or played against the clock: nothing may cover the screen. What was chosen before still holds there. */
+const BARE = ['screen', 'cityScreen', 'quizScreen', 'quizHost', 'quiz']
 
 // Every big screen is its own chunk, so a participant opening a campaign link (the most common visit, on a
 // phone) downloads neither the marketing home page nor the organiser screens. index.html starts fetching the
@@ -54,7 +60,8 @@ const SITE_TITLE = document.title || 'GiveMitz'
 export default function App() {
   const r = useRoute()
   // a page may set its own tab title (in an effect, which runs after this); leaving it must not leave its name behind
-  useLayoutEffect(() => { document.title = SITE_TITLE }, [r.name])
+  const title = titleOf(r, SITE_TITLE)
+  useLayoutEffect(() => { document.title = title }, [title])
   return (
     <ToastProvider>
       {r.name === 'login' && <LoginPage />}
@@ -80,7 +87,7 @@ export default function App() {
         {r.name === 'pay' && <PayReturnPage key={r.orderId ?? ''} orderId={r.orderId} />}
         {r.name === 'pricing' && <PricingPage />}
         {r.name === 'features' && <FeaturesPage />}
-        {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} />}
+        {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} at={r.name === 'terms' ? r.at : undefined} />}
         {r.name === 'schools' && <SchoolsPage key={r.remote ? 'remote' : 'all'} remote={r.remote} />}
         {r.name === 'generator' && <GeneratorPage />}
         {r.name === 'pack' && <PackPage key={r.id} id={r.id} />}
@@ -103,6 +110,8 @@ export default function App() {
         {r.name === 'cityScreen' && <CityScreenPage key={r.slug} slug={r.slug} />}
       </Suspense>
       </RouteBoundary>
+      <RouteVoice at={title} />
+      <A11yMenu button={!BARE.includes(r.name)} />
     </ToastProvider>
   )
 }
