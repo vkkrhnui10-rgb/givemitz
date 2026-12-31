@@ -19,7 +19,6 @@ section.spl .spl__t > p.gd-soon { justify-items: start; gap: 8px; margin-bottom:
 @media (min-width: 641px) { .spl__ex { padding-inline-end: 0; margin-top: 14px; margin-bottom: 8px; } .spl__ph { bottom: 56px; } }
 /* one quiet "try it" in each screen's corner, clear of what the screen says */
 :is(.spl__p, .sc-hero__p) .stg-try { padding: 0 0 10px; }
-:is(.spl__p, .sc-hero__p) .stg-try span { min-height: 36px; padding-inline: 16px; font-size: 14px; }
 .spl__pc .stg-try { justify-content: flex-start; padding-inline-start: 12px; }
 /* a laptop screen is short: the words, the number, the button and the campaign all fit before scrolling */
 @media (min-width: 861px) and (max-height: 780px) {

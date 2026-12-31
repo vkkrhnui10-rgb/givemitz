@@ -60,7 +60,7 @@ export function Live({ src, look, width, tour, at, title, open = false }: Screen
   return (
     <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box}>
       {size && <iframe ref={frame} title={title} src={src} inert={!used} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
-      {ready && !used && <button type="button" className="stg-try" aria-label={`לחצו ונסו: ${title}`} onClick={() => { setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }}><span>לחצו ונסו</span></button>}
+      {ready && !used && <button type="button" className="stg-try" aria-label={`לחצו ונסו: ${title}`} onClick={() => { setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }} />}
     </div>
   )
 }
