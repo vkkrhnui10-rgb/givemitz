@@ -1,5 +1,5 @@
 /* ---- the button: a small tab on the side of the screen, under any open window ---- */
-.axb { position: fixed; z-index: 140; inset-inline-end: 0; top: 42%; display: grid; place-items: center; width: 44px; height: 48px; padding: 0; border: 2px solid var(--white); border-inline-end: 0; border-start-start-radius: var(--r-md); border-end-start-radius: var(--r-md); background: var(--sky-ink); color: var(--white); box-shadow: var(--sh-1); }
+.axb { position: fixed; z-index: 140; inset-inline-end: env(safe-area-inset-left, 0px); top: 42%; display: grid; place-items: center; width: 44px; height: 48px; padding: 0; border: 2px solid var(--white); border-inline-end: 0; border-start-start-radius: var(--r-md); border-end-start-radius: var(--r-md); background: var(--sky-ink); color: var(--white); box-shadow: var(--sh-1); }
 .axb svg { width: 25px; height: 25px; } .axb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .axb.is-used::after { content: ''; position: absolute; top: 5px; inset-inline-end: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--sun); }
 /* on a phone it stays in the page's margin, so it does not sit on the words */
