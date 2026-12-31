@@ -231,6 +231,13 @@ describe('live adapter (strict, fail closed)', () => {
     await expect(createLiveSchools(deps(async () => ({ day: 'x' }))).roster('c')).rejects.toBeInstanceOf(UncertainError)
     await expect(createLiveSchools(deps(async () => { throw new RejectedError('MODULE_LOCKED') })).state('c')).rejects.toBeInstanceOf(UnavailableError)
   })
+  it('a corrected name: the exact request, the saved name back, and never a silent success', async () => {
+    const id = '00000000-0000-4000-8000-000000000009'
+    const owner = vi.fn(async () => ({ profile_id: id, alias: 'דנה לוי' }))
+    expect(await createLiveSchools(deps(owner)).rename('c', id, 'דנה  לוי')).toBe('דנה לוי')
+    expect(owner).toHaveBeenCalledWith('write', 'c', 'school-admin', { op: 'rename', args: { profile_id: id, name: 'דנה  לוי' } })
+    await expect(createLiveSchools(deps(async () => ({ ok: true }))).rename('c', id, 'א')).rejects.toBeInstanceOf(UncertainError)
+  })
   it('mark results must answer every item; import keeps its request id until answered; class code only as a hash', async () => {
     const owner = vi.fn(async (_k: string, _c: string, _a: string, b: any) => (b.op === 'mark' ? { day: 'd', results: [] } : b.op === 'import' ? null : b.op === 'class-code' ? { ok: true, active: true } : {}))
     const live = createLiveSchools(deps(owner))

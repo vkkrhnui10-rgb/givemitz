@@ -57,6 +57,8 @@ export interface SchoolsApi {
   /** class code (shown once); null switches the code off */
   setClassCode(campaignId: string, groupId: string, on: boolean): Promise<string | null>
   removeStudent(campaignId: string, studentId: string): Promise<void>
+  /** corrects a name; points, group and codes stay. Returns the name as saved */
+  rename(campaignId: string, studentId: string, name: string): Promise<string>
   stats(campaignId: string, days: number): Promise<SchoolStats>
   /** teacher */
   roster(campaignId: string, groupId?: string | null): Promise<TeacherRoster>
@@ -78,7 +80,7 @@ export function schoolsFor(c: Pick<Campaign, 'demo'> | null | undefined): School
   return (api as typeof api & { schools?: SchoolsApi }).schools ?? null
 }
 
-const METHODS = ['state', 'saveSettings', 'setTaskMode', 'setTeacher', 'teacherInvite', 'previewImport', 'importRoster', 'issueCards', 'setClassCode', 'removeStudent', 'stats', 'roster', 'mark', 'unmark', 'bonus', 'classList', 'claim'] as const
+const METHODS = ['state', 'saveSettings', 'setTaskMode', 'setTeacher', 'teacherInvite', 'previewImport', 'importRoster', 'issueCards', 'setClassCode', 'removeStudent', 'rename', 'stats', 'roster', 'mark', 'unmark', 'bonus', 'classList', 'claim'] as const
 const demoSchoolsLazy: SchoolsApi = lazyApi<SchoolsApi>(() => import('./demoSchools').then((m) => m.demoSchools), METHODS, { mode: 'demo' })
 
 export function routedSchools(ready: Promise<{ schools?: SchoolsApi }>): SchoolsApi {

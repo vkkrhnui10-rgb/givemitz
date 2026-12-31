@@ -101,3 +101,5 @@
 .mx__forgot { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--spark-ink); font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 4px; }
 
 .sf__ppl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; } .sf__ppl li { padding: 6px 12px; border-radius: var(--r-pill); background: var(--paper); }
+.sf__ppl li:has(button) { padding: 0; } .sf__ppl button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: inherit; font: inherit; cursor: pointer; }
+.sf__ppl button[aria-pressed='true'] { border-color: currentColor; font-weight: 700; }

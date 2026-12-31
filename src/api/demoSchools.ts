@@ -109,6 +109,11 @@ export const demoSchools: SchoolsApi = {
     await demoAdapter.profiles.register(cid, { id: sid, name: 'תלמיד/ה שהוסר/ה', groupId: (await students(cid)).find((p) => p.profileId === sid)?.groupId, color: COLORS[0], restoreCode: randomCode(8) })
     const s = load(cid); delete s.roster[sid]; s.bonuses = s.bonuses.map((b) => (b.studentId === sid ? { ...b, reason: 'הוסר' } : b)); save(cid, s)
   },
+  async rename(cid, sid, name) {
+    const clean = name.trim().replace(/\s+/g, ' ')
+    await demoAdapter.profiles.register(cid, { id: sid, name: clean, groupId: (await students(cid)).find((p) => p.profileId === sid)?.groupId, color: COLORS[0], restoreCode: randomCode(8) })
+    return clean
+  },
   async stats(cid, days) {
     const c = await camp(cid), s = load(cid), people = await students(cid), reports = await demoAdapter.reports.list(cid)
     const selfTasks = new Set(s.modes.map((m) => m.taskId)), d0 = today()

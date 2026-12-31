@@ -2,6 +2,7 @@
  * Team member view (co-manager, group guide, viewer). Everything is scoped by the server (S42/S45):
  * a guide sees only their group; approving needs the 'review' permission and goes through the same approval path as the owner.
  */
+import { ReturnLink } from '../../features/participant/ReturnLink'
 import { count } from '../../lib/count'
 import { useState } from 'react'
 import { Qr } from '../../components/app/Qr'
@@ -85,7 +86,7 @@ export function StaffPage({ id }: { id: string }) {
           ))}
         </div>
 
-        {o?.groupId && <MyGroup id={id} slug={o.slug} groupId={o.groupId} name={o.groupName} campaign={o.name} />}
+        {o?.groupId && <MyGroup id={id} slug={o.slug} groupId={o.groupId} name={o.groupName} campaign={o.name} canReview={!!canReview} />}
         <section className="ui-card ui-stack">
           <div className="ui-card__head"><h2 className="ui-card__title">דיווחים שממתינים לאישור</h2>
             {canReview && (q.data?.length ?? 0) > 1 && <Btn size="sm" variant="dark" busy={busy === 'all'} onClick={() => setAll(true)}><CheckCheck /> אישור הכול ({num(q.data!.length)})</Btn>}</div>
@@ -123,11 +124,12 @@ export function StaffPage({ id }: { id: string }) {
 }
 
 /** What the head of one school, branch or tribe needs: a link and a code that lead straight into their group, and who has joined. */
-function MyGroup({ id, slug, groupId, name, campaign }: { id: string; slug: string; groupId: string; name?: string; campaign: string }) {
+function MyGroup({ id, slug, groupId, name, campaign, canReview }: { id: string; slug: string; groupId: string; name?: string; campaign: string; canReview: boolean }) {
   const toast = useToast()
   const [show, setShow] = useState(false)
+  const [lost, setLost] = useState<{ id: string; name: string } | null>(null)
   const people = useAsync(() => (show && api.team.people ? api.team.people(id) : Promise.resolve(null)), [id, show])
-  const url = link.shareUrl(slug, groupId), who = name ?? 'הקבוצה שלנו'
+  const url = link.shareUrl(slug, groupId), who = name ?? 'קבוצה שלנו'
   return (
     <section className="ui-card ui-stack" aria-labelledby="sf-g">
       <h2 id="sf-g" className="ui-card__title">{name ? `הקישור של ${name}` : 'הקישור של הקבוצה שלכם'}</h2>
@@ -141,7 +143,9 @@ function MyGroup({ id, slug, groupId, name, campaign }: { id: string; slug: stri
         <Qr value={url} label={`קוד QR ל${who}`} fileName={`givemitz-${slug}-${groupId.slice(0, 8)}`} />
         {people.loading ? <Skel h={44} /> : people.error ? <p role="alert">{errorText(people.error)}</p> : !people.data?.length ? <p>עוד אף אחד לא הצטרף.</p> : <>
           <b>{count(people.data.length, 'משתתף אחד', 'משתתפים')}</b>
-          <ul className="sf__ppl">{people.data.map((p) => <li key={p.id}>{p.name}</li>)}</ul>
+          {canReview && <p className="ui-field__hint">מישהו החליף או איבד טלפון? לחצו על השם שלו.</p>}
+          <ul className="sf__ppl">{people.data.map((p) => <li key={p.id}>{canReview ? <button type="button" aria-pressed={lost?.id === p.id} onClick={() => setLost((x) => (x?.id === p.id ? null : { id: p.id, name: p.name }))}>{p.name}</button> : p.name}</li>)}</ul>
+          {lost && <div className="ui-stack"><b>{lost.name}</b><ReturnLink key={lost.id} c={{ id, slug, name: campaign, demo: false }} who={lost} /></div>}
         </>}
       </>}
     </section>

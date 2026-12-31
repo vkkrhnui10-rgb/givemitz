@@ -10,7 +10,7 @@ import { errorText } from '../../lib/errors'
 import { Qr } from '../../components/app/Qr'
 import { Btn, copyText, useToast, waHref } from '../../components/ui/kit'
 
-export function ReturnLink({ c, who }: { c: Campaign; who: { id: string; name: string } }) {
+export function ReturnLink({ c, who }: { c: Pick<Campaign, 'id' | 'slug' | 'name' | 'demo'>; who: { id: string; name: string } }) {
   const api = schoolsFor(c)
   const toast = useToast()
   const [url, setUrl] = useState<string | null>(null)

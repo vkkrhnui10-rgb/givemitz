@@ -69,6 +69,7 @@ export function adminArgs(op,a){
   }
   case 'class-code':return id(a.group_id)&&(a.code_hash===null||(typeof a.code_hash==='string'&&HEX64.test(a.code_hash)))?{group_id:id(a.group_id),code_hash:a.code_hash}:bad();
   case 'remove-student':return id(a.profile_id)?{profile_id:id(a.profile_id)}:bad();
+  case 'rename':return id(a.profile_id)&&plain(a.name,50)?{profile_id:id(a.profile_id),name:a.name.trim().replace(/\s+/g,' ')}:bad();
   default:return bad();
  }
 }
@@ -122,6 +123,7 @@ function adminView(op,d){
  }
  if(op==='cards')return isObj(d)&&int(d.issued,0,400)?{issued:d.issued}:shape();
  if(op==='remove-student')return isObj(d)&&d.removed===true?{removed:true,profile_id:id(d.profile_id),proofs_queued_for_deletion:int(d.proofs_queued_for_deletion,0,1e6)?d.proofs_queued_for_deletion:0}:shape();
+ if(op==='rename')return isObj(d)&&id(d.profile_id)&&typeof d.alias==='string'?{profile_id:id(d.profile_id),alias:d.alias}:shape();
  if(op==='class-code')return isObj(d)&&d.ok===true?{ok:true,active:d.active===true}:shape();
  return isObj(d)&&d.ok===true?{ok:true}:shape();
 }
@@ -153,6 +155,10 @@ export async function adminSchoolRoute(b,userId,ctx){
   const op=typeof b.op==='string'?b.op:'';
   const admin=b.action==='school-admin';
   const args=admin?adminArgs(op,b.args??{}):teacherArgs(op,b.args??{});
+  if(admin&&op==='rename'){ // R129
+   const {data,response}=await call(ctx,'gm_r129_rename',{p_actor:userId,p_campaign:c,p_profile:args.profile_id,p_name:args.name});
+   return response??ctx.respond(adminView(op,data),200);
+  }
   const {data,response}=await call(ctx,admin?'gm_r63_admin':'gm_r63_teacher',{p_actor:userId,p_campaign:c,p_action:op,p_args:args});
   return response??ctx.respond(admin?adminView(op,data):teacherView(op,data),200);
  }catch(e){if(e?.schoolInput)return invalid();throw e;}
