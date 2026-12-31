@@ -1,6 +1,7 @@
 /* Control (operator console) */
 .ctl { min-height: 100vh; background: var(--paper); }
 .ctl__main { min-width: 0; } /* frame: .ui-page */
+.ctl__opt { margin-block: 0 24px; }
 .ctl__gate { max-width: 520px; margin-block: 40px; }
 .ctl__gate h1 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 26px; }
 .ctl__qr { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; }

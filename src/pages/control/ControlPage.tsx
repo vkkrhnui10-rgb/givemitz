@@ -1,6 +1,6 @@
 /**
  * Control: the platform operator console (separate from campaign dashboards).
- * Access is decided by the server only: an operator account + an aal2 (MFA) session on every call.
+ * Access is decided by the server only: an operator account on every call, and an aal2 (MFA) session when that account has a second step.
  * Every write asks for a reason, which the server stores in the operator audit log.
  */
 import { useEffect, useState } from 'react'
@@ -43,7 +43,12 @@ export function ControlPage() {
   if (err) return <StateScreen alert icon={<ShieldAlert />} color="coral" title="לא הצלחנו לבדוק את האימות" actions={<Btn onClick={() => location.reload()}><RefreshCw /> לנסות שוב</Btn>}>{err}</StateScreen>
   if (!mfa) return <div className="ctl" aria-busy="true" />
   if (mfa.status !== 'ok') return <MfaGate state={mfa} onDone={() => setMfa({ status: 'ok' })} />
-  return <OperatorOnly><Console /></OperatorOnly>
+  return (
+    <OperatorOnly>
+      <Console />
+      {mfa.optional && <p className="container ctl__opt"><Btn size="sm" variant="ghost" onClick={() => setMfa({ status: 'enroll' })}><ShieldCheck /> להוסיף אימות דו-שלבי (רשות)</Btn></p>}
+    </OperatorOnly>
+  )
 }
 
 function MfaGate({ state, onDone }: { state: Exclude<MfaState, { status: 'ok' }>; onDone: () => void }) {
@@ -65,7 +70,7 @@ function MfaGate({ state, onDone }: { state: Exclude<MfaState, { status: 'ok' }>
         <h1><ShieldCheck /> אימות דו-שלבי</h1>
         {state.status === 'enroll' && !enr ? (
           <>
-            <p>ממשק המפעיל דורש קוד מאפליקציית אימות (Google Authenticator, Microsoft Authenticator וכדומה). מגדירים פעם אחת.</p>
+            <p>אחרי ההגדרה, הכניסה לניהול תבקש גם קוד מאפליקציית אימות (Google Authenticator, Microsoft Authenticator וכדומה). כך גם מי שיודע את הסיסמה לא ייכנס.</p>
             <Btn variant="dark" busy={busy} onClick={start}>הגדרת אפליקציית אימות</Btn>
           </>
         ) : (

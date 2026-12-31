@@ -127,9 +127,9 @@ export async function handleOpsAction(b,ctx){
    return out('gm_r58_transfer',{p_actor:userId,p_op:op,p_args:{token_hash:await sha256Hex(b.token)}},isObj,d=>({transfer:d}));
   }
   case 'ops-platform-failures':{
-   // Platform admin only: an operator account with an MFA (aal2) session, as the control console requires.
+   // Platform admin only: an operator account (checked in SQL), and an MFA (aal2) session when that account has a second factor.
    const claims=decodeClaims(ctx.token);
-   if(!claims||claims.aal!=='aal2'||claims.sub!==userId)return respond({code:'FORBIDDEN'},403);
+   if(!claims||(ctx.second===true&&claims.aal!=='aal2')||claims.sub!==userId)return respond({code:'FORBIDDEN'},403);
    return out('gm_r58_platform_failures',{p_actor:userId},d=>isObj(d)&&Array.isArray(d.failures),d=>({platform:d}));
   }
  }

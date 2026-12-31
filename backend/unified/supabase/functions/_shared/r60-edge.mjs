@@ -27,13 +27,15 @@ export function claimsOf(token){
 export function firstParty(c,actor,now=Date.now()/1000){
  return !!c&&c.sub===actor&&c.role==='authenticated'&&c.client_id==null&&c.aud==='authenticated'&&Number.isFinite(c.exp)&&c.exp>now;
 }
+/** Owner's decision, 1.1.2027: the second factor is optional. It is demanded only from a user who has set one up. */
+export const hasSecondFactor=user=>(Array.isArray(user?.factors)?user.factors:[]).some(f=>f?.status==='verified');
 /** Seconds since the last second-factor check in this session (amr), or Infinity. */
 export function mfaAge(c,now=Date.now()/1000){
  const list=Array.isArray(c?.amr)?c.amr:[];let best=Infinity;
  for(const m of list){if(m&&typeof m==='object'&&['totp','mfa/totp','webauthn','mfa/webauthn','phone','mfa/phone'].includes(m.method)&&Number.isFinite(m.timestamp)){const age=now-m.timestamp;if(age>=-60&&age<best)best=Math.max(0,age);}}
  return best;
 }
-/** Authenticate a browser request: verified e-mail, first-party claims, not suspended. Returns {actor,claims} or a Response. */
+/** Authenticate a browser request: verified e-mail, first-party claims, not suspended. Returns {actor,claims,second} or a Response. */
 export async function authenticate(req,{getUser,rpc,origin}){
  const bearer=/^Bearer ([^ ]+)$/i.exec(req.headers.get('authorization')||'');
  if(!bearer||bearer[1].length>16384||bearer[1].split('.').length!==3||!bearer[1].split('.').every(Boolean))return fail(401,'UNAUTHENTICATED',origin);
@@ -42,7 +44,7 @@ export async function authenticate(req,{getUser,rpc,origin}){
  const claims=claimsOf(bearer[1]);
  if(!firstParty(claims,user.id))return fail(403,'FORBIDDEN',origin);
  if(await rpc('gm_s46_actor_allowed',{p_actor:user.id})!==true)return fail(403,'FORBIDDEN',origin);
- return {actor:user.id.toLowerCase(),claims};
+ return {actor:user.id.toLowerCase(),claims,second:hasSecondFactor(user)};
 }
 /** Database errors → HTTP. Known business refusals keep a stable code; everything unknown is "try again". */
 export function dbFailure(e,origin,known={}){

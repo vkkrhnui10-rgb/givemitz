@@ -767,7 +767,7 @@ export function createLiveAdapter(cfg: LiveConfig, deps: LiveDeps): GiveMitzApi 
         const lv = await deps.session.mfa.level()
         if (lv.current === 'aal2') return { status: 'ok' as const }
         const f = await deps.session.mfa.verifiedTotp()
-        return f.length ? { status: 'verify' as const, factorId: f[0] } : { status: 'enroll' as const }
+        return f.length ? { status: 'verify' as const, factorId: f[0] } : { status: 'ok' as const, optional: true as const }
       },
       enrollMfa: () => deps.session.mfa.enroll(),
       async verifyMfa(factorId, code) {
