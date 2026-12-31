@@ -3,7 +3,6 @@
  * city's own board on the real screens; "open one yourself" opens the wizard, prefilled. Facts come from features/city (modes,
  * one campaign, the institutions are its groups). Numbers are examples.
  */
-import { SwipeDots } from '../../components/ui/Swipe'
 import { useEmergency } from '../../lib/emergency'
 import { WAR_HERO, WAR_WHEN, warLook } from '../../content/emergency'
 import { useState } from 'react'
@@ -77,8 +76,7 @@ export function MunicipalityPage() {
       <section className="pl-sec" aria-labelledby="mu-g">
         <div className="container">
           <h2 id="mu-g" className="h2 rv">מה יוצא<b>לעיר מזה?</b></h2>
-          <ul className="mnw swp">{gets.map(([t, d], i) => <li key={t}><div className="mnw__a" aria-hidden="true">{art[i]}</div><h3>{t}</h3><p>{d}</p></li>)}</ul>
-          <SwipeDots n={gets.length} />
+          <ul className="mnw">{gets.map(([t, d], i) => <li key={t}><div className="mnw__a" aria-hidden="true">{art[i]}</div><h3>{t}</h3><p>{d}</p></li>)}</ul>
           <Rows items={[
             { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מתחלף לבד בין הדירוג, היעד וההודעות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <Pc src={cityTv} w={1360} h={765} alt="המסך העירוני הגדול: בתי הספר המובילים בעיר" /> },
           ]} />

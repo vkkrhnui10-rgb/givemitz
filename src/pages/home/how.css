@@ -114,3 +114,11 @@
 .how .h3c { color: var(--text); box-shadow: none; }
 .how .h3c h3 { color: var(--text); }
 @keyframes feedIn { from { opacity: 0; transform: translateY(-14px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* on a phone the three steps are read one under the other, number beside the words: nothing waits off the screen */
+@media (max-width: 640px) {
+  .how__three { gap: 10px; }
+  .how__three .h3c { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; padding: 16px; }
+  .how__three .h3c__n { grid-row: span 2; min-width: 44px; height: 44px; padding: 0; font-size: 21px; }
+  .how__three .h3c h3 { margin-top: 0; font-size: 20px; } .how__three .h3c p { margin-top: 5px; line-height: 1.5; }
+}

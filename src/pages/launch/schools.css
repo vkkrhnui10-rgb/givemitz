@@ -34,7 +34,7 @@
 /* one quiet "try it" per screen, clear of what the screen says */
 .sc-hero__p .stg-try { padding: 0 0 10px; }.sc-live--pc .stg-try { justify-content: flex-start; padding-inline-start: 12px; }
 @media (min-width: 641px) and (max-width: 860px) { .sc-hero__p { margin-top: 24px; padding: 56px 20px 60px 24vw; } }
-@media (max-width: 860px) { .sc-ways > div:first-child { display: flex; gap: 8px; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; } .sc-ways > div:first-child::-webkit-scrollbar { display: none; } .sc-ways > div:first-child > button { flex: 0 0 min(74%, 300px); padding: 16px; } }
+@media (max-width: 860px) { .sc-ways > div:first-child { gap: 8px; } .sc-ways > div:first-child > button { padding: 14px 16px; } .sc-ways small { font-size: 16px; line-height: 1.4; } }
 @media (max-width: 640px) { .sc-on--home .clr ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } }
 /* a laptop screen is short: words, number, button and campaign before scrolling (as in places/hero-side.css) */
 @media (min-width: 861px) and (max-height: 780px) {

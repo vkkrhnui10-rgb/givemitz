@@ -1,5 +1,5 @@
 /** The story of a page in rows: what happens, in plain words, and next to it the real screen where it happens. Whole pictures only. */
-import { SwipeDots } from '../../components/ui/Swipe'
+import { SwipeDots, SwipeTabs } from '../../components/ui/Swipe'
 import { PopCard } from '../../components/campaign/PopCard'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
@@ -7,7 +7,7 @@ import { still, useOnScreen } from './shared'
 import './rows.css'
 
 export type Tone = 'sun' | 'sky' | 'coral' | 'spark' | 'ink'
-export interface Row { when?: string; t: string; d: ReactNode; list?: string[]; tone: Tone; pic: ReactNode; /** what happens there, popping over the picture in turn */ pops?: (string | [name: string, task: string, points: number])[] }
+export interface Row { when?: string; /** the same in a word, for the phone */ short?: string; t: string; d: ReactNode; list?: string[]; tone: Tone; pic: ReactNode; /** what happens there, popping over the picture in turn */ pops?: (string | [name: string, task: string, points: number])[] }
 /** A report pops as the card of the real campaign page; anything else is a short note. */
 function Pop({ x }: { x: NonNullable<Row['pops']>[number] }) {
   if (typeof x === 'string') return <span className="rows__pop" aria-hidden="true">{x}</span>
@@ -36,7 +36,7 @@ function RowItem({ x }: { x: Row }) {
     </article>
   )
 }
-export const Rows = ({ items }: { items: Row[] }) => items.length < 3 ? <div className="rows">{items.map((x) => <RowItem key={x.t} x={x} />)}</div> : <><div className="rows swp">{items.map((x) => <RowItem key={x.t} x={x} />)}</div><SwipeDots n={items.length} /></>
+export const Rows = ({ items }: { items: Row[] }) => items.length < 3 ? <div className="rows">{items.map((x) => <RowItem key={x.t} x={x} />)}</div> : <>{items.every((x) => x.when) && <SwipeTabs labels={items.map((x) => x.short ?? x.when!)} />}<div className="rows swp">{items.map((x) => <RowItem key={x.t} x={x} />)}</div><SwipeDots n={items.length} /></>
 type Img = { src: string; w: number; h: number; alt: string }
 const Pic = ({ src, w, h, alt }: Img) => <img src={src} width={w} height={h} alt={alt} loading="lazy" decoding="async" />
 /** A computer: the page as it opens in the browser at home. */

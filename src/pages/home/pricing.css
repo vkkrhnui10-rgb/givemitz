@@ -25,4 +25,9 @@
 @media (max-width: 1080px) { .prc__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .prc__grid { grid-template-columns: 1fr; } }
 .prc { padding-bottom: clamp(40px, 5vw, 72px); }
-@media (max-width: 640px) { .prc__grid.swp { padding-top: 18px; } }
+/* on a phone all the plans are on the page, short: name and price on one line, what you get in two columns */
+@media (max-width: 640px) {
+  .prc__grid { gap: 18px; } .prc__card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 20px 18px 18px; }
+  .prc__card h3 { font-size: 22px; } .prc__blurb { grid-column: 1; } .prc__price { grid-area: 1 / 2 / span 2; align-self: center; flex-direction: column; align-items: flex-end; gap: 2px; margin: 0; } .prc__price b { font-size: 36px; }
+  .prc__meta { display: none; } .prc__card ul { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 7px 12px; margin: 10px 0 12px; padding-top: 12px; } .prc__cta { grid-column: 1 / -1; }
+}

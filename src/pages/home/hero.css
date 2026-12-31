@@ -232,3 +232,5 @@
   .hero { padding-top: 28px; } .hero__title b { font-size: clamp(40px, 4.7vw, 72px); } .hero__line2 { font-size: clamp(28px, 3vw, 46px); }
   .hero__lead { margin-top: 12px; font-size: 17px; line-height: 1.5; } .hero__ctas { margin-top: 16px; } .hero__stage { margin-top: 24px; }
 }
+/* on a phone there is one main button, as wide as the thumb; the rest are quieter, side by side */
+@media (max-width: 640px) { .hero__ctas { flex-wrap: wrap; } .hero__ctas .btn:first-child { flex: 1 0 100%; min-height: 54px; font-size: 18px; } }

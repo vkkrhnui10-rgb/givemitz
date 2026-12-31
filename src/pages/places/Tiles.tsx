@@ -1,5 +1,4 @@
 /** Flat posters in the brand's strong colours: one picture, a few words. For occasions, and for what somebody gets. */
-import { SwipeDots } from '../../components/ui/Swipe'
 import { Award, Book, CalendarHeart, CheckCheck, FileSpreadsheet, Gift, GraduationCap, HandHeart, Heart, House, Landmark, Megaphone, Moon, Shield, Sun, Timer, Trophy, Tv, Users, type LucideIcon } from 'lucide-react'
 import './tiles.css'
 
@@ -11,10 +10,7 @@ const ICON: [RegExp, LucideIcon][] = [
 const iconOf = (t: string) => ICON.find(([r]) => r.test(t))?.[1] ?? CalendarHeart
 
 export const Tiles = ({ items }: { items: [string, string][] }) => (
-  <>
-  <ul className={`tiles swp tiles--${items.length}`}>
+  <ul className={`tiles tiles--${items.length}`}>
     {items.map(([t, d]) => { const I = iconOf(t); return <li key={t}><I aria-hidden="true" /><h3>{t}</h3><p>{d}</p></li> })}
   </ul>
-  <SwipeDots n={items.length} />
-  </>
 )
