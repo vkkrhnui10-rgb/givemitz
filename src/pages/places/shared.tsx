@@ -1,28 +1,8 @@
-/** Small parts the four audience pages share: the row that links them, the questions and the closing row. */
+/** Small parts the four audience pages share: the questions and the closing row. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { brand } from '../../config/brand'
 import './places.css'
-
-export type Place = 'branches' | 'schools' | 'city' | 'day'
-const PLACES: { id: Place; href: string; t: string }[] = [
-  { id: 'branches', href: '#/branches', t: 'לסניפים' },
-  { id: 'schools', href: '#/schools', t: 'לבתי ספר' },
-  { id: 'city', href: '#/for/municipalities', t: 'לעיריות ולמועצות' },
-  { id: 'day', href: '#/for/good-deeds-day', t: 'ליום המעשים הטובים' },
-]
-export function PlacesNav({ here }: { here: Place }) {
-  const row = useRef<HTMLUListElement>(null)
-  // on a phone the row is wider than the screen: start with the current page in view
-  useEffect(() => { const u = row.current, a = u?.querySelector<HTMLElement>('[aria-current]'); if (u && a) u.scrollLeft += a.getBoundingClientRect().left - (u.getBoundingClientRect().left + (u.clientWidth - a.offsetWidth) / 2) }, [here])
-  return (
-    <nav className="plnav" aria-label="GiveMitz לפי מקום">
-      <div className="container">
-        <ul ref={row}>{PLACES.map((p) => <li key={p.id}><a href={p.href} aria-current={p.id === here ? 'page' : undefined}>{p.t}</a></li>)}</ul>
-      </div>
-    </nav>
-  )
-}
 
 /** Opens WhatsApp to GiveMitz with the first message already written. */
 export const waTo = (text: string) => `${brand.waHref}?text=${encodeURIComponent(text)}`

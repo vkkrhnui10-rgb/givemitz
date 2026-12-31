@@ -7,13 +7,10 @@ import './header.css'
 
 const links = [
   { href: '#how', label: 'איך זה עובד' },
-  { href: '#examples', label: 'דוגמאות' },
   { href: '#features', label: 'יכולות' },
-  { href: '#audiences', label: 'למי זה מתאים' },
   { href: '#/branches', label: 'לסניפים' },
   { href: '#/schools', label: 'לבתי ספר' },
   { href: '#pricing', label: 'מחירים' },
-  { href: '#faq', label: 'שאלות' },
 ]
 
 export function Header() {

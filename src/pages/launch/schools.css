@@ -43,3 +43,5 @@
   .sc-hero .raise { margin-top: 14px; } .sc-hero .raise .raise__n { font-size: 17px; } .sc-hero .raise__n > b { font-size: 42px; } .sc-hero .raise__b { height: 12px; margin-top: 8px; } .sc-hero .raise .raise__w { margin-top: 8px; padding: 4px 12px; font-size: 14.5px; }
   .sc-hero .raise + .pl-try { margin-top: 12px !important; } .sc-hero__s { margin-top: 10px; font-size: 15px; } .sc-hero__p { padding: 20px 20px 56px 9vw; } .sc-hero__p .dv-ph { width: clamp(118px, 11.2vw, 158px); }
 }
+
+@media (min-width: 861px) and (max-height: 640px) { .sc-hero .sc-hero__in { padding-block: 14px 16px; } .sc-hero h1 { font-size: clamp(24px, 2.3vw, 36px); } .sc-hero .raise__n > b { font-size: 32px; } .sc-hero .pl-try { padding-block: 4px; } .sc-hero__s { margin-top: 6px; } }
