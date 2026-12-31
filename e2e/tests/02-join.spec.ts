@@ -9,11 +9,6 @@ test('הצטרפות משתתף בדף הקמפיין', async ({ page, health })
   await checkPage(page, health, 'דף הקמפיין לדוגמה')
 
   await page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }).click()
-  const pick = page.getByRole('dialog', { name: 'על מה מדווחים?' })
-  await expect(pick).toBeVisible()
-  await checkPage(page, health, 'בחירת משימה')
-  await pick.getByRole('button', { name: /ביקור אצל קשיש/ }).click()
-
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
   await expect(who.getByRole('button', { name: 'יצירת פרופיל' })).toBeDisabled()
   await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
@@ -26,6 +21,11 @@ test('הצטרפות משתתף בדף הקמפיין', async ({ page, health })
   await checkPage(page, health, 'קוד שחזור')
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
+  // קודם שם וקבוצה, ואז המשימה
+  const pick = page.getByRole('dialog', { name: 'על מה מדווחים?' })
+  await expect(pick).toBeVisible()
+  await checkPage(page, health, 'בחירת משימה')
+  await pick.getByRole('button', { name: /ביקור אצל קשיש/ }).click()
 
   // אחרי ההצטרפות כפתור הכניסה בראש הדף מציג את שם המשתתף
   await expect(page.getByRole('banner').getByRole('button', { name: PARTICIPANT })).toBeVisible()

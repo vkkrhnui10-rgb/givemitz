@@ -146,7 +146,7 @@
 .os__filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 
 @media (max-width: 640px) {
-  .shop-entry { padding: 16px; }
+  .shop-entry { padding: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); } .shop-entry > .ui-btn { grid-column: 1 / -1; } .shop-entry__art { width: 112px; zoom: .8; }
   .shop-entry > .ui-btn { width: 100%; }
   .shop__wallet { grid-template-columns: 1fr; padding: 16px 18px; }
   .shop__wallet-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

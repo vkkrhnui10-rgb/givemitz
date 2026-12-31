@@ -17,7 +17,7 @@ function countUp(el: HTMLElement) {
   const dur = 1400
   const t0 = performance.now()
   const tick = (t: number) => {
-    const p = Math.min(1, (t - t0) / dur)
+    const p = Math.max(0, Math.min(1, (t - t0) / dur)) // the first frame's time can be earlier than t0
     const eased = 1 - Math.pow(1 - p, 4)
     el.textContent = fmt.format(Math.round(target * eased))
     if (p < 1) requestAnimationFrame(tick)

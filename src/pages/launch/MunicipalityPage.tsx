@@ -114,7 +114,7 @@ export function MunicipalityPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={page.faqs} />
-      <Final t={city || 'העיר שלכם'} b="יכולה להתחיל החודש." p="המחיר נקבע לפי מספר המוסדות והמשתתפים. ספרו לנו על העיר ונחזור עם הצעה.">
+      <Final t={city || 'העיר שלכם'} b="יכולה להתחיל החודש." p="המחיר נקבע לפי מספר המשתתפים בכל העיר. ספרו לנו על העיר ונחזור עם הצעה.">
         <Button href={ask} variant="dark" size="lg">קבלו הצעה בוואטסאפ</Button>
         <a className="final__link" href="#/start" onClick={open}>לפתוח מבצע לבד</a>
       </Final>

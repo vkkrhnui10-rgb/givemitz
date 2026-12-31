@@ -86,6 +86,7 @@ export function ScreenPage({ slug }: { slug: string }) {
   const showGroups = groups.length > 1 && (c.competition === 'group' || c.competition === 'both')
   const joinUrl = link.shareUrl(c.slug)
   const opening = mode === 'opening'
+  const room = c.entitlement.maxParticipants, full2 = !!room && s.participants >= room // no more places: the code still shows the results, and does not invite
   const bigValue = opening ? s.participants : goal ? goal.value : s.approvedPoints
   const bigLabel = goal ? goal.label : 'נקודות מאושרות'
   // Top people only when the campaign's privacy allows names (hidden → no names on the screen at all).
@@ -120,7 +121,7 @@ export function ScreenPage({ slug }: { slug: string }) {
         <div className={`scr__big${opening ? ' scr__big--open' : ''}`}>
           <small>{opening ? 'כבר בפנים' : 'הושג עד כה'}</small>
           <b className="num"><CountNum value={bigValue} ms={2400} /></b>
-          {opening ? <span>משתתפים<br />סורקים את הקוד ונכנסים!</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
+          {opening ? <span>משתתפים{!full2 && !over && <><br />סורקים את הקוד ונכנסים!</>}</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
         </div>
         {goal && !opening && (
           <div className="scr__goal" role="progressbar" aria-label={`התקדמות ליעד ${goal.label}`} aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100}>
@@ -158,7 +159,7 @@ export function ScreenPage({ slug }: { slug: string }) {
       <footer className="scr__foot">
         <div className="scr__join">
           <Qr value={joinUrl} label={`קוד QR לדף הקמפיין ${c.name}`} download={false} />
-          <p><b>{!over && (c.state === 'active' || c.state === 'ready') ? 'סרקו והצטרפו' : 'סרקו לתוצאות המלאות'}</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
+          <p><b>{over ? 'סרקו לתוצאות המלאות' : full2 ? 'סרקו לצפייה בקמפיין' : 'סרקו והצטרפו'}</b><span dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span></p>
         </div>
         {!opening && people.length > 0 && !racers.length ? (
           <ol className="scr__recent" aria-label="המובילים">

@@ -99,7 +99,7 @@ export function Footer() {
             <div>
               <p className="ftr__h">עזרה</p>
               <a href="#faq">שאלות נפוצות</a>
-              <a href="#contact">יצירת קשר</a>
+              <a href={brand.waHref} target="_blank" rel="noopener noreferrer">יצירת קשר בוואטסאפ</a>
             </div>
             <div>
               <p className="ftr__h">משפטי</p>

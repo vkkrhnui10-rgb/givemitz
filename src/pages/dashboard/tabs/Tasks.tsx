@@ -1,11 +1,12 @@
+import { markUndone, undone, undoRequestId } from '../../../lib/undoReport'
 import { count } from '../../../lib/count'
 import { useSubTab } from '../useSubTab'
 import { analyticsSoon } from '../../../features/ops/useAnalytics'
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck , Undo2 } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText, reasonText, decideText } from '../../../lib/errors'
-import type { ReportStatus, Task, TaskKind } from '../../../domain/app'
+import type { Report, ReportStatus, Task, TaskKind } from '../../../domain/app'
 import { TASK_LABEL } from '../../../domain/app'
 import { KindIcon, TASK_META } from '../../../components/app/common'
 import { Badge, Btn, Empty, Field, IconBtn, Modal, Seg, Skel, SubTabs, Toggle, ago, useToast } from '../../../components/ui/kit'
@@ -166,6 +167,18 @@ function Reports() {
   const [reject, setReject] = useState<string[] | null>(null)
   const [reason, setReason] = useState('')
   const shortReason = reason.trim().length > 0 && reason.trim().length < 3 // the server keeps a reason from 3 letters
+  const [back, setBack] = useState<Report | null>(null) // an approved report to take back
+  const [gone, setGone] = useState(() => undone(c.id))
+  const takeBack = async (r: Report) => {
+    setBusy(true)
+    try {
+      const title = (c.tasks.find((t) => t.id === r.taskId)?.title ?? r.taskTitle ?? 'משימה').slice(0, 120)
+      const x = await api.profiles.adjust(c.id, r.profileId, -r.points, `ביטול דיווח: ${title}`, await undoRequestId(r.id))
+      setGone(markUndone(c.id, r.id)); setBack(null)
+      toast(x.replayed ? 'הדיווח הזה כבר בוטל קודם.' : `הדיווח בוטל, ו־${r.points} נקודות ירדו ל${r.profileName}.`, x.replayed ? 'info' : 'ok')
+    } catch (e) { toast(errorText(e), 'err') } finally { setBusy(false) }
+    reports.reload(); snap.reload(); people.reload(); analyticsSoon(c.id)
+  }
   const [photo, setPhoto] = useState<{ id: string; who: string } | null>(null) // ws-participant: private photo review
   const all = reports.data ?? []
   const rows = useMemo(() => all.filter((r) => (f === 'all' || r.status === f) && (!q || r.profileName.includes(q) || (c.tasks.find((t) => t.id === r.taskId)?.title ?? '').includes(q))), [all, f, q, c.tasks])
@@ -219,11 +232,11 @@ function Reports() {
                     <td><span className="rp__task">{t && <KindIcon kind={t.kind} size={26} />}<span>{t?.title ?? r.taskTitle ?? 'משימה שנמחקה'}</span></span></td>
                     <td className="num">{r.points}</td>
                     <td className="rp__when">{ago(r.createdAt)}</td>
-                    <td><Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>{r.reason && <small className="rp__why">{reasonText(r.reason)}</small>}</td>
+                    <td>{gone.includes(r.id) ? <Badge tone="coral">בוטל</Badge> : <Badge tone={STATUS[r.status].t}>{STATUS[r.status].l}</Badge>}{r.reason && <small className="rp__why">{reasonText(r.reason)}</small>}</td>
                     <td className="rp__act">{r.hasProof && <button className="ov__no" aria-label={`התמונה בדיווח של ${r.profileName}`} onClick={() => setPhoto({ id: r.id, who: r.profileName })}><Camera /></button>}{r.status === 'pending' && <>
                       <button className="ov__no" aria-label="דחייה" disabled={busy} onClick={() => setReject([r.id])}><X /></button>
                       <button className="ov__yes" aria-label="אישור" disabled={busy} onClick={() => decide([r.id], 'approved')}><Check /></button>
-                    </>}</td>
+                    </>}{r.status === 'approved' && r.points > 0 && r.points <= 5000 && r.taskId !== 'bonus' && !gone.includes(r.id) && <button className="ov__no" aria-label={`ביטול הדיווח של ${r.profileName}`} title="ביטול הדיווח" disabled={busy} onClick={() => setBack(r)}><Undo2 /></button>}</td>
                   </tr>
                 )
               })}
@@ -232,6 +245,10 @@ function Reports() {
         </div>
       )}
       <ProofViewer c={c} reportId={photo?.id ?? null} who={photo?.who} onClose={() => setPhoto(null)} />
+      <Modal open={!!back} onClose={() => setBack(null)} title="לבטל דיווח שאושר?" sub={back ? `${back.profileName} · ${c.tasks.find((t) => t.id === back.taskId)?.title ?? back.taskTitle ?? 'משימה'}` : undefined}
+        foot={<><Btn variant="ghost" onClick={() => setBack(null)}>להשאיר</Btn><Btn variant="danger" busy={busy} onClick={() => back && takeBack(back)}>לבטל ולהוריד נקודות</Btn></>}>
+        <p>{back?.points} נקודות ירדו למשתתף ולקבוצה שלו. הפעולה נרשמת ביומן. מספר הדיווחים שאושרו לא משתנה.</p>
+      </Modal>
       <Modal open={!!reject} onClose={() => setReject(null)} title={reject && reject.length > 1 ? `לדחות ${reject.length} דיווחים?` : 'לדחות את הדיווח?'} sub="המשתתף יראה שהדיווח נדחה. סיבה קצרה עוזרת לו לתקן."
         foot={<><Btn variant="ghost" onClick={() => setReject(null)}>ביטול</Btn><Btn variant="danger" busy={busy} disabled={shortReason} onClick={() => decide(reject!, 'rejected', reason.trim() || undefined)}>דחייה</Btn></>}>
         <Field label="סיבה (לא חובה)" hint={shortReason ? 'כתבו לפחות 3 אותיות, או השאירו ריק.' : undefined}>{(id) => <input id={id} className="ui-input" value={reason} maxLength={80} onChange={(e) => setReason(e.target.value)} placeholder="למשל: דווח פעמיים" />}</Field>

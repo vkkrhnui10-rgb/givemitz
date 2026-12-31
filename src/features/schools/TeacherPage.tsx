@@ -53,10 +53,10 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
   const pending = queue.filter((o) => o.day === r?.day).length
 
   // ---- outbox: send what is due, in batches; keep everything when offline; report refusals per student ----
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (leaving = false) => {
     if (!r || sending.current || (typeof navigator !== 'undefined' && navigator.onLine === false)) return
-    const { ready, stale } = due(readQueue(id), r.day, Date.now())
-    if (stale.length) { toast(`${stale.length} סימונים מיום אחר לא נשלחו (סימון נקלט רק ביום שלו).`, 'info'); setQueue((q) => q.filter((o) => o.day === r.day)) }
+    const { ready, stale } = due(readQueue(id), r.day, Date.now(), leaving ? 0 : SEND_DELAY_MS)
+    void stale // kept, and shown on the screen until the teacher has seen them (Missed below)
     if (!ready.length) return
     sending.current = true
     try {
@@ -79,10 +79,18 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
   }, [id, r, sch, toast, reload])
   useEffect(() => {
     if (!queue.length) return
-    const t = window.setTimeout(flush, SEND_DELAY_MS + 200)
+    const t = window.setTimeout(() => void flush(), SEND_DELAY_MS + 200)
     return () => window.clearTimeout(t)
   }, [queue, flush])
   useEffect(() => { if (online) flush() }, [online, flush])
+  // the page is put away, closed or left: nothing waits for the undo moment any more
+  useEffect(() => {
+    const away = () => { if (document.visibilityState === 'hidden') void flush(true) }
+    const gone = () => void flush(true)
+    document.addEventListener('visibilitychange', away); window.addEventListener('pagehide', gone)
+    return () => { document.removeEventListener('visibilitychange', away); window.removeEventListener('pagehide', gone); gone() }
+  }, [flush])
+  const missed = r ? queue.filter((o) => o.day !== r.day && o.op === 'mark') : []
 
   if (ros.error) {
     const locked = ros.error instanceof UnavailableError
@@ -129,6 +137,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
           {!online && <span className="sch__off" role="status"><WifiOff aria-hidden="true" /> אין חיבור. הסימונים נשמרים כאן ויישלחו כשיחזור.</span>}
         </header>
 
+        {missed.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setQueue((q) => q.filter((o) => o.day === r!.day))}>ראיתי</Btn>}><b>{count(missed.length, 'סימון אחד', 'סימונים')} מיום קודם לא נשלחו.</b> {[...new Set(missed.map((o) => students.find((s) => s.id === o.studentId)?.alias).filter(Boolean))].slice(0, 12).join(', ')}. סימון נקלט רק ביום שלו, ולכן כדאי לתת להם צ׳ופר או לעדכן את הנהלת המבצע.</Banner>}
         {!!info.data?.pending && <Banner tone="warn" action={<Btn size="sm" variant="dark" href={`#/staff/${id}`}>למעבר ולאישור</Btn>}>{info.data.pending === 1 ? 'הגשה אחת מחכה לאישור שלכם.' : <><span className="num">{num(info.data.pending)}</span> הגשות מחכות לאישור שלכם.</>}</Banner>}
         {r && r.classes.length > 1 && (
           <label className="ui-field sch__class"><span className="ui-field__label">כיתה</span>
@@ -140,7 +149,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
         )}
 
         {!r ? <div className="ui-stack"><Skel h={48} /><Skel h={56} /><Skel h={56} /><Skel h={56} /></div>
-        : !r.tasks.length ? <Empty icon={<CheckCheck />} title="אין היום משימות לסימון מורה">בדשבורד, בלשונית "משתתפים וקבוצות" › בית ספר, בוחרים לכל משימה מי מדווח עליה: התלמידים, המורה או שניהם.</Empty>
+        : !r.tasks.length ? <Empty icon={<CheckCheck />} title="אין היום משימות לסימון מורה">כאן יופיעו משימות שהמורה מסמנת, כמו נוכחות. מי שמנהל את המבצע בוחר אותן בדשבורד: "משתתפים וקבוצות" › בית ספר › מי מדווח. הזמינו אותו להגדיר לפחות אחת.</Empty>
         : (
           <>
             <div className="sch__tasks" role="radiogroup" aria-label="משימה לסימון">

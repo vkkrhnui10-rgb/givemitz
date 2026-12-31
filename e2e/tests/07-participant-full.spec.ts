@@ -13,7 +13,6 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
 
   // הצטרפות + דיווח ראשון
   await page.getByRole('button', { name: 'אני נכנס/ת לתחרות' }).click()
-  await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
   const who = page.getByRole('dialog', { name: 'מי משתתף?' })
   await who.getByRole('textbox', { name: /שם שיוצג בקמפיין|השם שלך/ }).fill(PARTICIPANT)
   await who.getByRole('button', { name: 'אלונים' }).click()
@@ -29,6 +28,7 @@ test('משתתף: הצטרפות, דיווח, קוד שחזור וחזרה ממ�
   await checkPage(page, health, 'קוד שחזור')
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
+  await page.getByRole('dialog', { name: 'על מה מדווחים?' }).getByRole('button', { name: /ביקור אצל קשיש/ }).click()
   const visit = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'ביקור אצל קשיש' }) })
   await expect(visit).toContainText('ממתין לאישור')
   await expect(page.getByRole('banner').getByRole('button', { name: PARTICIPANT })).toBeVisible()

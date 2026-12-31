@@ -106,6 +106,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
       const s = await qa.join(camp.id, pid, look.runId, avatar)
       if (!have.current.alive) return // the page was left meanwhile
       take(s.view, s.me); setJoined(true)
+      try { sessionStorage.setItem(`gm:quiz:in:${look.runId}`, pid) } catch { /* the character is chosen again after a refresh */ }
       syncRef.current?.stop()
       let players = s.view.players, check = false
       syncRef.current = startSync(s.channel, async () => { const v = await fetchNow(); check = false; return v }, take, {
@@ -120,6 +121,14 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
     } catch (e) { setJoinErr(quizErr(e)) } finally { setBusy(false) }
   }
   const syncRef = useRef<ReturnType<typeof startSync> | null>(null)
+  // a refresh in the middle of the quiz: this player is already in, so straight back to the question
+  const again = useRef(false)
+  useEffect(() => {
+    if (again.current || !pid || joined) return
+    try { if (sessionStorage.getItem(`gm:quiz:in:${look.runId}`) !== pid) return } catch { return }
+    again.current = true
+    void join()
+  }, [pid, joined]) // eslint-disable-line react-hooks/exhaustive-deps
   // live reactions (R76): the bar appears once the reactions topic is joined (demo: always)
   const [rxOn, setRxOn] = useState(false)
   useEffect(() => { const iv = setInterval(() => setRxOn(!!syncRef.current?.canReact()), 1500); return () => clearInterval(iv) }, [])
@@ -155,6 +164,7 @@ function Player({ qa, look, camp, code }: { qa: QuizApi; look: CodeLookup; camp:
 
   if (out) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid" role="status"><div><h1 className="qs-big">יצאתם מהחידון</h1><p className="qs-note">אי אפשר להמשיך לשחק בחידון הזה. הקמפיין עדיין פתוח לכם.</p><p><a className="qs-btn" href={link.campaign(camp.slug)}>חזרה לקמפיין</a></p></div></main></Show>
   if (!pid) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid"><h1 className="sr-only">הצטרפות לחידון</h1><p className="qs-note" role="status">מעבירים להצטרפות לקמפיין…</p></main></Show>
+  if ((!joined || !view) && again.current && !joinErr) return <Show theme="classic" phase="lobby" look="lobby"><main className="qs-mid"><h1 className="sr-only">חוזרים לחידון</h1><p className="qs-note" role="status">חוזרים לחידון…</p></main></Show>
   if (!joined || !view) return <AvatarPick name={me.active?.name ?? ''} title={look.title} avatar={avatar} setAvatar={setAvatar} place={place} setPlace={setPlace} onJoin={join} busy={busy} err={joinErr} demo={look.demo} campaignName={camp.name} />
 
   const me0 = result ?? mine?.me ?? null

@@ -20,8 +20,8 @@ describe('dailyChallengeWarning', () => {
     expect(dailyChallengeWarning([t('א', true, 'daily', false), t('ב', true)])).toContain('"ב"')
     expect(dailyChallengeWarning([t('א', false)])).toContain('עוד אין משימה מיוחדת')
   })
-  it('the youth-movement model "מלחמת השבטים" (what a branch gets from the wizard) warns today', () => {
+  it('the youth-movement model "מלחמת השבטים" (what a branch gets from the wizard) has a challenge that changes', () => {
     const tribes = PRESETS.find((p) => p.id === 'tribes')!
-    expect(dailyChallengeWarning(tribes.tasks.map((x) => ({ title: x.title, special: !!x.special, repeat: x.repeat ?? 'daily', active: true })))).toContain('רק פעם אחת')
+    expect(dailyChallengeWarning(tribes.tasks.map((x) => ({ title: x.title, special: !!x.special, repeat: x.repeat ?? 'daily', active: true })))).toBeNull()
   })
 })

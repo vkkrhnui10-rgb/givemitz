@@ -57,6 +57,7 @@ export function taskFromMission(m: J): Task {
     ...(typeof m.entries_per_step === 'number' && Number.isSafeInteger(m.entries_per_step) ? { tickets: Math.max(0, m.entries_per_step) } : {}),
     ...(['NONE', 'OPTIONAL', 'REQUIRED'].includes(str(m.proof_mode)) ? { proof: str(m.proof_mode).toLowerCase() as Task['proof'] } : {}),
     ...(str(m.available_until) ? { availableUntil: str(m.available_until) } : {}),
+    ...(m.reported_by === 'teacher' ? { marker: 'teacher' as const } : {}),
     ...(m.quiz === true ? { quiz: true, quizOptions: quizOptions(m.field_schema) } : {}),
   }
 }

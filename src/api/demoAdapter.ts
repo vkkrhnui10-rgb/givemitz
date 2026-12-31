@@ -37,9 +37,9 @@ const DEFAULT_FEATURES: FeatureState[] = (
 ).map((id) => ({ id, enabled: ['achievements', 'milestones', 'announcements', 'goals', 'daily-challenge', 'group-alerts', 'streak'].includes(id), legalApproved: LEGAL_LOCKED.includes(id) ? false : undefined }))
 
 const DEMO_PRIZES = [
-  { title: 'הפרס לשבט המנצח', desc: 'ערב שבט עם צ׳יפס ונקניקיות' },
+  { title: 'הפרס לקבוצה המנצחת', desc: 'ערב חגיגי עם צ׳יפס ונקניקיות' },
   { title: 'למוביל/ה האישי/ת', desc: 'ספר במתנה ותעודת הוקרה' },
-  { title: 'בחצי הדרך ליעד', desc: 'פעולת הפתעה לכל הסניף' },
+  { title: 'בחצי הדרך ליעד', desc: 'פעילות הפתעה לכולם' },
 ]
 
 function seed(): DB {
@@ -322,14 +322,15 @@ export const demoAdapter: GiveMitzApi = {
       await wait(200); const d = load(); const p = (d.profiles[campaignId] ?? []).find((x) => x.id === profileId); if (p) p.groupId = groupId
       d.reports.forEach((r) => { if (r.campaignId === campaignId && r.profileId === profileId) r.groupId = groupId }); save(d)
     },
-    async adjust(campaignId, profileId, delta, reason) {
+    async adjust(campaignId, profileId, delta, reason, request) {
       await wait(300)
       if (!Number.isSafeInteger(delta) || delta === 0 || Math.abs(delta) > 5000 || reason.trim().length < 5) throw new RejectedError('INVALID_ADJUSTMENT')
       const d = load(); const p = (d.profiles[campaignId] ?? []).find((x) => x.id === profileId)
       if (!p) throw new RejectedError('INVALID_ADJUSTMENT')
-      d.reports.push({ id: crypto.randomUUID(), campaignId, taskId: 'bonus', taskTitle: reason.trim(), profileId, profileName: p.name, groupId: p.groupId, createdAt: Date.now(), status: 'approved', points: delta })
+      const had = !!request && d.reports.some((r) => r.id === request)
+      if (!had) d.reports.push({ id: request ?? crypto.randomUUID(), campaignId, taskId: 'bonus', taskTitle: reason.trim(), profileId, profileName: p.name, groupId: p.groupId, createdAt: Date.now(), status: 'approved', points: delta })
       save(d)
-      return { points: d.reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId && r.status === 'approved').reduce((a, r) => a + r.points, 0), replayed: false }
+      return { points: d.reports.filter((r) => r.campaignId === campaignId && r.profileId === profileId && r.status === 'approved').reduce((a, r) => a + r.points, 0), replayed: had }
     },
     // Demo: the personal goal is a simulation kept in this browser (live keeps it on the server, R48).
     async goal(campaignId, profileId) {

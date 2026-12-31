@@ -19,10 +19,10 @@ export interface Plan {
 }
 
 export const PLANS: Plan[] = [
-  { id: 'free', name: 'חינם', participants: 10, hours: 72, price: 0, blurb: 'לנסות בלי התחייבות', perks: ['עד 10 משתתפים', '72 שעות פעילות', 'כל סוגי המשימות', 'דף קמפיין מעוצב'] },
-  { id: 'regular', name: 'רגילה', participants: 80, hours: 30 * 24, price: catalogIls('regular'), blurb: 'לסניף, לכיתה או לשכבה', perks: ['עד 80 משתתפים', '30 ימי זכאות', 'קבוצות ותחרות', 'מסך גדול לאירוע'] },
-  { id: 'extended', name: 'מורחבת', participants: 350, hours: 30 * 24, price: catalogIls('extended'), blurb: 'לבית ספר או לקהילה גדולה', perks: ['עד 350 משתתפים', '30 ימי זכאות', 'כל מה שברגילה', 'מדריך לכל קבוצה'] },
-  { id: 'org', name: 'ארגונית', participants: null, hours: null, price: null, blurb: 'לרשתות ותנועות ארציות', perks: ['מספר משתתפים לפי צורך', 'כמה קמפיינים במקביל', 'ליווי אישי', 'מיתוג מלא'] },
+  { id: 'free', name: 'חינם', participants: 10, hours: 72, price: 0, blurb: 'לנסות בלי התחייבות', perks: ['עד 10 משתתפים', '72 שעות פעילות', 'כל היכולות פתוחות', 'בלי כרטיס אשראי'] },
+  { id: 'regular', name: 'רגילה', participants: 80, hours: 30 * 24, price: catalogIls('regular'), blurb: 'לסניף, לכיתה או לשכבה', perks: ['עד 80 משתתפים', '30 ימי זכאות', 'כל היכולות פתוחות', 'הארכה או שדרוג בכל רגע'] },
+  { id: 'extended', name: 'מורחבת', participants: 350, hours: 30 * 24, price: catalogIls('extended'), blurb: 'לבית ספר או לקהילה גדולה', perks: ['עד 350 משתתפים', '30 ימי זכאות', 'כל היכולות פתוחות', 'מתאים לכמה שכבות או סניפים'] },
+  { id: 'org', name: 'ארגונית', participants: null, hours: null, price: null, blurb: 'לרשתות ותנועות ארציות', perks: ['גם מעל 350 משתתפים', 'כמה קמפיינים במקביל', 'ליווי אישי', 'מיתוג מלא'] },
 ]
 
 /** Regular → extended while a paid campaign is running (server catalog code "upgrade"). Display only; the server prices the order. */

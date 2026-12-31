@@ -5,7 +5,7 @@
  * and a plain-language page for parents about what is stored.
  */
 import { count } from '../../lib/count'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BarChart3, ClipboardCheck, Copy, FileUp, GraduationCap, KeyRound, Printer, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { api } from '../../api'
 import { MODE_LABEL, PRIVACY_NOTE, classLink, schoolsFor, type ReportMode, type SchoolsApi, type SchoolState } from '../../api/schools'
@@ -84,6 +84,20 @@ function TaskModes({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: S
   const toast = useToast()
   const [draft, setDraft] = useState(() => Object.fromEntries(c.tasks.map((t) => { const m = s.taskModes.find((x) => x.taskId === t.id); return [t.id, { mode: (m?.mode ?? 'self') as ReportMode, from: m?.windowStart ?? '', to: m?.windowEnd ?? '' }] })))
   const [busy, setBusy] = useState<string | null>(null)
+  const unsaved = c.tasks.some((t) => { const d = draft[t.id], m = s.taskModes.find((x) => x.taskId === t.id); return t.active !== false && !!d && (d.mode !== (m?.mode ?? 'self') || d.from !== (m?.windowStart ?? '') || d.to !== (m?.windowEnd ?? '')) })
+  useEffect(() => {
+    if (!unsaved) return
+    const text = 'בחרתם מי מדווח, אבל עוד לא שמרתם. לצאת בלי לשמור?'
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault()
+    // a tab or a link inside the dashboard: ask before it opens
+    const ask = (e: MouseEvent) => {
+      const to = (e.target as Element | null)?.closest?.('a[href], [role="tab"], .ui-subtabs button, .ui-seg button')
+      if (!to || to.closest('.sch-modes') || confirm(text)) return
+      e.preventDefault(); e.stopPropagation()
+    }
+    window.addEventListener('beforeunload', stay); document.addEventListener('click', ask, true)
+    return () => { window.removeEventListener('beforeunload', stay); document.removeEventListener('click', ask, true) }
+  }, [unsaved])
   if (!c.tasks.length) return <Empty icon={<ClipboardCheck />} title="אין עדיין משימות">הוסיפו משימות כמו "נכנסתי לשיעור בזום" או "הגשתי מטלה" בלשונית המשימות.</Empty>
   return (
     <ul className="sch-modes">
@@ -104,6 +118,7 @@ function TaskModes({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: S
               </div>
             )}
             {badWin && <small className="sch__err" role="alert">שעת הסיום צריכה להיות אחרי שעת ההתחלה, ושתיהן מלאות.</small>}
+            {dirty && <small className="sch__hint" role="status">עוד לא נשמר.</small>}
             {dirty && <Btn size="sm" busy={busy === t.id} disabled={badWin || (t.proof === 'required' && d.mode !== 'self')} onClick={async () => {
               setBusy(t.id)
               try { await sch.setTaskMode(c.id, { taskId: t.id, mode: d.mode, windowStart: d.mode === 'teacher' ? null : d.from || null, windowEnd: d.mode === 'teacher' ? null : d.to || null }); toast('נשמר', 'ok'); onSaved() }
