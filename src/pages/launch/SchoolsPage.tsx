@@ -96,8 +96,8 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
             <ul className="sc-hero__s"><li><Check aria-hidden="true" />עד 10 משתתפים בחינם</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />רק שם וכיתה</li></ul>
           </div>
           <div className="sc-hero__p">
-            <div className="dv-pc" inert><span aria-hidden="true"><i /><i /><i /></span><div className="sc-live sc-live--pc"><Live src={`${window.location.pathname}?stage=shp#/c/demo`} width={1280} title="דף הבית של הקמפיין במחשב, לדוגמה" look={hero} /></div></div>
-            <div className="dv-ph" inert><div className="sc-live sc-live--ph"><Live src={`${window.location.pathname}?stage=shm#/c/demo`} width={390} title="דף הבית של הקמפיין בטלפון, לדוגמה" look={hero} /></div></div>
+            <div className="dv-pc"><span aria-hidden="true"><i /><i /><i /></span><div className="sc-live sc-live--pc"><Live src={`${window.location.pathname}?stage=shp#/c/demo`} width={1280} title="דף הבית של הקמפיין במחשב, לדוגמה" look={hero} /></div></div>
+            <div className="dv-ph"><div className="sc-live sc-live--ph"><Live src={`${window.location.pathname}?stage=shm#/c/demo`} width={390} title="דף הבית של הקמפיין בטלפון, לדוגמה" look={hero} /></div></div>
           </div>
         </div>
       </section>
@@ -138,7 +138,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
           <h2 id="sc-f" className="h2 rv">שלוש דרכים<b>להפעיל את בית הספר.</b></h2>
           <div className="sc-ways">
             <div role="group" aria-label="סוג המבצע">{(Object.keys(WAYS) as Way[]).map((k) => { const x = WAYS[k]; return <button key={k} type="button" aria-pressed={k === way} onClick={() => setWay(k)}><x.i aria-hidden="true" /><span><b>{x.t}</b><small>{x.d}</small></span></button> })}</div>
-            <div className="sc-ways__p" inert><div><Live src={`${window.location.pathname}?stage=sc#/c/demo`} width={390} title="דף המבצע בטלפון, לדוגמה" look={{ template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, ...WAYS[way].look }} /></div></div>
+            <div className="sc-ways__p"><div><Live src={`${window.location.pathname}?stage=sc#/c/demo`} width={390} title="דף המבצע בטלפון, לדוגמה" look={{ template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, ...WAYS[way].look }} /></div></div>
           </div>
           <p className="sc-ways__n">זה הדף האמיתי. המספרים לדוגמה. <a href="#/c/demo">להיכנס ולנסות</a></p>
         </div>

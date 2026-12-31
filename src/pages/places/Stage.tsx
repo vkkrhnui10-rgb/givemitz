@@ -8,10 +8,19 @@ import { useOnScreen, still } from './shared'
 interface Screen { src: string; look: object }
 
 /** One framed page at its true width, scaled to the place it has here. */
-export function Live({ src, look, width, tour, at, title }: Screen & { width: number; tour?: boolean; /** opens standing at this part of the page */ at?: string; title: string }) {
+export function Live({ src, look, width, tour, at, title, open = false }: Screen & { width: number; tour?: boolean; /** already in use (inside a window the visitor opened) */ open?: boolean; /** opens standing at this part of the page */ at?: string; title: string }) {
   const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState<{ k: number; h: number } | null>(null)
   const [ready, setReady] = useState(false)
+  // a demo works like the real page once pressed. Until then the finger scrolls our page and not the one inside the phone.
+  const [used, setUsed] = useState(open)
+  useEffect(() => {
+    const el = box.current
+    if (!used || open || !el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) setUsed(false) })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [used, open])
   const last = useRef(look); last.current = look
   const dress = () => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: last.current }, window.location.origin)
   useEffect(() => {
@@ -37,7 +46,7 @@ export function Live({ src, look, width, tour, at, title }: Screen & { width: nu
   }, [at, ready, key])
   // the phone walks through the page by itself: the opening, the results, the missions, and back
   useEffect(() => {
-    if (!tour || !ready || still()) return
+    if (!tour || used || !ready || still()) return
     let i = 0
     const t = setInterval(() => {
       const w = frame.current?.contentWindow, d = frame.current?.contentDocument
@@ -47,10 +56,11 @@ export function Live({ src, look, width, tour, at, title }: Screen & { width: nu
       w.scrollTo({ top: at ? at.getBoundingClientRect().top + w.scrollY - 70 : 0, behavior: 'smooth' })
     }, 5200)
     return () => clearInterval(t)
-  }, [tour, ready])
+  }, [tour, used, ready])
   return (
     <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box}>
-      {size && <iframe ref={frame} title={title} src={src} tabIndex={-1} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
+      {size && <iframe ref={frame} title={title} src={src} inert={!used} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
+      {ready && !used && <button type="button" className="stg-try" aria-label={`לנסות: ${title}`} onClick={() => { setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }}><span>לחצו ונסו</span></button>}
     </div>
   )
 }
@@ -67,9 +77,8 @@ export function Stage({ page, wide, phone, open = '#/c/demo' }: { /** the look o
     <div className="stg" ref={ref}>
       <svg className="stg__arc" viewBox="0 0 1440 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 260V110C420 0 1020 0 1440 110V260Z" fill="var(--ink)" /></svg>
       <div className="stg__in">
-        <div className="stg-pc" inert><p aria-hidden="true"><i /><i /><i /><span dir="ltr">givemitz</span></p><div className="stg-pc__s">{seen && big && <Live src={url(w.hash, 'pc')} look={{ ...w.look, plain: true }} width={1440} title="דף הקמפיין במחשב, לדוגמה" />}</div></div>
-        <div className="stg-ph" inert><div className="stg-ph__s">{seen && <Live src={url('#/c/demo', 'ph')} look={{ ...(phone ?? page), plain: true }} width={390} tour title="דף הקמפיין בטלפון, לדוגמה" />}</div></div>
-        <a className="stg__open" href={open} tabIndex={-1} aria-hidden="true" />
+        <div className="stg-pc"><p aria-hidden="true"><i /><i /><i /><span dir="ltr">givemitz</span></p><div className="stg-pc__s">{seen && big && <Live src={url(w.hash, 'pc')} look={{ ...w.look, plain: true }} width={1440} title="דף הקמפיין במחשב, לדוגמה" />}</div></div>
+        <div className="stg-ph"><div className="stg-ph__s">{seen && <Live src={url('#/c/demo', 'ph')} look={{ ...(phone ?? page), plain: true }} width={390} tour title="דף הקמפיין בטלפון, לדוגמה" />}</div></div>
       </div>
       <p className="stg__ex"><span>זה הדף האמיתי. המספרים והמשתתפים לדוגמה.</span><a href={open}>להיכנס ולנסות</a></p>
     </div>

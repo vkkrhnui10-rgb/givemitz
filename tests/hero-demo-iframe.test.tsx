@@ -1,7 +1,7 @@
 /**
  * FINISH_REPORT P2: the home hero showed the real campaign page in an iframe on first paint, so the home screen downloaded
- * and ran the whole campaign page a second time. Now the phone shows a still picture of the page, and the real page
- * opens in the iframe only when the visitor asks for it.
+ * and ran the whole campaign page a second time. Now a still picture stands first, and the
+ * real page takes its place only after the home screen is up.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -20,18 +20,16 @@ beforeAll(() => {
 afterEach(() => { act(() => root?.unmount()); root = null; host?.remove() })
 
 describe('home hero phone', () => {
-  it('shows the picture of the campaign page and no iframe until the visitor asks', () => {
+  it('shows the picture first and loads the campaign page only afterwards', () => {
+    vi.useFakeTimers()
     host = document.createElement('div'); document.body.append(host)
     root = createRoot(host)
     act(() => root!.render(<Hero />))
     expect(host.querySelector('iframe')).toBeNull()
     expect(host.querySelector('.hp__img')).not.toBeNull()
-    const open = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('לנסות את דף הקמפיין'))
-    expect(open, 'a button opens the real page').toBeTruthy()
-    act(() => open!.click())
-    const frame = host.querySelector('iframe.phone__live') as HTMLIFrameElement | null
-    expect(frame).not.toBeNull()
-    expect(frame!.getAttribute('src')).toMatch(/#\/c\/demo$/)
-    expect(frame!.title).toBe('דף קמפיין אמיתי, בדוגמה')
+    expect(host.querySelector('.phone__page')).toBeNull()
+    act(() => { vi.advanceTimersByTime(4000) })
+    expect(host.querySelector('.phone__page')).not.toBeNull()
+    vi.useRealTimers()
   })
 })

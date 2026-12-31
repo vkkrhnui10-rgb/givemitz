@@ -37,16 +37,13 @@ test('דף הקמפיין לא קופץ בזמן הטעינה (CLS מתחת ל-0
   expect(r.total, r.worst.join(' | ')).toBeLessThan(0.05)
 })
 
-test('מסך הבית לא טוען את דף הקמפיין עד שלוחצים', async ({ page }) => {
-  const loaded: string[] = []
-  page.on('request', (r) => { if (/CampaignPage/.test(r.url())) loaded.push(r.url()) })
+test('מסך הבית עולה לפני דף הקמפיין, והטלפון מגיב כשלוחצים', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.waitForTimeout(1500)
-  await expect(page.locator('iframe.phone__live')).toHaveCount(0)
-  expect(loaded, 'קובצי דף הקמפיין לא נטענים במסך הבית').toEqual([])
-  const open = page.getByRole('button', { name: 'לנסות את דף הקמפיין' })
+  await expect(page.locator('.phone__page')).toHaveCount(0) // the first screen does not wait for a second page
+  const open = page.getByRole('button', { name: 'לנסות: דף קמפיין לדוגמה בטלפון' })
   await open.scrollIntoViewIfNeeded()
   await open.click()
-  await expect(page.locator('iframe.phone__live')).toHaveCount(1)
+  await expect(page.locator('.phone__page iframe')).not.toHaveAttribute('inert', '')
 })

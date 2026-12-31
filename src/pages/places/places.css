@@ -35,7 +35,9 @@
 .stg-ph__s { height: 100%; border-radius: var(--r-xl); overflow: hidden; background: var(--line-2); }
 .stg-live { position: relative; width: 100%; height: 100%; overflow: hidden; opacity: 0; transition: opacity .5s; } .stg-live.is-on { opacity: 1; }
 .stg-live iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: var(--paper); }
-.stg__open { position: absolute; inset: 0; z-index: 2; border-radius: var(--r); }
+.stg-try { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 18px; border: 0; background: none; cursor: pointer; }
+.stg-try span { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 22px; border-radius: var(--r-pill); background: var(--ink-deep); color: var(--white); font-size: 16px; font-weight: var(--fw-ui); box-shadow: 0 10px 26px -10px rgb(var(--ink-deep-rgb) / .8); }
+.stg-try:focus-visible { outline: 3px solid var(--spark); outline-offset: -3px; }
 .stg__ex { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 18px; padding-block: 50px 22px; text-align: center; font-size: 15.5px; color: var(--muted-on-ink); } .stg__ex a { display: inline-flex; align-items: center; min-height: 44px; color: var(--white); font-weight: var(--fw-ui); text-decoration: underline; text-underline-offset: 5px; }
 
 /* ---------- ink under the stage, ending in an arc ---------- */

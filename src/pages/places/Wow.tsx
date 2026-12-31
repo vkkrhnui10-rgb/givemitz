@@ -93,7 +93,7 @@ export function Wow({ id, group = 'הקבוצה', first, hide, more = 'לחזו�
       {children ?? <More />}
       {peek && (
         <Modal open onClose={() => setPeek(null)} title={peek.t} sub="הדף האמיתי, עם משתתפים לדוגמה. אפשר ללחוץ ולנסות, שום דבר לא נשמר.">
-          <div className="wow__modal"><Live src={`${window.location.pathname}?wow=${peek.id}#/c/demo?peek=${peek.id}`} look={{ plain: true }} width={390} title={peek.t} /></div>
+          <div className="wow__modal"><Live src={`${window.location.pathname}?wow=${peek.id}#/c/demo?peek=${peek.id}`} look={{ plain: true }} width={390} open title={peek.t} /></div>
         </Modal>
       )}
     </>

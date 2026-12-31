@@ -47,7 +47,7 @@ export function Audiences() {
             ))}
           </ul>
         </div>
-        <div className="aud__phone" inert><div className="aud__screen">{seen && <Live src={`${window.location.pathname}?aud=1#/c/demo`} look={who[k].look} width={390} title="דף קמפיין לדוגמה" />}</div></div>
+        <div className="aud__phone"><div className="aud__screen">{seen && <Live src={`${window.location.pathname}?aud=1#/c/demo`} look={who[k].look} width={390} title="דף קמפיין לדוגמה" />}</div></div>
       </div>
 
       <div className="container aud__foot">

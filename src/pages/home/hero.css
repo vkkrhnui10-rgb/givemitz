@@ -93,7 +93,7 @@
   .hero__ctas .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px 8px; font-size: 14.5px; white-space: normal; height: auto; min-height: var(--h); padding-block: 8px; line-height: 1.2; text-align: center; }
   .hero__stage { height: 540px; margin-top: 40px; }
   .hero__arc { height: 220px; }
-  .phone { scale: .86; transform-origin: top center; }
+  .phone {  transform-origin: top center; }
   .hero__chip, .hero__float small { display: none; }
   .hero__float { top: 52%; left: 4%; padding: 10px 14px 10px 10px; }
   .hero__float-ic { width: 34px; height: 34px; }
@@ -119,7 +119,7 @@
 @media (max-width: 640px) {
   .hero__stage { height: 640px; margin-top: 28px; overflow: clip; }
   .hero__orbit { z-index: 3; }
-  .phone { scale: .9; margin-top: 10px; transform-origin: 50% 0; }
+  .phone {  margin-top: 10px; transform-origin: 50% 0; }
   .hero__chip { display: inline-flex; padding: 8px 14px 8px 10px; font-size: 13px; gap: 6px; }
   .hero__chip-ic { width: 8px; height: 8px; margin-inline: 4px 0; }
   .hero__chip.c3, .hero__chip.c4 { display: none; }
@@ -196,7 +196,6 @@
   .hero__ctas .btn { white-space: normal; height: auto; min-height: 44px; padding-block: 8px; line-height: 1.2; }
 }
 
-.phone__live { position: absolute; inset: 34px 0 0 0; width: 100%; height: calc(100% - 34px); border: 0; background: var(--paper); }
 
 /* the phone shows a picture of the real page; the clock, the goal and the deeds are live, in the places they have on it.
    Pixels here are the real page's sizes x .79 (a 390px page in a 308px phone). */
@@ -212,14 +211,18 @@
 .hp__clk { position: absolute; inset: 422px 24px auto; display: grid; grid-template-columns: repeat(4, 60px); justify-content: space-between; text-align: center; }
 .hp__clk b { font-size: 27px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-color); }
 /* the same card that pops on a real campaign page, standing on the picture of it */
-.hp__pop { position: absolute; z-index: 5; inset: auto 8px 82px auto; width: 82%; display: flex; flex-direction: column; font-family: var(--font-sans); text-align: start; }
-.hp__pop .pop__x { display: none; }
 @keyframes hp-up { 35% { transform: scale(1.18); } }
-.phone__try { position: absolute; z-index: 5; inset: auto 14px 20px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 54px; border: 0; border-radius: var(--r-md); background: var(--spark); color: var(--text); font: inherit; font-size: 16px; font-weight: var(--fw-ui); cursor: pointer; }
-.phone__try svg { width: 20px; height: 20px; }
-.phone__try:focus-visible { outline: 3px solid var(--ink-deep); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .hp *, .hp { animation: none; transition: none; } }
 /* emergency mode: the home page stays as it is, with one small tag over its title */
 .hero__wartag { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 16px; border: 1.5px solid var(--sky-ink); border-radius: var(--r-pill); background: var(--sky-soft); color: var(--sky-deep); font-size: 15px; }
 .hero__wartag b { color: var(--sky-ink); font-weight: var(--fw-head); }
 .hero__wartag i { width: 9px; height: 9px; border-radius: 50%; background: var(--sky-ink); }
+
+/* the campaign page itself, inside the phone */
+.phone__page { position: absolute; inset: 44px 0 0; z-index: 2; }
+/* the whole phone is on the screen: on a short window (a laptop, a zoomed browser) it is drawn smaller, everything in it together */
+@media (max-height: 860px) { .phone { scale: .88; transform-origin: 50% 0; } .hero__stage { height: 660px; } }
+@media (max-height: 760px) { .phone { scale: .76; transform-origin: 50% 0; } .hero__stage { height: 580px; } }
+@media (max-height: 660px) { .phone { scale: .66; transform-origin: 50% 0; } .hero__stage { height: 510px; } }
+/* once the phone is in use, the labels around it step aside */
+.hero__stage:has(.phone__page iframe:not([inert])) :is(.hero__chip, .hero__float) { opacity: 0; pointer-events: none; transition: opacity .3s; }
