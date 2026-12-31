@@ -33,6 +33,7 @@ const StudioTab = lazy(() => import('./studio/StudioTab').then((m) => ({ default
 const InsightsTab = lazy(() => import('../../features/ops/InsightsTab').then((m) => ({ default: m.InsightsTab }))) // ws-ops
 const QuizTab = lazy(() => import('../../features/quiz/QuizTab').then((m) => ({ default: m.QuizTab }))) // GiveMitz Live
 // every tab's code is fetched in the background once the dashboard is up, so a tab switch never shows a loading flash
+const CampaignPreview = lazy(() => import('./parts/Preview').then((m) => ({ default: m.CampaignPreview })))
 const preloadTabs = () => { void import('./tabs/People'); void import('./tabs/Features'); void import('./tabs/Settings'); void import('./studio/StudioTab'); void import('../../features/ops/InsightsTab'); void import('../../features/quiz/QuizTab'); void import('../../features/mcp/ClaudeDrafts') }
 const ClaudeDrafts = lazy(() => import('../../features/mcp/ClaudeDrafts').then((m) => ({ default: m.ClaudeDrafts }))) // ws-mcp
 import './dashboard.css'
@@ -103,6 +104,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   useEffect(() => { if (c) { try { setTour(!localStorage.getItem(TOUR_KEY)) } catch { /* ignore */ } } }, [c?.id])
   useEffect(() => { const t = setTimeout(preloadTabs, 300); return () => clearTimeout(t) }, [])
   useFocusAboveBar('.dsh__bnav')
+  const [peek, setPeek] = useState(false)
   useEffect(() => { window.scrollTo(0, 0) }, [tab]) // a tab switch starts at the top: no jump from the old scroll position
   const closeTour = useCallback(() => { try { localStorage.setItem(TOUR_KEY, '1') } catch { /* ignore */ } setTour(false) }, [])
 
@@ -115,6 +117,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   }
 
   const setC = (x: Campaign) => camp.set(x)
+  const early = c.state === 'draft' || c.state === 'ready' // not switched on: its page is not open yet, so a preview instead
   const save: DashCtx['save'] = async (patch, msg = 'נשמר') => {
     try { setC(await api.campaigns.update(c.id, patch)); toast(msg) } catch (x) {
       toast(errorText(x), 'err')
@@ -163,7 +166,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
             ))}
           </nav>
           <div className="dsh__sfoot">
-            <a href={link.campaign(c.slug)}><Eye /> צפייה בדף הקמפיין</a>
+            {early ? <button onClick={() => setPeek(true)}><Eye /> תצוגה מקדימה</button> : <a href={link.campaign(c.slug)}><Eye /> צפייה בדף הקמפיין</a>}
             <a href="#/campaigns"><FolderOpen /> הקמפיינים שלי</a>
             <button onClick={() => setTour(true)}><HelpCircle /> צריכים עזרה?</button>
           </div>
@@ -171,7 +174,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
         <div className="dsh__body">
         <AppBar skip={false} home="#/campaigns" center={<span className="dsh__crumb"><a href="#/campaigns"><ArrowRight size={16} /> הקמפיינים שלי</a></span>}>
           <IconBtn label="סיור היכרות" onClick={() => setTour(true)}><HelpCircle /></IconBtn>
-          <Btn size="sm" variant="ghost" href={link.campaign(c.slug)} aria-label="צפייה בדף הקמפיין"><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>
+          {early ? <Btn size="sm" variant="ghost" onClick={() => setPeek(true)} aria-label="תצוגה מקדימה"><Eye /> <span className="dsh__hide-s">תצוגה מקדימה</span></Btn> : <Btn size="sm" variant="ghost" href={link.campaign(c.slug)} aria-label="צפייה בדף הקמפיין"><Eye /> <span className="dsh__hide-s">צפייה בדף</span></Btn>}
           <span data-tour="share"><Btn size="sm" variant="primary" onClick={ctx.share} aria-label="שיתוף"><Share2 /> <span className="dsh__hide-xs">שיתוף</span></Btn></span>
           {acc && <span className="dsh__pm-s"><ProfileMenu name={acc.name} email={acc.email} /></span>}
         </AppBar>
@@ -181,7 +184,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
             <div><p className="dsh__hello">שלום{helloName(acc?.name)} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
             <div className="dsh__topend">
               <button className="dsh__bell" aria-label={pending ? `דיווחים ממתינים: ${pending}` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
-              <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>
+              {early ? <Btn variant="ghost" onClick={() => setPeek(true)}><Eye /> תצוגה מקדימה</Btn> : <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>}
               <span data-tour="share"><Btn variant="primary" onClick={ctx.share}><Share2 /> שיתוף הקמפיין</Btn></span>
               {acc && <ProfileMenu name={acc.name} email={acc.email} />}
             </div>
@@ -272,6 +275,7 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
         </Modal>
         {ext && longer && <ExtendModal c={c} onClose={() => setExt(false)} onDone={setC} />}
 
+        {peek && <Modal open onClose={() => setPeek(false)} title="כך ייראה הדף" sub="הקמפיין עוד לא הופעל והזמן לא מתחיל. השמות והמספרים כאן לדוגמה." width={460}><Suspense fallback={<div className="dpv" />}><CampaignPreview c={c} /></Suspense></Modal>}
         {up && <UpgradeModal open c={c} reason={up} onClose={() => setUp(null)} onDone={(x) => { setC(x); people.reload() }} />}
         {tour && <Tour steps={tourSteps} onClose={closeTour} />}
       </div>

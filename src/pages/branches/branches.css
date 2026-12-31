@@ -1,5 +1,9 @@
 .brh { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--white) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line-2); }
-.brh__in { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.brh__in { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 68px; }
+.brh__nav { display: flex; gap: clamp(2px, 1vw, 12px); } .brh__nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 10px; border-radius: var(--r-sm); color: var(--text-2); font-size: 16px; font-weight: var(--fw-ui); text-decoration: none; white-space: nowrap; } .brh__nav a:hover, .brh__nav a[aria-current] { color: var(--ink); background: var(--line-2); }
+.brh__menu { display: none; position: relative; margin-inline-start: auto; } .brh__menu summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-sm); color: var(--ink); cursor: pointer; list-style: none; } .brh__menu summary::-webkit-details-marker { display: none; }
+.brh__menu nav { position: absolute; z-index: 40; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); display: grid; width: min(260px, calc(100vw - 40px)); padding: 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); box-shadow: var(--sh-3); } .brh__menu nav a { display: flex; align-items: center; min-height: 48px; padding-inline: 14px; border-radius: var(--r-sm); color: var(--ink); font-size: 17px; font-weight: var(--fw-ui); text-decoration: none; } .brh__menu nav a:hover, .brh__menu nav a[aria-current] { background: var(--line-2); }
+@media (max-width: 860px) { .brh__nav { display: none; } .brh__menu { display: block; } }
 
 .br { overflow-x: clip; }
 .brsec { padding-block: var(--section-y) 0; }
@@ -93,3 +97,4 @@
 .mph__screen .wa { height: 100%; border-radius: 0; box-shadow: none; }
 /* on a phone the bar scrolls away and leaves the screen to the page */
 @media (max-width: 640px) { .brh { position: relative; } .brh__in { height: 58px; } }
+@media (max-width: 374px) { .brh__in { gap: 4px; padding-inline: 12px; } .brh__in > .btn { padding-inline: 12px; } .brh__in > .btn svg { display: none; } }

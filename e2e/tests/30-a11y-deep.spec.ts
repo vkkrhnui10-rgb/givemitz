@@ -29,7 +29,7 @@ test('ציבורי: דף הבית, שיווק, משפטי, התחברות', asyn
     ['דף הבית', '/'], ['מחירים', '/#/pricing'], ['בתי ספר', '/#/schools'], ['קהל: סניפים', '/#/for/youth-branches'],
     ['קהל: בתי ספר', '/#/for/school-principals'], ['סניפים', '/#/branches'], ['עיריות', '/#/for/municipalities'], ['יום המעשים הטובים', '/#/for/good-deeds-day'], ['מרכז הדרכה', '/#/help'], ['התחברות', '/#/login'],
     ['תנאי שימוש', '/#/terms'], ['פרטיות', '/#/privacy'], ['הצהרת נגישות', '/#/accessibility'], ['דף שלא קיים', '/#/nothing-here'],
-    ['חידון: הצטרפות בקוד', '/#/q'], ['הרשמה (תחילת האשף)', '/#/start'],
+    ['חידון: הצטרפות בקוד', '/#/q'], ['תחילת האשף', '/#/start'],
   ]
   for (const [w, u] of pages) {
     await page.goto(u)
@@ -127,15 +127,13 @@ test('מנהל: צעדי האשף', async ({ page, health }) => {
   test.setTimeout(600_000)
   const rows: Row[] = []
   await page.goto('/#/start')
-  await page.getByRole('textbox', { name: 'אימייל' }).fill('e2e@example.com')
-  await page.getByRole('textbox', { name: 'סיסמה' }).fill(`e2e-${Date.now()}-x9`)
-  await page.getByRole('button', { name: 'המשך', exact: true }).click()
   const steps: [string, () => Promise<void>][] = [
     ['למי הקמפיין?', () => page.getByRole('button', { name: 'תנועת נוער' }).click()],
     ['מה רוצים לעודד?', () => page.getByRole('button', { name: /חסד ומעשים טובים/ }).click()],
     ['איך זה יתנהל?', () => page.getByRole('button', { name: /כולם יחד ליעד אחד/ }).click()],
     ['כמה זמן?', () => page.getByRole('button', { name: /יומיים/ }).click()],
     ['איך קוראים לו?', async () => { await page.getByRole('textbox', { name: 'שם הקמפיין' }).fill('קמפיין נגישות'); await page.getByRole('button', { name: 'פתיחת הקמפיין' }).click() }],
+    ['נשאר רק להירשם', async () => { await page.getByRole('textbox', { name: 'אימייל' }).fill('e2e@example.com'); await page.getByRole('textbox', { name: 'סיסמה' }).fill(`e2e-${Date.now()}-x9`); await page.getByRole('button', { name: 'המשך', exact: true }).click() }],
   ]
   for (const [h, next] of steps) {
     await expect(page.getByRole('heading', { name: h })).toBeVisible()
@@ -280,14 +278,15 @@ test('דילוג לתוכן בכל מסגרת של האתר', async ({ page, hea
 /** מעבר בין צעדי האשף: הפוקוס עובר לכותרת הצעד החדש, וקורא מסך מקריא את השאלה. */
 test('אשף: הפוקוס עובר לכותרת של כל צעד', async ({ page }) => {
   await page.goto('/#/start')
-  await page.getByRole('textbox', { name: 'אימייל' }).fill('e2e@example.com')
-  await page.getByRole('textbox', { name: 'סיסמה' }).fill(`e2e-${Date.now()}-x9`)
-  await page.getByRole('button', { name: 'המשך', exact: true }).press('Enter')
   for (const [h, pick] of [['למי הקמפיין?', 'תנועת נוער'], ['מה רוצים לעודד?', /חסד ומעשים טובים/], ['איך זה יתנהל?', /כולם יחד ליעד אחד/], ['כמה זמן?', /יומיים/]] as const) {
-    await expect(page.getByRole('heading', { level: 1, name: h })).toBeFocused()
+    if (h === 'למי הקמפיין?') await expect(page.getByRole('heading', { level: 1, name: h })).toBeVisible()
+    else await expect(page.getByRole('heading', { level: 1, name: h })).toBeFocused()
     await page.getByRole('button', { name: pick }).first().press('Enter')
   }
   await expect(page.getByRole('heading', { level: 1, name: 'איך קוראים לו?' })).toBeFocused()
+  await page.getByRole('textbox', { name: 'שם הקמפיין' }).fill('קמפיין נגישות')
+  await page.getByRole('button', { name: 'פתיחת הקמפיין' }).press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'נשאר רק להירשם' })).toBeFocused()
 })
 
 /** "עשיתי!" אחרי שחלון הכניסה נפתח ונסגר ב-Escape: חלון ההצטרפות נפתח (בסריקה במחשב הלחיצה הראשונה לא פתחה כלום). */

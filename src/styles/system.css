@@ -236,12 +236,17 @@ body:has(.ui-modal) .ui-toasts { inset-block-end: auto; inset-block-start: calc(
 }
 @media (max-width: 520px) { .ui-seg { gap: 6px; } .ui-seg button { height: 40px; padding-inline: 12px; font-size: 14px; } }
 .route-wait { min-height: 100vh; background: var(--paper); }
+/* moving inside the site: the outline of a page at once, not an empty screen */
+html.is-in .route-wait::before { content: ''; display: block; height: 68px; border-bottom: 1px solid var(--line-2); background: var(--white); }
+html.is-in .route-wait::after { content: ''; display: block; width: min(720px, calc(100% - 40px)); height: 420px; margin: 56px auto 0; background: linear-gradient(var(--line), var(--line)) 50% 0 / 70% 44px no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 68px / 90% 20px no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 100px / 60% 20px no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 160px / 100% 240px no-repeat; border-radius: var(--r); animation: wait-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes wait-pulse { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { html.is-in .route-wait::after { animation: none; } }
 /* One waiting screen from the very first paint until the page is ready: before the app runs, while a route's code
    loads and while a campaign's data loads. The mark waits a moment, so a quick load shows a plain page and no blink. */
 .boot { display: none; position: fixed; inset: 0; z-index: 61; place-items: center; background: var(--paper); pointer-events: none; }
 .boot__m, .cp-wait__m { color: var(--ink); animation: ui-late .3s ease-out .35s both, boot-breathe 1.6s ease-in-out .7s infinite; }
 @supports selector(:has(*)) {
-  html.anim body:has(> #root > .pre) > .boot, body:has(> #root:empty) > .boot, body:has(.route-wait, .cp-wait) > .boot { display: grid; }
+  html.anim body:has(> #root > .pre) > .boot, body:has(> #root:empty) > .boot, html:not(.is-in) body:has(.route-wait) > .boot, body:has(.cp-wait) > .boot { display: grid; }
   .cp-wait__m { visibility: hidden; }
 }
 /* the page's words as the server sends them (scripts/prerender.mjs): a plain, readable page without scripts; with scripts the opening screen covers it */

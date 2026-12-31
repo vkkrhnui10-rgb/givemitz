@@ -238,7 +238,7 @@ function Welcome({ participants, pending, onActivate }: { participants: number; 
   else if (c.state === 'active' && pending > 0) { line = `יש ${pending === 1 ? 'דיווח אחד שמחכה' : `${pending} דיווחים שמחכים`} לאישור שלכם. זה לוקח שניות.`; cta = { label: 'לאישור הדיווחים', icon: <Check />, on: () => go('tasks?v=reports') } }
   else if (c.state === 'active' && participants === 0) { line = 'הקמפיין פעיל, ועכשיו צריך משתתפים. שלחו את הקישור לקבוצה.'; cta = { label: 'שיתוף הקישור', icon: <Share2 />, on: share } }
   else if (c.state === 'active' && !!c.entitlement.maxParticipants && participants >= c.entitlement.maxParticipants) { line = `הקמפיין מלא: ${participants} מתוך ${c.entitlement.maxParticipants} משתתפים. מי שבפנים ממשיך כרגיל, ומצטרפים חדשים יוכלו להיכנס אחרי הגדלת החבילה.`; cta = canBuy(c) ? { label: 'להגדלת החבילה', icon: <Rocket />, on: () => upgrade('limit') } : { label: 'לרשימת המשתתפים', icon: <ChevronLeft />, on: () => go('people') } }
-  else if (c.state === 'active') { line = `${count(participants, 'משתתף אחד', 'משתתפים')} כבר בפנים${hl !== null && hl > 0 ? `, ועוד ${timeLeft(hl)} לסיום` : ''}. הכול זורם.`; cta = { label: 'הזמנת עוד משתתפים', icon: <Share2 />, on: share } }
+  else if (c.state === 'active') { line = `${count(participants, 'משתתף אחד', 'משתתפים')} ${c.orgKind === 'school' ? 'רשומים' : 'כבר בפנים'}${hl !== null && hl > 0 ? `, ועוד ${timeLeft(hl)} לסיום` : ''}. הכול זורם.`; cta = { label: 'הזמנת עוד משתתפים', icon: <Share2 />, on: share } }
   else if (c.state === 'results') { line = 'הקמפיין הסתיים. אפשר לראות את התוצאות ולשתף אותן.'; cta = { label: 'לדף התוצאות', icon: <Trophy />, on: () => { window.location.hash = link.campaign(c.slug) } } }
   else { line = 'הקמפיין לא פעיל.'; cta = { label: 'לקמפיינים שלי', icon: <ChevronLeft />, on: () => { window.location.hash = '#/campaigns' } } }
   return (
@@ -321,7 +321,9 @@ function Setup({ participants }: { participants: number }) {
     { t: 'נותנים שם ובוחרים עיצוב', ok: true, act: () => go('settings') },
     { t: 'מוסיפים משימות', ok: c.tasks.length > 0, act: () => go('tasks') },
     { t: 'מפעילים את הקמפיין', ok: c.state === 'active' || c.state === 'results', act: () => go('settings') },
-    { t: 'שולחים את הקישור', ok: shared || participants > 0, act: share },
+    ...(c.orgKind === 'school' ? [{ t: 'מייבאים את רשימת התלמידים מאקסל', ok: participants > 0, act: () => go('people?v=school') }] : []),
+    // a student from the list is registered before anybody has the link
+    { t: 'שולחים את הקישור', ok: shared || (c.orgKind !== 'school' && participants > 0), act: share },
     { t: 'מקבלים את הדיווח הראשון', ok: (reports.data?.length ?? 0) > 0, act: () => go('tasks?v=reports') },
   ]
   const done = steps.filter((x) => x.ok).length
@@ -330,7 +332,7 @@ function Setup({ participants }: { participants: number }) {
   return (
     <section className={`ui-card ov__setup ${all ? 'is-done' : ''}`} aria-labelledby="ov-setup">
       <div className="ui-card__head">
-        <div><h2 id="ov-setup" className="ui-card__title">{all ? 'הקמפיין באוויר! 🎉' : 'חמישה צעדים לקמפיין מצליח'}</h2><p className="ui-card__sub"><span className="num">{done}</span> מתוך <span className="num">{steps.length}</span> הושלמו</p></div>
+        <div><h2 id="ov-setup" className="ui-card__title">{all ? 'הקמפיין באוויר! 🎉' : `${steps.length === 6 ? 'שישה' : 'חמישה'} צעדים לקמפיין מצליח`}</h2><p className="ui-card__sub"><span className="num">{done}</span> מתוך <span className="num">{steps.length}</span> הושלמו</p></div>
         <button className="ov__hide" onClick={() => { try { localStorage.setItem(SETUP_KEY(c.id), '1') } catch { /* ignore */ } setHidden(true) }}>{all ? 'סגירה' : 'הסתרה'}</button>
       </div>
       <Progress value={done} max={steps.length} label="התקדמות בהקמה" />

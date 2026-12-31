@@ -68,7 +68,7 @@ export function FinalCta() {
               בואו נעשה טוב!
             </Button>
             <a href={brand.startHref} className="final__link">
-              פתחו קמפיין משלכם
+              פתחו קמפיין בחינם
             </a>
             <p className="final__fine">{brand.tagline}</p>
           </div>

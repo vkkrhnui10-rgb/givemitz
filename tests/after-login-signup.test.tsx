@@ -32,6 +32,7 @@ describe('sign-up on #/start honours the return path', () => {
 
   const signUp = async () => {
     await act(async () => { root = createRoot(host); root.render(<StartPage />) })
+    for (let i = 0; i < 40 && !host.querySelector('input[name="email"]'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
     const email = host.querySelector<HTMLInputElement>('input[name="email"]')!
     const pw = host.querySelector<HTMLInputElement>('input[name="pw"]')!
     const set = (el: HTMLInputElement, v: string) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })) }
@@ -48,9 +49,10 @@ describe('sign-up on #/start honours the return path', () => {
     expect(sessionStorage.getItem(AFTER_LOGIN_KEY)).toBeNull()
   })
 
-  it('without a return path, sign-up continues into the wizard as before', async () => {
-    await signUp()
-    expect(location.hash).toBe('#/start')
+  it('without a return path the questions come first, and no account is asked for', async () => {
+    await act(async () => { root = createRoot(host); root.render(<StartPage />) })
+    for (let i = 0; i < 40 && !host.textContent?.includes('למי הקמפיין?'); i++) await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
     expect(host.textContent).toContain('למי הקמפיין?')
+    expect(host.querySelector('input[name="pw"]')).toBeNull()
   })
 })

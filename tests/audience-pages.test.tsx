@@ -129,7 +129,7 @@ describe('the landing page', () => {
     expect(host.textContent).toContain('מבצע אחד לכל בית הספר')
     expect(host.textContent).toContain('פרטיות של המשתתפים')
     expect(host.textContent).toContain('לא מבקשים מהם מייל')
-    expect(host.querySelectorAll('details')).toHaveLength(AUDIENCES[3].faqs.length)
+    expect(host.querySelectorAll('details:not(.brh__menu)')).toHaveLength(AUDIENCES[3].faqs.length)
     expect(host.querySelector('a[href="#/start"], a[href*="start"]')).not.toBeNull()
     expect([...host.querySelectorAll('nav a')].map((x) => x.getAttribute('href'))).toContain('#/for/yeshivot')
     expect(document.title).toBe(AUDIENCES[3].title)

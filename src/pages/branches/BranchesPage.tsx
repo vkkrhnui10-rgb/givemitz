@@ -91,10 +91,10 @@ export function BranchesPage() {
   const branch = name.trim()
   const war = useEmergency()
   const open = () => seedWizard({ orgKind: 'youth', name: war ? `${branch || 'הסניף'} לניצחון` : branch ? `המבצע של סניף ${branch}` : '', groups: tribes, competition: 'group' })
-  const go = branch ? `פתחו את המבצע של ${branch}` : 'פתחו מבצע לסניף'
+  const go = branch ? `פתחו את המבצע של ${branch}` : 'פתחו קמפיין בחינם'
 
   return (
-    <LaunchShell title={pageTitle('branches')} cta="הקימו מבצע">
+    <LaunchShell title={pageTitle('branches')} >
       <PlacesNav here="branches" />
       <section className="bh spl" aria-labelledby="br-t">
         <div className="container">
@@ -117,7 +117,7 @@ export function BranchesPage() {
       <section className="br-story" aria-labelledby="br-s">
         <img src={photo} width={1000} height={444} alt="חניכי סניף אריאל קריית מלאכי בחולצות כחולות, מרימים ידיים במגרש הכדורסל" loading="lazy" decoding="async" />
         <div className="container">
-          <p className="br-story__n"><b className="num">40,000</b><span>פרקי תהילים. שישה שבטים. כארבעה ימים.</span></p>
+          <p className="br-story__n"><b className="num">21,300</b><span>פרקי תהילים. שישה שבטים. כארבעה ימים.</span></p>
           <div>
             <h2 id="br-s" className="h2 rv">זה התחיל בסניף אחד<b>שלא יכול היה להיפגש.</b></h2>
             <p className="is-t">במבצע עם כלביא, כשאי אפשר היה לקיים פעילות רגילה, קם בסניף אריאל קריית מלאכי ״מבצע סיירת עם כלביא״: תהילים, מעשים טובים, חידות וכפתורי הפתעה, ותחרות בין ששת השבטים. מהמבצע הזה נולדה GiveMitz.</p>

@@ -104,6 +104,7 @@ export function parse(hash: string): Route {
 }
 
 /** A real path (/c/<slug>, served with its own head tags for search engines) opens the same page as the hash route. */
+export const currentHash = () => initialHash()
 const initialHash = () => {
   const h = window.location.hash
   if (h.startsWith('#/')) return h
@@ -130,7 +131,7 @@ export function useRoute() {
     // Back and Forward between /pricing/ and '#/…' change the path, and then the browser sends no hashchange
     let path = window.location.pathname
     const moved = () => { if (window.location.pathname !== path) { path = window.location.pathname; on() } }
-    const hash = () => { on(); path = window.location.pathname }
+    const hash = () => { document.documentElement.classList.add('is-in'); on(); path = window.location.pathname }
     window.addEventListener('hashchange', hash)
     window.addEventListener('popstate', moved)
     return () => { window.removeEventListener('hashchange', hash); window.removeEventListener('popstate', moved) }

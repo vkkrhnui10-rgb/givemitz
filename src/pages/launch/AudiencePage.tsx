@@ -39,7 +39,7 @@ function Shared({ slug }: { slug: string }) {
   const org = a.slug === 'national-organizations'
   const others = AUDIENCES.filter((x) => x.slug !== a.slug)
   return (
-    <LaunchShell title={a.title} cta={org ? 'דברו איתנו' : 'פתחו קמפיין בחינם'} ctaHref={org ? brand.waHref : brand.startHref}>
+    <LaunchShell title={a.title} cta={org ? 'קבלו הצעה' : 'פתחו קמפיין בחינם'} ctaHref={org ? brand.waHref : brand.startHref}>
       <section className={`brhero aud-hero aud-hero--${a.accent} spl`}>
         <span className="aud-hero__mark" aria-hidden="true">g</span>{/* ws-brand: the Bingo "g" mark, as on the home page */}
         <div className="container">

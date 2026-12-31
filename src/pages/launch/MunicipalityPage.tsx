@@ -57,7 +57,7 @@ export function MunicipalityPage() {
   const open = () => seedWizard({ orgKind: 'community', name: war ? `${city || 'העיר'} לניצחון` : city ? `${city} עושה טוב` : '', competition: 'group' })
 
   return (
-    <LaunchShell title={page.title} cta="דברו איתנו" ctaHref={ask}>
+    <LaunchShell title={page.title} cta="קבלו הצעה" ctaHref={ask}>
       <PlacesNav here="city" />
       <section className="mh spl" aria-labelledby="mu-t">
         <div className="container">

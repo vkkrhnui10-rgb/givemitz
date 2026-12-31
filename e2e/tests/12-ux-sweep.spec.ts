@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
-import { CAMPAIGN, createCampaign, PARTICIPANT, skipTour } from '../flows'
+import { CAMPAIGN, createCampaign, PARTICIPANT, skipTour, toSignup } from '../flows'
 import { LIVE, mockLive, newState, signedIn, STAFF, STUDENTS, type Fault } from '../mock/live'
 import { dialogKeys, errorAnnounced, loadingAnnounced, report, sweep, type UxFinding } from '../ux'
 
@@ -82,7 +82,7 @@ const DASH_TABS: [string, string][] = [
 
 test('מנהל: האשף וכל לשוניות הדשבורד', async ({ page, health }) => {
   test.setTimeout(240_000)
-  await page.goto('/#/start')
+  await toSignup(page)
   await sweep(page, 'מנהל: הרשמה לאשף')
   // שגיאה באשף: אימייל לא תקין
   await page.getByRole('textbox', { name: 'אימייל' }).fill('לא-אימייל')
@@ -92,6 +92,9 @@ test('מנהל: האשף וכל לשוניות הדשבורד', async ({ page, h
   const errText = await page.getByText(/אימייל|סיסמה/).filter({ hasNot: page.getByRole('textbox') }).allInnerTexts()
   report('מנהל: שגיאה בהרשמה', await err.count() ? [] : [{ severity: 'moderate', rule: 'error-unclear', where: 'מנהל: שגיאה בהרשמה', detail: `לא נמצאה הודעת שגיאה מסומנת (${errText.join(' | ').slice(0, 120)})` }])
 
+  // הטיוטה שמולאה נשמרת ונפתחת בשלב האחרון; כאן מתחילים מהתחלה
+  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+  await page.goto('about:blank')
   const created = await createCampaign(page, health)
   let base = '/#/dashboard/demo', name1 = 'סיירת עם כלביא'
   await page.goto(base)

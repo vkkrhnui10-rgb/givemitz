@@ -7,6 +7,7 @@ import './styles/base.css'
 import './styles/fonts.css'
 import './styles/system.css'
 import App from './App'
+import { watchLinks } from './lib/prefetch'
 import { registerShell } from './features/participant/pwa' // ws-participant: PWA app shell
 
 // frameElement is only readable when the page around us is ours; anywhere else the scrollbar stays.
@@ -18,3 +19,4 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 registerShell()
+watchLinks()

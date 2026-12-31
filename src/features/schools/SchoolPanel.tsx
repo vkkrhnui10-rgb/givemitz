@@ -6,12 +6,13 @@
  */
 import { count } from '../../lib/count'
 import { useEffect, useState } from 'react'
-import { BarChart3, ClipboardCheck, Copy, FileUp, GraduationCap, KeyRound, Printer, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
+import { BarChart3, ClipboardCheck, Copy, FileUp, GraduationCap, KeyRound, MessageCircle, Printer, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import { api } from '../../api'
 import { MODE_LABEL, PRIVACY_NOTE, classLink, schoolsFor, type ReportMode, type SchoolsApi, type SchoolState } from '../../api/schools'
 import type { Campaign } from '../../domain/app'
+import { link } from '../../lib/router'
 import { useAsync } from '../../lib/useAsync'
-import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, copyText, num, useToast } from '../../components/ui/kit'
+import { Badge, Banner, Btn, DemoBadge, Empty, Modal, Seg, Skel, SubTabs, copyText, num, useToast, waHref } from '../../components/ui/kit'
 import { Qr } from '../../components/app/Qr'
 import { ImportWizard } from './ImportWizard'
 import { AttendanceView } from './AttendanceView'
@@ -22,7 +23,7 @@ import { Trophy } from 'lucide-react'
 import './schools.css'
 
 type Sec = 'start' | 'import' | 'tasks' | 'teachers' | 'cards' | 'attendance' | 'privacy'
-const publicBase = () => `${location.origin}${location.pathname}`
+const publicBase = link.base
 
 export function SchoolPanel({ c, onChanged }: { c: Campaign; onChanged?: () => void }) {
   const sch = schoolsFor(c)
@@ -218,6 +219,10 @@ function Entry({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: Schoo
           <div className="sch-code">
             <b className="num" dir="ltr">{code}</b>
             <Qr value={classLink(publicBase(), c.slug, code)} label={`קוד הכיתה ${cname}`} fileName={`class-${cname}`} />
+            <div className="ui-row">
+              <Btn size="sm" variant="wa" href={waHref(`כיתה ${cname}: נכנסים למבצע "${c.name}" מהקישור, ובוחרים את השם שלכם. ${classLink(publicBase(), c.slug, code)} (קוד הכיתה: ${code})`)}><MessageCircle /> שליחה בוואטסאפ</Btn>
+              <Btn size="sm" variant="ghost" onClick={async () => { await copyText(classLink(publicBase(), c.slug, code)); toast('הקישור הועתק', 'ok') }}><Copy /> העתקת הקישור</Btn>
+            </div>
             <small>הקוד מוצג פעם אחת. אפשר ליצור קוד חדש בכל רגע (הקודם מפסיק לעבוד).</small>
           </div>
         ) : null}

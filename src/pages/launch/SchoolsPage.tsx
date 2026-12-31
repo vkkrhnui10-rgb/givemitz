@@ -81,10 +81,10 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
   const war = useEmergency(), hw = remote ? WAR_HERO.remote : WAR_HERO.schools
   const open = () => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
   const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, calm: true, ...(war ? warLook(school ? `${school} לניצחון` : 'בית הספר לניצחון', war) : {}) }
-  const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
+  const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו קמפיין בחינם</Button>
 
   return (
-    <LaunchShell title={remote ? 'למידה מרחוק עם GiveMitz: נוכחות, מטלות וחידון חי' : pageTitle('schools')} cta="פתחו מבצע בחינם">
+    <LaunchShell title={remote ? 'למידה מרחוק עם GiveMitz: נוכחות, מטלות וחידון חי' : pageTitle('schools')} cta="פתחו קמפיין בחינם">
       <PlacesNav here="schools" />
       <section className="sc-hero" aria-labelledby="sc-t">
         <div className="container sc-hero__in">
@@ -194,7 +194,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       <div className="pl-gap" />
       <Faq items={faqs} />
       <Final t="השבוע הבא" b="יכול להיראות אחרת." p="מתחילים בחינם עם חדר המורים או עם כיתה קטנה, עד 10 משתתפים ל־72 שעות.">
-        <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
+        <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>פתחו קמפיין בחינם</Button>
         <a className="final__link" href={waTo(`היי, אני מ${school || 'בית ספר ___'} ורוצה לשמוע על GiveMitz לבית הספר`)}>שאלה בוואטסאפ</a>
       </Final>
     </LaunchShell>

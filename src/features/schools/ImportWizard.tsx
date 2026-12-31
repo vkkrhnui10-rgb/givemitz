@@ -63,6 +63,7 @@ export function ImportWizard({ campaignId, classes = [], sch, onDone }: { campai
         <small>עמודות מומלצות: כיתה, שם (או שם פרטי ושם משפחה). מספר תלמיד אם יש. עד {num(MAX_ROWS)} תלמידים בקובץ אחד.</small>
         <input id={fid} type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
+      {!table && <p className="sch__hint">אין לכם קובץ מוכן? <a href="./files/students-example.xlsx" download="רשימת תלמידים לדוגמה.xlsx">הורידו קובץ אקסל לדוגמה</a>, מלאו אותו והעלו לכאן.</p>}
       {err && <Banner tone="danger">{err}</Banner>}
       {table && map && preview && (
         <>

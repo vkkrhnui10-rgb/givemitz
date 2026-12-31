@@ -17,6 +17,12 @@ on:
         default: ''
         type: string
 
+      fill_secrets:
+        description: 'לפני הפריסה: ליצור ערכים אקראיים להגדרות שחסרות בשרת הבדיקות, ולבדוק שהן קיימות גם בייצור (שמות בלבד)'
+        required: false
+        default: false
+        type: boolean
+
 permissions:
   contents: read
 
@@ -62,6 +68,12 @@ jobs:
           fi
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Fill missing server settings (names only are printed)
+        if: ${{ inputs.fill_secrets }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: python3 -I scripts/fill-staging-secrets.py
 
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:

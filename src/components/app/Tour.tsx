@@ -8,7 +8,7 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
   const pop = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const tid = useId()
-  const [pos, setPos] = useState({ top: 0, left: 0, arrow: 'top' as 'top' | 'bottom' })
+  const [pos, setPos] = useState({ top: 0, left: 0, arrow: 'top' as 'top' | 'bottom' | 'side' })
   const s = steps[n]
 
   useLayoutEffect(() => {
@@ -22,6 +22,8 @@ export function Tour({ steps, onClose }: { steps: TourStep[]; onClose: () => voi
       const h = pop.current?.offsetHeight ?? 220
       let left = r.left + r.width / 2 - w / 2
       left = Math.max(12, Math.min(left, window.innerWidth - w - 12))
+      // a tall menu at the side of a computer screen: the card stands next to it, not on it
+      if (r.height > 160 && r.left - w - 24 > 0) { setPos({ top: Math.max(12, Math.min(r.top, window.innerHeight - h - 12)), left: r.left - w - 24, arrow: 'side' }); return }
       const below = r.bottom + 16 + h < window.innerHeight
       setPos({ top: below ? r.bottom + 16 : Math.max(12, r.top - 16 - h), left, arrow: below ? 'top' : 'bottom' })
     }

@@ -12,13 +12,6 @@ export const CAMPAIGN = 'קמפיין בדיקה אוטומטית'
 export async function createCampaign(page: Page, health: Health, opts: { check?: boolean } = {}) {
   const check = (w: string) => (opts.check ? checkPage(page, health, w) : Promise.resolve())
   await page.goto('/#/start')
-  await expect(page.getByRole('heading', { name: 'פותחים קמפיין בכמה דקות' })).toBeVisible()
-  await check('הרשמה לאשף')
-  await page.getByRole('textbox', { name: 'אימייל' }).fill('e2e@example.com')
-  // מצב הדגמה: ההרשמה נשמרת רק בדפדפן של הבדיקה. ערך אקראי בכל ריצה, בלי סיסמה קבועה בקוד.
-  await page.getByRole('textbox', { name: 'סיסמה' }).fill(`e2e-${randomUUID()}`)
-  await page.getByRole('button', { name: 'המשך', exact: true }).click()
-
   await expect(page.getByRole('heading', { name: 'למי הקמפיין?' })).toBeVisible()
   await check('אשף: למי הקמפיין')
   await page.getByRole('button', { name: 'תנועת נוער' }).click()
@@ -39,6 +32,18 @@ export async function createCampaign(page: Page, health: Health, opts: { check?:
   await check('אשף: איך קוראים לו')
   await page.getByRole('textbox', { name: 'שם הקמפיין' }).fill(CAMPAIGN)
   await page.getByRole('button', { name: 'פתיחת הקמפיין' }).click()
+
+  // ההרשמה באה בסוף, והקמפיין נפתח מיד אחריה. מי שכבר מחובר (קמפיין שני באותה בדיקה) מדלג עליה
+  const register = page.getByRole('heading', { name: 'נשאר רק להירשם' })
+  await register.or(page.getByRole('heading', { name: 'הקמפיין שלכם מוכן!' })).first().waitFor()
+  if (await register.isVisible()) {
+    await expect(page.getByRole('heading', { name: 'נשאר רק להירשם' })).toBeVisible()
+    await check('הרשמה לאשף')
+    await page.getByRole('textbox', { name: 'אימייל' }).fill('e2e@example.com')
+    // מצב הדגמה: ההרשמה נשמרת רק בדפדפן של הבדיקה. ערך אקראי בכל ריצה, בלי סיסמה קבועה בקוד.
+    await page.getByRole('textbox', { name: 'סיסמה' }).fill(`e2e-${randomUUID()}`)
+    await page.getByRole('button', { name: 'המשך', exact: true }).click()
+  }
 
   await expect(page.getByRole('heading', { name: 'הקמפיין שלכם מוכן!' })).toBeVisible()
   await expect(page.getByText('מצב הדגמה · הנתונים נשמרים רק בדפדפן הזה')).toBeVisible()
@@ -87,4 +92,13 @@ export async function joinAndReport(page: Page, campaign: string, task: string, 
   await expect(ready.getByText(/^[A-Z0-9]{6}$/)).toBeVisible()
   await ready.getByRole('button', { name: 'המשך' }).click()
   await expect(ready).toBeHidden()
+}
+
+/** האשף עד מסך ההרשמה: השאלות קודם, החשבון בסוף. */
+export async function toSignup(page: Page) {
+  await page.goto('/#/start')
+  for (const pick of ['תנועת נוער', /חסד ומעשים טובים/, /כולם יחד ליעד אחד/, /יומיים/]) await page.getByRole('button', { name: pick }).first().click()
+  await page.getByRole('textbox', { name: 'שם הקמפיין' }).fill(CAMPAIGN)
+  await page.getByRole('button', { name: 'פתיחת הקמפיין' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'נשאר רק להירשם' })).toBeVisible()
 }

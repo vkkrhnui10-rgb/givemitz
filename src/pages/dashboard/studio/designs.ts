@@ -15,8 +15,8 @@ type Style = Partial<Pick<ProText, 'align' | 'color' | 'gradient' | 'shadow' | '
 type Place = [x: number, y: number, w: number, h: number, size: number, style?: Style]
 type Places = Partial<Record<LayerId, Place>>
 type Deco =
-  | { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape>; /** only when there is a second metric */ two?: boolean }
-  | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean; opacity?: number; /** only while the flyer has no photo of its own */ bare?: boolean; two?: boolean }
+  | { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape>; /** only when there is a second metric */ two?: boolean; /** only when there is a number */ num?: boolean }
+  | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean; opacity?: number; /** only while the flyer has no photo of its own */ bare?: boolean; two?: boolean; num?: boolean }
 export type Moment = TemplateMoment
 export const MOMENTS: [Moment, string][] = [['daily', 'סיכום יומי'], ['open', 'פתיחה'], ['end', 'סיום ותודה'], ['holiday', 'חגים ועונות'], ['happy', 'שמח'], ['elegant', 'מכובד']]
 export interface Design {
@@ -64,7 +64,8 @@ const frame = (color: string, strokeWidth = 3): Deco => box(0.5, 0.5, 0.95, 0.95
 const town = (x: number, y: number, w: number): Deco => ({ k: 'art', id: 'ph-city', at: [x, y, w], bare: true })
 const soften = (x: number, y: number, w: number): Deco => ({ k: 'art', id: 'ph-city-soft', at: [x, y, w], bare: true })
 const ring = (x: number, y: number, w: number): Deco => disc(x, y, w, { fill: '#ffffff', stroke: '#ffffff', strokeWidth: 50, opacity: 0.09, gradient: { from: '#ffffff', to: '#ffffff', angle: 0, fromOpacity: 0, toOpacity: 0 } })
-const two = (d: Deco): Deco => ({ ...d, two: true })
+const two = (d: Deco): Deco => ({ ...d, two: true, num: true })
+const num = (d: Deco): Deco => ({ ...d, num: true })
 const RICH = both('#e9cd73', '#8f6b2e', 25)
 const GILT = both('#f6e29a', '#a87a36', 25)
 
@@ -80,7 +81,7 @@ const APPROVED: Design[] = [
   { id: 'city', label: 'העיר שלנו', for: ['daily', 'end'], words: /עיר|שכונה|יישוב|תותחים|רשות/, photo: true, palette: ['#cdeafb', '#10406e'], fonts: ['polin-black', 'polin-black'], bsd: ['#10406e', 0.925, 0.052],
     places: { title: [0.5, 0.053, 0.52, 0.055, 40, ink('#ffffff')], headline: [0.5, 0.247, 0.92, 0.23, 169, { ...ink('#10406e'), spacing: tight(4) }], value: [0.728, 0.474, 0.47, 0.34, 263, { gradient: RICH, weight: 900, spacing: tight(7), shadow: EDGE }], unit: [0.73, 0.629, 0.3, 0.055, 40, ink('#ffffff')], second: [0.27, 0.47, 0.4, 0.2, 263, ink('#10406e')], third: [0.5, 0.71, 0.8, 0.045, 36, ink('#10406e')], footer: [0.5, 0.929, 0.88, 0.06, 42, ink('#ffffff')] },
     split: [[0.27, 0.474, 0.4, 0.34, 263, { gradient: RICH, weight: 900, spacing: tight(7), shadow: EDGE }], [0.27, 0.629, 0.3, 0.055, 40, ink('#ffffff')]],
-    deco: [town(0.5, 0.72, 1), box(0.5, 0.2625, 1, 0.525, { fill: '#ffffff' }), fade('#ffffff', 0.525, 0.753, 1, 0), fade('#d9f0fd', 0.25, 0.525, 1, 0.1), box(0.5, 0.15, 1, 0.3, { gradient: both('#8fcdf0', '#d9f0fd') }), frame('#ffffff', 4), box(0.5, 0.049, 0.545, 0.098, { fill: '@accent', radius: 0.2 }), box(0.5, 0.025, 0.545, 0.05, { fill: '@accent' }), box(0.73, 0.629, 0.27, 0.06, { fill: '@accent', radius: 0.5 }), two(box(0.27, 0.629, 0.28, 0.06, { fill: '@accent', radius: 0.5 })), box(0.5, 0.929, 0.95, 0.092, { fill: '@accent' })] },
+    deco: [town(0.5, 0.72, 1), box(0.5, 0.2625, 1, 0.525, { fill: '#ffffff' }), fade('#ffffff', 0.525, 0.753, 1, 0), fade('#d9f0fd', 0.25, 0.525, 1, 0.1), box(0.5, 0.15, 1, 0.3, { gradient: both('#8fcdf0', '#d9f0fd') }), frame('#ffffff', 4), box(0.5, 0.049, 0.545, 0.098, { fill: '@accent', radius: 0.2 }), box(0.5, 0.025, 0.545, 0.05, { fill: '@accent' }), num(box(0.73, 0.629, 0.27, 0.06, { fill: '@accent', radius: 0.5 })), two(box(0.27, 0.629, 0.28, 0.06, { fill: '@accent', radius: 0.5 })), box(0.5, 0.929, 0.95, 0.092, { fill: '@accent' })] },
   { id: 'peak', label: 'מספר על העיר', for: ['daily', 'end'], words: /תהילים|פרקים|ביום אחד|שיא/, photo: true, palette: ['#0f3a66', '#cfa94f'], fonts: ['polin-black', 'polin-black'], bsd: ['#ffffff', 0.925, 0.052],
     places: { title: [0.5, 0.055, 0.34, 0.055, 40, ink('#123f6d')], headline: [0.5, 0.194, 0.86, 0.105, 81, ink('#cfeafd')], value: [0.5, 0.442, 0.9, 0.56, 486, { gradient: GILT, weight: 900, spacing: tight(15), shadow: DEEP }], unit: [0.5, 0.699, 0.9, 0.17, 132, ink('#ffffff')], second: [0.5, 0.835, 0.6, 0.065, 47, { ...ink('#0f2f55'), rotation: -2, lineHeight: MARK.more }], third: [0.5, 0.88, 0.7, 0.028, 24, ink('#cfeafd', 700)], footer: [0.5, 0.927, 0.84, 0.045, 30, { ...ink('#ffffff', 700), spacing: 2 }] },
     deco: [soften(0.52, 0.325, 1.16), veil(0.34, 0.68, 0.62, 1), box(0.5, 0.839, 1, 0.322, { fill: '@bg' }), frame('#cfa94f', 2), box(0.5, 0.05, 0.35, 0.1, { fill: '#cfeafd', radius: 0.2 }), box(0.5, 0.025, 0.35, 0.05, { fill: '#cfeafd' }), two(box(0.5, 0.835, 0.49, 0.083, { fill: '@accent', radius: 0.5, rotation: -2 }))] },
@@ -88,7 +89,7 @@ const APPROVED: Design[] = [
     places: { title: [0.5, 0.09, 0.66, 0.055, 42, { ...ink('#ffffff'), opacity: 0.92 }], headline: [0.5, 0.232, 0.9, 0.23, 182, { ...ink('#ffffff'), spacing: tight(5), shadow: { color: '#2263c4', blur: 23, x: 0, y: 9 } }], value: [0.73, 0.507, 0.41, 0.28, 223, { ...ink('#1b2f9e'), rotation: 2, spacing: tight(5) }], unit: [0.724, 0.637, 0.37, 0.06, 45, { ...ink('#1b2f9e'), rotation: 2 }], second: [0.272, 0.54, 0.38, 0.2, 223, ink('#1b2f9e')], third: [0.5, 0.762, 0.86, 0.045, 32, ink('#ffffff')], footer: [0.5, 0.855, 0.7, 0.19, 84, { ...ink('#ffffff'), lineHeight: MARK.duo }] },
     split: [[0.272, 0.507, 0.41, 0.28, 223, { ...ink('#1b2f9e'), rotation: -2, spacing: tight(5) }], [0.276, 0.637, 0.37, 0.06, 45, { ...ink('#1b2f9e'), rotation: -2 }]],
     deco: [box(0.5, 0.5, 1, 1, { gradient: { from: '#15b8e6', to: '#5a3fd6', angle: 55, fromOpacity: 1, toOpacity: 1 } }), ring(0.09, -0.03, 0.87), ring(0.98, 1.0, 0.5),
-      ...soft(0.73, 0.537, 0.43, 0.375, 2), ...soft(0.27, 0.537, 0.43, 0.375, -2).map(two), box(0.73, 0.537, 0.43, 0.375, { fill: '#ffffff', radius: 0.09, rotation: 2 }), two(box(0.27, 0.537, 0.43, 0.375, { fill: '#ffffff', radius: 0.09, rotation: -2 }))] },
+      ...soft(0.73, 0.537, 0.43, 0.375, 2).map(num), ...soft(0.27, 0.537, 0.43, 0.375, -2).map(two), num(box(0.73, 0.537, 0.43, 0.375, { fill: '#ffffff', radius: 0.09, rotation: 2 })), two(box(0.27, 0.537, 0.43, 0.375, { fill: '#ffffff', radius: 0.09, rotation: -2 }))] },
   { id: 'hours', label: 'שעון מעורר', for: ['open', 'end'], words: /שעות|שעה|נשאר|ספירה|אחרון|שעון/, photo: true, palette: ['#0f3a66', '#cfa94f'], fonts: ['polin-black', 'polin-black'],
     places: { title: [0.5, 0.055, 0.34, 0.055, 43, ink('#123f6d')], headline: [0.5, 0.965, 0.7, 0.02, 18, { ...ink('#cfeafd', 700), visible: false }], value: [0.554, 0.461, 0.54, 0.5, 600, { gradient: both('#f2dc84', '#ad7e38', 42), weight: 900, shadow: DEEP, rotation: -5, lineHeight: MARK.giant }], unit: [0.5, 0.8, 0.86, 0.27, 216, { ...ink('#cfeafd'), spacing: tight(3), rotation: -2 }], second: [0.5, 0.96, 0.6, 0.022, 20, ink('#cfeafd', 700)], third: [0.5, 0.98, 0.6, 0.02, 18, ink('#cfeafd', 700)], footer: [0.5, 0.926, 0.36, 0.055, 39, { ...ink('#ffffff', 700), spacing: 4 }] },
     deco: [soften(0.52, 0.325, 1.16), veil(0.33, 0.66, 0.34, 0.62), fade('@bg', 0.34, 0.64, 0, 1), box(0.5, 0.817, 1, 0.366, { fill: '@bg' }), frame('#cfa94f', 2), box(0.5, 0.0485, 0.355, 0.097, { fill: '#cfeafd', radius: 0.17 }), box(0.5, 0.025, 0.355, 0.05, { fill: '#cfeafd' }), rule(0.2655, 0.927, 0.1375, '#cfa94f'), rule(0.7345, 0.927, 0.1375, '#cfa94f'), { k: 'art', id: 'ph-clock', at: [0.283, 0.6035, 0.336], rot: -4, over: true }] },
@@ -204,7 +205,7 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   // Always one marked layer, so the next template knows this look came from a design.
   under.push(shape(`${PRE}bg-${x.bg && background ? sum(background) : 'none'}`, { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, locked: true }))
   ;(x.deco ?? []).forEach((k, i) => {
-    if (k.two && !has.second) return
+    if ((k.two && !has.second) || (k.num && !number)) return
     const id = `${PRE}${x.id}-${i}`
     if (k.k === 'shape') { const [sx, y, w, h] = k.at; under.push(shape(id, { x: sx, y, w, h, ...k.p })); return }
     if (k.bare && background) return
