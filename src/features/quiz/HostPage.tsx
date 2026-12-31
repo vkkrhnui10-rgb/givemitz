@@ -326,12 +326,10 @@ function Control({ qa, c, runId }: { qa: QuizApi; c: Campaign; runId: string }) 
             <div className="qh__lobby">
               {!local && <Qr text={joinUrl} size={190} />}
               <div className="qh__joinbox">
-                {local && <p className="qh__muted">בניסיון השחקנים מדומים, ורק הדפדפן הזה רואה את החדר. טלפונים לא יכולים להיכנס.</p>}
-                {!local && <>
-                <small>נכנסים ל-{joinUrl.replace(/^https?:\/\//, '').replace(/\/?#.*/, '')} עם הקוד</small>
+                {local && <p className="qh__muted">בניסיון השחקנים מדומים, ורק הדפדפן הזה רואה את החדר. טלפונים לא יכולים להיכנס, ולכן אין כאן קישור לשליחה. הקוד פועל רק בחלון נוסף בדפדפן הזה.</p>}
+                {!local && <small>נכנסים ל-{joinUrl.replace(/^https?:\/\//, '').replace(/\/?#.*/, '')} עם הקוד</small>}
                 <b className="qh__code num" dir="ltr">{spaced(v.code)}</b>
-                <div className="qh__btns"><Btn variant="wa" size="sm" href={waHref(invite)}>וואטסאפ</Btn><Btn variant="ghost" size="sm" onClick={() => void copyText(joinUrl).then((ok) => ok ? toast('הקישור הועתק.') : toast('ההעתקה נחסמה בדפדפן.', 'err'))}><Copy /> העתקת קישור</Btn></div>
-                </>}
+                {!local && <div className="qh__btns"><Btn variant="wa" size="sm" href={waHref(invite)}>וואטסאפ</Btn><Btn variant="ghost" size="sm" onClick={() => void copyText(joinUrl).then((ok) => ok ? toast('הקישור הועתק.') : toast('ההעתקה נחסמה בדפדפן.', 'err'))}><Copy /> העתקת קישור</Btn></div>}
               </div>
               <fieldset className="qh__where"><legend>איך משחקים?</legend>{WHERES.map((x) => <label key={x.id} className={where === x.id ? 'is-on' : ''}><input type="radio" name="qh-where" checked={where === x.id} onChange={() => playWhere(x.id)} /><x.icon aria-hidden="true" /><span><b>{x.label}</b><small>{x.text}</small></span></label>)}</fieldset>
               {where === 'far' ? <p className="qh__far"><Mic aria-hidden="true" /><span>שולחים את הקישור לקבוצה, ובודקים את המיקרופון לפני שמתחילים.</span><Btn size="sm" variant="ghost" onClick={() => { setSide('voice'); setTimeout(() => document.getElementById('qh-p-voice')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30) }}>למיקרופון</Btn></p> : <div className="qh__how" role="group" aria-label="איך מקרינים?">

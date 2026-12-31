@@ -500,7 +500,7 @@ html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bo
 @media (min-width: 761px) { .gs__of { display: none; } }
 @media (max-width: 640px) { .gs__now em { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gs__now { flex-wrap: nowrap; min-width: 0; } .gs__now small { display: none; } }
 /* a small phone: a goal of thousands sits next to the bonus goal, never under it; longer still, it takes a second line */
-@media (max-width: 400px) { .gs__in > span { gap: 0 6px; } .gs__in small { font-size: 13px; } .gs__now { flex-wrap: wrap; } .gs__now b { font-size: 25px; } .gs__bonus small { padding-inline: 8px; font-size: 11.5px; } .gs__bonus b { font-size: 16px; } }
+@media (max-width: 400px) { .gs__in > span { gap: 0 6px; } .gs__in small { font-size: 13px; } .gs__now { flex-wrap: nowrap; } .gs__now b { font-size: 25px; } .gs__bonus small { padding-inline: 8px; font-size: 11.5px; } .gs__bonus b { font-size: 16px; } }
 /* cover photo: visible behind the arena, faded into the style colour */
 .cp__hero.has-cover::before { background: linear-gradient(180deg, color-mix(in srgb, var(--hero-bg) 78%, transparent) 0%, color-mix(in srgb, var(--hero-bg) 50%, transparent) 38%, color-mix(in srgb, var(--hero-bg) 62%, transparent) 70%, var(--hero-bg) 100%), var(--cover) center 35% / cover no-repeat; }
 .cp__hero.has-cover .cp__decor { opacity: .35; }
