@@ -472,6 +472,7 @@
 .cp__dock { transition: opacity .2s, transform .25s var(--ease-out), visibility .25s; }
 .cp__dock.is-off { opacity: 0; visibility: hidden; transform: translateY(16px); }
 html:has(.cp__dock) { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+@media (min-width: 761px) { body:has(.cp__dock) .cp__foot { padding-block-end: 100px; } } /* the last links end above the floating bar */
 
 /* ===== floating report button on desktop too ===== */
 @media (min-width: 641px) {
