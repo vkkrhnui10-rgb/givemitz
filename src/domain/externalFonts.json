@@ -1,5 +1,38 @@
 [
 {
+"id": "0f2c7a1e-6b1d-4c43-9a55-2d0b7e3f1a01",
+"file": "Polin-Regular.woff2",
+"family": "polin-regular",
+"group": "פלוני",
+"style": "רגיל",
+"cat": "text",
+"src": "hafontia",
+"sha256": "e761db14e89e88eb9f3114816b7683ab2df8a73c1c768d8381d8a68d83b592b3",
+"bytes": 19948
+},
+{
+"id": "0f2c7a1e-6b1d-4c43-9a55-2d0b7e3f1a02",
+"file": "Polin-Bold.woff2",
+"family": "polin-bold",
+"group": "פלוני",
+"style": "מודגש",
+"cat": "text",
+"src": "hafontia",
+"sha256": "028c2403904c6ceb8daafd38a38f70d7c1af4f02fb24fe590e9d9ae2ecfe96c7",
+"bytes": 20108
+},
+{
+"id": "0f2c7a1e-6b1d-4c43-9a55-2d0b7e3f1a03",
+"file": "Polin-Black.woff2",
+"family": "polin-black",
+"group": "פלוני",
+"style": "שחור",
+"cat": "text",
+"src": "hafontia",
+"sha256": "fa0a462a32bd4c4d6a4b13a943ebd246415f4adaeeccff1dd8f4571f4ffe0ec8",
+"bytes": 20580
+},
+{
 "id": "b3a303a1-c439-5872-bd01-2ff798b128b1",
 "file": "x-yavin-black.woff2",
 "family": "yavin-black",

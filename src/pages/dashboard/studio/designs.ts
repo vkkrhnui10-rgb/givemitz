@@ -16,12 +16,12 @@ type Place = [x: number, y: number, w: number, h: number, size: number, style?: 
 type Places = Partial<Record<LayerId, Place>>
 type Deco =
   | { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape> }
-  | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean }
+  | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean; opacity?: number; /** only while the flyer has no photo of its own */ bare?: boolean }
 export type Moment = TemplateMoment
 export const MOMENTS: [Moment, string][] = [['daily', 'סיכום יומי'], ['open', 'פתיחה'], ['end', 'סיום ותודה'], ['holiday', 'חגים ועונות'], ['happy', 'שמח'], ['elegant', 'מכובד']]
 export interface Design {
   id: string; label: string; for: Moment[]; words: RegExp
-  bg?: string; palette: [bg: string, accent: string]; fonts: [text: string, number: string]
+  bg?: string; /** the person's own photo stays behind the drawings */ photo?: boolean; palette: [bg: string, accent: string]; fonts: [text: string, number: string]
   places: Places; /** the message when the flyer has no number */ solo?: Place; deco?: Deco[]
 }
 
@@ -54,13 +54,36 @@ const dressing = (light: string): Deco[] => [
   box(0.5, 0.895, 0.74, 0.08, { fill: light, radius: 0.5 }),
 ]
 const poster = (bg: string, base: string, light: string): Pick<Design, 'bg' | 'palette' | 'fonts' | 'places' | 'deco'> =>
-  ({ bg, palette: [base, light], fonts: ['Heebo', 'Heebo'], places: POSTER('#f4e4bd', base), deco: dressing(light) })
+  ({ bg, palette: [base, light], fonts: ['polin-black', 'polin-black'], places: POSTER('#f4e4bd', base), deco: dressing(light) })
+
+/** A veil over the photo: the flyer's colour, from one strength at its top edge to another at its bottom edge. */
+const veil = (y: number, h: number, from: number, to: number): Deco => box(0.5, y, 1, h, { fill: '@bg', gradient: { from: '@bg', to: '@bg', angle: 90, fromOpacity: from, toOpacity: to } })
+const frame = (color: string, strokeWidth = 3): Deco => box(0.5, 0.5, 0.95, 0.95, { fill: '@bg', stroke: color, strokeWidth, gradient: { from: '@bg', to: '@bg', angle: 0, fromOpacity: 0, toOpacity: 0 } })
+const skyline = (y: number, opacity = 1): Deco => ({ k: 'art', id: 'ph-skyline', at: [0.5, y, 1], bare: true, opacity })
+const RICH = both('#e9cd73', '#8f6b2e')
+
+/** The flyers הלל approved on 31.12, carried into the editor. */
+const APPROVED: Design[] = [
+  { id: 'city', label: 'העיר שלנו', for: ['daily', 'end'], words: /עיר|שכונה|יישוב|תותחים|רשות/, photo: true, palette: ['#d9f0fd', '#10406e'], fonts: ['polin-black', 'polin-black'],
+    places: { title: [0.5, 0.047, 0.66, 0.055, 40, ink('#ffffff')], headline: [0.5, 0.235, 0.86, 0.16, 160, ink('#10406e')], value: [0.71, 0.47, 0.42, 0.24, 240, { gradient: RICH, weight: 900 }], unit: [0.71, 0.625, 0.36, 0.05, 40, ink('#ffffff')], second: [0.28, 0.53, 0.34, 0.2, 76, ink('#10406e')], third: [0.5, 0.73, 0.8, 0.045, 38, ink('#10406e')], footer: [0.5, 0.925, 0.86, 0.055, 42, ink('#ffffff')] },
+    deco: [veil(0.162, 0.326, 1, 1), veil(0.52, 0.4, 1, 0), skyline(0.737), frame('#ffffff', 6), box(0.28, 0.53, 0.38, 0.235, { fill: '#ffffff', radius: 0.035, opacity: 0.93 }), box(0.5, 0.047, 0.7, 0.094, { fill: '@accent', radius: 0.02 }), box(0.71, 0.625, 0.4, 0.068, { fill: '@accent', radius: 0.5 }), box(0.5, 0.926, 0.95, 0.1, { fill: '@accent' })] },
+  { id: 'peak', label: 'מספר על העיר', for: ['daily', 'end'], words: /תהילים|פרקים|ביום אחד|שיא/, photo: true, palette: ['#0f3a66', '#cfa94f'], fonts: ['polin-black', 'polin-black'],
+    places: { title: [0.5, 0.047, 0.55, 0.055, 40, ink('#123f6d')], headline: [0.5, 0.19, 0.84, 0.09, 80, ink('#cfeafd')], value: [0.5, 0.44, 0.9, 0.36, 470, { gradient: both('#f6e29a', '#a87a36'), weight: 900, shadow: LIFT }], unit: [0.5, 0.695, 0.88, 0.12, 128, ink('#ffffff')], second: [0.5, 0.825, 0.62, 0.052, 46, ink('#0f2f55')], third: [0.5, 0.88, 0.7, 0.035, 30, ink('#cfeafd', 700)], footer: [0.5, 0.925, 0.8, 0.035, 30, ink('#ffffff', 700)] },
+    deco: [veil(0.34, 0.68, 0.6, 1), box(0.5, 0.839, 1, 0.322, { fill: '@bg' }), skyline(0.53, 0.3), frame('#cfa94f'), box(0.5, 0.047, 0.6, 0.094, { fill: '#cfeafd', radius: 0.02 }), box(0.5, 0.825, 0.68, 0.082, { fill: '@accent', radius: 0.5, rotation: -2 })] },
+  { id: 'cards', label: 'שני כרטיסים', for: ['daily', 'happy'], words: /איזה יום|שני|כרטיסים|סיכום יום/, palette: ['#2b7fe0', '#1b2f9e'], fonts: ['polin-black', 'polin-black'],
+    places: { title: [0.5, 0.095, 0.86, 0.055, 42, ink('#ffffff')], headline: [0.5, 0.23, 0.88, 0.17, 180, { ...ink('#ffffff'), shadow: LIFT }], value: [0.73, 0.515, 0.39, 0.2, 210, ink('#1b2f9e')], unit: [0.73, 0.645, 0.38, 0.05, 44, ink('#1b2f9e')], second: [0.27, 0.54, 0.36, 0.27, 100, ink('#1b2f9e')], third: [0.5, 0.805, 0.86, 0.058, 56, ink('#ffffff')], footer: [0.5, 0.895, 0.88, 0.085, 78, ink('#ffe27a')] },
+    deco: [box(0.5, 0.5, 1, 1, { gradient: { from: '#15b8e6', to: '#5a3fd6', angle: 60, fromOpacity: 1, toOpacity: 1 } }), box(0.73, 0.54, 0.43, 0.375, { fill: '#ffffff', radius: 0.03, rotation: 2 }), box(0.27, 0.54, 0.43, 0.375, { fill: '#ffffff', radius: 0.03, rotation: -2 })] },
+  { id: 'hours', label: 'שעון מעורר', for: ['open', 'end'], words: /שעות|שעה|נשאר|ספירה|אחרון|שעון/, photo: true, palette: ['#31404e', '#d0a24a'], fonts: ['polin-black', 'polin-black'],
+    places: { title: [0.5, 0.052, 0.34, 0.055, 38, ink('#2f3f52')], headline: [0.5, 0.152, 0.8, 0.07, 56, ink('#ffffff')], value: [0.58, 0.44, 0.7, 0.5, 600, { gradient: both('#d9ae55', '#a87a2e'), weight: 900, shadow: LIFT, rotation: -5 }], unit: [0.5, 0.775, 0.86, 0.18, 205, { ...ink('#d9dad4'), shadow: LIFT, rotation: -4 }], second: [0.5, 0.875, 0.7, 0.035, 30, ink('#f4e4bd', 700)], third: [0.5, 0.9, 0.7, 0.025, 22, ink('#f4e4bd', 700)], footer: [0.5, 0.927, 0.42, 0.045, 38, ink('#f4e4bd')] },
+    deco: [veil(0.35, 0.7, 0.35, 1), box(0.5, 0.849, 1, 0.302, { fill: '@bg' }), skyline(0.62, 0.35), frame('#c09a4e'), box(0.5, 0.047, 0.36, 0.094, { fill: '#c2c3bd', radius: 0.02 }), line(0.19, 0.927, 0.14, '#c09a4e'), line(0.81, 0.927, 0.14, '#c09a4e'), { k: 'art', id: 'ph-clock', at: [0.25, 0.59, 0.3], rot: -8, over: true }] },
+]
 
 export const DESIGNS: Design[] = [
+  ...APPROVED,
   { id: 'gala', label: 'בלוני זהב', for: ['elegant', 'end', 'daily'], words: /זהב|גאלה|יוקר|מכובד|אלגנט|שיא|הישג/, ...poster('bg-21', '#14141c', '#d5ad5c') },
-  { id: 'block', label: 'כרטיס כחול', for: ['daily', 'open', 'happy'], words: /חזק|נועז|מספר|גדול|ענק|סיכום/, palette: ['#1b4fd0', '#1730b4'], fonts: ['Heebo', 'Heebo'],
-    places: { title: [0.5, 0.115, 0.7, 0.055, 44, ink('#1730b4')], headline: [0.5, 0.235, 0.82, 0.14, 124, ink('#1730b4')], value: [0.5, 0.48, 0.84, 0.3, 420, ink('#1730b4')], unit: [0.5, 0.695, 0.82, 0.08, 74, ink('#1730b4')], second: [0.5, 0.765, 0.7, 0.044, 36, ink('#3a4a9a', 700)], third: [0.5, 0.808, 0.7, 0.038, 32, ink('#3a4a9a', 700)], footer: [0.5, 0.889, 0.7, 0.05, 44, ink('#14216e')] },
-    deco: [box(0.5, 0.5, 1, 1, { gradient: { from: '#00c8f5', to: '#1b2cae', angle: 90, fromOpacity: 1, toOpacity: 1 } }), box(0.5, 0.49, 0.9, 0.89, { fill: '#ffffff', radius: 0.05 }), box(0.5, 0.889, 0.9, 0.094, { fill: '#ffd83d', radius: 0.04 })] },
+  { id: 'block', label: 'כרטיס כחול', for: ['daily', 'open', 'happy'], words: /חזק|נועז|מספר|גדול|ענק|סיכום/, palette: ['#1b4fd0', '#1730b4'], fonts: ['polin-black', 'polin-black'],
+    places: { title: [0.5, 0.105, 0.82, 0.05, 40, ink('#1730b4')], headline: [0.5, 0.17, 0.84, 0.07, 58, ink('#1730b4')], value: [0.5, 0.45, 0.86, 0.45, 560, ink('#1730b4')], unit: [0.5, 0.72, 0.84, 0.11, 112, ink('#1730b4')], second: [0.5, 0.798, 0.8, 0.035, 30, ink('#3a4a9a', 700)], third: [0.5, 0.83, 0.8, 0.028, 24, ink('#3a4a9a', 700)], footer: [0.5, 0.884, 0.84, 0.08, 62, ink('#14216e')] },
+    deco: [box(0.5, 0.5, 1, 1, { gradient: { from: '#00c8f5', to: '#1b2cae', angle: 45, fromOpacity: 1, toOpacity: 1 } }), box(0.5, 0.508, 0.912, 0.896, { fill: '#ffffff', radius: 0.05 }), box(0.5, 0.884, 0.912, 0.144, { fill: '#ffd83d', radius: 0.04 })] },
   { id: 'water', label: 'צבעי מים', for: ['daily', 'happy'], words: /רגוע|ים|מים|קיץ|טורקיז|כחול/, bg: 'bg-72', palette: ['#ffffff', '#0b8499'], fonts: ['ella-bold', 'ella-bold'],
     places: { title: [0.5, 0.215, 0.6, 0.05, 42, { color: '#0b8499' }], headline: [0.5, 0.325, 0.68, 0.12, 96], value: [0.5, 0.495, 0.7, 0.2, 280, { color: '#0b8499' }], unit: [0.5, 0.65, 0.68, 0.065, 54], second: [0.5, 0.735, 0.68, 0.045, 36], third: [0.5, 0.785, 0.68, 0.04, 32], footer: [0.5, 0.935, 0.6, 0.05, 40, { color: '#0a4d5c' }] },
     deco: [box(0.5, 0.5, 0.8, 0.72, { fill: '@bg', opacity: 0.93, radius: 0.06 })] },
@@ -68,7 +91,7 @@ export const DESIGNS: Design[] = [
     places: { headline: [0.5, 0.075, 0.86, 0.1, 88, { color: '#5b1a0e' }], title: [0.5, 0.31, 0.4, 0.045, 36, { color: '#ffffff' }], value: [0.5, 0.475, 0.59, 0.24, 280, { color: '#ffffff' }], unit: [0.5, 0.635, 0.48, 0.08, 48, { color: '#ffffff' }], second: [0.5, 0.875, 0.82, 0.045, 40, { color: '#5b1a0e' }], third: [0.5, 0.915, 0.82, 0.035, 32, { color: '#5b1a0e' }], footer: [0.5, 0.958, 0.56, 0.04, 32, { color: '#c23a17' }] },
     solo: [0.5, 0.51, 0.54, 0.32, 130, { color: '#ffffff' }], deco: [disc(0.5, 0.49, 0.71, { opacity: 0.28 }), disc(0.5, 0.49, 0.64)] },
   { id: 'clean', label: 'בית המדרש', for: ['daily', 'elegant'], words: /לימוד|חזרות|דפים|תורה|סיום מסכת|ישיבה/, ...poster('ph-shelf', '#1c1622', '#d5ad5c') },
-  { id: 'rays', label: 'פיצוץ כתום', for: ['daily', 'open', 'happy'], words: /נוער|תנועה|שבט|סניף|אנרגיה/, palette: ['#ff6b2c', '#ffffff'], fonts: ['Heebo', 'Heebo'],
+  { id: 'rays', label: 'פיצוץ כתום', for: ['daily', 'open', 'happy'], words: /נוער|תנועה|שבט|סניף|אנרגיה/, palette: ['#ff6b2c', '#ffffff'], fonts: ['polin-black', 'polin-black'],
     places: { title: [0.5, 0.082, 0.6, 0.055, 44, ink('#1d1b4b')], headline: [0.5, 0.23, 0.86, 0.15, 136, { ...ink('#ffffff'), shadow: { color: '#1d1b4b', blur: 0, x: 0, y: 9 } }], value: [0.5, 0.475, 0.86, 0.28, 400, { ...ink('#ffffff'), shadow: { color: '#1d1b4b', blur: 0, x: 0, y: 12 } }], unit: [0.5, 0.69, 0.8, 0.075, 70, ink('#ffffff')], second: [0.5, 0.803, 0.72, 0.048, 40, ink('#1d1b4b')], third: [0.5, 0.868, 0.72, 0.04, 34, ink('#ffffff')], footer: [0.5, 0.935, 0.62, 0.045, 36, ink('#ffffff')] },
     deco: [...[0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5].map((r) => box(0.5, 0.48, 1.9, 0.085, { fill: '#ffffff', opacity: 0.1, rotation: r })), box(0.5, 0.082, 0.6, 0.075, { fill: '#ffd83d', radius: 0.3 }), box(0.5, 0.69, 0.86, 0.098, { fill: '#1d1b4b', radius: 0.15, rotation: -2 }), box(0.5, 0.803, 0.8, 0.07, { fill: '#ffffff', radius: 0.5 })] },
   { id: 'chalk', label: 'לוח גיר', for: ['daily', 'happy'], words: /כיתה|בית ספר|לוח|גיר|תלמיד/, bg: 'bg-13', palette: ['#14181b', '#ffd84d'], fonts: ['sn-girim', 'sn-girim'],
@@ -116,6 +139,8 @@ export const DESIGNS: Design[] = [
 const PRE = 'u-rd-'
 export const isDesignLayer = (l: ProLayer) => l.id.startsWith(PRE)
 const ART = new Map((art as { id: string; w: number; h: number }[]).map((a) => [a.id, a]))
+/** Drawings made for the approved designs; they live in /studio-photos/. */
+const OWN_ART: Record<string, { w: number; h: number }> = { 'ph-clock': { w: 600, h: 600 }, 'ph-skyline': { w: 1200, h: 420 } }
 /** The library pictures a design is made of. */
 export const picturesOf = (x: Design) => [...(x.bg ? [x.bg] : []), ...(x.deco ?? []).flatMap((d) => (d.k === 'art' ? [d.id] : []))]
 export const fontOf = (fonts: StudioFont[], family: string) => fonts.find((f) => f.family === family) ?? null
@@ -142,7 +167,7 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   const number = !!has.value
   const places: Places = { ...LEFT_OVER, ...x.places }
   if (!number) places.headline = x.solo ?? [0.5, 0.48, Math.min(0.84, x.places.value![2]), 0.36, 170, x.places.headline![5]]
-  const background = x.bg ? data(x.bg) : null
+  const background = x.bg ? data(x.bg) : x.photo ? d.base.background : null
   const palette = { bg: x.palette[0], accent: x.palette[1] }
   const base: FlyerDoc = validateDocument({
     ...d.base, format: 'square', palette, background, fontId: fontOf(fonts, x.fonts[0])?.id ?? null, numberFontId: fontOf(fonts, x.fonts[1])?.id ?? null,
@@ -157,18 +182,20 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   const under: ProLayer[] = [], assets = [...d.assets]
   if (background) {
     under.push(image('photo', { x: 0.5, y: 0.5, w: 1, h: 1, source: 'background' }))
-    under.push(shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, gradient: { from: '@bg', to: '@bg', angle: 90, fromOpacity: 0.5, toOpacity: 0.95 } }))
+    // A design with its own veils draws them itself.
+    if (!x.photo) under.push(shape('o-veil', { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, gradient: { from: '@bg', to: '@bg', angle: 90, fromOpacity: 0.5, toOpacity: 0.95 } }))
   }
   // Always one marked layer, so the next template knows this look came from a design.
-  under.push(shape(`${PRE}bg-${background ? sum(background) : 'none'}`, { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, locked: true }))
+  under.push(shape(`${PRE}bg-${x.bg && background ? sum(background) : 'none'}`, { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, locked: true }))
   ;(x.deco ?? []).forEach((k, i) => {
     const id = `${PRE}${x.id}-${i}`
     if (k.k === 'shape') { const [sx, y, w, h] = k.at; under.push(shape(id, { x: sx, y, w, h, ...k.p })); return }
-    const a = ART.get(k.id), url = data(k.id)
+    if (k.bare && background) return
+    const a = ART.get(k.id) ?? OWN_ART[k.id], url = data(k.id)
     if (!a || !url || assets.length >= 12) return
     const [sx, y, w] = k.at, aid = `a-${x.id}-${i}`
     if (!assets.some((q) => q.id === aid)) assets.push({ id: aid, data: url })
-    under.push(image(id, { x: sx, y, w, h: (w * W * (a.h / a.w)) / H, source: aid, fit: 'contain', rotation: k.rot ?? 0 }))
+    under.push(image(id, { x: sx, y, w, h: (w * W * (a.h / a.w)) / H, source: aid, fit: 'contain', rotation: k.rot ?? 0, opacity: k.opacity ?? 1 }))
   })
   const extras = d.scene.filter((l) => l.id.startsWith('u-') && l.id !== 'u-bggrad')
   const n = reformat({ schema: 2, base, scene: [...under, ...texts], assets }, d.base.format)
@@ -177,7 +204,7 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
 
 /** Drawing a design before it is applied: pictures by their address, not copied into a document. */
 export function designImages(doc: ProDoc, x: Design, own: ProResources['imgs'], pics: Record<string, HTMLImageElement | null>): ProResources['imgs'] {
-  const out: ProResources['imgs'] = { ...own, background: x.bg ? pics[x.bg] : null }
+  const out: ProResources['imgs'] = { ...own, background: x.bg ? pics[x.bg] : x.photo ? own.background : null }
   ;(x.deco ?? []).forEach((k, i) => { if (k.k === 'art' && doc.assets.some((a) => a.id === `a-${x.id}-${i}`)) out[`a-${x.id}-${i}`] = pics[k.id] })
   return out
 }
