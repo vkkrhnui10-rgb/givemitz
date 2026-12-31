@@ -1,7 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
-import { StepDemo } from '../../components/steps/StepDemo'
 import './how.css'
 
 const three = [
@@ -26,7 +25,6 @@ export function HowItWorks() {
         <ol className="how__three">
           {three.map(([t, d], i) => (
             <li key={t} className="h3c rv" style={{ ['--i' as string]: i }}>
-              <div className="h3c__p"><StepDemo step={i as 0 | 1 | 2} /></div>
               <span className="h3c__n num">{String(i + 1).padStart(2, '0')}</span>
               <h3>{t}</h3>
               <p>{d}</p>

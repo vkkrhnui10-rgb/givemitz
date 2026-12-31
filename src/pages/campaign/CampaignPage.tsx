@@ -1,4 +1,5 @@
 import { count } from '../../lib/count'
+import { SerifTitleFont } from '../../lib/serifTitle'
 import { KeepCode } from '../../features/participant/KeepCode'
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -75,10 +76,10 @@ const STATUS: Record<ReportStatus, { label: string; tone: 'neutral' | 'sun' | 's
 }
 
 /** The dashboard's design preview sends the unsaved draft (same origin, from the parent frame only): the page shows it at once. */
-type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes' | 'goal' | 'entitlement'>> & { groupNames?: string[]; /** the missions, as a page for schools or branches shows them */ taskNames?: [Task['kind'], string, number][]; /** the number reached so far, and a page without the city badge (audience pages) */ goalValue?: number; plain?: boolean }
+type Draft = Partial<Pick<Campaign, 'name' | 'description' | 'template' | 'coverUrl' | 'logoUrl' | 'announcement' | 'rules' | 'prizes' | 'goal' | 'entitlement'>> & { groupNames?: string[]; /** the missions, as a page for schools or branches shows them */ taskNames?: [Task['kind'], string, number][]; /** the number reached so far, and a page without the city badge (audience pages) */ goalValue?: number; plain?: boolean; /** beside opening words: nothing pops over the screen */ calm?: boolean }
 const withDraft = (c: Campaign, d: Draft | null): Campaign => {
   if (!d) return c
-  const { groupNames: gn, taskNames: tn, goalValue: _v, plain: _p, ...look } = d
+  const { groupNames: gn, taskNames: tn, goalValue: _v, plain: _p, calm: _c, ...look } = d
   return { ...c, ...look, ...(tn ? { tasks: c.tasks.slice(0, tn.length).map((t, i) => ({ ...t, kind: tn[i][0], title: tn[i][1], points: tn[i][2] })) } : {}), ...(gn?.length ? { groups: c.groups.map((g, i) => (gn[i] ? { ...g, name: gn[i] } : g)) } : {}) }
 }
 export function CampaignPage({ slug }: { slug: string }) {
@@ -105,7 +106,7 @@ export function CampaignPage({ slug }: { slug: string }) {
     <>
       {/* one quiet screen from the first moment until the page is whole: it is never swapped for another one on the way */}
       {(view.status === 'loading' || !settle.settled) && <PageWait />}
-      {view.status === 'ready' && <Live c={shown!} view={draft?.goalValue !== undefined && view.snapshot ? { ...view, snapshot: { ...view.snapshot, goalValue: draft.goalValue } } : view} refresh={refresh} settling={!settle.settled} cityBadge={draft?.plain ? null : settle.badge} plain={draft?.plain} quiet={!!draft?.taskNames} framed={draft?.plain ? { tasks: draft.taskNames?.map((t) => t[1]) } : undefined} />}
+      {view.status === 'ready' && <Live c={shown!} view={draft?.goalValue !== undefined && view.snapshot ? { ...view, snapshot: { ...view.snapshot, goalValue: draft.goalValue } } : view} refresh={refresh} settling={!settle.settled} cityBadge={draft?.plain ? null : settle.badge} plain={draft?.plain} quiet={!!draft?.taskNames || !!draft?.calm} framed={draft?.plain && !draft.calm ? { tasks: draft.taskNames?.map((t) => t[1]) } : undefined} />}
     </>
   )
 }
@@ -625,6 +626,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   return (
     <AvatarsOn.Provider value={on('avatars')}>
     <div className={`cp cp-settle ${tplClass(c.template)} ${compete ? 'is-compete' : ''}${settling ? ' is-settling' : ''}`}>
+      {c.template === 'luxury' && <SerifTitleFont />}
       <SkipLink />
       <NetPill online={online} />
       <Confetti fire={fire} />

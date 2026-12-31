@@ -1,0 +1,8 @@
+.pwh { display: grid; justify-items: center; gap: 14px; width: min(100%, 420px); padding: clamp(18px, 2.4vw, 28px); border-radius: var(--r-xl); background: var(--ink-deep); color: var(--white); box-shadow: 0 30px 50px -28px rgb(var(--ink-deep-rgb) / .7); }
+.pwh__prizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pwh__prizes li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); font-size: 15px; font-weight: var(--fw-head); } .pwh__prizes svg { width: 18px; height: 18px; color: var(--spark-ink); }
+.pwh .wh__wrap { width: min(300px, 100%); } .pwh .wh__pin { color: var(--white); font-size: 28px; top: -10px; }
+.pwh__go { min-height: 48px; padding-inline: 30px; border: 0; border-radius: var(--r-pill); background: var(--sun); color: var(--ink-deep); font-size: 18px; font-weight: var(--fw-head); cursor: pointer; } .pwh__go:disabled { opacity: .7; cursor: default; }
+.pwh__go:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+.pwh__res { min-height: 24px; margin: 0; font-size: 16px; text-align: center; } .pwh__res b { color: var(--sun); }
+.pwh .wh__t { fill: var(--white); stroke: var(--ink-deep); stroke-width: 2.4px; paint-order: stroke; }

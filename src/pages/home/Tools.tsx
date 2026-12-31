@@ -31,7 +31,7 @@ export function Tools() {
               </div>
             </li>
           ))}
-          <li className="tools__note">לא חייבים להשתמש בהכול. מפעילים רק את מה שמתאים לכם.</li>
+          <li className="tools__note">לא חייבים להשתמש בהכול. מפעילים רק את מה שמתאים לכם. <a href="#/features">לכל היכולות, בהרחבה</a></li>
         </ul>
       </div>
     </section>

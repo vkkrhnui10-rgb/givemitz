@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { brand } from '../../config/brand'
-import { StepDemo, type StepWords } from '../../components/steps/StepDemo'
 import './places.css'
 
 export type Place = 'branches' | 'schools' | 'city' | 'day'
@@ -66,7 +65,6 @@ export const Ink = ({ id, children }: { id: string; children: ReactNode }) => (
 
 /** What it is and how it works, in three real screens: the wizard, the missions, the reports that wait for a yes. */
 export function How({ id, what, who, head }: { id: string; what: ReactNode; /** who joins: "החניכים", "התלמידים" */ who: string; /** who approves */ head: string }) {
-  const words: StepWords = { pick: ['מעשים טובים', 'הגעה לפעולה', 'לימוד'], msg: 'מבצע הסניף יצא לדרך! נכנסים מכאן', done: 'באתי לפעולה', rows: ['נועה · עזרתי בבית', 'איתי · הבאתי חבר'], total: [196, 231], unit: 'נקודות לשבט' }
   const steps: [string, string][] = [
     ['עונים על חמש שאלות, והאתר מוכן', 'בוחרים מה מעודדים, מי משתתף ולכמה זמן. מקבלים אתר עם השם, המשימות והקבוצות שלכם. את הכל אפשר לשנות.'],
     [`שולחים קישור, ו${who} מדווחים`, 'נכנסים מהוואטסאפ, בוחרים שם וקבוצה, ולוחצים "עשיתי!" על מה שעשו. בלי אפליקציה, בלי מייל ובלי סיסמה.'],
@@ -76,7 +74,7 @@ export function How({ id, what, who, head }: { id: string; what: ReactNode; /** 
     <>
       <div className="pl-how__h"><h2 id={id} className="h2 rv">מה זה בעצם?<b>אתר מבצע משלכם.</b></h2><p>{what}</p></div>
       <ol className="pl-how">
-        {steps.map(([t, d], i) => <li key={t}><div className="pl-how__p"><StepDemo step={i as 0 | 1 | 2} words={words} /></div><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}
+        {steps.map(([t, d], i) => <li key={t}><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}
       </ol>
     </>
   )

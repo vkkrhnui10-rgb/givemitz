@@ -14,7 +14,7 @@ import photo from '../../assets/img/ariel-photo.webp'
 import { LaunchShell } from '../launch/LaunchShell'
 import { Faq, Final, How, Ink, PlacesNav, still, waTo } from '../places/shared'
 import { Raise } from '../places/Raise'
-import { Stage } from '../places/Stage'
+import { HeroSide } from '../places/HeroSide'
 import { Wow } from '../places/Wow'
 import { Praise, When } from '../places/Extras'
 import { MessagesPhone } from './MessagesPhone'
@@ -91,9 +91,10 @@ export function BranchesPage() {
   return (
     <LaunchShell title="מבצע לסניף עם GiveMitz: תחרות בין השבטים ומעשים טובים" cta="הקימו מבצע">
       <PlacesNav here="branches" />
-      <section className="bh" aria-labelledby="br-t">
+      <section className="bh spl" aria-labelledby="br-t">
         <Lace />
         <div className="container">
+        <div className="spl__t">
           <p className="bh__tag">{war || 'קמפיין גיוס מעשים טובים!!'}</p>
           <h1 id="br-t">{war ? WAR_HERO.branches.a : 'המבצע שהסניף שלכם'}<b>{war ? WAR_HERO.branches.b : 'לא ישכח'}</b></h1>
           <p>{war ? WAR_HERO.branches.p : 'כמו קמפיין גיוס, רק שבמקום כסף מגייסים תהילים, לימוד ומעשים טובים. שבט מול שבט, והמספר רץ מול כולם.'}</p>
@@ -101,7 +102,8 @@ export function BranchesPage() {
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
           <div className="br-tribes" role="group" aria-label="השבטים שלכם"><span>השבטים שלכם:</span>{tribes.map((t, i) => <input key={i} value={t} maxLength={10} aria-label={`שבט ${i + 1}`} onChange={(e) => setTribes((x) => x.map((y, k) => (k === i ? e.target.value : y)))} />)}</div>
         </div>
-        <Stage page={war ? { ...warLook(branch ? `סניף ${branch} לניצחון` : 'הסניף פועל לניצחון', war), groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`) } : { name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} />
+        <HeroSide look={war ? { ...warLook(branch ? `סניף ${branch} לניצחון` : 'הסניף פועל לניצחון', war), groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`) } : { name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} />
+        </div>
       </section>
 
       <section className="br-story" aria-labelledby="br-s">

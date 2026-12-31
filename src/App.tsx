@@ -21,6 +21,7 @@ const EmergencyPage = lazy(() => import('./pages/emergency/EmergencyPage').then(
 const ControlPage = lazy(() => import('./pages/control/ControlPage').then((m) => ({ default: m.ControlPage })))
 const StaffPage = lazy(() => import('./pages/misc/StaffPage').then((m) => ({ default: m.StaffPage })))
 const PayReturnPage = lazy(() => import('./pages/misc/PayReturnPage').then((m) => ({ default: m.PayReturnPage })))
+const FeaturesPage = lazy(() => import('./pages/launch/FeaturesPage').then((m) => ({ default: m.FeaturesPage })))
 const PricingPage = lazy(() => import('./pages/launch/PricingPage').then((m) => ({ default: m.PricingPage })))
 const LegalPage = lazy(() => import('./pages/launch/LegalPage').then((m) => ({ default: m.LegalPage })))
 const SchoolsPage = lazy(() => import('./pages/launch/SchoolsPage').then((m) => ({ default: m.SchoolsPage })))
@@ -78,6 +79,7 @@ export default function App() {
         {r.name === 'emergency' && <EmergencyPage />}
         {r.name === 'pay' && <PayReturnPage key={r.orderId ?? ''} orderId={r.orderId} />}
         {r.name === 'pricing' && <PricingPage />}
+        {r.name === 'features' && <FeaturesPage />}
         {(r.name === 'terms' || r.name === 'privacy' || r.name === 'accessibility') && <LegalPage key={r.name} doc={r.name} />}
         {r.name === 'schools' && <SchoolsPage key={r.remote ? 'remote' : 'all'} remote={r.remote} />}
         {r.name === 'generator' && <GeneratorPage />}

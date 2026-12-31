@@ -24,3 +24,6 @@
 .aud-more a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1.5px solid var(--line); background: var(--white); color: var(--ink); text-decoration: none; font-weight: var(--fw-ui); transition: border-color .2s; }
 .aud-more a:hover, .aud-more a:focus-visible { border-color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .aud-more a { transition: none; } }
+.aud-what { margin-top: 14px; font-size: 17px; font-weight: var(--fw-ui); }
+.aud-all { margin-top: 20px; text-align: center; } .aud-all a { display: inline-flex; align-items: center; min-height: 48px; padding-inline: 28px; border-radius: var(--r-pill); background: var(--ink); color: var(--white); font-weight: var(--fw-head); }
+section.aud-hero.spl { text-align: start; }

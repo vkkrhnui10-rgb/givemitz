@@ -1,0 +1,23 @@
+/* opening words on one side, the campaign screen on the other: both are seen before scrolling */
+section.spl > .container { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(24px, 3.6vw, 60px); align-items: center; padding-block: clamp(20px, 3vw, 52px); text-align: start; }
+section.spl h1 { font-size: clamp(30px, 3.2vw, 50px); }
+section.spl .spl__t > p { max-width: 34em; margin-inline: 0; }
+section.spl .spl__t > :is(.raise, .pl-try, .pl-tabs, .br-tribes) { margin-inline: 0; }
+section.spl .spl__t > .pl-try { width: 100%; }
+section.spl .spl__t > :is(.pl-tabs, .br-tribes, .pl-a) { justify-content: flex-start; }
+section.spl .spl__t > p.gd-soon { justify-items: start; gap: 8px; margin-bottom: 16px; }
+.spl__p { position: relative; padding: clamp(16px, 2vw, 28px) clamp(14px, 1.6vw, 24px) 8px clamp(104px, 11vw, 168px); border-radius: var(--r-xl); background: var(--ink); direction: rtl; }
+.spl__pc { display: flex; flex-direction: column; aspect-ratio: 16 / 11; border-radius: var(--r); overflow: hidden; background: var(--white); box-shadow: 0 30px 50px -28px rgb(var(--ink-deep-rgb) / .7); }
+.spl__pc > p { display: flex; flex: none; gap: 6px; align-items: center; height: 28px; margin: 0; padding-inline: 12px; direction: ltr; background: var(--line-2); } .spl__pc > p i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-dash); }
+.spl__pc > div { flex: 1; min-height: 0; background: var(--line-2); }
+.spl__ph { position: absolute; left: clamp(10px, 1.2vw, 20px); bottom: 34px; width: clamp(124px, 13vw, 190px); aspect-ratio: 390 / 800; padding: 6px; border-radius: var(--r-xl); background: var(--ink-deep); box-shadow: 0 0 0 1.5px rgb(var(--white-rgb) / .26), 0 30px 44px -20px rgb(var(--ink-deep-rgb) / .75); }
+.spl__ph > div { height: 100%; border-radius: var(--r-lg); overflow: hidden; background: var(--line-2); }
+.spl__ex { margin: 8px 0 0; text-align: end; font-size: 14px; color: var(--muted-on-ink); }
+@media (max-width: 860px) { section.spl > .container { grid-template-columns: minmax(0, 1fr); text-align: center; } section.spl .spl__t > p { margin-inline: auto; } section.spl .spl__t > :is(.raise, .pl-try, .pl-tabs, .br-tribes) { margin-inline: auto; } section.spl .spl__t > :is(.pl-tabs, .br-tribes, .pl-a) { justify-content: center; } section.spl .spl__t > p.gd-soon { justify-items: center; } }
+@media (max-width: 640px) { .spl__p { display: grid; justify-items: center; padding: 20px 14px 8px; } .spl__pc { display: none; } .spl__ph { position: static; width: min(76%, 270px); } .spl__ex { text-align: center; } }
+/* the note sits beside the hanging phone, never under it */
+@media (min-width: 641px) { .spl__ex { padding-inline-end: 0; margin-top: 14px; margin-bottom: 8px; } .spl__ph { bottom: 56px; } }
+/* one quiet "try it" in each screen's corner, clear of what the screen says */
+:is(.spl__p, .sc-hero__p) .stg-try { padding: 0 0 10px; }
+:is(.spl__p, .sc-hero__p) .stg-try span { min-height: 36px; padding-inline: 16px; font-size: 14px; }
+.spl__pc .stg-try { justify-content: flex-start; padding-inline-start: 12px; }

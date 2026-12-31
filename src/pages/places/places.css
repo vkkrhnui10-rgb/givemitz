@@ -47,7 +47,6 @@
 .pl-ink .lead { color: var(--muted-on-ink); } 
 .pl-how__h { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px clamp(28px, 5vw, 88px); align-items: end; } .pl-how__h > p { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.6; color: var(--white); }
 .pl-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(22px, 3.4vw, 52px); margin-top: clamp(34px, 4.4vw, 60px); } .pl-how li { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-content: start; }
-.pl-how__p { grid-column: 1 / -1; justify-self: stretch; margin-bottom: 20px; }
 .pl-how li > span { grid-row: span 2; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-btn); background: var(--spark); color: var(--on-color); font-size: 20px; font-weight: var(--fw-head); } .pl-how h3 { font-size: 23px; line-height: 1.22; font-weight: var(--fw-head); } .pl-how li > p { font-size: 17px; line-height: 1.6; color: var(--muted-on-ink); }
 
 /* ---------- shared sections ---------- */

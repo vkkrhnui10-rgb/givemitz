@@ -19,7 +19,6 @@ import teacher from '../../assets/img/school/teacher.webp'
 import { Pc, Phone, Rows, Card, type Row } from '../places/Rows'
 import { Faq, Final, PlacesNav, waTo } from '../places/shared'
 import { QuizShow } from '../../components/quiz/QuizShow'
-import { StepDemo, type StepWords } from '../../components/steps/StepDemo'
 import { Live } from '../places/Stage'
 import { Raise } from '../places/Raise'
 import { Wow } from '../places/Wow'
@@ -51,7 +50,6 @@ const YEAR: Row[] = [
   { when: 'לתלמידים', t: 'מה עושים היום, ומה זה שווה', tone: 'coral', pops: [['אביב', 'שיעור בזום', 10], ['אדל', 'פרק תהילים', 15]], d: 'נכנסים מהטלפון או מהמחשב, רואים את המשימות של היום ולוחצים "עשיתי!". בלי אפליקציה ובלי סיסמה.', pic: <Pc src={tasksPc} w={1360} h={850} alt="דף המשימות כפי שתלמיד רואה אותו, עם כפתור עשיתי" /> },
   { when: 'לכל הכיתה', t: 'עוד מעשה אחד, ועוקפים', tone: 'sun', pops: ['🔥 ו׳2 בראש הטבלה', 'עוד 20 נקודות ועוקפים!', 'ה׳2 מתקרבת…'], d: 'כולם רואים מי מוביל וכמה חסר. פתאום החברים עצמם מזכירים להיכנס לשיעור.', pic: <Pc src={boardPc} w={1360} h={850} alt="לוח התוצאות בין הכיתות והאזור האישי של תלמידה" /> },
 ]
-const SC_WORDS: StepWords = { pick: ['נוכחות בזום', 'מעשים טובים', 'קריאה'], msg: 'המבצע של בית הספר יצא לדרך!', done: 'הגשתי את המטלה', rows: ['נועה · הגשתי מטלה', 'איתי · קראתי 20 דקות'], total: [412, 447], unit: 'נקודות לו׳2' }
 const RAISE: [string, string][] = [['נועה', 'נכנסה לשיעור'], ['איתי', 'עזר לאמא'], ['תמר', 'אמרה פרק תהילים'], ['יואב', 'התקשר לסבא'], ['שירה', 'הסבירה לחברה שיעור']]
 const ROUTINE: [string, string][] = [['נועה', 'הכינה שיעורי בית'], ['איתי', 'עזר לאמא'], ['תמר', 'חזרה על השיעור'], ['יואב', 'קרא עשרים דקות'], ['שירה', 'הסבירה לחברה שיעור']]
 const START: [string, string][] = [
@@ -80,7 +78,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
   const ext = planById('extended'), school = name.trim()
   const war = useEmergency(), hw = remote ? WAR_HERO.remote : WAR_HERO.schools
   const open = () => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
-  const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, ...(war ? warLook(school ? `${school} לניצחון` : 'בית הספר לניצחון', war) : {}) }
+  const hero = { ...WAYS.race.look, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, calm: true, ...(war ? warLook(school ? `${school} לניצחון` : 'בית הספר לניצחון', war) : {}) }
   const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button>
 
   return (
@@ -116,6 +114,21 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
             </ul>
           </div>
           <ClassRoom />
+        </div>
+      </section>
+
+      <section className="sc-on sc-on--home" aria-labelledby="sc-home">
+        <div className="container sc-on__in">
+          <div>
+            <h2 id="sc-home" className="h2 rv">ובמלחמה או בלמידה מרחוק<b>מסכים כבויים נדלקים.</b></h2>
+            <p>ילד שיושב לבד בבית לא צריך עוד תזכורת. הוא צריך להרגיש שמחכים לו. כשכל כניסה וכל מעשה טוב מקדמים את הכיתה, החברים עצמם קוראים לו להצטרף.</p>
+            <ul>
+              <li><b>נכנסים לזום</b>כי כל נוכחות מזיזה את הטבלה.</li>
+              <li><b>מחזקים את העם</b>תהילים ולימוד, של כל בית הספר יחד.</li>
+            </ul>
+            <p><a href="#/schools/remote">לדף הלמידה מרחוק</a></p>
+          </div>
+          <ClassRoom home />
         </div>
       </section>
       </>}
@@ -162,7 +175,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
       <section className="pl-sec" aria-labelledby="sc-s">
         <div className="container">
           <h2 id="sc-s" className="h2 rv">מתחילים<b>בשלושה צעדים.</b></h2>
-          <ol className="pl-road pl-road--3 sc-steps">{START.map(([t, d], i) => <li key={t}><StepDemo step={i as 0 | 1 | 2} words={SC_WORDS} /><b className="num">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
+          <ol className="pl-road pl-road--3 sc-steps">{START.map(([t, d], i) => <li key={t}><b className="num">{i + 1}</b><h3>{t}</h3><p>{d}</p></li>)}</ol>
         </div>
       </section>
 

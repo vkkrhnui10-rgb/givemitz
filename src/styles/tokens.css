@@ -5,6 +5,7 @@
   --font-logo: var(--font-sans);          /* Latin wordmark "givemitz." and the big "g" marks */
   --font-features: normal;                /* OpenType features of the brand face (Polin: "ss01") */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace; /* keyboard keys only (studio shortcut list) */
+  --font-serif: TaameyAshkenaz, serif;    /* the beit-midrash look: the campaign name only (file loaded by lib/serifTitle) */
 
   /* color — soft slate (calm, professional) + fresh teal (brand) */
   --ink: #343e4e;
