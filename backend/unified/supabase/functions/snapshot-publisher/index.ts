@@ -6,6 +6,13 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 const URL=Deno.env.get('SUPABASE_URL')||'';
 const SERVICE_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const SECRET=Deno.env.get('GIVEMITZ_SNAPSHOT_JOB_SECRET')||'';
+// The outside clock may hold its own random value; the server then keeps only its SHA-256, which is not a secret.
+const CLOCK_SHA256=Deno.env.get('GIVEMITZ_SNAPSHOT_CLOCK_SHA256')||'';
+async function fromClock(value:string){
+  if(!/^[0-9a-f]{64}$/.test(CLOCK_SHA256)||value.length<32||value.length>128)return false;
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+  return equalSecret(Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join(''),CLOCK_SHA256);
+}
 const BUCKET='givemitz-public-snapshots';
 const MAX_BYTES=125_000;
 const R2_ORIGIN=Deno.env.get('GIVEMITZ_R2_PUBLIC_ORIGIN')||'';
@@ -234,7 +241,8 @@ async function purgePublicObjects(api:any,slug:string){
 Deno.serve(async(req:Request)=>{
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   if(!URL||!SERVICE_KEY||SECRET.length<32)return json({error:'Publisher not configured'},503);
-  if(!equalSecret(req.headers.get('x-givemitz-job-secret')||'',SECRET))return json({error:'Forbidden'},403);
+  const sent=req.headers.get('x-givemitz-job-secret')||'';
+  if(!equalSecret(sent,SECRET)&&!await fromClock(sent))return json({error:'Forbidden'},403);
   // R102: once an hour the same clock also wakes the clean-up function. It runs on its own and never delays or fails a publish.
   if(Deno.env.get('GIVEMITZ_HOUSEKEEPING_ENABLED')==='true'&&new Date().getUTCMinutes()===7){
     const job=fetch(`${URL}/functions/v1/housekeeping`,{method:'POST',headers:{'x-givemitz-job-secret':SECRET}}).then(r=>r.body?.cancel()).catch(()=>console.error('Housekeeping unreachable'));

@@ -70,3 +70,9 @@ test('phone line: the last key of a question counts, and odd keys are not an ans
   assert.equal(p('a1=N').digits,null);assert.equal(p('a1=N').badKeys,false);assert.equal(p('a1=9').badKeys,true);
   assert.match(talk(p(''),{step:'CLOSED',reason:'FULL'}).say[0],/מלא/);
 });
+
+test('the outside clock is accepted only through the hash of its value', () => {
+  const s = readFileSync(new URL('../supabase/functions/snapshot-publisher/index.ts', import.meta.url), 'utf8')
+  assert.match(s, /GIVEMITZ_SNAPSHOT_CLOCK_SHA256/)
+  assert.match(s, /!equalSecret\(sent,SECRET\)&&!await fromClock\(sent\)\)return json\(\{error:'Forbidden'\},403\)/)
+})
