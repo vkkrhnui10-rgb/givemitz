@@ -58,3 +58,6 @@
 
 /* schools: everything inside */
 
+
+/* on a phone the row names stay in place while the plans are swiped */
+@media (max-width: 640px) { .lptbl th, .lptbl td { padding: 13px 12px; } .lptbl tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--white); box-shadow: inset -1px 0 0 var(--line); } .lptbl thead tr > :first-child { background: var(--paper); } }

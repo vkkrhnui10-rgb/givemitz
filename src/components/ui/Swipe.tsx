@@ -22,3 +22,27 @@ export function SwipeDots({ n }: { n: number }) {
   }, [n])
   return <div className="swp-dots" aria-hidden="true" ref={dots}>{Array.from({ length: n }, (_, i) => <i key={i} className={i === at ? 'is-on' : undefined} />)}</div>
 }
+
+/** Placed right before such a row: every card by name, so what is off the screen is still in sight. A touch brings the card. */
+export function SwipeTabs({ labels }: { labels: string[] }) {
+  const me = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState(0)
+  const n = labels.length
+  useEffect(() => {
+    const row = me.current?.nextElementSibling as HTMLElement | null
+    if (!row) return
+    const on = () => {
+      const step = (row.scrollWidth - row.clientWidth) / Math.max(1, n - 1)
+      setAt(step > 0 ? Math.min(n - 1, Math.round(Math.abs(row.scrollLeft) / step)) : 0)
+    }
+    row.addEventListener('scroll', on, { passive: true })
+    return () => row.removeEventListener('scroll', on)
+  }, [n])
+  const show = (i: number) => {
+    const row = me.current?.nextElementSibling as HTMLElement | null
+    if (!row) return
+    const left = ((row.scrollWidth - row.clientWidth) / Math.max(1, n - 1)) * i
+    row.scrollTo({ left: getComputedStyle(row).direction === 'rtl' ? -left : left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  return <div className="swp-tabs" role="group" aria-label="מעבר בין הכרטיסים" ref={me}>{labels.map((l, i) => <button key={l} type="button" aria-pressed={i === at} onClick={() => show(i)}>{l}</button>)}</div>
+}

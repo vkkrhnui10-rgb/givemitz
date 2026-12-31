@@ -46,8 +46,8 @@
 /* on a phone: who you are is a row of buttons, and the campaign changes right under it */
 @media (max-width: 860px) {
   .aud { padding-block: 100px 110px; } .aud__grid { gap: 20px; } .aud__foot { margin-top: 44px; }
-  .aud__copy { min-width: 0; } .aud__list { display: flex; gap: 8px; margin: 22px calc(var(--gutter) * -1) 0; padding: 4px var(--gutter); border: 0; overflow-x: auto; scrollbar-width: none; } .aud__list::-webkit-scrollbar { display: none; }
-  .aud__list li { flex: none; } .aud__list button { width: auto; min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .12); white-space: nowrap; } .aud__list b { font-size: 17px; } .aud__list :is(small, svg) { display: none; }
+  .aud__copy { min-width: 0; } .aud__list { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; border: 0; }
+  .aud__list li { flex: none; } .aud__list button { width: auto; min-height: 46px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: rgb(var(--white-rgb) / .12); white-space: nowrap; } .aud__list b { font-size: 17px; } .aud__list :is(small, svg) { display: none; }
   .aud__list button.is-on { background: var(--white); color: var(--ink-deep); }
   .aud__phone { max-width: min(100%, 330px); }
 }
