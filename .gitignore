@@ -17,6 +17,7 @@ dist-ssr
 .env.*
 !.env.example
 !.env.staging
+!.env.prod
 
 # Editor directories and files
 .vscode/*
@@ -44,3 +45,4 @@ dist-public
 reports/mutation/
 public/studio-fonts/x-*.woff2
 public/studio-art/
+dist-prod

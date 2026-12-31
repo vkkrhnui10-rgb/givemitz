@@ -13,6 +13,7 @@
     "test:sql": "bash scripts/sql-chain.sh",
     "build:mcp-core": "node scripts/build-mcp-core.mjs",
     "build:staging": "tsc -b && vite build --mode staging --outDir dist-staging && node scripts/check-font-licence.mjs dist-staging && node scripts/check-security-headers.mjs dist-staging",
+    "build:prod": "tsc -b && vite build --mode prod --outDir dist-prod && node scripts/check-font-licence.mjs dist-prod && node scripts/check-security-headers.mjs dist-prod",
     "test:tz": "vitest run --project tz-jerusalem --project tz-utc",
     "e2e:install": "npm --prefix e2e ci && cd e2e && npx playwright install chromium",
     "e2e": "cd e2e && npx playwright test",

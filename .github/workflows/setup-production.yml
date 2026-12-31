@@ -1,0 +1,58 @@
+# Manual only. Builds / updates the production project (kqrfssfhtetmgdoebzyg): schema, server settings, clocks,
+# sign-in addresses and all Edge functions. Safe to run again. The token is the repository secret and is never printed.
+name: Set up production (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type the production project id: kqrfssfhtetmgdoebzyg'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: setup-production
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: kqrfssfhtetmgdoebzyg
+  SUPABASE_CLI_VERSION: 3.7.0
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check branch and confirmation
+        env:
+          REF: ${{ github.ref }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          [ "$REF" = "refs/heads/claude/integration" ] || { echo "::error::run from claude/integration"; exit 1; }
+          [ "$CONFIRM" = "$PROJECT_REF" ] || { echo "::error::confirmation does not match"; exit 1; }
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Database, server settings, clocks, sign-in
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: python3 -I scripts/setup-production.py
+
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Deploy all functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          names=""
+          for d in backend/unified/supabase/functions/*/; do
+            n="$(basename "$d")"; case "$n" in _*) continue ;; esac
+            names="$names $n"
+          done
+          # shellcheck disable=SC2086
+          supabase functions deploy $names --workdir backend/unified --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
