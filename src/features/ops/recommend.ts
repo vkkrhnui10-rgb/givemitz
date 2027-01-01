@@ -34,8 +34,9 @@ export function recommend(a: Analytics, now = Date.now(), notYet: ReadonlySet<st
   if (a.byHour && running) {
     const total = a.byHour.reduce((s, x) => s + x.reports, 0)
     if (total >= 20) {
-      const best = [...a.byHour].sort((x, y) => y.reports - x.reports || x.hour - y.hour)[0]
-      out.push({ id: 'best-hour', tone: 'info', title: `השעה הכי פעילה: ${hh(best.hour)}`, text: `${pct(best.reports, total)}% מהדיווחים מגיעים בשעה הזו. כדאי לשלוח תזכורת או לפתוח שעת כפל קצת לפני, בסביבות ${hh(best.hour - 1)}.`, action: 'automations' })
+      // Nobody should be told to send a message in the middle of the night: only the hours people are up (8:00 to 21:00) count.
+      const best = a.byHour.filter((x) => x.hour >= 9 && x.hour <= 21).sort((x, y) => y.reports - x.reports || x.hour - y.hour)[0]
+      if (best?.reports) out.push({ id: 'best-hour', tone: 'info', title: `השעה הכי פעילה ביום: ${hh(best.hour)}`, text: `${pct(best.reports, total)}% מהדיווחים מגיעים בשעה הזו. כדאי לשלוח תזכורת או לפתוח שעת כפל קצת לפני, בסביבות ${hh(best.hour - 1)}.`, action: 'automations' })
     }
   }
   // 5. Activity dropped in the last day

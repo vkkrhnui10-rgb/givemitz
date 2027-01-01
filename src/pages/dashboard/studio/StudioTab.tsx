@@ -22,6 +22,7 @@ import { ExportSheet } from './ExportSheet'
 import { ProThumb } from './Thumb'
 import { DocCard } from './DocCard'
 import { compose } from './compose'
+import { dressed } from './dress'
 import { loadFlyerFace } from './fonts'
 import type { ProResources } from './proRender'
 import { LOOKS, TEMPLATE_LOOK } from './render'
@@ -68,6 +69,7 @@ function campaignDoc(draft: FlyerDraft, look: StudioTheme, brand: BrandState['br
   }
   return doc
 }
+const NONE: StudioFont[] = []
 const newMeta = (type: FlyerType) => ({ id: crypto.randomUUID(), version: 0, name: `${TYPE_LABEL[type]} · ${new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` })
 
 function FlyerHome() {
@@ -82,7 +84,7 @@ function FlyerHome() {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const [autoType, setAutoType] = useState<FlyerType | null>(null)
-  const [auto, setAuto] = useState<{ draft: FlyerDraft; doc: ProDoc } | null>(null)
+  const [auto, setAuto] = useState<{ draft: FlyerDraft; doc: ProDoc; /** the finished design it came in */ label: string | null } | null>(null)
   const [autoErr, setAutoErr] = useState<string | null>(null)
   const [share, setShare] = useState(false)
   const [fontTick, setFontTick] = useState(0)
@@ -105,26 +107,33 @@ function FlyerHome() {
 
   const allowed = useMemo(() => opts?.flyer ?? [], [opts])
   const type = autoType && allowed.includes(autoType) ? autoType : AUTO_ORDER.find((t) => allowed.includes(t)) ?? null
+  const [fonts, setFonts] = useState<StudioFont[] | null>(null)
+  useEffect(() => { let on = true; api.studio.fonts(c.id).then((f) => on && setFonts(f), () => on && setFonts([])); return () => { on = false } }, [c.id])
   const look: StudioTheme = brand?.brand?.theme ?? TEMPLATE_LOOK[c.template] ?? 'youth'
 
   useEffect(() => {
-    if (!type || !brandRead || editing) return
+    if (!type || !brandRead || !fonts || editing) return
     let on = true
     setAutoErr(null)
-    api.studio.draft(c.id, type).then((d) => { if (on) { const f = factsFor({ metrics: d.metrics, group_scoped: d.groupScoped }); setAuto({ draft: d, doc: compose(campaignDoc(d, look, brand?.brand ?? null, c.id), { value: !!f.value, unit: !!f.unit, second: !!f.second, third: !!f.third }) }) } }).catch((e) => { if (on) setAutoErr(studioError(e)) })
+    api.studio.draft(c.id, type).then(async (d) => {
+      const f = factsFor({ metrics: d.metrics, group_scoped: d.groupScoped }), has = { value: !!f.value, unit: !!f.unit, second: !!f.second, third: !!f.third }
+      const plain = compose(campaignDoc(d, look, brand?.brand ?? null, c.id), has)
+      // A look the campaign pinned for itself stays; otherwise the flyer arrives already designed.
+      const r = brand?.brand ? { doc: plain, label: null } : await dressed(plain, has, fonts)
+      if (on) setAuto({ draft: d, ...r })
+    }).catch((e) => { if (on) setAutoErr(studioError(e)) })
     return () => { on = false }
-  }, [c.id, type, brandRead, look, brand, editing, tick])
-  const [fonts, setFonts] = useState<StudioFont[]>([])
-  useEffect(() => { let on = true; api.studio.fonts(c.id).then((f) => on && setFonts(f), () => {}); return () => { on = false } }, [c.id])
+  }, [c.id, type, brandRead, look, brand, editing, tick, fonts])
   const [res, setRes] = useState<ProResources>({ font: FLYER_FONT, numberFont: FLYER_FONT, imgs: {} })
   useEffect(() => {
     let on = true
     const b = auto?.doc.base
-    const byId = (id: string | null | undefined) => fonts.find((f) => f.id === id) ?? null
-    Promise.all([decodeImage(b?.background ?? null).catch(() => null), decodeImage(b?.logo ?? null).catch(() => null), loadFlyerFace(byId(b?.fontId)), loadFlyerFace(byId(b?.numberFontId))])
-      .then(([background, logo, font, numberFont]) => on && setRes({ font, numberFont, imgs: { background, logo } }))
+    const byId = (id: string | null | undefined) => fonts?.find((f) => f.id === id) ?? null
+    const assets = auto?.doc.assets ?? []
+    Promise.all([decodeImage(b?.background ?? null).catch(() => null), decodeImage(b?.logo ?? null).catch(() => null), loadFlyerFace(byId(b?.fontId)), loadFlyerFace(byId(b?.numberFontId)), Promise.all(assets.map(async (a) => [a.id, await decodeImage(a.data).catch(() => null)] as const))])
+      .then(([background, logo, font, numberFont, own]) => on && setRes({ font, numberFont, imgs: { ...Object.fromEntries(own), background, logo } }))
     return () => { on = false }
-  }, [auto?.doc.base, fonts, fontTick])
+  }, [auto?.doc, fonts, fontTick])
   const autoFacts = useMemo(() => (auto ? factsFor({ metrics: auto.draft.metrics, group_scoped: auto.draft.groupScoped }) : {}), [auto])
 
   const open = async (m: StudioDocMeta) => {
@@ -162,7 +171,7 @@ function FlyerHome() {
           <div className="sd-auto__side">
             <div>
               <h2 id="sd-auto-h" className="sd-auto__h">הפלייר שלכם מוכן</h2>
-              <p className="sd-auto__sub">{auto ? `בתבנית של הקמפיין, עם המספרים של עכשיו (נכון לשעה ${timeHe(auto.draft.asOf)}). אפשר לשתף כמו שהוא, או להיכנס ולשנות הכל.` : 'מכינים פלייר בתבנית של הקמפיין, עם המספרים העדכניים…'}</p>
+              <p className="sd-auto__sub">{auto ? `מעוצב, עם המספרים של עכשיו (נכון לשעה ${timeHe(auto.draft.asOf)}). אפשר לשתף כמו שהוא, או להיכנס ולשנות הכל.` : 'מכינים פלייר מעוצב, עם המספרים העדכניים…'}</p>
             </div>
             {allowed.length > 1 && (
               <div className="ui-seg sd-auto__types" role="radiogroup" aria-label="על מה הפלייר">
@@ -176,7 +185,7 @@ function FlyerHome() {
             </div>
             <button type="button" className="ui-opt sd-auto__tpl" disabled={!auto} onClick={() => auto && setEditing({ meta: newMeta(auto.draft.type), doc: auto.doc })}>
               <LayoutTemplate aria-hidden="true" />
-              <span><b>תבנית הקמפיין</b><small>{LOOKS[look].label} · {LAYOUT_LABEL[readLayout(c.id)].t}{brand?.brand ? '' : ', לפי דף הקמפיין'}</small></span>
+              <span><b>{auto?.label ? 'עיצוב אחר?' : 'תבנית הקמפיין'}</b><small>{auto?.label ? `עכשיו: ${auto.label}. יש עוד עשרות.` : <>{LOOKS[look].label} · {LAYOUT_LABEL[readLayout(c.id)].t}{brand?.brand ? '' : ', לפי דף הקמפיין'}</>}</small></span>
               <em>לבחור תבנית</em>
             </button>
           </div>
@@ -189,19 +198,19 @@ function FlyerHome() {
         {list && list.length === 0 && <p className="ui-muted">עוד לא שמרתם עיצוב. פלייר שתשמרו בעורך יחכה כאן, ואפשר לחזור אליו ולשתף אותו שוב עם מספרים מעודכנים.</p>}
         {list && list.length > 0 && (
           <ul className="sd-cards">
-            {list.map((m) => <DocCard key={m.id} cid={c.id} m={m} fonts={fonts} busy={opening === m.id} onOpen={() => open(m)} onCopy={() => copyDoc(m)} onHistory={hist ? () => setHistOf(m) : undefined} />)}
+            {list.map((m) => <DocCard key={m.id} cid={c.id} m={m} fonts={fonts ?? NONE} busy={opening === m.id} onOpen={() => open(m)} onCopy={() => copyDoc(m)} onHistory={hist ? () => setHistOf(m) : undefined} />)}
           </ul>
         )}
       </section>
 
       {histApi && histOf && (
-        <HistorySheet cid={c.id} h={histApi} target={histOf} fonts={fonts} demo={c.demo === true}
+        <HistorySheet cid={c.id} h={histApi} target={histOf} fonts={fonts ?? NONE} demo={c.demo === true}
           onRestored={(m) => { onSaved(m); setHistOf(m) }}
           onConflict={() => { setHistOf(null); setTick((t) => t + 1) }}
           onUnavailable={() => setHistOff(true)}
           onClose={() => setHistOf(null)} />
       )}
-      {share && auto && <ExportSheet doc={auto.doc} name={newMeta(auto.draft.type).name} fonts={fonts} onClose={() => setShare(false)} />}
+      {share && auto && <ExportSheet doc={auto.doc} name={newMeta(auto.draft.type).name} fonts={fonts ?? NONE} onClose={() => setShare(false)} />}
     </div>
   )
 }

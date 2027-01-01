@@ -10,6 +10,8 @@ unit + real-SQL integration tests). Front end: add `extras` (and `quiz-live`) to
 
 **28.12.2026:** R105 to R116 were applied on staging (migrations `r105_security_hardening`, `r106_true_results`, `r107_to_r116`) and then R117, after the Edge deploy of the same day. Checked after: 443 of the 444 `gm_` functions of a fresh chain are equal on staging after R117 (missing: the helper of R99, which staging does not need), no function is open to anon/authenticated, every table has RLS, no stuck payment.
 
+**1.1.2027:** the data of R118 (the 64 extra studio faces in `gm_studio_assets`) was written on production after Hillel's "תעלה הכל גם נסיון"; the rows are equal to staging. The files come from the staging bucket at build time. Hafontia's are trial files: a full licence is still needed.
+
 Apply each on a disposable database first, then staging, one at a time. Never edit an applied migration.
 
 **Finish 4 (2026-12-22):** R70, R71 and R84–R91 (applied on staging) each also have a behaviour test, `tests/rNN_behavior_test.sql` (a positive case, a refused case and a boundary case).

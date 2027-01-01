@@ -15,14 +15,16 @@ type Style = Partial<Pick<ProText, 'align' | 'color' | 'gradient' | 'shadow' | '
 type Place = [x: number, y: number, w: number, h: number, size: number, style?: Style]
 type Places = Partial<Record<LayerId, Place>>
 type Deco =
-  | { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape>; /** only when there is a second metric */ two?: boolean; /** only when there is a number */ num?: boolean }
-  | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean; opacity?: number; /** only while the flyer has no photo of its own */ bare?: boolean; two?: boolean; num?: boolean }
+  | { k: 'shape'; at: [x: number, y: number, w: number, h: number]; p?: Partial<ProShape>; /** only when there is a second metric */ two?: boolean; /** only when there is a number */ num?: boolean; solo?: boolean }
+  | { k: 'text'; text: string; at: Place; num?: boolean; solo?: boolean; two?: boolean }
+  | { k: 'art'; id: string; at: [x: number, y: number, w: number]; rot?: number; over?: boolean; opacity?: number; /** only while the flyer has no photo of its own */ bare?: boolean; two?: boolean; num?: boolean; /** only while the flyer has no number */ solo?: boolean }
 export type Moment = TemplateMoment
 export const MOMENTS: [Moment, string][] = [['daily', 'סיכום יומי'], ['open', 'פתיחה'], ['end', 'סיום ותודה'], ['holiday', 'חגים ועונות'], ['happy', 'שמח'], ['elegant', 'מכובד']]
 export interface Design {
   id: string; label: string; for: Moment[]; words: RegExp
   bg?: string; /** the person's own photo stays behind the drawings */ photo?: boolean; palette: [bg: string, accent: string]; fonts: [text: string, number: string]
   /** the second metric as a big number with its words under it */ split?: [number: Place, words: Place]; /** colour of the בס״ד in the corner */ bsd?: [color: string, x: number, y: number]
+  /** nothing to show without a number */ needs?: boolean; /** the headline as a quiet opening and a loud line under it */ lead?: [lead: Place, rest: Place]
   places: Places; /** the message when the flyer has no number */ solo?: Place; deco?: Deco[]
 }
 
@@ -95,7 +97,59 @@ const APPROVED: Design[] = [
     deco: [soften(0.52, 0.325, 1.16), veil(0.33, 0.66, 0.34, 0.62), fade('@bg', 0.34, 0.64, 0, 1), box(0.5, 0.817, 1, 0.366, { fill: '@bg' }), frame('#cfa94f', 2), box(0.5, 0.0485, 0.355, 0.097, { fill: '#cfeafd', radius: 0.17 }), box(0.5, 0.025, 0.355, 0.05, { fill: '#cfeafd' }), rule(0.2655, 0.927, 0.1375, '#cfa94f'), rule(0.7345, 0.927, 0.1375, '#cfa94f'), { k: 'art', id: 'ph-clock', at: [0.283, 0.6035, 0.336], rot: -4, over: true }] },
 ]
 
+/**
+ * The night set (1.1.2027): the flyers made for the launch, carried into the editor. One idea, one drawing, a quiet line and
+ * a loud one, a yellow button at the foot, and the number on the white card that pops on the campaign page itself.
+ */
+const DARK = '#1f2530', SUN = '#ffc933'
+const button: Deco = box(0.5, 0.893, 0.88, 0.09, { fill: SUN, radius: 0.24 })
+/** The card a good deed pops on: white, with the teal edge. Its number and words are the flyer's own. */
+const card = (x: number, y: number, w: number): Deco[] => [
+  ...[0.03, 0.018, 0.006].map((g) => num(box(x, y + 0.014, w + g - 0.01, 0.1 + g - 0.01, { fill: '#050514', opacity: 0.1, radius: 0.24 }))),
+  num(box(x + 0.006, y, w, 0.1, { fill: '#16b89d', radius: 0.22 })), num(box(x - 0.004, y, w - 0.008, 0.1, { fill: '#ffffff', radius: 0.22 }))]
+const onCard = (x: number, y: number, w: number): Places => ({
+  value: [x - w * 0.26, y + 0.003, w * 0.42, 0.085, 82, { color: '#0b6b5a', weight: 900, align: 'left' }],
+  unit: [x + w * 0.2, y + 0.002, w * 0.5, 0.075, 42, { color: DARK, weight: 900, align: 'right' }] })
+const lines = (fg: string, loud = 138): Pick<Design, 'lead' | 'solo'> & { top: Places } => ({
+  lead: [[0.5, 0.165, 0.88, 0.085, 74, { color: fg, weight: 400, align: 'right' }], [0.5, 0.272, 0.88, 0.14, loud, { color: fg, weight: 900, align: 'right' }]],
+  solo: [0.5, 0.272, 0.88, 0.14, loud, { color: fg, weight: 900, align: 'right' }],
+  top: {
+    title: [0.69, 0.06, 0.5, 0.045, 32, { color: fg, weight: 700, align: 'right' }], headline: [0.5, 0.272, 0.88, 0.14, loud, { color: fg, weight: 900, align: 'right' }],
+    footer: [0.5, 0.894, 0.82, 0.07, 46, { color: DARK, weight: 900 }], third: [0.5, 0.968, 0.8, 0.026, 22, { color: fg, weight: 700, visible: false }] } })
+const night = (o: Omit<Design, 'fonts' | 'places'> & { fg?: string; loud?: number; places?: Places }): Design => {
+  const { fg = '#ffffff', loud, places, ...x } = o, { top, lead, solo } = lines(fg, loud)
+  return { ...x, fonts: ['polin-black', 'polin-black'], lead, solo, places: { ...top, second: [0.5, 0.967, 0.84, 0.03, 26, { color: '#ffffff', weight: 700 }], ...places } as Places, deco: [...(x.deco ?? []), button] }
+}
+/** A dark foot the button stands on. */
+const foot = (color: string): Deco => fade(color, 0.72, 1, 0, 1)
+/** A deed as a small label: words the person can change, never a name or a number that did not happen. */
+const deed = (words: string, x: number, y: number, w: number, rotation: number): Deco[] => [
+  box(x, y, w, 0.056, { fill: '#ffffff', radius: 0.5, rotation }), { k: 'text', text: words, at: [x, y, w - 0.03, 0.045, 30, { color: DARK, weight: 900, rotation }] }]
+const say = (words: string, x: number, y: number, w: number, fill: string): Deco[] => [box(x, y, w, 0.078, { fill, radius: 0.32 }), { k: 'text', text: words, at: [x, y, w - 0.05, 0.06, 38, { color: DARK, weight: 900 }] }]
+
+const NIGHT: Design[] = [
+  night({ id: 'n-lock', label: 'פותחים', for: ['open', 'happy'], words: /פתוח|פותחים|סגור|סניף|מתחיל/, bg: 'ph-n-bg-teal', palette: ['#0c6f63', SUN], deco: [foot('#0a2228'), pic('ph-n-lock', 0.5, 0.59, 0.37), ...card(0.5, 0.755, 0.66)], places: onCard(0.5, 0.755, 0.66) }),
+  night({ id: 'n-window', label: 'אור בחלון', for: ['open', 'daily', 'holiday'], words: /מלחמה|בית|חלון|לילה|עורף|חיזוק/, bg: 'ph-n-bg-midnight', palette: ['#12152a', SUN], places: onCard(0.5, 0.765, 0.66),
+    deco: [pic('ph-n-window', 0.5, 0.573, 0.72), foot('#0d0f1c'), ...deed('פרק תהילים', 0.3, 0.465, 0.24, -5), ...deed('עזרתי בבית', 0.7, 0.485, 0.24, 4), ...card(0.5, 0.765, 0.66)] }),
+  night({ id: 'n-gold', needs: true, label: 'המספר הגדול', for: ['daily', 'end', 'elegant'], words: /מספר|שיא|הישג|תהילים|ענק/, bg: 'ph-n-bg-gold', palette: ['#0d1322', SUN], loud: 104,
+    places: { value: [0.5, 0.54, 0.94, 0.34, 400, { gradient: both('#fff1b8', '#ff8a3c'), weight: 900 }], unit: [0.5, 0.745, 0.88, 0.1, 92, { color: '#ffffff', weight: 900 }] } }),
+  night({ id: 'n-flip', needs: true, label: 'השעון רץ', for: ['open', 'daily'], words: /שעון|נשאר|ספירה|אחרון|ימים|שעות/, bg: 'ph-n-bg-flame', palette: ['#c8203f', SUN],
+    places: { value: [0.5, 0.572, 0.62, 0.3, 340, { color: '#ffffff', weight: 900 }], unit: [0.5, 0.785, 0.8, 0.07, 64, { color: '#ffffff', weight: 900 }] }, deco: [foot('#3d0718'), { k: 'art', id: 'ph-n-flip', at: [0.5, 0.57, 0.72], num: true }] }),
+  night({ id: 'n-homes', label: 'כולם ביחד', for: ['daily', 'end', 'open'], words: /ביחד|קהילה|שכונה|בתים|משפחות|עיר/, bg: 'ph-n-bg-dusk', palette: ['#0e3550', SUN],
+    places: { value: [0.5, 0.568, 0.172, 0.1, 96, { color: DARK, weight: 900 }], unit: [0.5, 0.815, 0.8, 0.055, 48, { color: '#ffffff', weight: 900 }] }, deco: [pic('ph-n-homes', 0.5, 0.577, 0.76)] }),
+  night({ id: 'n-plates', label: 'יש עוד כלים?', for: ['happy', 'daily'], words: /בית|עזרה|כלים|מצחיק|אמא|הורים/, bg: 'ph-n-bg-sky', palette: ['#1d5be0', SUN], deco: [pic('ph-n-plates', 0.5, 0.56, 0.66), foot('#0d2a72'), ...card(0.5, 0.775, 0.66)], places: onCard(0.5, 0.775, 0.66) }),
+  night({ id: 'n-wheel', label: 'מסובבים', for: ['happy', 'open'], words: /גלגל|הפתעה|הגרלה|פרס|מזל/, bg: 'ph-n-bg-pink', palette: ['#c22a7c', SUN], deco: [pic('ph-n-wheel', 0.5, 0.575, 0.4), foot('#4a0a38'), ...card(0.5, 0.785, 0.66)], places: onCard(0.5, 0.785, 0.66) }),
+  night({ id: 'n-tiles', label: 'כולם בפנים', for: ['daily', 'happy'], words: /כיתה|זום|מרחוק|נוכחות|תלמיד|שיעור/, bg: 'ph-n-bg-honey', palette: [SUN, DARK], fg: DARK, places: onCard(0.5, 0.775, 0.66), deco: [pic('ph-n-tiles', 0.5, 0.57, 0.72), foot('#171c28'), ...card(0.5, 0.775, 0.66)] }),
+  night({ id: 'n-wake', label: 'מדליקים מסכים', for: ['open', 'daily'], words: /מסך|מסכים|זום|מרחוק|למידה/, bg: 'ph-n-bg-midnight', palette: ['#12152a', SUN], places: onCard(0.5, 0.775, 0.66), deco: [pic('ph-n-tiles-off', 0.5, 0.57, 0.72), foot('#0c0f1a'), ...card(0.5, 0.775, 0.66)] }),
+  night({ id: 'n-steps', label: 'מי ראשון', for: ['daily', 'open', 'happy'], words: /תחרות|כיתות|מקום|ראשון|ליגה|מדרגות/, bg: 'ph-n-bg-honey', palette: [SUN, DARK], fg: DARK, places: onCard(0.652, 0.43, 0.56), deco: [pic('ph-n-steps', 0.49, 0.66, 0.9), foot('#171c28'), ...card(0.652, 0.43, 0.56)] }),
+  night({ id: 'n-thermo', label: 'בדקנו לו חום', for: ['happy', 'daily'], words: /יעד|אחוז|חום|שיעורים|התקדמות/, bg: 'ph-n-bg-mint', palette: ['#7fe8cf', '#0b6b5a'], fg: DARK,
+    places: { value: [0.57, 0.645, 0.6, 0.18, 210, { color: DARK, weight: 900 }], unit: [0.5, 0.775, 0.84, 0.06, 52, { color: DARK, weight: 900 }], second: [0.5, 0.967, 0.84, 0.03, 26, { color: DARK, weight: 700 }] }, deco: [pic('ph-n-thermo', 0.5, 0.485, 0.78)] }),
+  night({ id: 'n-chat', label: 'בקבוצה', for: ['open', 'happy'], words: /קומונר|קבוצה|הודעה|וואטסאפ|סניף|שבט/, bg: 'ph-n-bg-violet', palette: ['#2a1b6e', SUN], places: onCard(0.5, 0.775, 0.66),
+    deco: [foot('#120c30'), ...say('אז מה עושים השבוע?', 0.3, 0.42, 0.42, SUN), ...say('כל אחד מעשה טוב אחד', 0.68, 0.53, 0.46, '#16d1b0'), ...say('כבר עשיתי!', 0.24, 0.64, 0.3, '#ffb3c0'), ...card(0.5, 0.775, 0.66)] }),
+]
+
 export const DESIGNS: Design[] = [
+  ...NIGHT,
   ...APPROVED,
   { id: 'gala', label: 'בלוני זהב', for: ['elegant', 'end', 'daily'], words: /זהב|גאלה|יוקר|מכובד|אלגנט|שיא|הישג/, ...poster('bg-21', '#14141c', '#d5ad5c') },
   { id: 'block', label: 'כרטיס כחול', bsd: ['#ffffff', 0.925, 0.03], for: ['daily', 'open', 'happy'], words: /חזק|נועז|מספר|גדול|ענק|סיכום/, palette: ['#1b4fd0', '#1730b4'], fonts: ['polin-black', 'polin-black'],
@@ -157,7 +211,8 @@ const PRE = 'u-rd-'
 export const isDesignLayer = (l: ProLayer) => l.id.startsWith(PRE)
 const ART = new Map((art as { id: string; w: number; h: number }[]).map((a) => [a.id, a]))
 /** Drawings made for the approved designs; they live in /studio-photos/. */
-const OWN_ART: Record<string, { w: number; h: number }> = { 'ph-clock': { w: 860, h: 1095 }, 'ph-city': { w: 738, h: 414 }, 'ph-city-soft': { w: 738, h: 414 } }
+const OWN_ART: Record<string, { w: number; h: number }> = { 'ph-clock': { w: 860, h: 1095 }, 'ph-city': { w: 738, h: 414 }, 'ph-city-soft': { w: 738, h: 414 },
+  'ph-n-lock': { w: 498, h: 614 }, 'ph-n-window': { w: 1080, h: 736 }, 'ph-n-plates': { w: 850, h: 538 }, 'ph-n-tiles': { w: 990, h: 582 }, 'ph-n-tiles-off': { w: 990, h: 582 }, 'ph-n-wheel': { w: 594, h: 647 }, 'ph-n-homes': { w: 1018, h: 606 }, 'ph-n-thermo': { w: 892, h: 245 }, 'ph-n-steps': { w: 975, h: 446 }, 'ph-n-flip': { w: 882, h: 441 } }
 /** The library pictures a design is made of. */
 export const picturesOf = (x: Design) => [...(x.bg ? [x.bg] : []), ...(x.deco ?? []).flatMap((d) => (d.k === 'art' ? [d.id] : []))]
 export const fontOf = (fonts: StudioFont[], family: string) => fonts.find((f) => f.family === family) ?? null
@@ -205,8 +260,9 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
   // Always one marked layer, so the next template knows this look came from a design.
   under.push(shape(`${PRE}bg-${x.bg && background ? sum(background) : 'none'}`, { x: 0.5, y: 0.5, w: 1, h: 1, fill: '@bg', opacity: 0, locked: true }))
   ;(x.deco ?? []).forEach((k, i) => {
-    if ((k.two && !has.second) || (k.num && !number)) return
+    if ((k.two && !has.second) || (k.num && !number) || (k.solo && number)) return
     const id = `${PRE}${x.id}-${i}`
+    if (k.k === 'text') return
     if (k.k === 'shape') { const [sx, y, w, h] = k.at; under.push(shape(id, { x: sx, y, w, h, ...k.p })); return }
     if (k.bare && background) return
     const a = ART.get(k.id) ?? OWN_ART[k.id], url = data(k.id)
@@ -215,8 +271,18 @@ export function applyDesign(from: ProDoc, x: Design, has: Has, fonts: StudioFont
     if (!assets.some((q) => q.id === aid)) assets.push({ id: aid, data: url })
     ;(k.over ? above : under).push(image(id, { x: sx, y, w, h: (w * W * (a.h / a.w)) / H, source: aid, fit: 'contain', rotation: k.rot ?? 0, opacity: k.opacity ?? 1 }))
   })
+  const words = texts.find((l): l is ProText => l.kind === 'text')
+  ;(x.deco ?? []).forEach((k, i) => {
+    if (k.k !== 'text' || !words || (k.num && !number) || (k.solo && number)) return
+    const [tx, y, w, h, size, s] = k.at
+    under.push({ ...words, id: `${PRE}${x.id}-${i}`, binding: null, text: k.text, font: 'brand', direction: 'rtl', x: tx, y, w, h, size, lineHeight: 1, rotation: 0, spacing: 0, gradient: null, shadow: null, align: 'center', visible: true, ...s })
+  })
   // The second metric as its own big number with its words under it, and the בס״ד of the approved flyers.
   const lines = texts.flatMap((l): ProLayer[] => {
+    if (x.lead && l.kind === 'text' && l.binding === 'headline') {
+      const at = (p: Place, id: string, mark: number): ProLayer => ({ ...l, x: p[0], y: p[1], w: p[2], h: p[3], size: p[4], ...p[5], id, lineHeight: mark })
+      return [at(x.lead[0], `${PRE}lead`, MARK.lead), at(x.lead[1], l.id, MARK.rest)]
+    }
     if (!x.split || l.kind !== 'text' || l.binding !== 'second') return [l]
     const part = (p: Place, id: string, mark: number): ProLayer => ({ ...l, x: p[0], y: p[1], w: p[2], h: p[3], size: p[4], ...p[5], id, lineHeight: mark })
     return [part(x.split[0], l.id, MARK.num), part(x.split[1], `${PRE}words`, MARK.words)]
@@ -237,11 +303,30 @@ export function designImages(doc: ProDoc, x: Design, own: ProResources['imgs'], 
 
 export const designsFor = (prompt: string) => DESIGNS.filter((x) => x.words.test(prompt))
 
+/** A flyer in one of the night set's designs. Its layers' ids say so. */
+export const isNight = (d: ProDoc) => d.scene.some((l) => l.id.startsWith(`${PRE}n-`))
+/** The night set in each size: where the composition starts, how far its lines stand apart, how much its drawing grows. In a status both ends stay clear for WhatsApp's own buttons. */
+const STAND: Record<FlyerDoc['format'], [top: number, apart: number, art: number]> = { square: [0, 1, 1], portrait: [45, 1.16, 1.12], story: [215, 1.28, 1.24] }
+const FOOT: Record<FlyerDoc['format'], number> = { square: 0.28, portrait: 0.32, story: 0.42 }
+/** Another size of a night flyer: letters, cards and the button keep their size, the lines breathe and the drawing grows. Going back gives the same flyer. */
+function tall(d: ProDoc, format: FlyerDoc['format']): ProDoc {
+  const S = formats.square[1], H0 = formats[d.base.format][1], H1 = formats[format][1], [a0, b0, k0] = STAND[d.base.format], [a1, b1, k1] = STAND[format], k = k1 / k0
+  return { ...d, base: { ...d.base, format }, scene: d.scene.map((l) => {
+    // The dark foot rises with the button it stands under.
+    if (l.kind === 'shape' && l.id.startsWith(`${PRE}n-`) && l.w >= 0.98 && l.h < 0.6 && l.y + l.h / 2 > 0.99) return { ...l, h: FOOT[format], y: 1 - FOOT[format] / 2 }
+    if (l.id === 'photo' || (l.w >= 0.98 && l.kind !== 'image')) return l
+    const own = l.id.startsWith(PRE) && l.kind === 'image', y = ((l.y * H0 - a0) / (b0 * S)) * S
+    const n = { ...l, y: (a1 + y * b1) / H1, h: Math.max(0.005, (l.h * H0) / H1) }
+    return own ? { ...n, w: l.w * k, h: n.h * k } : l.id.startsWith(PRE) && l.w < 0.5 && y > 0.36 * S && y < 0.72 * S ? { ...n, x: 0.5 + (l.x - 0.5) * Math.min(1.14, k1) / Math.min(1.14, k0) } : n
+  }) }
+}
+
 /**
  * Another size of the same flyer: every layer stays as the person left it. What is round stays round, a picture keeps its
  * shape, and what stands inside a big circle moves with the circle.
  */
 export function reformat(d: ProDoc, format: FlyerDoc['format']): ProDoc {
+  if (d.base.format !== format && isNight(d)) return tall(d, format)
   const [W, was] = formats[d.base.format], [, now] = formats[format], k = was / now
   if (k === 1) return d
   const round = (l: ProLayer) => l.kind === 'shape' && l.shape === 'ellipse' && Math.abs((l.w * W) / (l.h * was) - 1) < 0.02

@@ -13,9 +13,15 @@ import type { ProDoc, ProGradient, ProLayer, ProText } from '../../../domain/stu
 /**
  * Three marks a finished design puts in a line's spacing (the stored flyer allows no extra fields): a second metric drawn
  * as its number alone or its words alone, and a number drawn larger than the stored size limit allows,
- * "and more" before a second metric, and a closing line whose second row takes the accent yellow.
+ * "and more" before a second metric, a closing line whose second row takes the accent yellow, and a headline told as a
+ * quiet opening line (lead) with a loud one under it (rest).
  */
-export const MARK = { num: 1.91, words: 1.92, giant: 1.93, more: 1.94, duo: 1.95 } as const
+export const MARK = { num: 1.91, words: 1.92, giant: 1.93, more: 1.94, duo: 1.95, lead: 1.96, rest: 1.97 } as const
+/** A headline as a quiet opening and a loud line: at its own line break, else after its first sentence. One sentence is all loud. */
+export function parted(t: string): [lead: string, rest: string] {
+  const m = /^([^\n]+)\n+([\s\S]+)$/.exec(t.trim()) ?? /^(.{2,40}?[.?!:,])\s+(\S[\s\S]*)$/.exec(t.trim())
+  return m ? [m[1], m[2]] : ['', t.trim()]
+}
 /** Letters set closer than normal: the stored spacing cannot be negative, so a sliver of a pixel stands for it (0.04 is 4px closer). */
 export const tight = (px: number) => px / 100
 const spacingOf = (n: number) => (n > 0 && n < 0.2 ? -n * 100 : n)
@@ -27,6 +33,8 @@ function marked(l: ProText, t: string) {
   if (l.lineHeight === MARK.giant) return { l: { ...l, lineHeight: 0.85 }, t, k: GIANT }
   if (l.lineHeight === MARK.more) return { l: { ...l, lineHeight: 1 }, t: `ועוד ${t}`, k: 1 }
   if (l.lineHeight === MARK.duo) return { l: { ...l, lineHeight: 1.05 }, t, k: 1 }
+  if (l.lineHeight === MARK.lead) return { l: { ...l, lineHeight: 1 }, t: parted(t)[0], k: 1 }
+  if (l.lineHeight === MARK.rest) return { l: { ...l, lineHeight: 0.98 }, t: parted(t)[1], k: 1 }
   return { l, t, k: 1 }
 }
 export interface ProResources { font: string; numberFont: string; imgs: Record<string, HTMLImageElement | null | undefined> }
@@ -84,19 +92,26 @@ export function layoutText(c: CanvasRenderingContext2D, l: ProText, t: string, w
   return { size: sz, lines: ls, width, height }
 }
 
+const HEART = 'M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 3.8 4.4 7.2C19.5 16.4 12 21 12 21z'
 /** GiveMitz's wordmark, as the site shows it, in a top corner; white or navy by what is behind it. */
-function signature(c: CanvasRenderingContext2D, W: number, rightSide: boolean, fallback: string) {
+function signature(c: CanvasRenderingContext2D, W: number, rightSide: boolean, fallback: string, y = 64) {
   c.save()
   c.font = '400 34px Bingo, "Heebo Variable", system-ui, sans-serif'; c.direction = 'ltr'; c.textAlign = 'left'; c.textBaseline = 'middle'
-  const width = c.measureText('givemitz.').width, word = c.measureText('givemitz').width, x = rightSide ? W - 56 - width : 56, y = 64
-  let ink = fallback
+  const width = c.measureText('givemitz.').width, word = c.measureText('givemitz').width, x = rightSide ? W - 56 - width : 56
+  let ink = fallback, spot = '#17b89c'
   try {
     const m = c.getTransform(), px = c.getImageData(Math.round(x * m.a), Math.round((y - 17) * m.d), Math.max(1, Math.round(width * m.a)), Math.max(1, Math.round(34 * m.d))).data
-    let sum = 0
-    for (let i = 0; i < px.length; i += 16) sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]
-    ink = sum / Math.ceil(px.length / 16) > 150 ? '#1f2a44' : '#ffffff'
+    let sum = 0, off = 0
+    for (let i = 0; i < px.length; i += 16) { sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; off += Math.abs(px[i] - 23) + Math.abs(px[i + 1] - 184) + Math.abs(px[i + 2] - 156) }
+    const n = Math.ceil(px.length / 16)
+    ink = sum / n > 150 ? '#1f2a44' : '#ffffff'
+    // On our own teal the heart and the dot would disappear.
+    if (off / n < 170) spot = ink === '#ffffff' ? '#ffc933' : '#0b6b5a'
   } catch { /* a canvas that cannot be read keeps the flyer's own ink */ }
-  c.fillStyle = ink; c.fillText('givemitz', x, y); c.fillStyle = '#17b89c'; c.fillText('.', x + word, y)
+  c.fillStyle = ink; c.fillText('givemitz', x, y); c.fillStyle = spot; c.fillText('.', x + word, y)
+  // The heart in the middle of the g's bowl, where the site's own logo has it (ui.css .logo__g svg).
+  const g = c.measureText('g').width, size = 6.8
+  c.translate(x + g * 0.486 - size / 2, y - 17 + 0.53 * 34 - 0.5); c.scale(size / 24, size / 24); c.fill(new Path2D(HEART))
   c.restore()
 }
 
@@ -122,6 +137,8 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
         const m = marked(l, textFor(d, facts, raw))
         if (!m.t) continue
         if (m.k !== 1) c.scale(m.k, m.k)
+        // A headline of one sentence has no opening line above it, so it stands in the middle of the place kept for both.
+        if (raw.kind === 'text' && raw.lineHeight === MARK.rest && !parted(textFor(d, facts, raw))[0]) c.translate(0, -0.035 * H)
         const box = layoutText(c, m.l, m.t, w, h, familyOf(l, res))
         c.beginPath(); c.rect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8); c.clip()
         if (l.scrim) { c.save(); c.globalAlpha = l.opacity * 0.7; c.fillStyle = contrast(l.color, '#000000') >= contrast(l.color, '#ffffff') ? '#ffffff' : '#000000'; c.beginPath(); c.roundRect((l.align === 'left' ? -w / 2 : l.align === 'right' ? w / 2 - box.width : -box.width / 2) - 14, -box.height / 2 - 8, box.width + 28, box.height + 16, 14); c.fill(); c.restore() }
@@ -153,7 +170,7 @@ export function paintPro(canvas: HTMLCanvasElement, d: ProDoc, facts: Record<str
     c.save(); c.fillStyle = alpha(ink === '#ffffff' ? '#ffffff' : '#1f2530', 0.16); c.beginPath(); c.roundRect(W / 2 - 170, H - 72, 340, 46, 23); c.fill()
     c.fillStyle = ink; c.font = `700 24px "${res.font}", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.fillText('נתוני הקבוצה בלבד', W / 2, H - 49); c.restore()
   }
-  signature(c, W, d.scene.some((l) => l.id === 'logo' && l.visible && l.x < 0.3 && l.y < 0.2), ink)
+  signature(c, W, d.scene.some((l) => l.id === 'logo' && l.visible && l.x < 0.3 && l.y < 0.2), ink, d.scene.some((l) => l.id.startsWith('u-rd-n-')) ? (d.scene.find((l) => l.id === 'title')?.y ?? 0.06) * H : 64)
 }
 
 export async function exportPro(d: ProDoc, facts: Record<string, unknown>, res: ProResources): Promise<Blob> {

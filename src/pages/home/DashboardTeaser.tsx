@@ -41,7 +41,6 @@ export function DashboardTeaser() {
             </div>
           ))}
         </div>
-        <p className="dash__foot rv">אתם מתמקדים באנשים. המערכת עוזרת לנהל את המבצע.</p>
       </div>
     </section>
   )

@@ -99,6 +99,8 @@
 /* two full grounds meet edge to edge */
 .pl-white + .br-story, .sp + .pl-white, .praise + .pl-white, .pl-white + .praise, .pl-ink + .pl-white, .br-story + .praise, .praise + .pl-ink { margin-top: 0; }
 .praise + .pl-ink { padding-top: var(--section-y); }
+/* a coloured ground right after a plain section: its last line needs air of its own */
+.pl-sec:has(+ .sp) { padding-bottom: var(--section-y); }
 .pl-final .final__text { padding-inline-end: 24px; } .pl-final .final__h { font-size: clamp(32px, 3.8vw, 54px); }
 .pl-price .pl-a { margin-top: 18px; }
 @media (min-width: 861px) { .br-tribes input { width: auto; flex: 1 1 0; min-width: 0; max-width: 104px; } .br-tribes { flex-wrap: nowrap; } .br-tribes span { flex: none; } }

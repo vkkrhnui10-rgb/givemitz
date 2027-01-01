@@ -39,7 +39,8 @@ import { COMBOS, align, applyStyle, boxAround, boxOf, canTakeStyle, combo, copyO
 import { ProThumb } from './Thumb'
 import { clearAutosave, writeAutosave } from './autosave'
 import { qrDataUrl } from './qr'
-import { applyDesign, designsFor, picturesOf, reformat, withoutDesign, type Design } from './designs'
+import { designData } from './dress'
+import { applyDesign, designsFor, isDesignLayer, reformat, withoutDesign, type Design } from './designs'
 import { DesignShelf, type Ghost } from './DesignShelf'
 import { blankPage, fromTemplate, isQr } from './ownTemplates'
 import { SaveTemplate, TemplateCards, TemplateMaker, useTemplates, type Templates } from './TemplateShelf'
@@ -604,12 +605,7 @@ export function FlyerEditor({ initial, brand, onBrand, onClose, onSaved }: {
     if (taking) return
     setTaking(true)
     try {
-      const got = new Map(await Promise.all(picturesOf(x).map(async (id) => {
-        try {
-          const r = await fetch(artUrl(id))
-          return [id, r.ok ? await importImage(new File([await r.blob()], `${id}.webp`, { type: 'image/webp' }), /^(bg|ph)-/.test(id) ? 1280 : 420) : null] as const
-        } catch { return [id, null] as const }
-      })))
+      const got = await designData(x)
       const d = docRef.current
       const n = applyDesign(d, x, has, fonts, (id) => got.get(id) ?? null)
       if (sizeEstimate(n).remaining <= 0) { toast('העיצוב הזה לא נכנס יחד עם התמונות שכבר בפלייר. אפשר להסיר תמונה ולנסות שוב.', 'err'); return }
@@ -1176,9 +1172,10 @@ function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onD
   const lays = useMemo(() => LAYOUTS.map((l) => ({ l, d: tplDoc(doc, { look: doc.base.theme, layout: l }, has) })), [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="cv-p">
-      {templates.canEdit && <TemplateMaker editing={editing} onSave={onSaveOwn} onBlank={onBlank} onStop={onStopOwn} />}
+      {templates.canEdit && editing && <TemplateMaker editing={editing} onSave={onSaveOwn} onBlank={onBlank} onStop={onStopOwn} />}
       <DesignShelf doc={still} facts={facts} res={res} has={has} fonts={fonts} onPick={onDesign} onPeek={onGhost}
         mine={(m) => <TemplateCards moment={m} cid={cid} demo={demo} doc={still} facts={facts} res={res} has={has} fonts={fonts} list={templates} onPick={onOwn} onEdit={onEditOwn} onPeek={onGhost} />} />
+      {templates.canEdit && !editing && <TemplateMaker editing={editing} onSave={onSaveOwn} onBlank={onBlank} onStop={onStopOwn} />}
       <h3 className="cv-h">סגנון</h3>
       <div className="cv-tpls">
         {looks.map(({ look, d }) => (
@@ -1198,7 +1195,8 @@ function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onD
         ))}
       </div>
       <p className="cv-hint">החלפת תבנית מסדרת מחדש את חלקי התבנית. מה שהוספתם בעצמכם נשאר.</p>
-      {canPin && (
+      {/* What is pinned is the style, the faces and the layout; a finished design is not one of them. */}
+      {canPin && !doc.scene.some(isDesignLayer) && (
         <div className="cv-pin">
           <div><b>{pinned ? 'זו התבנית של הקמפיין' : 'לרוץ עם העיצוב הזה?'}</b><small>{canEdit ? 'כל פלייר חדש בקמפיין יתחיל בסגנון, בגופנים ובפריסה האלה. אפשר לשנות בכל רגע.' : 'את התבנית של הקמפיין קובע בעל הקמפיין. אפשר לשמור את הפריסה במכשיר הזה.'}</small></div>
           <Btn size="sm" variant={pinned ? 'ghost' : 'dark'} busy={pinning} disabled={pinned} onClick={onPin}><Pin /> {pinned ? 'קבועה' : 'לקבוע לקמפיין'}</Btn>

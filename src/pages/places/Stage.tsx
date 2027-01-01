@@ -4,9 +4,12 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { useOnScreen, still } from './shared'
+import first from '../../assets/img/stage/first.json'
 
 /** A still of each opening screen, in sight from the first moment; the live page takes its place once it is ready (e2e/scripts/stage-stills.py). */
 const STILLS = import.meta.glob<string>('../../assets/img/stage/*.webp', { eager: true, query: '?url', import: 'default' })
+/** The same pictures 14 pixels wide, as text (written by the same script). */
+const FIRST = first as Record<string, string>
 export type Still = 'branches' | 'schools' | 'remote' | 'city' | 'day' | 'home' | 'fx1' | 'fx2' | 'gd'
 
 interface Screen { src: string; look: object }
@@ -61,9 +64,11 @@ export function Live({ src, look, width, tour, at, title, pic, open = false }: S
     }, 5200)
     return () => clearInterval(t)
   }, [tour, used, ready])
+  // The blurred first look is part of the page's own code, so there is never an empty white screen while the picture is on its way.
+  const name = pic && `${pic}-${width > 800 ? 'pc' : 'ph'}`
   return (
-    <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box}>
-      {pic && STILLS[`../../assets/img/stage/${pic}-${width > 800 ? 'pc' : 'ph'}.webp`] && <img src={STILLS[`../../assets/img/stage/${pic}-${width > 800 ? 'pc' : 'ph'}.webp`]} alt="" decoding="async" />}
+    <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box} style={name && FIRST[name] ? { background: `url(${FIRST[name]}) 0 0 / cover no-repeat` } : undefined}>
+      {name && STILLS[`../../assets/img/stage/${name}.webp`] && <img src={STILLS[`../../assets/img/stage/${name}.webp`]} alt="" decoding="async" fetchPriority="high" />}
       {size && <iframe ref={frame} title={title} src={src} inert={!used} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
       {ready && !used && <button type="button" className="stg-try" aria-label={`לחצו ונסו: ${title}`} onClick={() => { setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }} />}
     </div>

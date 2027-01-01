@@ -6,7 +6,7 @@ body:has(.ui-modal) .pops, body:has(.ui-modal) .cp__dock { visibility: hidden; }
    cover the focused link. They stay in the accessibility tree (no visibility/display change), so a screen reader can still reach them. */
 body:has(:focus-visible:not(.pop__x)) .pops { opacity: 0; clip-path: inset(50%); }
 body:has(:focus-visible:not(.pop__x)) .pop { pointer-events: none; }
-.pop { display: grid; grid-template-rows: 1fr; width: 100%; pointer-events: auto; animation: pop-in .6s cubic-bezier(.16,1,.3,1) both; transition: grid-template-rows .4s ease .12s, opacity .4s ease, transform .4s cubic-bezier(.5,0,.75,0); }
+.pop { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr); width: 100%; pointer-events: auto; animation: pop-in .6s cubic-bezier(.16,1,.3,1) both; transition: grid-template-rows .4s ease .12s, opacity .4s ease, transform .4s cubic-bezier(.5,0,.75,0); }
 .pop.is-out { grid-template-rows: 0fr; opacity: 0; transform: translateX(115%); }
 /* a card that holds the keyboard stands still and on screen, never caught half way through sliding in */
 .pop:focus-within { animation: none; }
