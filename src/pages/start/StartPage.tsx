@@ -304,7 +304,7 @@ export function StartPage() {
                     )
                   })}
                   <a className="wz__org wz__org--city" href="#/city?new=1" style={{ ['--c' as string]: 'var(--sky)' }}>
-                    <span className="st__tile" aria-hidden="true">🏙️</span>מבצע עירוני<small>כל בית ספר או סניף הוא קבוצה, ומספר אחד לכל העיר</small>
+                    <span className="st__tile" aria-hidden="true">🏙️</span>קמפיין עירוני<small>כל בית ספר או סניף הוא קבוצה, ומספר אחד לכל העיר</small>
                   </a>
                 </div>
               )}

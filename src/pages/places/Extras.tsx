@@ -29,7 +29,7 @@ export function Praise() {
   return (
     <section className="pl-sec praise" aria-labelledby="pl-praise">
       <div className="container">
-        <div className="pl-how__h"><h2 id="pl-praise" className="h2 rv">מה כתבו לנו<b>אחרי המבצע הראשון.</b></h2><p>הודעות אמיתיות שקיבלנו על "סיירת עם כלביא", מבצע של סניף אחד. מהרעיון ההוא נולדה GiveMitz.</p></div>
+        <div className="pl-how__h"><h2 id="pl-praise" className="h2 rv">מה כתבו לנו<b>אחרי הקמפיין הראשון.</b></h2><p>הודעות אמיתיות שקיבלנו על "סיירת עם כלביא", קמפיין של סניף אחד. מהרעיון ההוא נולדה GiveMitz.</p></div>
         <div ref={ref} className={`praise__wall${seen ? ' is-in' : ''}`}>{SAID.map((p, i) => <div key={p.id} style={{ display: 'contents', ['--i' as string]: i }}><Bubble p={p} /></div>)}</div>
       </div>
     </section>

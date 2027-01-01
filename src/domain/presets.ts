@@ -66,8 +66,8 @@ export const PRESETS: Preset[] = [
     tip: 'מעשה טוב ועזרה לחבר שווים נקודות נדיבות כדי שהתחרות לא תהיה רק על מי שלומד הכי הרבה. כדאי שהמורה תאשר את ההגשות.',
   },
   {
-    id: 'chesed-week', emoji: '🤝', title: 'מבצע חסד', tagline: 'אתגר מעשים טובים משותף, בלי תחרות. כולם מתקדמים ליעד אחד.',
-    orgs: [], nameIdea: 'מבצע חסד', template: 'garden', competition: 'none',
+    id: 'chesed-week', emoji: '🤝', title: 'קמפיין חסד', tagline: 'אתגר מעשים טובים משותף, בלי תחרות. כולם מתקדמים ליעד אחד.',
+    orgs: [], nameIdea: 'קמפיין חסד', template: 'garden', competition: 'none',
     groups: [], goal: { label: 'מעשי חסד', target: 1000 },
     tasks: [
       { kind: 'good-deed', title: 'מעשה חסד', points: 10, repeat: 'daily', dailyLimit: 5 },
@@ -103,7 +103,7 @@ export const PRESETS: Preset[] = [
     tip: 'חברותא שווה יותר נקודות מלימוד לבד: זה מעודד לימוד משותף ומחבר בין משתתפים.',
   },
   {
-    id: 'volunteer-drive', emoji: '🧡', title: 'מבצע התנדבות', tagline: 'לעמותות ומתנדבים: כל שעת התנדבות נספרת ליעד משותף.',
+    id: 'volunteer-drive', emoji: '🧡', title: 'קמפיין התנדבות', tagline: 'לעמותות ומתנדבים: כל שעת התנדבות נספרת ליעד משותף.',
     orgs: ['nonprofit', 'community'], nameIdea: 'מבצע שעות נתינה', template: 'happy', competition: 'group',
     groups: ['צוות צפון', 'צוות מרכז', 'צוות דרום'], goal: { label: 'שעות התנדבות', target: 500 },
     tasks: [

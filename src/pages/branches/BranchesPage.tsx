@@ -34,8 +34,8 @@ export function BranchesPage() {
   const plan = planById('regular')
   const branch = name.trim()
   const war = useEmergency()
-  const open = () => seedWizard({ orgKind: 'youth', name: war ? `${branch || 'הסניף'} לניצחון` : branch ? `המבצע של סניף ${branch}` : '', groups: tribes, competition: 'group' })
-  const go = branch ? `פתחו את המבצע של ${branch}` : 'פתחו קמפיין בחינם'
+  const open = () => seedWizard({ orgKind: 'youth', name: war ? `${branch || 'הסניף'} לניצחון` : branch ? `הקמפיין של סניף ${branch}` : '', groups: tribes, competition: 'group' })
+  const go = branch ? `פתחו את הקמפיין של ${branch}` : 'פתחו קמפיין בחינם'
 
   return (
     <LaunchShell title={pageTitle('branches')} >
@@ -52,7 +52,7 @@ export function BranchesPage() {
         </div>
       </section>
 
-      <Story id="br-s" a="זה כבר קרה: שישה שבטים" b="התחרו עד הרגע האחרון.">במבצע עם כלביא סניף אריאל קריית מלאכי היה סגור. החניכים אמרו תהילים, עשו מעשים טובים ופתרו חידות, כל אחד מהבית. מהמבצע הזה נולדה GiveMitz.</Story>
+      <Story id="br-s" a="זה כבר קרה: שישה שבטים" b="התחרו עד הרגע האחרון.">במבצע עם כלביא סניף אריאל קריית מלאכי היה סגור. החניכים אמרו תהילים, עשו מעשים טובים ופתרו חידות, כל אחד מהבית. מהקמפיין הזה נולדה GiveMitz.</Story>
 
       <Praise />
 
@@ -80,9 +80,9 @@ export function BranchesPage() {
       </section>
       <div className="pl-gap" />
       <Faq items={faqs} />
-      <Final t="הסניף שלכם" b="יכול להתחיל הערב." p="מנסים בחינם עם צוות המדריכים, עד 10 משתתפים ל־72 שעות. משלמים רק כשהמבצע יוצא לכל החניכים.">
+      <Final t="הסניף שלכם" b="יכול להתחיל הערב." p="מנסים בחינם עם צוות המדריכים, עד 10 משתתפים ל־72 שעות. משלמים רק כשהקמפיין יוצא לכל החניכים.">
         <Button href={brand.startHref} variant="dark" size="lg" onClick={open}>{go}</Button>
-        <a className="final__link" href={waTo(`היי, אני מסניף ${branch || '___'} ורוצה לשמוע על מבצע לסניף`)}>להתייעץ בוואטסאפ</a>
+        <a className="final__link" href={waTo(`היי, אני מסניף ${branch || '___'} ורוצה לשמוע על קמפיין לסניף`)}>להתייעץ בוואטסאפ</a>
       </Final>
     </LaunchShell>
   )

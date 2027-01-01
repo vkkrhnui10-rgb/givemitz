@@ -126,7 +126,7 @@ describe('the landing page', () => {
     host = document.createElement('div'); document.body.append(host); root = createRoot(host)
     await act(async () => { root!.render(<AudiencePage slug="school-principals" />) })
     expect(host.querySelectorAll('h1')).toHaveLength(1)
-    expect(host.textContent).toContain('מבצע אחד לכל בית הספר')
+    expect(host.textContent).toContain('קמפיין אחד לכל בית הספר')
     expect(host.textContent).toContain('פרטיות של המשתתפים')
     expect(host.textContent).toContain('לא מבקשים מהם מייל')
     expect(host.querySelectorAll('details:not(.brh__menu)')).toHaveLength(AUDIENCES[3].faqs.length)

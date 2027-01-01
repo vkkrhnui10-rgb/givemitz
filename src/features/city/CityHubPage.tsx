@@ -24,7 +24,7 @@ export function CityHubPage() {
   const list = useAsync(() => (city ? city.list().catch(() => [] as City[]) : Promise.resolve([] as City[])), [!!city])
   const [draft] = useState(() => (location.hash.includes('new=1') ? draftFromGenerator() : null))
   const [creating, setCreating] = useState(!!draft || location.hash.includes('new=1'))
-  useEffect(() => { document.title = 'מבצע עירוני · GiveMitz' }, [])
+  useEffect(() => { document.title = 'קמפיין עירוני · GiveMitz' }, [])
 
   return (
     <div className="cty">
@@ -32,21 +32,21 @@ export function CityHubPage() {
       <main className="ui-page cty__main" id="main">
         <header className="cty__head">
           <div>
-            <h1><Landmark aria-hidden="true" /> מבצע עירוני</h1>
-            <p className="cty__sub">מבצע אחד לכל העיר: כל בית ספר או סניף הוא קבוצה בתוכו, עם דף קמפיין אחד וטבלה משותפת.</p>
+            <h1><Landmark aria-hidden="true" /> קמפיין עירוני</h1>
+            <p className="cty__sub">קמפיין אחד לכל העיר: כל בית ספר או סניף הוא קבוצה בתוכו, עם דף קמפיין אחד וטבלה משותפת.</p>
           </div>
-          {!creating && <Btn size="lg" onClick={() => setCreating(true)}><Plus aria-hidden="true" /> מבצע עירוני חדש</Btn>}
+          {!creating && <Btn size="lg" onClick={() => setCreating(true)}><Plus aria-hidden="true" /> קמפיין עירוני חדש</Btn>}
         </header>
 
         {creating && (
           <section className="ui-card" aria-labelledby="cty-new-h">
-            <div className="ui-card__head"><h2 id="cty-new-h" className="ui-card__title">מבצע עירוני חדש</h2><Btn size="sm" variant="ghost" onClick={() => setCreating(false)}>ביטול</Btn></div>
+            <div className="ui-card__head"><h2 id="cty-new-h" className="ui-card__title">קמפיין עירוני חדש</h2><Btn size="sm" variant="ghost" onClick={() => setCreating(false)}>ביטול</Btn></div>
             <OneCity cityName={draft?.cityName} />
           </section>
         )}
 
         {!!list.data?.length && <section aria-labelledby="cty-mine-h" className="ui-stack">
-          <h2 id="cty-mine-h" className="cty__h2">המבצעים העירוניים שלי</h2>
+          <h2 id="cty-mine-h" className="cty__h2">הקמפיינים העירוניים שלי</h2>
           <ul className="cty__grid">
             {list.data.map((c) => (
                   <li key={c.id} className="ui-card cty__cc">

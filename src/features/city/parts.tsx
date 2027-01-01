@@ -38,7 +38,7 @@ export function UnitBoard({ c, units, max = 200 }: { c: CityLike; units: PublicU
   const list = goalMode ? [...units].sort((a, b) => a.name.localeCompare(b.name, 'he')) : units
   const top = Math.max(1e-9, ...list.map((u) => (goalMode ? u.value : u.score ?? 0)))
   const unitLabel = c.normalization === 'none' || goalMode ? metricName(c) : `${metricName(c)} · ${NORM_LABEL[c.normalization]}`
-  if (!list.length) return <p className="ui-muted">עוד אין יחידות פעילות במבצע.</p>
+  if (!list.length) return <p className="ui-muted">עוד אין יחידות פעילות בקמפיין.</p>
   return (
     <ol className={`cty__board${goalMode ? ' cty__board--goal' : ''}`} aria-label={goalMode ? 'התרומה של כל יחידה' : 'דירוג היחידות'}>
       {list.slice(0, max).map((u) => {

@@ -19,7 +19,7 @@ const SESSION = '5a1e2c3d-4b5a-4c6d-8e7f-0000000000e2'
 const MISSION = '5a1e2c3d-4b5a-4c6d-8e7f-0000000000d1'
 const pid = (n: number) => `5a1e2c3d-4b5a-4c6d-8e7f-0000000001${String(n).padStart(2, '0')}`
 
-export const STAFF = { campaignId: C, runId: RUN, campaign: 'מבצע בדיקה חי', slug: 'mivtza-bdika', group: 'אלונים', guide: 'מדריכה לבדיקה', task: 'שעת התנדבות' }
+export const STAFF = { campaignId: C, runId: RUN, campaign: 'קמפיין בדיקה חי', slug: 'mivtza-bdika', group: 'אלונים', guide: 'מדריכה לבדיקה', task: 'שעת התנדבות' }
 export const STUDENTS = ['דנה בדיקה', 'יואב בדיקה', 'נועה בדיקה']
 
 type J = Record<string, any>

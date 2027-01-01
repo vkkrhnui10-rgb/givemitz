@@ -17,14 +17,14 @@ export function CityUnitPanel() {
   const toast = useToast()
   const st = useAsync(() => (city ? city.status(c.id) : Promise.resolve(null)), [c.id, !!city])
   const [busy, setBusy] = useState(false)
-  if (!city) return <Empty icon={<Landmark />} title="מבצע עירוני עוד לא זמין">כשהעדכון יופעל, הקמפיין יוכל להצטרף למבצע של העיר, באישור שלכם.</Empty>
+  if (!city) return <Empty icon={<Landmark />} title="קמפיין עירוני עוד לא זמין">כשהעדכון יופעל, הקמפיין יוכל להצטרף לקמפיין של העיר, באישור שלכם.</Empty>
   if (st.loading && st.data === undefined) return <div className="ui-stack" aria-busy="true" aria-label="טוען"><Skel h={120} /></div>
   if (st.error) return <Empty alert icon={<RefreshCw />} title="לא הצלחנו לטעון" action={<Btn variant="dark" onClick={st.reload}>לנסות שוב</Btn>}>{cityErrorText(st.error)}</Empty>
   const m = st.data
   const leave = async () => {
-    if (!confirm('לעזוב את המבצע העירוני? מהרגע הזה הקמפיין לא נספר יותר, והסיכומים שלו יימחקו מהלוח העירוני.')) return
+    if (!confirm('לעזוב את הקמפיין העירוני? מהרגע הזה הקמפיין לא נספר יותר, והסיכומים שלו יימחקו מהלוח העירוני.')) return
     setBusy(true)
-    try { await city.leave(c.id); toast('עזבתם את המבצע העירוני'); st.reload() } catch (e) { toast(cityErrorText(e), 'err') } finally { setBusy(false) }
+    try { await city.leave(c.id); toast('עזבתם את הקמפיין העירוני'); st.reload() } catch (e) { toast(cityErrorText(e), 'err') } finally { setBusy(false) }
   }
   return (
     <div className="ui-stack">
@@ -41,14 +41,14 @@ export function CityUnitPanel() {
           </div>
           <div className="cty__row">
             {m.city.slug && <Btn variant="ghost" href={cityLink.view(m.city.slug)}>ללוח העירוני</Btn>}
-            <Btn variant="danger" busy={busy} onClick={leave}><DoorOpen aria-hidden="true" /> עזיבת המבצע העירוני</Btn>
+            <Btn variant="danger" busy={busy} onClick={leave}><DoorOpen aria-hidden="true" /> עזיבת הקמפיין העירוני</Btn>
           </div>
           <p className="ui-muted cty__small">רק הבעלים של הקמפיין יכולים לעזוב. העזיבה נרשמת ביומן.</p>
         </section>
       ) : (
-        <Empty icon={<Landmark />} title="הקמפיין הזה לא חלק ממבצע עירוני" action={<Btn variant="dark" href="#/city?new=1">פתיחת מבצע עירוני</Btn>}>מבצע עירוני הוא קמפיין אחד לכל העיר, וכל בית ספר או סניף הוא קבוצה בתוכו.</Empty>
+        <Empty icon={<Landmark />} title="הקמפיין הזה לא חלק מקמפיין עירוני" action={<Btn variant="dark" href="#/city?new=1">פתיחת קמפיין עירוני</Btn>}>קמפיין עירוני מחבר את כל העיר, וכל בית ספר או סניף הוא קבוצה בתוכו.</Empty>
       )}
-      <Banner tone="info" action={<Btn size="sm" variant="ghost" href="#/for/municipalities">איך זה עובד</Btn>}>מארגנים מבצע לכל העיר? פותחים קמפיין אחד, וכל בית ספר או סניף הוא קבוצה בתוכו.</Banner>
+      <Banner tone="info" action={<Btn size="sm" variant="ghost" href="#/for/municipalities">איך זה עובד</Btn>}>מארגנים קמפיין לכל העיר? פותחים קמפיין אחד, וכל בית ספר או סניף הוא קבוצה בתוכו.</Banner>
     </div>
   )
 }

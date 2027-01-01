@@ -104,7 +104,7 @@ export function ResultsCertify() {
               <Btn variant="dark" onClick={() => setAsk(true)}><BadgeCheck /> {v.certificate ? 'אישור מחדש' : 'אישור התוצאות'}</Btn>
             </div>
           ) : drawFirst ? (
-            <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => go('features')}>להגרלה הסופית</Btn>}><b>קודם מבצעים את ההגרלה הסופית.</b> אחריה אפשר לאשר את התוצאות.</Banner>
+            <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => go('features')}>להגרלה הסופית</Btn>}><b>קודם קמפיינים את ההגרלה הסופית.</b> אחריה אפשר לאשר את התוצאות.</Banner>
           ) : (
             <p className="rc__muted">עוד לא אפשר לאשר. נסו שוב בעוד כמה דקות.</p>
           )}

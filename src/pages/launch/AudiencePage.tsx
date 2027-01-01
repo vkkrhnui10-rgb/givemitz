@@ -31,7 +31,7 @@ const LOOKS: Record<string, object> = {
   yeshivot: { template: 'luxury', name: 'תחרות החזרות של הישיבה', description: 'כל סדר וכל חזרה נספרים.', groupNames: ['שיעור א׳', 'שיעור ב׳', 'שיעור ג׳', 'שיעור ד׳'] },
   nonprofits: { template: 'garden', name: 'שבוע של נתינה', description: 'כל שעה של התנדבות נספרת.', groupNames: ['איסוף מזון', 'ביקורים', 'שיפוצים', 'הסעות'] },
 }
-const LOOK = { template: 'happy', name: 'המבצע שלנו', description: 'כל מעשה טוב מקדם את כולנו.', groupNames: ['קבוצה א׳', 'קבוצה ב׳', 'קבוצה ג׳', 'קבוצה ד׳'] }
+const LOOK = { template: 'happy', name: 'הקמפיין שלנו', description: 'כל מעשה טוב מקדם את כולנו.', groupNames: ['קבוצה א׳', 'קבוצה ב׳', 'קבוצה ג׳', 'קבוצה ד׳'] }
 
 function Shared({ slug }: { slug: string }) {
   const a = audienceBySlug(slug)

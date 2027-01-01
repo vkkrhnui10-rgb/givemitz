@@ -30,7 +30,7 @@ export function OneCity({ cityName = '' }: { cityName?: string }) {
       <Field label="בתי הספר והסניפים, כל אחד בשורה" hint={`לפחות שניים, עד ${MAX_GROUPS}. אפשר לשנות אחר כך.`} error={bad}>
         {(id, d) => <textarea id={id} aria-describedby={d} className="ui-input ui-textarea" rows={6} value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
-      <Btn size="lg" type="submit" disabled={!!bad || units.length < 2}>להמשיך לפתיחת המבצע</Btn>
+      <Btn size="lg" type="submit" disabled={!!bad || units.length < 2}>להמשיך לפתיחת הקמפיין</Btn>
     </form>
   )
 }

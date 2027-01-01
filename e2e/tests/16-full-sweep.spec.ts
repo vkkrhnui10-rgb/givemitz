@@ -144,7 +144,7 @@ test('מנהל: אשף, כל לשוניות הדשבורד, חידון התנס�
   const codeBox = page.getByRole('textbox').first()
   if (await codeBox.isVisible().catch(() => false)) { await codeBox.fill('000001'); await codeBox.press('Enter'); await page.waitForTimeout(800); await look(page, rows, 'חידון: קוד שלא קיים') }
   // עוד מסכי ניהול
-  for (const [w, u] of [['הקמפיינים שלי', '/#/campaigns'], ['כתיבת קמפיין במילים', '/#/new'], ['רכישות', '/#/purchases'], ['מבצע עירוני', '/#/city']] as const) {
+  for (const [w, u] of [['הקמפיינים שלי', '/#/campaigns'], ['כתיבת קמפיין במילים', '/#/new'], ['רכישות', '/#/purchases'], ['קמפיין עירוני', '/#/city']] as const) {
     await page.goto(u)
     await look(page, rows, `מנהל: ${w}`)
   }

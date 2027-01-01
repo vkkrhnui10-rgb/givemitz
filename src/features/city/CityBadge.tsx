@@ -21,7 +21,7 @@ export function CityBadge({ campaignId, demo, initial }: { campaignId: string; d
   return (
     <a className="cty-badge" href={cityLink.view(b.slug)}>
       <Landmark size={15} aria-hidden="true" />
-      <span>חלק מ{b.name.startsWith('מבצע') ? '' : 'המבצע העירוני '}<b>{b.name}</b>{b.demo && !b.name.includes('לדוגמה') ? ' (לדוגמה)' : ''}</span>
+      <span>חלק מ{/^(מבצע|קמפיין)/.test(b.name) ? '' : 'הקמפיין העירוני '}<b>{b.name}</b>{b.demo && !b.name.includes('לדוגמה') ? ' (לדוגמה)' : ''}</span>
       <span className="cty-badge__go">ללוח העירוני</span>
     </a>
   )

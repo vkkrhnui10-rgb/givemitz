@@ -87,7 +87,7 @@ const STICKERS: [string, string[]][] = [
   ['חגיגה', ['🎉', '🥳', '🎊', '🎈', '✨', '⭐', '🌟', '🏆', '🥇', '💯', '🔥', '🎯']],
   ['תודה ולב', ['❤️', '🧡', '💛', '💚', '💙', '💜', '🙏', '👏', '🤝', '😊', '🤗', '💪']],
   ['חגים ומסורת', ['🕎', '🕯️', '✡️', '📜', '📖', '🍷', '🍎', '🍯', '🌙', '🕍', '🎭', '🇮🇱']],
-  ['מבצע ועשייה', ['📣', '📌', '✅', '🎁', '📦', '🧹', '🌱', '♻️', '🍲', '🧸', '📚', '🍕']],
+  ['קמפיין ועשייה', ['📣', '📌', '✅', '🎁', '📦', '🧹', '🌱', '♻️', '🍲', '🧸', '📚', '🍕']],
   ['סימנים', ['⬅️', '➡️', '⬆️', '⬇️', '✔️', '❗', '❓', '💡', '⏰', '📅', '📍', '🔔']],
 ]
 const CLEAR = { from: '@bg', to: '@bg', angle: 0, fromOpacity: 0, toOpacity: 0 }
@@ -1211,7 +1211,7 @@ function TemplatesPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onD
  * request is matched by its words to the studio's own templates, and the screen says so. Nothing here costs money.
  */
 const AI_DESIGNER_LIVE = false
-const AI_EXAMPLES = ['חגיגי ושמח, המספר בגדול', 'יוקרתי ומכובד', 'יום אחרון למבצע', 'חנוכה, לילה עם אורות', 'תודה לכל המשתתפים', 'כמו כתבה, מיושר לימין']
+const AI_EXAMPLES = ['חגיגי ושמח, המספר בגדול', 'יוקרתי ומכובד', 'יום אחרון לקמפיין', 'חנוכה, לילה עם אורות', 'תודה לכל המשתתפים', 'כמו כתבה, מיושר לימין']
 function AiPanel({ doc, facts, res, has, campaignLook, onPick, fonts, onDesign, onGhost }: ThumbArgs & { campaignLook: StudioTheme; onPick: (t: Template) => void; fonts: StudioFont[]; onDesign: (x: Design) => void; onGhost: (g: Ghost | null) => void }) {
   const [q, setQ] = useState('')
   const [out, setOut] = useState<{ t: Template; d: ProDoc }[] | null>(null)
@@ -1453,7 +1453,7 @@ function ComboArt({ id }: { id: ComboId }) {
     <span className="cv-combo" aria-hidden="true">
       {id === 'pair' && <><b className="is-big">כותרת גדולה</b><i>וכאן עוד כמה מילים</i></>}
       {id === 'rule' && <><b className="is-big">כותרת גדולה</b><u /></>}
-      {id === 'tag' && <em className="is-pill">חדש במבצע!</em>}
+      {id === 'tag' && <em className="is-pill">חדש בקמפיין!</em>}
       {id === 'badge' && <em className="is-round"><small>רק</small>השבוע</em>}
       {id === 'quote' && <><q>”</q><b>מעשה טוב אחד מביא עוד אחד</b><i>שם הכותב</i></>}
       {id === 'when' && <><b className="is-hi">יום חמישי, 20:00</b><s /><i>באולם הסניף</i></>}

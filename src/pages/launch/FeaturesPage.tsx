@@ -34,7 +34,7 @@ const SMALL: [string, string, string][] = [
 const Extras = () => <ul className="fx-small" aria-label="עוד תוספות">{SMALL.map(([t, d, say]) => <li key={t}><p className="fx-say" aria-hidden="true">{say}</p><h3>{t}</h3><p>{d}</p></li>)}</ul>
 
 const phone = (at: string | undefined, id: 'fx1' | 'fx2', title: string) => (
-  <div className="fx-ph"><div><Live pic={id} src={`${window.location.pathname}?stage=${id}#/c/demo`} at={at} width={390} title={title} look={{ plain: true, name: 'המבצע שלנו', description: 'כל מעשה טוב מקדם את הקבוצה.', groupNames: ['נבטים', 'ניצנים', 'מעלות', 'מעפילים'], goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000 }, calm: true }} /></div></div>
+  <div className="fx-ph"><div><Live pic={id} src={`${window.location.pathname}?stage=${id}#/c/demo`} at={at} width={390} title={title} look={{ plain: true, name: 'הקמפיין שלנו', description: 'כל מעשה טוב מקדם את הקבוצה.', groupNames: ['נבטים', 'ניצנים', 'מעלות', 'מעפילים'], goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000 }, calm: true }} /></div></div>
 )
 const pic = (src: string, w: number, h: number, alt: string) => <img className="fx-img" src={src} width={w} height={h} alt={alt} loading="lazy" decoding="async" />
 
@@ -45,7 +45,7 @@ const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: 
     [Users, 'קבוצות', 'כיתות, שבטים, שכונות או כל חלוקה אחרת.'],
     [Trophy, 'תחרות או ביחד', 'מתחרים בין קבוצות, אישית, או מתקדמים יחד בלי דירוג.'],
     [Target, 'יעד ויעד בונוס', 'מספר אחד גדול שכולם רואים מתקרב.'],
-    [Clock, 'זמן מוגדר', 'שעון ספירה לאחור עד סוף המבצע.'],
+    [Clock, 'זמן מוגדר', 'שעון ספירה לאחור עד סוף הקמפיין.'],
     [Search, 'מופיע גם בגוגל', 'בוחרים אם לאפשר למצוא את הקמפיין בחיפוש.'],
   ] },
   { id: 'join', tab: 'משתתפים', a: 'נכנסים מקישור,', b: 'ולוחצים "עשיתי!".', p: 'בלי אפליקציה, בלי מייל ובלי סיסמה.', tone: 'sky', show: () => phone('#cp-tasks', 'fx2', 'המשימות בטלפון, לדוגמה'), items: [
@@ -68,13 +68,13 @@ const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: 
     [ShieldCheck, 'אישור מהיר', 'כל דיווח לבדו, או הרבה בבת אחת.'],
     [Users, 'צוות ומדריכים', 'כל מדריך רואה ומאשר את הקבוצה שלו.'],
     [CalendarCheck, 'נוכחות לבתי ספר', 'המורה מסמנת את הכיתה בלחיצה.'],
-    [Building2, 'מבצע עירוני', 'כל המוסדות בעיר על לוח אחד.'],
+    [Building2, 'קמפיין עירוני', 'כל המוסדות בעיר על לוח אחד.'],
     [FileSpreadsheet, 'ייצוא לאקסל', 'משתתפים ונקודות בקובץ אחד.'],
     [BarChart3, 'נתונים וגרפים', 'מי פעיל, מתי מדווחים ואיזו קבוצה צריכה עידוד.'],
     [Bot, 'אוטומציות', 'קובעים מתי ומה קורה, והמערכת עושה לבד.'],
     [Lock, 'פרטיות', 'אפשר להציג ראשי תיבות בלבד, או להסתיר שמות.'],
   ] },
-  { id: 'share', tab: 'פרסום', a: 'פרסום טוב,', b: 'שכולם רוצים להיכנס.', p: 'עורך מובנה עם תבניות, בלי תוכנות נוספות.', tone: 'coral', show: () => pic(editor, 1280, 820, 'עורך הפרסומים המובנה עם תבנית פלייר'), items: [
+  { id: 'share', tab: 'פרסום', a: 'פרסום יפה,', b: 'שכולם לוחצים עליו.', p: 'עורך מובנה עם תבניות, בלי תוכנות נוספות.', tone: 'coral', show: () => pic(editor, 1280, 820, 'עורך הפרסומים המובנה עם תבנית פלייר'), items: [
     [Image, 'עורך פליירים', 'עשרות תבניות עם המספרים של היום. משנים צבעים, גופנים, תמונות וטקסט.'],
     [MessageCircle, 'הודעות לוואטסאפ', 'נכתבות מהנתונים העדכניים, ונשאר לשלוח.'],
     [Link2, 'קישור וקוד סריקה', 'לכל קבוצה קישור משלה.'],
@@ -93,7 +93,7 @@ export function FeaturesPage() {
       <section className="fx-hero" aria-labelledby="fx-t">
         <div className="container">
           <h1 id="fx-t">כל מה שיש<b>ב־GiveMitz.</b></h1>
-          <p>מהקמת המבצע ועד טקס הסיום. בוחרים מה מעניין אתכם:</p>
+          <p>מהקמת הקמפיין ועד טקס הסיום. בוחרים מה מעניין אתכם:</p>
           <nav aria-label="קפיצה לנושא">{GROUPS.map((g) => <button key={g.id} type="button" className={`fx-chip fx--${g.tone}`} onClick={() => go(g.id)}>{g.tab}</button>)}</nav>
         </div>
       </section>
