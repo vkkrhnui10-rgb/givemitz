@@ -376,7 +376,7 @@ function Clock({ endsAt, compete }: { endsAt: string; compete: boolean }) {
   )
   return (
     <div className={`clk ${final ? 'is-final' : ''}`} role="timer" aria-label="זמן שנותר">
-      <span className="clk__lbl"><Timer size={18} /> {compete ? 'הזמן שנותר לתחרות' : 'הזמן שנותר למבצע'}</span>
+      <span className="clk__lbl"><Timer size={18} /> {compete ? 'הזמן שנותר לתחרות' : 'הזמן שנותר לקמפיין'}</span>
       <div className="clk__cells">
         {[[Math.floor(s / 86400), Math.floor(s / 86400) === 1 ? 'יום' : 'ימים'], [Math.floor((s % 86400) / 3600), 'שעות'], [Math.floor((s % 3600) / 60), 'דקות'], [s % 60, 'שניות']].map(([v, l]) => (
           <span key={l}><b className="num">{String(v).padStart(2, '0')}</b><small>{l}</small></span>
@@ -669,7 +669,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
           <div className="cp__arena">
             {c.template === 'goodday' && <GoodDayStamp />}
             {c.logoUrl && <img className="cp__logo" src={c.logoUrl} alt="" />}
-            <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> {compete ? 'התחרות בעיצומה' : 'המבצע פעיל'}</> : over ? <><Flag size={14} /> הזמן נגמר</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
+            <span className="cp__live">{live ? <><i className="ui-dot ui-dot--live" /> {compete ? 'התחרות בעיצומה' : 'הקמפיין פעיל'}</> : over ? <><Flag size={14} /> הזמן נגמר</> : <><CalendarClock size={14} /> עוד לא התחיל</>}</span>
             <p className="cp__welcome">ברוכים הבאים</p>
             <h1 className={c.name.length > 34 ? 'is-long' : undefined}>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}

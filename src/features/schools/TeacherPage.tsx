@@ -137,7 +137,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
           {!online && <span className="sch__off" role="status"><WifiOff aria-hidden="true" /> אין חיבור. הסימונים נשמרים כאן ויישלחו כשיחזור.</span>}
         </header>
 
-        {missed.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setQueue((q) => q.filter((o) => o.day === r!.day))}>ראיתי</Btn>}><b>{count(missed.length, 'סימון אחד', 'סימונים')} מיום קודם לא נשלחו.</b> {[...new Set(missed.map((o) => students.find((s) => s.id === o.studentId)?.alias).filter(Boolean))].slice(0, 12).join(', ')}. סימון נקלט רק ביום שלו, ולכן כדאי לתת להם צ׳ופר או לעדכן את הנהלת המבצע.</Banner>}
+        {missed.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={() => setQueue((q) => q.filter((o) => o.day === r!.day))}>ראיתי</Btn>}><b>{count(missed.length, 'סימון אחד', 'סימונים')} מיום קודם לא נשלחו.</b> {[...new Set(missed.map((o) => students.find((s) => s.id === o.studentId)?.alias).filter(Boolean))].slice(0, 12).join(', ')}. סימון נקלט רק ביום שלו, ולכן כדאי לתת להם צ׳ופר או לעדכן את הנהלת הקמפיין.</Banner>}
         {!!info.data?.pending && <Banner tone="warn" action={<Btn size="sm" variant="dark" href={`#/staff/${id}`}>למעבר ולאישור</Btn>}>{info.data.pending === 1 ? 'הגשה אחת מחכה לאישור שלכם.' : <><span className="num">{num(info.data.pending)}</span> הגשות מחכות לאישור שלכם.</>}</Banner>}
         {r && r.classes.length > 1 && (
           <label className="ui-field sch__class"><span className="ui-field__label">כיתה</span>
@@ -149,7 +149,7 @@ function Teacher({ id, sch, demo }: { id: string; sch: SchoolsApi; demo: boolean
         )}
 
         {!r ? <div className="ui-stack"><Skel h={48} /><Skel h={56} /><Skel h={56} /><Skel h={56} /></div>
-        : !r.tasks.length ? <Empty icon={<CheckCheck />} title="אין היום משימות לסימון מורה">כאן יופיעו משימות שהמורה מסמנת, כמו נוכחות. מי שמנהל את המבצע בוחר אותן בדשבורד: "משתתפים וקבוצות" › בית ספר › מי מדווח. הזמינו אותו להגדיר לפחות אחת.</Empty>
+        : !r.tasks.length ? <Empty icon={<CheckCheck />} title="אין היום משימות לסימון מורה">כאן יופיעו משימות שהמורה מסמנת, כמו נוכחות. מי שמנהל את הקמפיין בוחר אותן בדשבורד: "משתתפים וקבוצות" › בית ספר › מי מדווח. הזמינו אותו להגדיר לפחות אחת.</Empty>
         : (
           <>
             <div className="sch__tasks" role="radiogroup" aria-label="משימה לסימון">

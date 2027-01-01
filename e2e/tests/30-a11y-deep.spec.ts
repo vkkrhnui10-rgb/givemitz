@@ -116,7 +116,7 @@ test('מנהל: האשף, כל לשוניות הדשבורד, חלונות וח�
     const back = await pm.evaluate((e) => e === document.activeElement)
     rows.push({ where: 'מנהל: תפריט הפרופיל', check: 'menu-keys', sev: open && inside && closed && back ? 'info' : 'high', detail: `נפתח ב-Enter: ${open}; Tab נכנס לקישורים: ${inside}; Escape סוגר: ${closed}; הפוקוס חוזר לדמות: ${back}` })
   }
-  for (const [w, u] of [['הקמפיינים שלי', '/#/campaigns'], ['כתיבת קמפיין במילים', '/#/new'], ['החשבון שלי', '/#/account'], ['רכישות', '/#/purchases'], ['מבצע עירוני', '/#/city']] as const) {
+  for (const [w, u] of [['הקמפיינים שלי', '/#/campaigns'], ['כתיבת קמפיין במילים', '/#/new'], ['החשבון שלי', '/#/account'], ['רכישות', '/#/purchases'], ['קמפיין עירוני', '/#/city']] as const) {
     await page.goto(u)
     rows.push(...await audit(page, `מנהל: ${w}`))
   }

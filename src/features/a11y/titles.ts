@@ -6,7 +6,7 @@ const T: Partial<Record<Route['name'], string>> = {
   team: 'הצטרפות לצוות', transfer: 'העברת קמפיין', staff: 'מסך צוות', control: 'ניהול המערכת', emergency: 'מצב חירום', pay: 'תוצאת התשלום', pricing: 'מסלולים ומחירים', features: 'כל היכולות',
   terms: 'תנאי שימוש', privacy: 'מדיניות פרטיות', accessibility: 'הצהרת נגישות', schools: 'לבתי ספר', branches: 'לסניפי תנועות נוער', generator: 'כתיבת קמפיין במילים', pack: 'חבילת קמפיין', duplicate: 'שכפול קמפיין',
   account: 'החשבון שלי', purchases: 'רכישות ושירות', teach: 'מסך מורה', claim: 'כניסת תלמידים', claudeConnect: 'חיבור ל-Claude', campaign: 'דף הקמפיין', group: 'דף הקבוצה', screen: 'מסך גדול',
-  quiz: 'חידון חי', quizJoin: 'כניסה לחידון', quizHost: 'הנחיית חידון', quizScreen: 'חידון על המסך הגדול', cityHub: 'מבצעים עירוניים', cityManage: 'ניהול מבצע עירוני', cityJoin: 'הצטרפות למבצע עירוני', cityView: 'הלוח העירוני', cityScreen: 'הלוח העירוני על המסך הגדול',
+  quiz: 'חידון חי', quizJoin: 'כניסה לחידון', quizHost: 'הנחיית חידון', quizScreen: 'חידון על המסך הגדול', cityHub: 'קמפיינים עירוניים', cityManage: 'ניהול קמפיין עירוני', cityJoin: 'הצטרפות לקמפיין עירוני', cityView: 'הלוח העירוני', cityScreen: 'הלוח העירוני על המסך הגדול',
 }
 const TAB: Record<string, string> = { tasks: 'משימות ודיווחים', people: 'משתתפים וקבוצות', insights: 'נתונים ואוטומציות', features: 'תוספות', quiz: 'חידונים חיים', studio: 'סטודיו ופליירים', settings: 'עיצוב והגדרות' }
 const FULL: string[] = SITE_PAGES.map((p) => p.slug)

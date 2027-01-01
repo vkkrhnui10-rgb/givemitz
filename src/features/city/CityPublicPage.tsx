@@ -41,7 +41,7 @@ export function CityPublicPage({ slug }: { slug: string }) {
   const toast = useToast()
   useEffect(() => { if (view.status === 'ready') document.title = `${view.data.city.name} · ${view.data.city.cityName}` }, [view])
   if (view.status === 'loading') return <div className="cty cty--pub" aria-busy="true" aria-label="טוען" />
-  if (view.status === 'unavailable') return <StateScreen alert icon={<Landmark />} color="sky" title="הלוח העירוני לא זמין כרגע" actions={<Btn variant="dark" onClick={retry}><RefreshCw aria-hidden="true" /> לנסות שוב</Btn>}>{view.code === 'NOT_AVAILABLE' ? 'לא מצאנו מבצע עירוני בכתובת הזאת, או שהוא עוד לא פורסם.' : 'נסו שוב בעוד כמה דקות.'}</StateScreen>
+  if (view.status === 'unavailable') return <StateScreen alert icon={<Landmark />} color="sky" title="הלוח העירוני לא זמין כרגע" actions={<Btn variant="dark" onClick={retry}><RefreshCw aria-hidden="true" /> לנסות שוב</Btn>}>{view.code === 'NOT_AVAILABLE' ? 'לא מצאנו קמפיין עירוני בכתובת הזאת, או שהוא עוד לא פורסם.' : 'נסו שוב בעוד כמה דקות.'}</StateScreen>
   const d = view.data, c = d.city
   const url = cityShareUrl(d.slug)
   const share = async () => { if (navigator.share) { try { await navigator.share({ title: c.name, url }) } catch { /* cancelled */ } } else { await copyText(url); toast('הקישור הועתק') } }
@@ -54,7 +54,7 @@ export function CityPublicPage({ slug }: { slug: string }) {
     <div className="cty cty--pub cpb">
       <header className="cpb__hero">
         <div className="container cpb__bar">
-          <p className="cpb__city"><Landmark aria-hidden="true" /><span><b>{c.cityName}</b><small>המבצע העירוני</small></span></p>
+          <p className="cpb__city"><Landmark aria-hidden="true" /><span><b>{c.cityName}</b><small>הקמפיין העירוני</small></span></p>
           <div className="cpb__acts">
             <a href={cityLink.screen(d.slug)}><MonitorPlay aria-hidden="true" /><span>מסך גדול</span></a>
             <button type="button" onClick={() => void share()}><Share2 aria-hidden="true" /><span>שיתוף</span></button>
@@ -64,7 +64,7 @@ export function CityPublicPage({ slug }: { slug: string }) {
           <div className="cpb__t">
             <h1>{c.name}</h1>
             {c.description && <p>{c.description}</p>}
-            <p className="cpb__when">{d.demo && <DemoBadge>לדוגמה</DemoBadge>}<span>{c.phase === 'RUNNING' ? (left <= 1 ? 'היום האחרון' : <>נשארו <b className="num">{left}</b> ימים, עד {day(c.endsAt)}</>) : c.phase === 'UPCOMING' ? `מתחיל ב־${day(c.startsAt)}` : 'המבצע הסתיים. התוצאות זמניות עד אישור המארגנים.'}</span></p>
+            <p className="cpb__when">{d.demo && <DemoBadge>לדוגמה</DemoBadge>}<span>{c.phase === 'RUNNING' ? (left <= 1 ? 'היום האחרון' : <>נשארו <b className="num">{left}</b> ימים, עד {day(c.endsAt)}</>) : c.phase === 'UPCOMING' ? `מתחיל ב־${day(c.startsAt)}` : 'הקמפיין הסתיים. התוצאות זמניות עד אישור המארגנים.'}</span></p>
           </div>
           <div className="cpb__sum">
             <p><b className="num">{num(Math.round(d.totals.value))}</b><span>{d.totals.value === 1 && c.metric === 'approved' ? 'דיווח מאושר' : metricName(c)} בכל העיר</span></p>
@@ -90,12 +90,12 @@ export function CityPublicPage({ slug }: { slug: string }) {
         <aside>
           {d.messages.length > 0 && <section className="cpb__note" aria-labelledby="cpb-m"><h2 id="cpb-m"><Megaphone aria-hidden="true" /> לוח המודעות העירוני</h2><ul>{d.messages.map((m, i) => <li key={i}>{m.text}</li>)}</ul></section>}
           <section className="cpb__fair"><h2><b>איך מחושב הדירוג</b></h2><p>{fairnessLine(c)}</p><p>העיר רואה רק מספרים מסוכמים של כל מוסד. שמות של משתתפים לא מופיעים כאן, וגם לא נמסרים לעירייה.</p></section>
-          {c.phase !== 'ENDED' && <section className="cpb__join"><h2>המוסד שלכם עוד לא בלוח?</h2><p>מבקשים קוד הצטרפות מהמארגנים בעיר, ומחברים את המבצע שלכם.</p><Btn variant="dark" href={cityLink.hub}>יש לי קוד</Btn></section>}
+          {c.phase !== 'ENDED' && <section className="cpb__join"><h2>המוסד שלכם עוד לא בלוח?</h2><p>מבקשים קוד הצטרפות מהמארגנים בעיר, ומחברים את הקמפיין שלכם.</p><Btn variant="dark" href={cityLink.hub}>יש לי קוד</Btn></section>}
           <Btn variant="wa" href={waHref(`${c.name}: הלוח העירוני ${url}`)}>שליחה בוואטסאפ</Btn>
-          {d.demo && <p className="cpb__small">זה מבצע לדוגמה: המוסדות והמספרים כאן מומצאים.</p>}
+          {d.demo && <p className="cpb__small">זה קמפיין לדוגמה: המוסדות והמספרים כאן מומצאים.</p>}
         </aside>
       </main>
-      <footer className="cpb__foot"><div className="container"><span>המבצע מתנהל ב</span><a href="#" className="logo" aria-label="GiveMitz"><span className="logo__word" aria-hidden="true"><WordMark /></span></a></div></footer>
+      <footer className="cpb__foot"><div className="container"><span>הקמפיין מתנהל ב</span><a href="#" className="logo" aria-label="GiveMitz"><span className="logo__word" aria-hidden="true"><WordMark /></span></a></div></footer>
     </div>
   )
 }

@@ -25,7 +25,7 @@ export function InsightsTab() {
     ...(ops?.automations ? [{ id: 'auto' as const, label: 'אוטומציות' }] : []),
     ...(ops?.org || c.demo ? [{ id: 'org' as const, label: 'הארגון' }] : []),
     { id: 'report', label: 'דוח סיום' },
-    ...(cityForCampaign(c) ? [{ id: 'city' as const, label: 'מבצע עירוני' }] : []), // ws-city
+    ...(cityForCampaign(c) ? [{ id: 'city' as const, label: 'קמפיין עירוני' }] : []), // ws-city
   ]
   return (
     <div className="ui-stack">

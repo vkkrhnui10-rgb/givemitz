@@ -75,7 +75,7 @@ describe('invite codes', () => {
   })
 })
 
-const CITY = { id: 'c6700000-0000-4000-8000-000000000001', slug: 'city-abcdef1234', name: 'מבצע', city_name: 'עיר', mode: 'schools', metric: 'approved', impact_unit: null, normalization: 'per_participant', min_participants: 5, goal_amount: null, description: '', starts_at: '2026-12-10T08:00:00.000Z', ends_at: '2026-12-20T08:00:00.000Z', status: 'LIVE', phase: 'RUNNING', version: 2 }
+const CITY = { id: 'c6700000-0000-4000-8000-000000000001', slug: 'city-abcdef1234', name: 'קמפיין', city_name: 'עיר', mode: 'schools', metric: 'approved', impact_unit: null, normalization: 'per_participant', min_participants: 5, goal_amount: null, description: '', starts_at: '2026-12-10T08:00:00.000Z', ends_at: '2026-12-20T08:00:00.000Z', status: 'LIVE', phase: 'RUNNING', version: 2 }
 function live(answer: (action: string, body: any) => any, fetchImpl: typeof fetch = (async () => new Response('', { status: 404 })) as any) {
   const calls: [string, string, any][] = []
   const api = createLiveCity({ account: async (kind, action, body) => { calls.push([kind, action, body]); return answer(action, body) }, projectUrl: 'https://qa.supabase.co/', fetchImpl, random: () => 0 })
@@ -149,11 +149,11 @@ describe('screens (demo store)', () => {
     // organiser: a new city campaign is ONE campaign, the schools are its groups: the form fills the ordinary wizard
     const { CityHubPage } = await import('../src/features/city/CityHubPage')
     await mount(<CityHubPage />)
-    await until(() => !!btn('מבצע עירוני חדש'))
-    await act(async () => btn('מבצע עירוני חדש')!.click())
+    await until(() => !!btn('קמפיין עירוני חדש'))
+    await act(async () => btn('קמפיין עירוני חדש')!.click())
     await type(byLabel('שם העיר או המועצה'), 'בית שמש')
     await type(byLabel('בתי הספר והסניפים, כל אחד בשורה'), 'בית ספר אורות\nסניף הגבעה')
-    await act(async () => btn('להמשיך לפתיחת המבצע')!.click())
+    await act(async () => btn('להמשיך לפתיחת הקמפיין')!.click())
     await until(() => location.hash === '#/start')
     const draft = JSON.parse(localStorage.getItem('givemitz:wizard-draft')!)
     expect(draft.groups.map((g: { name: string }) => g.name)).toEqual(['בית ספר אורות', 'סניף הגבעה'])
@@ -178,7 +178,7 @@ describe('screens (demo store)', () => {
     const { CityJoinPage } = await import('../src/features/city/CityJoinPage')
     await mount(<CityJoinPage code={normalizeInviteCode(code)} />)
     await until(() => text().includes('מה העיר לא תראה'))
-    const joinBtn = () => btn('הצטרפות למבצע העירוני') as HTMLButtonElement
+    const joinBtn = () => btn('הצטרפות לקמפיין העירוני') as HTMLButtonElement
     expect(joinBtn().disabled).toBe(true)
     await act(async () => (document.querySelector('.cty__agree input') as HTMLInputElement).click())
     expect(joinBtn().disabled).toBe(false)
@@ -233,7 +233,7 @@ describe('screens (demo store)', () => {
     }
     await mount(<CityDraftCard templateId="lib-city-goal" />)
     expect(text()).toContain('כל העיר יחד ליעד אחד')
-    await act(async () => btn('לפתיחת מבצע עירוני')!.click())
+    await act(async () => btn('לפתיחת קמפיין עירוני')!.click())
     expect(JSON.parse(sessionStorage.getItem(CITY_DRAFT_KEY)!).mode).toBe('city_goal')
     expect(location.hash).toBe('#/city?new=1')
   })

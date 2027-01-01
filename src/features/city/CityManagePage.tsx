@@ -32,10 +32,10 @@ export function CityManagePage({ id }: { id: string }) {
   const [busy, setBusy] = useState<string | null>(null)
   const load = () => { if (!city) return; setSt((x) => ({ ...x, loading: true })); city.get(id).then((data) => setSt({ data, loading: false }), (error) => setSt({ error, loading: false })) }
   useEffect(load, [id])
-  useEffect(() => { if (st.data) document.title = `${st.data.city.name} · מבצע עירוני` }, [st.data])
-  if (!city) return <StateScreen icon={<Landmark />} color="sky" title="מבצע עירוני עוד לא זמין" actions={<Btn variant="ghost" href={cityLink.hub}>חזרה</Btn>}>כשהעדכון יופעל, הניהול יופיע כאן.</StateScreen>
+  useEffect(() => { if (st.data) document.title = `${st.data.city.name} · קמפיין עירוני` }, [st.data])
+  if (!city) return <StateScreen icon={<Landmark />} color="sky" title="קמפיין עירוני עוד לא זמין" actions={<Btn variant="ghost" href={cityLink.hub}>חזרה</Btn>}>כשהעדכון יופעל, הניהול יופיע כאן.</StateScreen>
   if (st.loading && !st.data) return <div className="cty"><main className="ui-page cty__main" aria-busy="true" aria-label="טוען"><Skel h={40} w="50%" /><Skel h={160} /><Skel h={260} /></main></div>
-  if (st.error || !st.data) return <StateScreen alert icon={<RefreshCw />} title="לא הצלחנו לטעון את המבצע" actions={<><Btn variant="dark" onClick={load}>לנסות שוב</Btn><Btn variant="ghost" href={cityLink.hub}>לכל המבצעים</Btn></>}>{cityErrorText(st.error)}</StateScreen>
+  if (st.error || !st.data) return <StateScreen alert icon={<RefreshCw />} title="לא הצלחנו לטעון את הקמפיין" actions={<><Btn variant="dark" onClick={load}>לנסות שוב</Btn><Btn variant="ghost" href={cityLink.hub}>לכל הקמפיינים</Btn></>}>{cityErrorText(st.error)}</StateScreen>
   const s = st.data, c = s.city
   const act = async (k: string, f: () => Promise<unknown>, ok: string) => { setBusy(k); try { await f(); toast(ok); load() } catch (e) { toast(cityErrorText(e), 'err') } finally { setBusy(null) } }
   const requests = s.members.filter((m) => m.status === 'requested').length
@@ -43,7 +43,7 @@ export function CityManagePage({ id }: { id: string }) {
   const share = cityShareUrl(c.slug)
   return (
     <div className="cty">
-      <AppBar><BackLink href={cityLink.hub}>כל המבצעים</BackLink></AppBar>
+      <AppBar><BackLink href={cityLink.hub}>כל הקמפיינים</BackLink></AppBar>
       <main className="ui-page cty__main" id="main">
         <header className="cty__head">
           <div>
@@ -52,16 +52,16 @@ export function CityManagePage({ id }: { id: string }) {
             <p className="cty__sub">{when(c.startsAt)} עד {when(c.endsAt)} · <Badge tone={c.status === 'LIVE' ? 'spark' : c.status === 'ENDED' ? 'ink' : 'neutral'} live={c.status === 'LIVE' && c.phase === 'RUNNING'}>{c.status === 'DRAFT' ? 'טיוטה, לא פורסם' : c.status === 'LIVE' ? (c.phase === 'UPCOMING' ? 'פורסם, עוד לא התחיל' : c.phase === 'RUNNING' ? 'פעיל' : 'הזמן נגמר') : 'הסתיים'}</Badge></p>
           </div>
           <div className="cty__acts">
-            {c.status === 'DRAFT' && <Btn busy={busy === 'pub'} onClick={() => act('pub', () => city.publish(c.id), 'המבצע פורסם. הלוח הציבורי מתעדכן בדקות הקרובות.')}><Send aria-hidden="true" /> פרסום הלוח העירוני</Btn>}
+            {c.status === 'DRAFT' && <Btn busy={busy === 'pub'} onClick={() => act('pub', () => city.publish(c.id), 'הקמפיין פורסם. הלוח הציבורי מתעדכן בדקות הקרובות.')}><Send aria-hidden="true" /> פרסום הלוח העירוני</Btn>}
             {published && <Btn variant="ghost" href={cityLink.view(c.slug)}><Share2 aria-hidden="true" /> הלוח הציבורי</Btn>}
             {published && <Btn variant="ghost" href={cityLink.screen(c.slug)}><MonitorPlay aria-hidden="true" /> מסך גדול</Btn>}
             <Btn variant="ghost" busy={busy === 'csv'} onClick={() => act('csv', async () => { const x = await city.exportBoard(c.id); downloadCsv(`${c.name} - דוח עירוני`, boardCsv(x)) }, 'הדוח ירד')}><Download aria-hidden="true" /> דוח מאוחד</Btn>
           </div>
         </header>
-        {s.demo && <Banner tone="demo">הדגמה: המבצע שמור בדפדפן הזה בלבד. היחידות הן קמפייני הדגמה שלכם, והמספרים שלהם מההדגמה.</Banner>}
+        {s.demo && <Banner tone="demo">הדגמה: הקמפיין שמור בדפדפן הזה בלבד. היחידות הן קמפייני הדגמה שלכם, והמספרים שלהם מההדגמה.</Banner>}
         {published && <div className="cty__share"><span>קישור ללוח: </span><a href={cityLink.view(c.slug)} dir="ltr">{share.replace(/^https?:\/\//, '')}</a><IconBtn label="העתקת הקישור ללוח" onClick={async () => { await copyText(share); toast('הקישור הועתק') }}><Copy /></IconBtn></div>}
 
-        <SubTabs label="ניהול המבצע העירוני" value={sub} onChange={setSub} items={[{ id: 'board', label: 'הלוח' }, { id: 'units', label: requests ? `יחידות (${requests} מחכות)` : 'יחידות' }, { id: 'messages', label: 'הודעות לעיר' }, { id: 'settings', label: 'הגדרות' }]} />
+        <SubTabs label="ניהול הקמפיין העירוני" value={sub} onChange={setSub} items={[{ id: 'board', label: 'הלוח' }, { id: 'units', label: requests ? `יחידות (${requests} מחכות)` : 'יחידות' }, { id: 'messages', label: 'הודעות לעיר' }, { id: 'settings', label: 'הגדרות' }]} />
 
         {sub === 'board' && (
           <div className="ui-stack">
@@ -84,7 +84,7 @@ export function CityManagePage({ id }: { id: string }) {
         {sub === 'messages' && <MessagesTab s={s} reload={load} />}
         {sub === 'settings' && (
           <div className="ui-stack">
-            {c.status === 'ENDED' ? <Banner tone="info">המבצע הסתיים. ההגדרות נעולות, והלוח הציבורי נשאר זמין לשבוע.</Banner> : (
+            {c.status === 'ENDED' ? <Banner tone="info">הקמפיין הסתיים. ההגדרות נעולות, והלוח הציבורי נשאר זמין לשבוע.</Banner> : (
               <section className="ui-card">
                 <h2 className="ui-card__title">הגדרות</h2>
                 <CityForm key={c.version} initial={c} submitLabel="שמירה" busy={busy === 'save'} lockMode={s.members.some((m) => m.status === 'active' || m.status === 'requested')}
@@ -93,9 +93,9 @@ export function CityManagePage({ id }: { id: string }) {
             )}
             {c.status !== 'ENDED' && (
               <section className="ui-card">
-                <h2 className="ui-card__title">סיום המבצע</h2>
+                <h2 className="ui-card__title">סיום הקמפיין</h2>
                 <p className="ui-muted">הספירה נעצרת עכשיו, קודים פתוחים מבוטלים ובקשות שמחכות נדחות. הלוח נשאר עם התוצאות.</p>
-                <Btn variant="danger" busy={busy === 'end'} onClick={() => { if (confirm('לסיים את המבצע העירוני עכשיו? אי אפשר לחזור מזה.')) void act('end', () => city.end(c.id), 'המבצע הסתיים') }}>סיום המבצע עכשיו</Btn>
+                <Btn variant="danger" busy={busy === 'end'} onClick={() => { if (confirm('לסיים את הקמפיין העירוני עכשיו? אי אפשר לחזור מזה.')) void act('end', () => city.end(c.id), 'הקמפיין הסתיים') }}>סיום הקמפיין עכשיו</Btn>
               </section>
             )}
             <section className="ui-card"><h2 className="ui-card__title">מה נמדד</h2><p className="ui-muted">{METRIC_LABEL[c.metric]}{c.impactUnit ? ` (${c.impactUnit})` : ''} · {NORM_LABEL[c.normalization]}</p><Fairness c={c} /></section>
@@ -124,9 +124,9 @@ function UnitsTab({ s, reload }: { s: CityState; reload: () => void }) {
     catch (e) { toast(cityErrorText(e), 'err') } finally { setBusy(null) }
   }
   const decide = async (key: string, d: 'approve' | 'decline' | 'remove', name: string) => {
-    if (d === 'remove' && !confirm(`להוציא את "${name}" מהמבצע? הספירה שלה תיעצר והסיכומים שלה יימחקו מהלוח.`)) return
+    if (d === 'remove' && !confirm(`להוציא את "${name}" מהקמפיין? הספירה שלה תיעצר והסיכומים שלה יימחקו מהלוח.`)) return
     setBusy(key + d)
-    try { await city.decide(c.id, key, d); toast(d === 'approve' ? 'היחידה אושרה ונכנסה ללוח' : d === 'decline' ? 'הבקשה נדחתה' : 'היחידה הוצאה מהמבצע'); reload() }
+    try { await city.decide(c.id, key, d); toast(d === 'approve' ? 'היחידה אושרה ונכנסה ללוח' : d === 'decline' ? 'הבקשה נדחתה' : 'היחידה הוצאה מהקמפיין'); reload() }
     catch (e) { toast(cityErrorText(e), 'err') } finally { setBusy(null) }
   }
   const req = s.members.filter((m) => m.status === 'requested'), active = s.members.filter((m) => m.status === 'active'), past = s.members.filter((m) => !['requested', 'active'].includes(m.status))
@@ -161,7 +161,7 @@ function UnitsTab({ s, reload }: { s: CityState; reload: () => void }) {
           const b = s.board.units.find((u) => u.key === m.key)
           return (
             <li key={m.key}><KindIcon kind={m.kind} /><span><b>{m.name}</b><small>{KIND_LABEL[m.kind]} · <Many n={b?.participants ?? 0} one="משתתף אחד" many="משתתפים" /> · <Many n={b?.approved ?? 0} one="דיווח מאושר אחד" many="דיווחים מאושרים" />{m.population ? ` · ${num(m.population)} רשומים` : ''} · הצטרפו {day(m.activatedAt)}</small></span>
-              <span className="cty__macts"><span className="cty__score num" title="ציון">{score(b?.score ?? null)}</span><IconBtn label={`הוצאת ${m.name} מהמבצע`} onClick={() => decide(m.key, 'remove', m.name)}><Trash2 /></IconBtn></span></li>
+              <span className="cty__macts"><span className="cty__score num" title="ציון">{score(b?.score ?? null)}</span><IconBtn label={`הוצאת ${m.name} מהקמפיין`} onClick={() => decide(m.key, 'remove', m.name)}><Trash2 /></IconBtn></span></li>
           )
         })}</ul>}
         {past.length > 0 && <details className="cty__past"><summary>היסטוריה ({num(past.length)})</summary><ul className="cty__members">{past.map((m) => <li key={m.key}><KindIcon kind={m.kind} /><span><b>{m.name}</b><small>{MEMBER_STATUS[m.status]} {when(m.endedAt)}</small></span></li>)}</ul></details>}
@@ -184,9 +184,9 @@ function UnitsTab({ s, reload }: { s: CityState; reload: () => void }) {
             <p className="cty__codebig" dir="ltr">{made.code}</p>
             <div className="cty__row">
               <Btn variant="ghost" onClick={async () => { await copyText(made.link); toast('הקישור הועתק') }}><Copy aria-hidden="true" /> העתקת קישור</Btn>
-              <Btn variant="wa" href={waHref(`הוזמנתם להצטרף למבצע העירוני "${c.name}". הבעלים של הקמפיין שלכם נכנסים לקישור, בוחרים את הקמפיין ומאשרים: ${made.link}`)}>שליחה בוואטסאפ</Btn>
+              <Btn variant="wa" href={waHref(`הוזמנתם להצטרף לקמפיין העירוני "${c.name}". הבעלים של הקמפיין שלכם נכנסים לקישור, בוחרים את הקמפיין ומאשרים: ${made.link}`)}>שליחה בוואטסאפ</Btn>
             </div>
-            <Qr value={made.link} label={`קוד QR להצטרפות ${made.invite.label} למבצע העירוני`} fileName="givemitz-city-invite" />
+            <Qr value={made.link} label={`קוד QR להצטרפות ${made.invite.label} לקמפיין העירוני`} fileName="givemitz-city-invite" />
             <p className="ui-muted cty__small">{made.invite.maxUses > 1 ? `עד ${made.invite.maxUses} יחידות, כל אחת מחכה לאישור שלכם.` : 'ליחידה אחת. היחידה נכנסת ללוח כשהבעלים מאשרים.'}</p>
           </div>
         )}

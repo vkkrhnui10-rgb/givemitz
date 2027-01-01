@@ -10,7 +10,7 @@ import './showcase.css'
 // part 12: the marketing pages show no customers or numbers that do not exist. The first card is the real campaign; the
 // other two are marked as samples, carry no results, and open the page with the real screens behind them.
 const SAMPLES = [
-  { href: '#/schools', art: 'school' as const, t: 'מבצע של בית ספר', d: 'כל כיתה היא קבוצה, המחנכת מאשרת, והמסך במסדרון מתעדכן לבד.', tags: ['תחרות כיתות', 'קופסאות הפתעה', 'חידון חי'] },
+  { href: '#/schools', art: 'school' as const, t: 'קמפיין של בית ספר', d: 'כל כיתה היא קבוצה, המחנכת מאשרת, והמסך במסדרון מתעדכן לבד.', tags: ['תחרות כיתות', 'קופסאות הפתעה', 'חידון חי'] },
   { href: '#/for/good-deeds-day', art: 'day' as const, t: 'יום המעשים הטובים', d: 'יום אחד, מספר אחד שכולם מקדמים יחד, בצבעים של היום.', tags: ['יעד משותף', 'משימות מוכנות', 'מסך גדול'] },
 ]
 

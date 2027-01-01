@@ -165,7 +165,7 @@ export function combo(id: ComboId, format: ProDoc['base']['format'], at = { x: 0
     ]
     case 'tag': return [
       shape(newId(), { x, y, w: 0.42, h: 0.085 * ar, fill: '@accent', radius: 0.5 }),
-      T({ x, y, w: 0.36, h: 0.06 * ar, text: 'חדש במבצע!', size: 58, weight: 900, color: '@onAccent' }),
+      T({ x, y, w: 0.36, h: 0.06 * ar, text: 'חדש בקמפיין!', size: 58, weight: 900, color: '@onAccent' }),
     ]
     case 'badge': return [
       shape(newId(), { x, y, w: 0.34, h: 0.34 * ar, shape: 'ellipse', fill: '@accent' }),

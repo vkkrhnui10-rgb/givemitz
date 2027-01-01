@@ -122,7 +122,7 @@ export function ScreenPage({ slug }: { slug: string }) {
           </div>
         )}
         <div className={`scr__big${opening ? ' scr__big--open' : ''}`}>
-          <small>{opening ? (c.orgKind === 'school' ? 'רשומים למבצע' : 'כבר בפנים') : 'הושג עד כה'}</small>
+          <small>{opening ? (c.orgKind === 'school' ? 'רשומים לקמפיין' : 'כבר בפנים') : 'הושג עד כה'}</small>
           <b className="num"><CountNum value={bigValue} ms={2400} /></b>
           {opening ? <span>משתתפים{!full2 && !over && <><br />סורקים את הקוד ונכנסים!</>}</span> : goal ? <span>מתוך <b className="num">{num(goal.max)}</b> {bigLabel}</span> : <span>{bigLabel}, כולנו יחד</span>}
         </div>

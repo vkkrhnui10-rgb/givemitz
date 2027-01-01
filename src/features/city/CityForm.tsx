@@ -26,7 +26,7 @@ export function specErrors(s: CitySpec): Partial<Record<keyof CitySpec, string>>
   if (!(s.minParticipants >= 1 && s.minParticipants <= 500)) e.minParticipants = 'בין 1 ל־500.'
   const a = Date.parse(s.startsAt), b = Date.parse(s.endsAt)
   if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) e.endsAt = 'הסיום צריך להיות אחרי ההתחלה.'
-  else if (b - a > 366 * 864e5) e.endsAt = 'מבצע עירוני יכול להימשך עד שנה.'
+  else if (b - a > 366 * 864e5) e.endsAt = 'קמפיין עירוני יכול להימשך עד שנה.'
   return e
 }
 
@@ -38,11 +38,11 @@ export function CityForm({ initial, submitLabel, busy, onSubmit, lockMode }: { i
   const set = <K extends keyof CitySpec>(k: K, v: CitySpec[K]) => setS((x) => ({ ...x, [k]: v }))
   return (
     <form className="cty__form" noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); if (!Object.keys(errs).length) onSubmit(s) }}>
-      <Field label="שם המבצע העירוני" error={err('name')}>{(id, d) => <input id={id} aria-describedby={d} className="ui-input" value={s.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="למשל: מבצע חנוכה העירוני" />}</Field>
+      <Field label="שם הקמפיין העירוני" error={err('name')}>{(id, d) => <input id={id} aria-describedby={d} className="ui-input" value={s.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="למשל: מבצע חנוכה העירוני" />}</Field>
       <Field label="עיר או מועצה" error={err('cityName')}>{(id, d) => <input id={id} aria-describedby={d} className="ui-input" value={s.cityName} maxLength={40} onChange={(e) => set('cityName', e.target.value)} placeholder="למשל: בית שמש" />}</Field>
 
       <fieldset className="cty__choice" disabled={lockMode}>
-        <legend>סוג המבצע</legend>
+        <legend>סוג הקמפיין</legend>
         {lockMode && <p className="ui-muted">יחידות כבר הצטרפו לפי הסוג הזה, אז אי אפשר להחליף אותו.</p>}
         {MODES.map((m) => (
           <label key={m} className={`cty__opt${s.mode === m ? ' is-on' : ''}`}>
@@ -80,7 +80,7 @@ export function CityForm({ initial, submitLabel, busy, onSubmit, lockMode }: { i
         <Field label="סיום" error={err('endsAt')}>{(id, d) => <input id={id} aria-describedby={d} className="ui-input" type="datetime-local" value={localInput(s.endsAt)} onChange={(e) => set('endsAt', fromLocal(e.target.value))} />}</Field>
       </div>
       <p className="ui-muted cty__small">נספרים רק דיווחים שאושרו בין ההתחלה לסיום, מכל היחידות שהצטרפו.</p>
-      <Field label="כמה מילים על המבצע (מוצג בעמוד הציבורי)" error={err('description')}>{(id, d) => <textarea id={id} aria-describedby={d} className="ui-textarea" rows={3} maxLength={400} value={s.description} onChange={(e) => set('description', e.target.value)} />}</Field>
+      <Field label="כמה מילים על הקמפיין (מוצג בעמוד הציבורי)" error={err('description')}>{(id, d) => <textarea id={id} aria-describedby={d} className="ui-textarea" rows={3} maxLength={400} value={s.description} onChange={(e) => set('description', e.target.value)} />}</Field>
       <Btn type="submit" size="lg" busy={busy}>{submitLabel}</Btn>
     </form>
   )

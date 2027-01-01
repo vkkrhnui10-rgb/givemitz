@@ -63,7 +63,7 @@ const faqs: [string, string][] = [
   ['זה מתחבר לזום או לטימס?', 'לא, ולא צריך. השיעור מתקיים איפה שאתם רגילים. המורה מסמנת מי נכח, או שהתלמידים מדווחים בעצמם.'],
   ['ומה עם תלמידים בלי טלפון?', 'נכנסים מכל מחשב. כמה אחים יכולים להשתמש באותו מכשיר, כל אחד בפרופיל שלו.'],
   ['אפשר בלי תחרות בין כיתות?', 'כן. בוחרים יעד אחד לכל בית הספר, וכולם מתקדמים אליו יחד בלי דירוג.'],
-  ['צריך אישור הורים?', 'זה תלוי בנהלים של בית הספר. מומלץ לעדכן את ההורים לפני שהמבצע יוצא לדרך.'],
+  ['צריך אישור הורים?', 'זה תלוי בנהלים של בית הספר. מומלץ לעדכן את ההורים לפני שהקמפיין יוצא לדרך.'],
   ['כמה זמן לוקח להקים?', 'שאלון קצר של כמה דקות, ואתם בפנים. את רשימת הכיתות מעלים מאקסל.'],
   ['יש לנו יותר מ־350 תלמידים. מתאים?', 'כן. עד 350 תלמידים יש מסלול במחיר קבוע, ומעל זה קובעים איתנו מחיר לפי מספר התלמידים. כתבו לנו כמה אתם, ונחזור עם הצעה.'],
   ['יש לנו כמה בתי ספר ברשת. אפשר?', 'כן. בשביל זה יש מסלול ארגוני עם כמה קמפיינים במקביל וליווי. דברו איתנו.'],
@@ -74,10 +74,10 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
   const [who, setWho] = useState(0), row = YEAR[who]
   const ext = planById('extended'), school = name.trim()
   const war = useEmergency(), hw = remote ? WAR_HERO.remote : WAR_HERO.schools
-  const open = (way: Way = 'race') => seedWizard({ orgKind: 'school', name: school ? `המבצע של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
+  const open = (way: Way = 'race') => seedWizard({ orgKind: 'school', name: school ? `הקמפיין של ${school}` : '', competition: WAYS[way].seed, focus: way === 'cause' ? 'chesed' : 'learn' })
   const hero = { description: 'כל שיעור וכל מטלה מוסיפים נקודות לכיתה.', goal: null, taskNames: TASKS, name: school ? `${remote ? 'לומדים מהבית' : 'ליגת הכיתות'} · ${school}` : remote ? 'לומדים מהבית' : 'ליגת הכיתות', template: 'happy', coverUrl: '', logoUrl: '', groupNames: ['ו׳1', 'ו׳2', 'ה׳1', 'ה׳2'], plain: true, calm: true, ...(war ? warLook(school ? `${school} לניצחון` : 'בית הספר לניצחון', war) : {}) }
   const still = war ? undefined : remote ? 'remote' as const : 'schools' as const
-  const demo = waTo(`היי, אני מ${school || 'בית ספר ___'}, ורוצה לראות איך המבצע עובד אצלנו`)
+  const demo = waTo(`היי, אני מ${school || 'בית ספר ___'}, ורוצה לראות איך הקמפיין עובד אצלנו`)
   const go = <Button href={brand.startHref} variant="primary" size="lg" onClick={() => open()}>פתחו קמפיין בחינם</Button>
 
   return (

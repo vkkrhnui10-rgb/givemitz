@@ -220,7 +220,7 @@ function Entry({ c, s, sch, onSaved }: { c: Campaign; s: SchoolState; sch: Schoo
             <b className="num" dir="ltr">{code}</b>
             <Qr value={classLink(publicBase(), c.slug, code)} label={`קוד הכיתה ${cname}`} fileName={`class-${cname}`} />
             <div className="ui-row">
-              <Btn size="sm" variant="wa" href={waHref(`כיתה ${cname}: נכנסים למבצע "${c.name}" מהקישור, ובוחרים את השם שלכם. ${classLink(publicBase(), c.slug, code)} (קוד הכיתה: ${code})`)}><MessageCircle /> שליחה בוואטסאפ</Btn>
+              <Btn size="sm" variant="wa" href={waHref(`כיתה ${cname}: נכנסים לקמפיין "${c.name}" מהקישור, ובוחרים את השם שלכם. ${classLink(publicBase(), c.slug, code)} (קוד הכיתה: ${code})`)}><MessageCircle /> שליחה בוואטסאפ</Btn>
               <Btn size="sm" variant="ghost" onClick={async () => { await copyText(classLink(publicBase(), c.slug, code)); toast('הקישור הועתק', 'ok') }}><Copy /> העתקת הקישור</Btn>
             </div>
             <small>הקוד מוצג פעם אחת. אפשר ליצור קוד חדש בכל רגע (הקודם מפסיק לעבוד).</small>
