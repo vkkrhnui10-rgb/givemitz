@@ -43,8 +43,8 @@ export function BranchesPage() {
         <div className="container">
         <div className="spl__t">
           <p className="bh__tag">{war || 'קמפיין גיוס מעשים טובים!!'}</p>
-          <h1 id="br-t">כל החניכים פעילים,<b>גם כשהסניף סגור.</b></h1>
-          <p>{war ? WAR_HERO.branches.p : 'פותחים לסניף אתר קמפיין משלו. כל חניך אומר תהילים, לומד או עוזר, מדווח בטלפון ומקדם את השבט שלו.'}</p>
+          <h1 id="br-t">{war ? WAR_HERO.branches.a : 'תחרות שבטים'}<b>{war ? WAR_HERO.branches.b : 'שהסניף לא ישכח.'}</b></h1>
+          <p>{war ? WAR_HERO.branches.p : 'כל השבטים מתחרים במעשים טובים ובתהילים, עם חידות חמודות שנשלחות בקבוצת הוואטסאפ, והכול דרך אתר אחד. בשגרה, וגם כשהסניף סגור.'}</p>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו קמפיין בחינם</Button></div>
           <ul className="pl-sure"><li><Check aria-hidden="true" />בחינם עד 10 משתתפים</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />מוכן בדקות</li></ul>
         </div>
@@ -52,7 +52,7 @@ export function BranchesPage() {
         </div>
       </section>
 
-      <Story id="br-s" a="זה כבר קרה בסניף אחד" b="שלא יכול היה להיפגש.">במבצע עם כלביא סניף אריאל קריית מלאכי היה סגור. החניכים אמרו תהילים, עשו מעשים טובים ופתרו חידות, כל אחד מהבית, ושישה שבטים התחרו עד הרגע האחרון. מהמבצע הזה נולדה GiveMitz.</Story>
+      <Story id="br-s" a="זה כבר קרה: שישה שבטים" b="התחרו עד הרגע האחרון.">במבצע עם כלביא סניף אריאל קריית מלאכי היה סגור. החניכים אמרו תהילים, עשו מעשים טובים ופתרו חידות, כל אחד מהבית. מהמבצע הזה נולדה GiveMitz.</Story>
 
       <Praise />
 
