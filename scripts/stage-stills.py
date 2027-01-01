@@ -22,6 +22,7 @@ async def main():
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME_PATH'))
         for name, path in SHOTS:
             pg = await b.new_page(viewport={'width': 1440, 'height': 1000}, device_scale_factor=2, reduced_motion='reduce')
+            await pg.add_init_script('window.__gmStills = 1')
             await pg.goto(f'http://localhost:5199/#{path}')
             await pg.wait_for_timeout(5500)
             await pg.add_style_tag(content='.stg-live>img,.stg-try{display:none!important}')
