@@ -9,7 +9,6 @@ import { Orgs } from './Orgs'
 import { Experience } from './Experience'
 import { Wow } from '../places/Wow'
 import { LiveQuiz } from './LiveQuiz'
-import { Tools } from './Tools'
 import { DashboardTeaser } from './DashboardTeaser'
 import { Faq, FinalCta, Footer } from './Closing'
 import { Pricing } from './Pricing'
@@ -30,7 +29,6 @@ export function HomePage() {
         <Orgs />
         <section className="home-wow" aria-labelledby="wow-title"><div className="container"><Wow id="wow-title" hide={['quiz']} /></div></section>
         <LiveQuiz />
-        <Tools />
         <CtaBand />
         <Audiences />
         <DashboardTeaser />
