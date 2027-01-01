@@ -38,9 +38,19 @@ export function Live({ src, look, width, tour, at, title, pic, open = false }: S
     return () => ro.disconnect()
   }, [width])
   useEffect(() => {
-    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.t === 'gm-ready') { dress(); setTimeout(() => setReady(true), 250) } }
+    let wait = 0
+    const on = (e: MessageEvent) => { if (e.origin === window.location.origin && e.source === frame.current?.contentWindow && e.data?.t === 'gm-ready') {
+      dress()
+      // "Ready" means it can take a look, not that the page is drawn: the picture stays until the campaign's name stands there.
+      const t0 = Date.now()
+      clearInterval(wait)
+      wait = window.setInterval(() => {
+        const d = frame.current?.contentDocument
+        if ((d?.querySelector('h1') && !d.querySelector('.cp-wait')) || Date.now() - t0 > 6000) { clearInterval(wait); dress(); wait = window.setTimeout(() => setReady(true), 300) }
+      }, 120)
+    } }
     window.addEventListener('message', on)
-    return () => window.removeEventListener('message', on)
+    return () => { window.removeEventListener('message', on); clearInterval(wait) }
   }, [])
   const key = JSON.stringify(look)
   useEffect(() => { const t = setTimeout(dress, 120); return () => clearTimeout(t) }, [key])

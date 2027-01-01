@@ -47,7 +47,7 @@ function Shared({ slug }: { slug: string }) {
           <p className="eyebrow rv">{a.eyebrow}</p>
           <h1 className="h-display brhero__title rv" style={{ ['--i' as string]: 1 }}>{a.h1}<b>{a.h1b}</b></h1>
           <p className="brhero__lead rv" style={{ ['--i' as string]: 2 }}>{a.lead}</p>
-          <p className="aud-what">GiveMitz היא אתר מבצע משלכם: המשתתפים מדווחים על מה שעשו, אתם מאשרים, וכולם רואים את ההתקדמות.</p>
+          <p className="aud-what">GiveMitz היא אתר קמפיין משלכם: המשתתפים מדווחים על מה שעשו, אתם מאשרים, וכולם רואים את ההתקדמות.</p>
           <div className="brhero__ctas rv" style={{ ['--i' as string]: 3 }}>
             {org ? <Button href={brand.waHref} variant="dark" size="lg">דברו איתנו על מסלול ארגוני</Button> : <Button href={brand.startHref} variant="dark" size="lg">פתחו קמפיין בחינם</Button>}
             <Button href="#/c/demo" variant="white" size="lg">צפו בקמפיין לדוגמה</Button>

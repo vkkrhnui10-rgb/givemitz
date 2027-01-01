@@ -39,7 +39,7 @@ export function Praise() {
 export const When = ({ id, items }: { id: string; items: [string, string][] }) => (
   <section className="pl-white when" aria-labelledby={id}>
     <div className="container">
-      <div className="pl-how__h"><h2 id={id} className="h2 rv">מתי זה הזמן<b>להרים מבצע?</b></h2><p>זה כמו גיוס המונים, רק שאוספים מעשים טובים: יש יעד, יש זמן קצוב, וכולם מצטרפים מקישור.</p></div>
+      <div className="pl-how__h"><h2 id={id} className="h2 rv">מתי זה הזמן<b>לפתוח קמפיין?</b></h2><p>זה כמו גיוס המונים, רק שאוספים מעשים טובים: יש יעד, יש זמן קצוב, וכולם מצטרפים מקישור.</p></div>
       <Tiles items={items} />
     </div>
   </section>

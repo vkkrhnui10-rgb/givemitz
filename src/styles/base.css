@@ -5,7 +5,7 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 96px; }
 /* a page of ours inside one of our phone previews: a phone has no scrollbar, and a Windows one takes 17px of its width */
 html.in-phone { scrollbar-width: none; }
-html.in-phone::-webkit-scrollbar { display: none; }
+html.in-phone::-webkit-scrollbar { display: none !important; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -110,3 +110,7 @@ html.anim .rv.in .scard__tags li { opacity: 1; transform: none; transition: tran
 /* a plain browser frame never shows by accident; a component that wants a frame draws its own */
 :where(fieldset) { border: 0; margin: 0; padding: 0; min-width: 0; }
 :where(legend) { padding: 0; }
+
+/* a picture that an internet filter replaced with one empty pixel (src/lib/blocked.ts) */
+img[data-blocked] { display: none !important; }
+.br-story:has(> img[data-blocked]) .container { padding-top: var(--section-y); }
