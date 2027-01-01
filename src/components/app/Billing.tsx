@@ -17,7 +17,7 @@ const ils = (agorot: number) => `₪${(agorot / 100).toLocaleString('he-IL', { m
 
 export function PlanCards({ current, value, onPick, compact, prices }: { current?: PlanId; value?: PlanId; onPick?: (id: PlanId) => void; compact?: boolean; /** server prices for THIS campaign, in agorot (overrides the public list price) */ prices?: Partial<Record<PlanId, { amount: number; list: number }>> }) {
   return (
-    <div className={`plans ${compact ? 'plans--compact' : ''}`}>
+    <div className="plans-in"><div className={`plans ${compact ? 'plans--compact' : ''}`}>
       {PLANS.map((p) => {
         const isCur = p.id === current
         const sel = p.id === value
@@ -39,7 +39,7 @@ export function PlanCards({ current, value, onPick, compact, prices }: { current
           </Tag>
         )
       })}
-    </div>
+    </div></div>
   )
 }
 

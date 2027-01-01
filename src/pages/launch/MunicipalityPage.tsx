@@ -16,7 +16,7 @@ import { Pc, Rows } from '../places/Rows'
 import { HeroSide } from '../places/HeroSide'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
-import { Praise, When } from '../places/Extras'
+import { Story, When } from '../places/Extras'
 import './municipality.css'
 
 type Mode = 'schools' | 'movements' | 'goal'
@@ -64,7 +64,7 @@ export function MunicipalityPage() {
           <div className="pl-tabs" role="group" aria-label="מי משתתף">{(Object.keys(MODES) as Mode[]).map((k) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}>{MODES[k].t}</button>)}</div>
         </div>
         <HeroSide look={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, groupNames: m.units, template: 'happy', coverUrl: '', logoUrl: '', goalValue: 8412, goal: { label: 'מעשים טובים', target: 10000 } }}
-          phone={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, template: 'happy', coverUrl: '', logoUrl: '', groupNames: m.units, goalValue: 8412, goal: { label: 'מעשים טובים', target: 10000 }, plain: true }} />
+          phone={war ? { ...warLook(city ? `${city} לניצחון` : 'העיר לניצחון', war), groupNames: m.units } : { name: city ? `${city} עושה טוב` : 'העיר שלנו עושה טוב', description: m.d, template: 'happy', coverUrl: '', logoUrl: '', groupNames: m.units, goalValue: 8412, goal: { label: 'מעשים טובים', target: 10000 }, plain: true }} pic={war ? undefined : 'city'} />
         </div>
       </section>
 
@@ -93,7 +93,7 @@ export function MunicipalityPage() {
         ['בזמן מלחמה', 'תהילים ומעשים טובים של כל העיר, לחיזוק העם ולהצלחה במלחמה.'],
         ['לזכר', 'מבצע עירוני לשם אדם או אנשים שהעיר רוצה לזכור.'],
       ]} />
-      <Praise />
+      <Story id="mn-s" a="זה התחיל בקריית מלאכי," b="בסניף אחד שלא יכול היה להיפגש.">שישה שבטים של סניף נוער הגיעו ביחד ליותר מ־21,000 פרקי תהילים, כל אחד מהבית שלו. אותו רעיון עובד גם כשהשבטים הם בתי הספר, התנועות והשכונות של העיר.</Story>
 
       <section className="pl-sec" aria-labelledby="mu-w"><div className="container"><Wow id="mu-w" group="כל מוסד" first={['tv', 'race']} /></div></section>
 

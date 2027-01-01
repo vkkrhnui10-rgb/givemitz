@@ -166,7 +166,7 @@ function FlyerHome() {
             </div>
             {allowed.length > 1 && (
               <div className="ui-seg sd-auto__types" role="radiogroup" aria-label="על מה הפלייר">
-                {allowed.map((t) => <button key={t} type="button" role="radio" aria-checked={t === type} title={TYPE_HINT[t]} onClick={() => { setAuto(null); setAutoType(t) }}>{TYPE_LABEL[t]}</button>)}
+                {allowed.map((t) => <button key={t} type="button" role="radio" aria-checked={t === type} title={TYPE_HINT[t]} onClick={() => { if (t === type) return; setAuto(null); setAutoType(t) }}>{TYPE_LABEL[t]}</button>)}
               </div>
             )}
             {auto?.draft.provisional && <p className="sd-note">התוצאות עוד לא סופיות, ועל הפלייר כתוב "עד כה".</p>}
