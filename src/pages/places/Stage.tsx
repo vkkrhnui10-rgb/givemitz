@@ -67,7 +67,7 @@ export function Live({ src, look, width, tour, at, title, pic, open = false }: S
   // The blurred first look is part of the page's own code, so there is never an empty white screen while the picture is on its way.
   const name = pic && `${pic}-${width > 800 ? 'pc' : 'ph'}`
   return (
-    <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box} style={name && FIRST[name] ? { background: `url(${FIRST[name]}) 0 0 / 100% auto no-repeat` } : undefined}>
+    <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box} style={name && FIRST[name] ? { background: `url(${FIRST[name]}) 0 0 / cover no-repeat` } : undefined}>
       {name && STILLS[`../../assets/img/stage/${name}.webp`] && <img src={STILLS[`../../assets/img/stage/${name}.webp`]} alt="" decoding="async" fetchPriority="high" />}
       {size && <iframe ref={frame} title={title} src={src} inert={!used} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
       {ready && !used && <button type="button" className="stg-try" aria-label={`לחצו ונסו: ${title}`} onClick={() => { setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }} />}
