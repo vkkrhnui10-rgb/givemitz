@@ -41,3 +41,13 @@ async def main():
         await b.close()
 
 asyncio.run(main())
+
+# The blurred first look of every still, as text inside the code (src/pages/places/Stage.tsx).
+import base64, glob, io, json, os
+from PIL import Image
+first = {}
+for f in sorted(glob.glob('src/assets/img/stage/*.webp')):
+    im = Image.open(f).convert('RGB'); im = im.resize((14, max(1, im.height * 14 // im.width)), Image.LANCZOS)
+    b = io.BytesIO(); im.save(b, 'WEBP', quality=40, method=6)
+    first[os.path.basename(f)[:-5]] = 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
+json.dump(first, open('src/assets/img/stage/first.json', 'w'), indent=0)
