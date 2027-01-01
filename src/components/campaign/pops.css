@@ -22,33 +22,15 @@ body:has(:focus-visible:not(.pop__x)) .pop { pointer-events: none; }
 .pop__x { position: absolute; top: -7px; left: -7px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--white); color: var(--muted); cursor: pointer; opacity: 0; transition: opacity .15s; }
 .pop:hover .pop__x, .pop__x:focus-visible { opacity: 1; }
 @media (hover: none) { .pop__x { opacity: .9; } }
-@keyframes pop-mid { 0% { opacity: 0; transform: translateY(18px) scale(.5); animation-timing-function: cubic-bezier(.2,.9,.3,1); } 55% { opacity: 1; transform: translateY(-3px) scale(1.05); animation-timing-function: ease-in-out; } 100% { opacity: 1; transform: none; } }
 @keyframes pop-in { 0% { opacity: 0; transform: translateX(115%); grid-template-rows: 0fr; } 30% { grid-template-rows: 1fr; } 100% { opacity: 1; transform: none; grid-template-rows: 1fr; } }
-/* On a phone: a small card in the middle that springs up like a notification of the phone itself. It is as wide as its words, never a bar from edge to edge. */
+/* On a phone it is the same card as on the computer: it slides in from the side, half way down, only narrower. */
 @media (max-width: 640px) {
-  .pops { right: 20px; left: 20px; top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); width: auto; transform: none; align-items: center; }
-  body:has(.cp__dock) .pops { bottom: calc(88px + env(safe-area-inset-bottom)); }
-  body:has(.cp__dock.is-off) .pops { bottom: calc(16px + env(safe-area-inset-bottom)); }
-  html.in-phone .pops { bottom: 30px; }
-  html.in-phone .pop__x { display: none; }
-  .pop { width: auto; max-width: min(286px, 100%); transform-origin: 50% 100%; animation: pop-mid .55s both; }
-  .pop.is-out { transform: translateY(10px) scale(.72); }
-  .pop .pop__in { align-items: center; gap: 12px; margin-top: 0; padding: 9px 14px; border: 0; border-radius: 18px; box-shadow: 0 2px 6px rgba(15,20,35,.1), 0 14px 32px rgba(15,20,35,.26); }
-  .pop .pop__t b { font-size: 14px; }
-  .pop .pop__task { font-size: 13px; color: var(--muted); }
-  .pop em { align-self: center; font-size: 14px; padding: 3px 9px; border-radius: 99px; }
-  .pop .pop__x, .pop .pop__x:hover { position: static; order: 1; flex: none; width: 28px; height: 36px; margin-inline: -6px -8px; border: 0; background: none; opacity: 1; }
+  .pops { right: 8px; width: min(212px, 64vw); }
 }
+.pop__x::after { content: ''; position: absolute; inset: -8px; }
+html.in-phone .pop__x { display: none; }
 @media (max-width: 640px) { .pops .pop:nth-last-child(n+3) { display: none; } }
 @media (max-height: 500px) { .pops { display: none; } }
 /* inside a screen on one of our pages the whole campaign page is shown small, so its cards are drawn larger to be read */
 @media (min-width: 900px) { .pops.pops--framed { zoom: 1.7; } }
-/* the same card, on a picture of a phone */
-.pop.pop--phone { width: auto; max-width: min(286px, 100%); transform-origin: 50% 100%; animation: pop-mid .55s both; }
-.pop.pop--phone.is-out { transform: translateY(10px) scale(.72); }
-.pop.pop--phone .pop__in { align-items: center; gap: 12px; margin-top: 0; padding: 9px 14px; border: 0; border-radius: 18px; box-shadow: 0 2px 6px rgba(15,20,35,.1), 0 14px 32px rgba(15,20,35,.26); }
-.pop.pop--phone .pop__t b { font-size: 14px; }
-.pop.pop--phone .pop__task { font-size: 13px; color: var(--muted); }
-.pop.pop--phone em { align-self: center; font-size: 14px; padding: 3px 9px; border-radius: 99px; }
-.pop.pop--phone .pop__x, .pop.pop--phone .pop__x:hover { position: static; order: 1; flex: none; width: 28px; height: 36px; margin-inline: -6px -8px; border: 0; background: none; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .pop, .pop.pop--phone { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; transition: none; } }
