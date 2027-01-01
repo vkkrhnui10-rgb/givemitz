@@ -52,7 +52,7 @@ export function How({ id, what, who, head }: { id: string; what: ReactNode; /** 
   ]
   return (
     <>
-      <div className="pl-how__h"><h2 id={id} className="h2 rv">מה זה בעצם?<b>אתר מבצע משלכם.</b></h2><p>{what}</p></div>
+      <div className="pl-how__h"><h2 id={id} className="h2 rv">מה זה בעצם?<b>אתר קמפיין משלכם.</b></h2><p>{what}</p></div>
       <ol className="pl-how">
         {steps.map(([t, d], i) => <li key={t}><span className="num">{i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}
       </ol>

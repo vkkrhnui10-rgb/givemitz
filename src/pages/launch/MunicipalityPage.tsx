@@ -27,7 +27,7 @@ const MODES: Record<Mode, { t: string; units: string[]; d: string }> = {
 }
 
 const road: [string, string][] = [
-  ['פותחים מבצע אחד', 'שם העיר, תאריכים ומשימות.'],
+  ['פותחים קמפיין אחד', 'שם העיר, תאריכים ומשימות.'],
   ['מוסיפים את בתי הספר והסניפים', 'כל אחד מהם הוא קבוצה בתוך המבצע.'],
   ['שולחים לכל קבוצה קישור', 'הילדים מצטרפים ישר לבית הספר או לסניף שלהם.'],
   ['כל העיר בדף אחד', 'מספר אחד, טבלה של כל הקבוצות ומסך גדול, עד הכרזת המנצחים.'],
@@ -111,7 +111,7 @@ export function MunicipalityPage() {
       <Faq items={page.faqs} />
       <Final t={city || 'העיר שלכם'} b="יכולה להתחיל החודש." p="המחיר נקבע לפי מספר המשתתפים בכל העיר. ספרו לנו על העיר ונחזור עם הצעה.">
         <Button href={ask} variant="dark" size="lg">קבלו הצעה בוואטסאפ</Button>
-        <a className="final__link" href="#/city?new=1">לפתוח מבצע לבד</a>
+        <a className="final__link" href="#/city?new=1">לפתוח קמפיין לבד</a>
       </Final>
     </LaunchShell>
   )

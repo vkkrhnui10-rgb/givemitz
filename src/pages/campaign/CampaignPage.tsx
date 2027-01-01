@@ -1,3 +1,4 @@
+import { useSeenCover } from '../../lib/blocked'
 import { count } from '../../lib/count'
 import { SerifTitleFont } from '../../lib/serifTitle'
 import { KeepCode } from '../../features/participant/KeepCode'
@@ -87,7 +88,9 @@ export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry, refresh } = usePublicView(slug)
   const draft = useFramedDraft<Draft>()
   const camp = view.status === 'ready' ? view.campaign : null
-  const shown = useMemo(() => (camp ? peekTasks(withDraft(camp, draft), peekId()) : null), [camp, draft])
+  const dressed = useMemo(() => (camp ? peekTasks(withDraft(camp, draft), peekId()) : null), [camp, draft])
+  const cover = useSeenCover(dressed?.coverUrl) // behind an internet filter the photo may be an empty pixel
+  const shown = useMemo(() => (dressed && dressed.coverUrl !== cover ? { ...dressed, coverUrl: cover ?? '' } : dressed), [dressed, cover])
   const settle = useSettle(camp && camp.state !== 'cancelled' ? camp.id : null, camp?.demo)
   useFocusAboveBar('.cp__dock')
   useEffect(() => {
@@ -671,7 +674,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
             <h1 className={c.name.length > 34 ? 'is-long' : undefined}>{c.name}</h1>
             {c.description && <p className="cp__desc">{c.description}</p>}
             {!plain && <CityBadge campaignId={c.id} demo={c.demo} initial={cityBadge} />}{/* ws-city */}
-            {endsAt ? <Clock endsAt={endsAt} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {!live && !over ? 'עוד לא התחלנו. השעון יתחיל כשהמארגנים יפעילו' : `${compete ? 'התחרות פתוחה' : 'המבצע פתוח'}. בלי תאריך סיום`}</span></div>}
+            {endsAt ? <Clock endsAt={endsAt} compete={compete} /> : <div className="clk" role="timer" aria-label="זמן שנותר"><span className="clk__lbl"><Timer size={18} /> {!live && !over ? 'עוד לא התחלנו. השעון יתחיל כשהמארגנים יפעילו' : `${compete ? 'התחרות פתוחה' : 'הקמפיין פתוח'}. בלי תאריך סיום`}</span></div>}
             <div className="cp__ctas">
               <button ref={heroGo.ref} className="cp__go" onClick={() => (live ? startReport() : over ? toBoard() : toTasks())}><Sparkles size={19} /> {over ? 'למצב בסוף הקמפיין' : me.active ? 'דיווח על משימה' : compete ? 'אני נכנס/ת לתחרות' : 'בואו נעשה טוב'}</button>
               <button className="cp__share" onClick={shareLink}><Share2 size={18} /> הזמנת חברים</button>

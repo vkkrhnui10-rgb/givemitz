@@ -132,7 +132,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
 
           <section className="pl-white" aria-labelledby="sc-d">
             <div className="container">
-              <h2 id="sc-d" className="h2 rv">מבצע אחד,<b>וכל אחד מקבל את שלו.</b></h2>
+              <h2 id="sc-d" className="h2 rv">קמפיין אחד,<b>וכל אחד מקבל את שלו.</b></h2>
               <div className="scw__t" role="tablist" aria-label="למי">{YEAR.map((x, i) => <button key={x.t} type="button" role="tab" id={`scw-${i}`} aria-selected={i === who} aria-controls="scw-p" tabIndex={i === who ? 0 : -1} onClick={() => setWho(i)} onKeyDown={(e) => { const by = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (by) { const n = (i + by + YEAR.length) % YEAR.length; setWho(n); document.getElementById(`scw-${n}`)?.focus() } }}>{x.short}</button>)}</div>
               <div className="scw" role="tabpanel" id="scw-p" aria-labelledby={`scw-${who}`}>
                 <div className="scw__x"><h3>{row.t}</h3><p>{row.d}</p>{row.list && <ul>{row.list.map((l) => <li key={l}><Check aria-hidden="true" />{l}</li>)}</ul>}</div>
@@ -164,9 +164,9 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
 
       <section className="pl-sec" aria-labelledby="sc-p">
         <div className="container">
-          <h2 id="sc-p" className="h2 rv">מבצע אחד,<b>תשלום אחד.</b></h2>
+          <h2 id="sc-p" className="h2 rv">קמפיין אחד,<b>תשלום אחד.</b></h2>
           <div className="pl-price">
-            <div className="pl-price__n"><b className="num">₪{ext.price}</b><p>לכל המבצע, עד <span className="num">{ext.participants}</span> תלמידים, עד 30 ימים. בלי מנוי ובלי חידוש אוטומטי.</p><Button href={brand.startHref} variant="primary" size="lg" onClick={() => open()}>{school ? `פתחו מבצע ל${school}` : 'פתחו מבצע לבית הספר'}</Button></div>
+            <div className="pl-price__n"><b className="num">₪{ext.price}</b><p>לכל הקמפיין, עד <span className="num">{ext.participants}</span> תלמידים, עד 30 ימים. בלי מנוי ובלי חידוש אוטומטי.</p><Button href={brand.startHref} variant="primary" size="lg" onClick={() => open()}>{school ? `פתחו קמפיין ל${school}` : 'פתחו קמפיין לבית הספר'}</Button></div>
             <div><p className="pl-inc">מה כלול, בלי תוספת תשלום</p><ul>{inside.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul><a className="pl-a" href="#/pricing">כל המסלולים</a></div>
           </div>
           <dl className="pl-ask">{asks.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>

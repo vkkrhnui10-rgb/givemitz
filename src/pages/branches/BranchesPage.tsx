@@ -43,9 +43,9 @@ export function BranchesPage() {
         <div className="container">
         <div className="spl__t">
           <p className="bh__tag">{war || 'קמפיין גיוס מעשים טובים!!'}</p>
-          <h1 id="br-t">הסניף סגור?<b>המבצע פתוח.</b></h1>
-          <p>{war ? WAR_HERO.branches.p : 'החניכים נכנסים מהבית, אומרים תהילים, עוזרים ועושים טוב. כל מעשה מקדם את השבט, ואף שבט לא רוצה להישאר מאחור.'}</p>
-          <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו מבצע בחינם</Button></div>
+          <h1 id="br-t">כל החניכים פעילים,<b>גם כשהסניף סגור.</b></h1>
+          <p>{war ? WAR_HERO.branches.p : 'פותחים לסניף אתר קמפיין משלו. כל חניך אומר תהילים, לומד או עוזר, מדווח בטלפון ומקדם את השבט שלו.'}</p>
+          <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לסניף שלכם?" aria-label="שם הסניף" autoComplete="off" /><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>פתחו קמפיין בחינם</Button></div>
           <ul className="pl-sure"><li><Check aria-hidden="true" />בחינם עד 10 משתתפים</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />מוכן בדקות</li></ul>
         </div>
         <HeroSide look={war ? { ...warLook(branch ? `סניף ${branch} לניצחון` : 'הסניף פועל לניצחון', war), groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`) } : { name: branch ? `סניף ${branch}` : 'המבצע של הסניף', description: 'כל פרק, כל לימוד וכל מעשה טוב מקדמים את השבט.', groupNames: tribes.map((t, i) => t.trim() || `שבט ${i + 1}`), goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000, bonus: 4000 }, plain: true }} pic={war ? undefined : 'branches'} />
@@ -56,7 +56,7 @@ export function BranchesPage() {
 
       <Praise />
 
-      <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר למבצע של הסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
+      <Ink id="br-h"><How id="br-h" what="הקומונרית פותחת אתר קמפיין לסניף. החניכים מדווחים מה עשו, כל דיווח מוסיף נקודות לשבט, וכל הסניף רואה מי מוביל וכמה עשינו ביחד." who="החניכים" head="המדריכים" /></Ink>
 
       <section className="pl-sec" aria-labelledby="br-w"><div className="container"><Wow id="br-w" group="השבט" first={['race', 'box']} /></div></section>
 
@@ -71,9 +71,9 @@ export function BranchesPage() {
 
       <section className="pl-sec" aria-labelledby="br-p">
         <div className="container">
-          <h2 id="br-p" className="h2 rv">מבצע אחד,<b>תשלום אחד.</b></h2>
+          <h2 id="br-p" className="h2 rv">קמפיין אחד,<b>תשלום אחד.</b></h2>
           <div className="pl-price">
-            <div className="pl-price__n"><b className="num">₪{plan.price}</b><p>לכל המבצע, עד <span className="num">{plan.participants}</span> חניכים, 30 ימים. בלי מנוי.</p><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>{go}</Button></div>
+            <div className="pl-price__n"><b className="num">₪{plan.price}</b><p>לכל הקמפיין, עד <span className="num">{plan.participants}</span> חניכים, 30 ימים. בלי מנוי.</p><Button href={brand.startHref} variant="primary" size="lg" onClick={open}>{go}</Button></div>
             <div><p className="pl-inc">מה כלול, בלי תוספת תשלום</p><ul>{['תחרות בין השבטים ומסך גדול', 'קופסאות הפתעה, חידות ומשימות בזק', 'חידון חי מכל טלפון', 'מדריך לכל שבט שמאשר דיווחים', 'מודעות והודעות מוכנות', 'תעודה לכל חניך'].map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul><a className="pl-a" href="#/pricing">סניף גדול יותר? כל המסלולים</a></div>
           </div>
         </div>
