@@ -32,8 +32,6 @@ const SMALL: [string, string, string][] = [
   ['דמויות', 'דמות קטנה ליד כל שם.', '🦁 🐧 🦊 🐻'],
 ]
 const Extras = () => <ul className="fx-small" aria-label="עוד תוספות">{SMALL.map(([t, d, say]) => <li key={t}><p className="fx-say" aria-hidden="true">{say}</p><h3>{t}</h3><p>{d}</p></li>)}</ul>
-const FLYERS = Object.values(import.meta.glob<string>('../../assets/img/flyers/*.webp', { eager: true, query: '?url', import: 'default' }))
-const Flyers = () => <div className="fx-fly"><p>אותו מבצע, אותם מספרים. <b>לחיצה אחת, עיצוב אחר.</b></p><ul>{FLYERS.map((x) => <li key={x}><img src={x} width={360} height={360} alt="" loading="lazy" decoding="async" /></li>)}</ul></div>
 
 const phone = (at: string | undefined, id: 'fx1' | 'fx2', title: string) => (
   <div className="fx-ph"><div><Live pic={id} src={`${window.location.pathname}?stage=${id}#/c/demo`} at={at} width={390} title={title} look={{ plain: true, name: 'המבצע שלנו', description: 'כל מעשה טוב מקדם את הקבוצה.', groupNames: ['נבטים', 'ניצנים', 'מעלות', 'מעפילים'], goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000 }, calm: true }} /></div></div>
@@ -76,7 +74,7 @@ const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: 
     [Bot, 'אוטומציות', 'קובעים מתי ומה קורה, והמערכת עושה לבד.'],
     [Lock, 'פרטיות', 'אפשר להציג ראשי תיבות בלבד, או להסתיר שמות.'],
   ] },
-  { id: 'share', tab: 'פרסום', a: 'פרסום טוב,', b: 'שכולם רוצים להיכנס.', p: 'עורך מובנה עם תבניות, בלי תוכנות נוספות.', tone: 'coral', show: () => pic(editor, 1280, 820, 'עורך הפרסומים המובנה עם תבנית פלייר'), under: () => <Flyers />, items: [
+  { id: 'share', tab: 'פרסום', a: 'פרסום טוב,', b: 'שכולם רוצים להיכנס.', p: 'עורך מובנה עם תבניות, בלי תוכנות נוספות.', tone: 'coral', show: () => pic(editor, 1280, 820, 'עורך הפרסומים המובנה עם תבנית פלייר'), items: [
     [Image, 'עורך פליירים', 'עשרות תבניות עם המספרים של היום. משנים צבעים, גופנים, תמונות וטקסט.'],
     [MessageCircle, 'הודעות לוואטסאפ', 'נכתבות מהנתונים העדכניים, ונשאר לשלוח.'],
     [Link2, 'קישור וקוד סריקה', 'לכל קבוצה קישור משלה.'],
