@@ -656,7 +656,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
       <NetPill online={online} />
       <Confetti fire={fire} />
       {c.goal && <GoalStrip goal={c.goal} value={s ? s.goalValue ?? s.approvedReports : 0} />}
-      {s && live && !peek && (!quiet || framed) && <LivePops latest={quiet ? null : stream.latest} recent={stream.shown} own={own} example={isExample} loop={framed} />}
+      {s && live && !peek && (!quiet || framed) && <LivePops latest={quiet ? null : stream.latest} recent={stream.shown} own={own} example={isExample && window.self === window.top} loop={framed} />}
       <header className={`cp__hero ${c.coverUrl ? 'has-cover' : ''}`} style={c.coverUrl ? { ['--cover' as string]: `url("${c.coverUrl}")` } : undefined}>
         {plain ? null : hasScene(c.template) ? <Scene template={c.template} /> : <><div className="cp__decor" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div><Floaters /></>}
         <div className="container cp__heroin">

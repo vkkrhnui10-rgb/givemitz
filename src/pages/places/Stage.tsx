@@ -29,6 +29,11 @@ export function Live({ src, look, width, tour, at, title, pic, open = false }: S
     return () => io.disconnect()
   }, [used, open])
   const last = useRef(look); last.current = look
+  // A screen that has its picture stays a picture: the page behind it is loaded only when somebody presses it or types into it.
+  // The first screen of the home page is the exception, its live cards are what it shows.
+  const [on, setOn] = useState(() => open || '__gmStills' in window || !pic || pic === 'home' || !STILLS[`../../assets/img/stage/${pic}-${width > 800 ? 'pc' : 'ph'}.webp`])
+  const firstLook = useRef(JSON.stringify(look))
+  useEffect(() => { if (JSON.stringify(look) !== firstLook.current) setOn(true) }, [look])
   const dress = () => frame.current?.contentWindow?.postMessage({ t: 'gm-draft', draft: last.current }, window.location.origin)
   useEffect(() => {
     const el = box.current
@@ -78,9 +83,9 @@ export function Live({ src, look, width, tour, at, title, pic, open = false }: S
   const name = pic && `${pic}-${width > 800 ? 'pc' : 'ph'}`
   return (
     <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box} style={name && FIRST[name] ? { background: `url(${FIRST[name]}) 0 0 / cover no-repeat` } : undefined}>
-      {name && STILLS[`../../assets/img/stage/${name}.webp`] && <img src={STILLS[`../../assets/img/stage/${name}.webp`]} alt="" decoding="async" fetchPriority="high" />}
-      {size && <iframe ref={frame} title={title} src={src} inert={!used} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
-      {ready && !used && <button type="button" className="stg-try" aria-label={`לחצו ונסו: ${title}`} onClick={() => { setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }} />}
+      {name && STILLS[`../../assets/img/stage/${name}.webp`] && <img src={STILLS[`../../assets/img/stage/${name}.webp`]} alt="" decoding="async" fetchPriority="high" onLoad={(e) => { if (e.currentTarget.naturalWidth <= 2) setOn(true) }} onError={() => setOn(true)} />}
+      {on && size && <iframe ref={frame} title={title} src={src} inert={!used} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
+      {ready && !used && (!pic || pic === 'home') && <button type="button" className="stg-try" aria-label={`לחצו ונסו: ${title}`} onClick={() => { setOn(true); setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }} />}
     </div>
   )
 }

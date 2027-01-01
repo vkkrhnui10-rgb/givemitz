@@ -131,7 +131,7 @@ test('דף הקמפיין: הודעה חיה לא מסתירה פוקוס מקל
   if (await pops.count()) expect(await pops.evaluate((e) => getComputedStyle(e).opacity)).toBe('1')
 })
 
-test('דף הקמפיין: בטלפון ההודעה החיה יושבת בתחתית, מעל כפתור הדיווח, ולא באמצע המסך', async ({ page }) => {
+test('דף הקמפיין: בטלפון ההודעה החיה קופצת מהצד, באמצע הגובה, כמו במחשב', async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/#/c/demo')
   // כל עוד הכפתור הראשי על המסך, אין כפתור שני מתחתיו. הוא מגיע כשהראשון יוצא מהמסך.
@@ -147,8 +147,10 @@ test('דף הקמפיין: בטלפון ההודעה החיה יושבת בתח�
   await expect(page.locator('.pops[role="group"]:not([aria-live])')).toHaveCount(1)
   if (view.width > 640) return // במחשב היא נשארת בצד
   expect(p.y + p.height, 'לא מכסה את כפתור הדיווח').toBeLessThanOrEqual(dock.y)
-  expect(p.y, 'ברבע התחתון של המסך').toBeGreaterThan(view.height * 0.7)
-  expect(p.height, 'שורה אחת דקה').toBeLessThanOrEqual(56)
+  expect(p.y, 'באמצע הגובה').toBeGreaterThan(view.height * 0.3)
+  expect(p.y).toBeLessThan(view.height * 0.65)
+  expect(p.width, 'לא תופסת את כל הרוחב').toBeLessThanOrEqual(view.width * 0.7)
+  expect(p.height, 'כרטיס קטן').toBeLessThanOrEqual(90)
   const x = (await page.locator('.pop__x').boundingBox())!
   expect(Math.min(x.width, x.height), 'כפתור הסגירה נוח למגע').toBeGreaterThanOrEqual(24)
 })

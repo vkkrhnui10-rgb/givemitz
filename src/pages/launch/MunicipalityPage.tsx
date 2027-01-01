@@ -11,8 +11,7 @@ import { Button } from '../../components/ui/Button'
 import { copyText } from '../../components/ui/kit'
 import { audienceBySlug } from '../../content/audiences'
 import { Faq, Final, waTo } from '../places/shared'
-import cityTv from '../../assets/img/real/city-tv.webp'
-import { Pc, Rows } from '../places/Rows'
+import { Rows } from '../places/Rows'
 import { HeroSide } from '../places/HeroSide'
 import { Wow } from '../places/Wow'
 import { LaunchShell } from './LaunchShell'
@@ -33,12 +32,22 @@ const road: [string, string][] = [
   ['כל העיר בדף אחד', 'מספר אחד, טבלה של כל הקבוצות ומסך גדול, עד הכרזת המנצחים.'],
 ]
 const gets: [string, string][] = [
-  ['כל העיר במספר אחד', 'כמה מעשים טובים עשו התושבים החודש. לדף הבית של העירייה, לעיתון ולנאום.'],
-  ['כל מוסד רואה איפה הוא', 'לפי סך הנקודות וגם לפי ממוצע למשתתף, כדי שגם מוסד קטן ייראה. בתי ספר, תנועות נוער, קהילות ועמותות על לוח אחד, בלי לאסוף טבלאות ממנהלים.'],
-  ['ערב סיום שזוכרים', 'מסך גדול בכיכר, הכרזה על המנצחים ותעודה לכל מי שהשתתף.'],
+  ['כל העיר על מטרה אחת', 'ילדים, נוער ומבוגרים מוסיפים לאותו מספר, וכל מעשה קטן מקרב את כולם ליעד.'],
+  ['גיבוש בין כל המוסדות', 'בתי ספר, תנועות נוער וקהילות פועלים על לוח אחד. מתחרים בחברות, ומרגישים שהם חלק מאותה עיר.'],
+  ['ערב שיא שמחבר את כולם', 'מסך גדול בכיכר, הכרזה על המנצחים ותעודה לכל מי שהשתתף.'],
 ]
+/** The big screen of the square, built in the page itself: it stands there at once, also where pictures are filtered out. */
+const CityTv = () => (
+  <div className="mtv" role="img" aria-label="המסך העירוני הגדול: היעד המשותף ובתי הספר המובילים">
+    <p>העיר שלנו עושה טוב</p>
+    <b className="num">8,412</b>
+    <span>מתוך 10,000 מעשים טובים</span>
+    <i><i style={{ inlineSize: '84%' }} /></i>
+    <ol>{[['בית ספר רמות', '2,310'], ['סניף הגבעה', '1,865'], ['אולפנת הדר', '1,492']].map(([n, v], i) => <li key={n}><em className="num">{i + 1}</em>{n}<b className="num">{v}</b></li>)}</ol>
+  </div>
+)
 const art = [
-  <p className="mnw__n" key="n"><b className="num">8,412</b><span>מעשים טובים, לדוגמה</span></p>,
+  <p className="mnw__n" key="n"><b className="num">10,000</b><span>מעשים טובים, היעד של כולנו</span></p>,
   <ul className="mnw__b" key="b">{[['בית ספר רמות', 92], ['סניף הגבעה', 74], ['אולפנת הדר', 58]].map(([n, v]) => <li key={n}><span>{n}</span><i style={{ inlineSize: `${v}%` }} /></li>)}</ul>,
   <div className="mnw__p" key="p">{[2, 1, 3].map((n) => <b key={n} className={`num is-${n}`}>{n}</b>)}</div>,
 ]
@@ -70,10 +79,10 @@ export function MunicipalityPage() {
 
       <section className="pl-sec" aria-labelledby="mu-g">
         <div className="container">
-          <h2 id="mu-g" className="h2 rv">מה יוצא<b>לעיר מזה?</b></h2>
+          <h2 id="mu-g" className="h2 rv">כולם עושים טוב יחד,<b>והעיר מתגבשת.</b></h2>
           <ul className="mnw">{gets.map(([t, d], i) => <li key={t}><div className="mnw__a" aria-hidden="true">{art[i]}</div><h3>{t}</h3><p>{d}</p></li>)}</ul>
           <Rows items={[
-            { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מראה את היעד ומתחלף לבד בין כל המוסדות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <Pc src={cityTv} w={1360} h={765} alt="המסך העירוני הגדול: בתי הספר המובילים בעיר" /> },
+            { t: 'מסך גדול לכיכר, לאולם או ללובי', tone: 'ink', d: 'מחברים מחשב למסך, והוא מראה את היעד ומתחלף לבד בין כל המוסדות. מתאים גם לטקס הסיום, כשמכריזים מי ניצח.', pic: <CityTv /> },
           ]} />
         </div>
       </section>

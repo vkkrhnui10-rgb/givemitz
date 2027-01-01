@@ -137,7 +137,7 @@ export function Hero() {
             </div>
             {/* The picture stands first, and the real campaign page (the example) takes its place once the home screen is up. */}
             <HeroPhone run={inView && !still} />
-            {livePage && <div className="phone__page"><Live pic="home" src={`${window.location.pathname}?stage=hero#/c/demo`} look={{ plain: true }} width={390} title="דף קמפיין לדוגמה בטלפון" /></div>}
+            {livePage && <div className="phone__page"><Live pic="home" src={`${window.location.pathname}?stage=hero#/c/demo`} look={{ plain: true, description: 'כל שבט מוסיף מעשים טובים ותהילים, וכל הסניף מתקדם יחד.' }} width={390} title="דף קמפיין לדוגמה בטלפון" /></div>}
             <span className="phone__home" aria-hidden="true" />
             <span className="phone__glare" aria-hidden="true" />
           </div>

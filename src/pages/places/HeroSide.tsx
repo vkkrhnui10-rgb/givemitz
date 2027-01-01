@@ -8,7 +8,7 @@ export function HeroSide({ look, phone, pic }: { /** the still shown until the p
     <div className="spl__p">
       <div className="spl__pc"><p aria-hidden="true"><i /><i /><i /></p><div><Live pic={pic} src={at('pc')} width={1440} title="דף הקמפיין במחשב, לדוגמה" look={{ ...look, plain: true, calm: true }} /></div></div>
       <div className="spl__ph"><div><Live pic={pic} src={at('ph')} width={390} tour title="דף הקמפיין בטלפון, לדוגמה" look={{ ...(phone ?? look), plain: true, calm: true }} /></div></div>
-      <p className="spl__ex">זה הדף האמיתי. המספרים והמשתתפים לדוגמה.</p>
+      <p className="spl__ex">כך זה נראה אצל המשתתפים. הנתונים להמחשה.</p>
     </div>
   )
 }

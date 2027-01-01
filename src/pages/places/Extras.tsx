@@ -21,7 +21,7 @@ export const Story = ({ id, a, b, children }: { id: string; a: string; b: string
 )
 
 /** Three of the real messages: enough to believe, short enough to read. */
-const SAID = PRAISE.filter((p) => ['p1', 'p3', 'p4'].includes(p.id))
+const SAID = PRAISE
 export function Praise() {
   const [ref, on] = useOnScreen<HTMLDivElement>(0.1)
   const [seen, setSeen] = useState(false) // once arrived, a message stays

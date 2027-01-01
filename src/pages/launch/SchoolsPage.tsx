@@ -87,7 +87,7 @@ export function SchoolsPage({ remote = false }: { remote?: boolean }) {
           <div>
             {war ? <><h1 id="sc-t">{hw.a}<b>{hw.b}</b></h1><p>{hw.p}</p></> : remote
               ? <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">לומדים מהבית.<b>וכל הכיתה רוצה להיכנס.</b></h1><p>במקום לרדוף אחרי מי שחסר, נותנים לו סיבה: כל שיעור, כל מטלה וכל מעשה טוב מקדמים את הכיתה, והחברים עצמם קוראים לו להצטרף.</p></>
-              : <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">איך גורמים לתלמידים<b>לבקש עוד משימה?</b></h1><p>הופכים שיעורי בית, לימוד ומעשים טובים לתחרות בין הכיתות. כל תלמיד מוסיף נקודות, וכל הכיתה עוקפת יחד.</p></>}
+              : <><p className="sc-hero__for">למנהלים ולרכזות</p><h1 id="sc-t">יותר למידה ושיעורי בית,<b>ויותר מעשים טובים.</b></h1><p>תחרות בין הכיתות שנותנת לתלמידים סיבה להשתתף, בבית הספר וגם בלמידה מרחוק.</p><ul className="sc-hero__get"><li><b>שיעורי בית</b>כל משימה מקדמת את הכיתה.</li><li><b>למידה בזום</b>נוכחות בשיעור נותנת נקודות.</li><li><b>עשייה של טוב</b>מעשים טובים נספרים יחד עם הלימוד.</li></ul></>}
             <div className="pl-try"><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="איך קוראים לבית הספר?" aria-label="שם בית הספר" autoComplete="off" />{go}</div>
             <ul className="sc-hero__s"><li><Check aria-hidden="true" />עד 10 משתתפים בחינם</li><li><Check aria-hidden="true" />בלי אפליקציה</li><li><Check aria-hidden="true" />רק שם וכיתה</li></ul>
           </div>

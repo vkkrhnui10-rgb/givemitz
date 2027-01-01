@@ -256,3 +256,9 @@
 
 /* the step title gets focus when the step changes (so a screen reader reads it); it is not a control, so no focus ring */
 .st__card h1[tabindex="-1"]:focus { outline: none; }
+
+/* the first screen of the wizard: the choices are seen without scrolling */
+.wz .st__step { display: none; }
+.wz__card > .ui-banner { font-size: 14.5px; padding-block: 8px; margin-bottom: 10px; }
+.wz .st__card.wz__card { padding: clamp(18px, 2.4vw, 28px); } .wz__card h1 { font-size: clamp(26px, 2.6vw, 34px); margin: 0; } .wz__card .st__sub { margin: 4px 0 0; } .wz__card .wz__alt { margin: 6px 0 0; }
+.wz .wz__orgs--big { margin-top: 12px; gap: 8px; } .wz .wz__orgs--big .wz__org { min-height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 8px 12px; font-size: 17px; } .wz .wz__orgs--big .st__tile { margin: 0; } .wz .wz__orgs--big .wz__org--city { flex-wrap: wrap; } .wz .wz__orgs--big .wz__org--city small { flex: 1; min-width: 12em; }

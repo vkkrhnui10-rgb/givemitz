@@ -4,7 +4,7 @@
  */
 import { useEmergency } from '../../lib/emergency'
 import { WAR_HERO, warLook } from '../../content/emergency'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Check, HandHeart } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -41,6 +41,25 @@ const prep: [string, string][] = [
 ]
 const inside = ['אתר ליום שלכם, עם ספירה חיה', 'משימות מוכנות, ואפשר להוסיף', 'הגרלות לפי הדיווחים המאושרים', 'מסך גדול לכיכר או לאולם', 'פליירים, קוד סריקה והודעות מוכנות', 'סיכום ותעודות למחרת']
 
+/** Good Deeds Day 2027: Tuesday 16 March, 7 Adar II 5787. Counts down to its first minute in Israel. */
+const DAY_AT = Date.parse('2027-03-16T00:00:00+02:00'), DAY_ENDS = DAY_AT + 86_400_000
+
+function DayCount() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  if (now >= DAY_ENDS) return null
+  const left = Math.max(0, Math.floor((DAY_AT - now) / 1000))
+  const parts: [number, string][] = [[Math.floor(left / 86400), 'ימים'], [Math.floor(left / 3600) % 24, 'שעות'], [Math.floor(left / 60) % 60, 'דקות'], [left % 60, 'שניות']]
+  return (
+    <div className="gd-count">
+      <p><HandHeart aria-hidden="true" /><b>יום המעשים הטובים</b> יום שלישי, ז׳ באדר ב׳ תשפ״ז · 16.3.2027</p>
+      {left > 0
+        ? <ul role="timer" aria-label={`עוד ${parts[0][0]} ימים ליום המעשים הטובים`}>{parts.map(([n, t]) => <li key={t} aria-hidden="true"><b className="num">{String(n).padStart(2, '0')}</b><span>{t}</span></li>)}</ul>
+        : <strong>זה היום!</strong>}
+    </div>
+  )
+}
+
 export function GoodDeedsDayPage() {
   const page = audienceBySlug('good-deeds-day')!
   const [who, setWho] = useState<Who>('city')
@@ -66,7 +85,7 @@ export function GoodDeedsDayPage() {
       <section className="gd-hero spl" aria-labelledby="gd-t">
         <div className="container">
         <div className="spl__t">
-          {!war && <p className="gd-soon"><span><HandHeart aria-hidden="true" />יום המעשים הטובים מתקרב</span></p>}
+          {!war && <DayCount />}
           <h1 id="gd-t">{war ? WAR_HERO.day.a : `יום אחד. ${own || w.all}.`}<b>{war ? WAR_HERO.day.b : 'כמה מעשים טובים נגייס עד הערב?'}</b></h1>
           <p>{war ? WAR_HERO.day.p : <>כל מעשה טוב קופץ למסך, {who === 'org' ? 'כולם רצים ליעד אחד' : `${w.teams} מתחרים`}, ובערב מכריזים כמה גייסתם ביחד.</>}</p>
           <div className="pl-try"><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder={w.place} aria-label={w.place} autoComplete="off" /><Button href={ask} variant="primary" size="lg">קבלו הצעה ליום שלכם</Button></div>

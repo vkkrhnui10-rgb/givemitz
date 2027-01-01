@@ -286,7 +286,7 @@ export function StartPage() {
               {restored && step === 1 && (d.name || d.orgKind) && (
                 <Banner tone="ok" action={<button className="wz__link" onClick={() => setD(initial())}>להתחיל מחדש</button>}>שמרנו את הטיוטה שלכם, אפשר להמשיך מאיפה שעצרתם.</Banner>
               )}
-              {usedFree && (step === 1 || step === STEPS) && <Banner tone="warn">בחינם אפשר להפעיל קמפיין אחד, וכבר הפעלתם אותו. אפשר לבנות עכשיו קמפיין נוסף ולשמור אותו, וכדי להפעיל אותו תצטרכו לבחור חבילה. <a href="#/pricing">למחירים</a></Banner>}
+              {usedFree && (step === 1 || step === STEPS) && <Banner tone="warn">בחינם אפשר להפעיל קמפיין אחד. את הנוסף אפשר לבנות ולשמור, ולהפעיל עם חבילה. <a href="#/pricing">למחירים</a></Banner>}
               <p className="st__step">{cheer[step - 1]} ✦</p>
               <h1 id="wz-t" tabIndex={-1}>{titles[step - 1]}</h1>
               <p className="st__sub">{subs[step - 1]}</p>

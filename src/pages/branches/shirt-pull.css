@@ -5,11 +5,11 @@
 .sp__lace { fill: none; stroke: var(--cord); stroke-width: 11.5; stroke-linecap: round; stroke-linejoin: round; }
 .sp__tip { fill: var(--muted-2); stroke: var(--cord); stroke-width: 1.5; }
 .sp__skin { fill: var(--skin); } .sp__hair { fill: var(--hair); } .sp__eyes { fill: var(--ink-deep); }
-.sp__smile { fill: none; stroke: var(--ink-deep); stroke-width: 3; stroke-linecap: round; }
+.sp__mouth { fill: var(--ink-deep); } .sp__brow { fill: none; stroke: var(--hair); stroke-width: 2.6; stroke-linecap: round; } .sp__glint { fill: var(--white); } .sp__cheek { fill: var(--coral); opacity: .42; } .sp__fist { stroke: var(--ink-deep); stroke-opacity: .16; stroke-width: 1.5; } .sp__sock { fill: none; stroke: var(--white); stroke-width: 12; } .sp__kid { cursor: pointer; }
 .sp__sleeve { fill: none; stroke: var(--sky-ink); stroke-width: 17; stroke-linecap: round; }
 .sp__arm { fill: none; stroke: var(--skin); stroke-width: 12; stroke-linecap: round; }
 .sp__tee { fill: var(--sky-ink); } .sp__tie { fill: none; stroke: var(--coral); stroke-width: 4; stroke-linejoin: round; }
-.sp__pants { fill: var(--ink-deep); } .sp__leg { fill: none; stroke: var(--skin); stroke-width: 12; stroke-linecap: round; } .sp__shoe { fill: none; stroke: var(--coral); stroke-width: 12; stroke-linecap: round; }
+.sp__pants { fill: var(--ink-deep); } .sp__leg { fill: none; stroke: var(--skin); stroke-width: 12; stroke-linecap: round; } .sp__shoe { fill: var(--coral); }
 .sp h2 { font-size: clamp(28px, 4vw, 56px); line-height: 1.12; font-weight: var(--fw-light); color: inherit; text-wrap: balance; }
 .sp h2 b { display: block; font-weight: var(--fw-head); transition: transform .35s var(--ease-out); }
 .sp.is-pulled h2 b { transform: scale(1.04); }
