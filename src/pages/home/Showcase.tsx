@@ -20,10 +20,8 @@ export function Showcase() {
       <div className="container">
         <div className="show__head">
           <h2 id="show-title" className="h2 rv">
-            כבר רץ בשטח.
-            <b>
-              הבא בתור: <span className="hl">שלכם.</span>
-            </b>
+            קמפיין שכבר רץ,
+            <b>ועוד רעיונות <span className="hl">לשלכם.</span></b>
           </h2>
           <p className="show__lead rv" style={{ ['--i' as string]: 1 }}>
             קמפיין אחד שכבר רץ והסתיים, ושתי דוגמאות למה שאפשר לפתוח אצלכם.
