@@ -5,7 +5,7 @@ import { Award, BarChart3, Bot, CalendarCheck, Clock, Dices, FileSpreadsheet, Fl
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
-import attendance from '../../assets/img/school/attendance.webp'
+import dash from '../../assets/img/real/dash.webp'
 import editor from '../../assets/img/real/editor.webp'
 import cityTv from '../../assets/img/real/city-tv.webp'
 import { QuizShow } from '../../components/quiz/QuizShow'
@@ -64,7 +64,7 @@ const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: 
     [Zap, 'שעת כפל', 'שעה אחת של נקודות כפולות, כשצריך דחיפה.'],
     [BookOpen, 'ספר תהילים משותף', 'כל אחד לוקח פרק, ורואים את הספר מתמלא.'],
   ] },
-  { id: 'run', tab: 'ניהול', a: 'אתם מנהלים', b: 'ממקום אחד.', p: 'מהטלפון או מהמחשב, גם עם צוות.', tone: 'white', show: () => pic(attendance, 1100, 568, 'טבלת נוכחות לפי כיתה'), items: [
+  { id: 'run', tab: 'ניהול', a: 'אתם מנהלים', b: 'ממקום אחד.', p: 'מהטלפון או מהמחשב, גם עם צוות.', tone: 'white', show: () => pic(dash, 1280, 800, 'לוח הבקרה של הקמפיין: דיווחים שמחכים לאישור, משתתפים ונקודות'), items: [
     [ShieldCheck, 'אישור מהיר', 'כל דיווח לבדו, או הרבה בבת אחת.'],
     [Users, 'צוות ומדריכים', 'כל מדריך רואה ומאשר את הקבוצה שלו.'],
     [CalendarCheck, 'נוכחות לבתי ספר', 'המורה מסמנת את הכיתה בלחיצה.'],
