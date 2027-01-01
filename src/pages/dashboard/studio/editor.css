@@ -10,7 +10,7 @@ html:has(.cv), body:has(.cv) { overflow: hidden; }
 .cv__name { flex: 1 1 auto; min-width: 0; display: grid; justify-items: start; gap: 1px; padding: var(--sp-1) var(--sp-2); border: 0; border-radius: var(--r-sm); background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
 .cv__name:hover { background: var(--paper); }
 .cv__name b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: var(--fw-ui); }
-.cv__name small { font-size: var(--fs-xs); color: var(--muted); }
+.cv__name small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--muted); }
 .cv__hist { display: inline-flex; }
 .cv__save svg { width: 16px; height: 16px; }
 .cv__note { padding: var(--sp-3) var(--sp-4) 0; }
@@ -359,3 +359,6 @@ html:has(.cv), body:has(.cv) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .cv-backs img { transition: none; } }
 /* one line to start with; Enter adds another and the handle stretches it */
 .cv-p .ui-textarea[rows='1'] { min-height: 48px; }
+
+/* The narrowest phones: no room for a readable name beside the buttons. */
+@media (max-width: 345px) { .cv__name { visibility: hidden; } }

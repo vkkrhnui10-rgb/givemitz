@@ -62,7 +62,7 @@ function Card({ x, doc, facts, res, has, fonts, onPick, onPeek }: Args & { x: De
 export function DesignShelf({ only, mine, ...a }: Args & { only?: Design[]; /** the templates made in the editor, first in the grid */ mine?: (m: Moment | 'all') => ReactNode }) {
   const [m, setM] = useState<Moment | 'all'>('all')
   const last = useRef('')
-  const list = only ?? DESIGNS.filter((x) => m === 'all' || x.for.includes(m))
+  const list = (only ?? DESIGNS.filter((x) => m === 'all' || x.for.includes(m))).filter((x) => !x.needs || a.has.value)
   const surprise = () => { const from = list.filter((x) => x.id !== last.current); const x = from[Math.floor(Math.random() * from.length)]; if (x) { last.current = x.id; a.onPick(x) } }
   return (
     <div className="ds">
