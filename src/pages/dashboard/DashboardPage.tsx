@@ -183,7 +183,13 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
 
         <main className="container dsh__wrap" id="main">
           <div className="dsh__top">
-            <div><p className="dsh__hello">שלום{helloName(acc?.name)} 👋</p><p className="dsh__sub">הנה מה שקורה בקמפיין היום</p></div>
+            <header className="dsh__head">
+              <div className="dsh__title">
+                {tab === 'overview' && <p className="dsh__hello">שלום{helloName(acc?.name)} 👋</p>}
+                <h1>{c.name}</h1>
+                <span className="ui-row"><Badge tone={c.state === 'active' ? 'spark' : c.state === 'ready' ? 'sun' : c.state === 'cancelled' ? 'coral' : 'ink'} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge><Badge>{planById(c.entitlement.plan).name}</Badge>{isExample(c) && <DemoBadge>קמפיין לדוגמה</DemoBadge>}</span>
+              </div>
+            </header>
             <div className="dsh__topend">
               <button className="dsh__bell" aria-label={pending ? `דיווחים ממתינים: ${pending}` : 'אין התראות'} onClick={() => go('tasks?v=reports')}><Bell />{pending > 0 && <i className="num">{pending}</i>}</button>
               {early ? <Btn variant="ghost" onClick={() => setPeek(true)}><Eye /> תצוגה מקדימה</Btn> : <Btn variant="ghost" href={link.campaign(c.slug)}><Eye /> צפייה בדף</Btn>}
@@ -191,12 +197,6 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
               {acc && <ProfileMenu name={acc.name} email={acc.email} />}
             </div>
           </div>
-          <header className="dsh__head">
-            <div className="dsh__title">
-              <h1>{c.name}</h1>
-              <span className="ui-row"><Badge tone={c.state === 'active' ? 'spark' : c.state === 'ready' ? 'sun' : c.state === 'cancelled' ? 'coral' : 'ink'} live={c.state === 'active'}>{STATE_LABEL[c.state]}</Badge><Badge>{planById(c.entitlement.plan).name}</Badge>{isExample(c) && <DemoBadge>קמפיין לדוגמה</DemoBadge>}</span>
-            </div>
-          </header>
 
           <div className="dsh__tabs" data-tour="tabs">
             <Tabs label="אזורי ניהול" value={tab} items={nav.map(({ id, label, icon: I }) => ({ id: id as TabId, label, icon: <I />, href: to(id), count: id === 'tasks' ? pending : undefined }))} />

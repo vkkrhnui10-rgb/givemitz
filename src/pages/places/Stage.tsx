@@ -5,10 +5,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useOnScreen, still } from './shared'
 
+/** A still of each opening screen, in sight from the first moment; the live page takes its place once it is ready (e2e/scripts/stage-stills.py). */
+const STILLS = import.meta.glob<string>('../../assets/img/stage/*.webp', { eager: true, query: '?url', import: 'default' })
+export type Still = 'branches' | 'schools' | 'remote' | 'city' | 'day' | 'home' | 'fx1' | 'fx2' | 'gd'
+
 interface Screen { src: string; look: object }
 
 /** One framed page at its true width, scaled to the place it has here. */
-export function Live({ src, look, width, tour, at, title, open = false }: Screen & { width: number; tour?: boolean; /** already in use (inside a window the visitor opened) */ open?: boolean; /** opens standing at this part of the page */ at?: string; title: string }) {
+export function Live({ src, look, width, tour, at, title, pic, open = false }: Screen & { /** the still that stands here until the page is ready */ pic?: Still; width: number; tour?: boolean; /** already in use (inside a window the visitor opened) */ open?: boolean; /** opens standing at this part of the page */ at?: string; title: string }) {
   const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
   const [size, setSize] = useState<{ k: number; h: number } | null>(null)
   const [ready, setReady] = useState(false)
@@ -59,6 +63,7 @@ export function Live({ src, look, width, tour, at, title, open = false }: Screen
   }, [tour, used, ready])
   return (
     <div className={`stg-live${ready ? ' is-on' : ''}`} ref={box}>
+      {pic && STILLS[`../../assets/img/stage/${pic}-${width > 800 ? 'pc' : 'ph'}.webp`] && <img src={STILLS[`../../assets/img/stage/${pic}-${width > 800 ? 'pc' : 'ph'}.webp`]} alt="" decoding="async" />}
       {size && <iframe ref={frame} title={title} src={src} inert={!used} style={{ width, height: size.h, transform: `scale(${size.k})` }} />}
       {ready && !used && <button type="button" className="stg-try" aria-label={`לחצו ונסו: ${title}`} onClick={() => { setUsed(true); requestAnimationFrame(() => frame.current?.focus()) }} />}
     </div>

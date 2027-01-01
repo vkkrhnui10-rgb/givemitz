@@ -1,7 +1,7 @@
 /** #/features: everything the system does, in plain words, each group beside the thing itself. Only what is switched on today. */
 import { MEDIA } from '../../config/live'
 import { pageTitle } from '../../content/pages'
-import { Award, CalendarCheck, Clock, Dices, FileSpreadsheet, Gift, Image, Link2, ListChecks, Lock, MessageCircle, Monitor, Palette, ShieldCheck, Smartphone, Sparkles, Target, Ticket, Trophy, Users, Zap, BookOpen, Presentation, Flag, Building2 } from 'lucide-react'
+import { Award, BarChart3, Bot, CalendarCheck, Clock, Dices, FileSpreadsheet, Flame, Gift, Image, Link2, ListChecks, Lock, MessageCircle, Monitor, Palette, Search, ShieldCheck, Smartphone, Sparkles, Target, Ticket, Trophy, Users, Wand2, Zap, BookOpen, Presentation, Flag, Building2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { brand } from '../../config/brand'
@@ -16,29 +16,51 @@ import { LaunchShell } from './LaunchShell'
 import './features-page.css'
 
 type Item = [LucideIcon, string, string]
-const phone = (at: string | undefined, id: string, title: string) => (
-  <div className="fx-ph"><div><Live src={`${window.location.pathname}?stage=${id}#/c/demo`} at={at} width={390} title={title} look={{ plain: true, name: 'המבצע שלנו', description: 'כל מעשה טוב מקדם את הקבוצה.', groupNames: ['נבטים', 'ניצנים', 'מעלות', 'מעפילים'], goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000 }, calm: true }} /></div></div>
+/** Every small thing that can be switched on, each with the line the participants really see. */
+const SMALL: [string, string, string][] = [
+  ['אתגר יומי', 'משימה אחת שמתחלפת כל יום, בנקודות כפולות.', 'אתגר היום: 3 פרקים לפני השינה'],
+  ['כפתור הפתעה', 'פעם ביום: בונוס, משימת בזק או מילה טובה.', '🎁 ההפתעה של היום מחכה'],
+  ['התראות על קבוצות', 'עדכון קצר כשקבוצה עוקפת או מגיעה ליעד.', 'התמרים עקפו את הזיתים!'],
+  ['אבני דרך', 'רגע חגיגה בכל רבע מהדרך ליעד.', '🎉 עברנו חצי מהיעד!'],
+  ['היכל תהילה', 'המובילים של היום ושל כל הקמפיין.', '👑 יוסף מ. מוביל היום'],
+  ['הודעות מנהל', 'הודעה שלכם בראש דף הקמפיין.', 'מחר בשמונה: פעולה מיוחדת'],
+  ['הישגים ותגים', 'תגים על רצף, כמות וגיוון. ניתנים לבד.', '🏅 רצף 3 ימים'],
+  ['פרסים', 'כולם רואים על מה מתחרים. החלוקה אצלכם.', 'פרס לקבוצה המנצחת: פיצה'],
+  ['משימות בזק', 'משימה שפתוחה לזמן קצר, עם שעון עצר.', '⚡ נשארו 14 דקות'],
+  ['חידות', 'מי שעונה נכון מקבל את הנקודות מיד.', 'מי בנה את המשכן?'],
+  ['בונוס אישי', 'נקודות מכם, עם סיבה שכתבתם.', 'בונוס 50 ליוסי על הגעה לפעולה'],
+  ['דמויות', 'דמות קטנה ליד כל שם.', '🦁 🐧 🦊 🐻'],
+]
+const Extras = () => <ul className="fx-small" aria-label="עוד תוספות">{SMALL.map(([t, d, say]) => <li key={t}><p className="fx-say" aria-hidden="true">{say}</p><h3>{t}</h3><p>{d}</p></li>)}</ul>
+const FLYERS = Object.values(import.meta.glob<string>('../../assets/img/flyers/*.webp', { eager: true, query: '?url', import: 'default' }))
+const Flyers = () => <div className="fx-fly"><p>אותו מבצע, אותם מספרים. <b>לחיצה אחת, עיצוב אחר.</b></p><ul>{FLYERS.map((x) => <li key={x}><img src={x} width={360} height={360} alt="" loading="lazy" decoding="async" /></li>)}</ul></div>
+
+const phone = (at: string | undefined, id: 'fx1' | 'fx2', title: string) => (
+  <div className="fx-ph"><div><Live pic={id} src={`${window.location.pathname}?stage=${id}#/c/demo`} at={at} width={390} title={title} look={{ plain: true, name: 'המבצע שלנו', description: 'כל מעשה טוב מקדם את הקבוצה.', groupNames: ['נבטים', 'ניצנים', 'מעלות', 'מעפילים'], goalValue: 1960, goal: { label: 'מעשים טובים', target: 3000 }, calm: true }} /></div></div>
 )
 const pic = (src: string, w: number, h: number, alt: string) => <img className="fx-img" src={src} width={w} height={h} alt={alt} loading="lazy" decoding="async" />
 
 const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: string; items: Item[]; show: () => React.ReactNode; /** a second thing to try, under the list */ under?: () => React.ReactNode }[] = [
   { id: 'build', tab: 'בונים', a: 'כמה שאלות,', b: 'והאתר שלכם מוכן.', p: 'לא צריך לדעת לעצב או לתכנת. בוחרים, וזה נבנה.', tone: 'white', show: () => phone(undefined, 'fx1', 'דף קמפיין לדוגמה'), items: [
     [Palette, 'עיצוב לבחירה', MEDIA ? 'בוחרים מראה, צבעים, תמונה ולוגו, והדף נראה שלכם.' : 'בוחרים מראה וצבעים שמתאימים לכם, והדף נראה שלכם.'],
+    [Wand2, 'כותבים במילים, והקמפיין נבנה', 'מתארים את הרעיון בכמה משפטים, ומקבלים הצעה מלאה לעריכה.'],
     [Users, 'קבוצות', 'כיתות, שבטים, שכונות או כל חלוקה אחרת.'],
     [Trophy, 'תחרות או ביחד', 'מתחרים בין קבוצות, אישית, או מתקדמים יחד בלי דירוג.'],
     [Target, 'יעד ויעד בונוס', 'מספר אחד גדול שכולם רואים מתקרב.'],
     [Clock, 'זמן מוגדר', 'שעון ספירה לאחור עד סוף המבצע.'],
+    [Search, 'מופיע גם בגוגל', 'בוחרים אם לאפשר למצוא את הקמפיין בחיפוש.'],
   ] },
   { id: 'join', tab: 'משתתפים', a: 'נכנסים מקישור,', b: 'ולוחצים "עשיתי!".', p: 'בלי אפליקציה, בלי מייל ובלי סיסמה.', tone: 'sky', show: () => phone('#cp-tasks', 'fx2', 'המשימות בטלפון, לדוגמה'), items: [
     [ListChecks, 'משימות שלכם', 'תהילים, לימוד, מעשים טובים, התנדבות, או כל משימה שתכתבו.'],
     [ShieldCheck, 'אישור לפני ניקוד', 'אתם מאשרים, או מגדירים אישור אוטומטי למה שמתאים.'],
     [Sparkles, 'רמות ויעד אישי', 'כל אחד רואה את ההתקדמות שלו.'],
+    [Flame, 'רצף יומי', 'כמה ימים ברצף עשיתי טוב. רק לעצמו, לא בדירוג.'],
     [Smartphone, 'כמה אחים, טלפון אחד', 'בוחרים פרופיל ומדווחים בלי להתבלבל.'],
     [Award, 'תעודה בסוף', 'כל משתתף מוריד תעודה עם הנקודות שאושרו לו.'],
   ] },
-  { id: 'fun', tab: 'מה שמושך', a: 'הדברים שגורמים', b: 'לחזור גם מחר.', p: 'בוחרים מה להדליק. אפשר לנסות כאן.', tone: 'sun', show: () => <PrizeWheel />, under: () => <QuizShow />, items: [
+  { id: 'fun', tab: 'מה שמושך', a: 'הדברים שגורמים', b: 'לחזור גם מחר.', p: 'בוחרים מה להדליק. אפשר לנסות כאן.', tone: 'sun', show: () => <PrizeWheel />, under: () => <><QuizShow /><Extras /></>, items: [
     [Gift, 'קופסאות הפתעה', 'פותחים קופסה ומגלים מה בפנים.'],
-    [Dices, 'גלגל יומי', 'סיבוב אחד ביום, ונקודות או מילה טובה.'],
+    [Dices, 'גלגל מזל יומי', 'סיבוב אחד ביום, ונקודות או מילה טובה.'],
     [Presentation, 'חידון חי', 'אתם מנחים, וכולם עונים מהטלפון.'],
     [Ticket, 'הגרלות', 'כל דיווח מאושר הוא כרטיס להגרלה.'],
     [Zap, 'שעת כפל', 'שעה אחת של נקודות כפולות, כשצריך דחיפה.'],
@@ -50,12 +72,15 @@ const GROUPS: { id: string; tab: string; a: string; b: string; p: string; tone: 
     [CalendarCheck, 'נוכחות לבתי ספר', 'המורה מסמנת את הכיתה בלחיצה.'],
     [Building2, 'מבצע עירוני', 'כל המוסדות בעיר על לוח אחד.'],
     [FileSpreadsheet, 'ייצוא לאקסל', 'משתתפים ונקודות בקובץ אחד.'],
+    [BarChart3, 'נתונים וגרפים', 'מי פעיל, מתי מדווחים ואיזו קבוצה צריכה עידוד.'],
+    [Bot, 'אוטומציות', 'קובעים מתי ומה קורה, והמערכת עושה לבד.'],
     [Lock, 'פרטיות', 'אפשר להציג ראשי תיבות בלבד, או להסתיר שמות.'],
   ] },
-  { id: 'share', tab: 'פרסום', a: 'פרסום טוב,', b: 'שכולם רוצים להיכנס.', p: 'עורך מובנה עם תבניות, בלי תוכנות נוספות.', tone: 'coral', show: () => pic(editor, 1280, 820, 'עורך הפרסומים המובנה עם תבנית פלייר'), items: [
-    [Image, 'עורך פליירים', 'תבניות עם המספרים של היום. משנים צבעים, תמונות וטקסט.'],
+  { id: 'share', tab: 'פרסום', a: 'פרסום טוב,', b: 'שכולם רוצים להיכנס.', p: 'עורך מובנה עם תבניות, בלי תוכנות נוספות.', tone: 'coral', show: () => pic(editor, 1280, 820, 'עורך הפרסומים המובנה עם תבנית פלייר'), under: () => <Flyers />, items: [
+    [Image, 'עורך פליירים', 'עשרות תבניות עם המספרים של היום. משנים צבעים, גופנים, תמונות וטקסט.'],
     [MessageCircle, 'הודעות לוואטסאפ', 'נכתבות מהנתונים העדכניים, ונשאר לשלוח.'],
     [Link2, 'קישור וקוד סריקה', 'לכל קבוצה קישור משלה.'],
+    [Award, 'תעודות', 'תעודה מעוצבת לכל משתתף, מוכנה להדפסה.'],
   ] },
   { id: 'screen', tab: 'מסך גדול', a: 'וביום הגדול,', b: 'על המסך מול כולם.', p: 'מחברים מחשב למקרן, והוא מתעדכן לבד.', tone: 'ink', show: () => pic(cityTv, 1360, 765, 'מסך גדול עם דירוג המוסדות, לדוגמה'), items: [
     [Monitor, 'טבלה ויעד', 'הדירוג, היעד וההודעות מתחלפים לבד.'],

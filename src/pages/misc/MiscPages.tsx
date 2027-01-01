@@ -2,6 +2,7 @@ import { GOOGLE } from '../../config/live'
 import { useState } from 'react'
 import { GoogleMark } from '../../components/ui/Logo'
 import { ArrowLeft, BookOpen, Compass, MessageCircle, Phone } from 'lucide-react'
+import { LaunchShell } from '../launch/LaunchShell'
 import { brand } from '../../config/brand'
 import { business } from '../../config/business'
 import { api } from '../../api'
@@ -72,11 +73,12 @@ export function HelpPage({ guide }: { guide?: string } = {}) {
   const hit = (g: Guide, c: Cat) => !needle || (c.t + g.t + g.steps.join(' ')).includes(needle)
   const faq = help.filter((h) => !needle || (h.t + h.d).includes(needle))
   return (
-    <div className="mx">
-      <AppBar><Btn size="sm" variant="ghost" href="#/campaigns">הקמפיינים שלי</Btn></AppBar>
-      <main className="container mx__help">
-        <header><span className="mx__ico"><BookOpen /></span><h1>מרכז הדרכה</h1><p className="mx__sub">כל מה שאפשר לעשות במערכת, מסודר צעד אחר צעד.</p>
-          <input className="mx__search" type="search" value={q} onChange={(e) => { setQ(e.target.value); if (open) go(null) }} placeholder="חיפוש במרכז ההדרכה…" aria-label="חיפוש במרכז ההדרכה" /></header>
+    <LaunchShell title={open ? `${open.t} · GiveMitz` : 'מרכז הדרכה · GiveMitz'}>
+      <section className="mx__top"><div className="container">
+        <h1>מרכז הדרכה</h1><p>כל מה שאפשר לעשות במערכת, צעד אחר צעד.</p>
+          <input className="mx__search" type="search" value={q} onChange={(e) => { setQ(e.target.value); if (open) go(null) }} placeholder="חיפוש במרכז ההדרכה…" aria-label="חיפוש במרכז ההדרכה" />
+      </div></section>
+      <div className="mx mx--in"><div className="container mx__help">
         {open ? (
           <article className="ui-card mx__art">
             <button type="button" className="ui-btn ui-btn--ghost" onClick={() => go(null)}><ArrowLeft aria-hidden="true" /> חזרה למרכז</button>
@@ -108,7 +110,7 @@ export function HelpPage({ guide }: { guide?: string } = {}) {
           <a className="ui-card mx__ch" href={brand.waHref} target="_blank" rel="noopener noreferrer"><MessageCircle /><b>WhatsApp</b><span>מענה בשעות הפעילות</span></a>
           <a className="ui-card mx__ch" href={business.phoneHref}><Phone /><b>טלפון</b><span dir="ltr">{business.phone}</span></a>
         </div>
-      </main>
-    </div>
+      </div></div>
+    </LaunchShell>
   )
 }

@@ -275,7 +275,7 @@
 .dsh__more svg { width: 22px; height: 22px; color: var(--spark-ink); }
 
 /* ===== desktop side menu (control-panel style) ===== */
-.dsh__side, .dsh__top { display: none; }
+.dsh__side, .dsh__topend { display: none; }
 @media (min-width: 1024px) {
   .dsh { display: grid; grid-template-columns: 260px minmax(0, 1fr); padding-bottom: 40px; }
   .dsh > .appbar { display: none; }
@@ -299,8 +299,7 @@
   .dsh__sfoot a:hover, .dsh__sfoot button:hover { background: var(--paper); color: var(--ink); }
   .dsh__sfoot svg { width: 18px; height: 18px; }
   .dsh__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-radius: var(--r-lg); background: var(--white); box-shadow: var(--sh-1); }
-  .dsh__hello { font-size: 20px; font-weight: var(--fw-head); color: var(--ink); }
-  .dsh__sub { font-size: 14px; color: var(--muted); }
+  .dsh__top h1 { font-size: 27px; line-height: 1.15; }
   .dsh__topend { display: flex; align-items: center; gap: 10px; }
   .dsh__bell { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--ink); color: var(--white); cursor: pointer; }
   .dsh__bell svg { width: 20px; height: 20px; }
@@ -571,3 +570,7 @@
 @media (max-width: 640px) { .dsh .ui-subtabs { flex-wrap: wrap; overflow: visible; } }
 
 .dpv { position: relative; width: 100%; height: min(70vh, 640px); overflow: hidden; border-radius: var(--r-md); } .st2__phone .dpv { position: absolute; inset: 0; height: 100%; border-radius: 0; }
+
+.dsh__hello { flex-basis: 100%; font-size: 15.5px; color: var(--text-2); }
+/* the bar of unsaved changes never covers the last card */
+.st2:has(.st2__save) { padding-bottom: 96px; }

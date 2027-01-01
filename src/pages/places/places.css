@@ -27,6 +27,7 @@
 .stg-ph { order: 1; flex: none; height: 100%; aspect-ratio: 390 / 800; padding: 8px; border-radius: var(--r-device); background: var(--ink-deep); box-shadow: inset 0 0 0 1.5px rgb(var(--white-rgb) / .26), 0 34px 50px -22px rgb(var(--ink-deep-rgb) / .65); }
 .stg-ph__s { height: 100%; border-radius: var(--r-xl); overflow: hidden; background: var(--line-2); }
 .stg-live { position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(var(--line), var(--line)) 50% 14% / 56% 5% no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 22% / 76% 2.5% no-repeat, linear-gradient(var(--spark-soft), var(--spark-soft)) 50% 34% / 80% 8% no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 60% / 86% 22% no-repeat, linear-gradient(var(--line-2), var(--line-2)) 50% 96% / 86% 20% no-repeat, var(--white); } .stg-live.is-on { background: none; }
+.stg-live > img { position: absolute; inset: 0 0 auto; width: 100%; height: auto; }
 .stg-live > iframe { opacity: 0; transition: opacity .5s; } .stg-live.is-on > iframe { opacity: 1; }
 .stg-live iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: var(--paper); }
 .stg-try { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 12px; border: 0; background: none; cursor: pointer; }
@@ -96,7 +97,7 @@
 /* the two light sections share the heading row of the dark one, so their paragraph takes the page's ink, not white */
 .praise .pl-how__h > p, .when .pl-how__h > p { color: var(--ink); }
 /* two full grounds meet edge to edge */
-.praise + .pl-white, .pl-white + .praise, .pl-ink + .pl-white, .br-story + .praise, .praise + .pl-ink { margin-top: 0; }
+.pl-white + .br-story, .sp + .pl-white, .praise + .pl-white, .pl-white + .praise, .pl-ink + .pl-white, .br-story + .praise, .praise + .pl-ink { margin-top: 0; }
 .praise + .pl-ink { padding-top: var(--section-y); }
 .pl-final .final__text { padding-inline-end: 24px; } .pl-final .final__h { font-size: clamp(32px, 3.8vw, 54px); }
 .pl-price .pl-a { margin-top: 18px; }
@@ -105,3 +106,5 @@
 .pl-price .pl-a { display: flex; min-height: 44px; align-items: center; width: fit-content; text-decoration: underline; text-underline-offset: 5px; }
 /* the ink arc lies over the top of the photo */
 .pl-ink:has(+ .br-story) { z-index: 1; } .pl-ink + .br-story { margin-top: -1px; padding-top: 0 !important; }
+/* the proof band: one picture, one number */
+.bh + .br-story { margin-top: 0; }

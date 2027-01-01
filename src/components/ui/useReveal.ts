@@ -8,7 +8,7 @@ import { useEffect } from 'react'
  *  4. Drift: `[data-drift]` elements move slightly slower than the scroll.
  * Everything is skipped under prefers-reduced-motion.
  */
-const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const reduce = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function countUp(el: HTMLElement) {
   const target = Number((el.dataset.count || '').replace(/[^\d.]/g, ''))

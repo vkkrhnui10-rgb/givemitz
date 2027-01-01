@@ -22,7 +22,8 @@
     "e2e:shots": "cd e2e && npx playwright test --config playwright.shots.config.ts",
     "prebuild": "node scripts/fetch-fonts.mjs",
     "prebuild:public": "node scripts/fetch-fonts.mjs",
-    "prebuild:staging": "node scripts/fetch-fonts.mjs"
+    "prebuild:staging": "node scripts/fetch-fonts.mjs",
+    "prebuild:prod": "node scripts/fetch-fonts.mjs"
   },
   "dependencies": {
     "@fontsource-variable/heebo": "^5.3.0",

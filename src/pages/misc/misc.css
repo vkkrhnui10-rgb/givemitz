@@ -103,3 +103,9 @@
 .sf__ppl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; } .sf__ppl li { padding: 6px 12px; border-radius: var(--r-pill); background: var(--paper); }
 .sf__ppl li:has(button) { padding: 0; } .sf__ppl button { min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: none; color: inherit; font: inherit; cursor: pointer; }
 .sf__ppl button[aria-pressed='true'] { border-color: currentColor; font-weight: 700; }
+
+/* the help centre, inside the site like every other page */
+.mx__top { padding-block: clamp(36px, 5vw, 72px) clamp(28px, 3.4vw, 48px); background: var(--ink); color: var(--white); text-align: center; } .mx__top h1 { font-size: clamp(36px, 5vw, 68px); line-height: 1.05; font-weight: var(--fw-head); letter-spacing: -.02em; color: inherit; } .mx__top p { margin-top: 10px; font-size: var(--fs-lead); }
+.mx__top .mx__search { display: block; width: min(100%, 560px); min-height: 60px; margin: 24px auto 0; padding-inline: 22px; border: 0; border-radius: var(--r); background: var(--white); color: var(--text); font-size: 18px; }
+.mx--in { min-height: 0; padding-bottom: var(--section-y); } .mx--in .mx__help { max-width: 1120px; }
+@media (min-width: 700px) { .mx--in .mx__cats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mx--in .mx__cat ul { columns: 2; column-gap: 28px; } }
