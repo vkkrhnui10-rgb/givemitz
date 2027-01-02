@@ -1,10 +1,11 @@
+import { noQuestion } from '../../../domain/modules'
 import { participantKitFor } from '../../../api/participantKit'
 import { markUndone, undone, undoRequestId } from '../../../lib/undoReport'
 import { count } from '../../../lib/count'
 import { useSubTab } from '../useSubTab'
 import { analyticsSoon } from '../../../features/ops/useAnalytics'
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck , Undo2 } from 'lucide-react'
+import { Lightbulb, ArrowDown, ArrowUp, Check, ClipboardList, History, Pencil, Plus, Search, Sparkles, Star, Trash2, X, Zap, UserCheck , Undo2 } from 'lucide-react'
 import { api, capsFor } from '../../../api'
 import { errorText, reasonText, decideText } from '../../../lib/errors'
 import type { Report, ReportStatus, Task, TaskKind } from '../../../domain/app'
@@ -91,6 +92,7 @@ function TaskList() {
                 <b><span className="ui-ellipsis">{t.title}</span>{t.special && <Star className="tk__star" aria-label="משימה מיוחדת" />}</b>{/* B7: the title shrinks, the star stays */}
                 <small><span className="num">+{t.points}</span> · {t.repeat === 'daily' && (t.dailyLimit ?? 1) > 1 ? `עד ${t.dailyLimit} פעמים ביום` : REPEAT[t.repeat]}{!canAuto && <> · אישור ידני</>}{t.scheduledFrom ? ` · נפתחת ${fmtDate(t.scheduledFrom)}` : ''}</small>
                 <TaskModuleTags t={t} />
+                {withMods && noQuestion(t) && <button type="button" className="tk__ap" onClick={() => setMods(t.id)}><Lightbulb aria-hidden="true" /> חסרה שאלה. להוסיף שאלה ותשובות</button>}
                 <RuleSummary r={ruleOf(t.id)} c={c} />
                 {canAuto && !t.quiz && !hasProof(t) && <button type="button" className={`tk__ap${t.approval === 'auto' ? ' is-auto' : ''}`} aria-label={`${t.approval === 'auto' ? 'נספר מיד' : 'באישור שלכם'}: ${t.title}. לחיצה מחליפה`} onClick={() => flip(t)}>{t.approval === 'auto' ? <><Zap aria-hidden="true" /> נספר מיד</> : <><UserCheck aria-hidden="true" /> באישור שלכם</>}</button>}
               </span>
