@@ -117,6 +117,7 @@ export function Progress({ value, max, label }: { value: number; max: number; la
   )
 }
 
+let openDialogs = 0, heldScroll = ''
 /* ---------- modal ---------- */
 // first control that is not the close button (the old selector matched the close button itself, so every sheet
 // opened with a ring round its X). On touch screens the dialog itself takes focus: no keyboard pops up over the sheet.
@@ -149,10 +150,11 @@ export function Modal({ open, onClose, title, sub, children, foot, width }: { op
       }
     }
     document.addEventListener('keydown', k)
-    // What opened the dialog may hold the page still itself (the flyer editor does): give back what was there.
-    const held = document.body.style.overflow
+    // What opened the dialog may hold the page still itself (the flyer editor does): give back what was there. Two dialogs can
+    // overlap and close in any order, so only the first one remembers and only the last one gives back; otherwise the page stayed stuck.
+    if (!openDialogs++) heldScroll = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = held; prev?.focus?.() }
+    return () => { document.removeEventListener('keydown', k); if (!--openDialogs) document.body.style.overflow = heldScroll; prev?.focus?.() }
   }, [open])
   // One dialog can move to its next step (the join sheet turns into "הפרופיל מוכן"). The button that had focus is gone then,
   // and focus fell to the page behind the dialog, so a keyboard user was outside the sheet. Bring it back to the new step.
