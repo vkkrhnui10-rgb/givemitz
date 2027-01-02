@@ -95,6 +95,8 @@ export function boardName(name: string, privacy: Campaign['privacy']): string | 
 export const privacyOf = (c: Campaign): NonNullable<Campaign['privacy']> => c.privacy ?? (c.demo ? 'full' : 'hidden')
 
 /** Quiz options a participant may see. The correct answer is never part of any client model. */
+/** A riddle with no question written yet: there is nothing to answer, so nobody is asked to press "done" on it. */
+export const noQuestion = (t: Task) => t.kind === 'quiz' && !t.quiz && t.marker !== 'teacher'
 export const quizChoices = (t: Task): string[] => (t.quiz && Array.isArray(t.quizOptions) ? t.quizOptions.filter((o) => typeof o === 'string' && o.length > 0).slice(0, 6) : [])
 
 /** A copy of the campaign with module fields patched (for local state after a confirmed server write). */

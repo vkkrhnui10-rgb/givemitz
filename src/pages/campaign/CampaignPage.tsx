@@ -21,7 +21,7 @@ import { DailyChallengeCard, FlashTag, ProofBadge, QuizSheet, QuizTag } from '..
 import { ShopEntry, shopOffered } from '../../features/shop/ParticipantShop' // ws-shop
 import { ProofSheet, proofFlow } from '../../components/campaign/ProofSheet'
 import { proofFor } from '../../api/live/proof'
-import { flashState, modulesOf, privacyOf, inHours, taskDone, todaysChallenge, worthNow } from '../../domain/modules'
+import { noQuestion, flashState, modulesOf, privacyOf, inHours, taskDone, todaysChallenge, worthNow } from '../../domain/modules'
 import { modulesFor } from '../../api/modules'
 import { Badge, Banner, Btn, Confetti, DemoBadge, Empty, Modal, NetPill, Skel, StateScreen, Ago, num, useOnline, useToast } from '../../components/ui/kit'
 import { LogoMark, WordMark } from '../../components/ui/Logo'
@@ -48,6 +48,7 @@ import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import { framed, useFramedDraft } from '../../lib/framedDraft'
+import { useSavedLook } from '../../lib/savedLook'
 import { PopCard } from '../../components/campaign/PopCard'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import { hasScene, Scene } from './Scene'
@@ -86,8 +87,9 @@ const withDraft = (c: Campaign, d: Draft | null): Campaign => {
 }
 export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry, refresh } = usePublicView(slug)
-  const draft = useFramedDraft<Draft>()
   const camp = view.status === 'ready' ? view.campaign : null
+  const fromFrame = useFramedDraft<Draft>(), saved = useSavedLook<Draft>(camp?.id ?? null)
+  const draft = fromFrame ?? saved
   const dressed = useMemo(() => (camp ? peekTasks(withDraft(camp, draft), peekId()) : null), [camp, draft])
   const cover = useSeenCover(dressed?.coverUrl) // behind an internet filter the photo may be an empty pixel
   const shown = useMemo(() => (dressed && dressed.coverUrl !== cover ? { ...dressed, coverUrl: cover ?? '' } : dressed), [dressed, cover])
@@ -545,6 +547,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
     // ws-participant: a locked or finished advanced task explains itself instead of sending (the server refuses it anyway)
     if (ruleBlocks(rules.byTask[task.id])) { toast(lockText(rules.byTask[task.id], titleOf) ?? 'המשימה הזאת לא פתוחה כרגע.', 'err'); return }
     if (task.quiz) { setQuiz(task); return }
+    if (!c.demo && noQuestion(task)) { toast('השאלה עוד לא נכתבה. היא תופיע כאן כשהמארגנים יוסיפו אותה.', 'info'); return }
     if (flashState(task).kind === 'closed') { toast('משימת הבזק כבר נסגרה.', 'err'); return }
     if (withProof && (task.proof === 'required' || task.proof === 'optional')) { setProofTask(task); return }
     if (sendingNow.current.has(taskId)) return
@@ -623,7 +626,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   // a long list hides everything under it: the first ones, and the rest on demand (one extra never hides behind a button)
   const [showAll, setAllTasks] = useState(false)
   const allTasks = showAll || !!peek || tasks.length <= FEW_TASKS + 1
-  const reportable = tasks.filter((t) => t.marker !== 'teacher' && inHours(t, now) && flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
+  const reportable = tasks.filter((t) => t.marker !== 'teacher' && (c.demo || !noQuestion(t)) && inHours(t, now) && flashState(t, now).kind !== 'soon' && flashState(t, now).kind !== 'closed')
   const mods = modulesFor(c)
   const did = (t: Task) => (t.quiz || !me.active ? null : taskDone(t, me.mine, now))
   const answered = (t: Task) => (t.quiz && me.active && mods ? mods.quizAnswered(c.id, me.active.id, t.id) : null)
@@ -749,7 +752,7 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
                       <small>{t.repeat === 'once' ? 'פעם אחת' : t.repeat === 'daily' ? ((t.dailyLimit ?? 1) > 1 ? `עד ${t.dailyLimit} ביום` : 'פעם ביום') : 'כמה שרוצים'}{t.approval === 'manual' && !t.quiz && ' · באישור'}{t.hours && <> · {early ? 'נפתחת לדיווח ב-' : 'מדווחים בין '}<span className="num" dir="ltr">{early ? t.hours.from : `${t.hours.from}-${t.hours.to}`}</span></>}</small>
                       {last && <Badge tone={STATUS[last.status].tone}>{STATUS[last.status].label}</Badge>}
                     </div>
-                    {t.marker === 'teacher' ? <p className="cp__marked"><Check size={17} strokeWidth={2.6} aria-hidden="true" /> המורה מסמן/ת. אין צורך לדווח.</p> : t.quiz
+                    {t.marker === 'teacher' ? <p className="cp__marked"><Check size={17} strokeWidth={2.6} aria-hidden="true" /> המורה מסמן/ת. אין צורך לדווח.</p> : !c.demo && noQuestion(t) ? <p className="cp__marked"><Lightbulb size={17} strokeWidth={2.6} aria-hidden="true" /> השאלה תופיע כאן בקרוב</p> : t.quiz
                       ? <button className="cp__do cp__do--quiz" disabled={!live || shut || !!ans} onClick={() => doReport(t.id)} aria-label={`${verb}: ${t.title}`}><Lightbulb size={18} strokeWidth={2.6} /> {verb}</button>
                       : <button className="cp__do" disabled={!live || shut || !!fin || ruleBlocks(rules.byTask[t.id])} onClick={() => doReport(t.id)} aria-label={fin === 'today' ? `נעשה להיום: ${t.title}. מחר אפשר שוב` : fin ? `נעשה: ${t.title}` : `עשיתי! דיווח על ${t.title}`}><Check size={18} strokeWidth={3} /> {fin === 'today' ? 'נעשה להיום' : fin ? 'נעשה' : 'עשיתי!'}</button>}
                     {severalOk(t) && !fin && <button type="button" className="cp__many" onClick={() => (me.active ? setMany(t) : void doReport(t.id))} aria-label={`דיווח על כמה יחד: ${t.title}`}>דיווח על כמה יחד</button>}

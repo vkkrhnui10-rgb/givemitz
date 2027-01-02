@@ -34,10 +34,10 @@ export function Turnstile({ onToken, nonce }: { onToken: (t: string | null) => v
     let gone = false
     load().then((t) => {
       if (gone || !el.current) return
-      id.current = t.render(el.current, { sitekey: key, language: 'he', appearance: 'interaction-only', callback: (tok: string) => cb.current(tok), 'expired-callback': () => cb.current(null), 'error-callback': () => cb.current(null) })
+      id.current = t.render(el.current, { sitekey: key, language: 'he', appearance: 'interaction-only', callback: (tok: string) => { if (el.current) el.current.hidden = true; cb.current(tok) }, 'expired-callback': () => { if (el.current) el.current.hidden = false; cb.current(null) }, 'error-callback': () => cb.current(null) })
     }).catch(() => cb.current(null))
     return () => { gone = true; if (id.current) window.turnstile?.remove(id.current); id.current = null }
   }, [])
-  useEffect(() => { if (nonce && id.current) { cb.current(null); window.turnstile?.reset(id.current) } }, [nonce])
+  useEffect(() => { if (nonce && id.current) { cb.current(null); if (el.current) el.current.hidden = false; window.turnstile?.reset(id.current) } }, [nonce])
   return <div ref={el} className="ts-box" />
 }

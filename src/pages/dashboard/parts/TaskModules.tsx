@@ -126,8 +126,10 @@ function QuizSection({ task, onSaved }: { task: Task; onSaved: () => Promise<voi
   return (
     <section className="tm" aria-labelledby={`tm-q-${task.id}`}>
       <h3 id={`tm-q-${task.id}`}><Lightbulb size={17} /> חידון</h3>
-      <p className="tm__d">כל משתתף עונה פעם אחת. תשובה נכונה מאושרת מיד ומקבלת את הנקודות של המשימה. התשובה הנכונה נשמרת רק אצלכם ולא מוצגת למשתתפים.</p>
-      {loadErr ? <Banner tone="warn">{loadErr}</Banner> : !key ? <Skel h={90} /> : key.locked ? (
+      <p className="tm__d">כל משתתף עונה פעם אחת. תשובה נכונה מאושרת מיד ומקבלת את הנקודות של המשימה. התשובה הנכונה נשמרת רק אצלכם ולא מוצגת למשתתפים. את השאלה עצמה כותבים בשם המשימה או בתיאור שלה.</p>
+      {loadErr ? <Banner tone="warn">{loadErr}</Banner> : !key ? <Skel h={90} /> : key.locked && !key.configured ? (
+        <Banner tone="info"><Lock size={14} /> כבר דיווחו על המשימה הזאת, ולכן אי אפשר להפוך אותה לחידון. הסתירו אותה ופתחו משימה חדשה.</Banner>
+      ) : key.locked ? (
         <Banner tone="info"><Lock size={14} /> כבר ענו על החידון, ולכן אי אפשר לשנות אותו. התשובות: {key.options.join(' · ')}</Banner>
       ) : proofBlocks && !key.configured ? (
         <Banner tone="info">משימה שדורשת הוכחה לא יכולה להיות חידון.</Banner>
