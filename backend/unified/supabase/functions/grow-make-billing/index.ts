@@ -129,7 +129,8 @@ Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return cors?new Response(null,{status:204,headers:{'access-control-allow-origin':cors,'access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, apikey, content-type','vary':'Origin'}}):fail(403,'FORBIDDEN');
  if(req.method!=='POST')return fail(405,'METHOD_NOT_ALLOWED',cors);
  if(!modeOpen||!env('SUPABASE_URL')||!env('SUPABASE_SERVICE_ROLE_KEY'))return fail(503,'UNAVAILABLE',cors);
- if(new URL(req.url).pathname.endsWith('/notify'))return origin?fail(403,'FORBIDDEN'):growNotification(req);
+ // Grow's server sends an Origin header (seen in the sandbox, 2.1.2027), so Origin says nothing here; the notification is never trusted anyway.
+ if(new URL(req.url).pathname.endsWith('/notify'))return growNotification(req);
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return fail(400,'INVALID_INPUT',cors);
  try{
   let raw:string,b:any;try{raw=await readBody(req);b=JSON.parse(raw)}catch{return fail(400,'INVALID_INPUT',cors)}

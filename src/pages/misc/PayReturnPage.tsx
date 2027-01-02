@@ -18,6 +18,7 @@ import './misc.css'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const EVERY = 3000
 const TRIES = 40 // about two minutes, then the buyer chooses to check again
+const ASK = [1, 8, 18, TRIES - 1] // the tries that ask the payment provider itself: after 3 seconds, then about every half minute
 
 type View = { k: 'wait' } | { k: 'order'; o: OrderStatus; done: boolean } | { k: 'login' } | { k: 'none' } | { k: 'error'; msg: string }
 
@@ -36,9 +37,9 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
     tries.current = 0
     const tick = async () => {
       try {
-        // The provider's notification normally arrives within seconds. Ask the provider itself when the buyer presses
-        // "check again", and once at the end of the automatic checks.
-        const o = await api.billing.status(id, (round > 0 && tries.current === 0) || tries.current === TRIES - 1)
+        // The provider's notification normally arrives within seconds. A lost one must not keep the buyer waiting, so the
+        // page also asks the provider itself: almost at once, a few more times, and when the buyer presses "check again".
+        const o = await api.billing.status(id, (round > 0 && tries.current === 0) || ASK.includes(tries.current))
         if (gone) return
         // Paid = verified AND either applied (renewal, upgrade) or waiting for the organiser to activate.
         const settled = (o.state === 'VERIFIED' && (o.activated || !!o.activateBy || !!o.refundDue)) || o.state === 'CANCELLED' || o.state === 'REFUNDED'
@@ -69,7 +70,7 @@ export function PayReturnPage({ orderId }: { orderId?: string }) {
   else if (v.k === 'error') screen = <StateScreen alert icon={<CircleAlert />} color="coral" title="לא הצלחנו לבדוק את התשלום" actions={<>{again}{talk}</>}>{v.msg} אם שילמתם, התשלום לא הולך לאיבוד ולא תחויבו פעמיים.</StateScreen>
   else if (v.k === 'wait' || (v.k === 'order' && !v.done)) {
     const paid = v.k === 'order' && v.o.state === 'VERIFIED'
-    screen = <StateScreen icon={<Loader2 className="bill__spin" />} color="spark" title={paid ? 'התשלום אושר. מעדכנים את הקמפיין…' : 'בודקים את התשלום…'}>{paid ? 'עוד כמה שניות והחבילה מוכנה.' : 'מחכים לאישור מחברת הסליקה. זה לוקח בדרך כלל פחות מדקה. אפשר להשאיר את הדף פתוח.'}</StateScreen>
+    screen = <StateScreen icon={<Loader2 className="bill__spin" />} color="spark" title={paid ? 'התשלום אושר. מעדכנים את הקמפיין…' : 'בודקים את התשלום…'}>{paid ? 'עוד כמה שניות והחבילה מוכנה.' : 'מחכים לאישור מחברת הסליקה. זה לוקח בדרך כלל כמה שניות. אפשר להשאיר את הדף פתוח.'}</StateScreen>
   } else {
     const o = v.o
     if (o.state === 'VERIFIED' && o.refundDue) {

@@ -52,7 +52,7 @@ test('a payment the ledger refuses is kept for a refund and approved, never sett
 test('when our own record fails, Grow is not told it was received',async()=>{const h=boot({rpcError:{gm_settle_verified_order:{code:'XX000'}}});assert.equal((await h.notify(note())).status,503);assert.deepEqual(h.actions(),['check']);});
 test('the notification door is shut outside sandbox mode, to browsers and to repeats within seconds',async()=>{
  for(const mode of ['','live']){const h=boot({mode});assert.equal((await h.notify(note())).status,503);assert.equal(h.asked.length,0);}
- const b=boot();assert.equal((await b.notify(note(),{headers:{origin}})).status,403);assert.equal(b.asked.length,0);
+ for(const from of ['https://sandbox.meshulam.co.il',origin]){const b=boot();const r=await b.notify(note(),{headers:{origin:from}});assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);assert.deepEqual(b.actions(),['check','approve']);}
  const h=boot();await h.notify(note());await h.notify(note());assert.deepEqual(h.actions(),['check','approve']);
 });
 test('"check again" asks Grow once and answers from the ledger',async()=>{
