@@ -175,11 +175,13 @@ export const COLORS: Color[] = ['spark', 'sky', 'coral', 'sun']
 export interface Level { at: number; name: string; icon: string }
 export const DEFAULT_LEVELS: Level[] = [
   { at: 0, name: 'מתחיל', icon: '🌱' },
-  { at: 50, name: 'ארד', icon: '🥉' },
-  { at: 150, name: 'כסף', icon: '🥈' },
-  { at: 300, name: 'זהב', icon: '🥇' },
-  { at: 600, name: 'יהלום', icon: '💎' },
+  { at: 50, name: 'מתמיד', icon: '⭐' },
+  { at: 150, name: 'מוביל', icon: '🔥' },
+  { at: 300, name: 'אלוף', icon: '🏆' },
+  { at: 600, name: 'אגדה', icon: '👑' },
 ]
+/** What campaigns opened before 2.1.2027 were given by default. A campaign nobody changed follows the new names; points stay the same. */
+const OLD_NAMES = 'מתחיל,ארד,כסף,זהב,יהלום'
 export const LEVELS_MAX = 8
 /** Always returns a usable ladder: 2 to 8 ranks, sorted, strictly increasing, starting at 0, trimmed names. Falls back to the defaults. */
 /** Trim, drop markup/control characters (the server refuses them) and cut by code points, never inside an emoji. */
@@ -192,6 +194,7 @@ export function normalizeLevels(input?: Level[] | null): Level[] {
   const out: Level[] = []
   for (const l of rows) if (!out.length || l.at > out[out.length - 1].at) out.push(l)
   if (out.length < 2) return DEFAULT_LEVELS
+  if (out.map((l) => l.name).join() === OLD_NAMES) return out.map((l, i) => ({ ...DEFAULT_LEVELS[i], at: i ? l.at : 0 }))
   out[0] = { ...out[0], at: 0 }
   return out
 }
