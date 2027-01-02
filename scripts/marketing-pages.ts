@@ -38,6 +38,8 @@ export function marketingPages(origin: string | null, supabase: string | null = 
         this.emitFile({ type: 'asset', fileName: 'site.json', source: JSON.stringify({ origin, supabase }) })
         if (origin) {
           this.emitFile({ type: 'asset', fileName: 'sitemap-pages.xml', source: pagesSitemap(origin, AUDIENCES.map((a) => a.slug), SITE_PAGES.map((p) => p.slug)) })
+          // The one address people type into Search Console: an index of the two maps.
+          this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap><loc>${origin}/sitemap-pages.xml</loc></sitemap>\n  <sitemap><loc>${origin}/sitemap-campaigns.xml</loc></sitemap>\n</sitemapindex>\n` })
           const about = clean(/<meta\s+name="description"\s+content="([^"]*)"/i.exec(html)?.[1] ?? 'GiveMitz')
           this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsTxt(origin, about, SITE_PAGES, AUDIENCES) })
         }
