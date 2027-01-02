@@ -633,7 +633,8 @@ function Live({ c, view, refresh, settling = false, cityBadge, plain, quiet, fra
   const shopOn = shopOffered(c, modulesOf(c)?.rewardShop) // ws-shop: live = the server's switch; demo = the labelled demo store
   const group = (id?: string) => c.groups.find((g) => g.id === id)
   const showGroups = c.groups.length > 0 && (c.competition === 'group' || c.competition === 'both')
-  const showPeople = c.competition === 'personal' || c.competition === 'both'
+  // a group competition also names who leads, as long as the organiser shows names
+  const showPeople = c.competition === 'personal' || c.competition === 'both' || (c.competition === 'group' && privacyOf(c) !== 'hidden')
   const compete = showGroups || showPeople
   const prizes = on('prizes') ? c.prizes ?? [] : []
 

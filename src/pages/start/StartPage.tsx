@@ -186,7 +186,8 @@ export function StartPage() {
         goal: d.goalOn ? { label: d.goalLabel.trim() || 'מעשים טובים', target: d.goalTarget } : undefined,
         groups: needGroups ? named : [], competition: d.competition,
         // names are hidden unless the owner says otherwise, but a personal board without any name shows nobody: initials
-        ...(d.competition === 'personal' || d.competition === 'both' ? { privacy: 'initials' as const } : {}),
+        // names show from the start, so the leaders have names; the dashboard can hide them
+        ...(d.competition === 'none' ? {} : { privacy: 'full' as const }),
         startsAt: d.startMode === 'now' ? new Date().toISOString() : dayStartIso(d.startDate),
         durationHours: Math.min(d.durationHours, 72), plan: 'free',
       })
