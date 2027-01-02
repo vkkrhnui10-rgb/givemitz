@@ -5,12 +5,15 @@ const clean = (s) => String(s ?? '').replace(/[–—‒―]/g, '-').replace(/\s
 const clip = (s, max) => { const t = clean(s); if (t.length <= max) return t; const cut = t.slice(0, max - 1), sp = cut.lastIndexOf(' '); return `${(sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:-]+$/, '')}…` }
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+/** A new name or theme is a new picture address, so nobody keeps the old one. */
+const mark = (s) => { let h = 7; for (const ch of s) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h.toString(36) }
+
 export function campaignHead(c, slug, origin, listed) {
   const o = String(origin).replace(/\/+$/, ''), name = clean(c?.name) || 'קמפיין מעשים טובים', room = 60 - SUFFIX.length
   const open = ['FREE_ACTIVE', 'LIVE', 'ENDED'].includes(c?.status)
   const cover = typeof c?.cover_url === 'string' && /^https:\/\/[^\s"<>]+$/.test(c.cover_url) ? c.cover_url : null
   return { name, title: `${name.length <= room ? name : clip(name, room)}${SUFFIX}`, description: clip(clean(c?.description) ? c.description : FALLBACK, 155),
-    canonical: `${o}/c/${slug}`, robots: listed && open ? 'index, follow, max-image-preview:large' : 'noindex, nofollow', image: cover ?? `${o}/og/home.png`, origin: o }
+    canonical: `${o}/c/${slug}`, robots: listed && open ? 'index, follow, max-image-preview:large' : 'noindex, nofollow', image: cover ?? `${o}/og/c/${slug}.png?v=${mark(`${name}|${c?.theme_key ?? ''}`)}`, origin: o }
 }
 export function writeHead(shell, h) {
   const ld = { '@context': 'https://schema.org', '@graph': [
