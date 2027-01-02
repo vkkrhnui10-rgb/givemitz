@@ -23,7 +23,7 @@ export function RankPass({ levels, points }: { levels: Level[]; points: number }
         <p>{next ? <>עוד <b className="num">{num(next.at - points)}</b> נקודות לדרגת <b>{next.name}</b></> : <>הגעת לדרגה הגבוהה ביותר!</>}</p>
       </div>
       <div className="sr-only" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={next ? Math.round(part * 100) : 100} aria-valuemin={0} aria-valuemax={100} />
-      <ol className="rp__road" ref={road} tabIndex={levels.length > 5 ? 0 : undefined} aria-label="כל הדרגות">
+      <ol className="rp__road" ref={road} tabIndex={0} aria-label="כל הדרגות">
         {levels.map((l, i) => (
           <li key={l.at} className={i < at ? 'is-done' : i === at ? 'is-now' : 'is-ahead'} aria-current={i === at ? 'step' : undefined}>
             {i < levels.length - 1 && <span className="rp__way" aria-hidden="true"><i style={{ width: `${i < at ? 100 : i === at ? Math.max(4, part * 100) : 0}%` }} /></span>}
