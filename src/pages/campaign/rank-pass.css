@@ -1,29 +1,29 @@
 /* the road of ranks on the participant's own card */
-.rp { grid-column: 1 / -1; position: relative; z-index: 1; display: grid; gap: 14px; min-width: 0; margin-top: 18px; padding: 16px; border-radius: var(--r-lg, 20px); background: #1f2530; color: #fff; }
+.rp { grid-column: 1 / -1; position: relative; z-index: 1; display: grid; gap: 14px; min-width: 0; margin-top: 18px; padding: 16px; border-radius: var(--r); background: var(--ink-deep); color: var(--white); }
 .rp__top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-.rp__top h3 { margin: 0; font-size: 19px; font-weight: 800; color: #fff; }
-.rp__top p { margin: 0; font-size: 15px; color: #e5e9f0; }
-.rp__top p b { color: #ffd34d; font-weight: 800; }
+.rp__top h3 { margin: 0; font-size: 19px; font-weight: 800; color: var(--white); }
+.rp__top p { margin: 0; font-size: 15px; color: color-mix(in srgb, var(--white) 90%, var(--ink-deep)); }
+.rp__top p b { color: var(--sun); font-weight: 800; }
 .rp__road { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(66px, 1fr); margin: 0; padding: 10px 0 4px; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .rp__road::-webkit-scrollbar { display: none; }
 .rp__road li { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; }
-.rp__way { position: absolute; top: 23px; inset-inline-start: 50%; width: 100%; height: 10px; border-radius: 9px; background: #3c4556; overflow: hidden; }
-.rp__way i { display: block; height: 100%; background: #ffc928; border-radius: inherit; transition: width .7s cubic-bezier(.2,.8,.2,1); }
-.rp__gem { position: relative; z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; border: 3px solid #556075; background: #2c3443; font-size: 27px; line-height: 1; }
-.rp__gem em { position: absolute; inset-inline-end: -7px; bottom: -7px; display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: #556075; color: #fff; }
+.rp__way { position: absolute; top: 23px; inset-inline-start: 50%; width: 100%; height: 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--white) 18%, var(--ink-deep)); overflow: hidden; }
+.rp__way i { display: block; height: 100%; background: var(--sun); border-radius: inherit; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+.rp__gem { position: relative; z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r); border: 3px solid color-mix(in srgb, var(--white) 32%, var(--ink-deep)); background: color-mix(in srgb, var(--white) 9%, var(--ink-deep)); font-size: 27px; line-height: 1; }
+.rp__gem em { position: absolute; inset-inline-end: -7px; bottom: -7px; display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: color-mix(in srgb, var(--white) 32%, var(--ink-deep)); color: var(--white); }
 .rp__gem em:empty { display: none; }
 .rp__gem svg { width: 13px; height: 13px; stroke-width: 3; }
-.rp__road b { margin-top: 5px; font-size: 15px; font-weight: 800; color: #fff; }
-.rp__road small { white-space: nowrap; font-size: 13px; color: #c9d1de; }
-.is-done > .rp__gem { border-color: #ffc928; background: #5b4a12; }
-.is-done > .rp__gem em { background: #ffc928; color: #1f2530; }
-.is-now > .rp__gem { border-color: #fff; background: #ffc928; transform: scale(1.14); box-shadow: 0 0 0 5px rgba(255,201,40,.28); }
-.rp__road .is-now small { padding: 1px 9px; border-radius: 99px; background: #fff; color: #1f2530; font-weight: 800; }
-.rp__road .is-now b { color: #ffd34d; }
+.rp__road b { margin-top: 5px; font-size: 15px; font-weight: 800; color: var(--white); }
+.rp__road small { white-space: nowrap; font-size: 13px; color: color-mix(in srgb, var(--white) 82%, var(--ink-deep)); }
+.is-done > .rp__gem { border-color: var(--sun); background: color-mix(in srgb, var(--sun) 32%, var(--ink-deep)); }
+.is-done > .rp__gem em { background: var(--sun); color: var(--ink-deep); }
+.is-now > .rp__gem { border-color: var(--white); background: var(--sun); transform: scale(1.14); box-shadow: 0 0 0 5px color-mix(in srgb, var(--sun) 28%, transparent); }
+.rp__road .is-now small { padding: 1px 9px; border-radius: var(--r-pill); background: var(--white); color: var(--ink-deep); font-weight: 800; }
+.rp__road .is-now b { color: var(--sun); }
 .is-ahead > .rp__gem { font-size: 23px; }
 .me__ach { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .me__ach h3 { margin: 0; font-size: 17px; font-weight: 800; }
 .me__ach .cp__badges b { font-size: 14px; font-weight: 800; }
 .me__ach .cp__badges small { font-size: 12px; line-height: 1.3; }
-@media (max-width: 480px) { .rp { padding: 14px 8px; } .rp__top { padding-inline: 6px; } .rp__gem { width: 48px; height: 48px; font-size: 23px; border-radius: 15px; } .rp__way { top: 19px; } .rp__road { grid-auto-columns: minmax(62px, 1fr); } .rp__road b { font-size: 14px; } .me .me__ach .cp__badges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .rp { padding: 14px 8px; } .rp__top { padding-inline: 6px; } .rp__gem { width: 48px; height: 48px; font-size: 23px; border-radius: var(--r); } .rp__way { top: 19px; } .rp__road { grid-auto-columns: minmax(62px, 1fr); } .rp__road b { font-size: 14px; } .me .me__ach .cp__badges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .rp__way i { transition: none; } }
