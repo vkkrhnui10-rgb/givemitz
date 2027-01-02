@@ -104,7 +104,7 @@ export function SettingsTab({ onActivate }: { onActivate: () => void }) {
         <div className="st2__save" role="region" aria-label="שינויים שלא נשמרו">
           <span role={why ? 'alert' : undefined}><AlertTriangle size={17} /> {why ?? 'יש שינויים שלא נשמרו'}</span>
           <Btn variant="ghost" size="sm" onClick={() => setD(pick(c))}>ביטול</Btn>
-          <Btn variant="primary" size="sm" disabled={!valid} onClick={() => save({ ...d, name: d.name.trim() }, c.state === 'active' ? 'נשמר. דף הקמפיין יתעדכן לכולם תוך כ־3 דקות' : 'ההגדרות נשמרו')}><Check /> שמירה</Btn>
+          <Btn variant="primary" size="sm" disabled={!valid} onClick={() => save({ ...d, name: d.name.trim() }, c.state === 'active' ? 'נשמר. אצלכם הדף כבר התעדכן, ולכל השאר תוך כ־3 דקות' : 'ההגדרות נשמרו')}><Check /> שמירה</Btn>
         </div>
       )}
     </div>

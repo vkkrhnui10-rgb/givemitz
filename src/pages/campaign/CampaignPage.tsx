@@ -48,6 +48,7 @@ import { TehillimPublicCard } from '../../features/tehillim/TehillimPublic'
 import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import { framed, useFramedDraft } from '../../lib/framedDraft'
+import { useSavedLook } from '../../lib/savedLook'
 import { PopCard } from '../../components/campaign/PopCard'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import { hasScene, Scene } from './Scene'
@@ -86,8 +87,9 @@ const withDraft = (c: Campaign, d: Draft | null): Campaign => {
 }
 export function CampaignPage({ slug }: { slug: string }) {
   const { view, retry, refresh } = usePublicView(slug)
-  const draft = useFramedDraft<Draft>()
   const camp = view.status === 'ready' ? view.campaign : null
+  const fromFrame = useFramedDraft<Draft>(), saved = useSavedLook<Draft>(camp?.id ?? null)
+  const draft = fromFrame ?? saved
   const dressed = useMemo(() => (camp ? peekTasks(withDraft(camp, draft), peekId()) : null), [camp, draft])
   const cover = useSeenCover(dressed?.coverUrl) // behind an internet filter the photo may be an empty pixel
   const shown = useMemo(() => (dressed && dressed.coverUrl !== cover ? { ...dressed, coverUrl: cover ?? '' } : dressed), [dressed, cover])

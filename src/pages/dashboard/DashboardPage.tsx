@@ -1,3 +1,4 @@
+import { keepLook } from '../../lib/savedLook'
 import { raffleDrawsFor } from '../../api/raffleDraws'
 import { hasPlan, parseRules } from '../../domain/rafflePlan'
 import { timeLeft } from '../../lib/timeLeft'
@@ -121,7 +122,13 @@ function Dashboard({ id, tab, acc }: { id: string; tab: TabId; acc: { name: stri
   const setC = (x: Campaign) => camp.set(x)
   const early = c.state === 'draft' || c.state === 'ready' // not switched on: its page is not open yet, so a preview instead
   const save: DashCtx['save'] = async (patch, msg = 'נשמר') => {
-    try { setC(await api.campaigns.update(c.id, patch)); toast(msg) } catch (x) {
+    try {
+      const x = await api.campaigns.update(c.id, patch)
+      setC(x)
+      // the shared public page follows within minutes; whoever saved sees it there at once
+      if (['name', 'description', 'template', 'coverUrl', 'logoUrl', 'rules'].some((k) => k in patch)) keepLook(x.id, { name: x.name, description: x.description ?? '', template: x.template, coverUrl: x.coverUrl ?? '', logoUrl: x.logoUrl ?? '', rules: x.rules ?? '' })
+      toast(msg)
+    } catch (x) {
       toast(errorText(x), 'err')
       // A save is several server writes; after a failure show what the server actually has, not the local guess.
       camp.reload()
