@@ -105,9 +105,9 @@ function Progress({ c, me, standing, onMission }: { c: Campaign; me: Me; standin
   const approved = me.mine.filter((r) => r.status === 'approved')
   const badges = [
     { t: 'צעד ראשון', ok: approved.length >= 1, hint: 'דיווח ראשון שאושר' },
-    { t: 'חמישה מעשים', ok: approved.length >= 5, hint: '5 דיווחים שאושרו' },
-    { t: 'רב גוני', ok: new Set(approved.map((r) => r.taskId)).size >= 3, hint: '3 משימות שונות' },
-    { t: 'מתמיד', ok: (standing?.streak ?? 0) >= 3 || new Set(approved.map((r) => new Date(r.createdAt).toDateString())).size >= 3, hint: '3 ימים של עשייה' },
+    { t: 'חמישייה', ok: approved.length >= 5, hint: '5 דיווחים שאושרו' },
+    { t: 'מגוון', ok: new Set(approved.map((r) => r.taskId)).size >= 3, hint: '3 משימות שונות' },
+    { t: 'שלושה ימים', ok: (standing?.streak ?? 0) >= 3 || new Set(approved.map((r) => new Date(r.createdAt).toDateString())).size >= 3, hint: '3 ימים של עשייה' },
   ]
   return (
     <div className="ui-stack">

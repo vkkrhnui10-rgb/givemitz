@@ -5,7 +5,7 @@ import { KeepCode } from '../../features/participant/KeepCode'
 import { displayRules } from '../../domain/rafflePlan'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { business } from '../../config/business'
-import { Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, Zap, Gem } from 'lucide-react'
+import { Lock, Award, Ban, CalendarClock, Check, Lightbulb, ChevronLeft, Clock3, Crown, Flag, Flame, Gift, HeartHandshake, History, Link2Off, Medal, Megaphone, RefreshCw, ScrollText, Share2, Sparkles, Star, Swords, Timer, Trophy, UserRound, Users, WifiOff, Zap, Gem } from 'lucide-react'
 import { api, capsFor, RejectedError, UncertainError, type PublicView } from '../../api'
 import { errorText, reasonText } from '../../lib/errors'
 import { Turnstile } from '../../components/app/Turnstile'
@@ -49,6 +49,7 @@ import { NameAvatar, AvatarsOn } from '../../features/quiz/avatars'
 import { CountNum, useCountUp, useFeedStream, useLeadChange, withMine } from '../../features/live/liveFeel'
 import { framed, useFramedDraft } from '../../lib/framedDraft'
 import { useSavedLook } from '../../lib/savedLook'
+import { RankPass } from './RankPass'
 import { PopCard } from '../../components/campaign/PopCard'
 import goodDayLogo from '../../assets/img/good-day-logo.png'
 import { hasScene, Scene } from './Scene'
@@ -957,10 +958,10 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
   const kinds = new Set(approvedList.map((r) => r.taskId)).size
   const days = new Set(approvedList.map((r) => new Date(r.createdAt).toDateString())).size
   const badges = [
-    { t: 'צעד ראשון', ok: approvedList.length >= 1 },
-    { t: 'חמישה מעשים', ok: approvedList.length >= 5 },
-    { t: 'רב גוני', ok: kinds >= 3 },
-    { t: 'מתמיד', ok: days >= 3 },
+    { t: 'צעד ראשון', how: 'מעשה ראשון', n: approvedList.length, of: 1 },
+    { t: 'חמישייה', how: '5 מעשים', n: approvedList.length, of: 5 },
+    { t: 'מגוון', how: '3 סוגי משימות', n: kinds, of: 3 },
+    { t: 'שלושה ימים', how: 'מעשים ב־3 ימים שונים', n: days, of: 3 },
   ]
   // Refused reports are final (shown in history with the reason); only unknown outcomes are retried.
   const stuck = me.mine.filter((r) => r.status === 'queued')
@@ -968,7 +969,7 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
   const pts = me.approved
   const LEVELS = normalizeLevels(c.levels)
   const li = LEVELS.reduce((k, l, i) => (pts >= l.at ? i : k), 0)
-  const lvl = LEVELS[li], next = LEVELS[li + 1]
+  const lvl = LEVELS[li]
   const others = me.profiles.filter((p) => p.id !== me.active?.id)
   return (
     <section className="me" aria-labelledby="me-t" style={{ ['--c' as string]: `var(--${g?.color ?? me.active!.color})` }}>
@@ -982,20 +983,17 @@ function MyProgress({ me, c, goalsOn, onOpen, onNew, onArea }: { me: ReturnType<
           <div className={me.waiting ? 'is-wait' : ''}><b className="num">{num(me.waiting)}</b><span>ממתינות לאישור</span></div>
           <div className="me__lvl"><span className="me__lvlico" aria-hidden="true">{lvl.icon}</span><b>{lvl.name}</b></div>
         </div>
-        <div className="me__next">
-          <span>{next ? <>לדרגה הבאה: {next.name} {next.icon}</> : <>הגעת לדרגה הגבוהה ביותר! 💎</>}</span>
-          {next && <span className="num">{num(pts)} / {num(next.at)}</span>}
-        </div>
-        <div className="me__bar" role="progressbar" aria-label="התקדמות לדרגה הבאה" aria-valuenow={next ? Math.round(((pts - lvl.at) / (next.at - lvl.at)) * 100) : 100} aria-valuemin={0} aria-valuemax={100}>
-          <i style={{ transform: `scaleX(${next ? Math.max(0.02, (pts - lvl.at) / (next.at - lvl.at)) : 1})` }} />
-        </div>
+        <RankPass levels={LEVELS} points={pts} />
         {c.goal && goalsOn && c.personalGoal !== false && me.active && <PersonalGoal campaignId={c.id} profileId={me.active.id} points={pts} />}
       </div>
       {stuck.length > 0 && <Banner tone="warn" action={<Btn size="sm" variant="dark" onClick={me.retry}><RefreshCw /> נסו שוב</Btn>}>{count(stuck.length, 'דיווח אחד עוד לא נשלח', 'דיווחים עוד לא נשלחו')}.</Banner>}
       <div className="me__foot">
-        <ul className="cp__badges" aria-label="הישגים">
-          {badges.map((b) => <li key={b.t} className={b.ok ? 'on' : ''}><Award size={18} /><span>{b.t}</span></li>)}
-        </ul>
+        <div className="me__ach">
+          <h3>ההישגים שלי</h3>
+          <ul className="cp__badges">
+            {badges.map((b) => <li key={b.t} className={b.n >= b.of ? 'on' : ''}>{b.n >= b.of ? <Award size={20} aria-hidden="true" /> : <Lock size={18} aria-hidden="true" />}<b>{b.t}</b><small>{b.n >= b.of ? 'הושג!' : <>{b.how} <span className="num" dir="ltr">{b.n}/{b.of}</span></>}</small></li>)}
+          </ul>
+        </div>
         <div className="me__acts">
           <span className="me__links">
             <button className="cp__histbtn" onClick={onArea}><UserRound size={17} /> האזור שלי <ChevronLeft size={16} /></button>
